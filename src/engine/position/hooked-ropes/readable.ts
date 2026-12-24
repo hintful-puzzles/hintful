@@ -21,7 +21,49 @@ const ONE_SPOT_OF_THREE = 0.2;
 /** How far apart two crossings are plain to tell: a rope's width with its
  * edges, and half as much of the board between. Ropes at rest are moved apart
  * toward it, as far as they go. */
-export const PLAIN = 0.22;
+const PLAIN = 0.22;
+
+/** A crossing by what tells how much room it takes: where, which rope lies on
+ * top and which beneath, and the sine and cosine between them, neither less
+ * than 0. */
+export interface Weave {
+  readonly at: Point;
+  readonly top: number;
+  readonly low: number;
+  readonly sine: number;
+  readonly cosine: number;
+}
+
+/** The {@link Weave} at `at` of the stretch from `p` to `q` of rope `top` and
+ * that from `y` to `z` of rope `low`. */
+export function weaveOf(
+  at: Point,
+  [top, p, q]: readonly [number, Point, Point],
+  [low, y, z]: readonly [number, Point, Point],
+): Weave {
+  const [u, v] = [
+    { x: q.x - p.x, y: q.y - p.y },
+    { x: z.x - y.x, y: z.y - y.y },
+  ];
+  const n = distance(p, q) * distance(y, z);
+  const sine = Math.abs(u.x * v.y - u.y * v.x) / n;
+  return { at, top, low, sine, cosine: Math.abs(u.x * v.x + u.y * v.y) / n };
+}
+
+/** The most room two crossings are asked to have: ropes nearly along each other
+ * would ask for all there is. */
+export const MOST_ROOM = 0.4;
+
+/** How far apart two crossings are plain to tell: where a rope goes over at the
+ * one and under at the other, as in a ring of three, as far as the ropes there
+ * overlap along it, the farther the more aslant they cross; and else
+ * {@link PLAIN}. */
+export function roomFor(p: Weave, q: Weave): number {
+  const [through, back] = [p.top === q.low, p.low === q.top];
+  if (through === back) return PLAIN;
+  const along = ({ sine, cosine }: Weave) => (ROPE_HALF * (1 + cosine)) / sine;
+  return Math.max(PLAIN, Math.min(MOST_ROOM, along(p) + along(q) + ROPE_HALF));
+}
 
 /** The least two crossings of a deal lie apart, and a bend from a peg. */
 const CROSSINGS_APART = 0.2;
@@ -125,12 +167,17 @@ export function crowded(board: HookedBoard): string | null {
   );
   if (across) return "a rope over a peg";
   if (crampedSpots(board) > 0) return "a rope over and under another in one spot";
-  const at = board.crossings.map(({ a, i, b, j }) => {
+  const met = board.crossings.map(({ a, i, b, j, over }) => {
     const [p, q] = [lines[a][i], lines[a][i + 1]];
-    return between(p, q, crossedAt(p, q, lines[b][j], lines[b][j + 1]) as number);
+    const [y, z] = [lines[b][j], lines[b][j + 1]];
+    const at = between(p, q, crossedAt(p, q, y, z) as number);
+    return over ? weaveOf(at, [a, p, q], [b, y, z]) : weaveOf(at, [b, y, z], [a, p, q]);
   });
-  const close = at.some((p, i) =>
-    at.slice(i + 1).some((q) => distance(p, q) < CROSSINGS_APART),
+  const close = met.some((p, i) =>
+    met.slice(i + 1).some((q) => {
+      const room = roomFor(p, q);
+      return distance(p.at, q.at) < (room > PLAIN ? room : CROSSINGS_APART);
+    }),
   );
   return close ? "crossings piled up" : null;
 }

@@ -60,13 +60,12 @@ help:
 
     {{hint-marks}}
 
-    Each hint says what its move does: it takes a free rope out; leaves no
-    end to move, only ropes to take out, the top ones first; frees other
-    ropes, whose pegs are outlined, with or without the moved one; frees the
-    moved rope; unhooks it from the outlined ropes, so they are no longer
-    caught; unwinds it once from the outlined rope, which still holds it;
-    lays it across the outlined rope, on top; or makes ready for the next
-    move to unhook the outlined ropes.
+    Each hint rings only the move it offers, and says what the move does: it
+    takes a free rope out; leaves no end to move, only ropes to take out, the
+    top ones first; frees its own rope, other ropes or both; unhooks its rope
+    from others, so they are no longer caught; unwinds it once from another,
+    which still holds it; or makes ready for the next move to unhook other
+    ropes.
   callouts:
     - for: "c in cells where index(c, cells) = 0"
       marks: { outline: { holes: "{d in cells where peg(d) = 0}" } }
@@ -122,63 +121,47 @@ steps:
     ring: [end, hole]
     move: "{carry}"
     effect: "after that, no end needs moving: take the ropes out, the top ones first"
-  # The moved rope and others are free after this move, theirs outlined.
+  # The moved rope and others are free after this move.
   offWith:
     ring: [end, hole]
-    marks: { outline: [rope] }
     terms: { n: number }
     move: "{carry}"
-    effect: "that frees its rope and {n: the rope | the ropes} on {outline rope: the outlined pegs}"
-  # Other ropes are free after this move, their pegs outlined.
+    effect: "that frees its rope and {n: another rope | other ropes}"
+  # Other ropes are free after this move.
   frees:
     ring: [end, hole]
-    marks: { outline: [rope] }
     terms: { n: number }
     move: "{carry}"
-    effect: "that frees {n: the rope | the ropes} on {outline rope: the outlined pegs}"
+    effect: "that frees {n: another rope | other ropes}"
   # The moved rope is free after this move.
   comesOff:
     ring: [end, hole]
     move: "{carry}"
     effect: "that frees its rope"
-  # The move lets go the last hook its rope holds on each rope on the
-  # outlined pegs.
+  # The move lets go the last hook its rope holds on each of other ropes.
   unhooks:
     ring: [end, hole]
-    marks: { outline: [rope] }
     terms: { n: number }
     move: "{carry}"
-    effect: "that unhooks its rope from {n: the rope | the ropes} on {outline rope: the outlined pegs}"
-  # The move takes one turn out of a twist its rope is wound in with the rope
-  # on the outlined pegs, which still holds it.
+    effect: "that unhooks its rope from {n: another rope | other ropes}"
+  # The move takes one turn out of a twist its rope is wound in with another,
+  # which still holds it.
   unwinds:
     ring: [end, hole]
-    marks: { outline: [rope] }
     move: "{carry}"
-    effect: "that unwinds its rope once from the rope on {outline rope: the outlined pegs}, still hooked"
-  # The moved rope did not cross the outlined one, and now crosses it on
-  # top.
-  across:
-    ring: [end, hole]
-    marks: { outline: [rope] }
-    move: "{carry}"
-    effect: "that lays its rope across the rope on {outline rope: the outlined pegs}, on top"
-  # The move empties the hole the next one needs, to unhook the ropes on the
-  # outlined pegs.
+    effect: "that unwinds its rope once from another, still hooked"
+  # The move empties the hole the next one needs, to unhook other ropes.
   empties:
     ring: [end, hole]
-    marks: { outline: [rope] }
     terms: { n: number }
     move: "{carry}"
-    effect: "the hole it leaves lets the next move unhook {n: the rope | the ropes} on {outline rope: the outlined pegs}"
-  # The move brings an end to where the next one can unhook the ropes on the
-  # outlined pegs.
+    effect: "the hole it leaves lets the next move unhook {n: another rope | other ropes}"
+  # The move brings an end to where the next one can unhook other ropes.
   readies:
     ring: [end, hole]
-    marks: { outline: [rope] }
     terms: { n: number }
     move: "{carry}"
-    effect: "the next move can then unhook {n: the rope | the ropes} on {outline rope: the outlined pegs}"
+    effect: "the next move can then unhook {n: another rope | other ropes}"
   # None of those: the move alone.
   plain:
     ring: [end, hole]
@@ -215,7 +198,6 @@ play:
   noMistakes: A move is never a mistake, since any move can be undone.
   hintMarks:
     ring: "the move to make: the end to lift and the hole to drop it in, or the pegs of a free rope to take out."
-    outline: "the pegs of another rope: the one the move frees, unhooks its rope from, or lays its rope across, or one the next move can unhook."
 hint:
   planner:
     unhooks: carry
@@ -233,35 +215,25 @@ hint:
     - step: offWith
       when: "freed > 0 and comesOff"
       ring: *move
-      marks: { outline: { rope: freedAt } }
       terms: { n: freed }
     - step: frees
       when: "freed > 0"
       ring: *move
-      marks: { outline: { rope: freedAt } }
       terms: { n: freed }
     - { step: comesOff, when: comesOff, ring: *move }
     - step: unhooks
       when: "unhooked > 0"
       ring: *move
-      marks: { outline: { rope: unhookedAt } }
       terms: { n: unhooked }
     - step: unwinds
       when: unwound
       ring: *move
-      marks: { outline: { rope: unwoundAt } }
-    - step: across
-      when: liesOver
-      ring: *move
-      marks: { outline: { rope: liesOverAt } }
     - step: empties
       when: "readied > 0 and empties"
       ring: *move
-      marks: { outline: { rope: readiedAt } }
       terms: { n: readied }
     - step: readies
       when: "readied > 0"
       ring: *move
-      marks: { outline: { rope: readiedAt } }
       terms: { n: readied }
     - { step: plain, ring: *move }

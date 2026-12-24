@@ -58,6 +58,33 @@ on every preset, twelve boards a preset, only Pegs refused so: one board of
 
 **Not taken: an Unreasonable tier for Knots.** No dealt board needs one.
 
+## Decided: a hint marks its move alone
+
+The owner (2026-12-24), of a step with four outlined pegs beside its two rings:
+"showing way too much". The outlines named the ropes a move freed or unhooked,
+which the board shows once it is made. Worse, where to look takes outlines
+before rings, so the first beat pointed at the ropes that stay and not at the
+one to move. A step rings its end and its hole, and says in words what the move
+is for.
+
+## Decided: a cut rope ends at the edge over it, and slanted crossings get room
+
+The owner, the same day, of three ropes in one spot: "looks weird". They lay in
+a ring, which no painting order shows, so one was cut halfway between its two
+crossings. Those were nearer than the ropes overlap on a slant, and the cut end
+lay on the rope that should cover it. Now a rope is cut where it goes under,
+its end following the edge of the rope over it, bends and all, so any distance
+draws right. Two such crossings are also asked for the room their slant needs,
+by the deal and by what moves bends apart after a move. By one count of tight
+rings, dealt boards with one went from 10 in 96 to 5; the rest have no bend to
+move.
+
+Bends moved farther apart rest elsewhere, and a save replays its moves, so a
+Knots save from before may open a little otherwise, or stop at a move now
+refused. The owner (2026-12-24): "no harm in breaking old saves; the game is
+still in active development". So the committed save of Knots, and no other
+game's, was written anew.
+
 ## What is shared, and what only looks alike
 
 Shared: the facts of the plane (which side of a line a point lies on, whether

@@ -10,21 +10,20 @@ import { between } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
 import { bendPoint } from "./board.ts";
 import { crossedAt } from "./geometry.ts";
-import { PLAIN } from "./readable.ts";
-import { type Line, shift, type Tangle } from "./sweep.ts";
+import { MOST_ROOM, roomFor, type Weave, weaveOf } from "./readable.ts";
+import { type Line, pairOf, shift, type Tangle } from "./sweep.ts";
 
 /** How far a bend is moved at a time, in holes, and in how many directions. */
 const STEPS = [0.12, 0.25, 0.4];
 const DIRECTIONS = 8;
 
 /** How many bends are moved at most, and how much less piled up, in holes of
- * {@link PLAIN}, each must leave the crossings. */
+ * `roomFor`, each must leave the crossings. */
 const MOVES = 4;
 const WORTHWHILE = 0.03;
 
-/** A crossing: where it is, and the two stretches that meet there. */
-interface Met {
-  readonly at: Point;
+/** A crossing, with the two stretches that meet there. */
+interface Met extends Weave {
   readonly by: readonly [Stretch, Stretch];
 }
 
@@ -36,12 +35,12 @@ interface Stretch {
 /** Where segment `i` of rope `a` crosses the ropes of `lines` that `among`
  * says, itself never. */
 function crossingsAlong(
-  lines: readonly (Line | null)[],
+  { lines, over }: Tangle,
   a: number,
   i: number,
   among: (b: number) => boolean,
 ): Met[] {
-  const { pts } = lines[a] as Line;
+  const { pts, ids } = lines[a] as Line;
   const [p, q] = [pts[i], pts[i + 1]];
   const out: Met[] = [];
   for (const [b, r] of lines.entries()) {
@@ -53,23 +52,30 @@ function crossingsAlong(
         { rope: a, segment: i },
         { rope: b, segment: j },
       ] as const;
-      out.push({ at: between(p, q, f), by });
+      const [mine, theirs] = [
+        [a, p, q],
+        [b, r.pts[j], r.pts[j + 1]],
+      ] as const;
+      const above = over.get(pairOf(ids[i], r.ids[j])) === ids[i] < r.ids[j];
+      const [top, low] = above ? [mine, theirs] : [theirs, mine];
+      out.push({ ...weaveOf(between(p, q, f), top, low), by });
     }
   }
   return out;
 }
 
 /** Every crossing of two ropes of `t`. */
-const allCrossings = ({ lines }: Tangle): Met[] =>
-  lines.flatMap(
-    (l, a) => l?.ids.flatMap((_, i) => crossingsAlong(lines, a, i, (b) => b > a)) ?? [],
+const allCrossings = (t: Tangle): Met[] =>
+  t.lines.flatMap(
+    (l, a) => l?.ids.flatMap((_, i) => crossingsAlong(t, a, i, (b) => b > a)) ?? [],
   );
 
-/** How piled up `p` and `q` are: how much nearer than {@link PLAIN}. */
-function pile({ at: p }: Met, { at: q }: Met): number {
-  const [dx, dy] = [p.x - q.x, p.y - q.y];
+/** How piled up `p` and `q` are: how much nearer than {@link roomFor} them. */
+function pile(p: Met, q: Met): number {
+  const [dx, dy] = [p.at.x - q.at.x, p.at.y - q.at.y];
   const d2 = dx * dx + dy * dy;
-  return d2 >= PLAIN * PLAIN ? 0 : PLAIN - Math.sqrt(d2);
+  if (d2 >= MOST_ROOM * MOST_ROOM) return 0;
+  return Math.max(0, roomFor(p, q) - Math.sqrt(d2));
 }
 
 /** How piled up `some` are, on each other and on `rest`. */
@@ -116,7 +122,7 @@ function spreadOnce(t: Tangle, stirred: ReadonlySet<number>): boolean {
     const rest = all.filter(({ by }) => !by.some(moves));
     const much = () =>
       piled(
-        [k - 1, k].flatMap((i) => crossingsAlong(t.lines, rope, i, () => true)),
+        [k - 1, k].flatMap((i) => crossingsAlong(t, rope, i, () => true)),
         rest,
       );
     const [from, now] = [pts[k], much()];

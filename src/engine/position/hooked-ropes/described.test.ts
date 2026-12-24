@@ -24,6 +24,7 @@ import { randomNew, randomUpto } from "../../random/index.ts";
 import { NO_FLASH } from "../../render/win-wave.ts";
 import { describedSpace } from "../../solve/describe-runtime/space.ts";
 import { opened as openedIn } from "../../testing/dealt.ts";
+import { insidePolygon } from "../../testing/polygon-yardstick.ts";
 import {
   opsOfKind,
   RecordingDrawing,
@@ -36,9 +37,17 @@ import { positionDeal, positionParts } from "../game.ts";
 import type { Lifted } from "../input.ts";
 import { border } from "../render.ts";
 import { type HookedBoard, liesOn } from "./board.ts";
+import { pixelOn } from "./draw.ts";
 import { drawnRopes, meetings, overAt, PEG_RADIUS } from "./drawn.ts";
-import { CRAMPED_WORDS, hookedLayers, laidRopes, WOUND_WORDS } from "./layers.ts";
+import {
+  CRAMPED_WORDS,
+  hookedLayers,
+  hookedOf,
+  laidRopes,
+  WOUND_WORDS,
+} from "./layers.ts";
 import { endMoves, moveEnd } from "./moves.ts";
+import { type Picture, pictureOf } from "./picture.ts";
 
 const game = positionParts("hooking", hooking);
 const TS = 40;
@@ -250,56 +259,28 @@ function paintedOver(
   );
 }
 
-/** Where two segments meet, or `null`. */
-function meet(a: Point, b: Point, c: Point, d: Point): Point | null {
-  const den = (b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x);
-  if (Math.abs(den) < 1e-9) return null;
-  const t = ((c.x - a.x) * (d.y - c.y) - (c.y - a.y) * (d.x - c.x)) / den;
-  const u = ((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / den;
-  if (t < 0 || t > 1 || u < 0 || u > 1) return null;
-  return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
-}
+/** The board {@link FACING} writes. */
+const facing = (): HookedBoard => {
+  const { peg, tangle } = opened(FACING).position;
+  return hookedOf(4, peg, tangle);
+};
 
-/** Where the bodies of ropes 0 and 1 cross in `ops`, and which rope's body
- * was painted there last: the one on top. */
-function crossingTops(ops: ReturnType<typeof frame>): { at: Point; top: number }[] {
-  const bodies = opsOfKind(ops, "line")
-    .map((o, k) => ({ o, k, rope: ROPE_LABELS.indexOf(o.rgb) }))
-    .filter(({ rope }) => rope >= 0);
-  const ends = ({ o }: (typeof bodies)[number]) =>
-    [
-      { x: o.x1, y: o.y1 },
-      { x: o.x2, y: o.y2 },
-    ] as const;
-  const found: { at: Point; top: number }[] = [];
-  for (const p of bodies.filter((b) => b.rope === 0))
-    for (const q of bodies.filter((b) => b.rope === 1)) {
-      const at = meet(...ends(p), ...ends(q));
-      if (
-        at === null ||
-        found.some((f) => Math.hypot(f.at.x - at.x, f.at.y - at.y) < 4)
-      )
-        continue;
-      const over = bodies.filter(({ o }) => {
-        const [a, b] = ends({ o } as (typeof bodies)[number]);
-        const len = Math.hypot(b.x - a.x, b.y - a.y);
-        const t = ((at.x - a.x) * (b.x - a.x) + (at.y - a.y) * (b.y - a.y)) / len ** 2;
-        const near = { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
-        return t >= 0 && t <= 1 && Math.hypot(near.x - at.x, near.y - at.y) < 1;
-      });
-      found.push({ at, top: over[over.length - 1].rope });
-    }
-  return found;
-}
+/** Where two ropes of `picture` cross, by column, and the rope `ops` paints
+ * last there. */
+const crossingTops = (ops: ReturnType<typeof frame>, { lines, meets }: Picture) =>
+  meets
+    .map(({ a, x }) => {
+      const [line, i] = [lines[a] as readonly Point[], Math.floor(x)];
+      const at = between(line[i], line[i + 1], x - i);
+      return { at, top: paintedLastAt(ops, at) };
+    })
+    .sort((p, q) => p.at.x - q.at.x);
 
 describe("a board of ropes, drawn", () => {
   it("shows a hook as two crossings, each rope over the other once", () => {
-    const tops = crossingTops(frame(FACING));
-    expect(tops).toHaveLength(2);
+    const picture = pictureOf(facing(), pixelOn(TS), null);
     // The first rope's leg toward its first end, on the left, lies over.
-    const [left, right] = [...tops].sort((p, q) => p.at.x - q.at.x);
-    expect(left.top).toBe(0);
-    expect(right.top).toBe(1);
+    expect(crossingTops(frame(FACING), picture).map((t) => t.top)).toEqual([0, 1]);
   });
 
   it("paints a rope left over a peg over it where it lies over the peg's rope", () => {
@@ -332,7 +313,10 @@ describe("a board of ropes, drawn", () => {
     expect(at(pointer).map((o) => o.outlineRgb)).toContain(rgbLabel(HELD));
     expect(at(hole(0, 0)).map((o) => o.fillRgb)).not.toContain(ROPE_LABELS[0]);
     // Its stretch lies over the other rope, where the rest lies under it.
-    const tops = crossingTops(ops).sort((p, q) => p.at.x - q.at.x);
+    const corner = pixelOn(TS)({ x: 0, y: 0 });
+    const held = { x: (pointer.x - corner.x) / TS, y: (pointer.y - corner.y) / TS };
+    const pulled = { rope: 0, end: 0, at: held } as const;
+    const tops = crossingTops(ops, pictureOf(facing(), pixelOn(TS), pulled));
     expect(tops.map((t) => t.top)).toEqual([0, 1]);
   });
 });
@@ -344,6 +328,15 @@ function paintedLastAt(ops: ReturnType<typeof frameOf>, p: Point): number | null
   let last: number | null = null;
   for (const o of ops) {
     if (o.op === "circle" && Math.hypot(o.cx - p.x, o.cy - p.y) <= o.r) last = null;
+    if (
+      o.op === "polygon" &&
+      insidePolygon(
+        o.points.map(([x, y]) => [x, y]),
+        p.x,
+        p.y,
+      )
+    )
+      last = ROPE_LABELS.indexOf(o.fillRgb);
     if (o.op !== "line") continue;
     const at = [
       { x: o.x1, y: o.y1 },
@@ -403,7 +396,7 @@ function lastOverCrossings(
       (o, r) =>
         o !== null &&
         !pair.includes(r) &&
-        o.at.some((e, n) => n > 0 && near(at, o.at[n - 1], e, 2 * BODY)),
+        o.at.some((e, n) => n > 0 && near(at, o.at[n - 1], e, BODY / 2 + 2)),
     );
   const out: { top: number; last: (number | null)[]; at: string }[] = [];
   for (const [p, sp] of drawn.entries())
@@ -465,9 +458,9 @@ describe("a board of ropes, painted at its crossings", () => {
         if (typeof after !== "string") board = after;
       }
     }
-    // Where a third rope crosses within a few pixels, a sample beside it may
-    // show that one: 44 of 8,040 samples on 240 boards.
-    expect(wrong.length, wrong.join("\n")).toBeLessThan(points / 100);
+    // A crossing's sample may lie a rounded pixel off its rope: 15 of 3,457.
+    // With a rope cut halfway between two crossings, 37 did.
+    expect(wrong.length, wrong.join("\n")).toBeLessThan(points / 200);
     expect(points).toBeGreaterThan(100);
   });
 });

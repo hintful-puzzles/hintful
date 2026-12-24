@@ -2,8 +2,8 @@
  * The planner `unhooks`: the first move of a short line that takes every
  * rope out of a board of hooked ropes (`hooked-ropes/search.ts`), and what
  * that move does on the board: a free rope taken out, or the ropes a move of
- * an end frees, the hook it lets go or the turn it takes out of a twist, the
- * rope it lays itself over, or the hook it readies the next move to let go.
+ * an end frees, the hook it lets go or the turn it takes out of a twist, or
+ * the hook it readies the next move to let go.
  *
  * The search is best first and its line short, not proved shortest
  * (`openspec/specs/described-position/spec.md`, "The planner unhooks plans a
@@ -13,12 +13,7 @@
 import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
-import {
-  freeRopes,
-  type HookedBoard,
-  liesOn,
-  timesCrossed,
-} from "../hooked-ropes/board.ts";
+import { freeRopes, type HookedBoard, timesCrossed } from "../hooked-ropes/board.ts";
 import { hookedOf } from "../hooked-ropes/layers.ts";
 import { moveEnd } from "../hooked-ropes/moves.ts";
 import { hookedOn } from "../hooked-ropes/pull.ts";
@@ -41,22 +36,15 @@ export interface UnhooksMove {
 }
 
 /** What the planner says of the first move of a line, as the facts of the
- * `unhooks` planner (`planners.ts`) hold them; a rope is told by its two
- * holes. */
+ * `unhooks` planner (`planners.ts`) hold them. */
 interface UnhooksFacts {
   readonly takesOut: boolean;
   readonly left: number;
   readonly freed: number;
-  readonly freedAt: readonly number[];
   readonly comesOff: boolean;
   readonly unhooked: number;
-  readonly unhookedAt: readonly number[];
   readonly unwound: boolean;
-  readonly unwoundAt: readonly number[];
-  readonly liesOver: boolean;
-  readonly liesOverAt: readonly number[];
   readonly readied: number;
-  readonly readiedAt: readonly number[];
   readonly empties: boolean;
 }
 
@@ -69,16 +57,10 @@ const TAKES_OUT: UnhooksFacts = {
   takesOut: true,
   left: 0,
   freed: 0,
-  freedAt: [],
   comesOff: false,
   unhooked: 0,
-  unhookedAt: [],
   unwound: false,
-  unwoundAt: [],
-  liesOver: false,
-  liesOverAt: [],
   readied: 0,
-  readiedAt: [],
   empties: false,
 };
 
@@ -90,16 +72,14 @@ function readiedFor(
   a: number,
   left: number,
   next: RopeMove | null,
-): Pick<UnhooksFacts, "readied" | "readiedAt" | "empties"> {
-  if (next === null || isTakeOut(next))
-    return { readied: 0, readiedAt: [], empties: false };
+): Pick<UnhooksFacts, "readied" | "empties"> {
+  if (next === null || isTakeOut(next)) return { readied: 0, empties: false };
   const laid = played(board, next);
   const [had, has] = [hookedOn(board)[next.rope], hookedOn(laid)[next.rope]];
   const from = board.ropes.flatMap((_, b) => (had.has(b) && !has.has(b) ? [b] : []));
   const readied = from.length === 0 ? [] : [next.rope, ...from].filter((r) => r !== a);
   return {
     readied: readied.length,
-    readiedAt: readied.flatMap((r) => holesOf(board, r)),
     empties: next.to === left,
   };
 }
@@ -128,26 +108,13 @@ function factsOf(
   const unwound = others.find(
     (b) => hooks.has(b) && held.has(b) && times(laid, b) < times(before, b),
   );
-  // A rope it did not cross, which it now crosses on top, hooked on neither.
-  const over = others.find(
-    (b) =>
-      !held.has(b) &&
-      times(before, b) === 0 &&
-      times(laid, b) > 0 &&
-      liesOn(laid, a, b),
-  );
   return {
     takesOut: false,
     left,
     freed: freed.filter((r) => r !== a).length,
-    freedAt: freed.filter((r) => r !== a).flatMap((r) => holesOf(before, r)),
     comesOff: freed.includes(a),
     unhooked: unhooked.length,
-    unhookedAt: unhooked.flatMap((r) => holesOf(before, r)),
     unwound: unwound !== undefined,
-    unwoundAt: holesOf(before, unwound),
-    liesOver: over !== undefined,
-    liesOverAt: holesOf(before, over),
     ...readiedFor(laid, a, move.end === 0 ? was[0] : was[1], next),
   };
 }

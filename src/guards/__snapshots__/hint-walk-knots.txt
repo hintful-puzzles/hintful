@@ -1,1 +1,1 @@
-4x4, 4 ropes #0: 7 steps, solved, 26dd463f83b1a377 [frees:1 last:1 takeOut:4 unhooks:1]
+4x4, 4 ropes #0: 7 steps, solved, 3e1e21e0d1cad968 [comesOff:1 frees:1 last:1 takeOut:4]

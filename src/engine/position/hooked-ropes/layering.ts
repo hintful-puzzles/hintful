@@ -2,12 +2,13 @@
  * In what order a picture of ropes is painted, so that at every crossing the
  * rope on top is painted last: whole ropes from the lowest up, and where they
  * lie over and under each other in a ring, as two hooked do, one of them in
- * pieces, cut where it runs clear longest between two crossings. Painted so,
+ * pieces, cut where it goes under another after lying over one, along the
+ * covering rope's edge, so that nothing shows where it was cut. Painted so,
  * ropes that meet in one spot lie on each other as they are, where a rope
  * painted again over each it crosses would end in the middle of the next.
  */
 
-import { between, distance, lengthTo } from "../../board/plane.ts";
+import { between, distance, lengthTo, lineDist2 } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
 import type { Picture } from "./picture.ts";
 
@@ -17,8 +18,18 @@ export interface Piece {
   readonly rope: number;
   readonly from: number;
   readonly to: number;
-  /** How far it may be painted past its cuts, clear of the next crossing. */
-  readonly past: number;
+  /** The crossing it is cut short at, at its `from` or its `to`: it lies over
+   * the rope there up to that rope's edge ({@link Under}). */
+  readonly starts?: Under;
+  readonly ends?: Under;
+}
+
+/** Where a rope goes under another: how far along it, and how far along the
+ * other, `rope`. */
+export interface Under {
+  readonly at: number;
+  readonly rope: number;
+  readonly along: number;
 }
 
 /** A place on a rope, by how far along it; `spot` where it is the way on to a
@@ -65,24 +76,32 @@ function sorted(
   return { order, ring: [...left] };
 }
 
-/** The piece of `ring` and the place on it that cuts it longest clear of its
- * crossings with the others there. */
+/** Where to cut a ring open: the piece of `ring` that runs longest between a
+ * crossing it lies over at and the next, where it lies under, and those two
+ * places on it. Every ring has one, as each rope in it lies over one and under
+ * another. */
 function cutOf(ring: readonly Piece[], overs: readonly Over[]) {
   const inRing = overs.filter(({ top, low }) =>
     [top, low].every((s) => ring.some((p) => holds(p, s))),
   );
-  let best: { piece: Piece; at: number; clear: number } | null = null;
+  let best: { piece: Piece; over: Place; under: Place; by: Place } | null = null;
+  let longest = 0;
   for (const piece of ring) {
     const along = inRing
-      .flatMap(({ top, low }) => [top, low])
+      .flatMap(({ top, low }) => [
+        { ...top, by: null },
+        { ...low, by: top },
+      ])
       .filter((s) => holds(piece, s))
       .sort((x, y) => x.at - y.at);
     for (let i = 0; i + 1 < along.length; i++) {
       const [p, q] = [along[i], along[i + 1]];
       // A rope cut on a peg would lie half over it and half under.
       if (p.spot !== undefined && p.spot === q.spot) continue;
-      const clear = q.at - p.at;
-      if (clear > (best?.clear ?? 0)) best = { piece, at: (p.at + q.at) / 2, clear };
+      const [over, under] = p.by === null ? [p, q] : [q, p];
+      if (over.by !== null || under.by === null || q.at - p.at <= longest) continue;
+      longest = q.at - p.at;
+      best = { piece, over, under, by: under.by };
     }
   }
   return best;
@@ -164,23 +183,26 @@ export function layered(picture: Picture, pegR: number): Piece[] {
   });
   const overs = [...crossings, ...oversAtPegs(picture, crossings, pegR)];
   let pieces: Piece[] = lines.flatMap((l, rope) =>
-    l === null ? [] : [{ rope, from: 0, to: Infinity, past: Infinity }],
+    l === null ? [] : [{ rope, from: 0, to: Infinity }],
   );
   for (;;) {
     const { order, ring } = sorted(pieces, overs);
     const cut = ring.length === 0 ? null : cutOf(ring, overs);
     // A ring no cut opens is of crossings all in one place.
     if (cut === null) return [...order, ...ring];
-    const { piece, at, clear } = cut;
-    const past = Math.min(piece.past, clear / 8);
-    pieces = pieces.flatMap((p) =>
-      p === piece
-        ? [
-            { ...p, to: at, past },
-            { ...p, from: at, past },
-          ]
-        : [p],
-    );
+    const { piece, over, under, by } = cut;
+    // Under the covering rope's middle, which hides the lower half's end.
+    const at = over.at < under.at ? under.at : under.at + 1e-6;
+    const edge = { at: under.at, rope: by.rope, along: by.at };
+    const [before, after] = [
+      { ...piece, to: at, ends: undefined },
+      { ...piece, from: at, starts: undefined },
+    ];
+    const halves =
+      over.at < under.at
+        ? [{ ...before, ends: edge }, after]
+        : [before, { ...after, starts: edge }];
+    pieces = pieces.flatMap((p) => (p === piece ? halves : [p]));
   }
 }
 
@@ -199,4 +221,66 @@ export function stretch(line: readonly Point[], from: number, to: number): Point
     at += d;
   }
   return out;
+}
+
+/** The end of a rope cut where it goes under another: its line and the
+ * other's, whether the end comes before the crossing along the line or after,
+ * and how far from the middle of the rope over it that one's edge is. */
+export interface CutEnd {
+  readonly line: readonly Point[];
+  readonly under: Under;
+  readonly other: readonly Point[];
+  readonly before: boolean;
+  readonly gap: number;
+}
+
+/** The last of a rope `wide` pixels wide before it goes under another: how far
+ * before the crossing `body` leaves off, a rope's round end short of the
+ * other's edge, and the outline of the rest, from there up to that edge as it
+ * runs, bends and all. */
+export function endAt(
+  { line, under, other, before, gap }: CutEnd,
+  wide: number,
+): { readonly body: number; readonly rest: readonly Point[] } {
+  const back = before ? -1 : 1;
+  const pts = before
+    ? stretch(line, 0, under.at).reverse()
+    : stretch(line, under.at, Infinity);
+  // The covering rope, near the crossing alone.
+  const near = 4 * gap;
+  const cover = stretch(other, under.along - near, under.along + near);
+  /** The point `far` before the crossing, `off` to the side of the middle. */
+  const place = (far: number, off: number): Point => {
+    let left = far;
+    let i = 0;
+    let d = distance(pts[0], pts[1]);
+    for (; left > d && i + 2 < pts.length; d = distance(pts[i], pts[i + 1])) {
+      left -= d;
+      i++;
+    }
+    const [p, q] = [pts[i], pts[i + 1]];
+    const at = between(p, q, d === 0 ? 0 : left / d);
+    const k = d === 0 ? 0 : (back * off) / d;
+    return { x: at.x - k * (q.y - p.y), y: at.y + k * (q.x - p.x) };
+  };
+  const lanes = Math.max(2, Math.ceil(wide / 2));
+  const offs = Array.from({ length: lanes + 1 }, (_, i) => (i / lanes - 0.5) * wide);
+  const edge = offs.map((off) => {
+    let far = 0;
+    while (far < near && lineDist2(place(far, off), cover) < gap * gap) far += 0.5;
+    return far;
+  });
+  const body = Math.max(...edge) + wide / 2;
+  /** The way along one side, from the body to the edge. */
+  const side = (off: number, to: number): Point[] => {
+    const out: Point[] = [];
+    for (let far = body; far > to; far -= 2) out.push(place(far, off));
+    return out;
+  };
+  const rest = [
+    ...side(offs[0], edge[0]),
+    ...offs.map((off, i) => place(edge[i], off)),
+    ...side(offs[lanes], edge[lanes]).reverse(),
+  ];
+  return { body, rest };
 }

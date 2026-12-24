@@ -43,7 +43,7 @@ import type { Lifted, PositionUi } from "../input.ts";
 import { border, type PositionDrawState } from "../render.ts";
 import type { HookedBoard } from "./board.ts";
 import { PEG_RADIUS } from "./drawn.ts";
-import { layered, stretch } from "./layering.ts";
+import { type CutEnd, endAt, layered, type Piece, stretch } from "./layering.ts";
 import { hookedOf, layersKey } from "./layers.ts";
 import { Glide, type Picture, type Pulled, pictureOf, pulledTo } from "./picture.ts";
 
@@ -170,10 +170,54 @@ function paintHoles(
 const widthAt = (width: number, size: number): number =>
   Math.max(1, Math.round(width * size));
 
-/** Every rope of `picture` from the lowest up, each piece its edge, then its
- * body, then the pegs it ends in. Where a rope is cut, the body runs on over
- * the next piece's, so no edge lies across it. The peg of `pulled`, in the
- * air, is left to be painted over everything. */
+/** The end of `piece` cut at `under`, `null` where it is whole there, on ropes
+ * drawn `width` wide. */
+function cutEnd(
+  { lines, sizes }: Picture,
+  width: number,
+  { rope, starts, ends }: Piece,
+  before: boolean,
+): CutEnd | null {
+  const under = before ? ends : starts;
+  if (under === undefined) return null;
+  const [line, other] = [rope, under.rope].map((r) => lines[r] as readonly Point[]);
+  const gap = widthAt(width, sizes[under.rope]) / 2 + EDGE;
+  return { line, under, other, before, gap };
+}
+
+/** A piece of a rope: its edge, then its body, each as far as the edge of a
+ * rope it is cut under. */
+function paintPiece(
+  dr: GameDrawing,
+  picture: Picture,
+  width: number,
+  piece: Piece,
+): void {
+  const { rope, from, to } = piece;
+  const line = picture.lines[rope] as readonly Point[];
+  const wide = widthAt(width, picture.sizes[rope]);
+  const head = cutEnd(picture, width, piece, false);
+  const tail = cutEnd(picture, width, piece, true);
+  // The edge runs on over the covering rope's own, which a third rope may
+  // hide, and the body stops short of it.
+  for (const [color, across, short] of [
+    [COL_EDGE, wide + 2 * EDGE, 0],
+    [COL_ROPE + rope, wide, EDGE / 2],
+  ]) {
+    // Half a pixel in on each side, which a polygon's own outline covers.
+    const [h, t] = [head, tail].map(
+      (end) => end && endAt({ ...end, gap: end.gap + short }, across - 1),
+    );
+    const a = head && h ? head.under.at + h.body : from;
+    const b = tail && t ? tail.under.at - t.body : to;
+    if (a < b) stroke(dr, stretch(line, a, b), color, across);
+    for (const end of [h, t]) if (end) dr.drawPolygon([...end.rest], color, color);
+  }
+}
+
+/** Every rope of `picture` from the lowest up, each piece, then the pegs it
+ * ends in. The peg of `pulled`, in the air, is left to be painted over
+ * everything. */
 function paintRopes(
   dr: GameDrawing,
   { width, pegR }: RopesScene,
@@ -182,20 +226,15 @@ function paintRopes(
 ): void {
   // As far from a peg's middle as a rope's edge still touches it.
   const reach = pegR + width / 2 + EDGE;
-  for (const { rope, from, to, past: most } of layered(picture, reach)) {
+  for (const piece of layered(picture, reach)) {
+    const { rope, from, to } = piece;
+    paintPiece(dr, picture, width, piece);
     const line = picture.lines[rope] as readonly Point[];
-    const size = picture.sizes[rope];
-    const wide = widthAt(width, size);
-    const past = Math.min(most, 2 * EDGE + wide / 2);
-    stroke(dr, stretch(line, from, to), COL_EDGE, wide + 2 * EDGE);
-    stroke(dr, stretch(line, from - past, to + past), COL_ROPE + rope, wide);
-    const ends = [...(from === 0 ? [0] : []), ...(to === Infinity ? [1] : [])] as (
-      | 0
-      | 1
-    )[];
-    for (const end of ends)
-      if (pulled?.rope !== rope || pulled.end !== end)
-        paintPeg(dr, pegR * size, endOf(line, end), rope);
+    for (const end of [0, 1] as const) {
+      const pegged = end === 0 ? from === 0 : to === Infinity;
+      if (pegged && (pulled?.rope !== rope || pulled.end !== end))
+        paintPeg(dr, pegR * picture.sizes[rope], endOf(line, end), rope);
+    }
   }
 }
 

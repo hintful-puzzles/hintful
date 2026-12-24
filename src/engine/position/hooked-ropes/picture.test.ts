@@ -2,12 +2,12 @@
  * and never jump, an end pulled by a drag, and the order ropes are painted. */
 
 import { describe, expect, it } from "vitest";
-import { lengthTo } from "../../board/plane.ts";
+import { lengthTo, lineDist2 } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
 import { randomNew } from "../../random/index.ts";
 import { randomlyMoved, ropeBoard } from "../../testing/ropes.ts";
 import type { HookedBoard } from "./board.ts";
-import { layered, stretch } from "./layering.ts";
+import { endAt, layered, type Piece, stretch } from "./layering.ts";
 import { Glide, type Picture, pictureOf, pulledTo } from "./picture.ts";
 import { resampled } from "./tween.ts";
 
@@ -152,7 +152,7 @@ describe("the order ropes are painted in", () => {
       "111",
     );
     expect(layered(pictureOf(three, pixel, null), 0)).toEqual(
-      [2, 1, 0].map((rope) => ({ rope, from: 0, to: Infinity, past: Infinity })),
+      [2, 1, 0].map((rope) => ({ rope, from: 0, to: Infinity })),
     );
   });
 
@@ -170,6 +170,39 @@ describe("the order ropes are painted in", () => {
       expect(wrong(picture)).toEqual([]);
     }
     expect(met).toBeGreaterThan(500);
+  });
+
+  /** How far the cut ends of `pieces` come from the middle of the ropes over
+   * them, drawn 10 pixels wide and kept 6 clear: the least and the most of
+   * their nearest points. */
+  const clearOf = ({ lines }: Picture, pieces: readonly Piece[]): number[] =>
+    pieces.flatMap(({ rope, starts, ends }) =>
+      [starts, ends].flatMap((under, k) => {
+        if (under === undefined) return [];
+        const [line, other] = [rope, under.rope].map((r) => lines[r] as Point[]);
+        const { rest } = endAt({ line, under, other, before: k === 1, gap: 6 }, 10);
+        const near = stretch(other, under.along - 24, under.along + 24);
+        return [Math.sqrt(Math.min(...rest.map((p) => lineDist2(p, near))))];
+      }),
+    );
+
+  it("ends a rope cut close by another crossing at the edge of the rope over it", () => {
+    // The owner's playtest: three ropes in a ring in one spot, one of them
+    // ending on top of the rope that lay over it.
+    const spot = ropeBoard(
+      8,
+      10,
+      [
+        [20, 39, { x: 5.66, y: 5.03 }],
+        [38, 55, { x: 6.31, y: 5.57 }],
+        [69, 63, { x: 5.65, y: 4.55 }, { x: 6.5, y: 5.14 }],
+      ],
+      "00101",
+    );
+    const picture = pictureOf(spot, pixel, null);
+    const clear = clearOf(picture, layered(picture, 0));
+    expect(clear.length).toBeGreaterThan(1);
+    for (const d of clear) expect(d).toBeCloseTo(6, 0);
   });
 
   it("covers a rope with its pieces, end to end", () => {

@@ -1,6 +1,6 @@
 ## Next
 
-Waits for the owner's word on the hints and the sharing (3.1), then archive.
+Waits for the owner's look at 3.2 and 3.3, then archive.
 
 ## 1. Hints
 
@@ -17,4 +17,7 @@ Waits for the owner's word on the hints and the sharing (3.1), then archive.
 
 ## 3. Acceptance
 
-- [ ] 3.1 The owner's word: both parts were asked for by name
+- [x] 3.1 The owner's word: "much much better now", going back included
+- [ ] 3.2 The owner: the hint shows too much. It marks its move alone
+- [ ] 3.3 The owner: a triple point looks weird. Drawn as the ropes lie, and
+      given room
