@@ -1,8 +1,7 @@
 ## Next
 
-2.4. Ask first whether it is a game (`docs/new-game.md` § "Before you start").
-
-Waiting on the owner: 2.5, a question; and three to play, Links
+Nothing here can start without the owner. Waiting on them: 2.5 and 2.6, a question
+each, 2.6 with a page to play; and three to play, Links
 (`add-links-to-ascent`, which is Rikudo), Plugs (`add-plugs-to-knots`), and Skein
 and Sheepfold listed under Mikado and Loopy (`rulesets-are-games`).
 
@@ -21,6 +20,9 @@ and Sheepfold listed under Mikado and Loopy (`rulesets-are-games`).
       2026-12-24)
 - [x] 2.3 The Net variant with loops: unique boards deal, and with a border one
       idea of Net solves them (design.md § "Net with loops, the measurements")
-- [ ] 2.4 Rubber bands: prove a deal of one answer first
+- [x] 2.4 Rubber bands: boards of one answer deal, with deductions for a hint, once
+      the picture is one color (design.md § "Rubber bands, the measurements")
 - [ ] 2.5 The owner decides on the Net variant: drop it (recommended), or file it
       as a ruleset of Net
+- [ ] 2.6 The owner plays the Rubber bands page and decides: file it as a game of
+      its own, or drop it

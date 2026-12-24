@@ -24,10 +24,10 @@ board, which only Knots uses.
 | Game | Rules | Second user for | Needs new |
 | --- | --- | --- | --- |
 | Plugs | Ropes with colored plugs: carry ends until each plug is in its matching socket and nothing is tangled | Knots: the board, the carry, the drawing, the glides, the deal, most of the search | A goal of sockets, a guess that heads for it, and matching that does not rest on color alone. It may feel like Knots again: prototype it first, and weigh it as a second mode of Knots |
-| Rubber bands | From a finished picture of overlapping bands round pegs, work out which band goes where and in what order | Knots: the peg board, and drawing which lies on top | Closed loops, a deal of one answer, and deductions a hint can give |
+| Rubber bands | From a finished one-color picture of overlapping bands round pegs, work out which lines are one band | Knots: the peg board, and drawing which lies on top | Closed loops, a deal of one answer, and deductions a hint can give. All three are shown to work (design.md § "Rubber bands, the measurements") |
 
-Plugs is prototyped (design.md § "Plugs, the prototype"). Rubber bands is not,
-and its prior art is not looked up.
+Both are prototyped (design.md § "Plugs, the prototype" and § "Rubber bands, the
+measurements").
 
 "Lines" is the one-game code each would share, estimated from the modules on
 2026-12-17 with nothing prototyped. Run `npm run fan-in` again first.

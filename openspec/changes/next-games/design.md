@@ -63,6 +63,52 @@ nothing Net's does not. The case for it is an easier, more relaxed Net, with loo
 to look at; it would need the `turns.network` switch above, and its one harder
 tier is on wrapping boards.
 
+## Rubber bands, the measurements
+
+Taken 2026-12-24 with a throwaway dealer and solver, the counter checked against
+every pairing of lines on 300 boards of 3×3.
+
+- **The picture must be one color.** With each band in its own color the picture
+  shows which band goes where, and every crossing shows the order: Mikado's
+  picking order, read backward. In one color, the puzzle is which lines are one band.
+- **The rules tried.** A band is pulled tight, so it is convex and turns at a
+  peg once. A cap on each peg hides which line goes on to which. Bands were laid
+  one at a time, so one on top of another anywhere is on top of it everywhere,
+  and none go round in a circle. The player paints each line with its band.
+- **It is a game of its own** (`docs/new-game.md` § "Before you start"), judged by
+  reading the rules. Knots shares the pegs and the over and under, but is a game
+  of moves with nothing to deduce, so neither keeps the other's techniques. The
+  convex bands, their deal and their deductions would all be new.
+- **Boards of one answer deal at once**: 93% to 99% of those dealt at random, 4×4
+  with 4 bands to 8×8 with 12. But most of those are shallow.
+- **Crowded boards ask more.** Each band the best of many tries at sharing pegs,
+  and no lines meeting or crossing at under 15°, which could not be told apart:
+
+| Board | One answer, of 300 | Shape alone solves | The order is needed too | Neither, a peg at a time | Rounds, median (most) |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 4×4, 5 bands | 125 | 73 | 37 | 15 | 3 (6) |
+| 5×5, 6 bands | 170 | 118 | 45 | 7 | 3 (6) |
+| 5×5, 8 bands | 159 | 84 | 59 | 16 | 4 (7) |
+| 6×6, 8 bands | 200 | 136 | 61 | 3 | 3 (7) |
+| 8×8, 12 bands | 254 | 192 | 62 | 0 | 3 (6) |
+
+- **A hint has something to say.** The solver works at one peg: of the ways to pair
+  its lines, it drops each that would bend a band inward or put two bands each on
+  top of the other, and keeps what the rest agree on. The three columns are three
+  tiers, the last with no technique yet.
+- **Prior art**, by web search and store pages. Copying a pattern of bands onto
+  pegs is common (geoboard cards, "Uzzle Stretch & Sketch"). "Overlap: Spatial
+  Reasoning" asks the order of shapes in a stack, and an app of
+  SmartGames (<https://apps.apple.com/us/app/id1007290404>) asks for a picture to
+  be rebuilt by stacking tiles. None found asks which lines
+  of a one-color picture are one band.
+
+**For the owner: build it, as a game of its own?** Twenty boards to play:
+<https://claude.ai/artifact/UbjULoEtNSHWTicAPGZYDF> (private to the owner). Recommended: play the
+Middle and Crowded ones and build it only if they are fun. The logic holds up;
+what no measurement settles is whether following lines through a crowded
+picture is pleasant.
+
 ## Plugs, the prototype
 
 Built 2026-12-24, a page on Knots' rope board, and gone since Knots has the
