@@ -3,9 +3,10 @@
 
 import type { GridType } from "../../board/grid/index.ts";
 import { noSuchTier } from "../../contract/difficulty.ts";
-import type { ParamConfigItem } from "../../contract/game.ts";
-import type { OnlyOf } from "../../contract/types.ts";
+import type { ParamLabel } from "../../contract/game.ts";
+import type { OnlyOf, Ruleset } from "../../contract/types.ts";
 import type { Symmetry } from "../../generate/symmetry.ts";
+import { modifierItem } from "../modifier.ts";
 import { onlyWith } from "../only.ts";
 import { num, type ParamsSegment } from "../params-codec.ts";
 import { rulesetItem } from "../ruleset.ts";
@@ -85,6 +86,9 @@ export interface ChoiceSetting extends SettingBase, Partial<SettingField> {
   /** Written by a setting that writes several as one letter, not by itself. */
   readonly coded?: true;
   readonly choices: readonly Choice[];
+  /** Where it bounds one rule, by how much each choice says: that rule, and the
+   * words the help lists it under, in place of a `doc`. */
+  readonly modifier?: { readonly words: string; readonly rule: string };
 }
 
 export const isChoice = (s: AnySetting): s is ChoiceSetting => s.kind === "choice";
@@ -197,41 +201,37 @@ function sizeWords(cx: SettingContext, id: string, n: number): string {
   return s.words?.replaceAll("{n}", String(n)) ?? `${s.name} ${n}`;
 }
 
+/** The choices of `s` as the rulesets they are. */
+const rulesetsOf = (s: ChoiceSetting): Ruleset[] =>
+  s.choices.map((c) => {
+    const only = onlyWith(c);
+    return {
+      name: c.name,
+      rule: c.rule ?? "",
+      ...(c.least === undefined ? {} : { least: c.least }),
+      ...(only === null ? {} : { only }),
+    };
+  });
+
 export const choice: SettingKind<ChoiceSetting> = {
   items(s, cx) {
     const get = (p: BoardParams) => choiceOf(s, p);
     const set = (p: BoardParams, v: number) => setChoice(s, p, v);
-    const onlyOf = (c: Choice) => onlyWith(c);
-    if (isRuleset(s))
-      return [
-        rulesetItem<BoardParams>(
-          s.choices.map((c) => {
-            const only = onlyOf(c);
-            return {
-              name: c.name,
-              rule: c.rule ?? "",
-              ...(c.least === undefined ? {} : { least: c.least }),
-              ...(only === null ? {} : { only }),
-            };
-          }),
-          { get, set },
-        ),
-      ];
+    if (isRuleset(s)) return [rulesetItem<BoardParams>(rulesetsOf(s), { get, set })];
     const only = Object.fromEntries(
       s.choices.flatMap((c, i) => {
-        const o = onlyOf(c);
+        const o = onlyWith(c);
         return o === null ? [] : [[i, o] as const];
       }),
     );
     if (s.kw === undefined || s.name === undefined || s.doc === undefined)
       throw new Error(`settings: ${s.id} has no Custom field`);
-    const item: ParamConfigItem<BoardParams> = {
+    const field = {
       kw: s.kw,
       name: s.name,
-      type: "choices",
+      type: "choices" as const,
       choices: s.choices.map((c) => c.name),
       ...(Object.keys(only).length === 0 ? {} : { only }),
-      doc: s.doc,
       // A board's tiling is what kind of board it is, said beside the size
       // of every one; any other choice is said where it is not the usual.
       label: {
@@ -242,11 +242,15 @@ export const choice: SettingKind<ChoiceSetting> = {
           const c = s.choices[v];
           return c === undefined ? null : (c.words ?? c.name);
         },
-      },
+      } satisfies ParamLabel<BoardParams>,
       get,
       set,
     };
-    return [item];
+    return [
+      s.modifier === undefined
+        ? { ...field, doc: s.doc }
+        : modifierItem<BoardParams>({ ...field, ...s.modifier }),
+    ];
   },
   segments(s, config) {
     if (s.coded === true) return { here: [] };

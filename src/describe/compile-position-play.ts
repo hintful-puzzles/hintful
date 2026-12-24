@@ -1124,13 +1124,14 @@ function drawnContainer(draw: Drawn, applied: PlanningJson) {
   if (ropes === undefined) return null;
   drawnAlone(draw, "ropes are");
   const written = (applied.id ?? []).some(
-    (s) => "ropes" in s && s.ropes === ropes.ropes && s.tangle === ropes.tangle,
+    (s) => "ropes" in s && ropeLayers(s).join() === ropeLayers(ropes).join(),
   );
   if (!written)
     throw new CompileError(
-      `play draw: ropes ${ropes.ropes} and ${ropes.tangle}, no ropes the id writes`,
+      `play draw: ropes ${ropeLayers(ropes).join(" and ")}, no ropes the id writes`,
     );
-  return { ropes: { pegs: ropes.ropes, tangle: ropes.tangle } };
+  const { ropes: pegs, ...layers } = ropes;
+  return { ropes: { pegs, ...layers } };
 }
 
 /** What the engine draws: an arranged layer's tiles alone, the network's wires
@@ -1353,31 +1354,40 @@ function drawnPair(draw: Drawn, { position, space }: PlanningJson) {
   return { pair: { layer, first, glyphs }, diagram };
 }
 
+/** Whether a planning game's deal reads setting `id`: the limit it carves to, how
+ * many moves it shuffles by, the share of barriers, the moves its limit adds, a
+ * deck's count, or how many ropes have a fixed end. */
+function readByDeal(deal: PlanningJson["deal"]): (id: string) => boolean {
+  const limits = piecesStarts(deal).map(
+    (s) => ("carve" in s ? s.carve : s.scatter).limit,
+  );
+  const { shuffle, network, limit, cards, ropes } = deal ?? {};
+  return (id) =>
+    limits.includes(id) ||
+    shuffle?.times === id ||
+    network?.barriers === id ||
+    limit?.extra === id ||
+    ropes?.fixes?.by === id ||
+    (cards?.decks ?? []).some((d) => d.count === id);
+}
+
 /** A planning game's settings, each one that gives a size, a ruleset or a
- * variation, or a number its deal reads: the limit it carves to, how many moves
- * it shuffles by, the share of barriers, or the moves its limit adds. Nothing of such a game reads
+ * variation, or one its deal reads: the limit it carves to, how many moves
+ * it shuffles by, the share of barriers, the moves its limit adds, or how many
+ * ropes have a fixed end. Nothing of such a game reads
  * another. A size that neither a setting gives nor the ID writes, one that
  * both do, or a second ruleset field, is refused. */
 export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
   const letters = new Letters();
   const board = boardJson(json);
-  const limits = piecesStarts(json.deal).map(
-    (s) => ("carve" in s ? s.carve : s.scatter).limit,
-  );
-  const { shuffle, network, limit, cards } = json.deal ?? {};
+  const dealReads = readByDeal(json.deal);
   const written = sizesWritten(json.id);
   const out = Object.entries(json.settings ?? {}).map(([id, s]) => {
-    const read =
-      limits.includes(id) ||
-      shuffle?.times === id ||
-      network?.barriers === id ||
-      limit?.extra === id ||
-      (cards?.decks ?? []).some((d) => d.count === id);
     if (s.gives === "size" && written.includes(id))
       throw new CompileError(`settings ${id}: gives a size the id writes`);
-    if (s.decimal === true && network?.barriers !== id)
+    if (s.decimal === true && json.deal?.network?.barriers !== id)
       throw new CompileError(`settings ${id}: a decimal, and no share of barriers`);
-    if (s.gives === undefined && !read)
+    if (s.gives === undefined && !dealReads(id))
       throw new CompileError(`settings ${id}: gives no size, ruleset or variation`);
     if (s.after !== undefined)
       throw new CompileError(
@@ -1498,7 +1508,7 @@ export function freeValues({ id = [], position, deal, space }: PlanningJson): {
   const written = sizesWritten(id);
   return id.flatMap((s) => {
     const contained = containerBounds(s, { position, space }, written);
-    if (contained !== null) return [contained];
+    if (contained !== null) return contained;
     if (!("values" in s)) return [];
     const where = `id: values of ${s.values}`;
     const layer = Object.hasOwn(position, s.values) ? position[s.values] : null;
@@ -1602,15 +1612,25 @@ function containerBounds(
   json: Pick<PlanningJson, "position" | "space">,
   written: readonly string[],
 ) {
-  if ("tubes" in s) return tubesBounds(s, json.position, written);
+  if ("tubes" in s) return [tubesBounds(s, json.position, written)];
   if ("ropes" in s) return ropesBounds(s, json, written);
   return null;
 }
 
+/** The layers a board of hooked ropes has, as its segment or its drawing names
+ * them. */
+const ropeLayers = (s: {
+  readonly ropes: string;
+  readonly tangle: string;
+  readonly homes?: string;
+  readonly fixed?: string;
+}): string[] => [s.ropes, s.tangle, s.homes, s.fixed].filter((n) => n !== undefined);
+
 /** The values a `ropes` segment writes of its pegs: 1 to the domain's most,
- * `2 * n` for `n` ropes, since 0 is an empty hole. Refused unless the pegs
- * are a value a cell of a grid from 0, and `tangle` is the layer of their
- * bends and crossings. */
+ * `2 * n` for `n` ropes, since 0 is an empty hole; and of its sockets, 0 to the
+ * ropes', or to 0 on a board of none. Refused unless each is a value a cell of a
+ * grid from 0, `tangle` is the layer of the ropes' bends and crossings, and
+ * `fixed` is of 0 and 1. */
 function ropesBounds(
   s: Extract<PositionSegmentJson, { ropes: string }>,
   { position, space }: Pick<PlanningJson, "position" | "space">,
@@ -1623,7 +1643,37 @@ function ropesBounds(
     throw new CompileError(
       `${where}, whose tangle ${s.tangle} is no layer over tangle`,
     );
-  const layer = Object.hasOwn(position, s.ropes) ? position[s.ropes] : null;
+  const { fixed } = s;
+  if (
+    fixed !== undefined &&
+    !(Object.hasOwn(position, fixed) && isBit(position[fixed]))
+  )
+    throw new CompileError(`${where}, whose fixed ${fixed} is no layer of 0 and 1`);
+  const most = (name: string) =>
+    mostFromZero(`id: ropes of ${name}`, name, position, written);
+  const from = (v: number) => ({ k: "num", v }) as Expr;
+  const pegs = {
+    layer: s.ropes,
+    least: from(1),
+    most: most(s.ropes),
+    domainLeast: from(0),
+  };
+  if (s.homes === undefined) return [pegs];
+  return [
+    pegs,
+    { layer: s.homes, least: from(0), most: most(s.homes), domainLeast: from(0) },
+  ];
+}
+
+/** The most of layer `name`'s domain, refused unless it is a value a cell of
+ * `range(0, n)`, and `n` reads no size the id writes. */
+function mostFromZero(
+  where: string,
+  name: string,
+  position: PlanningJson["position"],
+  written: readonly string[],
+): Expr {
+  const layer = Object.hasOwn(position, name) ? position[name] : null;
   if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
     throw new CompileError(`${where}, no layer of a value a cell`);
   const domain = layer.domain;
@@ -1637,12 +1687,7 @@ function ropesBounds(
       throw new CompileError(
         `${where}, whose domain reads ${size}, which the id writes`,
       );
-  return {
-    layer: s.ropes,
-    least: { k: "num", v: 1 } as Expr,
-    most,
-    domainLeast: least,
-  };
+  return most;
 }
 
 /** What a setting or a menu's board reads of `json`. */
@@ -1787,7 +1832,7 @@ function writtenBy(
   if ("values" in s)
     return s.mark === undefined ? [s.values] : [s.values, s.mark.layer];
   if ("tubes" in s) return [s.tubes];
-  if ("ropes" in s) return [s.ropes, s.tangle];
+  if ("ropes" in s) return ropeLayers(s);
   if ("table" in s) return [...s.table];
   if ("at" in s) return [s.at];
   if ("number" in s) return [s.number];

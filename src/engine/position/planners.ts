@@ -286,9 +286,11 @@ export const PLANNER_FACTS = {
   },
   /** A move of an end of a hooked rope, or a free rope taken out, the first
    * of a short line the search over rope boards (`unhooks.ts`) found that
-   * takes every rope out, told by: whether it takes a rope out; the moves of
+   * takes every rope out, or brings every end to a socket of its rope, told by: whether it takes a rope out; the moves of
    * an end the line has; how many other ropes are free after it that were
-   * not; whether the moved one is free after it; how many ropes it lets its
+   * not; whether the moved one is free after it; whether the end moved lands in
+   * a socket of its rope (`home`), and whether it leaves another's (`clears`);
+   * how many ropes it lets its
    * last hook go of (`unhooked`); whether it is wound round one once less and
    * still hooked on it (`unwound`); how many other ropes the line's
    * next move of an end unhooks from each other or from the moved one
@@ -298,6 +300,8 @@ export const PLANNER_FACTS = {
     left: "number",
     freed: "number",
     comesOff: "flag",
+    home: "flag",
+    clears: "flag",
     unhooked: "number",
     unwound: "flag",
     readied: "number",

@@ -4,18 +4,20 @@ game: knots
 catalog:
   name: Knots
   description: Rope-untangling puzzle
-  objective: Move the ends of hooked ropes between holes until every rope is free, and take each out.
+  objective: Move the ends of hooked ropes between holes until every rope can be taken out, or is in its own two sockets.
   collection: own
   family: moves
 help:
   rules: |-
-    Each rope runs between two pegs in a board of holes, and the ropes are
-    hooked round each other. Take every rope out of the board.
+    Ropes run between pegs in a board of holes, hooked round each other. A
+    move lifts one end out of its hole and drops it into an empty one, over
+    every rope in its way. The mode sets the goal:
 
-    A move lifts one end of a rope out of its hole and drops it into an
-    empty one, over every rope in its way. A rope on top of every rope it
-    crosses is free, and only a free rope can be taken out. Finding it is up
-    to you.
+    {{rulesets}}
+
+    Either may have:
+
+    {{modifiers}}
   sections:
     - heading: How ropes hook
       body: |-
@@ -38,13 +40,34 @@ help:
         third time cannot be made, and neither can one that would pull a hook so
         tight that you could not see which rope is on top. The line under the
         board says so.
+    - heading: Taking ropes out
+      body: |-
+        With {{choice:ruleset:0}}, a rope on top of every rope it crosses is
+        free, and only a free rope can be taken out. Nothing marks it: finding it
+        is up to you. Once it is out, the ropes under it may be free in their
+        turn. A free rope is taken out whether or not one of its ends is fixed.
+    - heading: Fixed ends
+      body: |-
+        An end that cannot be moved is a square peg with a bolt in each corner.
+        The rope's other end moves as any does.
+    - heading: Sockets
+      body: |-
+        With {{choice:ruleset:1}}, a socket is a hole in a square plate. A
+        rope's two sockets have its color, and its symbol, which is on both
+        its ends too. Either end fits either socket.
+
+        An end may rest in any empty hole on the way, another rope's socket
+        included, though it has to make way there in the end. About half of the
+        ends that move start away from their sockets, and carrying each one
+        straight home seldom works: it can leave a rope hooked, or a socket
+        taken. A fixed end is in a socket of its own from the start.
   controls: |-
     Drag a rope's end from its hole to an empty one. Or tap the end to pick
     it up, then tap an empty hole to drop it there; tap the end again to put
     it back. An end you let go of between holes lands in the nearest one it
     may go to.
 
-    Tap a free rope, anywhere along it, to take it out. While you hold the
+    With {{choice:ruleset:0}}, tap a free rope, anywhere along it, to take it out. While you hold the
     mouse button or your finger down on a rope, its two pegs are ringed; it is
     taken out when you let go on it, if it is free.
 
@@ -52,12 +75,16 @@ help:
     Enter or Space to pick up the end on the hole the cursor is on, move the
     cursor to an empty hole, and press Enter or Space again to drop it. On
     an end of a free rope, Enter or Space takes the rope out.
+  origins: |-
+    {{choice:ruleset:1}} is after phone games that ask for each plug in its
+    own socket, such as *Plug Em All*, and fixed ends after the pins of Rollic's
+    *Twisted Tangle*.
   hints: |-
     **Hint** shows the next move rather than making it. No move in Knots is
-    forced by logic, so the hint looks for a short way to take every rope
-    out from here and shows you its first move. The way it finds is short,
-    but not always the shortest. Where a rope is free, the hint takes it out
-    first.
+    forced by logic, so the hint looks for a short way to finish the board
+    from here and shows you its first move. The way it finds is short,
+    but not always the shortest. Where a rope is free to take out, the hint
+    takes it out first.
 
     {{hint-marks}}
 
@@ -66,15 +93,23 @@ help:
     top ones first; frees its own rope, other ropes or both; unhooks its rope
     from others, so they are no longer caught; unwinds it once from another,
     which still holds it; or makes ready for the next move to unhook other
-    ropes.
+    ropes. With {{choice:ruleset:1}} it may also bring an end to a socket of its
+    rope, or clear a socket another rope needs.
   callouts:
     - for: "c in cells where index(c, cells) = 0"
+      on: Plugs
+      marks: { outline: { holes: "{d in cells where home(d) = 1}" } }
+      says: "with Plugs, {outline holes: the sockets} of one rope each hold one of its ends"
+    - for: "c in cells where index(c, cells) = 0"
+      on: Take out
       marks: { outline: { holes: "{d in cells where peg(d) = 0}" } }
-      says: "{outline holes: the holes} are empty: every rope has been taken out"
+      says: "with Take out, {outline holes: the holes} are empty: every rope has been taken out"
 produces: position
 sizes:
   w: { min: 4, max: 12 }
   h: { min: 4, max: 12 }
+  # 1 where the ropes' ends are to be brought home.
+  mode: { min: 0, max: 1 }
   ropes: { min: 2, max: 12 }
 space:
   grid: { w: "w", h: "h" }
@@ -85,11 +120,17 @@ position:
   peg: { domain: "range(0, 2 * ropes)" }
   # Each rope's bends, and which lies over at each crossing.
   tangle: { domain: integers, over: tangle }
+  # Each hole's rope, counted from 1, whose socket it is, where the ropes'
+  # ends are to be brought home: 0 on a plain hole, and on every hole where the
+  # ropes are to be taken out.
+  home: { domain: "range(0, mode * ropes)" }
+  # 1 on a hole whose peg cannot be moved.
+  fixed: { domain: "{0, 1}" }
 freedom: { kind: transition }
 moves:
   # The end in f is lifted and dropped into the empty hole t.
   carry:
-    for: "f in cells where peg(f) != 0, t in cells where peg(t) = 0"
+    for: "f in cells where peg(f) != 0 and fixed(f) = 0, t in cells where peg(t) = 0"
     set:
       - for: "c = f"
         peg: "0"
@@ -99,15 +140,20 @@ moves:
   # rope board refuses it unless the rope is free.
   takeOut:
     for: "f in cells where peg(f) mod 2 = 1, t in cells where peg(t) = peg(f) + 1"
+    when: "mode = 0"
     set:
       - for: "c in cells where c = f or c = t"
         peg: "0"
+        fixed: "0"
 finish:
-  - "forall c in cells: peg(c) = 0"
+  # And no two ropes cross, which the rope board holds every finish to.
+  - "forall c in cells: peg(c) = 0 or (mode = 1 and (peg(c) = 2 * home(c) or peg(c) = 2 * home(c) - 1))"
 phrases:
   # The step's move, mid-sentence: the end it lifts and the hole it drops
   # it in, both ringed.
   carry: "move {ring end: the ringed end} to {ring hole: the ringed hole}"
+  # And where that hole is one of its own rope's sockets.
+  plug: "move {ring end: the ringed end} to {ring hole: the ringed socket} of its rope"
 steps:
   # A step offers the first move of a short line that takes every rope out,
   # and says what that move does on the board.
@@ -122,6 +168,32 @@ steps:
     ring: [end, hole]
     move: "{carry}"
     effect: "after that, no end needs moving: take the ropes out, the top ones first"
+  # The last move of a board of sockets, after which every end is home.
+  lastPlug:
+    ring: [end, hole]
+    move: "{plug}"
+    effect: "that finishes the board"
+  # The end lands in a socket of its rope, and lets go the last hook its rope
+  # holds on each of other ropes.
+  plugUnhooks:
+    ring: [end, hole]
+    terms: { n: number }
+    move: "{plug}"
+    effect: "that unhooks its rope from {n: another rope | other ropes}"
+  # The end lands in a socket of its rope, and leaves one that is another's.
+  plugClears:
+    ring: [end, hole]
+    move: "{plug}"
+    effect: "that clears a socket another rope needs"
+  # The end lands in a socket of its rope.
+  plugs:
+    ring: [end, hole]
+    move: "{plug}"
+  # The end leaves a socket that is another rope's.
+  clears:
+    ring: [end, hole]
+    move: "{carry}"
+    effect: "that clears a socket another rope needs"
   # The moved rope and others are free after this move.
   offWith:
     ring: [end, hole]
@@ -181,10 +253,33 @@ settings:
     max: 12
     default: 4
     words: "{n} ropes"
+  mode:
+    kind: choice
+    gives: size
+    choices:
+      - name: Take out
+        code: ""
+        rule: Take out every rope. Only a rope on top of every rope it crosses can go.
+      - name: Plugs
+        code: P
+        rule: >-
+          Bring each rope's ends to its own two sockets, with no two ropes
+          crossing.
+  # Only the deal reads it: the ID says which ends are fixed.
+  ends:
+    kind: choice
+    kw: fixed-ends
+    name: Fixed ends
+    words: fixed ends
+    rule: one end of some ropes, every rope or none cannot be moved.
+    choices:
+      - { name: None, code: "" }
+      - { name: Some ropes, code: s, words: some fixed ends }
+      - { name: Every rope, code: a, words: fixed ends }
 id:
-  - { ropes: peg, tangle: tangle }
+  - { ropes: peg, tangle: tangle, homes: home, fixed: fixed }
 deal:
-  ropes: { layer: peg }
+  ropes: { layer: peg, fixes: { by: ends, shares: [0, 0.5, 1] } }
 play:
   gestures:
     carry:
@@ -194,8 +289,9 @@ play:
       does: move the end there
       takes: { move: takeOut, does: take out its rope }
   draw:
-    - { ropes: peg, tangle: tangle }
-  boards: [4x4r4, 4x6r4, 5x6r5, 6x6r6, 6x8r8, 8x8r10, 8x10r12]
+    - { ropes: peg, tangle: tangle, homes: home, fixed: fixed }
+  boards:
+    [4x4r4, 4x6r4, 5x6r5, 6x6r6, 6x8r8, 8x8r10, 8x10r12, 6x6r6a, 4x4r3P, 4x6r4P, 5x6r5P, 6x6r6P, 6x8r8P, 6x6r6Pa]
   noMistakes: A move is never a mistake, since any move can be undone.
   hintMarks:
     ring: "the move to make: the end to lift and the hole to drop it in, or the pegs of a free rope to take out."
@@ -210,9 +306,18 @@ hint:
     - step: takeOut
       when: takesOut
       ring: "{c in cells where c = f or c = t}"
+    - step: lastPlug
+      when: "home and left = 1"
+      ring: &move { end: "{c in cells where c = f}", hole: "{c in cells where c = t}" }
+    - step: plugUnhooks
+      when: "home and unhooked > 0"
+      ring: *move
+      terms: { n: unhooked }
+    - { step: plugClears, when: "home and clears", ring: *move }
+    - { step: plugs, when: home, ring: *move }
     - step: last
       when: "left = 1"
-      ring: &move { end: "{c in cells where c = f}", hole: "{c in cells where c = t}" }
+      ring: *move
     - step: offWith
       when: "freed > 0 and comesOff"
       ring: *move
@@ -229,6 +334,7 @@ hint:
     - step: unwinds
       when: unwound
       ring: *move
+    - { step: clears, when: clears, ring: *move }
     - step: empties
       when: "readied > 0 and empties"
       ring: *move

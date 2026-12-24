@@ -15,8 +15,9 @@ in any order, at most 4% of the prototype's boards came out.
 - Knots gains a modifier, **Fixed ends**: none, some or all of the ropes have
   one end that cannot be moved. It goes with both rulesets.
 - Each has its deal, its hint, its look and its help.
-- A board of today's Knots, its game ID and its preset names stay as they are:
-  the old ruleset with no end fixed is the default, and writes what it wrote.
+- A board of today's Knots and its game ID stay as they are: the old ruleset
+  with no end fixed is the default, and writes what it wrote. Its name in the
+  Type menu gains the ruleset's, "Take out", as every game with rulesets has it.
 
 ## Capabilities
 

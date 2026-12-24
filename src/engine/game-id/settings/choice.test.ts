@@ -1,6 +1,7 @@
 /** A choice that gives a size: the ruleset field, or a field of its own. */
 
 import { describe, expect, it } from "vitest";
+import { modifiersOf } from "../modifier.ts";
 import { describeParams } from "../param-label.ts";
 import { RULESET_KW } from "../ruleset.ts";
 import { type ChoiceSetting, choice, choiceRefusal } from "./choice.ts";
@@ -54,6 +55,30 @@ describe("a choice of a size", () => {
     const p = board(2);
     item.set(p, 0);
     expect(p.sizes?.["sub"]).toBe(1);
+  });
+});
+
+describe("a choice that bounds one rule", () => {
+  it("is a modifier, which the help lists by its words, and says its rule as its doc", () => {
+    const bounding: ChoiceSetting = {
+      kind: "choice",
+      id: "ends",
+      from: 0,
+      default: 0,
+      kw: "fixed-ends",
+      name: "Fixed ends",
+      doc: "",
+      modifier: { words: "fixed ends", rule: "some ends, or none, cannot be moved." },
+      choices: [
+        { name: "None", code: "" },
+        { name: "Some", code: "s", words: "some fixed ends" },
+      ],
+    };
+    const [item] = choice.items(bounding, { ...cx, usual: () => 0 });
+    expect(modifiersOf({ paramConfig: [item] })).toEqual([bounding.modifier]);
+    expect(item.doc).toBe("Some ends, or none, cannot be moved.");
+    const p: BoardParams = { w: 5, h: 5, diff: 0, settings: { ends: 1 } };
+    expect(describeParams({ paramConfig: [item] }, p)).toBe("some fixed ends");
   });
 });
 

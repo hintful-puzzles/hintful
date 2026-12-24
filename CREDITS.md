@@ -72,6 +72,11 @@ built by `scripts/word-list.ts`) come from three lists:
 Where a technique here came from someone else's work, it is credited in the
 code that uses it and listed here.
 
+- **Plugs and fixed ends in Knots**: carrying each rope's ends to sockets of its
+  own is the goal of phone games such as "Plug Em All" and "Untie Tangled Wires
+  Puzzle", and ends that cannot be moved are the pins of Rollic's
+  [Twisted Tangle](https://rollic.helpshift.com/hc/en/11-twisted-tangle/faq/559-what-are-the-obstacles).
+  In `src/engine/position/hooked-ropes/task.ts`.
 - **Norinori's domino placement**: the `dominoes` sample packs its dominoes
   by taking one away and filling the grid again, which is how
   [sen-ltd/norinori](https://github.com/sen-ltd/norinori) (MIT) places

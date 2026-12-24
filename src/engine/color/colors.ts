@@ -702,3 +702,6 @@ function discTextOn(c: Color): Color {
  * read under 3:1, which only the light brown does.
  */
 export const FREE_TEXT: readonly Color[] = FREE.map(discTextOn);
+
+/** What is written on a filled disc of each member of {@link FREE_TWELVE}. */
+export const FREE_TWELVE_TEXT: readonly Color[] = FREE_TWELVE.map(discTextOn);

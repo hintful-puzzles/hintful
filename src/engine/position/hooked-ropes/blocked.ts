@@ -9,6 +9,7 @@
 import { freeRopes, type HookedBoard } from "./board.ts";
 import { endMoves, laidEnd, outlookAfter, tightened } from "./moves.ts";
 import { hookedOn } from "./pull.ts";
+import { mayMove, type RopeTask, TAKE_OUT } from "./task.ts";
 
 /** Two ropes hooked on each other, the lower first. */
 export type Hook = readonly [number, number];
@@ -25,9 +26,14 @@ const has = (hooks: readonly Hook[], [a, b]: Hook): boolean =>
 /** The hooks of `was`, `board`'s, that a move of an end of either rope of
  * `hook` undoes, `hook` among them, and makes none: of the first such move;
  * none where there is no such move. */
-function undone(board: HookedBoard, was: readonly Hook[], hook: Hook): Hook[] {
+function undone(
+  board: HookedBoard,
+  was: readonly Hook[],
+  hook: Hook,
+  task: RopeTask,
+): Hook[] {
   for (const move of endMoves(board)) {
-    if (!hook.includes(move.rope)) continue;
+    if (!hook.includes(move.rope) || !mayMove(task, move)) continue;
     // Counted as laid first, which costs far less than bringing it to rest.
     const laid = outlookAfter(board, move);
     if (typeof laid === "string" || laid.hooks >= was.length) continue;
@@ -44,11 +50,12 @@ export function blockedHooks(
   board: HookedBoard,
   hooks: readonly Hook[],
   least = 0,
+  task: RopeTask = TAKE_OUT,
 ): number {
   let left = [...hooks];
   let blocked = 0;
   for (let hook = left.shift(); hook !== undefined; hook = left.shift()) {
-    const open = undone(board, hooks, hook);
+    const open = undone(board, hooks, hook, task);
     if (open.length === 0) blocked++;
     left = left.filter((h) => !has(open, h));
     if (blocked + left.length < least) return 0;

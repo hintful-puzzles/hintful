@@ -320,16 +320,25 @@ bump:h  full=6dn  brief=6"
 
 exports[`encoded params are byte-stable > knots 1`] = `
 "default  full=4x4r4
-preset:4x6, 4 ropes  full=4x6r4
-preset:5x6, 5 ropes  full=5x6r5
-preset:6x6, 6 ropes  full=6x6r6
-preset:6x8, 8 ropes  full=6x8r8
-preset:8x8, 10 ropes  full=8x8r10
-preset:8x10, 12 ropes  full=8x10r12
+preset:Take out/Take out: 4x6, 4 ropes  full=4x6r4
+preset:Take out/Take out: 5x6, 5 ropes  full=5x6r5
+preset:Take out/Take out: 6x6, 6 ropes  full=6x6r6
+preset:Take out/Take out: 6x8, 8 ropes  full=6x8r8
+preset:Take out/Take out: 8x8, 10 ropes  full=8x8r10
+preset:Take out/Take out: 8x10, 12 ropes  full=8x10r12
+preset:Take out/Take out: 6x6, 6 ropes, fixed ends  full=6x6r6a  brief=6x6r6
+preset:Plugs/Plugs: 4x4, 3 ropes  full=4x4r3P
+preset:Plugs/Plugs: 4x6, 4 ropes  full=4x6r4P
+preset:Plugs/Plugs: 5x6, 5 ropes  full=5x6r5P
+preset:Plugs/Plugs: 6x6, 6 ropes  full=6x6r6P
+preset:Plugs/Plugs: 6x8, 8 ropes  full=6x8r8P
+preset:Plugs/Plugs: 6x6, 6 ropes, fixed ends  full=6x6r6Pa  brief=6x6r6P
 bump:w  full=5x4r4
 bump:h  full=4x5r4
 bump:diff  full=4x4r4
-bump:sizes.ropes  full=4x4r5"
+bump:sizes.ropes  full=4x4r5
+bump:sizes.mode  full=4x4r4P
+bump:settings.ends  full=4x4r4s  brief=4x4r4"
 `;
 
 exports[`encoded params are byte-stable > lightup 1`] = `

@@ -83,23 +83,42 @@ function markFields(
   });
 }
 
+/** Whether a board has the part a callout is `on`, as code: a variation it has,
+ * or its ruleset, where a size gives that. */
+function boardHas(
+  where: string,
+  on: string,
+  {
+    variations = {},
+    settings = {},
+    sizes = {},
+  }: Pick<DescriptionJson, "settings"> & {
+    readonly variations?: Readonly<Record<string, unknown>>;
+    readonly sizes?: Readonly<Record<string, { readonly min: number }>>;
+  },
+): string {
+  if (Object.hasOwn(variations, on))
+    return `variations.includes(${JSON.stringify(on)})`;
+  for (const [id, s] of Object.entries(settings)) {
+    if (s.kind !== "choice" || s.gives !== "size" || s.kw !== undefined) continue;
+    const at = s.choices.findIndex((c) => c.name === on);
+    if (at >= 0) return `cl.${id} === ${(sizes[id]?.min ?? 0) + at}`;
+  }
+  throw new CompileError(`${where} is on ${on}, which is no variation or ruleset`);
+}
+
 /** What the module holds of its callouts: their words with each mark's sort,
  * and the finders, a function of `params` (what `env`'s formulas read) and
  * the board's variations. `domain` makes `_domain`, where the answer's
  * elements share one. */
 export function calloutsBlock(
-  {
-    game,
-    help,
-    variations,
-  }: Pick<DescriptionJson, "game" | "help"> & {
-    readonly variations?: Readonly<Record<string, unknown>>;
-  },
+  json: Pick<DescriptionJson, "game" | "help"> & Parameters<typeof boardHas>[2],
   env: Env,
   reads: readonly string[],
   measured: (e: Expr) => Expr,
   domain: readonly string[] | null = null,
 ): string[] {
+  const { game, help } = json;
   const callouts = help?.callouts ?? [];
   if (callouts.length === 0) return [];
   const params = [...reads, "variations: readonly string[]"];
@@ -109,8 +128,7 @@ export function calloutsBlock(
     const where = `${game} callout ${i}`;
     checkWords(where, callout);
     const { on } = callout;
-    if (on !== undefined && !Object.hasOwn(variations ?? {}, on))
-      throw new CompileError(`${where} is on ${on}, which is no variation`);
+    const has = on === undefined ? null : boardHas(where, on, json);
     const sorts: Record<string, Record<string, string>> = {};
     const scratch: string[] = [];
     const out = new Out(2);
@@ -147,9 +165,7 @@ export function calloutsBlock(
     table.push(`  ${moduleJson({ says: callout.says, sorts })},`);
     finders.push(
       "    () => {",
-      ...(on === undefined
-        ? []
-        : [`      if (!variations.includes(${JSON.stringify(on)})) return null;`]),
+      ...(has === null ? [] : [`      if (!(${has})) return null;`]),
       ...(/\b_domain\b/.test([...scratch, ...out.text()].join("\n"))
         ? (domain ?? []).map((l) => `      ${l}`)
         : []),

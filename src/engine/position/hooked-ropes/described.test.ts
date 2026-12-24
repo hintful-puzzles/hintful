@@ -44,10 +44,12 @@ import {
   hookedLayers,
   hookedOf,
   laidRopes,
+  taskLayers,
   WOUND_WORDS,
 } from "./layers.ts";
 import { endMoves, moveEnd } from "./moves.ts";
 import { type Picture, pictureOf } from "./picture.ts";
+import { TAKE_OUT } from "./task.ts";
 
 const game = positionParts("hooking", hooking);
 const TS = 40;
@@ -62,7 +64,10 @@ const opened = (desc: string, ropes = 2) =>
 /** `board` as an ID writes it. */
 const written = (board: HookedBoard): string =>
   encodePosition(hooking.play.id, socketsAcross(board), {
-    position: hookedLayers(board),
+    position: {
+      ...hookedLayers(board),
+      ...taskLayers({ homes: "home", fixed: "fixed" }, board, TAKE_OUT),
+    },
     dealt: {},
     par: null,
   });
@@ -73,7 +78,7 @@ const socketsAcross = ({ sockets }: HookedBoard): number =>
 
 /** The fixture's rules on a 4 by 4 board of `ropes` ropes. */
 const rulesOf = (ropes: number) =>
-  hooking.rules(describedSpace(hooking.units, 4, 4), { ropes }, []);
+  hooking.rules(describedSpace(hooking.units, 4, 4), { ropes, mode: 0 }, []);
 
 describe("the deal of a board of ropes", () => {
   it("deals boards whose ID loads, with every rope on", () => {
@@ -155,6 +160,40 @@ describe("the compiled rules of a board of ropes", () => {
     expect(() =>
       laidRopes(4, p, { ...p, peg: moved, tangle }, "peg", "tangle"),
     ).toThrow();
+  });
+});
+
+describe("a board whose ends are to be brought home", () => {
+  const plugged = (desc: string) => game.newState(game.decodeParams("4x4r2P"), desc);
+
+  it("is finished with every end in a socket of its rope and no two ropes crossing", () => {
+    const homes = "/0-3;12-15";
+    // Hooked, though every end is home; then an end carried off and back.
+    let s = plugged(`${FACING}${homes}`);
+    expect(game.status(s)).toBe("ongoing");
+    s = game.executeMove(s, { move: "carry", f: 0, t: 9 });
+    expect(game.status(s)).toBe("ongoing");
+    s = game.executeMove(s, { move: "carry", f: 9, t: 0 });
+    expect(game.status(s)).toBe("solved");
+    // Either end in either socket, and in another rope's in neither.
+    expect(game.status(plugged(`3-0;12-15/${homes}`))).toBe("solved");
+    expect(game.status(plugged("0-12;3-15//0-3;12-15"))).toBe("ongoing");
+  });
+
+  it("lets an end rest in another rope's socket, and no rope be taken out", () => {
+    const s = plugged("0-1;14-15//0-3;12-15");
+    const rules = hooking.rules(
+      describedSpace(hooking.units, 4, 4),
+      { ropes: 2, mode: 1 },
+      [],
+    );
+    expect(rules.legal(s.position, { move: "carry", f: 1, t: 12 })).toBe(true);
+    expect(rules.moves(s.position, "takeOut")).toEqual([]);
+  });
+
+  it("copies as text with each socket's rope and each fixed end", () => {
+    expect(game.textFormat?.(plugged("0f-1;14-15//0-3;12-15"))).toContain("aA*");
+    expect(game.textFormat?.(opened("0-3;12-15/"))).toMatch(/^a\.\.a\n/);
   });
 });
 
@@ -580,6 +619,34 @@ describe("a rope's end, carried", () => {
     board.press(hole(0, 0), LEFT_BUTTON);
     expect(board.press(hole(0, 0), LEFT_RELEASE)).toBe(UI_UPDATE);
     expect(board.ui.lifted?.from).toBe(0);
+  });
+
+  it("stays put where it cannot be moved: dragged, tapped, or picked by the keyboard", () => {
+    // Under the other rope, so neither end takes it out.
+    const board = openedIn(game, "4x4r2", "0f-15;3-12/0", TS);
+    for (const to of [hole(1, 1), hole(0, 0)]) {
+      board.press(hole(0, 0), LEFT_BUTTON);
+      expect(board.ui.lifted).toBeNull();
+      board.press(to, LEFT_DRAG);
+      expect([UI_UPDATE, null]).toContain(board.press(to, LEFT_RELEASE));
+    }
+    board.key(CURSOR_SELECT);
+    expect(board.ui.lifted).toBeNull();
+    // The rope's other end moves as any does.
+    board.press(hole(3, 3), LEFT_BUTTON);
+    expect(board.press(hole(1, 2), LEFT_RELEASE)).toEqual(carry(15, 9));
+  });
+
+  it("takes out a free rope at an end that cannot be moved", () => {
+    const board = openedIn(game, "4x4r2", "0-15;3f-12/0", TS);
+    const takeOut = { move: "takeOut", f: 3, t: 12 } as const;
+    board.press(hole(3, 0), LEFT_BUTTON);
+    expect(board.press(hole(3, 0), LEFT_RELEASE)).toEqual(takeOut);
+    for (let i = 0; i < 3; i++) board.key(CURSOR_RIGHT);
+    expect(board.key(CURSOR_SELECT)).toEqual(takeOut);
+    // And the hole it was in keeps no end put in it later.
+    const after = game.executeMove(board.s, takeOut);
+    expect([...after.position.fixed].every((v) => v === 0)).toBe(true);
   });
 
   it("is put back by Enter on its own hole or on a hole that holds an end", () => {

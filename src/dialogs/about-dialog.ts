@@ -34,6 +34,8 @@ const androidAppLink =
   "https://play.google.com/store/apps/details?id=name.boyle.chris.sgtpuzzles";
 const iOSAppLink = "https://apps.apple.com/in/app/puzzles-reloaded/id6504365885";
 const leafletLink = "https://leafletjs.com/";
+const twistedTangleLink =
+  "https://rollic.helpshift.com/hc/en/11-twisted-tangle/faq/559-what-are-the-obstacles";
 const norinoriLink = "https://github.com/sen-ltd/norinori";
 const foglemanLink = "https://www.michaelfogleman.com/rush/";
 const goarrowsLink = "https://github.com/sergev/goarrows";
@@ -298,6 +300,10 @@ export function credits() {
       <li>${offsiteLink(leafletLink, html`<span translate="no">Leaflet</span>`)},
         whose maps move only as far as they need to show a place, as a zoomed
         board does here</li>
+      <li>${offsiteLink(twistedTangleLink, html`<span translate="no">Twisted Tangle</span>`)}
+        by Rollic, whose pins are the fixed ends of this app's Knots, and
+        <span translate="no">Plug Em All</span>, whose plugs go to sockets of
+        their own as its Plugs mode's do</li>
       <li>${offsiteLink(norinoriLink, html`<span translate="no">sen-ltd/norinori</span>`)},
         whose way of packing dominoes deals this app's Norinori boards</li>
       <li>${offsiteLink(foglemanLink, html`<span translate="no">Michael Fogleman</span>`)},

@@ -760,11 +760,13 @@ function tubesBlock(applied: PlanningApplied, layer: string): string[] {
 }
 
 /** `start` of hooked ropes, tangled by random moves. Refused unless the ID
- * writes `layer` as the pegs of its `ropes`, whose tangle is the position's
- * only other layer. */
+ * writes `layer` as the pegs of its `ropes`, whose layers are all the
+ * position's, and ends are fixed by a choice of the deal's, a share a choice,
+ * just where the segment has a layer of them. */
 function ropesBlock(
   applied: PlanningApplied,
-  { layer }: NonNullable<DealJson["ropes"]>,
+  { layer, fixes }: NonNullable<DealJson["ropes"]>,
+  settings: readonly SettingOut[],
 ): string[] {
   const { position, id } = applied.json;
   const where = "deal ropes";
@@ -773,11 +775,26 @@ function ropesBlock(
   );
   if (segment === undefined)
     throw new CompileError(`${where}: ${layer}, no ropes the id writes`);
-  if (Object.keys(position).sort().join() !== [layer, segment.tangle].sort().join())
+  const { ropes: _, ...layers } = segment;
+  if (
+    Object.keys(position).sort().join() !==
+    [layer, ...Object.values(layers)].sort().join()
+  )
     throw new CompileError(
       `${where}: ${layer} and its tangle are not the position's layers`,
     );
-  const start = { ropes: layer, tangle: segment.tangle };
+  if ((segment.fixed === undefined) !== (fixes === undefined))
+    throw new CompileError(
+      `${where}: fixes says how many ropes have an end in the segment's fixed, and one is without the other`,
+    );
+  if (fixes !== undefined) {
+    const by = settings.find((s) => s.id === fixes.by);
+    if (by?.kind !== "choice" || by.gives !== undefined)
+      throw new CompileError(`${where}: fixes by ${fixes.by}, no choice of the deal's`);
+    if (by.choices.length !== fixes.shares.length)
+      throw new CompileError(`${where}: fixes is not one share a choice`);
+  }
+  const start = { ropes: layer, ...layers, ...(fixes === undefined ? {} : { fixes }) };
   return [
     "/** The start the engine deals: ropes tangled a move at a time. */",
     `export const start = ${JSON.stringify(start)} as const;`,
@@ -913,11 +930,15 @@ function pileBlock(
 /** `start` that reads nothing of the description but its own fields and the
  * board's layers: unplayed, built backward, in tubes or of ropes; `null`
  * where `deal` states none of them. */
-function ownStartBlock(applied: PlanningApplied, deal: DealJson): string[] | null {
+function ownStartBlock(
+  applied: PlanningApplied,
+  deal: DealJson,
+  settings: readonly SettingOut[],
+): string[] | null {
   if (deal.unplay !== undefined) return unplayBlock(applied, deal.unplay);
   if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);
   if (deal.tubes !== undefined) return tubesBlock(applied, deal.tubes);
-  if (deal.ropes !== undefined) return ropesBlock(applied, deal.ropes);
+  if (deal.ropes !== undefined) return ropesBlock(applied, deal.ropes, settings);
   return null;
 }
 
@@ -1051,7 +1072,7 @@ export function positionDealBlock(
     if (deal.sprinkle !== undefined) return sprinkleBlock(applied, deal.sprinkle, env);
     if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves);
     if (deal.random !== undefined) return randomBlock(applied, deal.random, settings);
-    const own = ownStartBlock(applied, deal);
+    const own = ownStartBlock(applied, deal, settings);
     if (own !== null) return own;
     if (deal.cards !== undefined) return cardsBlock(applied, deal.cards, settings);
     if (deal.shapes !== undefined)

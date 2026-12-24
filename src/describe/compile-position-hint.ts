@@ -448,8 +448,8 @@ function reachedTubes(
 }
 
 /**
- * What the planner `unhooks` reads beside its budget: the layers of the pegs
- * and the tangle the ID writes as `ropes`. Refused unless the board is drawn
+ * What the planner `unhooks` reads beside its budget: the layers the ID writes
+ * as `ropes`. Refused unless the board is drawn
  * as those ropes, the moves are the game's two, and `from` and `to` are two
  * of each one's binders.
  */
@@ -457,7 +457,7 @@ function unhookedRopes(
   applied: PlanningApplied,
   moves: readonly MoveBinders[],
   { unhooks, takes, from, to }: UnhooksJson,
-): { pegs: string; tangle: string } {
+): object {
   const refuse = (why: string): never => {
     throw new CompileError(
       `hint planner: ${why}, and unhooks plans the two moves of a board drawn as ropes, one that carries the peg on from to the empty hole on to and one that takes out the rope on from and to`,
@@ -476,7 +476,8 @@ function unhookedRopes(
     "ropes" in d ? [d] : [],
   );
   if (ropes === undefined) return refuse("the board is not drawn as ropes");
-  return { pegs: ropes.ropes, tangle: ropes.tangle };
+  const { ropes: pegs, ...layers } = ropes;
+  return { pegs, ...layers };
 }
 
 /**

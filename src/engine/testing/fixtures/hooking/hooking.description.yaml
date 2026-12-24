@@ -4,7 +4,8 @@
 # other (the ID's `ropes` segment), for the tests of a board of hooked ropes.
 # A move carries one rope's end from its hole to an empty one, and the rope
 # board lays the rope; another takes a free rope out. The board is finished
-# when every rope is out.
+# when every rope is out, or under the second ruleset when every end is in a
+# socket of its rope. An end may be one that cannot be moved.
 game: hooking
 help:
   rules: Take every rope out.
@@ -13,6 +14,8 @@ produces: position
 sizes:
   w: { min: 2 }
   h: { min: 2 }
+  # 1 where the ropes' ends are to be brought home.
+  mode: { min: 0, max: 1 }
   ropes: { min: 1, max: 8 }
 settings:
   ropes:
@@ -26,6 +29,28 @@ settings:
     max: 8
     default: 3
     words: "{n} ropes"
+  mode:
+    kind: choice
+    gives: size
+    choices:
+      - name: Take out
+        code: ""
+        rule: Every rope is taken out.
+      - name: Plugs
+        code: P
+        rule: >-
+          Every end is brought to a socket of its rope.
+  # Only the deal reads it: the ID says which ends are fixed.
+  ends:
+    kind: choice
+    kw: fixed-ends
+    name: Fixed ends
+    words: fixed ends
+    rule: one end of some ropes, every rope or none cannot be moved.
+    choices:
+      - { name: None, code: "" }
+      - { name: Some ropes, code: s, words: some fixed ends }
+      - { name: Every rope, code: a, words: fixed ends }
 space:
   grid: { w: "w", h: "h" }
   units: []
@@ -35,11 +60,17 @@ position:
   peg: { domain: "range(0, 2 * ropes)" }
   # Each rope's contacts and each pair's height order.
   tangle: { domain: integers, over: tangle }
+  # Each hole's rope, counted from 1, whose socket it is, where the ropes'
+  # ends are to be brought home: 0 on a plain hole, and on every hole where the
+  # ropes are to be taken out.
+  home: { domain: "range(0, mode * ropes)" }
+  # 1 on a hole whose peg cannot be moved.
+  fixed: { domain: "{0, 1}" }
 freedom: { kind: transition }
 moves:
   # The end in f is lifted and dropped into the empty hole t.
   carry:
-    for: "f in cells where peg(f) != 0, t in cells where peg(t) = 0"
+    for: "f in cells where peg(f) != 0 and fixed(f) = 0, t in cells where peg(t) = 0"
     set:
       - for: "c = f"
         peg: "0"
@@ -49,15 +80,18 @@ moves:
   # it is free.
   takeOut:
     for: "f in cells where peg(f) mod 2 = 1, t in cells where peg(t) = peg(f) + 1"
+    when: "mode = 0"
     set:
       - for: "c in cells where c = f or c = t"
         peg: "0"
+        fixed: "0"
 finish:
-  - "forall c in cells: peg(c) = 0"
+  # And no two ropes cross, which the rope board holds every finish to.
+  - "forall c in cells: peg(c) = 0 or (mode = 1 and (peg(c) = 2 * home(c) or peg(c) = 2 * home(c) - 1))"
 id:
-  - { ropes: peg, tangle: tangle }
+  - { ropes: peg, tangle: tangle, homes: home, fixed: fixed }
 deal:
-  ropes: { layer: peg }
+  ropes: { layer: peg, fixes: { by: ends, shares: [0, 0.5, 1] } }
 play:
   gestures:
     carry:
@@ -67,6 +101,6 @@ play:
       does: carry the end there
       takes: { move: takeOut, does: take out its rope }
   draw:
-    - { ropes: peg, tangle: tangle }
+    - { ropes: peg, tangle: tangle, homes: home, fixed: fixed }
   boards: [4x4r3]
   noMistakes: A move cannot be a mistake.

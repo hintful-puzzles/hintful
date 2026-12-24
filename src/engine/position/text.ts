@@ -6,6 +6,7 @@ import type { PositionBoard, PositionState } from "./board.ts";
 import { cardsText } from "./cards-draw.ts";
 import { cellsText } from "./cells-draw.ts";
 import type { RopesDraw } from "./hooked-ropes/draw.ts";
+import { taskOf } from "./hooked-ropes/layers.ts";
 import type { PositionDraw } from "./look.ts";
 import { pathLetter } from "./paths.ts";
 import type { PiecesDraw } from "./pieces.ts";
@@ -90,7 +91,9 @@ export function positionText<P extends Layers, B>(
   });
 }
 
-/** A peg as its rope's letter, from `a`, and an empty hole a dot. */
+/** A peg as its rope's letter, from `a`, and an empty hole a dot; where ropes
+ * have sockets, a socket's rope after it as a capital; and where ends are fixed,
+ * a star after one. A space splits holes of more than one character. */
 function ropesText(
   { ropes }: RopesDraw,
   w: number,
@@ -98,10 +101,18 @@ function ropesText(
   position: Layers,
 ): string {
   const pegs = position[ropes.pegs];
-  return gridText(w, h, (x, y) => {
-    const v = pegs[y * w + x];
-    return v === 0 ? "." : String.fromCharCode(97 + ((v - 1) >> 1));
-  });
+  const { homes } = taskOf(ropes, position);
+  const fixed = ropes.fixed === undefined ? [] : [...position[ropes.fixed]];
+  const holds = fixed.some((v) => v === 1);
+  const hole = (c: number): string => {
+    const v = pegs[c];
+    const peg = v === 0 ? "." : String.fromCharCode(97 + ((v - 1) >> 1));
+    const home = homes?.[c] ?? -1;
+    const socket = home < 0 ? " " : String.fromCharCode(65 + home);
+    return `${peg}${homes === null ? "" : socket}${holds ? (fixed[c] === 1 ? "*" : " ") : ""}`;
+  };
+  const across = homes === null && !holds ? "" : " ";
+  return gridText(w, h, (x, y) => hole(y * w + x), { across });
 }
 
 /** A ball as its color's letter, from `a`, and an empty slot a dot. */

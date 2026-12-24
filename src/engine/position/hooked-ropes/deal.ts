@@ -18,23 +18,16 @@ import { type RandomState, randomUpto } from "../../random/index.ts";
 import { blockedHooks, type Hook, hooksIn, pinnedLegs } from "./blocked.ts";
 import { crossed, freeRopes, type HookedBoard, type Rope } from "./board.ts";
 import { socketGrid } from "./layers.ts";
-import { endMoves, laidEnd, tightened, windsPast } from "./moves.ts";
+import { type EndMove, endMoves, laidEnd, tightened, windsPast } from "./moves.ts";
 import { bunched, crowded } from "./readable.ts";
-import { clearing, isTakeOut } from "./search.ts";
+import { finishing, isTakeOut } from "./search.ts";
+import { mayMove, type RopeTask } from "./task.ts";
 
 /** What a deal is asked for: the grid of sockets, and how many ropes. */
 export interface HookedDeal {
   readonly w: number;
   readonly h: number;
   readonly ropes: number;
-}
-
-/** The start a description deals: the board's pegs in layer `ropes` and
- * its tangle in `tangle` (`layers.ts`), as many ropes as the
- * pegs' most value halved. */
-export interface Ropes {
-  readonly ropes: string;
-  readonly tangle: string;
 }
 
 /** The fewest moves of an end the search's line has on a dealt board of
@@ -55,7 +48,8 @@ export const HOLES_A_ROPE = 4;
 const REACH = 3.7;
 const LONG_ROPES = 5;
 
-const within = (p: Point, q: Point): boolean => distance(p, q) <= REACH;
+/** Whether two holes are as near as a dealt rope's ends mostly are. */
+export const within = (p: Point, q: Point): boolean => distance(p, q) <= REACH;
 
 /** Two free sockets for each of `n` ropes, drawn from `sockets`, or `null`
  * where the last found none in reach. */
@@ -133,13 +127,25 @@ function worth(board: HookedBoard, hooks: readonly Hook[]): number {
   );
 }
 
-/** `board` after a move at random, or `null` where it leaves the board hard to
- * read or winds a pair past {@link DEALT_CROSSINGS}. */
-function steppedFrom(board: HookedBoard, rng: RandomState): HookedBoard | null {
-  const moves = endMoves(board).filter(({ rope, end, to }) => {
-    const other = (board.ropes[rope] as Rope).ends[1 - end];
-    return within(board.sockets[to], board.sockets[other]);
+/** The moves of an end that can be moved that keep its rope's ends in reach. */
+export const movesInReach = (board: HookedBoard, task: RopeTask): EndMove[] =>
+  endMoves(board).filter((m) => {
+    const other = (board.ropes[m.rope] as Rope).ends[1 - m.end];
+    return mayMove(task, m) && within(board.sockets[m.to], board.sockets[other]);
   });
+
+/** Whether a step that betters a tangle by `gain` is taken: always where that is
+ * no loss, and by {@link HEAT} the less often the more it loses. */
+export const likelyTaken = (gain: number, rng: RandomState): boolean =>
+  randomUpto(rng, 1 << 20) < Math.exp(gain / HEAT) * (1 << 20);
+
+/** `board` after one of `moves` at random, or `null` where there is none, or it
+ * leaves the board hard to read or winds a pair past {@link DEALT_CROSSINGS}. */
+export function steppedBy(
+  board: HookedBoard,
+  moves: readonly EndMove[],
+  rng: RandomState,
+): HookedBoard | null {
   if (moves.length === 0) return null;
   const move = moves[randomUpto(rng, moves.length)];
   const after = tightened(laidEnd(board, move) as HookedBoard, [move.rope]);
@@ -148,14 +154,14 @@ function steppedFrom(board: HookedBoard, rng: RandomState): HookedBoard | null {
     : after;
 }
 
-/** The search's budget to clear a board of the tangling (`clearing`): past the
+/** The search's budget to clear a board of the tangling (`finishing`): past the
  * boards it clears, which take a tenth of it, and a fraction of a hint's. */
 const BUDGET = 100;
 
 /** Whether the search clears `board` in as many moves of an end as its ropes
  * ask for. */
-function clearsInRange(board: HookedBoard): boolean {
-  const out = clearing(board, BUDGET);
+function clearsInRange(board: HookedBoard, task: RopeTask): boolean {
+  const out = finishing(board, BUDGET, task);
   if (out.kind !== "found") {
     drawRejected("hooked-ropes: past the search");
     return false;
@@ -199,35 +205,37 @@ interface Round {
 /** A round of tangling from `start`: the first board it comes to with
  * {@link enough} hooks blocked, or else the one with most; of those the search
  * clears, given {@link SEARCHED} at most. */
-function tangledFrom(start: HookedBoard, rng: RandomState): Round {
+function tangledFrom(start: HookedBoard, task: RopeTask, rng: RandomState): Round {
   let board = start;
   let now = worth(board, hooksIn(board));
   let kept: Candidate[] = [];
   let searches = 0;
   let last = -APART;
   for (let step = 0; step < stepsFor(start.ropes.length); step++) {
-    const after = steppedFrom(board, rng);
+    const after = steppedBy(board, movesInReach(board, task), rng);
     if (after === null) continue;
     const hooks = hooksIn(after);
     const then = worth(after, hooks);
-    const chance = Math.exp((then - now) / HEAT);
-    if (randomUpto(rng, 1 << 20) >= chance * (1 << 20)) continue;
+    if (!likelyTaken(then - now, rng)) continue;
     [board, now] = [after, then];
     if (!promising(board, hooks)) continue;
     // Only a board that betters one kept is worth the count.
     const least = 1 + (kept[SEARCHED - 1]?.blocked ?? 0);
-    const blocked = blockedHooks(board, hooks, least);
+    const blocked = blockedHooks(board, hooks, least, task);
     if (blocked < least) continue;
     kept = [...kept, { board, blocked }]
       .sort((p, q) => q.blocked - p.blocked)
       .slice(0, SEARCHED);
     if (!enough(blocked, hooks.length) || step - last < APART) continue;
     last = step;
-    if (clearsInRange(board)) return { dealt: board, board };
+    if (clearsInRange(board, task)) return { dealt: board, board };
     if (++searches === SEARCHED) return { dealt: null, board };
   }
   const left = kept.slice(0, SEARCHED - searches);
-  return { dealt: left.find((c) => clearsInRange(c.board))?.board ?? null, board };
+  return {
+    dealt: left.find((c) => clearsInRange(c.board, task))?.board ?? null,
+    board,
+  };
 }
 
 /** How many rounds one tangling goes on for: a large board takes most of the
@@ -235,14 +243,19 @@ function tangledFrom(start: HookedBoard, rng: RandomState): Round {
 const ROUNDS = 3;
 
 /** A board dealt as `deal` asks: straight ropes, tangled until their hooks
- * block each other. */
-export function hookedStart(deal: HookedDeal, rng: RandomState): HookedBoard {
+ * block each other, with no move of the ends `fixed`. */
+export function hookedStart(
+  deal: HookedDeal,
+  rng: RandomState,
+  fixed: RopeTask["fixed"] = [],
+): HookedBoard {
+  const task: RopeTask = { homes: null, fixed };
   const attempt = retryLimit("hooked-ropes: a tangle whose hooks block each other");
   for (;;) {
     attempt();
     let board = straightRopes(deal, rng);
     for (let round = 0; round < ROUNDS; round++) {
-      const { dealt, board: onward } = tangledFrom(board, rng);
+      const { dealt, board: onward } = tangledFrom(board, task, rng);
       if (dealt !== null) return dealt;
       drawRejected("hooked-ropes: a round of tangling that came to no board to deal");
       board = onward;

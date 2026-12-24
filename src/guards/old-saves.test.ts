@@ -109,11 +109,33 @@ function plain(value: unknown): string {
   );
 }
 
-function positionOf(m: AnyMidend, status: string): string[] {
+/** The layers a position gained after its save was written, which hold nothing
+ * on a board as it then was: named in no committed position, and so compared
+ * only where they hold something. */
+const GAINED: Readonly<Record<string, readonly string[]>> = {
+  knots: ["home", "fixed"],
+};
+
+/** `value`, a board's field, without the layers it gained that are all 0. */
+function asSaved(game: string, value: unknown): unknown {
+  const gained = GAINED[game];
+  if (gained === undefined || typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      ([layer, v]) =>
+        !gained.includes(layer) ||
+        Array.from(v as ArrayLike<number>).some((x) => x !== 0),
+    ),
+  );
+}
+
+function positionOf(game: string, m: AnyMidend, status: string): string[] {
   const state = m["state"] as Readonly<Record<string, unknown>>;
   const held = PLAYER_FIELDS.flatMap((name) => {
     const value = state[MODE_FIELDS[name] ?? name];
-    return value === undefined || value === null ? [] : [`${name} ${plain(value)}`];
+    return value === undefined || value === null
+      ? []
+      : [`${name} ${plain(asSaved(game, value))}`];
   });
   return [status, ...(m.formatAsText()?.split("\n") ?? []), ...held];
 }
@@ -131,7 +153,7 @@ function walk(game: AnyGame, save: SaveEnvelope): Omit<Fixture, "save"> {
   const positions: string[][] = [];
   const marks: string[] = [];
   const here = () => {
-    positions.push(positionOf(m, now().status));
+    positions.push(positionOf(game.id, m, now().status));
     marks.push(marksOf(m));
   };
   here();

@@ -1,1 +1,4 @@
-4x4, 4 ropes #0: 7 steps, solved, 3a657edec7b904d6 [comesOff:1 frees:1 last:1 takeOut:4]
+Take out: 4x4, 4 ropes #0: 7 steps, solved, 3a657edec7b904d6 [comesOff:1 frees:1 last:1 takeOut:4]
+Take out: 6x6, 6 ropes, fixed ends #0: 11 steps, solved, 1e1e004c6322812c [last:1 offWith:1 plain:1 readies:1 takeOut:6 unhooks:1]
+Plugs: 4x4, 3 ropes #0: 5 steps, solved, 8b04cad6420c846c [lastPlug:1 plugUnhooks:1 plugs:2 unhooks:1]
+Take out: 4x4, 4 ropes, Fixed ends: Some ropes #0: 7 steps, solved, 342a87fa03f5b55a [comesOff:1 frees:1 last:1 takeOut:4]

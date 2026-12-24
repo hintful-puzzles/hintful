@@ -180,6 +180,21 @@ export const tiledBy = (json: SettingsJson): string | null => {
   return typeof tiling === "object" ? tiling.by : null;
 };
 
+/** A choice's Custom field, or nothing where that is the engine's, a ruleset's
+ * (not its `own`). One that bounds a rule is a modifier, with its rule and words in
+ * place of a doc. */
+function choiceField(id: string, s: SettingJson, own: boolean) {
+  const { rule, words, kw, name } = s;
+  if (rule === undefined && words === undefined) return own ? fieldOf(id, s) : {};
+  if (rule === undefined || typeof words !== "string" || s.doc !== undefined)
+    throw new CompileError(
+      `settings ${id}: a modifier has its rule and words, and no doc`,
+    );
+  if (!own || kw === undefined || name === undefined)
+    throw new CompileError(`settings ${id}: a modifier, with no kw and name`);
+  return { kw, name, doc: "", modifier: { words, rule } };
+}
+
 /** A choice: of a size, each a ruleset from the size's least, or with a
  * Custom field of its own (`kw`) a value of the size and no ruleset; or of
  * the deal, each a ruleset where it gives one; written by its letter, or by
@@ -234,7 +249,7 @@ export function choiceOut(
     ...(s.after === undefined ? {} : { after: s.after }),
     ...(s.letter === undefined ? {} : { letter: s.letter }),
     ...(s.gives === "size" || s.gives === "ruleset" ? { gives: s.gives } : {}),
-    ...(s.gives === undefined || field ? fieldOf(id, s) : {}),
+    ...choiceField(id, s, s.gives === undefined || field),
     from: size ? (range?.min ?? 0) : 0,
     default: byDefault,
     ...(coded ? { coded: true as const } : {}),

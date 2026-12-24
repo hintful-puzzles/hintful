@@ -514,10 +514,11 @@ function select<P extends Layers, M, B>(
     ui.lifted = null;
     return found.length === 1 ? found[0] : UI_UPDATE;
   }
+  // A piece that cannot be lifted may be taken away all the same.
   const source = sourceIn(cx, s, at);
-  if (source === null) return shown ? UI_UPDATE : null;
-  const taken = takeAt(cx, s, source);
+  const taken = takeAt(cx, s, source ?? at);
   if (taken !== null) return taken;
+  if (source === null) return shown ? UI_UPDATE : null;
   pickUp(ui, source, null);
   return UI_UPDATE;
 }

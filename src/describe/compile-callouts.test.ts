@@ -10,7 +10,10 @@ const FINE: Written<CalloutJson> = {
   says: "{outline lamp: a lamp} lights {stripes near: the squares} beside it",
 };
 
-const compile = (callout: Partial<Written<CalloutJson>>): string => {
+const compile = (
+  callout: Partial<Written<CalloutJson>>,
+  over: Partial<Written<PlanningJson>> = {},
+): string => {
   const d: Written<PlanningJson> = {
     game: "toy",
     help: { rules: "r", controls: "c", callouts: [{ ...FINE, ...callout }] },
@@ -21,6 +24,7 @@ const compile = (callout: Partial<Written<CalloutJson>>): string => {
     freedom: { kind: "transition" },
     moves: { flip: { for: "c in cells", set: [{ for: "d = c", value: "1" }] } },
     finish: ["forall c in cells: value(c) = 0"],
+    ...over,
   };
   return compilePlanning(
     treesOf<PlanningJson>(d),
@@ -44,8 +48,36 @@ describe("the callout compiler", () => {
     expect(module).toContain("found: callouts(p, sp, cl, variations)");
   });
 
+  it("draws one on a ruleset's boards alone", () => {
+    const module = compile(
+      { on: "Dim" },
+      {
+        sizes: {
+          w: { min: 2, max: 4 },
+          h: { min: 2, max: 4 },
+          mode: { min: 1, max: 2 },
+        },
+        settings: {
+          mode: {
+            kind: "choice",
+            gives: "size",
+            choices: [
+              { name: "Lit", code: "", rule: "r" },
+              { name: "Dim", code: "D", rule: "r" },
+            ],
+          },
+        },
+      },
+    );
+    expect(module).toContain("if (!(cl.mode === 2)) return null;");
+  });
+
   it.each<[string, Partial<Written<CalloutJson>>, RegExp]>([
-    ["a variation it does not have", { on: "Dim" }, /on Dim, which is no variation/],
+    [
+      "a variation it does not have",
+      { on: "Dim" },
+      /on Dim, which is no variation or ruleset/,
+    ],
     ["a layer it does not have", { for: "c in cells where shade(c) = 1" }, /shade/],
     [
       "a mark that is no set of elements",

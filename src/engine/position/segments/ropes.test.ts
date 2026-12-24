@@ -3,6 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  DESC_MALFORMED,
+  DESC_NO_SOLUTION,
   DESC_REPEATED,
   DESC_TOO_SHORT,
   type DescError,
@@ -106,6 +108,53 @@ describe("the ropes segment", () => {
     expect(typeof b === "string" ? board(4, 4, 2, "0-15;5-7/0") : b).toHaveProperty(
       "ropes",
     );
+  });
+});
+
+describe("the ropes segment of a board with sockets and fixed ends", () => {
+  const FULL: readonly PositionSegment[] = [
+    { ropes: "peg", tangle: "tangle", homes: "home", fixed: "fixed" },
+  ];
+  /** `desc` read on a 4 by 4 board of two ropes, `homed` or not, and written
+   * again, or why it is refused. */
+  function again(desc: string, homed: boolean): string {
+    const parse = decodePosition(
+      FULL,
+      { w: 4, h: 4, sizes: {}, variations: [] },
+      desc,
+      () => ({}),
+      () => ({ peg: [0, 4], home: [0, homed ? 2 : 0] }),
+    );
+    if (!parse.ok) return parse.error;
+    const { position } = parse.value;
+    return encodePosition(FULL, 4, { position, dealt: {}, par: null });
+  }
+
+  it.each([
+    ["neither, as a board that has no such layers", "0-3;12-15/", false],
+    ["an end fixed on each rope", "0f-3;12-15f/", false],
+    ["two sockets a rope", "0-3;12-15//0-5;12-15", true],
+    ["both", "0f-3;12-15//0-5;12-15", true],
+  ])("writes back %s", (_, desc, homed) => {
+    expect(again(desc, homed)).toBe(desc);
+  });
+
+  it.each([
+    ["a rope with both ends fixed", "0f-3f;12-15/", false, DESC_MALFORMED],
+    ["a hole that is two sockets", "0-3;12-15//0-5;5-15", true, DESC_REPEATED],
+    ["no sockets where ropes have them", "0-3;12-15/", true, DESC_TOO_SHORT],
+    [
+      "a fixed end away from its sockets",
+      "0-3f;12-15//0-5;12-15",
+      true,
+      DESC_NO_SOLUTION,
+    ],
+  ])("refuses %s", (_, desc, homed, why) => {
+    expect(again(desc, homed)).toBe(why);
+  });
+
+  it("refuses sockets where the ropes are to be taken out", () => {
+    expect(again("0-3;12-15//0-5;12-15", false)).not.toContain("0-3");
   });
 });
 

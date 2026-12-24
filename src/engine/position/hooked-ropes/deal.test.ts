@@ -16,7 +16,7 @@ import {
 } from "./deal.ts";
 import { hookedOn } from "./pull.ts";
 import { bunched, coveredHoles, crowded } from "./readable.ts";
-import { clearing, isTakeOut, played } from "./search.ts";
+import { finishing, isTakeOut, played } from "./search.ts";
 
 const DEAL: HookedDeal = { w: 4, h: 6, ropes: 4 };
 
@@ -46,7 +46,7 @@ describe("hookedStart", () => {
           expect(a < b ? timesCrossed(board, a, b) : 0).toBeLessThanOrEqual(
             DEALT_CROSSINGS,
           );
-      const out = clearing(board, 100);
+      const out = finishing(board, 100);
       if (out.kind !== "found") throw new Error(out.kind);
       const ends = out.line.filter((m) => !isTakeOut(m)).length;
       expect(ends).toBeGreaterThanOrEqual(leastLine(DEAL.ropes));
@@ -71,7 +71,7 @@ describe("hookedStart", () => {
       let at = board;
       for (let k = 0; k < 8; k++) {
         at = randomlyMoved(at, rng);
-        expect(clearing(at, 400).kind, `deal ${seed}, move ${k + 1}`).toBe("found");
+        expect(finishing(at, 400).kind, `deal ${seed}, move ${k + 1}`).toBe("found");
       }
     }
   });
@@ -81,7 +81,7 @@ describe("hookedStart", () => {
     // whether the end would tangle there.
     let [covered, ends] = [0, 0];
     for (const board of deals) {
-      const out = clearing(board, 100);
+      const out = finishing(board, 100);
       if (out.kind !== "found") throw new Error(out.kind);
       let at = board;
       for (const move of out.line) {
@@ -98,7 +98,7 @@ describe("hookedStart", () => {
 
   it("deals a large board, longer to clear", () => {
     const large = { w: 6, h: 8, ropes: 8 };
-    const out = clearing(hookedStart(large, randomNew("large 5")), 100);
+    const out = finishing(hookedStart(large, randomNew("large 5")), 100);
     if (out.kind !== "found") throw new Error(out.kind);
     expect(out.line.filter((m) => !isTakeOut(m)).length).toBeGreaterThanOrEqual(5);
   });

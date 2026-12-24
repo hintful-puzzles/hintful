@@ -4,7 +4,9 @@
  * a layer of a value a hole, which a description's move carries from hole to
  * hole as any piece. The tangle, each rope's bends in order and which lies
  * over at each crossing, is one layer no formula reads: a list of
- * numbers as long as it needs, which the rope board alone writes.
+ * numbers as long as it needs, which the rope board alone writes. A board may
+ * have two layers more, a value a hole: whose sockets the holes are, and which
+ * holes keep the end in them (`task.ts`).
  */
 
 import type { Point } from "../../contract/types.ts";
@@ -18,6 +20,21 @@ import {
   type Rope,
 } from "./board.ts";
 import { moveEnd, type Refusal, takenOut } from "./moves.ts";
+import { entangled, type RopeTask } from "./task.ts";
+
+/** The layers of a board of hooked ropes, by name, as its description draws
+ * them and its ID writes them. */
+export interface RopeLayers {
+  /** The pegs: 0 an empty hole. */
+  readonly pegs: string;
+  /** The ropes' bends and crossings. */
+  readonly tangle: string;
+  /** By hole, the rope whose socket it is, counted from 1, or 0; all 0 on a
+   * board whose ropes are to be taken out. */
+  readonly homes?: string;
+  /** 1 on a hole whose end cannot be moved. */
+  readonly fixed?: string;
+}
 
 /** The sockets of a grid `w` wide of `size` holes, a unit apart, in reading
  * order. */
@@ -91,6 +108,43 @@ export function hookedLayers(board: HookedBoard): {
   });
   for (const { over } of board.crossings) tangle.push(over ? 1 : 0);
   return { peg, tangle: Float64Array.from(tangle) };
+}
+
+/** The task the layers of `position` that `names` names state. */
+export function taskOf(
+  { pegs, homes, fixed }: Omit<RopeLayers, "tangle">,
+  position: Layers,
+): RopeTask {
+  const own = homes === undefined ? [] : Array.from(position[homes], (v) => v - 1);
+  const held: (0 | 1 | null)[] = [];
+  for (const [s, on] of (fixed === undefined ? [] : [...position[fixed]]).entries()) {
+    if (on === 0) continue;
+    const { rope, end } = endOfPeg(position[pegs][s]);
+    held[rope] = end;
+  }
+  return { homes: own.some((a) => a >= 0) ? own : null, fixed: held };
+}
+
+/** The layers of `names` that state `task` on `board` ({@link taskOf}). */
+export function taskLayers(
+  { homes, fixed }: Pick<RopeLayers, "homes" | "fixed">,
+  { sockets, ropes }: HookedBoard,
+  task: RopeTask,
+): Layers {
+  const held = new Set(
+    ropes.flatMap((r, a) => {
+      const end = task.fixed[a] ?? null;
+      return r === null || end === null ? [] : [r.ends[end]];
+    }),
+  );
+  return {
+    ...(homes === undefined
+      ? {}
+      : { [homes]: Int32Array.from(sockets, (_, s) => (task.homes?.[s] ?? -1) + 1) }),
+    ...(fixed === undefined
+      ? {}
+      : { [fixed]: Int32Array.from(sockets, (_, s) => (held.has(s) ? 1 : 0)) }),
+  };
 }
 
 /** What a move set in the layer of pegs: one peg carried from a hole to an
@@ -198,8 +252,9 @@ const KEPT_POSITIONS = 16;
 /** The rules of a board of hooked ropes `w` holes wide (the ID's `ropes`
  * segment): `rules`, the description's, whose move carries a peg of layer
  * `pegs` or empties a rope's two holes, with the rope then laid or taken
- * out, a carry refused where it winds a pair past the most turns, and a rope
- * taken out only where it is free. */
+ * out, a carry refused where it winds a pair past the most turns, a rope
+ * taken out only where it is free, and no board finished while two ropes on it
+ * cross. */
 export function ropesLaid<P extends Layers, M, D extends string>(
   w: number,
   pegs: keyof P & string,
@@ -240,5 +295,6 @@ export function ropesLaid<P extends Layers, M, D extends string>(
         .map(why(p))
         .find((said) => said === WOUND_WORDS || said === CRAMPED_WORDS) ?? null,
     play: (p, m) => laidRopes(w, p, rules.play(p, m), pegs, tangle),
+    finished: (p) => rules.finished(p) && !entangled(hookedOf(w, p[pegs], p[tangle])),
   };
 }

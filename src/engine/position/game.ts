@@ -81,10 +81,10 @@ import { grownFinish, statedFinish } from "./finished.ts";
 import { dealtGraph, type Graph } from "./graph-deal.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
-import { HOLES_A_ROPE, hookedStart, type Ropes } from "./hooked-ropes/deal.ts";
+import { HOLES_A_ROPE } from "./hooked-ropes/deal.ts";
 import { MOST_ROPES } from "./hooked-ropes/draw.ts";
-import { hookedLayers } from "./hooked-ropes/layers.ts";
 import { ropeAt } from "./hooked-ropes/press.ts";
+import { type Ropes, ropesStart } from "./hooked-ropes/start.ts";
 import {
   type PositionGesture,
   type PositionUi,
@@ -1274,6 +1274,26 @@ function laidOut<
   return { position: playedBack(d, rules, start), par: null };
 }
 
+/** Hooked ropes, `ropes` of them, dealt as `start` says for the board's
+ * settings. */
+function ropesDealt<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(d: Dealing<P, M, B, D>, start: Ropes, ropes: number): P {
+  const { module, p, rng } = d;
+  const { homes, fixes } = start;
+  const asked = {
+    w: p.w,
+    h: p.h,
+    ropes,
+    homes: homes !== undefined && mostOf(d, homes, "dealt as sockets") > 0,
+    fixed: fixes === undefined ? 0 : fixes.shares[settingOf(module.play, p, fixes.by)],
+  };
+  return ropesStart(start, asked, rng) as P;
+}
+
 /** The position `start` deals, a start that is no graph. */
 function startedBy<
   P extends Layers,
@@ -1297,11 +1317,7 @@ function startedBy<
   }
   if ("tangle" in start) {
     const ropes = mostOf(d, start.ropes, "dealt as ropes") / 2;
-    const { p, rng } = d;
-    const board = hookedStart({ ...start, w: p.w, h: p.h, ropes }, rng);
-    const { peg, tangle } = hookedLayers(board);
-    const position = { [start.ropes]: peg, [start.tangle]: tangle };
-    return { position: position as unknown as P, par: null };
+    return { position: ropesDealt(d, start, ropes), par: null };
   }
   return laidOut(d, rules, start);
 }

@@ -2,11 +2,9 @@
 
 ## Context
 
-The prototype is `research/plugs/`: `plugs.ts` has its rules, deal and search,
-`play.ts` its look and words, and `node research/plugs/build.ts <out.html>`
-writes the page. What it measured, and what fixed ends do to a line, is in
+The prototype was `research/plugs/`, in the git log. What it measured, and what fixed ends do to a line, is in
 `openspec/changes/next-games/design.md` § "Plugs, the prototype" and § "Fixed
-ends". Its code is a sketch: port what it does, not how.
+ends".
 
 ## Decided
 
@@ -29,30 +27,32 @@ ends". Its code is a sketch: port what it does, not how.
   Knots, with no letter more, and the `ropes` segment of such a board is written
   as it is now.
 
-## To settle while building
+## Settled while building (2026-12-24)
 
-- **Long lines in Plugs.** The hint took 11 moves on 4×4 with 4 ropes and 21 on
-  6×8 with 8, as nearly every plug starts away from home. Try deals with some
-  plugs home from the start, and choose the menu by the lengths measured.
-- **A rope can hide a socket's corner symbol.** Seen on 6×8. Try the corner no
-  rope covers, or the rope's plugs' symbol alone, on a phone-sized board.
-- **Whether a setting of three values is a modifier to the engine**
-  (`src/engine/game-id/modifier.ts`'s `modifierItem`), or the engine's modifier is to
-  stretch. A planning game's ruleset is a size a choice gives (Slide's `mode`,
-  `docs/descriptions.md`), and its modifiers may have no exemplar.
-- **Where the sockets live.** They are fixed for a board, so a dealt relation
-  and not a layer of the position, if the segment can write one.
-- **One search or two.** `clearing` heads for an empty board and the prototype's
-  `finishing` for the sockets. They share the queue, the closed set, the cost of
-  a covered hole and the ranking by hooks and crossings, and differ in the
-  finish, the guess and the taking out of free ropes: one search told its goal
-  is the likely shape.
-- **The hint's word "unhooks" in Plugs.** The engine counts two ropes hooked
-  where one bends against the other, which can look like a plain crossing. Look
-  at such steps on the board before keeping the word.
+- **Long lines in Plugs.** The deal steers to about half of the movable ends away
+  from home, drawing every other step from the moves that bring one home while
+  too many are out. Lines, median (most) of 12 deals: 5 (8) on 4×4 with 3 ropes,
+  10 (13) on 6×6 with 6, 13 (16) on 6×8 with 8, 18 (21) on 8×8 with 10, so the
+  menu stops at 6×8. The slowest of those deals took 0.9 s.
+- **A rope can hide a socket's corner symbol.** It is in two opposite corners,
+  which a rope seldom covers both of, and which do not move as ropes do.
+- **A setting of three values is a modifier**: a choice may state its `rule` and
+  `words`, as a flag that gives a variation does. Only the deal reads it.
+- **The sockets are a layer** (`home`), as the fixed ends are (`fixed`): what
+  never changes is a layer too, and formulas read both.
+- **One search, told its task** (`task.ts`).
+- **The hint's word "unhooks" stays.** On the boards looked at, two ropes it was
+  said of bent round each other in plain sight.
+- **No two ropes crossing is the rope board's to hold**, not `finish`'s: no
+  formula reads the tangle. With every rope out it holds of itself.
+- **Knots had ten colors for twelve ropes**: the last two took the hint's. Fixed
+  first, in its own commit.
 
 ## Risks
 
-- **The budget.** With every end fixed, 3 of 12 Plugs boards at 6×8, tangled at
-  random, were past 1,500 positions. The deal throws such boards out; boards
-  played on from a deal need the measure Knots' hint had.
+- **The budget.** With ends fixed, 8 of 160 small boards played on at random took
+  the search past 400 positions, all of them within 1,100, so a small board's
+  budget is counted in moves laid. Of 288 boards of the menu's sizes and 8×8
+  played 8 and 16 moves at random, 11 were past 400, none of them lost.
+- **A take-out deal with ends fixed** takes as long as one without, a second or
+  two and up to seven on 6×8.

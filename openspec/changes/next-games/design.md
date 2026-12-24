@@ -37,10 +37,8 @@ adopt.
 
 ## Plugs, the prototype
 
-Built 2026-12-24 in `research/plugs/`: a page on Knots' rope board, drawing and
-glides, none of them changed. `node research/plugs/build.ts <out.html>` writes
-it, and `npm run scratch -- research/plugs/measure.ts` measures its deals. It
-goes when Knots has the ruleset.
+Built 2026-12-24, a page on Knots' rope board, and gone since Knots has the
+ruleset (`add-plugs-to-knots`).
 
 - **The rules it tries.** Each rope has two sockets, and either plug fits
   either. No rope comes off. Done is every plug in a socket of its rope and no

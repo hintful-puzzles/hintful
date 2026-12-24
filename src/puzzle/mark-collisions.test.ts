@@ -19,6 +19,11 @@ import "../generated/games.ts";
 import type { FillPlay } from "../engine/fill/play.ts";
 import { COL_INK, fillPalette, fillSlots } from "../engine/fill/render/palette.ts";
 import { CHAIN_COLORS } from "../engine/mechanics/line-chains.ts";
+import {
+  COL_EDGE,
+  MOST_ROPES,
+  COL_SYMBOL as ROPE_SYMBOL,
+} from "../engine/position/hooked-ropes/draw.ts";
 import { POINTS_COL_LINE, POINTS_COL_OUTLINE } from "../engine/position/points-draw.ts";
 import { COL_SYMBOL } from "../engine/position/tubes-draw.ts";
 import { FIXTURE_GAMES } from "../engine/testing/fixture-games.ts";
@@ -75,6 +80,13 @@ const family = (first: number, n: number): number[] =>
 const BALL_SYMBOLS: Declared = {
   among: family(COL_SYMBOL + 2, 4),
   why: "two colors' symbols, each on a ball of its own color, a square apart from a diamond by its corners and a plus from a cross by its angle",
+};
+
+/** A rope's symbol, in the corners of its sockets' plates and on its pegs, and
+ * the bolts of a fixed peg. */
+const ROPE_SYMBOLS: Declared = {
+  among: [COL_EDGE, ...family(ROPE_SYMBOL, MOST_ROPES)],
+  why: "the ropes' symbols, one a rope and told apart by shape, on a peg or a plate of the rope's color; and the bolts at the corners of a square peg, alike on every one",
 };
 
 const countBesideWaves = (play: FillPlay): Declared => ({
@@ -145,6 +157,7 @@ const DECLARED: Record<string, Declared[]> = {
       why: "an arrow's shaft beside the half of a line a square draws: the arrow has a head and sits inside a square, the line on its edge",
     },
   ],
+  knots: [ROPE_SYMBOLS],
   path: [numberOnALineDisc(path.play)],
   rect: [frameBesideLine(rect.play)],
   // A picture board with no numerals, its areas walled.

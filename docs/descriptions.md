@@ -2513,7 +2513,12 @@ moves never listed).
   move and then lay the rope and take off what comes off
   ([`hooked-ropes/layers.ts`](../src/engine/position/hooked-ropes/layers.ts)'s
   `laidRopes`), and play, the hint, the deal and Solve all lay a rope one
-  way.
+  way. For the same reason it holds every finish to no two ropes crossing,
+  which no formula can say. **What is asked of the player is two layers no
+  carry assigns** ([`task.ts`](../src/engine/position/hooked-ropes/task.ts)): whose
+  sockets the holes are, all 0 where the ropes are to be taken out, and which
+  holes hold an end that cannot be moved. A take-out clears the second, or the
+  hole would keep the next end put in it.
 - **A token sent one way of eight is an `aim`**
   (`play.gestures`; [`aim-input.ts`](../src/engine/position/aim-input.ts),
   the `gliding` fixture). It names the binder that is the token's cell, which
@@ -3290,8 +3295,12 @@ moves never listed).
 - **A menu's boards may be in lists by name**, for a game with no tiers
   whose lists say how hard a board is. The name is a menu title alone: no
   ID or setting holds it.
+- **A choice that bounds one rule is a modifier**: it states its `rule` and
+  `words` in place of a `doc` (the `hooking` fixture's fixed ends). Where the ID
+  holds what it dealt, only the deal reads it.
+- **A callout may be `on` a ruleset**, by its choice's name, as on a variation.
 - **A setting gives a size or a ruleset**, or is the limit of a deal of
-  pieces, a shuffle's number of moves, a network's share of barriers (a
+  pieces, the share of ropes with a fixed end, a shuffle's number of moves, a network's share of barriers (a
   `decimal`), the moves a random deal's limit adds or a deck's count of cards, since nothing else of a planning
   game reads one; a setting only the deal reads is written in a full ID
   alone, unless it is `brief`. A shuffle's number is also the status bar's target. A menu's board names a ruleset by its code, as a fill

@@ -3468,7 +3468,9 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(code).toContain(
           '"does":"carry the end there","takes":{"move":"takeOut","does":"take out its rope"},"walks":true}',
         );
-        expect(code).toContain("return { peg: [1, (2 * cl.ropes)] };");
+        expect(code).toContain(
+          "return { peg: [1, (2 * cl.ropes)], home: [0, (cl.mode * cl.ropes)] };",
+        );
       });
 
       it.each<[string, Partial<Planning>, string]>([
@@ -3511,8 +3513,12 @@ describe("the position compiler refuses an ill-formed move", () => {
               knots: { domain: "integers", over: "tangle" },
             },
             id: [...(hooking.id ?? []), { blank: "knots" }],
-            // The ropes deal refuses a third layer before the id is read.
+            // The ropes deal refuses a layer more before the id is read, and
+            // only it reads how many ends are fixed.
             deal: undefined,
+            settings: Object.fromEntries(
+              Object.entries(hooking.settings ?? {}).filter(([id]) => id !== "ends"),
+            ),
           } as Partial<Planning>,
           "position: knots is over tangle, and no ropes in the id",
         ],
@@ -3532,6 +3538,57 @@ describe("the position compiler refuses an ill-formed move", () => {
             } as Planning["play"],
           },
           "play draw: ropes peg and knots, no ropes the id writes",
+        ],
+        [
+          "a fixed layer of more than 0 and 1",
+          {
+            position: { ...hooking.position, fixed: { domain: "range(0, 2)" } },
+          } as Partial<Planning>,
+          "id: ropes of peg, whose fixed fixed is no layer of 0 and 1",
+        ],
+        [
+          "sockets whose domain does not begin at 0",
+          {
+            position: { ...hooking.position, home: { domain: "range(1, ropes)" } },
+          } as Partial<Planning>,
+          "id: ropes of home, whose domain is not from 0",
+        ],
+        [
+          "a fixed layer no setting of the deal's fills",
+          {
+            deal: { ropes: { layer: "peg" } },
+            settings: Object.fromEntries(
+              Object.entries(hooking.settings ?? {}).filter(([id]) => id !== "ends"),
+            ),
+          } as Partial<Planning>,
+          "deal ropes: fixes says how many ropes",
+        ],
+        [
+          "ends fixed by a choice the rules read",
+          {
+            deal: { ropes: { layer: "peg", fixes: { by: "mode", shares: [0, 1] } } },
+            settings: Object.fromEntries(
+              Object.entries(hooking.settings ?? {}).filter(([id]) => id !== "ends"),
+            ),
+          } as Partial<Planning>,
+          "deal ropes: fixes by mode, no choice of the deal's",
+        ],
+        [
+          "a share short of the choices",
+          {
+            deal: { ropes: { layer: "peg", fixes: { by: "ends", shares: [0, 1] } } },
+          } as Partial<Planning>,
+          "deal ropes: fixes is not one share a choice",
+        ],
+        [
+          "a modifier with a doc of its own",
+          {
+            settings: {
+              ...hooking.settings,
+              ends: { ...hooking.settings?.["ends"], doc: "How many." },
+            },
+          } as Partial<Planning>,
+          "settings ends: a modifier has its rule and words, and no doc",
         ],
       ])("refuses %s", (_, over, message) => {
         expect(() => compile(hooked(over))).toThrow(message);

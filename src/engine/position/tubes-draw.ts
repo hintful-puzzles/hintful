@@ -3,7 +3,7 @@
  * whose value at a slot is the color of the ball in it (0 an empty slot),
  * tubes standing in rows on the board's quiet surface, each ball a disc of
  * its color with a symbol of its own on it, so no two colors are told apart
- * by hue alone (`render/piece.ts`). A column of the grid is a tube and its
+ * by hue alone (`render/symbols.ts`). A column of the grid is a tube and its
  * top row the tube's mouth; the balls sit at the bottom.
  *
  * Each tube repaints alone when its key changes; a frame with something in
@@ -29,6 +29,7 @@ import type { Color, Point, Rect } from "../contract/types.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawPiece } from "../render/piece.ts";
 import { NOTHING_TO_CLEAR } from "../render/ring.ts";
+import { drawSymbol } from "../render/symbols.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, WIN_NONE, type WinTone, winSlot } from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
@@ -81,96 +82,13 @@ export function tubesColors(background: Color): Color[] {
 
 // --- one ball ---------------------------------------------------------------
 
-type Poly = readonly (readonly [number, number])[];
-
-function circle(r: number, n: number): Poly {
-  return Array.from({ length: n }, (_, k) => {
-    const a = (2 * Math.PI * k) / n;
-    return [r * Math.cos(a), r * Math.sin(a)] as const;
-  });
-}
-
-function bar(hw: number, hh: number): Poly {
-  return [
-    [-hw, -hh],
-    [hw, -hh],
-    [hw, hh],
-    [-hw, hh],
-  ];
-}
-
-function rotated(pts: Poly, a: number): Poly {
-  return pts.map(([x, y]) => [
-    x * Math.cos(a) - y * Math.sin(a),
-    x * Math.sin(a) + y * Math.cos(a),
-  ]);
-}
-
-function star(): Poly {
-  return Array.from({ length: 10 }, (_, k) => {
-    const r = k % 2 === 0 ? 1 : 0.42;
-    const a = -Math.PI / 2 + (Math.PI * k) / 5;
-    return [r * Math.cos(a), r * Math.sin(a)] as const;
-  });
-}
-
-/**
- * The symbol of each color, in the order of `FREE`: a dot, a triangle, a
- * square, a diamond, a plus, a cross, a ring, a bar, a star and a triangle
- * standing on its point. Each as polygons round the ball's middle, in units
- * of the symbol's half width.
- */
-const SYMBOLS: readonly Poly[][] = [
-  [circle(0.45, 12)],
-  [
-    [
-      [0, -0.9],
-      [0.85, 0.65],
-      [-0.85, 0.65],
-    ],
-  ],
-  [bar(0.7, 0.7)],
-  [
-    [
-      [0, -0.95],
-      [0.75, 0],
-      [0, 0.95],
-      [-0.75, 0],
-    ],
-  ],
-  [bar(0.95, 0.28), bar(0.28, 0.95)],
-  [rotated(bar(0.95, 0.22), Math.PI / 4), rotated(bar(0.95, 0.22), -Math.PI / 4)],
-  [],
-  [bar(0.9, 0.3)],
-  [star()],
-  [
-    [
-      [0, 0.9],
-      [0.85, -0.65],
-      [-0.85, -0.65],
-    ],
-  ],
-];
-/** Which symbol is a ring, drawn as two circles rather than a polygon. */
-const RING_SYMBOL = 6;
-
 /** A ball of color `v` in the slot box `cell`, ringed as held where `held`. */
 function drawBall(dr: GameDrawing, cell: Rect, v: number, held: boolean): void {
   const i = v - 1;
   if (held) drawPiece(dr, cell, "disc", COL_HELD);
   drawPiece(dr, cell, "disc", COL_BALL + i, held ? 0.78 : 1);
-  const cx = cell.x + cell.w / 2;
-  const cy = cell.y + cell.h / 2;
-  const r = cell.w * (held ? 0.15 : 0.18);
-  if (i % SYMBOLS.length === RING_SYMBOL) {
-    dr.drawCircle({ x: cx, y: cy }, r * 0.8, -1, COL_SYMBOL + i);
-    dr.drawCircle({ x: cx, y: cy }, r * 0.8 - 1, -1, COL_SYMBOL + i);
-    return;
-  }
-  for (const poly of SYMBOLS[i % SYMBOLS.length]) {
-    const pts = poly.map(([x, y]) => ({ x: cx + x * r, y: cy + y * r }));
-    dr.drawPolygon(pts, COL_SYMBOL + i, COL_SYMBOL + i);
-  }
+  const at = { x: cell.x + cell.w / 2, y: cell.y + cell.h / 2 };
+  drawSymbol(dr, i, at, cell.w * (held ? 0.15 : 0.18), COL_SYMBOL + i);
 }
 
 // --- draw state -------------------------------------------------------------

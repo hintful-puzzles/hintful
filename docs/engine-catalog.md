@@ -98,6 +98,7 @@ boards and compiler are built from.
 | – `ring.ts` — the round ring |
 | – `pivot-ring.ts` — a turning block's pivot, ringed with its arrow |
 | – `hint-mark.ts` — the ring and the outline |
+| – `symbols.ts` — a symbol for each color that means nothing |
 | – `hatch.ts` — the stripes on the line a step names |
 | – `tile-cache.ts` — the tile cache and its miss test |
 | – `overlay-sidecar.ts` — the overlay diff-key rule as a type |
@@ -901,7 +902,8 @@ removes or bounds a rule and combines with others: the value at which the
 rule applies, the words a title says then, the rule, and with `only` what
 it leaves of the other fields. It writes the field's help entry and label
 words. `modifiersOf(game)` and `modifiersMarkdown` are what a page's
-`{{modifiers}}` becomes. Exemplar: `engine/game-id/settings/flag.ts`.
+`{{modifiers}}` becomes. Exemplars: `engine/game-id/settings/flag.ts`, and
+`choice.ts` beside it for one of several values.
 
 ### `param-help.ts` — the generated Parameters section
 
@@ -1105,6 +1107,12 @@ Exemplar: `src/engine/fill/render.ts`.
 - **It is for a mark on a cell.** A board whose cells are regions of
   squares draws its own band (`hints-candidates.md` § "A board of parts
   (Map)").
+
+### `symbols.ts` — a symbol for each color that means nothing
+
+Reach for it where pieces are matched by a color of `FREE` or `FREE_TWELVE`, so
+that none is told by hue alone: `drawSymbol` draws the color's symbol on the piece,
+and wherever the piece belongs (Ball Sort's balls, the ropes and sockets of Plugs).
 
 ### `hatch.ts` — the stripes on the line a step names
 

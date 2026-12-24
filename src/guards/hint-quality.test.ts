@@ -218,6 +218,9 @@ const NARRATES_MOVES: Record<string, string> = {
   pegs:
     "search: no jump is forced by logic; a step names the jump and what was " +
     "checked about it, a necessity only where every rival was proved lost",
+  knots:
+    "search: no move of a rope is forced by logic; a step names the move and " +
+    "what it does on the board",
   untangle:
     "objective: a step names how many crossings a point's lines make before " +
     "and after the move, not a forced fact",

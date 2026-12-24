@@ -1384,7 +1384,7 @@
         },
         "on": {
           "type": "string",
-          "description": "The variation whose boards alone have the part. The other boards do not show the callout."
+          "description": "The variation, or by its name the ruleset a size gives, whose boards alone have the part. The other boards do not show the callout."
         },
         "marks": {
           "type": "object",
@@ -2423,12 +2423,18 @@
                     "type": "object",
                     "required": ["ropes", "tangle"],
                     "additionalProperties": false,
-                    "description": "The layers of the ID's `ropes` segment, drawn alone (`engine/position/hooked-ropes/draw.ts`): each cell a hole, a peg a disc of its rope's color, and each rope a string with a dark edge, along the line it is held by, its bends rounded. Where two cross, the one on top is painted over the other; a hook is two V's caught in each other. A peg picked up wears the held ring, and one the pointer drags is drawn at the pointer, its rope over everything. A step's marks are on cells: a ring, an outline or stripes. The win flash sweeps the board's diagonal. The text format is a row to each row of holes, a peg its rope's letter from `a` and an empty hole a dot.",
+                    "description": "The layers of the ID's `ropes` segment, drawn alone (`engine/position/hooked-ropes/draw.ts`): each cell a hole, a peg a disc of its rope's color, and each rope a string with a dark edge, along the line it is held by, its bends rounded. Where two cross, the one on top is painted over the other; a hook is two V's caught in each other. A peg picked up wears the held ring, and one the pointer drags is drawn at the pointer, its rope over everything. A step's marks are on cells: a ring, an outline or stripes. The win flash sweeps the board's diagonal. Where the segment has `homes`, a socket is a hole in a plate of its rope's color with a symbol, which is on the rope's pegs too, so none is matched by color alone; and where it has `fixed`, a peg that cannot be moved is square and bolted. The text format is a row to each row of holes, a peg its rope's letter from `a` and an empty hole a dot, a socket's rope after it as a capital and a star on a fixed end.",
                     "properties": {
                       "ropes": {
                         "type": "string"
                       },
                       "tangle": {
+                        "type": "string"
+                      },
+                      "homes": {
+                        "type": "string"
+                      },
+                      "fixed": {
                         "type": "string"
                       }
                     }
@@ -4011,12 +4017,18 @@
                 "type": "object",
                 "required": ["ropes", "tangle"],
                 "additionalProperties": false,
-                "description": "A grid of holes with ropes between them, hooked round each other (`engine/position/segments/ropes.ts`): `ropes` the layer of pegs, of domain `range(0, 2 * n)` for `n` ropes, 0 an empty hole and else the rope and which of its ends, and `tangle` the layer `over: tangle` of their bends and which lies over at each crossing. Each rope is written as its two holes, then its bends in order, in hundredths of a hole; then for each crossing, whether the earlier rope lies over. A board is refused where a hole holds two ends, or a rope is bent twice in one place. After a move carries a peg from a hole to a hole, the rope board lays that rope (an end lifted goes over every rope in its way, and then each rope pulls straight as far as a real one could). A move that empties one rope's two holes takes the rope out, and the rope board refuses it unless the rope is free: on top of every rope it crosses.",
+                "description": "A grid of holes with ropes between them, hooked round each other (`engine/position/segments/ropes.ts`): `ropes` the layer of pegs, of domain `range(0, 2 * n)` for `n` ropes, 0 an empty hole and else the rope and which of its ends, and `tangle` the layer `over: tangle` of their bends and which lies over at each crossing. Each rope is written as its two holes, then its bends in order, in hundredths of a hole; then for each crossing, whether the earlier rope lies over. A board is refused where a hole holds two ends, or a rope is bent twice in one place. After a move carries a peg from a hole to a hole, the rope board lays that rope (an end lifted goes over every rope in its way, and then each rope pulls straight as far as a real one could). A move that empties one rope's two holes takes the rope out, and the rope board refuses it unless the rope is free: on top of every rope it crosses. No board is finished while two ropes cross, whatever `finish` says. `homes` is a layer of domain `range(0, n)`, the rope whose socket a hole is, counted from 1, and 0 on a plain hole: two sockets a rope, written last, or none on a board whose sizes make the domain's most 0. `fixed` is a layer of 0 and 1, 1 on a hole whose end cannot be moved, one a rope at most, written `f` after the hole; the description's move reads it. A fixed end in no socket of its rope is refused on a board that has them.",
                 "properties": {
                   "ropes": {
                     "type": "string"
                   },
                   "tangle": {
+                    "type": "string"
+                  },
+                  "homes": {
+                    "type": "string"
+                  },
+                  "fixed": {
                     "type": "string"
                   }
                 }
@@ -4790,11 +4802,24 @@
             },
             "ropes": {
               "type": "object",
-              "description": "A planning game's start of hooked ropes (`engine/position/hooked-ropes/deal.ts`): the pegs `layer`, which the ID writes as `ropes` with its tangle, holds as many ropes as its domain's most halved, laid straight between holes at random at a random height order, then tangled a move of an end at a time, each leaving the board plain to read (every hook in the open, no rope over a peg), to the first board the rope board's search clears in a move of an end for each two ropes and one more, or longer. Any game of ropes or strings hooked round each other between pegs.",
+              "description": "A planning game's start of hooked ropes (`engine/position/hooked-ropes/deal.ts`): the pegs `layer`, which the ID writes as `ropes` with its tangle, holds as many ropes as its domain's most halved, laid straight between holes at random at a random height order, then tangled a move of an end at a time, each leaving the board plain to read (every hook in the open, no rope over a peg), to the first board the rope board's search clears in a move of an end for each two ropes and one more, or longer. On a board that has sockets (the segment's `homes`), the ropes are tangled from the finished board instead, about half of the ends away from home, to one that takes more moves than that. `fixes` says how many ropes have an end that cannot be moved, where the segment has `fixed`: `by` a choice only the deal reads, and `shares` the share of the ropes for each of its choices. Any game of ropes or strings hooked round each other between pegs.",
               "required": ["layer"],
               "additionalProperties": false,
               "properties": {
-                "layer": { "type": "string" }
+                "layer": { "type": "string" },
+                "fixes": {
+                  "type": "object",
+                  "required": ["by", "shares"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "by": { "type": "string" },
+                    "shares": {
+                      "type": "array",
+                      "minItems": 2,
+                      "items": { "type": "number", "minimum": 0, "maximum": 1 }
+                    }
+                  }
+                }
               }
             },
             "shapes": {
@@ -6316,7 +6341,7 @@
                 },
                 {
                   "type": "object",
-                  "description": "`unhooks: M`: on a board of hooked ropes, the ID's `ropes` segment and drawn as `ropes`, the move `M` carries the peg in the hole `from` binds to the empty hole `to` binds, and the game's one other move `takes` empties the holes of one rope, its first end's bound by `from` and its second's by `to`, which takes it out. The search over rope boards (`engine/position/hooked-ropes/search.ts`) finds a short line that takes every rope out, best first, at most `budget` positions; past that the hint says the position is out of its reach. Where a rope is free, its first move takes one out. The line is short, not proved shortest. Solve is the whole line. Its facts are `takesOut`, whether the move takes a free rope out; `left`, how many moves of an end the line has; `freed`, how many other ropes are free after the move that were not before, and `freedAt`, their holes; `comesOff`, whether the moved rope is free after it; `unhooked`, how many other ropes the move lets go the last hook it holds on, and `unhookedAt`, the holes of those ropes; `unwound`, whether it takes one turn out of a twist that still holds, and `unwoundAt`, the holes of the rope it is wound round; and `liesOver`, whether the moved rope now crosses one it did not, on top and hooked on neither, and `liesOverAt`, that rope's holes; `readied`, how many ropes beside the moved one the line's next move of an end unhooks, and `readiedAt`, their holes; and `empties`, whether that next move goes to the hole this one empties. Any game of ropes hooked round each other that the player frees.",
+                  "description": "`unhooks: M`: on a board of hooked ropes, the ID's `ropes` segment and drawn as `ropes`, the move `M` carries the peg in the hole `from` binds to the empty hole `to` binds, and the game's one other move `takes` empties the holes of one rope, its first end's bound by `from` and its second's by `to`, which takes it out. The search over rope boards (`engine/position/hooked-ropes/search.ts`) finds a short line that takes every rope out, or on a board that has sockets brings every end to one of its rope's with no two ropes crossing, best first, at most `budget` positions, or on a small board as many more as cost no more there; past that the hint says the position is out of its reach. Where a rope is free, its first move takes one out. The line is short, not proved shortest. Solve is the whole line. Its facts are `takesOut`, whether the move takes a free rope out; `left`, how many moves of an end the line has; `freed`, how many other ropes are free after the move that were not before, and `comesOff`, whether the moved rope is (neither, on a board that has sockets); `home`, whether the end lands in a socket of its rope, and `clears`, whether it leaves one of another's; `unhooked`, how many other ropes the move lets go the last hook it holds on; `unwound`, whether it takes one turn out of a twist that still holds; `readied`, how many ropes beside the moved one the line's next move of an end unhooks; and `empties`, whether that next move goes to the hole this one empties. Any game of ropes hooked round each other that the player frees.",
                   "required": ["unhooks", "takes", "from", "to", "budget"],
                   "additionalProperties": false,
                   "properties": {
@@ -7418,6 +7443,14 @@
             },
             "name": {
               "type": "string"
+            },
+            "words": {
+              "type": "string",
+              "description": "Of a setting whose choices each bound one rule, with `rule` and in place of `doc`: what the help page lists it under (`{{modifiers}}`, `engine/game-id/modifier.ts`). A board's name says a choice by the choice's own words."
+            },
+            "rule": {
+              "type": "string",
+              "description": "The rule the choices bound, said once in the Custom dialog and the help (Knots' fixed ends)."
             },
             "doc": {
               "type": "string"

@@ -5,13 +5,13 @@ import { describe, expect, it } from "vitest";
 import { ropeBoard } from "../../testing/ropes.ts";
 import { tightened } from "./moves.ts";
 import {
-  cleared,
-  clearing,
+  finishing,
   isTakeOut,
   played,
   positionKey,
   type SearchWork,
 } from "./search.ts";
+import { finishedBy, TAKE_OUT } from "./task.ts";
 
 const at = (x: number, y: number) => x + y * 4;
 
@@ -30,13 +30,13 @@ const SCREENSHOT = tightened(
   ),
 );
 
-describe("clearing", () => {
+describe("finishing", () => {
   it("clears the screenshot in two moves of an end, which no one move does, each rope taken out once free", () => {
-    const out = clearing(SCREENSHOT, 200);
+    const out = finishing(SCREENSHOT, 200);
     if (out.kind !== "found") throw new Error(out.kind);
     expect(out.line.filter((m) => !isTakeOut(m))).toHaveLength(2);
     expect(out.line.filter(isTakeOut)).toHaveLength(3);
-    expect(cleared(out.line.reduce(played, SCREENSHOT))).toBe(true);
+    expect(finishedBy(TAKE_OUT, out.line.reduce(played, SCREENSHOT))).toBe(true);
   });
 
   it("takes out free ropes one by one, a board whose ropes are free with no other move", () => {
@@ -49,7 +49,7 @@ describe("clearing", () => {
       ],
       "",
     );
-    expect(clearing(apart, 3)).toEqual({
+    expect(finishing(apart, 3)).toEqual({
       kind: "found",
       line: [{ takeOut: 0 }, { takeOut: 1 }],
     });
@@ -57,8 +57,36 @@ describe("clearing", () => {
 
   it("is out of reach once it has brought as many moves to rest as its budget", () => {
     const work: SearchWork = { settled: 0, children: 0 };
-    expect(clearing(SCREENSHOT, 0, work)).toEqual({ kind: "out-of-reach" });
+    expect(finishing(SCREENSHOT, 0, TAKE_OUT, work)).toEqual({ kind: "out-of-reach" });
     expect(work.children).toBeGreaterThan(0);
+  });
+});
+
+describe("finishing a board whose ends are to be brought home", () => {
+  // Two ropes that cross nowhere, one end of the first out of its socket.
+  const apart = ropeBoard(
+    4,
+    4,
+    [
+      [at(0, 0), at(2, 0)],
+      [at(0, 3), at(3, 3)],
+    ],
+    "",
+  );
+  const homes = apart.sockets.map((_, s) =>
+    s === at(0, 0) || s === at(3, 0) ? 0 : s >= at(0, 3) && s % 3 === 0 ? 1 : -1,
+  );
+
+  it("carries the end home, and leaves the ropes on", () => {
+    expect(finishing(apart, 50, { homes, fixed: [] })).toEqual({
+      kind: "found",
+      line: [{ rope: 0, end: 1, to: at(3, 0) }],
+    });
+  });
+
+  it("moves no fixed end, and is out of reach where that end is the one astray", () => {
+    const out = finishing(apart, 50, { homes, fixed: [1] });
+    expect(out.kind).not.toBe("found");
   });
 });
 
