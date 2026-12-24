@@ -2,21 +2,13 @@
  * what it may not, and which ropes are free. */
 
 import { describe, expect, it } from "vitest";
-import { randomNew, randomUpto } from "../random/index.ts";
-import { endColors } from "../testing/rope-coloring.ts";
-import { anyTangle, randomlyMoved, ropeBoard } from "../testing/ropes.ts";
-import {
-  crampedSpots,
-  freeRopes,
-  type HookedBoard,
-  hookedOn,
-  laidEnd,
-  moveEnd,
-  takenOut,
-  tightened,
-  timesCrossed,
-} from "./hooked-ropes.ts";
-import { endMoves } from "./hooked-ropes-search.ts";
+import { randomNew, randomUpto } from "../../random/index.ts";
+import { endColors } from "../../testing/rope-coloring.ts";
+import { anyTangle, randomlyMoved, ropeBoard } from "../../testing/ropes.ts";
+import { freeRopes, type HookedBoard, timesCrossed } from "./board.ts";
+import { endMoves, laidEnd, moveEnd, takenOut, tightened } from "./moves.ts";
+import { hookedOn } from "./pull.ts";
+import { crampedSpots } from "./readable.ts";
 
 const at = (x: number, y: number) => x + y * 4;
 

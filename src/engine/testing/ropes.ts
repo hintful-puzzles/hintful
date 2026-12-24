@@ -5,12 +5,11 @@ import {
   bendPoint,
   crossed,
   type HookedBoard,
-  moveEnd,
   type Rope,
-} from "../position/hooked-ropes.ts";
-import { straightRopes } from "../position/hooked-ropes-deal.ts";
-import { socketGrid } from "../position/hooked-ropes-layers.ts";
-import { endMoves } from "../position/hooked-ropes-search.ts";
+} from "../position/hooked-ropes/board.ts";
+import { straightRopes } from "../position/hooked-ropes/deal.ts";
+import { socketGrid } from "../position/hooked-ropes/layers.ts";
+import { endMoves, moveEnd } from "../position/hooked-ropes/moves.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 
 /** Ropes on a grid `w` by `h`, each its two sockets and its bends in holes,

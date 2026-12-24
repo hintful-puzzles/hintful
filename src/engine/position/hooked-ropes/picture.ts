@@ -9,11 +9,11 @@
  * between holes, or a new move before the last came to rest.
  */
 
-import type { Point } from "../contract/types.ts";
-import { type HookedBoard, lineOf } from "./hooked-ropes.ts";
-import { meetings, overAt, rounded, type Strand } from "./hooked-ropes-loops.ts";
-import { strandsOf } from "./hooked-ropes-strands.ts";
-import { tweened } from "./hooked-ropes-tween.ts";
+import type { Point } from "../../contract/types.ts";
+import { type HookedBoard, lineOf } from "./board.ts";
+import { type DrawnRope, drawnRopes, meetings, overAt, rounded } from "./drawn.ts";
+import { between, far, lengthTo } from "./geometry.ts";
+import { tweened } from "./tween.ts";
 
 /** A place two ropes cross, `a` not after `b`, or one crosses itself: how far
  * along each, as a point's index and the way to the next, and whether `a`
@@ -70,18 +70,16 @@ export function pictureOf(
   pixel: (p: Point) => Point,
   pulled: Pulled | null,
 ): Picture {
-  const strands = strandsOf(board).map((s): Strand | null =>
-    s === null ? null : { at: s.at.map(pixel), of: s.of },
-  );
-  if (pulled !== null) strands[pulled.rope] = pulledStrand(board, pixel, pulled);
-  const last = (r: number) => (board.ropes[r]?.bends.length ?? 0) as number;
+  const drawn = drawnRopes(board);
+  if (pulled !== null) drawn[pulled.rope] = pulledRope(board, pulled);
+  const last = (r: number) => board.ropes[r]?.bends.length ?? 0;
   /** Whether segment `i` of rope `r` is the stretch the drag pulls. */
   const aloft = (r: number, i: number) =>
     pulled?.rope === r && i === (pulled.end === 0 ? 0 : last(r));
   const lies = (a: number, x: number, b: number, y: number): boolean | null => {
     const [i, j] = [
-      (strands[a] as Strand).of[Math.floor(x)],
-      (strands[b] as Strand).of[Math.floor(y)],
+      (drawn[a] as DrawnRope).of[Math.floor(x)],
+      (drawn[b] as DrawnRope).of[Math.floor(y)],
     ];
     if (aloft(a, i) || aloft(b, j)) return a === b && i === j ? null : aloft(a, i);
     if (a !== b) return overAt(board.crossings, a, i, b, j);
@@ -90,34 +88,22 @@ export function pictureOf(
     );
     return own?.over ?? null;
   };
-  const lines = strands.map((s) => s?.at ?? null);
+  const lines = drawn.map((s) => s?.at.map(pixel) ?? null);
   return { lines, sizes: lines.map(() => 1), meets: meetingsOf(lines, lies) };
 }
 
-/** The strand of the rope `pulled` holds, in pixels, its end where the drag
- * has it. */
-function pulledStrand(
-  board: HookedBoard,
-  pixel: (p: Point) => Point,
-  { rope, end, at }: Pulled,
-): Strand {
+/** The rope `pulled` holds as drawn, its end where the drag has it. */
+function pulledRope(board: HookedBoard, { rope, end, at }: Pulled): DrawnRope {
   const line = lineOf(board, rope);
   line[end === 0 ? 0 : line.length - 1] = at;
-  const strand = rounded(line);
-  return { at: strand.at.map(pixel), of: strand.of };
+  return rounded(line);
 }
 
 /** How far along `line` its place `x` (a point's index and the way to the
  * next) lies, as a part of its length. */
 function partAt(line: readonly Point[], x: number): number {
-  let [before, total] = [0, 0];
-  for (let i = 0; i + 1 < line.length; i++) {
-    const d = Math.hypot(line[i + 1].x - line[i].x, line[i + 1].y - line[i].y);
-    if (i < Math.floor(x)) before += d;
-    else if (i === Math.floor(x)) before += d * (x - i);
-    total += d;
-  }
-  return total === 0 ? 0 : before / total;
+  const total = lengthTo(line, Infinity);
+  return total === 0 ? 0 : lengthTo(line, x) / total;
 }
 
 /** A crossing by how far along each of its two ropes it is, for telling it on
@@ -203,12 +189,8 @@ const heightIn = ({ meets }: Picture, a: number): number =>
  * `pointer`, a hole being `ts` wide: at home until the pointer leaves it, and
  * with the pointer a little way out, so the end never jumps to it. */
 export function pulledTo(home: Point, pointer: Point, ts: number): Point {
-  const d = Math.hypot(pointer.x - home.x, pointer.y - home.y) / ts;
-  const f = Math.min(1, Math.max(0, (d - HOLDS) / (FREE - HOLDS)));
-  return {
-    x: home.x + (pointer.x - home.x) * f,
-    y: home.y + (pointer.y - home.y) * f,
-  };
+  const f = (far(pointer, home) / ts - HOLDS) / (FREE - HOLDS);
+  return between(home, pointer, Math.min(1, Math.max(0, f)));
 }
 
 /** How far from its hole's middle a pointer leaves an end there, and from

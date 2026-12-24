@@ -15,6 +15,7 @@
  */
 
 import type { Point } from "../contract/types.ts";
+import { segDist2 } from "../points/geometry.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 
 /** The side of the square a pile's coordinates are on. */
@@ -490,23 +491,11 @@ export function crossingOf(s: Stick, t: Stick): Crossing | null {
   return crossingsBetween(s, t)[0] ?? null;
 }
 
-/** The squared distance from `p` to the segment `a`–`b`. */
-function segmentDistance2(p: Point, a: Point, b: Point): number {
-  const vx = b.x - a.x;
-  const vy = b.y - a.y;
-  const len2 = vx * vx + vy * vy;
-  const t =
-    len2 > 0
-      ? Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / len2))
-      : 0;
-  return (p.x - a.x - t * vx) ** 2 + (p.y - a.y - t * vy) ** 2;
-}
-
 /** The squared distance from `p` to the piece `s`. */
 export function stickDistance2(p: Point, { line }: Stick): number {
-  let best = segmentDistance2(p, line[0], line[line.length > 1 ? 1 : 0]);
+  let best = segDist2(p, line[0], line[line.length > 1 ? 1 : 0]);
   for (let k = 2; k < line.length; k++)
-    best = Math.min(best, segmentDistance2(p, line[k - 1], line[k]));
+    best = Math.min(best, segDist2(p, line[k - 1], line[k]));
   return best;
 }
 

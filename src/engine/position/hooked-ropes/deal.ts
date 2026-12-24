@@ -1,37 +1,26 @@
 /**
- * A start for a board of hooked ropes (`hooked-ropes.ts`): straight ropes,
+ * A start for a board of hooked ropes: straight ropes,
  * most of them short, laid at random at a random height order, then tangled a
  * move at random at a time, each kept or not by what it does for the tangle,
- * and dealt where the hooks block each other (`hooked-ropes-blocked.ts`), the
- * board is plain to read (`crowded` in `hooked-ropes-strands.ts`) and the
- * search (`hooked-ropes-search.ts`) clears it in as many moves of an end as its
+ * and dealt where the hooks block each other (`blocked.ts`), the
+ * board is plain to read (`crowded` in `readable.ts`) and the
+ * search (`search.ts`) clears it in as many moves of an end as its
  * ropes ask for ({@link leastLine}). A board the search cannot see through
  * from the start is one whose hint never helps.
  */
 
-import { shuffle } from "../board/shuffle.ts";
-import { drawRejected } from "../contract/deal-census.ts";
-import { retryLimit } from "../contract/retry-limit.ts";
-import type { Point } from "../contract/types.ts";
-import { type RandomState, randomUpto } from "../random/index.ts";
-import {
-  crossed,
-  freeRopes,
-  type HookedBoard,
-  laidEnd,
-  type Rope,
-  tightened,
-  windsPast,
-} from "./hooked-ropes.ts";
-import {
-  blockedHooks,
-  type Hook,
-  hooksIn,
-  pinnedLegs,
-} from "./hooked-ropes-blocked.ts";
-import { socketGrid } from "./hooked-ropes-layers.ts";
-import { clearing, endMoves, isTakeOut } from "./hooked-ropes-search.ts";
-import { bunched, crowded } from "./hooked-ropes-strands.ts";
+import { shuffle } from "../../board/shuffle.ts";
+import { drawRejected } from "../../contract/deal-census.ts";
+import { retryLimit } from "../../contract/retry-limit.ts";
+import type { Point } from "../../contract/types.ts";
+import { type RandomState, randomUpto } from "../../random/index.ts";
+import { blockedHooks, type Hook, hooksIn, pinnedLegs } from "./blocked.ts";
+import { crossed, freeRopes, type HookedBoard, type Rope } from "./board.ts";
+import { far } from "./geometry.ts";
+import { socketGrid } from "./layers.ts";
+import { endMoves, laidEnd, tightened, windsPast } from "./moves.ts";
+import { bunched, crowded } from "./readable.ts";
+import { clearing, isTakeOut } from "./search.ts";
 
 /** What a deal is asked for: the grid of sockets, and how many ropes. */
 export interface HookedDeal {
@@ -41,7 +30,7 @@ export interface HookedDeal {
 }
 
 /** The start a description deals: the board's pegs in layer `ropes` and
- * its tangle in `tangle` (`hooked-ropes-layers.ts`), as many ropes as the
+ * its tangle in `tangle` (`layers.ts`), as many ropes as the
  * pegs' most value halved. */
 export interface Ropes {
   readonly ropes: string;
@@ -66,8 +55,7 @@ export const HOLES_A_ROPE = 4;
 const REACH = 3.7;
 const LONG_ROPES = 5;
 
-const within = (p: Point, q: Point): boolean =>
-  Math.hypot(p.x - q.x, p.y - q.y) <= REACH;
+const within = (p: Point, q: Point): boolean => far(p, q) <= REACH;
 
 /** Two free sockets for each of `n` ropes, drawn from `sockets`, or `null`
  * where the last found none in reach. */

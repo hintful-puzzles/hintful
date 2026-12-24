@@ -792,7 +792,7 @@ function importLines(
     readonly ropes: boolean;
   },
 ): string[] {
-  const ropesModule = besideRuntime(positionRuntime, "position/hooked-ropes-layers.ts");
+  const ropesModule = besideRuntime(positionRuntime, "position/hooked-ropes/layers.ts");
   return [
     HEADER(source),
     "",

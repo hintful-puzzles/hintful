@@ -2,13 +2,14 @@
  * and never jump, an end pulled by a drag, and the order ropes are painted. */
 
 import { describe, expect, it } from "vitest";
-import type { Point } from "../contract/types.ts";
-import { randomNew } from "../random/index.ts";
-import { randomlyMoved, ropeBoard } from "../testing/ropes.ts";
-import type { HookedBoard } from "./hooked-ropes.ts";
-import { layered, lengthTo, stretch } from "./hooked-ropes-layering.ts";
-import { Glide, type Picture, pictureOf, pulledTo } from "./hooked-ropes-picture.ts";
-import { resampled } from "./hooked-ropes-tween.ts";
+import type { Point } from "../../contract/types.ts";
+import { randomNew } from "../../random/index.ts";
+import { randomlyMoved, ropeBoard } from "../../testing/ropes.ts";
+import type { HookedBoard } from "./board.ts";
+import { lengthTo } from "./geometry.ts";
+import { layered, stretch } from "./layering.ts";
+import { Glide, type Picture, pictureOf, pulledTo } from "./picture.ts";
+import { resampled } from "./tween.ts";
 
 const TS = 40;
 const pixel = (p: Point): Point => ({ x: p.x * TS, y: p.y * TS });

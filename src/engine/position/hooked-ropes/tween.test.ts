@@ -1,7 +1,7 @@
 /** A rope's line between two boards. */
 
 import { describe, expect, it } from "vitest";
-import { resampled, tweened } from "./hooked-ropes-tween.ts";
+import { resampled, tweened } from "./tween.ts";
 
 const BENT = [
   { x: 0, y: 0 },

@@ -1,13 +1,13 @@
 /**
  * The planner `unhooks`: the first move of a short line that takes every
- * rope out of a board of hooked ropes (`hooked-ropes-search.ts`), and what
+ * rope out of a board of hooked ropes (`hooked-ropes/search.ts`), and what
  * that move does on the board: a free rope taken out, or the ropes a move of
  * an end frees, the hook it lets go or the turn it takes out of a twist, the
  * rope it lays itself over, or the hook it readies the next move to let go.
  *
  * The search is best first and its line short, not proved shortest
- * (`openspec/changes/add-knots/design.md` § "The hint"), so no fact claims a
- * fewest.
+ * (`openspec/specs/described-position/spec.md`, "The planner unhooks plans a
+ * board of hooked ropes by its search"), so no fact claims a fewest.
  */
 
 import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
@@ -16,13 +16,13 @@ import type { PositionState } from "../board.ts";
 import {
   freeRopes,
   type HookedBoard,
-  hookedOn,
   liesOn,
-  moveEnd,
   timesCrossed,
-} from "../hooked-ropes.ts";
-import { hookedOf } from "../hooked-ropes-layers.ts";
-import { clearing, isTakeOut, played, type RopeMove } from "../hooked-ropes-search.ts";
+} from "../hooked-ropes/board.ts";
+import { hookedOf } from "../hooked-ropes/layers.ts";
+import { moveEnd } from "../hooked-ropes/moves.ts";
+import { hookedOn } from "../hooked-ropes/pull.ts";
+import { clearing, isTakeOut, played, type RopeMove } from "../hooked-ropes/search.ts";
 import type { Builder, Planner, PlannerContext } from "./planner.ts";
 
 /** The move `unhooks` plans, which carries a peg from the hole `from` binds

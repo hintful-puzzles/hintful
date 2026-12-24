@@ -3461,7 +3461,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
         expect(code).toContain("readonly tangle: Float64Array;");
         expect(code).toContain(
-          'import { ropesLaid } from "./position/hooked-ropes-layers.ts";',
+          'import { ropesLaid } from "./position/hooked-ropes/layers.ts";',
         );
         // Its end may land in any empty hole: the arrows walk the cursor; a
         // tap on a free rope takes it out.

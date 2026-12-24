@@ -1,5 +1,5 @@
 /** The `ropes` segment: ropes between the holes of a grid, over and under
- * each other (`hooked-ropes.ts`). */
+ * each other (`hooked-ropes/board.ts`). */
 
 import { DESC_REPEATED } from "../../contract/desc-error.ts";
 import type { DescReader } from "../../game-id/desc-reader.ts";
@@ -9,8 +9,8 @@ import {
   GRAIN,
   type HookedBoard,
   type Rope,
-} from "../hooked-ropes.ts";
-import { hookedLayers, hookedOf, socketGrid } from "../hooked-ropes-layers.ts";
+} from "../hooked-ropes/board.ts";
+import { hookedLayers, hookedOf, socketGrid } from "../hooked-ropes/layers.ts";
 import type { SegmentKind } from "./segment.ts";
 
 /**
@@ -21,7 +21,7 @@ import type { SegmentKind } from "./segment.ts";
  * (or the earlier stretch of the one) lies over and `0` where it lies under,
  * by the earlier rope, the later, then along each. The board's ropes are as
  * many as the pegs' most value says, and `tangle` is the layer of their bends
- * and crossings (`hooked-ropes-layers.ts`).
+ * and crossings (`hooked-ropes/layers.ts`).
  *
  * A board is refused where a hole holds two ends, or a rope has two bends in
  * one place.

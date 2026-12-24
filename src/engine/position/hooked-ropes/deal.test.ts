@@ -2,10 +2,10 @@
  * that a seed deals one board. */
 
 import { describe, expect, it } from "vitest";
-import { randomNew } from "../random/index.ts";
-import { ropeBoard } from "../testing/ropes.ts";
-import { freeRopes, hookedOn, timesCrossed } from "./hooked-ropes.ts";
-import { blockedHooks, hooksIn } from "./hooked-ropes-blocked.ts";
+import { randomNew } from "../../random/index.ts";
+import { ropeBoard } from "../../testing/ropes.ts";
+import { blockedHooks, hooksIn } from "./blocked.ts";
+import { freeRopes, timesCrossed } from "./board.ts";
 import {
   DEALT_CROSSINGS,
   type HookedDeal,
@@ -13,9 +13,10 @@ import {
   leastLine,
   mostFree,
   straightRopes,
-} from "./hooked-ropes-deal.ts";
-import { clearing, isTakeOut } from "./hooked-ropes-search.ts";
-import { bunched, crowded } from "./hooked-ropes-strands.ts";
+} from "./deal.ts";
+import { hookedOn } from "./pull.ts";
+import { bunched, crowded } from "./readable.ts";
+import { clearing, isTakeOut } from "./search.ts";
 
 const DEAL: HookedDeal = { w: 4, h: 6, ropes: 4 };
 

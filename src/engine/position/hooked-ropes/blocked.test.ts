@@ -1,12 +1,12 @@
 /** Which hooks of a board of ropes are blocked, and the legs that block them. */
 
 import { describe, expect, it } from "vitest";
-import { randomNew } from "../random/index.ts";
-import { ropeBoard } from "../testing/ropes.ts";
-import { hookedOn, moveEnd } from "./hooked-ropes.ts";
-import { blockedHooks, hooksIn, pinnedLegs } from "./hooked-ropes-blocked.ts";
-import { hookedStart } from "./hooked-ropes-deal.ts";
-import { endMoves } from "./hooked-ropes-search.ts";
+import { randomNew } from "../../random/index.ts";
+import { ropeBoard } from "../../testing/ropes.ts";
+import { blockedHooks, hooksIn, pinnedLegs } from "./blocked.ts";
+import { hookedStart } from "./deal.ts";
+import { endMoves, moveEnd } from "./moves.ts";
+import { hookedOn } from "./pull.ts";
 
 /** Two V's caught in each other in the open. */
 const OPEN = ropeBoard(

@@ -5,7 +5,7 @@
  * (`discs-draw.ts`), tubes (`tubes-draw.ts`), cells (`cells-draw.ts`),
  * cards (`cards-draw.ts`), a tiling (`tiling-draw.ts`), points
  * (`points-draw.ts`), a pile of sticks (`sticks-draw.ts`) or hooked ropes
- * (`hooked-ropes-draw.ts`). */
+ * (`hooked-ropes/draw.ts`). */
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
@@ -55,7 +55,7 @@ import {
   type RopesDraw,
   redrawRopes,
   ropesColors,
-} from "./hooked-ropes-draw.ts";
+} from "./hooked-ropes/draw.ts";
 import type { PositionUi } from "./input.ts";
 import { joinedColors, newJoinedDrawState, redrawJoined } from "./joined-draw.ts";
 import { SLIDE_TIME, type SlidingLines } from "./line-draw.ts";

@@ -1,12 +1,12 @@
 /**
  * A planning game's drawing where its description draws `ropes`: a board of
  * holes, a rope's two ends pegged in two of them, each rope along its line
- * with a loop at each bend (`hooked-ropes-loops.ts`). A hole is a dark well
+ * with a loop at each bend (`drawn.ts`). A hole is a dark well
  * and a peg a disc of its rope's color. A rope is a string with a dark edge,
- * and ropes are painted from the lowest up (`hooked-ropes-layering.ts`), so
+ * and ropes are painted from the lowest up (`layering.ts`), so
  * they lie on each other.
  *
- * Every frame is of a picture (`hooked-ropes-picture.ts`): the board at rest,
+ * Every frame is of a picture (`picture.ts`): the board at rest,
  * an end where a drag has it, or the way to either from what the screen showed
  * last, so no rope jumps. Nothing marks a rope that is free: finding it is
  * the player's (the owner's playtest).
@@ -19,40 +19,33 @@
  * anywhere, so every frame is painted whole.
  */
 
-import { FREE } from "../color/colors.ts";
-import { cellSurface, GRID_DARK, HELD, INK } from "../color/palette.ts";
+import { FREE } from "../../color/colors.ts";
+import { cellSurface, GRID_DARK, HELD, INK } from "../../color/palette.ts";
 import {
   COL_CURSOR,
   COL_HINT_OUTLINE,
   FIRST_GAME_SLOT,
   rolePalette,
-} from "../color/roles.ts";
-import type { Frame, GameDrawing } from "../contract/game.ts";
-import { CELL, stepMarks } from "../contract/hint-words.ts";
-import type { Color, Point, Size } from "../contract/types.ts";
-import { drawRectCorners } from "../render/draw.ts";
-import { hatchPeriod } from "../render/hatch.ts";
-import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
-import type { MovingDrawState } from "../render/motion.ts";
-import { NOTHING_TO_CLEAR } from "../render/ring.ts";
-import { TileCache } from "../render/tile-cache.ts";
-import { sweepStep, WIN_NONE, winSlot } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
-import type { PositionState } from "./board.ts";
-import { type HookedBoard, liesOn } from "./hooked-ropes.ts";
-import { layered, stretch } from "./hooked-ropes-layering.ts";
-import { hookedOf } from "./hooked-ropes-layers.ts";
-import type { Strand } from "./hooked-ropes-loops.ts";
-import {
-  Glide,
-  type Picture,
-  type Pulled,
-  pictureOf,
-  pulledTo,
-} from "./hooked-ropes-picture.ts";
-import { HOLE_RADIUS, PEG_RADIUS, strandsOf } from "./hooked-ropes-strands.ts";
-import type { Lifted, PositionUi } from "./input.ts";
-import { border, type PositionDrawState } from "./render.ts";
+} from "../../color/roles.ts";
+import type { Frame, GameDrawing } from "../../contract/game.ts";
+import { CELL, stepMarks } from "../../contract/hint-words.ts";
+import type { Color, Point, Size } from "../../contract/types.ts";
+import { drawRectCorners } from "../../render/draw.ts";
+import { hatchPeriod } from "../../render/hatch.ts";
+import { drawMarkSides, MARK_ALL } from "../../render/hint-mark.ts";
+import type { MovingDrawState } from "../../render/motion.ts";
+import { NOTHING_TO_CLEAR } from "../../render/ring.ts";
+import { TileCache } from "../../render/tile-cache.ts";
+import { sweepStep, WIN_NONE, winSlot } from "../../render/win-wave.ts";
+import type { Layers } from "../../solve/position-runtime.ts";
+import type { PositionState } from "../board.ts";
+import type { Lifted, PositionUi } from "../input.ts";
+import { border, type PositionDrawState } from "../render.ts";
+import type { HookedBoard } from "./board.ts";
+import { PEG_RADIUS } from "./drawn.ts";
+import { layered, stretch } from "./layering.ts";
+import { hookedOf, layersKey } from "./layers.ts";
+import { Glide, type Picture, type Pulled, pictureOf, pulledTo } from "./picture.ts";
 
 /** What a board of hooked ropes draws: the layers the ID's `ropes` segment
  * writes. */
@@ -115,8 +108,19 @@ export const newRopesDrawState = (_: Size, tileSize: number): RopesDrawState => 
  * laid at once, a rope a move re-lays jumps, which reads as a fault. */
 export const ROPE_TIME = 0.25;
 
+/** An empty hole's radius, in holes. */
+const HOLE_RADIUS = 1 / 6;
+
 /** How wide a rope's body is at `ts` a hole. */
-const ropeWidth = (ts: number): number => Math.max(3, Math.round(ts / 9));
+export const ropeWidth = (ts: number): number => Math.max(3, Math.round(ts / 9));
+
+/** The pixel a place on the board, in holes, is drawn at, `ts` a hole. */
+export const pixelOn =
+  (ts: number) =>
+  ({ x, y }: Point): Point => ({
+    x: border(ts) + x * ts + ts / 2,
+    y: border(ts) + y * ts + ts / 2,
+  });
 
 /** How wide its dark edge is on each side. */
 const EDGE = 1;
@@ -249,13 +253,13 @@ function sceneOf<P extends Layers, B>(
   const [pegs, tangle] = [state.position[draw.pegs], state.position[draw.tangle]];
   return {
     board: hookedOf(w, pegs, tangle),
-    key: `${pegs.join()}/${tangle.join()}`,
+    key: layersKey(pegs, tangle),
     ts,
     w,
     h,
     width: ropeWidth(ts),
     pegR: Math.max(3, Math.round(ts * PEG_RADIUS)),
-    pixel: (p) => ({ x: b + p.x * ts + ts / 2, y: b + p.y * ts + ts / 2 }),
+    pixel: pixelOn(ts),
     cellAt: (c) => ({ x: b + (c % w) * ts, y: b + Math.floor(c / w) * ts }),
   };
 }
@@ -307,57 +311,6 @@ function pictured<P extends Layers, B, M>(
   const shown = glide.way.at(animTime / ROPE_TIME);
   ds.motion = { glide, shown };
   return shown;
-}
-
-/** How far from `p` the segment from `a` to `b` comes. */
-function segmentDistance(p: Point, a: Point, b: Point): number {
-  const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
-  const t =
-    len2 === 0
-      ? 0
-      : Math.max(
-          0,
-          Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / len2),
-        );
-  return Math.hypot(a.x + t * (b.x - a.x) - p.x, a.y + t * (b.y - a.y) - p.y);
-}
-
-/** The ropes last drawn for a press, by the board's layers. */
-let pressed: { key: string; drawn: (Strand | null)[] } | null = null;
-
-/** Where a press lands on a board of ropes: the hole of the first end of the
- * rope drawn nearest the pointer, within a fingertip's reach of its body, or
- * `null` where none is. The top one of two equally near. */
-export function ropeAt<P extends Layers, B>({ ropes: draw }: RopesDraw) {
-  return (
-    state: PositionState<P, B>,
-    { tileSize: ts }: { readonly tileSize: number },
-    p: Point,
-  ): number | null => {
-    const pegs = state.position[draw.pegs];
-    const tangle = state.position[draw.tangle];
-    const board = hookedOf(state.board.w, pegs, tangle);
-    const key = `${state.board.w}:${pegs.join()}/${tangle.join()}`;
-    if (pressed?.key !== key) pressed = { key, drawn: strandsOf(board) };
-    const b = border(ts);
-    const pixel = (q: Point): Point => ({
-      x: b + q.x * ts + ts / 2,
-      y: b + q.y * ts + ts / 2,
-    });
-    const reach = ropeWidth(ts) / 2 + Math.max(4, Math.round(ts * 0.2));
-    let best: { rope: number; d: number } | null = null;
-    pressed.drawn.forEach((strand, a) => {
-      if (strand === null) return;
-      const at = strand.at.map(pixel);
-      let d = Infinity;
-      for (let i = 0; i + 1 < at.length; i++)
-        d = Math.min(d, segmentDistance(p, at[i], at[i + 1]));
-      const higher = best !== null && d === best.d && liesOn(board, a, best.rope);
-      if (d <= reach && (best === null || d < best.d || higher)) best = { rope: a, d };
-    });
-    const found = best as { rope: number; d: number } | null;
-    return found === null ? null : (board.ropes[found.rope]?.ends[0] ?? null);
-  };
 }
 
 /** Paint the board `draw` describes. */

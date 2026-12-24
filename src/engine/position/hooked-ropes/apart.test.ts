@@ -1,10 +1,10 @@
 /** Crossings that pile up in one spot, spread in play. */
 
 import { describe, expect, it } from "vitest";
-import type { Point } from "../contract/types.ts";
-import { spreadApart } from "./hooked-ropes-apart.ts";
-import type { Line, Tangle } from "./hooked-ropes-sweep.ts";
-import { crossedAt, setOver } from "./hooked-ropes-sweep.ts";
+import type { Point } from "../../contract/types.ts";
+import { spreadApart } from "./apart.ts";
+import { between, crossedAt, far } from "./geometry.ts";
+import { type Line, setOver, type Tangle } from "./sweep.ts";
 
 /** The lines `lines`, the first over the second at `over[0]`, and so on, in
  * the order their crossings come. */
@@ -34,9 +34,7 @@ function met({ lines }: Tangle): (Point & { a: number; b: number })[] {
         u.ids.flatMap((b, j) => {
           const [p, q] = [s.pts[i], s.pts[i + 1]];
           const f = crossedAt(p, q, u.pts[j], u.pts[j + 1]);
-          return f === null
-            ? []
-            : [{ a, b, x: p.x + f * (q.x - p.x), y: p.y + f * (q.y - p.y) }];
+          return f === null ? [] : [{ a, b, ...between(p, q, f) }];
         }),
       ),
     ),
@@ -46,11 +44,7 @@ function met({ lines }: Tangle): (Point & { a: number; b: number })[] {
 /** How near the two nearest crossings of `t` lie. */
 const nearest = (t: Tangle): number => {
   const at = met(t);
-  return Math.min(
-    ...at.flatMap((p, i) =>
-      at.slice(i + 1).map((q) => Math.hypot(p.x - q.x, p.y - q.y)),
-    ),
-  );
+  return Math.min(...at.flatMap((p, i) => at.slice(i + 1).map((q) => far(p, q))));
 };
 
 describe("three ropes in one spot", () => {
@@ -81,14 +75,14 @@ describe("three ropes in one spot", () => {
     const t = piled();
     const before = nearest(t);
     expect(before).toBeLessThan(0.1);
-    spreadApart(t, new Set([0]), (_, p) => p);
+    spreadApart(t, new Set([0]));
     expect(nearest(t)).toBeGreaterThan(2 * before);
     expect(nearest(t)).toBeGreaterThan(0.12);
   });
 
   it("lie as they lay after a move of none of them", () => {
     const t = piled();
-    spreadApart(t, new Set(), (_, p) => p);
+    spreadApart(t, new Set());
     expect(t.lines.map((l) => l?.pts)).toEqual(piled().lines.map((l) => l?.pts));
   });
 });

@@ -1,20 +1,14 @@
 /**
- * How the hooks of a board of ropes (`hooked-ropes.ts`) depend on each other.
+ * How the hooks of a board of ropes depend on each other.
  * A hook is blocked where no one move of an end undoes it without making
  * another: a rope across the board has to go first, and may itself be blocked.
  * Without such hooks a board is as many small puzzles as it has hooks, done in
  * any order.
  */
 
-import {
-  freeRopes,
-  type HookedBoard,
-  hookedOn,
-  laidEnd,
-  outlook,
-  tightened,
-} from "./hooked-ropes.ts";
-import { endMoves } from "./hooked-ropes-search.ts";
+import { freeRopes, type HookedBoard } from "./board.ts";
+import { endMoves, laidEnd, outlookAfter, tightened } from "./moves.ts";
+import { hookedOn } from "./pull.ts";
 
 /** Two ropes hooked on each other, the lower first. */
 export type Hook = readonly [number, number];
@@ -34,10 +28,10 @@ const has = (hooks: readonly Hook[], [a, b]: Hook): boolean =>
 function undone(board: HookedBoard, was: readonly Hook[], hook: Hook): Hook[] {
   for (const move of endMoves(board)) {
     if (!hook.includes(move.rope)) continue;
-    const laid = laidEnd(board, move);
     // Counted as laid first, which costs far less than bringing it to rest.
-    if (typeof laid === "string" || outlook(laid).hooks >= was.length) continue;
-    const now = hooksIn(tightened(laid, [move.rope]));
+    const laid = outlookAfter(board, move);
+    if (typeof laid === "string" || laid.hooks >= was.length) continue;
+    const now = hooksIn(tightened(laidEnd(board, move) as HookedBoard, [move.rope]));
     if (!has(now, hook) && now.every((h) => has(was, h)))
       return was.filter((h) => !has(now, h));
   }

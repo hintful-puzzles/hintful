@@ -7,8 +7,9 @@
  * painted again over each it crosses would end in the middle of the next.
  */
 
-import type { Point } from "../contract/types.ts";
-import type { Picture } from "./hooked-ropes-picture.ts";
+import type { Point } from "../../contract/types.ts";
+import { between, far, lengthTo } from "./geometry.ts";
+import type { Picture } from "./picture.ts";
 
 /** A stretch of a rope painted at once: from how far along its line to how
  * far, in pixels. */
@@ -18,17 +19,6 @@ export interface Piece {
   readonly to: number;
   /** How far it may be painted past its cuts, clear of the next crossing. */
   readonly past: number;
-}
-
-/** How far along `line`, in pixels, its place `x` lies: a point's index and
- * the way to the next. */
-export function lengthTo(line: readonly Point[], x: number): number {
-  let total = 0;
-  for (let i = 0; i + 1 < line.length && i < x; i++) {
-    const d = Math.hypot(line[i + 1].x - line[i].x, line[i + 1].y - line[i].y);
-    total += d * Math.min(1, x - i);
-  }
-  return total;
 }
 
 /** A place on a rope, by how far along it; `spot` where it is the way on to a
@@ -105,7 +95,7 @@ function within(line: readonly Point[], p: Point, r: number): [number, number][]
   let at = 0;
   for (let i = 0; i + 1 < line.length; i++) {
     const [a, b] = [line[i], line[i + 1]];
-    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    const d = far(a, b);
     if (d === 0) continue;
     // Along the segment, `middle` lies nearest, and `half` either way within.
     const middle = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / d;
@@ -138,7 +128,7 @@ function oversAtPegs(
       if (line === null || rope === peg.rope) return [];
       const own = lines[peg.rope] as readonly Point[];
       const pegged = { rope: peg.rope, at: lengthTo(own, peg.x) };
-      const between = crossings.flatMap(({ top, low }) => {
+      const met = crossings.flatMap(({ top, low }) => {
         if (top.rope === rope && low.rope === peg.rope)
           return [{ over: true, at: top.at }];
         return low.rope === rope && top.rope === peg.rope
@@ -147,7 +137,7 @@ function oversAtPegs(
       });
       return within(line, peg.at, pegR).flatMap(([from, to]) => {
         const off = ({ at }: { at: number }) => Math.abs(at - (from + to) / 2);
-        const [nearest] = between.sort((p, q) => off(p) - off(q));
+        const [nearest] = met.sort((p, q) => off(p) - off(q));
         const spot = `${peg.rope} ${peg.x} ${from}`;
         return [from, to].map((at): Over => {
           const passes = { rope, at, spot };
@@ -200,11 +190,8 @@ export function stretch(line: readonly Point[], from: number, to: number): Point
   let at = 0;
   for (let i = 0; i + 1 < line.length; i++) {
     const [p, q] = [line[i], line[i + 1]];
-    const d = Math.hypot(q.x - p.x, q.y - p.y);
-    const on = (s: number): Point => ({
-      x: p.x + ((q.x - p.x) * (s - at)) / d,
-      y: p.y + ((q.y - p.y) * (s - at)) / d,
-    });
+    const d = far(p, q);
+    const on = (s: number): Point => between(p, q, (s - at) / d);
     if (d > 0 && at + d > from && at < to) {
       if (out.length === 0) out.push(at < from ? on(from) : p);
       out.push(at + d > to ? on(to) : q);

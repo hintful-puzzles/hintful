@@ -1,6 +1,6 @@
 /**
  * Moving a stretch of a rope across a board of ropes only as a real one
- * goes: the test and the change at the bottom of `hooked-ropes.ts`.
+ * goes: the test and the change every pull (`pull.ts`) is made of.
  *
  * Every shape a rope takes comes of one step, a stretch taken across a
  * triangle: two sides of it straightened into the third, or one bent into
@@ -20,7 +20,8 @@
  * with ends that are fixed to the board, so what is left bent is held.
  */
 
-import type { Point } from "../contract/types.ts";
+import type { Point } from "../../contract/types.ts";
+import { between, cross, crossedAt, far } from "./geometry.ts";
 
 /** A rope as it is being worked on: its points, peg to peg, and a number for
  * each segment, its own on the board. */
@@ -48,6 +49,12 @@ const MANY = 1 << 24;
 export const pairOf = (p: number, q: number): number =>
   p < q ? p * MANY + q : q * MANY + p;
 
+/** The two segments of a key of {@link pairOf}, the lower number first. */
+export const segmentsOf = (pair: number): [number, number] => [
+  Math.floor(pair / MANY),
+  pair % MANY,
+];
+
 /** Whether segment `p` lies over segment `q`, which it crosses. */
 const liesOver = ({ over }: Tangle, p: number, q: number): boolean =>
   over.get(pairOf(p, q)) === p < q;
@@ -63,18 +70,6 @@ export const forget = (t: Tangle, p: number, q: number): void => {
   t.undo?.push([pair, t.over.get(pair) ?? null]);
   t.over.delete(pair);
 };
-
-const cross = (o: Point, p: Point, q: Point): number =>
-  (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
-
-/** How far along `p q` it crosses `y z`, or `null`. No three points of a
- * board lie on a line (`pegPoint` in `hooked-ropes.ts`). */
-export function crossedAt(p: Point, q: Point, y: Point, z: Point): number | null {
-  const [a, b] = [cross(y, z, p), cross(y, z, q)];
-  if (a > 0 === b > 0) return null;
-  if (cross(p, q, y) > 0 === cross(p, q, z) > 0) return null;
-  return a / (a - b);
-}
 
 /** Part of a segment of a strand that lies in the triangle. */
 interface Part {
@@ -116,16 +111,29 @@ const SIDES = [
   [0, 2],
 ] as const;
 
-/** Whether the segment `p q` lies all to one side of the triangle, by the
- * board's rows and columns. */
-function beside(p: Point, q: Point, [a, b, c]: Step["corners"]): boolean {
-  return (
-    Math.max(p.x, q.x) < Math.min(a.x, b.x, c.x) ||
-    Math.min(p.x, q.x) > Math.max(a.x, b.x, c.x) ||
-    Math.max(p.y, q.y) < Math.min(a.y, b.y, c.y) ||
-    Math.min(p.y, q.y) > Math.max(a.y, b.y, c.y)
-  );
+/** The rows and columns of the board a triangle spans. */
+interface Span {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
 }
+
+const spanOf = ([a, b, c]: Step["corners"]): Span => ({
+  left: Math.min(a.x, b.x, c.x),
+  right: Math.max(a.x, b.x, c.x),
+  top: Math.min(a.y, b.y, c.y),
+  bottom: Math.max(a.y, b.y, c.y),
+});
+
+/** Whether the segment `p q` lies all to one side of a triangle, by the
+ * board's rows and columns. Most of a board does, so this is what a step's
+ * cost comes of. */
+const beside = (p: Point, q: Point, { left, right, top, bottom }: Span): boolean =>
+  (p.x < left && q.x < left) ||
+  (p.x > right && q.x > right) ||
+  (p.y < top && q.y < top) ||
+  (p.y > bottom && q.y > bottom);
 
 /** Whether the walk along `pts` starts in the triangle: from a peg within it
  * (`corner` -1), or from that corner of it, on its way in. */
@@ -142,6 +150,14 @@ function startsWithin(
   return pts.length > 1 && left(o, p, pts[1]) && left(q, o, pts[1]);
 }
 
+/** Where a segment crosses the triangle's sides: which, and how far along. */
+interface SideMet {
+  readonly side: number;
+  readonly t: number;
+}
+
+const NONE_MET: readonly SideMet[] = [];
+
 /** Where the segment `p q` crosses the triangle's sides, in order along it.
  * One that starts at `corner` (-1 for none) crosses only the side across. */
 function sidesCrossed(
@@ -149,14 +165,19 @@ function sidesCrossed(
   q: Point,
   corners: Step["corners"],
   corner: number,
-): { side: number; t: number }[] {
-  const met: { side: number; t: number }[] = [];
-  for (const [side, [x, y]] of SIDES.entries()) {
+): readonly SideMet[] {
+  // With the corners all to one side of its way, it crosses none.
+  const left = cross(p, q, corners[0]) > 0;
+  if (left === cross(p, q, corners[1]) > 0 && left === cross(p, q, corners[2]) > 0)
+    return NONE_MET;
+  const met: SideMet[] = [];
+  for (let side = 0; side < SIDES.length; side++) {
+    const [x, y] = SIDES[side];
     if (x === corner || y === corner) continue;
     const t = crossedAt(p, q, corners[x], corners[y]);
     if (t !== null) met.push({ side, t });
   }
-  return met.sort((x, y) => x.t - y.t);
+  return met.length < 2 ? met : met.sort((x, y) => x.t - y.t);
 }
 
 /** The strands of the walk along `pts` in the triangle. `corner` is the
@@ -167,6 +188,7 @@ function strandsAlong(
   pts: readonly Point[],
   ids: readonly number[],
   corners: Step["corners"],
+  span: Span,
   corner: number,
 ): Strand[] {
   const out: Strand[] = [];
@@ -175,10 +197,13 @@ function strandsAlong(
     out.push(strand);
     return strand;
   };
-  let open = startsWithin(pts, corners, corner) ? opened(corner === -1) : null;
+  const outside = corner === -1 && beside(pts[0], pts[0], span);
+  let open =
+    !outside && startsWithin(pts, corners, corner) ? opened(corner === -1) : null;
   for (let i = 0; i + 1 < pts.length; i++) {
-    const [p, q, id] = [pts[i], pts[i + 1], ids[i]];
-    if (open === null && beside(p, q, corners)) continue;
+    const [p, q] = [pts[i], pts[i + 1]];
+    if (open === null && beside(p, q, span)) continue;
+    const id = ids[i];
     let from = 0;
     for (const { side, t } of sidesCrossed(p, q, corners, i === 0 ? corner : -1)) {
       const strand: Strand = open ?? opened(false);
@@ -199,11 +224,12 @@ function strandsIn(
   { rope, at, corners, straightens }: Step,
 ): Strand[] {
   const out: Strand[] = [];
+  const span = spanOf(corners);
   for (const [r, line] of lines.entries()) {
     if (line === null) continue;
     const { pts, ids } = line;
     if (r !== rope) {
-      out.push(...strandsAlong(r, pts, ids, corners, -1));
+      out.push(...strandsAlong(r, pts, ids, corners, span, -1));
       continue;
     }
     const after = at + (straightens ? 2 : 1);
@@ -213,9 +239,10 @@ function strandsIn(
         pts.slice(0, at + 1).reverse(),
         ids.slice(0, at).reverse(),
         corners,
+        span,
         0,
       ),
-      ...strandsAlong(r, pts.slice(after), ids.slice(after), corners, 2),
+      ...strandsAlong(r, pts.slice(after), ids.slice(after), corners, span, 2),
     );
   }
   return out;
@@ -250,10 +277,7 @@ export interface Held {
 function hookedAt({ parts }: Strand): Held["at"] {
   const mid = parts[Math.floor(parts.length / 2)];
   if (parts.length > 1) return { bend: mid.i };
-  const t = (mid.from + mid.to) / 2;
-  const { p, q } = mid;
-  const point = { x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y) };
-  return { segment: mid.i, point };
+  return { segment: mid.i, point: between(mid.p, mid.q, (mid.from + mid.to) / 2) };
 }
 
 /** Where a strand that ends in the triangle has its peg. */
@@ -375,7 +399,7 @@ const APART = 0.03;
  * `but`, or off the board. */
 const noPlace = ({ last }: Tangle, pts: readonly Point[], to: Point, but: number) =>
   Math.min(to.x, to.y, last.x - to.x, last.y - to.y) < -0.49 ||
-  pts.some((p, i) => i !== but && Math.hypot(p.x - to.x, p.y - to.y) < APART);
+  pts.some((p, i) => i !== but && far(p, to) < APART);
 
 /** Moves the bend `at` of rope `rope` to `to`, or says what holds it: itself
  * where it can have no bend there. */

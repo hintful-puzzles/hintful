@@ -1,10 +1,10 @@
 # Knots's cases, which the engine's tests read
 # (src/engine/testing/game-cases.ts): its IDs and their refusals, a move and
 # its status, and a position for every step of its hint. The rope model is
-# tested in hooked-ropes.test.ts, its search in hooked-ropes-search.test.ts,
-# its deal in hooked-ropes-deal.test.ts, and the board as a description
+# tested in hooked-ropes/moves.test.ts, its search in hooked-ropes/search.test.ts,
+# its deal in hooked-ropes/deal.test.ts, and the board as a description
 # states it, drawn and played, on the `hooking` fixture
-# (hooked-ropes-board.test.ts).
+# (hooked-ropes/described.test.ts).
 
 hint:
   params:

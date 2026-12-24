@@ -81,9 +81,9 @@ import { grownFinish, statedFinish } from "./finished.ts";
 import { dealtGraph, type Graph } from "./graph-deal.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
-import { HOLES_A_ROPE, hookedStart, type Ropes } from "./hooked-ropes-deal.ts";
-import { ropeAt } from "./hooked-ropes-draw.ts";
-import { hookedLayers } from "./hooked-ropes-layers.ts";
+import { HOLES_A_ROPE, hookedStart, type Ropes } from "./hooked-ropes/deal.ts";
+import { hookedLayers } from "./hooked-ropes/layers.ts";
+import { ropeAt } from "./hooked-ropes/press.ts";
 import {
   type PositionGesture,
   type PositionUi,

@@ -5,7 +5,7 @@ import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import { cardsText } from "./cards-draw.ts";
 import { cellsText } from "./cells-draw.ts";
-import type { RopesDraw } from "./hooked-ropes-draw.ts";
+import type { RopesDraw } from "./hooked-ropes/draw.ts";
 import type { PositionDraw } from "./look.ts";
 import { pathLetter } from "./paths.ts";
 import type { PiecesDraw } from "./pieces.ts";

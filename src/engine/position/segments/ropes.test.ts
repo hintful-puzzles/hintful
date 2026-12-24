@@ -10,8 +10,9 @@ import {
 import { randomNew } from "../../random/index.ts";
 import { anyTangle, randomlyMoved, ropeBoard } from "../../testing/ropes.ts";
 import { decodePosition, encodePosition, type PositionSegment } from "../desc.ts";
-import { type HookedBoard, takenOut } from "../hooked-ropes.ts";
-import { hookedLayers, hookedOf } from "../hooked-ropes-layers.ts";
+import type { HookedBoard } from "../hooked-ropes/board.ts";
+import { hookedLayers, hookedOf } from "../hooked-ropes/layers.ts";
+import { takenOut } from "../hooked-ropes/moves.ts";
 
 const ID: readonly PositionSegment[] = [{ ropes: "peg", tangle: "tangle" }];
 

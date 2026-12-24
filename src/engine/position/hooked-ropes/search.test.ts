@@ -2,10 +2,9 @@
  * positions are told apart only by what a rule reads, and its budget. */
 
 import { describe, expect, it } from "vitest";
-import { randomNew } from "../random/index.ts";
-import { randomlyMoved, ropeBoard } from "../testing/ropes.ts";
-import { tightened } from "./hooked-ropes.ts";
-import { hookedStart } from "./hooked-ropes-deal.ts";
+import { randomNew } from "../../random/index.ts";
+import { anyTangle, ropeBoard } from "../../testing/ropes.ts";
+import { tightened } from "./moves.ts";
 import {
   cleared,
   clearing,
@@ -13,7 +12,7 @@ import {
   played,
   positionKey,
   type SearchWork,
-} from "./hooked-ropes-search.ts";
+} from "./search.ts";
 
 const at = (x: number, y: number) => x + y * 4;
 
@@ -66,20 +65,9 @@ describe("clearing", () => {
 
 describe("clearing in legs", () => {
   it("goes on from the nearest it came to, on a board one search gives up on", () => {
-    // Boards played on at random, away from their deal.
     let [gaveUp, cleared_] = [0, 0];
     for (let seed = 0; seed < 12; seed++) {
-      const rng = randomNew(`legs ${seed}`);
-      const deal = {
-        w: 4,
-        h: 4,
-        ropes: 4,
-        moves: 24,
-        line: [3, 7],
-        budget: 100,
-      } as const;
-      let board = hookedStart(deal, rng);
-      for (let i = 0; i < 5; i++) board = randomlyMoved(board, rng);
+      const board = anyTangle(4, 4, 4, randomNew(`legs ${seed}`));
       if (clearing(board, 4).kind === "found") continue;
       gaveUp++;
       const out = clearing(board, 4, 20);

@@ -128,6 +128,21 @@ describe("whether two values show the same thing", () => {
     expect(sameShown(ui(1, true), ui(2, true))).toBe(false);
   });
 
+  it("calls a part missing the same as one that holds nothing, and no other", () => {
+    // A field `newUi` left out, cleared by the first input, took that input
+    // from the app's shortcuts: `returned` did in Ball Sort, Pegs and Knots.
+    for (const nothing of [null, false, undefined]) {
+      expect(sameShown({ a: 1 }, { a: 1, b: nothing })).toBe(true);
+      expect(sameShown({ a: 1, b: nothing }, { a: 1 })).toBe(true);
+      expect(sameValue({ a: 1 }, { a: 1, b: nothing })).toBe(false);
+    }
+    for (const something of [0, "", true, {}]) {
+      expect(sameShown({ a: 1 }, { a: 1, b: something })).toBe(false);
+      expect(sameShown({ a: 1, b: something }, { a: 1 })).toBe(false);
+    }
+    expect(sameShown({ b: null }, { b: false })).toBe(false);
+  });
+
   it("sees every other difference, beside a hidden part as anywhere", () => {
     expect(sameShown(ui(1, false), ui(2, false, 1))).toBe(false);
     expect(sameShown(board(), board())).toBe(true);

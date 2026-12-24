@@ -1,19 +1,12 @@
 /**
- * The search over boards of hooked ropes (`hooked-ropes.ts`): a short line
+ * The search over boards of hooked ropes (`board.ts`): a short line
  * of moves that takes every rope out, best first ({@link clearing}),
  * budgeted in positions.
  */
 
-import type { SearchOutcome } from "../hint/search-outcome.ts";
-import {
-  type EndMove,
-  freeRopes,
-  type HookedBoard,
-  laidEnd,
-  moveEnd,
-  outlook,
-  takenOut,
-} from "./hooked-ropes.ts";
+import type { SearchOutcome } from "../../hint/search-outcome.ts";
+import { freeRopes, type HookedBoard } from "./board.ts";
+import { type EndMove, endMoves, moveEnd, outlookAfter, takenOut } from "./moves.ts";
 
 /** A free rope taken out. */
 export interface TakeOut {
@@ -43,22 +36,6 @@ export function positionKey(board: HookedBoard): string {
       return `${r.ends}:${along.map((m) => `${m.at}${m.other}`).join("")}`;
     })
     .join("|");
-}
-
-/** Every move from `board`: each end of each rope on it to each empty
- * socket, in that order. */
-export function endMoves(board: HookedBoard): EndMove[] {
-  const taken = board.sockets.map(() => false);
-  for (const r of board.ropes) if (r !== null) for (const s of r.ends) taken[s] = true;
-  const out: EndMove[] = [];
-  board.ropes.forEach((r, rope) => {
-    if (r === null) return;
-    for (const end of [0, 1] as const)
-      taken.forEach((t, to) => {
-        if (!t) out.push({ rope, end, to });
-      });
-  });
-  return out;
 }
 
 /** `board` after `move`. */
@@ -116,7 +93,7 @@ interface Node {
 }
 
 /** `node`'s board: `start`, or the board before it with its move made, or
- * `null` where the move winds a pair past the most turns. */
+ * `null` where the move is refused ({@link moveEnd}). */
 function settled({ from, move }: Node, start: HookedBoard): HookedBoard | null {
   if (from === null || move === null) return start;
   const before = from.board as HookedBoard;
@@ -201,9 +178,9 @@ function spread(
   for (const move of endMoves(now)) {
     work.children++;
     const child = childOf(node, move);
-    const laid = laidEnd(now, move);
-    if (typeof laid === "string") throw new Error(`hooked-ropes: a move ${laid}`);
-    const { hooks, stuck, comesOut } = outlook(laid);
+    const after = outlookAfter(now, move);
+    if (typeof after === "string") throw new Error(`hooked-ropes: a move ${after}`);
+    const { hooks, stuck, comesOut } = after;
     // Straight ropes that then all come out are told at once; where they lie
     // round in a ring, one more move is to come at least.
     if (comesOut !== null)
@@ -235,12 +212,14 @@ function spread(
 function reaching(board: HookedBoard, budget: number, work: SearchWork): Reached {
   const frontier = new Frontier();
   frontier.add({ from: null, move: null, made: 0, board: null }, 0, 0);
+  let taken = 0;
   for (let node = frontier.next(); node !== null; node = frontier.next()) {
     const now = settled(node, board);
     if (now === null) continue;
     if (cleared(now)) return lineTo(node);
     if (!frontier.took(node, now)) continue;
-    if (++work.expanded > budget) {
+    work.expanded++;
+    if (++taken > budget) {
       const { nearest } = frontier;
       return nearest === null
         ? { kind: "out-of-reach" }
@@ -272,7 +251,6 @@ export function clearing(
   const line: RopeMove[] = [];
   let at = board;
   for (let leg = 0; leg < legs; leg++) {
-    work.expanded = 0;
     const out = reaching(at, budget, work);
     if (out.kind === "found") return { kind: "found", line: [...line, ...out.line] };
     // From a later start, no line is no proof of none.

@@ -61,10 +61,12 @@ help:
     {{hint-marks}}
 
     Each hint says what its move does: it takes a free rope out; leaves no
-    end to move, only ropes to take out, the top ones first; frees other ropes, whose pegs are outlined, with or without
-    the moved one; frees the moved rope; unhooks it from the outlined ropes,
-    so they are no longer caught; unwinds it once from the outlined rope,
-    which still holds it; or lays it across the outlined rope, on top.
+    end to move, only ropes to take out, the top ones first; frees other
+    ropes, whose pegs are outlined, with or without the moved one; frees the
+    moved rope; unhooks it from the outlined ropes, so they are no longer
+    caught; unwinds it once from the outlined rope, which still holds it;
+    lays it across the outlined rope, on top; or makes ready for the next
+    move to unhook the outlined ropes.
   callouts:
     - for: "c in cells where index(c, cells) = 0"
       marks: { outline: { holes: "{d in cells where peg(d) = 0}" } }

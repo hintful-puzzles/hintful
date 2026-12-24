@@ -1,8 +1,8 @@
 /** The loop a rope makes at a bend, however sharp. */
 
 import { describe, expect, it } from "vitest";
-import type { Point } from "../contract/types.ts";
-import { meetings, rounded } from "./hooked-ropes-loops.ts";
+import type { Point } from "../../contract/types.ts";
+import { meetings, rounded } from "./drawn.ts";
 
 /** A rope to a bend at (0, 0) and back, its ends 2 off it and `apart`. */
 const hairpin = (apart: number): Point[] => [

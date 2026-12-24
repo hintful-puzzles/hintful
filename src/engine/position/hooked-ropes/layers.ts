@@ -1,5 +1,5 @@
 /**
- * A board of hooked ropes (`hooked-ropes.ts`) as a planning game's layers:
+ * A board of hooked ropes (`board.ts`) as a planning game's layers:
  * the holes are the grid's cells, and two layers hold the rest. The pegs are
  * a layer of a value a hole, which a description's move carries from hole to
  * hole as any piece. The tangle, each rope's bends in order and which lies
@@ -7,19 +7,17 @@
  * numbers as long as it needs, which the rope board alone writes.
  */
 
-import type { Point } from "../contract/types.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { Point } from "../../contract/types.ts";
+import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import {
   bendPoint,
   crossed,
   freeRopes,
   GRAIN,
   type HookedBoard,
-  moveEnd,
-  type Refusal,
   type Rope,
-  takenOut,
-} from "./hooked-ropes.ts";
+} from "./board.ts";
+import { moveEnd, type Refusal, takenOut } from "./moves.ts";
 
 /** The sockets of a grid `w` wide of `size` holes, a unit apart, in reading
  * order. */
@@ -70,6 +68,10 @@ export function hookedOf(
   }));
   return { sockets, ropes, crossings };
 }
+
+/** One text for the board the layers hold, and no other's. */
+export const layersKey = (peg: ArrayLike<number>, tangle: ArrayLike<number>): string =>
+  `${Array.prototype.join.call(peg)}/${Array.prototype.join.call(tangle)}`;
 
 /** The layers that hold `board` ({@link hookedOf}): the tangle a layer of
  * `integers`, as a description declares it. */
@@ -209,7 +211,7 @@ export function ropesLaid<P extends Layers, M, D extends string>(
   // judged once.
   const judges = new Map<string, (m: M) => string | null>();
   const why = (p: P): ((m: M) => string | null) => {
-    const key = `${p[pegs].join()}|${p[tangle].join()}`;
+    const key = layersKey(p[pegs], p[tangle]);
     let judge = judges.get(key);
     if (judge === undefined) {
       const refusal = refusalsOn(w, pegs, tangle, rules, p);

@@ -5,7 +5,8 @@
  * into the middle of its line, and one put back by an undo grows from it.
  */
 
-import type { Point } from "../contract/types.ts";
+import type { Point } from "../../contract/types.ts";
+import { between, far } from "./geometry.ts";
 
 /** How many points a rope's line is drawn with between two boards. */
 const SAMPLES = 64;
@@ -14,9 +15,7 @@ const SAMPLES = 64;
 export function resampled(line: readonly Point[], n = SAMPLES): Point[] {
   const lengths = [0];
   for (let k = 1; k < line.length; k++)
-    lengths.push(
-      lengths[k - 1] + Math.hypot(line[k].x - line[k - 1].x, line[k].y - line[k - 1].y),
-    );
+    lengths.push(lengths[k - 1] + far(line[k], line[k - 1]));
   const total = lengths[lengths.length - 1];
   if (line.length < 2 || total === 0) return Array.from({ length: n }, () => line[0]);
   const out: Point[] = [];
@@ -26,8 +25,7 @@ export function resampled(line: readonly Point[], n = SAMPLES): Point[] {
     while (k < line.length - 1 && lengths[k] < d) k++;
     const span = lengths[k] - lengths[k - 1];
     const f = span === 0 ? 0 : (d - lengths[k - 1]) / span;
-    const [p, q] = [line[k - 1], line[k]];
-    out.push({ x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f });
+    out.push(between(line[k - 1], line[k], f));
   }
   return out;
 }
@@ -42,10 +40,7 @@ export function tweened(
   if (from === null && to === null) return null;
   const a = resampled(from ?? collapsed(to as readonly Point[]));
   const b = resampled(to ?? collapsed(from as readonly Point[]));
-  return a.map((p, i) => ({
-    x: p.x + (b[i].x - p.x) * f,
-    y: p.y + (b[i].y - p.y) * f,
-  }));
+  return a.map((p, i) => between(p, b[i], f));
 }
 
 /** `line` shrunk to its middle point. */

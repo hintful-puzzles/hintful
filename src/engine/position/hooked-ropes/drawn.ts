@@ -4,9 +4,15 @@
  * read it, so a hook the rules hold is one the board shows.
  */
 
-import type { Point } from "../contract/types.ts";
-import type { Crossing } from "./hooked-ropes.ts";
-import { crossedAt } from "./hooked-ropes-sweep.ts";
+import type { Point } from "../../contract/types.ts";
+import { type Crossing, type HookedBoard, lineOf } from "./board.ts";
+import { crossedAt } from "./geometry.ts";
+
+/** A peg's radius, in holes. */
+export const PEG_RADIUS = 0.22;
+
+/** Half a rope's width with its edge. */
+export const ROPE_HALF = 0.06;
 
 /** How tight a rope bends: the radius of the loop it makes round a bend. A
  * rope drawn to a point there crossed the one it is hooked on twice in one
@@ -15,10 +21,14 @@ const LOOP = 0.15;
 
 /** A drawn rope: its points, and for each stretch from one to the next, the
  * segment of the rope's line it is of. */
-export interface Strand {
+export interface DrawnRope {
   readonly at: readonly Point[];
   readonly of: readonly number[];
 }
+
+/** Each rope as drawn, `null` for one off the board. */
+export const drawnRopes = (board: HookedBoard): (DrawnRope | null)[] =>
+  board.ropes.map((r, a) => (r === null ? null : rounded(lineOf(board, a))));
 
 /** Where the line from `p` touches the circle of radius `r` round `c`, on its
  * side `side`: 1 where the circle lies left of the way there. */
@@ -57,7 +67,7 @@ function loopAt(p: Point, v: Point, q: Point): Point[] {
 }
 
 /** `line` with a loop at each bend. */
-export function rounded(line: readonly Point[]): Strand {
+export function rounded(line: readonly Point[]): DrawnRope {
   const at: Point[] = [line[0]];
   const of: number[] = [];
   for (let i = 1; i + 1 < line.length; i++) {

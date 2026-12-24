@@ -78,14 +78,14 @@ export function liftInput<
   return {
     /** The cursor starts on the first square the board has. */
     newUi: (s: State): PositionUi => {
-      const first = Math.max(
-        0,
-        Array.from({ length: s.board.w * s.board.h }, (_, i) => i).findIndex((i) =>
-          isSquare(cx, s, i),
-        ),
-      );
-      const { x, y } = squareAt(first, s.board);
-      return { cursor: newCursor(x, y), lifted: null, traced: null, returned: false };
+      const { x, y } = squareAt(firstSquare(cx, s), s.board);
+      return {
+        cursor: newCursor(x, y),
+        lifted: null,
+        traced: null,
+        refused: null,
+        returned: false,
+      };
     },
 
     /** A tube's own point is its foot, which the cursor's bar lies under; a
@@ -216,6 +216,16 @@ const isSquare = <P extends Layers, M, B>(
   s: PositionState<P, B>,
   at: number,
 ): boolean => off === undefined || s.position[off.layer][at] !== off.value;
+
+/** The first cell in reading order the board has a square at. */
+function firstSquare<P extends Layers, M, B>(
+  cx: Carry<P, M, B>,
+  s: PositionState<P, B>,
+): number {
+  const { w, h } = s.board;
+  for (let at = 0; at < w * h; at++) if (isSquare(cx, s, at)) return at;
+  return 0;
+}
 
 /** The unit a cell is in: itself, or the column it stands in. */
 const unitOf = <P extends Layers, M, B>(

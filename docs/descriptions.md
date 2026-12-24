@@ -2511,7 +2511,7 @@ moves never listed).
   a cell can hold, and the engine's rope model, not a formula, decides what a
   carried end does to it. So the compiled `rules()` play the description's
   move and then lay the rope and take off what comes off
-  ([`hooked-ropes-layers.ts`](../src/engine/position/hooked-ropes-layers.ts)'s
+  ([`hooked-ropes/layers.ts`](../src/engine/position/hooked-ropes/layers.ts)'s
   `laidRopes`), and play, the hint, the deal and Solve all lay a rope one
   way.
 - **A token sent one way of eight is an `aim`**
