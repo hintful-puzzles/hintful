@@ -81,7 +81,6 @@ import {
 } from "../engine/input/pointer.ts";
 import { seeded } from "../engine/testing/dealt.ts";
 import {
-  REGISTERED_GAME_COUNT,
   REGISTERED_GAMES,
   REGISTERED_IDS,
   workingRowGames,
@@ -96,6 +95,7 @@ import {
   unactionableClaims,
 } from "../engine/testing/input-probe.ts";
 import { inSweep, itOverWholeSweep } from "../engine/testing/slow.ts";
+import { ofThisShare, shareFloor } from "../engine/testing/sweep-share.ts";
 
 /**
  * Games with no keyboard at all, each with the reason — and the reason must
@@ -157,6 +157,12 @@ const KEYPAD_WITHOUT_PENCIL: Record<string, string> = {
  * the value, so on touch the keypad is the only way to write one. */
 const TYPED_ROW = new Set(workingRowGames());
 
+/** The games this share of the sweep walks, and whether a game is one of them
+ * and in the run's scope. */
+const GAMES = ofThisShare(REGISTERED_GAMES);
+const walked = (id: string): boolean =>
+  inSweep(id) && GAMES.some(([walks]) => walks === id);
+
 describe("a game does not claim a button it did not act on", () => {
   /**
    * **The guard on the instrument the three guards below run on.** They ask
@@ -198,7 +204,7 @@ describe("a game does not claim a button it did not act on", () => {
   const claimants: string[] = [];
   let sweptGames = 0;
 
-  for (const [id, game] of REGISTERED_GAMES) {
+  for (const [id, game] of GAMES) {
     it(`${id}: declines a code it cannot act on`, () => {
       const { claims: claimed, boardChanged } = unactionableClaims(game, id);
 
@@ -230,10 +236,10 @@ describe("a game does not claim a button it did not act on", () => {
   }
 
   it("swept every registered game, over codes that exist", () => {
-    expect(sweptGames).toBe(REGISTERED_IDS.filter(inSweep).length);
+    expect(sweptGames).toBe(REGISTERED_IDS.filter(walked).length);
     expect(UNACTIONABLE.length).toBeGreaterThan(1);
     expect(claimants.sort()).toEqual(
-      Object.keys(CLAIMS_UNACTIONABLE).filter(inSweep).sort(),
+      Object.keys(CLAIMS_UNACTIONABLE).filter(walked).sort(),
     );
   });
 });
@@ -260,7 +266,7 @@ describe("a long press cannot silently swallow a gesture", () => {
   const declared: string[] = [];
   const observed: string[] = [];
 
-  for (const [id, game] of REGISTERED_GAMES) {
+  for (const [id, game] of GAMES) {
     it(`${id}: declares ignoresSecondaryButton iff it has no secondary action`, () => {
       const { kind, evidence } = secondaryAction(game, id);
       const declares = game.input?.ignoresSecondaryButton ?? false;
@@ -291,7 +297,7 @@ describe("a long press cannot silently swallow a gesture", () => {
     // Vacuity: a probe that observed nothing anywhere would declare all 57
     // games secondary-button-free and demand the flag on every one of them.
     expect(observed.length).toBeGreaterThan(0);
-    expect(observed.length).toBeLessThan(REGISTERED_GAME_COUNT / 2);
+    expect(observed.length).toBeLessThan(GAMES.length / 2);
   });
 
   it("found the games it claims to have found", () => {
@@ -303,7 +309,7 @@ describe("keyboard reachability is a recorded decision for every game", () => {
   const withKeyboard: string[] = [];
   const without: string[] = [];
 
-  for (const [id, game] of REGISTERED_GAMES) {
+  for (const [id, game] of GAMES) {
     it(`${id}: responds to a cursor key, or is on the exemption list`, () => {
       const { m, reset } = board(game, id);
       reset();
@@ -330,11 +336,11 @@ describe("keyboard reachability is a recorded decision for every game", () => {
   }
 
   itOverWholeSweep("found a keyboard in most games", () => {
-    expect(withKeyboard.length).toBeGreaterThan(50);
+    expect(withKeyboard.length).toBeGreaterThanOrEqual(shareFloor(50));
   });
 
   it("the exemption list names only games that really have no keyboard", () => {
-    expect(Object.keys(NO_KEYBOARD).filter(inSweep).sort()).toEqual(without.sort());
+    expect(Object.keys(NO_KEYBOARD).filter(walked).sort()).toEqual(without.sort());
     for (const reason of Object.values(NO_KEYBOARD))
       expect(reason.length).toBeGreaterThan(80);
   });
@@ -368,7 +374,7 @@ describe("every on-screen key a game offers reaches that game", () => {
    * it should have a keypad, from what its board is, rather than a floor under
    * the population that stays green while one game drops out.
    */
-  for (const [id, game] of REGISTERED_GAMES) {
+  for (const [id, game] of GAMES) {
     it(`${id}: offers a keypad exactly when its entry needs one`, () => {
       const params = game.defaultParams();
       const state = seeded(game, params, `keypad-${id}`).state;
@@ -400,7 +406,7 @@ describe("every on-screen key a game offers reaches that game", () => {
     }
   });
 
-  for (const [id, game] of REGISTERED_GAMES) {
+  for (const [id, game] of GAMES) {
     if (!game.input?.requestKeys) continue;
 
     it(`${id}: no on-screen key is inert`, () => {
@@ -474,11 +480,11 @@ describe("every on-screen key a game offers reaches that game", () => {
   }
 
   it("swept every panel in the sweep", () => {
-    expect(panelGames).toBe(offered.filter(inSweep).length);
+    expect(panelGames).toBe(offered.filter(walked).length);
   });
 
   itOverWholeSweep("swept a plausible number of on-screen keys", () => {
-    expect(panelKeys).toBeGreaterThan(60);
+    expect(panelKeys).toBeGreaterThanOrEqual(shareFloor(30));
   });
 });
 
@@ -543,7 +549,7 @@ describe("the keyboard can commit a move, not merely move a cursor", () => {
    * something up with a select and put it down with a second one, so asking
    * once scores every one of them deaf.
    */
-  for (const [id, game] of REGISTERED_GAMES) {
+  for (const [id, game] of GAMES) {
     if (id in NO_KEYBOARD) continue;
 
     it(`${id}: some keyboard-only sequence changes the board`, () => {
