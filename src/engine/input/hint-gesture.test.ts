@@ -12,16 +12,18 @@
 import { describe, expect, it } from "vitest";
 import { HINT_GAMES } from "../testing/hint-games.ts";
 import { walkHints } from "../testing/hint-walk.ts";
+import { FIRST_SHARE, ofThisShare } from "../testing/sweep-share.ts";
 
 /** Far above any plan a gate preset's board needs, so only a loop trips it. */
 const MAX_STEPS = 2000;
 
 describe("every hint step is one the pointer makes", () => {
-  it("walks every hinted game", () => {
-    expect(HINT_GAMES.length).toBeGreaterThan(40);
-  });
+  if (FIRST_SHARE)
+    it("walks every hinted game", () => {
+      expect(HINT_GAMES.length).toBeGreaterThan(40);
+    });
 
-  for (const [name, game] of HINT_GAMES) {
+  for (const [name, game] of ofThisShare(HINT_GAMES)) {
     it(`${name}: each step's gesture completes it`, () => {
       const { steps } = walkHints(
         game,
