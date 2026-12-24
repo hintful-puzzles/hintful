@@ -16,7 +16,7 @@ publishers' products.
 | --- | --- | --- | ---: | --- | --- |
 | Rikudo | A path of numbers 1 to N through a hex grid, some numbers and some links given | Ascent | 4,300 | A given-link clue | <https://arxiv.org/abs/2101.09332> |
 | Sheep and Wolves | Slitherlink with sheep that must be inside the loop and wolves outside | Loopy | 3,600 | Symbol clues, inside/outside deductions | <https://www.gmpuzzles.com/blog/?p=3614> |
-| Turn tiles until no line end is loose (sold as "Infinity Loop") | Closed loops and several pieces allowed | Net | 3,100 | Net's rules without connectivity; whether unique boards deal is unproven | <https://apps.apple.com/us/app/id977028266> |
+| Turn tiles until no line end is loose (sold as "Infinity Loop") | Closed loops and several pieces allowed | Net | 3,100 | Net's rules without connectivity. Unique boards deal, but offer little to deduce (design.md § "Net with loops, the measurements") | <https://apps.apple.com/us/app/id977028266> |
 
 Two more, added by the owner on 2026-12-24 for what Knots brought: the rope
 board, which only Knots uses.

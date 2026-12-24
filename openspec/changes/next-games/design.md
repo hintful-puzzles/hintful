@@ -28,12 +28,40 @@ adopt.
   animals and no numbers lacks. Face two-coloring is a standard Slitherlink
   technique: Loopy's hints could use it too.
 - **The Net variant with loops.** `fill/deal/turned.ts` always grows a
-  spanning tree. Prototype whether a loops-allowed deal gives unique boards
-  before anything else: the game may not be viable. The lighting and win flash
+  spanning tree. The lighting and win flash
   spread from the one source (`fill/turning/draw.ts`), so a board of several
   pieces lights one; the Source key is offered unconditionally. A
   `turns.network` switch would gate the source, lighting, flash and the
   connectivity words.
+
+## Net with loops, the measurements
+
+Taken 2026-12-24 with a throwaway solver, its counter checked against every
+wiring of a 3×3. The rules tried are Net's without "one network" and "no loops":
+every wire meets a wire.
+
+- **It would be a ruleset of Net, not a game.** The board, pieces, notes and
+  controls are Net's, and it brings none of its own. Of Net's four ideas only
+  the first, fit the sides you know, stays sound; the other three rest on the
+  two rules dropped.
+- **Unique boards deal at once.** Sides wired at random give one answer on 40%
+  to 90% of boards, 5×5 to 9×11. Wiring afresh the squares left open gave one on
+  every board asked for, 100 a row up to 11×13, in about five wirings at most.
+- **With a border, fitting solves them.** Of 16.0 million unique bordered boards,
+  4×4 to 9×11, 1,940 needed anything more: 0.15% on the worst row, 9×11.
+- **Wrapping boards have a harder tier.** 2% to 7% of unique ones need more than
+  fitting. A board with no blank and no cross gives fitting nowhere to start, and
+  a fifth to a third of those wired have one answer. Following one way of turning to
+  a contradiction settled all 1,000 looked at. The shortest such trial passes
+  through 6 or 7 squares at the median, and the longest a board needs through up to 27.
+- **Net asks more.** Fitting alone finishes 74, 63 and 30 of 100 dealt Easy
+  boards at 5×5, 7×7 and 9×11, and starts none of the wrapping ones.
+
+**For the owner: drop it, or a ruleset of Net?** Recommended: drop it. On a
+bordered board it is Net with only its first idea left, and its hint would teach
+nothing Net's does not. The case for it is an easier, more relaxed Net, with loops
+to look at; it would need the `turns.network` switch above, and its one harder
+tier is on wrapping boards.
 
 ## Plugs, the prototype
 

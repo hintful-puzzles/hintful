@@ -1,6 +1,6 @@
 ## Next
 
-4.1, which waits on the owner. Then `add-links-to-ascent`, then `next-games` 2.3.
+4.1, which waits on the owner.
 
 ## 1. The grouping, with Ropes
 

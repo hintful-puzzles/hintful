@@ -1,11 +1,10 @@
 ## Next
 
-2.3. Before it, `add-links-to-ascent`, which is Rikudo. Two wait on the owner
-playing them: Plugs (`add-plugs-to-knots`), and Skein and Sheepfold listed under
-Mikado and Loopy (`rulesets-are-games`).
+2.4. Ask first whether it is a game (`docs/new-game.md` § "Before you start").
 
-Ask of 2.3 and 2.4 first whether each is a game (`docs/new-game.md` § "Before you
-start"): Net with loops allowed may be a ruleset of Net.
+Waiting on the owner: 2.5, a question; and three to play, Links
+(`add-links-to-ascent`, which is Rikudo), Plugs (`add-plugs-to-knots`), and Skein
+and Sheepfold listed under Mikado and Loopy (`rulesets-are-games`).
 
 ## 1. Plugs
 
@@ -20,5 +19,8 @@ start"): Net with loops allowed may be a ruleset of Net.
       be a ruleset of Loopy (`rulesets-are-games`)
 - [x] 2.2 Rikudo: filed as `add-links-to-ascent`, a modifier (the owner,
       2026-12-24)
-- [ ] 2.3 The Net variant with loops: prove unique boards deal, or drop it
+- [x] 2.3 The Net variant with loops: unique boards deal, and with a border one
+      idea of Net solves them (design.md § "Net with loops, the measurements")
 - [ ] 2.4 Rubber bands: prove a deal of one answer first
+- [ ] 2.5 The owner decides on the Net variant: drop it (recommended), or file it
+      as a ruleset of Net
