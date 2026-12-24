@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as hooking from "../../../generated/engine/testing/fixtures/hooking/hooking.compiled.ts";
+import { between, segDist2 } from "../../board/plane.ts";
 import { FREE } from "../../color/colors.ts";
 import { HELD } from "../../color/palette.ts";
 import { UI_UPDATE } from "../../contract/game.ts";
@@ -19,7 +20,6 @@ import {
   LEFT_DRAG,
   LEFT_RELEASE,
 } from "../../input/pointer.ts";
-import { segDist2 } from "../../points/geometry.ts";
 import { randomNew, randomUpto } from "../../random/index.ts";
 import { NO_FLASH } from "../../render/win-wave.ts";
 import { describedSpace } from "../../solve/describe-runtime/space.ts";
@@ -37,7 +37,6 @@ import type { Lifted } from "../input.ts";
 import { border } from "../render.ts";
 import { type HookedBoard, liesOn } from "./board.ts";
 import { drawnRopes, meetings, overAt, PEG_RADIUS } from "./drawn.ts";
-import { between } from "./geometry.ts";
 import { CRAMPED_WORDS, hookedLayers, laidRopes, WOUND_WORDS } from "./layers.ts";
 import { endMoves, moveEnd } from "./moves.ts";
 

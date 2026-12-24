@@ -6,9 +6,10 @@
  * (`sweep.ts`), while that spreads the crossings.
  */
 
+import { between } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
 import { bendPoint } from "./board.ts";
-import { between, crossedAt } from "./geometry.ts";
+import { crossedAt } from "./geometry.ts";
 import { PLAIN } from "./readable.ts";
 import { type Line, shift, type Tangle } from "./sweep.ts";
 

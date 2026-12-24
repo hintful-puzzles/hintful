@@ -13,6 +13,8 @@
  * pointer drags hangs from it.
  */
 
+import { clamp } from "../board/clamp.ts";
+import { pointAlong } from "../board/plane.ts";
 import { FREE, FREE_TEXT } from "../color/colors.ts";
 import { cellSurface, GRID_DARK, HELD } from "../color/palette.ts";
 import {
@@ -396,25 +398,6 @@ function flightPath(
   return path;
 }
 
-/** The point `f` of the way along `path`, measured by length. */
-function along(path: readonly Point[], f: number): Point {
-  const legs = path
-    .slice(1)
-    .map((p, k) => Math.hypot(p.x - path[k].x, p.y - path[k].y));
-  let d = Math.min(1, Math.max(0, f)) * legs.reduce((x, y) => x + y, 0);
-  for (let k = 0; k < legs.length; k++) {
-    if (d <= legs[k] || k === legs.length - 1) {
-      const t = legs[k] === 0 ? 1 : Math.min(1, d / legs[k]);
-      return {
-        x: path[k].x + (path[k + 1].x - path[k].x) * t,
-        y: path[k].y + (path[k + 1].y - path[k].y) * t,
-      };
-    }
-    d -= legs[k];
-  }
-  return path[path.length - 1];
-}
-
 /** What a frame shows of the tubes while balls are out of them, and the
  * balls. */
 interface InFlight {
@@ -449,9 +432,9 @@ function pourFlight(
   const balls = Array.from({ length: pour.count }, (_, k) => {
     const start = { x: fromTop.x, y: fromTop.y + k * ts };
     const end = { x: toTop.x, y: toTop.y + (pour.count - 1 - k) * ts };
-    return along(
+    return pointAlong(
       flightPath(start, end, hoverFrom, hoverTo, ts, midX),
-      f * span - k * POUR_LAG,
+      clamp(f * span - k * POUR_LAG, 0, 1),
     );
   });
   return { shown: left, flight: { color, balls } };

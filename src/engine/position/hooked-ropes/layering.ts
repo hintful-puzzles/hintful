@@ -7,8 +7,8 @@
  * painted again over each it crosses would end in the middle of the next.
  */
 
+import { between, distance, lengthTo } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
-import { between, far, lengthTo } from "./geometry.ts";
 import type { Picture } from "./picture.ts";
 
 /** A stretch of a rope painted at once: from how far along its line to how
@@ -95,7 +95,7 @@ function within(line: readonly Point[], p: Point, r: number): [number, number][]
   let at = 0;
   for (let i = 0; i + 1 < line.length; i++) {
     const [a, b] = [line[i], line[i + 1]];
-    const d = far(a, b);
+    const d = distance(a, b);
     if (d === 0) continue;
     // Along the segment, `middle` lies nearest, and `half` either way within.
     const middle = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / d;
@@ -190,7 +190,7 @@ export function stretch(line: readonly Point[], from: number, to: number): Point
   let at = 0;
   for (let i = 0; i + 1 < line.length; i++) {
     const [p, q] = [line[i], line[i + 1]];
-    const d = far(p, q);
+    const d = distance(p, q);
     const on = (s: number): Point => between(p, q, (s - at) / d);
     if (d > 0 && at + d > from && at < to) {
       if (out.length === 0) out.push(at < from ? on(from) : p);

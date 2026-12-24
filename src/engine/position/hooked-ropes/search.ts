@@ -4,6 +4,7 @@
  * budgeted in positions.
  */
 
+import { BucketQueue } from "../../board/bucket-queue.ts";
 import type { SearchOutcome } from "../../hint/search-outcome.ts";
 import { freeRopes, type HookedBoard } from "./board.ts";
 import { type EndMove, endMoves, moveEnd, outlookAfter, takenOut } from "./moves.ts";
@@ -50,37 +51,11 @@ export function played(board: HookedBoard, move: RopeMove): HookedBoard {
 export const cleared = (board: HookedBoard): boolean =>
   board.ropes.every((r) => r === null);
 
-/** What a search spent: the positions it took from its queue, and the
- * children it laid. */
+/** What a search spent: the moves it brought to rest, and the moves it laid
+ * to rank them. */
 export interface SearchWork {
-  expanded: number;
+  settled: number;
   children: number;
-}
-
-/** Items by a small whole-number priority, lowest first and first in
- * first out among equals: a queue for each priority beats a heap. One may
- * be pushed below the priority being read, as a child is by a move that lets
- * go of two hooks. */
-class Buckets<T> {
-  private readonly queues: T[][] = [];
-  private readonly read: number[] = [];
-
-  push(at: number, item: T): void {
-    if (this.queues[at] === undefined) {
-      this.queues[at] = [];
-      this.read[at] = 0;
-    }
-    this.queues[at].push(item);
-  }
-
-  next(): T | null {
-    for (let at = 0; at < this.queues.length; at++) {
-      const queue = this.queues[at];
-      if (queue !== undefined && this.read[at] < queue.length)
-        return queue[this.read[at]++];
-    }
-    return null;
-  }
 }
 
 /** A position the search reached: the move to it from the one before, the
@@ -114,50 +89,11 @@ function lineTo(node: Node, after: readonly RopeMove[] = []): SearchOutcome<Rope
 const ropesOn = (board: HookedBoard): number =>
   board.ropes.filter((r) => r !== null).length;
 
-/** How a hook left weighs in the guess of the moves to come: past one, the
- * search heads for boards with fewer sooner than it weighs every way there,
- * which finds a line in a fifth of the positions, seldom a longer one. */
-const HOOK_WEIGHS = 2;
-
-/** What a search came to: a clearing line; or a proof that there is none; or,
- * its budget spent, the position it reached with least left to do. */
-type Reached =
-  SearchOutcome<RopeMove> | { readonly kind: "spent"; readonly node: Node };
-
-/** The queue of {@link reaching}: positions by the moves made to each and
- * those it guesses are to come, and the least it guessed of one taken. */
-class Frontier {
-  private readonly queue = new Buckets<Node>();
-  private readonly lefts = new Map<Node, number>();
-  private readonly fewest = new Map<string, number>();
-  private least = Infinity;
-  /** The position taken with least left to do, `null` before a move. */
-  nearest: Node | null = null;
-
-  add(node: Node, hooks: number, ropes: number): void {
-    const left = HOOK_WEIGHS * hooks + ropes;
-    this.lefts.set(node, left);
-    this.queue.push(node.made + left, node);
-  }
-
-  next = (): Node | null => this.queue.next();
-
-  /** Notes that `node` is taken, its board `now`; `false` where the position
-   * was, in no more moves. */
-  took(node: Node, now: HookedBoard): boolean {
-    const key = positionKey(now);
-    const had = this.fewest.get(key);
-    if (had !== undefined && had <= node.made) return false;
-    this.fewest.set(key, node.made);
-    node.board = now;
-    const left = this.lefts.get(node) ?? Infinity;
-    if (node.move !== null && left < this.least) {
-      this.nearest = node;
-      this.least = left;
-    }
-    return true;
-  }
-}
+/** How much more a hook, a crossing or a rope left weighs than a move made. A
+ * tangle comes undone a crossing at a time, so the search heads for boards
+ * with fewer; weighed alike, it tries every way to a board before it goes on
+ * from it, and gives up on one played far from its deal. */
+const LEFT_WEIGHS = 2;
 
 const childOf = (from: Node, move: RopeMove): Node => ({
   from,
@@ -169,7 +105,7 @@ const childOf = (from: Node, move: RopeMove): Node => ({
 /** Queues each position a move of an end leads to from `now`, `node`'s
  * board, or gives the line to one whose ropes all come out. */
 function spread(
-  frontier: Frontier,
+  queue: BucketQueue<Node>,
   node: Node,
   now: HookedBoard,
   work: SearchWork,
@@ -180,84 +116,61 @@ function spread(
     const child = childOf(node, move);
     const after = outlookAfter(now, move);
     if (typeof after === "string") throw new Error(`hooked-ropes: a move ${after}`);
-    const { hooks, stuck, comesOut } = after;
-    // Straight ropes that then all come out are told at once; where they lie
-    // round in a ring, one more move is to come at least.
+    const { hooks, crossings, stuck, comesOut } = after;
+    // Straight ropes that then all come out are told at once.
     if (comesOut !== null)
       return lineTo(
         child,
         comesOut.map((a) => ({ takeOut: a })),
       );
-    frontier.add(child, Math.max(1, hooks), ropes + stuck);
+    const left = hooks + crossings + stuck + ropes;
+    queue.push(child.made + LEFT_WEIGHS * left, child);
   }
   return null;
 }
 
 /**
  * A short line of moves that clears `board`: best first, each position taken
- * in order of the moves made to it and those still to come as it guesses
- * them, by the pairs of ropes hooked, the ropes that would stay however the
- * free ones are taken out, and one for each rope to take it out;
- * among equals, in the order reached. Where a rope is free, the one move
- * tried is taking out the first free one: a free rope is held by nothing and
- * can only hold others, so taking it out costs no way on. The guess is no
- * bound: one move can let go of several ropes. Or a proof that none does
- * (every position reached, none clear), or what it came nearest by once
- * `budget` positions are taken from the queue.
+ * in order of the moves made to it and what is left to undo there: the pairs
+ * of ropes hooked, the places ropes cross, the ropes that would stay however
+ * the free ones are taken out, and the ropes to take out. The crossings are
+ * what tells a tangle that is coming undone from one that is not: most moves
+ * let go of no hook. Where a rope is free, the one move tried is taking out
+ * the first free one: a free rope is held by nothing and can only hold
+ * others, so taking it out costs no way on.
+ *
+ * Or a proof that no line clears it (every position reached, none clear), or
+ * out of reach once `budget` moves are brought to rest, those refused and
+ * those that lead where another did included, as each costs as much.
  *
  * A child is queued by its ropes as laid, with what nothing holds pulled
  * straight, and what is held brought to rest only when it is taken: most
  * children never are, and that is nearly all of a move's cost.
  */
-function reaching(board: HookedBoard, budget: number, work: SearchWork): Reached {
-  const frontier = new Frontier();
-  frontier.add({ from: null, move: null, made: 0, board: null }, 0, 0);
-  let taken = 0;
-  for (let node = frontier.next(); node !== null; node = frontier.next()) {
-    const now = settled(node, board);
-    if (now === null) continue;
-    if (cleared(now)) return lineTo(node);
-    if (!frontier.took(node, now)) continue;
-    work.expanded++;
-    if (++taken > budget) {
-      const { nearest } = frontier;
-      return nearest === null
-        ? { kind: "out-of-reach" }
-        : { kind: "spent", node: nearest };
-    }
-    const [free] = freeRopes(now);
-    if (free === undefined) {
-      const line = spread(frontier, node, now, work);
-      if (line !== null) return line;
-    } else {
-      work.children++;
-      frontier.add(childOf(node, { takeOut: free }), 0, ropesOn(now) - 1);
-    }
-  }
-  return { kind: "lost" };
-}
-
-/** A line that clears `board` as {@link reaching} finds one, `budget`
- * positions at a time: each time they are spent, the search goes on from the
- * position it came nearest by, `legs` times at most in all. A board played
- * far from its deal is cleared so in a longer line, where one search would
- * give up. */
 export function clearing(
   board: HookedBoard,
   budget: number,
-  legs = 1,
-  work: SearchWork = { expanded: 0, children: 0 },
+  work: SearchWork = { settled: 0, children: 0 },
 ): SearchOutcome<RopeMove> {
-  const line: RopeMove[] = [];
-  let at = board;
-  for (let leg = 0; leg < legs; leg++) {
-    const out = reaching(at, budget, work);
-    if (out.kind === "found") return { kind: "found", line: [...line, ...out.line] };
-    // From a later start, no line is no proof of none.
-    if (out.kind !== "spent") return leg === 0 ? out : { kind: "out-of-reach" };
-    const onward = lineTo(out.node);
-    if (onward.kind === "found") line.push(...onward.line);
-    at = out.node.board as HookedBoard;
+  const queue = new BucketQueue<Node>();
+  queue.push(0, { from: null, move: null, made: 0, board: null });
+  /** The fewest moves made to each position taken. */
+  const fewest = new Map<string, number>();
+  for (let node = queue.pop(); node !== null; node = queue.pop()) {
+    if (node.move !== null && work.settled++ === budget)
+      return { kind: "out-of-reach" };
+    const now = settled(node, board);
+    if (now === null) continue;
+    if (cleared(now)) return lineTo(node);
+    const key = positionKey(now);
+    if ((fewest.get(key) ?? Infinity) <= node.made) continue;
+    fewest.set(key, node.made);
+    node.board = now;
+    const [free] = freeRopes(now);
+    if (free === undefined) {
+      const line = spread(queue, node, now, work);
+      if (line !== null) return line;
+    } else queue.push(0, childOf(node, { takeOut: free }));
   }
-  return { kind: "out-of-reach" };
+  return { kind: "lost" };
 }

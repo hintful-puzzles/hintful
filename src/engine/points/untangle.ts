@@ -32,6 +32,7 @@
  * request can look for a journey.
  */
 
+import { segDist2 } from "../board/plane.ts";
 import type { Relation } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import { ENDGAME_CROSSINGS, type Endgame, planEndgame } from "./endgame.ts";
@@ -40,7 +41,6 @@ import {
   intersection,
   pointSpacing,
   samePoint,
-  segDist2,
   toRational,
   units,
 } from "./geometry.ts";

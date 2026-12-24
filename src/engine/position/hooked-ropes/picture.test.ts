@@ -2,11 +2,11 @@
  * and never jump, an end pulled by a drag, and the order ropes are painted. */
 
 import { describe, expect, it } from "vitest";
+import { lengthTo } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
 import { randomNew } from "../../random/index.ts";
 import { randomlyMoved, ropeBoard } from "../../testing/ropes.ts";
 import type { HookedBoard } from "./board.ts";
-import { lengthTo } from "./geometry.ts";
 import { layered, stretch } from "./layering.ts";
 import { Glide, type Picture, pictureOf, pulledTo } from "./picture.ts";
 import { resampled } from "./tween.ts";

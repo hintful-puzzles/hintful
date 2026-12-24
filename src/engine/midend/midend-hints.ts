@@ -31,6 +31,7 @@ export interface HintHost<Params, State, Move, Ui> {
   /** The position in the history, and the one this run of the board began at. */
   pos(): number;
   runStart(): number;
+  stateAt(pos: number): State;
   statusOf(s: State): GameStatus;
   /** `steps` as far as one plan may run under the player's preferences. */
   planOf(steps: HintStep<Move>[]): HintStep<Move>[];
@@ -510,9 +511,10 @@ export class HintSession<Params, State, Move, Ui, DrawState> {
   }
 
   /** What applying the hint does after a game's refusal (`WAY_FORWARD`): a
-   * dead end goes back to where the board can still be finished, and a sound
-   * board the hint has no reasoned step on is given a piece of the answer. A
-   * board with no one answer has nowhere to be led. */
+   * dead end goes back to where the board can still be finished, a board past
+   * the search's reach to where it is not, and a sound board the hint has no
+   * reasoned step on is given a piece of the answer. A board with no one answer
+   * has nowhere to be led. */
   private wayForwardFrom(refusal: HintRefusal): WayForward | null {
     if (isDeadEnd(refusal))
       return this.host.runStart() < this.host.pos() ? "rewind" : null;
@@ -521,9 +523,19 @@ export class HintSession<Params, State, Move, Ui, DrawState> {
       refusal === SEARCH_OUT_OF_REACH ||
       refusal === NO_MOVE_WORTH_MAKING
     ) {
-      return this.game.search ? "reveal" : "solve";
+      if (this.game.search) return "reveal";
+      return refusal === SEARCH_OUT_OF_REACH && this.hintsFromStart()
+        ? "retrace"
+        : "solve";
     }
     return null;
+  }
+
+  /** Whether the hint finds a way from where this run of the board began, with
+   * moves made since: a dealt board's always does, a typed one's may not. */
+  private hintsFromStart(): boolean {
+    const start = this.host.runStart();
+    return start < this.host.pos() && this.ask(this.host.stateAt(start)).ok;
   }
 
   /** The way forward of the refusal on display, which is then spent. */

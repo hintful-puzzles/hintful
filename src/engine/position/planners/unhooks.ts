@@ -28,8 +28,8 @@ import type { Builder, Planner, PlannerContext } from "./planner.ts";
 /** The move `unhooks` plans, which carries a peg from the hole `from` binds
  * to the empty one `to` binds; the move `takes`, which takes out the rope
  * whose ends' holes `from` and `to` bind; the layers of the pegs and the
- * tangle, as the ID's `ropes` segment names them; and how many positions the
- * search may take. */
+ * tangle, as the ID's `ropes` segment names them; and how many moves the
+ * search may bring to rest (`clearing`). */
 export interface UnhooksMove {
   readonly unhooks: string;
   readonly takes: string;
@@ -39,10 +39,6 @@ export interface UnhooksMove {
   readonly tangle: string;
   readonly budget: number;
 }
-
-/** How many positions the search takes before it goes on from the one it came
- * nearest by. */
-const LEG = 40;
 
 /** What the planner says of the first move of a line, as the facts of the
  * `unhooks` planner (`planners.ts`) hold them; a rope is told by its two
@@ -192,7 +188,7 @@ function build<
       s.position[how.pegs],
       s.position[how.tangle],
     );
-    const found = clearing(board, LEG, Math.ceil(how.budget / LEG));
+    const found = clearing(board, how.budget);
     if (found.kind !== "found") return { found, facts: null };
     const [first] = found.line;
     const ends = found.line.filter((m) => !isTakeOut(m)).length;

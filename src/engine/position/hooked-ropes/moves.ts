@@ -5,6 +5,7 @@
  * could (`pull.ts`).
  */
 
+import { distance } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
 import { spreadApart } from "./apart.ts";
 import {
@@ -15,7 +16,7 @@ import {
   type Rope,
   timesCrossed,
 } from "./board.ts";
-import { crossedAt, far } from "./geometry.ts";
+import { crossedAt } from "./geometry.ts";
 import {
   ASTRAY,
   closed,
@@ -138,11 +139,13 @@ export function laidEnd(board: HookedBoard, move: EndMove): HookedBoard | Refusa
 
 /** What a search ranks a move by, short of bringing its ropes to rest: with
  * every bend nothing holds straight, how many pairs are hooked, how many
- * ropes stay when each that lies under none left is taken out, and where every
- * rope is straight, the ropes in an order they come out in, each under
- * none left, or `null` where some lie round in a ring. */
+ * places ropes cross, how many ropes stay when each that lies under none left
+ * is taken out, and where every rope is straight, the ropes in an order they
+ * come out in, each under none left, or `null` where some lie round in a
+ * ring. */
 export interface Outlook {
   readonly hooks: number;
+  readonly crossings: number;
   readonly stuck: number;
   readonly comesOut: readonly number[] | null;
 }
@@ -163,6 +166,7 @@ export function outlookAfter(board: HookedBoard, move: EndMove): Outlook | Refus
   const bent = t.lines.some((l) => l !== null && l.pts.length > 2);
   return {
     hooks,
+    crossings: t.over.size,
     stuck: left.size,
     comesOut: bent || left.size > 0 ? null : comesOut,
   };
@@ -210,7 +214,9 @@ const nearly = (p: HookedBoard, q: HookedBoard): boolean =>
   p.ropes.every((r, a) => {
     const to = q.ropes[a]?.bends ?? [];
     const from = r?.bends ?? [];
-    return from.length === to.length && from.every((v, k) => far(v, to[k]) < ASTRAY);
+    return (
+      from.length === to.length && from.every((v, k) => distance(v, to[k]) < ASTRAY)
+    );
   });
 
 /** The board with rope `a` taken out, and what its peg held let go. A rope

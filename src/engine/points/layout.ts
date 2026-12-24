@@ -10,16 +10,9 @@
  * "solution" the board does not accept.
  */
 
+import { segDist2, segmentsCross } from "../board/plane.ts";
 import type { Point } from "../contract/types.ts";
-import {
-  EDGE_GAP,
-  pointSpacing,
-  properCross,
-  samePoint,
-  segDist2,
-  toRational,
-  units,
-} from "./geometry.ts";
+import { EDGE_GAP, pointSpacing, samePoint, toRational, units } from "./geometry.ts";
 import { planarLayout } from "./planar.ts";
 import { crossingPairs, type Line, type Rational } from "./points.ts";
 
@@ -115,7 +108,7 @@ function relax(start: readonly Point[], lines: readonly Line[], w: number): Poin
       c2 = Math.min(c2, segDist2(p, pos[e.a], pos[e.b]));
       for (const u of adj[v]) {
         if (e.a === u || e.b === u) continue;
-        if (properCross(p, pos[u], pos[e.a], pos[e.b])) return -1;
+        if (segmentsCross(p, pos[u], pos[e.a], pos[e.b])) return -1;
       }
     }
     for (const u of adj[v]) {

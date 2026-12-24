@@ -5,6 +5,7 @@
  * input. A board of numbers' is `numbers.ts`.
  */
 
+import { passed } from "../../board/plane.ts";
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
 import type { Point } from "../../contract/types.ts";
 import { isDigit } from "../../game-id/decimal.ts";
@@ -558,12 +559,7 @@ function follow<D>(
   from: Point,
   to: Point,
 ): void {
-  const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 3));
-  for (let i = 1; i <= steps; i++) {
-    const q = {
-      x: from.x + ((to.x - from.x) * i) / steps,
-      y: from.y + ((to.y - from.y) * i) / steps,
-    };
+  for (const q of passed(from, to)) {
     const t = geometry.pointerTarget(b, ds, q, ui);
     if (t === null) continue;
     const c = t.y * b.w + t.x;

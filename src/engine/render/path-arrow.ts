@@ -20,6 +20,7 @@
  * All are sized by the tile, so they read alike at every board size.
  */
 
+import { distance, nearestOnSegment, segmentsTouch } from "../board/plane.ts";
 import type { GameDrawing } from "../contract/game.ts";
 import type { Point, Rect } from "../contract/types.ts";
 
@@ -84,39 +85,14 @@ export const pathStrokeThickness = (ts: number): number =>
  * read as pointing at the sprite rather than stuck into it. */
 export const connectGap = (ts: number): number => Math.max(1, Math.round(ts / 24));
 
-const minus = (a: Point, b: Point): Point => ({ x: a.x - b.x, y: a.y - b.y });
-const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
-
-/** The point of the segment from `a` to `b` nearest `p`. */
-function nearestOnSegment(a: Point, b: Point, p: Point): Point {
-  const ab = minus(b, a);
-  const span = ab.x * ab.x + ab.y * ab.y;
-  if (span === 0) return a;
-  const ap = minus(p, a);
-  const t = Math.max(0, Math.min(1, (ap.x * ab.x + ap.y * ab.y) / span));
-  return { x: a.x + t * ab.x, y: a.y + t * ab.y };
-}
-
 /** The point of the line through `points` nearest `p`. */
 function nearestOnLine(points: readonly Point[], p: Point): Point {
   let best = points[0];
   for (let i = 1; i < points.length; i++) {
-    const q = nearestOnSegment(points[i - 1], points[i], p);
+    const q = nearestOnSegment(p, points[i - 1], points[i]);
     if (distance(q, p) < distance(best, p)) best = q;
   }
   return best;
-}
-
-/** Whether the segments `a`–`b` and `c`–`d` cross or touch. */
-function segmentsMeet(a: Point, b: Point, c: Point, d: Point): boolean {
-  const side = (p: Point, q: Point, r: Point) =>
-    Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
-  const [s1, s2, s3, s4] = [side(a, b, c), side(a, b, d), side(c, d, a), side(c, d, b)];
-  if (s1 !== s2 && s3 !== s4) return true;
-  // Collinear: meeting is the nearest point being the point itself.
-  const on = (p: Point, q: Point, r: Point) =>
-    distance(nearestOnSegment(p, q, r), r) === 0;
-  return on(a, b, c) || on(a, b, d) || on(c, d, a) || on(c, d, b);
 }
 
 const centerOf = (o: Outline): Point =>
@@ -134,7 +110,7 @@ function anchors(from: Outline, to: Outline): readonly [Point, Point] | null {
     const [p, q] = [from.stroke.points, to.stroke.points];
     for (let i = 1; i < p.length; i++)
       for (let j = 1; j < q.length; j++)
-        if (segmentsMeet(p[i - 1], p[i], q[j - 1], q[j])) return null;
+        if (segmentsTouch(p[i - 1], p[i], q[j - 1], q[j])) return null;
     // Apart, two lines are nearest at a vertex of one of them.
     let best: [Point, Point] = [p[0], nearestOnLine(q, p[0])];
     const consider = (a: Point, b: Point) => {

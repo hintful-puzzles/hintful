@@ -21,6 +21,7 @@
  * painted whole.
  */
 
+import { distance, lengthTo } from "../board/plane.ts";
 import { mkhighlight } from "../color/color-mkhighlight.ts";
 import { FREE } from "../color/colors.ts";
 import { HELD, INK, pencilColor } from "../color/palette.ts";
@@ -229,7 +230,7 @@ const litSlot = (tone: WinTone): number | null =>
  * `forward`, and else the other way. */
 function slid(s: Stick, by: number, forward: boolean): Stick {
   const { a, b } = s;
-  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const len = distance(a, b);
   const k = ((forward ? 1 : -1) * by) / len;
   const dx = k * (b.x - a.x);
   const dy = k * (b.y - a.y);
@@ -492,7 +493,7 @@ function paintJoints(
         const p = layout.pixel(at);
         // Where a dot lies on a piece the two meet at it, which is no crossing.
         const ends = [sticks[i].a, sticks[i].b, sticks[j].a, sticks[j].b];
-        if (ends.some((e) => Math.hypot(at.x - e.x, at.y - e.y) < 1)) continue;
+        if (ends.some((e) => distance(at, e) < 1)) continue;
         const reach = (half + 0.5) / Math.max(sine, 0.2);
         const u = { x: way.x * reach, y: way.y * reach };
         const v = { x: wayOther.x * reach, y: wayOther.y * reach };
@@ -533,9 +534,7 @@ function paintLeaving(
     if ((before[i] === 0) === (after[i] === 0)) continue;
     const share = after[i] === 0 ? progress : 1 - progress;
     // A curve reaches no farther from its first end than its length.
-    let len = 0;
-    for (let k = 1; k < s.line.length; k++)
-      len += Math.hypot(s.line[k].x - s.line[k - 1].x, s.line[k].y - s.line[k - 1].y);
+    const len = lengthTo(s.line);
     const out = slid(s, share * (STICKS_SIDE + len), outForward(s));
     const moved = { ...scene, sticks: sticks.map((t, k) => (k === i ? out : t)) };
     paintStick(dr, moved, i, COL_STICK + scene.color[i], COL_EDGE, false);

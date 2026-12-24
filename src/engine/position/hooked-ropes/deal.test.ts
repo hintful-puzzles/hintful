@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { randomNew } from "../../random/index.ts";
-import { ropeBoard } from "../../testing/ropes.ts";
+import { randomlyMoved, ropeBoard } from "../../testing/ropes.ts";
 import { blockedHooks, hooksIn } from "./blocked.ts";
 import { freeRopes, timesCrossed } from "./board.ts";
 import {
@@ -46,7 +46,7 @@ describe("hookedStart", () => {
           expect(a < b ? timesCrossed(board, a, b) : 0).toBeLessThanOrEqual(
             DEALT_CROSSINGS,
           );
-      const out = clearing(board, 25, 6);
+      const out = clearing(board, 100);
       if (out.kind !== "found") throw new Error(out.kind);
       const ends = out.line.filter((m) => !isTakeOut(m)).length;
       expect(ends).toBeGreaterThanOrEqual(leastLine(DEAL.ropes));
@@ -65,9 +65,20 @@ describe("hookedStart", () => {
     expect(parts.reduce((n, p) => n + p, 0) / parts.length).toBeGreaterThan(0.25);
   });
 
+  it("deals boards the search still clears after moves at random", () => {
+    for (const [seed, board] of deals.entries()) {
+      const rng = randomNew(`astray ${seed}`);
+      let at = board;
+      for (let k = 0; k < 8; k++) {
+        at = randomlyMoved(at, rng);
+        expect(clearing(at, 400).kind, `deal ${seed}, move ${k + 1}`).toBe("found");
+      }
+    }
+  });
+
   it("deals a large board, longer to clear", () => {
     const large = { w: 6, h: 8, ropes: 8 };
-    const out = clearing(hookedStart(large, randomNew("large 5")), 25, 6);
+    const out = clearing(hookedStart(large, randomNew("large 5")), 100);
     if (out.kind !== "found") throw new Error(out.kind);
     expect(out.line.filter((m) => !isTakeOut(m)).length).toBeGreaterThanOrEqual(5);
   });

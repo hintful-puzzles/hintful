@@ -20,6 +20,7 @@
  * rope bent sharply.
  */
 
+import { distance } from "../board/plane.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import type { Point } from "../contract/types.ts";
 import { extentOf } from "../points/points.ts";
@@ -95,7 +96,6 @@ interface Tie {
   readonly index: number;
 }
 
-const dist = (p: Point, q: Point): number => Math.hypot(p.x - q.x, p.y - q.y);
 const same = (p: Point, q: Point): boolean => p.x === q.x && p.y === q.y;
 const keyOf = (p: Point): string => `${p.x},${p.y}`;
 
@@ -158,8 +158,8 @@ function snappedRope(
     for (const t of from)
       if (
         !ties.some((o) => o.to === t.to) &&
-        dist(points[k], t.at) <= SNAP * tile &&
-        (best === null || dist(points[k], t.at) < dist(points[k], best.at))
+        distance(points[k], t.at) <= SNAP * tile &&
+        (best === null || distance(points[k], t.at) < distance(points[k], best.at))
       )
         best = t;
     if (best === null) continue;
@@ -207,8 +207,8 @@ function fits(
   }
   const dots = [...laid.flatMap(({ rope }) => [rope.a, rope.b]), s.a, s.b];
   for (const [k, c] of crossings.entries()) {
-    if (dots.some((d) => dist(c, d) < CROSS_CLEAR * tile)) return null;
-    if (crossings.some((o, m) => m !== k && dist(c, o) < CROSS_APART * tile))
+    if (dots.some((d) => distance(c, d) < CROSS_CLEAR * tile)) return null;
+    if (crossings.some((o, m) => m !== k && distance(c, o) < CROSS_APART * tile))
       return null;
   }
   return { above, crossings: crossings.length };
@@ -230,12 +230,12 @@ function metClear(
     stickDistance2(p, u) >= (d * tile) ** 2;
   // Where two ropes are tied they meet at the dot, which is no crossing.
   const met = crossingsBetween(s, t).filter((c) =>
-    tied.every((at) => dist(c.at, at) > 1),
+    tied.every((at) => distance(c.at, at) > 1),
   );
   if (met.some((c) => c.sine < Math.sin(LEAST_ANGLE))) return null;
   // Two ropes keep apart but where they cross or are tied.
   const meetAt = [...met.map((c) => c.at), ...tied];
-  const away = (p: Point) => meetAt.every((m) => dist(p, m) > RUN_NEAR * tile);
+  const away = (p: Point) => meetAt.every((m) => distance(p, m) > RUN_NEAR * tile);
   if (s.line.some((p) => away(p) && !offBy(p, t, RUN_CLEAR))) return null;
   if (t.line.some((p) => away(p) && !offBy(p, s, RUN_CLEAR))) return null;
   // Its dots and the points it bends at keep off every rope but at a tie,

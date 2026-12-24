@@ -200,7 +200,9 @@ so it's worth knowing which one you're looking at.
   works by searching ahead a limited number of moves. From a badly tangled
   position the way home is longer than it can search, and the honest answer is
   that it didn't find one. This is *not* a claim that no move would help: play a
-  few moves of your own and ask again, or apply the hint to be given the answer.
+  few moves of your own and ask again, or apply the hint to go back to the last
+  position it finds a way from. *Redo* brings your moves back. On a board it
+  can't find a way through from the start, applying it shows the answer.
 
 The hint says which of these has happened, and the Hint button then reads
 *Apply the hint* wherever applying it does something. So pressing Hint over and

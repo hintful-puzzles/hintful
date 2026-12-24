@@ -9,6 +9,7 @@
  */
 
 import { fromCoord } from "../board/geometry.ts";
+import { distance, passed } from "../board/plane.ts";
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import {
@@ -156,16 +157,11 @@ function crossed<D>(
 ): { edge: Point; at: Point; move: Edit } | null {
   const { sweep, geometry, primary } = verbs;
   if (sweep?.within === undefined || sweep.middle === undefined) return null;
-  const steps = Math.max(1, Math.ceil(Math.hypot(p.x - from.x, p.y - from.y) / 3));
-  for (let i = 1; i <= steps; i++) {
-    const at = {
-      x: from.x + ((p.x - from.x) * i) / steps,
-      y: from.y + ((p.y - from.y) * i) / steps,
-    };
+  for (const at of passed(from, p)) {
     const edge = geometry.pointerTarget(b, ds, at, ui);
     if (edge === null || squareAtPoint(b.w, edge) >= 0) continue;
     const mid = sweep.middle(ds, b, edge);
-    if (Math.hypot(at.x - mid.x, at.y - mid.y) > sweep.within(ds, b, edge)) continue;
+    if (distance(at, mid) > sweep.within(ds, b, edge)) continue;
     const move = primary.apply(b, edge, ui);
     if (move !== null && move !== UI_UPDATE) return { edge, at, move };
   }

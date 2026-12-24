@@ -195,10 +195,13 @@ export function markedDeadEnd(words: Narration): MarkedDeadEnd {
  *   taken off (`MistakeCheck.clear`).
  * - `rewind`: after a dead end or a lost game, the moves since the last
  *   position the hint does not call one are undone, and Redo puts them back.
+ * - `retrace`: past a search's reach ({@link SEARCH_OUT_OF_REACH}), the moves
+ *   since the last position it finds a way from are undone, which leaves the
+ *   puzzle to the player where the answer would end it.
  * - `reveal`: where the hint has no reasoned step on a sound board, one
  *   element of the answer is put on the board (`Search.revealOne`).
- * - `solve`: the same, in a game with no element to reveal, where the answer
- *   is shown whole.
+ * - `solve`: the same, in a game with no element to reveal and no earlier
+ *   position to go back to, where the answer is shown whole.
  *
  * A refusal with none is an exception the requirement names: a board with no
  * one answer ({@link PUZZLE_NOT_REASONABLE}, {@link SOLUTION_UNKNOWN}) has
@@ -208,6 +211,7 @@ export function markedDeadEnd(words: Narration): MarkedDeadEnd {
 export const WAY_FORWARD = {
   clear: "Apply the hint to take them off.",
   rewind: "Apply the hint to go back to where the board can still be finished.",
+  retrace: "Or apply the hint to go back to the last position it finds a way from.",
   reveal: "Or apply the hint to fill in one piece of the answer.",
   solve: "Or apply the hint to show the answer.",
 } as const;

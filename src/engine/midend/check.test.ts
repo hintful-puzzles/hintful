@@ -219,6 +219,32 @@ describe("a position the game proves nothing finishes from", () => {
     expect(m.hint()).toBe(SENTENCE);
   });
 
+  it("past a search's reach, is applied by going back to the last position with a hint, which Redo undoes", () => {
+    const { m } = checkedGame();
+    // Counts 1, 0, -1, -2, -3: the hint has a plan at 0 and none since.
+    m.playMoves(["inc", "dec", "dec", "dec", "dec"]);
+    expect(m.hint()).toBe(SEARCH_OUT_OF_REACH);
+    expect(m.hintWayForward()).toBe("retrace");
+    expect(m.executeHint()).toBeNull();
+    expect(m.hint()).toBeNull();
+    m.redo();
+    expect(m.hint()).toBe(CONTRADICTION_UNLOCALIZED);
+  });
+
+  it("past a search's reach from the first position on, is applied by showing the answer", () => {
+    const m = new Midend({
+      ...fakeGame,
+      hint: {
+        ...fakeGame.hint,
+        plan: () => ({ ok: false, error: SEARCH_OUT_OF_REACH }),
+      },
+    });
+    expect(m.newGameFromId("t3:g3-0")).toBeNull();
+    m.playMoves(["inc"]);
+    expect(m.hint()).toBe(SEARCH_OUT_OF_REACH);
+    expect(m.hintWayForward()).toBe("solve");
+  });
+
   it("clears a board's mistakes in one step of Undo when a refusal for them is applied", () => {
     // Each step below zero is a mistake, and each "inc" takes one off.
     const m = new Midend({

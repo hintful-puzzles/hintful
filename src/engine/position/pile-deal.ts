@@ -11,6 +11,7 @@
  * also keeps sticks from lying close alongside each other.
  */
 
+import { distance } from "../board/plane.ts";
 import { shuffle } from "../board/shuffle.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { extentOf } from "../points/points.ts";
@@ -50,11 +51,11 @@ const TRIES_A_STICK = 400;
 /** Whether `s` may lie in a pile with `laid`, `clear` units being an end's
  * clearance. */
 function fits(s: Stick, laid: readonly Stick[], clear: number): boolean {
-  const len = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
+  const len = distance(s.a, s.b);
   for (const t of laid) {
     const crossing = crossingOf(s, t);
     if (crossing !== null) {
-      const other = Math.hypot(t.b.x - t.a.x, t.b.y - t.a.y);
+      const other = distance(t.a, t.b);
       const { along, alongOther, sine } = crossing;
       if (sine < Math.sin(LEAST_ANGLE)) return false;
       if (Math.min(along, 1 - along) * len < clear) return false;

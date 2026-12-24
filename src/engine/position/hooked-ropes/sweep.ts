@@ -20,8 +20,9 @@
  * with ends that are fixed to the board, so what is left bent is held.
  */
 
+import { between, distance, turn } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
-import { between, cross, crossedAt, far } from "./geometry.ts";
+import { crossedAt } from "./geometry.ts";
 
 /** A rope as it is being worked on: its points, peg to peg, and a number for
  * each segment, its own on the board. */
@@ -142,8 +143,8 @@ function startsWithin(
   corners: Step["corners"],
   corner: number,
 ): boolean {
-  const turn = cross(...corners) > 0;
-  const left = (p: Point, q: Point, v: Point) => cross(p, q, v) > 0 === turn;
+  const way = turn(...corners) > 0;
+  const left = (p: Point, q: Point, v: Point) => turn(p, q, v) > 0 === way;
   const [o, p, q] = [0, 1, 2].map((i) => corners[(Math.max(0, corner) + i) % 3]);
   if (corner === -1)
     return left(o, p, pts[0]) && left(p, q, pts[0]) && left(q, o, pts[0]);
@@ -167,8 +168,8 @@ function sidesCrossed(
   corner: number,
 ): readonly SideMet[] {
   // With the corners all to one side of its way, it crosses none.
-  const left = cross(p, q, corners[0]) > 0;
-  if (left === cross(p, q, corners[1]) > 0 && left === cross(p, q, corners[2]) > 0)
+  const left = turn(p, q, corners[0]) > 0;
+  if (left === turn(p, q, corners[1]) > 0 && left === turn(p, q, corners[2]) > 0)
     return NONE_MET;
   const met: SideMet[] = [];
   for (let side = 0; side < SIDES.length; side++) {
@@ -399,7 +400,7 @@ const APART = 0.03;
  * `but`, or off the board. */
 const noPlace = ({ last }: Tangle, pts: readonly Point[], to: Point, but: number) =>
   Math.min(to.x, to.y, last.x - to.x, last.y - to.y) < -0.49 ||
-  pts.some((p, i) => i !== but && far(p, to) < APART);
+  pts.some((p, i) => i !== but && distance(p, to) < APART);
 
 /** Moves the bend `at` of rope `rope` to `to`, or says what holds it: itself
  * where it can have no bend there. */

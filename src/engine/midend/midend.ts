@@ -479,6 +479,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       desc: () => this.desc,
       pos: () => this.pos,
       runStart: () => this.runStart(),
+      stateAt: (pos) => this.history[pos],
       statusOf: (s) => this.statusOf(s),
       planOf: (steps) => this.untilBrought(steps),
       markHelped: () => this.markHelped(),
@@ -1331,7 +1332,9 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       case "clear":
         return this.clearMistakes();
       case "rewind":
-        return this.rewind();
+        return this.rewindTo(this.rewindTarget());
+      case "retrace":
+        return this.rewindTo(this.retraceTarget());
       case "reveal":
         return this.reveal();
       case "solve":
@@ -1390,6 +1393,15 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return start;
   }
 
+  /** The latest earlier position Undo lands on that the hint finds a way
+   * from, the one this run began at where no later one is. */
+  private retraceTarget(): number {
+    const start = this.runStart();
+    for (let at = this.pos - 1; at > start; at--)
+      if (!this.joined[at] && this.hints.ask(this.history[at]).ok) return at;
+    return start;
+  }
+
   /** The position this run of the board began at: 0, or just after the last
    * restart before the current position. */
   private runStart(): number {
@@ -1398,9 +1410,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return 0;
   }
 
-  /** Undo back to {@link rewindTarget}; Redo puts the moves back. */
-  private rewind(): string | null {
-    const target = this.rewindTarget();
+  /** Undo back to position `target`; Redo puts the moves back. */
+  private rewindTo(target: number): string | null {
     while (this.pos > target) this.undo();
     this.markHelped();
     return null;

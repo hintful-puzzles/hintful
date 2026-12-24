@@ -14,8 +14,15 @@
  * rounded, so a desc is read alike everywhere.
  */
 
+import {
+  pointAlong as alongLine,
+  lineDist2,
+  onSegment,
+  segmentsTouch,
+  turn,
+  withinSpan,
+} from "../board/plane.ts";
 import type { Point } from "../contract/types.ts";
-import { segDist2 } from "../points/geometry.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 
 /** The side of the square a pile's coordinates are on. */
@@ -150,40 +157,6 @@ export function sticksOf(position: Layers, layers: StickEnds): Stick[] {
   });
 }
 
-/** Twice the signed area of the triangle `p`, `q`, `r`: positive where `r` is
- * to the left of the line from `p` through `q`, 0 on it. */
-const turn = (p: Point, q: Point, r: Point): number =>
-  (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
-
-/** Whether `p`, which is on the line through `a` and `b`, lies between them. */
-const within = (p: Point, a: Point, b: Point): boolean =>
-  Math.min(a.x, b.x) <= p.x &&
-  p.x <= Math.max(a.x, b.x) &&
-  Math.min(a.y, b.y) <= p.y &&
-  p.y <= Math.max(a.y, b.y);
-
-/** Whether the point `p` lies on the segment from `a` to `b`, its ends
- * included. */
-const onSegment = (p: Point, a: Point, b: Point): boolean =>
-  turn(a, b, p) === 0 && within(p, a, b);
-
-/** Whether the segments `a`–`b` and `c`–`d` share a point, an end on the
- * other included. */
-function segmentsMeet(a: Point, b: Point, c: Point, d: Point): boolean {
-  const d1 = turn(c, d, a);
-  const d2 = turn(c, d, b);
-  const d3 = turn(a, b, c);
-  const d4 = turn(a, b, d);
-  if (
-    ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
-    ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
-  )
-    return true;
-  return (
-    onSegment(a, c, d) || onSegment(b, c, d) || onSegment(c, a, b) || onSegment(d, a, b)
-  );
-}
-
 /** Whether `p` lies on the piece `s`, its ends included. */
 function onStick(p: Point, s: Stick): boolean {
   for (let k = 1; k < s.line.length; k++)
@@ -195,7 +168,8 @@ function onStick(p: Point, s: Stick): boolean {
 function sticksMeet(s: Stick, t: Stick): boolean {
   for (let k = 1; k < s.line.length; k++)
     for (let m = 1; m < t.line.length; m++)
-      if (segmentsMeet(s.line[k - 1], s.line[k], t.line[m - 1], t.line[m])) return true;
+      if (segmentsTouch(s.line[k - 1], s.line[k], t.line[m - 1], t.line[m]))
+        return true;
   return false;
 }
 
@@ -208,7 +182,7 @@ function wellLaid(s: Stick): boolean {
   const { line } = s;
   for (let k = 1; k < line.length; k++)
     for (let m = k + 2; m < line.length; m++)
-      if (segmentsMeet(line[k - 1], line[k], line[m - 1], line[m])) return false;
+      if (segmentsTouch(line[k - 1], line[k], line[m - 1], line[m])) return false;
   return true;
 }
 
@@ -325,7 +299,9 @@ function alongEachOther(s: Stick, t: Stick): boolean {
     for (let m = 1; m < t.line.length; m++) {
       const [a, b, c, d] = [s.line[k - 1], s.line[k], t.line[m - 1], t.line[m]];
       if (turn(a, b, c) !== 0 || turn(a, b, d) !== 0) continue;
-      const shared = [a, b, c, d].filter((p) => within(p, a, b) && within(p, c, d));
+      const shared = [a, b, c, d].filter(
+        (p) => withinSpan(p, a, b) && withinSpan(p, c, d),
+      );
       if (shared.some((p) => p.x !== shared[0].x || p.y !== shared[0].y)) return true;
     }
   return false;
@@ -492,35 +468,11 @@ export function crossingOf(s: Stick, t: Stick): Crossing | null {
 }
 
 /** The squared distance from `p` to the piece `s`. */
-export function stickDistance2(p: Point, { line }: Stick): number {
-  let best = segDist2(p, line[0], line[line.length > 1 ? 1 : 0]);
-  for (let k = 2; k < line.length; k++)
-    best = Math.min(best, segDist2(p, line[k - 1], line[k]));
-  return best;
-}
+export const stickDistance2 = (p: Point, { line }: Stick): number => lineDist2(p, line);
 
 /** The point `t` of the way along the piece `s` by length, 0 at its first end
  * and 1 at its second. */
-export function pointAlong(s: Stick, t: number): Point {
-  const { line } = s;
-  if (line.length === 2) {
-    const { a, b } = s;
-    return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
-  }
-  const { each, whole } = lengths(line);
-  let left = t * whole;
-  for (let k = 1; k < line.length; k++) {
-    const len = each[k - 1];
-    if (left <= len || k === line.length - 1) {
-      const f = len > 0 ? Math.min(1, left / len) : 0;
-      const p = line[k - 1];
-      const q = line[k];
-      return { x: p.x + f * (q.x - p.x), y: p.y + f * (q.y - p.y) };
-    }
-    left -= len;
-  }
-  return s.b;
-}
+export const pointAlong = ({ line }: Stick, t: number): Point => alongLine(line, t);
 
 /** The middle of a piece, by its length. */
 export const middleOf = (s: Stick): Point => pointAlong(s, 0.5);

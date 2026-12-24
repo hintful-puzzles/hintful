@@ -53,6 +53,8 @@ boards and compiler are built from.
 | – `grid-text.ts` — a grid's plain-text board |
 | – `findloop.ts` — loop/bridge finding |
 | – `n-times-root-k.ts` — exact `round(n · √k)` |
+| – `plane.ts` — points, segments and lines of points |
+| – `bucket-queue.ts` — a queue by small whole priorities |
 | – `clamp.ts` — a number held to a range |
 | – `sorted-multiset.ts` — `tree234`, idiomatically |
 | – `shuffle.ts` — Fisher–Yates |
@@ -533,6 +535,19 @@ reported twice is two edges, which are a loop of two. Exemplar:
 Use it where an aperiodic tiling's exact irrational arithmetic becomes
 integer pixels. **Do not substitute `Math.round(n * Math.sqrt(k))`**: a
 disagreement of one unit splits a shared corner into two dots.
+
+### `plane.ts` — points, segments and lines of points
+
+Use it for any question about where things lie in the plane: which side of a
+line a point is on, whether two segments cross or touch, how far a point is
+from a segment or a line of points, a point some way along a line by length,
+and the points a pointer passed between two events. `points/points.ts` asks
+the same of exact fractions, where rounding would decide a puzzle.
+
+### `bucket-queue.ts` — a queue by small whole priorities
+
+Use it for a best-first search, whose priorities are small whole numbers. The
+newest of equals comes first. Exemplar: `bestFirst` in `slide-planner.ts`.
 
 ### `clamp.ts` — a number held to a range
 

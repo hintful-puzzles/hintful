@@ -14,9 +14,10 @@
  * went through another.
  */
 
+import { turn } from "../board/plane.ts";
 import type { Point } from "../contract/types.ts";
 import { type HookedBoard, lineOf } from "../position/hooked-ropes/board.ts";
-import { cross, crossedAt } from "../position/hooked-ropes/geometry.ts";
+import { crossedAt } from "../position/hooked-ropes/geometry.ts";
 
 /** A prime, for counting in. */
 const P = 1_000_003;
@@ -146,7 +147,7 @@ export function endColors(board: HookedBoard): string {
 }
 
 /** Whether `v` lies left of the way from `p` to `q`. */
-const isLeft = (p: Point, q: Point, v: Point): boolean => cross(p, q, v) > 0;
+const isLeft = (p: Point, q: Point, v: Point): boolean => turn(p, q, v) > 0;
 
 /** `x` times `y`, whose product of whole numbers is exact. */
 const mulMod = (x: number, y: number): number => (x * y) % P;

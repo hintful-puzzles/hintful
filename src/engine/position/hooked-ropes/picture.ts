@@ -9,10 +9,10 @@
  * between holes, or a new move before the last came to rest.
  */
 
+import { between, distance, lengthTo } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
 import { type HookedBoard, lineOf } from "./board.ts";
 import { type DrawnRope, drawnRopes, meetings, overAt, rounded } from "./drawn.ts";
-import { between, far, lengthTo } from "./geometry.ts";
 import { tweened } from "./tween.ts";
 
 /** A place two ropes cross, `a` not after `b`, or one crosses itself: how far
@@ -189,7 +189,7 @@ const heightIn = ({ meets }: Picture, a: number): number =>
  * `pointer`, a hole being `ts` wide: at home until the pointer leaves it, and
  * with the pointer a little way out, so the end never jumps to it. */
 export function pulledTo(home: Point, pointer: Point, ts: number): Point {
-  const f = (far(pointer, home) / ts - HOLDS) / (FREE - HOLDS);
+  const f = (distance(pointer, home) / ts - HOLDS) / (FREE - HOLDS);
   return between(home, pointer, Math.min(1, Math.max(0, f)));
 }
 

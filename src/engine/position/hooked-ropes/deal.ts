@@ -9,6 +9,7 @@
  * from the start is one whose hint never helps.
  */
 
+import { distance } from "../../board/plane.ts";
 import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
 import { retryLimit } from "../../contract/retry-limit.ts";
@@ -16,7 +17,6 @@ import type { Point } from "../../contract/types.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import { blockedHooks, type Hook, hooksIn, pinnedLegs } from "./blocked.ts";
 import { crossed, freeRopes, type HookedBoard, type Rope } from "./board.ts";
-import { far } from "./geometry.ts";
 import { socketGrid } from "./layers.ts";
 import { endMoves, laidEnd, tightened, windsPast } from "./moves.ts";
 import { bunched, crowded } from "./readable.ts";
@@ -55,7 +55,7 @@ export const HOLES_A_ROPE = 4;
 const REACH = 3.7;
 const LONG_ROPES = 5;
 
-const within = (p: Point, q: Point): boolean => far(p, q) <= REACH;
+const within = (p: Point, q: Point): boolean => distance(p, q) <= REACH;
 
 /** Two free sockets for each of `n` ropes, drawn from `sockets`, or `null`
  * where the last found none in reach. */
@@ -148,15 +148,14 @@ function steppedFrom(board: HookedBoard, rng: RandomState): HookedBoard | null {
     : after;
 }
 
-/** How many positions the search takes at a time to clear a board of the
- * tangling, and how many times it goes on (`clearing`). */
-const BUDGET = 25;
-const LEGS = 6;
+/** The search's budget to clear a board of the tangling (`clearing`): past the
+ * boards it clears, which take a tenth of it, and a fraction of a hint's. */
+const BUDGET = 100;
 
 /** Whether the search clears `board` in as many moves of an end as its ropes
  * ask for. */
 function clearsInRange(board: HookedBoard): boolean {
-  const out = clearing(board, BUDGET, LEGS);
+  const out = clearing(board, BUDGET);
   if (out.kind !== "found") {
     drawRejected("hooked-ropes: past the search");
     return false;

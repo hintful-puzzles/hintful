@@ -5,8 +5,8 @@
  * into the middle of its line, and one put back by an undo grows from it.
  */
 
+import { between, distance } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
-import { between, far } from "./geometry.ts";
 
 /** How many points a rope's line is drawn with between two boards. */
 const SAMPLES = 64;
@@ -15,7 +15,7 @@ const SAMPLES = 64;
 export function resampled(line: readonly Point[], n = SAMPLES): Point[] {
   const lengths = [0];
   for (let k = 1; k < line.length; k++)
-    lengths.push(lengths[k - 1] + far(line[k], line[k - 1]));
+    lengths.push(lengths[k - 1] + distance(line[k], line[k - 1]));
   const total = lengths[lengths.length - 1];
   if (line.length < 2 || total === 0) return Array.from({ length: n }, () => line[0]);
   const out: Point[] = [];

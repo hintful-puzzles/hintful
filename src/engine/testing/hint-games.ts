@@ -54,7 +54,9 @@ export const SEARCH_PLANNING_GAMES: readonly string[] = gamesUsing(
  * the planner (Guess's enumeration, Pegs' beam-and-proof search) and still
  * give this refusal. A born game whose planner, one of the position board's,
  * does not search is left out ({@link bornWithoutPlanner}), and one of the
- * fill board's that probes nothing ({@link bornUnprobed}).
+ * fill board's that probes nothing ({@link bornUnprobed}). So is one that
+ * plans by `unhooks`, which can refuse but from no board a walk of its hints
+ * comes to: it is held to the promise whole.
  */
 export const SEARCH_REACH_GAMES: readonly string[] = (() => {
   const ids = HINT_GAMES.map(([id]) => id).filter(

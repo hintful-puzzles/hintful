@@ -4,6 +4,7 @@
  * lies under; and where each bend held comes to rest.
  */
 
+import { between, distance } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
 import {
   bendPoint,
@@ -13,7 +14,6 @@ import {
   lineOf,
   type Rope,
 } from "./board.ts";
-import { between, far } from "./geometry.ts";
 import {
   bend,
   type Held,
@@ -137,7 +137,7 @@ const middle = (p: Point, q: Point): Point => ({
 /** `d` from `p`, the way that leads from `q` to `r`; or there, where they
  * are one. */
 function offset(p: Point, q: Point, r: Point, d: number): Point {
-  const n = far(r, q);
+  const n = distance(r, q);
   return n < 1e-6
     ? p
     : { x: p.x + ((r.x - q.x) * d) / n, y: p.y + ((r.y - q.y) * d) / n };
@@ -150,7 +150,7 @@ function settle(t: Tangle, r: number, k: number, to: Point): boolean {
   for (const way of WAYS) {
     const goal = bendPoint(r, between(from, to, way));
     if (goal.x === from.x && goal.y === from.y) return false;
-    if (shift(t, r, k, goal) === null) return far(goal, from) > 1.5 / GRAIN;
+    if (shift(t, r, k, goal) === null) return distance(goal, from) > 1.5 / GRAIN;
   }
   return false;
 }
@@ -206,7 +206,7 @@ function creep(
   goal: Point,
   mine: Point,
 ): false | "astray" {
-  if (far((t.lines[r] as Line).pts[k], goal) < ASTRAY) return false;
+  if (distance((t.lines[r] as Line).pts[k], goal) < ASTRAY) return false;
   const [u, w] = besides(t, r, k);
   [mine, u, w].some((p) => settle(t, r, k, p));
   return "astray";
@@ -226,7 +226,11 @@ function split(t: Tangle, r: number, k: number, peg: Point): boolean {
     const f = ((peg.x - p.x) * (q.x - p.x) + (peg.y - p.y) * (q.y - p.y)) / l2;
     if (f < 0 || f > 1) continue;
     const at = between(p, q, f);
-    if (far(at, p) < FROM_BEND || far(at, q) < FROM_BEND || far(at, peg) >= OFF_PEG)
+    if (
+      distance(at, p) < FROM_BEND ||
+      distance(at, q) < FROM_BEND ||
+      distance(at, peg) >= OFF_PEG
+    )
       continue;
     if (bend(t, r, s, bendPoint(r, at))) return true;
   }

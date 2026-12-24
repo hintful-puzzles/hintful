@@ -1,7 +1,7 @@
 /** Where a press lands on a board of ropes: on a rope, anywhere along it. */
 
+import { lineDist2 } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
-import { segDist2 } from "../../points/geometry.ts";
 import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
 import { liesOn } from "./board.ts";
@@ -13,8 +13,8 @@ import { hookedOf, layersKey } from "./layers.ts";
 let pressed: { key: string; drawn: (DrawnRope | null)[] } | null = null;
 
 /** The hole of the first end of the rope drawn nearest the pointer, within a
- * fingertip's reach of its body, or `null` where none is. The top one of two
- * equally near. */
+ * fingertip's reach of its body, or `null` where none is; where the pointer is
+ * on the bodies of two, the top one. */
 export function ropeAt<P extends Layers, B>({ ropes: draw }: RopesDraw) {
   return (
     state: PositionState<P, B>,
@@ -26,15 +26,14 @@ export function ropeAt<P extends Layers, B>({ ropes: draw }: RopesDraw) {
     const key = `${state.board.w}:${layersKey(pegs, tangle)}`;
     if (pressed?.key !== key) pressed = { key, drawn: drawnRopes(board) };
     const pixel = pixelOn(ts);
-    const reach = ropeWidth(ts) / 2 + Math.max(4, Math.round(ts * 0.2));
+    const body = ropeWidth(ts) / 2;
+    const reach = body + Math.max(4, Math.round(ts * 0.2));
     let best: number | null = null;
     let least = reach * reach;
     for (const [a, drawn] of pressed.drawn.entries()) {
       if (drawn === null) continue;
-      const at = drawn.at.map(pixel);
-      let d = Infinity;
-      for (let i = 0; i + 1 < at.length; i++)
-        d = Math.min(d, segDist2(p, at[i], at[i + 1]));
+      // On two ropes' bodies at once, neither is the nearer.
+      const d = Math.max(lineDist2(p, drawn.at.map(pixel)), body * body);
       const nearer = best === null ? d <= least : d < least;
       if (nearer || (best !== null && d === least && liesOn(board, a, best)))
         [best, least] = [a, d];

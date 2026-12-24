@@ -1,9 +1,10 @@
 /** Crossings that pile up in one spot, spread in play. */
 
 import { describe, expect, it } from "vitest";
+import { between, distance } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
 import { spreadApart } from "./apart.ts";
-import { between, crossedAt, far } from "./geometry.ts";
+import { crossedAt } from "./geometry.ts";
 import { type Line, setOver, type Tangle } from "./sweep.ts";
 
 /** The lines `lines`, the first over the second at `over[0]`, and so on, in
@@ -44,7 +45,7 @@ function met({ lines }: Tangle): (Point & { a: number; b: number })[] {
 /** How near the two nearest crossings of `t` lie. */
 const nearest = (t: Tangle): number => {
   const at = met(t);
-  return Math.min(...at.flatMap((p, i) => at.slice(i + 1).map((q) => far(p, q))));
+  return Math.min(...at.flatMap((p, i) => at.slice(i + 1).map((q) => distance(p, q))));
 };
 
 describe("three ropes in one spot", () => {

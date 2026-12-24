@@ -980,8 +980,8 @@ export const MODULES = [
       {
         within: "paintJoints",
         why: "two ropes tied at a dot are patched there as if they crossed",
-        find: "Math.hypot(at.x - e.x, at.y - e.y) < 1",
-        replace: "Math.hypot(at.x - e.x, at.y - e.y) < 0",
+        find: "distance(at, e) < 1",
+        replace: "distance(at, e) < 0",
       },
       {
         within: "paintJoints",
@@ -3876,6 +3876,30 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/board/bucket-queue.ts",
+    cases: [
+      {
+        within: "BucketQueue",
+        why: "the queue forgets a priority below the last taken, so what is pushed there is never popped",
+        find: "    if (priority < this.least) this.least = priority;",
+        replace: "    if (false) this.least = priority;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/board/plane.ts",
+    cases: [
+      {
+        within: "nearestShare",
+        why: "a distance is measured to the whole line, not to the segment",
+        find: "clamp(((p.x - a.x) * vx + (p.y - a.y) * vy) / len2, 0, 1)",
+        replace: "((p.x - a.x) * vx + (p.y - a.y) * vy) / len2",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/board/clamp.ts",
     cases: [
       {
@@ -6409,12 +6433,6 @@ export const MODULES = [
         replace: "  if (false) {",
       },
       {
-        within: "BucketQueue",
-        why: "the queue forgets a newly-cheaper f, so nodes below the current minimum are never popped",
-        find: "    if (node.f < this.minF) this.minF = node.f;",
-        replace: "    if (false) this.minF = node.f;",
-      },
-      {
         within: "bestFirst",
         why: "the partial plan is routed to the worst board the search saw rather than the best",
         find: "    if (curr.h < bestNode.h) bestNode = curr;",
@@ -6429,8 +6447,8 @@ export const MODULES = [
       {
         within: "bestFirst",
         why: "the search is greedy best-first rather than A*, so moves already spent stop counting",
-        find: "        f: nextG + nextH,",
-        replace: "        f: nextH,",
+        find: "      open.push(nextG + nextH, {",
+        replace: "      open.push(nextH, {",
       },
       // Two cases retired here with the code they planted defects in, and
       // nothing is left uncovered by their going: the no-progress gate
@@ -7264,7 +7282,7 @@ export const MODULES = [
       {
         within: "anchors",
         why: "an arrow is drawn between two threads that cross",
-        find: "if (segmentsMeet(p[i - 1], p[i], q[j - 1], q[j])) return null;",
+        find: "if (segmentsTouch(p[i - 1], p[i], q[j - 1], q[j])) return null;",
         replace: "",
       },
     ],

@@ -2,8 +2,7 @@
  * positions are told apart only by what a rule reads, and its budget. */
 
 import { describe, expect, it } from "vitest";
-import { randomNew } from "../../random/index.ts";
-import { anyTangle, ropeBoard } from "../../testing/ropes.ts";
+import { ropeBoard } from "../../testing/ropes.ts";
 import { tightened } from "./moves.ts";
 import {
   cleared,
@@ -56,27 +55,10 @@ describe("clearing", () => {
     });
   });
 
-  it("is out of reach once its budget of positions is spent", () => {
-    const work: SearchWork = { expanded: 0, children: 0 };
-    expect(clearing(SCREENSHOT, 1, 1, work)).toEqual({ kind: "out-of-reach" });
-    expect(work.expanded).toBe(2);
-  });
-});
-
-describe("clearing in legs", () => {
-  it("goes on from the nearest it came to, on a board one search gives up on", () => {
-    let [gaveUp, cleared_] = [0, 0];
-    for (let seed = 0; seed < 12; seed++) {
-      const board = anyTangle(4, 4, 4, randomNew(`legs ${seed}`));
-      if (clearing(board, 4).kind === "found") continue;
-      gaveUp++;
-      const out = clearing(board, 4, 20);
-      if (out.kind !== "found") continue;
-      cleared_++;
-      expect(cleared(out.line.reduce(played, board))).toBe(true);
-    }
-    expect(gaveUp).toBeGreaterThan(3);
-    expect(cleared_).toBeGreaterThan(gaveUp / 3);
+  it("is out of reach once it has brought as many moves to rest as its budget", () => {
+    const work: SearchWork = { settled: 0, children: 0 };
+    expect(clearing(SCREENSHOT, 0, work)).toEqual({ kind: "out-of-reach" });
+    expect(work.children).toBeGreaterThan(0);
   });
 });
 

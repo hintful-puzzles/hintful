@@ -28,16 +28,9 @@
  * same on every machine.
  */
 
+import { segDist2, segmentsCross } from "../board/plane.ts";
 import type { Point } from "../contract/types.ts";
-import {
-  EDGE_GAP,
-  pointSpacing,
-  properCross,
-  samePoint,
-  segDist2,
-  toRational,
-  units,
-} from "./geometry.ts";
+import { EDGE_GAP, pointSpacing, samePoint, toRational, units } from "./geometry.ts";
 import { type Line, type Rational, segmentsMeet } from "./points.ts";
 
 /** The endgame is tried only with at most this many crossings left. */
@@ -430,7 +423,7 @@ class Placer {
         const b = lines[i + 1];
         if (segDist2(p, pu[a], pu[b]) < gap2(a, b)) return false;
         for (const u of nb) {
-          if (u !== a && u !== b && properCross(p, pu[u], pu[a], pu[b])) return false;
+          if (u !== a && u !== b && segmentsCross(p, pu[u], pu[a], pu[b])) return false;
         }
       }
       for (const u of nb) {

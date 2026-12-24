@@ -31,25 +31,6 @@ export const toRational = (p: Point): Rational => ({
 export const samePoint = (a: Rational, b: Rational): boolean =>
   a.x * b.d === b.x * a.d && a.y * b.d === b.y * a.d;
 
-/** Do segments `a-b` and `c-d` cross at a point interior to both? */
-export function properCross(a: Point, b: Point, c: Point, d: Point): boolean {
-  const o = (p: Point, q: Point, r: Point) =>
-    (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
-  return o(c, d, a) * o(c, d, b) < 0 && o(a, b, c) * o(a, b, d) < 0;
-}
-
-/** Squared distance from `p` to the segment `a-b`. */
-export function segDist2(p: Point, a: Point, b: Point): number {
-  const vx = b.x - a.x;
-  const vy = b.y - a.y;
-  const len2 = vx * vx + vy * vy;
-  const t =
-    len2 > 0
-      ? Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / len2))
-      : 0;
-  return (p.x - a.x - t * vx) ** 2 + (p.y - a.y - t * vy) ** 2;
-}
-
 /** Where the lines through `a-b` and `c-d` meet. */
 export function intersection(a: Point, b: Point, c: Point, d: Point): Point {
   const den = (b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x);

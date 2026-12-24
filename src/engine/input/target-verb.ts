@@ -27,6 +27,7 @@
  */
 
 import { fromCoord } from "../board/geometry.ts";
+import { distance, passed } from "../board/plane.ts";
 import {
   type Game,
   type HintStep,
@@ -305,10 +306,6 @@ interface SweepInProgress {
 
 const sweeps = new WeakMap<object, SweepInProgress>();
 
-/** How far apart, in pixels, the points a drag is sampled at between two
- * pointer events. Smaller than any catchment a drag could step over. */
-const SWEEP_SAMPLE_PX = 3;
-
 /** One target and not two: a plain record by its fields, and an object of the
  * game's own that the geometry hands out (Loopy's edges, which hold their
  * whole cyclic grid) by identity. */
@@ -414,17 +411,13 @@ export function sweepTo<S, U extends object, D, T, M>(
   const first = sw.first as T;
 
   // Every target between the last pointer position and this one.
-  const dx = p.x - sw.last.x;
-  const dy = p.y - sw.last.y;
-  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / SWEEP_SAMPLE_PX));
-  for (let i = 1; i <= steps; i++) {
-    const q = { x: sw.last.x + (dx * i) / steps, y: sw.last.y + (dy * i) / steps };
+  for (const q of passed(sw.last, p)) {
     const t = geometry.pointerTarget(state, ds, q, ui);
     if (t === null) continue;
     const reach = sweep.within?.(ds, state, t);
     if (reach !== undefined) {
       const mid = sweep.middle?.(ds, state, t) ?? geometry.pointAt(state, ds, t, ui);
-      if (Math.hypot(q.x - mid.x, q.y - mid.y) > reach) continue;
+      if (distance(q, mid) > reach) continue;
     }
     if (!sameTarget(t, sw.queue.at(-1))) sw.queue.push(t);
   }

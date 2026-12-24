@@ -33,6 +33,7 @@
  *   player is closer, and the next request recomputes.
  */
 
+import { BucketQueue } from "../board/bucket-queue.ts";
 import { hashWords, PositionStore } from "./position-store.ts";
 
 /**
@@ -960,44 +961,8 @@ interface SearchNode {
   board: Int32Array;
   g: number;
   h: number;
-  f: number;
   parent: SearchNode | null;
   move: SlideMove | null;
-}
-
-/** Nodes by their `f`, which is a small integer, so a bucket per f-value
- * gives O(1) insert and (amortized) O(1) pop-min. */
-class BucketQueue {
-  private readonly buckets: SearchNode[][] = [];
-  private size = 0;
-  constructor(private minF: number) {}
-
-  get empty(): boolean {
-    return this.size === 0;
-  }
-
-  push(node: SearchNode): void {
-    let bucket = this.buckets[node.f];
-    if (!bucket) {
-      bucket = [];
-      this.buckets[node.f] = bucket;
-    }
-    bucket.push(node);
-    if (node.f < this.minF) this.minF = node.f;
-    this.size++;
-  }
-
-  popMin(): SearchNode | null {
-    while (this.minF < this.buckets.length) {
-      const bucket = this.buckets[this.minF];
-      if (bucket && bucket.length > 0) {
-        this.size--;
-        return bucket.pop() as SearchNode;
-      }
-      this.minF++;
-    }
-    return null;
-  }
 }
 
 function pathTo(node: SearchNode): SlideMove[] {
@@ -1018,8 +983,8 @@ function bestFirst(
 ): { goalNode: SearchNode | null; bestNode: SearchNode } {
   const { w, h, moves, heuristic } = p;
   const maxStates = p.maxStates ?? 4000;
-  const open = new BucketQueue(startNode.f);
-  open.push(startNode);
+  const open = new BucketQueue<SearchNode>();
+  open.push(startNode.h, startNode);
   const visited = new Map<unknown, number>([[keyOf(startNode.board), 0]]);
   let bestNode = startNode;
   let expanded = 0;
@@ -1028,9 +993,9 @@ function bestFirst(
   // *before* allocating anything for it.
   const scratch = new Int32Array(startNode.board.length);
 
-  while (!open.empty && expanded < maxStates) {
-    const curr = open.popMin();
-    if (!curr) break;
+  while (expanded < maxStates) {
+    const curr = open.pop();
+    if (curr === null) break;
     expanded++;
 
     if (curr.h === 0 || isGoal(curr.board)) return { goalNode: curr, bestNode };
@@ -1048,11 +1013,10 @@ function bestFirst(
       visited.set(key, nextG);
 
       const nextH = heuristic(scratch);
-      open.push({
+      open.push(nextG + nextH, {
         board: new Int32Array(scratch),
         g: nextG,
         h: nextH,
-        f: nextG + nextH,
         parent: curr,
         move,
       });
@@ -1099,7 +1063,6 @@ export function planSlides(p: SlidePuzzle): SlidePlan {
     board: start,
     g: 0,
     h: startH,
-    f: startH,
     parent: null,
     move: null,
   };

@@ -222,7 +222,7 @@ hint:
     takes: takeOut
     from: f
     to: t
-    budget: 160
+    budget: 400
   say:
     - step: takeOut
       when: takesOut

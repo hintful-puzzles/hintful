@@ -6,11 +6,11 @@
  * a deal keeps a board that has none ({@link crowded}).
  */
 
+import { between, distance, segDist2 } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
-import { segDist2 } from "../../points/geometry.ts";
 import { type HookedBoard, lineOf } from "./board.ts";
 import { drawnRopes, meetings, overAt, PEG_RADIUS, ROPE_HALF } from "./drawn.ts";
-import { between, crossedAt, far } from "./geometry.ts";
+import { crossedAt } from "./geometry.ts";
 
 /** How near two crossings are one spot, in holes: a rope's width with its
  * edges, within which one crossing is painted over the other; and where a third
@@ -66,12 +66,14 @@ export function crampedSpots(board: HookedBoard): number {
   const met = drawnCrossings(board);
   const cramped = (p: DrawnCrossing, q: DrawnCrossing): boolean => {
     if (p.a !== q.a || p.b !== q.b || p.over === q.over) return false;
-    const d = far(p, q);
+    const d = distance(p, q);
     if (d >= ONE_SPOT_OF_THREE) return false;
     const hub = between(p, q, 0.5);
     return (
       d < ONE_SPOT ||
-      met.some((c) => (c.a !== p.a || c.b !== p.b) && far(c, hub) < ONE_SPOT_OF_THREE)
+      met.some(
+        (c) => (c.a !== p.a || c.b !== p.b) && distance(c, hub) < ONE_SPOT_OF_THREE,
+      )
     );
   };
   return met.reduce(
@@ -94,7 +96,7 @@ function sharpAt(line: readonly Point[], i: number): boolean {
   if (i === 0 || i === line.length - 1) return false;
   const [p, v, q] = [line[i - 1], line[i], line[i + 1]];
   const dot = (p.x - v.x) * (q.x - v.x) + (p.y - v.y) * (q.y - v.y);
-  return dot > Math.cos(SHARPEST) * far(p, v) * far(q, v);
+  return dot > Math.cos(SHARPEST) * distance(p, v) * distance(q, v);
 }
 
 /** Why a board is hard to read, or `null`: a rope across a peg, a rope across
@@ -107,10 +109,10 @@ export function crowded(board: HookedBoard): string | null {
     (r?.ends ?? []).map((s) => ({ a, at: board.sockets[s] })),
   );
   const bends = board.ropes.flatMap((r) => r?.bends ?? []);
-  if (bends.some((v) => pegs.some(({ at }) => far(at, v) < FROM_PEG)))
+  if (bends.some((v) => pegs.some(({ at }) => distance(at, v) < FROM_PEG)))
     return "a bend at a peg";
   // A hook is plainest where both its ropes bend, each through the other.
-  if (bends.some((v) => bends.filter((u) => far(u, v) < ONE_HOOK).length < 2))
+  if (bends.some((v) => bends.filter((u) => distance(u, v) < ONE_HOOK).length < 2))
     return "a rope hooked on a straight one";
   if (lines.some((l) => l.some((_, i) => sharpAt(l, i)))) return "a sharp bend";
   const across = lines.some((l, r) =>
@@ -128,7 +130,7 @@ export function crowded(board: HookedBoard): string | null {
     return between(p, q, crossedAt(p, q, lines[b][j], lines[b][j + 1]) as number);
   });
   const close = at.some((p, i) =>
-    at.slice(i + 1).some((q) => far(p, q) < CROSSINGS_APART),
+    at.slice(i + 1).some((q) => distance(p, q) < CROSSINGS_APART),
   );
   return close ? "crossings piled up" : null;
 }

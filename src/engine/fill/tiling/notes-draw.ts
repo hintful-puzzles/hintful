@@ -8,6 +8,7 @@
 
 import { clamp } from "../../board/clamp.ts";
 import type { Grid } from "../../board/grid/index.ts";
+import { segDist2, segmentsTouch } from "../../board/plane.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import type { DrawTextOptions, Point, Rect } from "../../contract/types.ts";
 import {
@@ -149,28 +150,21 @@ function segmentRectDistance(a: Point, b: Point, r: Rect): number {
     { x: r.x + r.w, y: r.y + r.h },
     { x: r.x, y: r.y + r.h },
   ];
-  const cross = (o: Point, p: Point, q: Point): number =>
-    (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
   for (let k = 0; k < 4; k++) {
     const c = corners[k];
     const d = corners[(k + 1) % 4];
-    if (cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0)
-      return 0;
+    if (segmentsTouch(a, b, c, d)) return 0;
   }
-  const toSegment = (p: Point, s: Point, t: Point): number => {
-    const dx = t.x - s.x;
-    const dy = t.y - s.y;
-    const length = dx * dx + dy * dy;
-    const u =
-      length === 0 ? 0 : clamp(((p.x - s.x) * dx + (p.y - s.y) * dy) / length, 0, 1);
-    return Math.hypot(p.x - s.x - u * dx, p.y - s.y - u * dy);
-  };
   const toRect = (p: Point): number =>
     Math.hypot(
       Math.max(r.x - p.x, 0, p.x - (r.x + r.w)),
       Math.max(r.y - p.y, 0, p.y - (r.y + r.h)),
     );
-  return Math.min(toRect(a), toRect(b), ...corners.map((c) => toSegment(c, a, b)));
+  return Math.min(
+    toRect(a),
+    toRect(b),
+    ...corners.map((c) => Math.sqrt(segDist2(c, a, b))),
+  );
 }
 
 const meet = (r: Rect, q: Rect): boolean =>

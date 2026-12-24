@@ -411,6 +411,12 @@ that check on the board as dealt, after every step that turns the generated
 level into the desc, never on a roomier intermediate. Exemplar:
 [`position/unplay.ts`](../src/engine/position/unplay.ts).
 
+**Then ask the search on boards played on from the deal**, a few moves at random
+and more, several walks a board. A search that clears every deal can refuse
+three moves later. Where the refusals go by the walk and not by the board, no
+check at the deal finds them, and the search's measure is what is blind
+(§ "Steer a search by one measure").
+
 ## Read one plan out loud
 
 Print a whole plan and read it as a player would, a step after the one before.
