@@ -1,6 +1,6 @@
 ## Next
 
-3.1. All else is built.
+Nothing.
 
 ## 1. The engine
 
@@ -21,4 +21,5 @@
 
 ## 3. Acceptance
 
-- [ ] 3.1 The owner plays it. Archive on their word
+- [x] 3.1 The owner plays it. Accepted 2026-12-24, with the setting renamed "Links as
+      clues"

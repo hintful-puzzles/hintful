@@ -28,34 +28,71 @@ it and run it with `npm run scratch`. The owner has a page of twenty of its boar
 
 ## What the engine gains
 
-Read from code on 2026-12-24 and not run; re-check before relying on it.
+Read from the code on 2026-12-24 and not run; re-check before relying on it.
 
-1. **A deduction board of dealt lines.** `src/describe/compile.ts` refuses
-   `space.cells` on one ("a planning game's"). The board is the lines, by their
-   ends, the pegs, which crosses which and which is on top, and the pairs that share
-   a peg. A tiling will not do: `Grid` is planar and made of faces.
-2. **An ID segment** for it, and a `deal` that makes the lines before the answer, as
-   Map's `divide` makes its regions.
-3. **A mode of its own** (`src/engine/fill/mode.ts`), as `src/engine/fill/tiling/` is
-   one. Mikado's board has most of what it needs: painting from the bottom up, the
-   nearest line to a press, the cursor's walk (`src/engine/position/sticks-draw.ts`,
-   `sticks-input.ts`, `sticks.ts`). Move what both use to a place both may import.
-4. **A built-in for an order that never goes round in a circle**, over groups, with
-   its reading in the soundness check. No operator says it now. Convexity needs
-   none: every line of a band lies on one side of each of its lines, which
-   Mikado's formulas already say of two sticks.
+1. **A board that is a line graph.** Its cells are the lines, its edges the pairs of
+   lines that share a peg, its faces the pegs. The answer is on the edges, 1 joined and
+   2 not, as Palisade's. `through` and `cut_edges` walk `edgeAdj` alone, so crossing
+   lines do not trouble them. `connected`, `cuts`, `reaches` and `matched` read `adj4`,
+   which a tiling leaves empty, so the compiler refuses them here, with `way_out` and
+   the angles.
+2. **Relations fixed by the picture**: the lines above and below each line where they
+   cross, and those wholly on its left and on its right. A line in neither side cannot
+   share its band. In the soundness check they are constants of each small board, never
+   free.
+3. **The lines go before the rest of the ID**, and the board is dealt as `dealOnPatches`
+   (`src/engine/fill/deal/patches.ts`) deals a patch: draw the lines, make the space
+   from them, then run the ordinary deal. Map's `divide` will not do, since its count of
+   cells is a param. They are listed in an order worked out from the picture alone.
+4. **A built-in for the order**: `upward(c, E)`, the lines reached from `c` by joined
+   pairs and by stepping onto a line that lies over. The rule is that no line above `a`
+   reaches `a`. It covers two crossing lines of one band, and a hint can mark the set.
+5. **A mode of its own**, its state modeled on `src/engine/fill/turning/state.ts` and its
+   record on `src/engine/fill/hubs/mode.ts`. `play.lines` is taken.
+6. **Mikado's geometry moves down**, since `fill` may not import `position`: the sticks'
+   geometry to `board/`, the strokes to `render/`, the cursor's walk to `input/`. A press
+   takes the nearest line and not the topmost, as lines share pegs.
 
-## To settle first
+Three things the answer on pairs leaves to the mode:
 
-**How a player paints, and whether the colors run out.** The hint finds pairs all
-over the board, so there can be more pieces than bands on the way to the answer.
-Count, over dealt boards walked by the solver, the most pieces at once against the
-colors that can be told apart (twelve, `src/engine/color/colors.ts`). If they run
-out, have the hint go on from painted lines first and count again.
+- **Paint never says "not joined"**, so every hint step must end in a join. The 2s
+  follow silently: a pair joined at a peg rules out both lines' other pairs there.
+- **Two bands that share no peg can be painted alike**, which no edge shows. The check
+  for solved and Check & Save must both read the paint and not only the pairs.
+- **Uniqueness comes from sound techniques**, a board being kept only if the ladder
+  finishes it, so there is no counter in the engine; a test holds dealt boards to one.
 
-Proposed: a color is picked from a row and lines tapped; a drag that starts on a
-painted line paints with its color; and painting a line of one piece in another's
-color, where they share a peg, asks nothing and joins only that line.
+Order of work: the space, the ID and a `through` test; the checker's boards; `upward`;
+one shape technique timed in the solver and in the check (a peg of 8 lines has 105
+pairings); and only then the mode.
+
+## How a player paints
+
+Settled 2026-12-24 by walking dealt boards of one answer that the solver finishes a
+peg at a time, 200 a size, crowd 60, one forced pair a step. The most painted pieces
+at once, two painted alike counting as one:
+
+| Board | Peg order, median (most) | Painted lines first, median (most) | Boards past 12, painted first |
+| --- | --- | --- | ---: |
+| 4×4, 5 bands | 5 (7) | 5 (7) | 0 |
+| 5×5, 6 bands | 6 (8) | 6 (8) | 0 |
+| 5×5, 8 bands | 8 (12) | 8 (11) | 0 |
+| 6×6, 8 bands | 8 (12) | 8 (10) | 0 |
+| 6×6, 10 bands | 11 (14) | 10 (13) | 1 |
+| 8×8, 12 bands | 12 (15) | 12 (14) | 39 |
+
+- **Twelve colors, `FREE_TWELVE`**, the set made for ropes that must be followed, with
+  Plugs' symbols to tell them without color. Bands a board: at most 8, so the colors
+  do not run out on a hint's walk. This also cuts the sizes past 6×6 that § "Risks"
+  doubts.
+- **The hint goes on from painted lines first**, an easier technique still before a
+  harder one.
+- **A step may join two painted pieces**, up to 4 times a board (median 0 or 1). It then
+  repaints one whole piece in the other's color, since a line left behind would say
+  nothing of the join.
+- A color is picked from a row and lines tapped; a drag that starts on a painted line
+  paints with its color. Painting a line of one piece in another's color asks nothing
+  and paints only that line.
 
 ## Risks
 
@@ -63,4 +100,4 @@ color, where they share a peg, asks nothing and joins only that line.
   Boards past 6×6 are the likeliest to be cut.
 - **Bands told apart by color alone.** A symbol or a dash must tell them too, as
   Knots' ropes have in Plugs.
-- **`through` and the edge code may assume planar edges.** Not checked.
+- **The pairings at a crowded peg may cost too much** in the solver or the check.

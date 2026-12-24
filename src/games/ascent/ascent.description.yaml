@@ -425,7 +425,7 @@ settings:
     gives: variation
     letter: L
     kw: links
-    name: Links
+    name: Links as clues
     words: Links
     rule: two linked squares hold a number and the next.
   ends:

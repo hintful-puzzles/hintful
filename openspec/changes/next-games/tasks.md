@@ -1,7 +1,6 @@
 ## Next
 
-Nothing here can start without the owner, who is still playing Links
-(`add-links-to-ascent`). Rubber bands goes on in `add-rubber-bands`. Once both are
+Nothing here can start yet: Rubber bands goes on in `add-rubber-bands`. Once it is
 done, judge design.md § "Open Questions" and archive this.
 
 ## 1. Plugs

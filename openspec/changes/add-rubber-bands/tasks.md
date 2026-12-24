@@ -1,10 +1,10 @@
 ## Next
 
-1.1, with design.md § "To settle first" before it.
+1.2 (design.md § "How a player paints" is settled).
 
 ## 1. The engine, on a fixture first
 
-- [ ] 1.1 Count the pieces a walk has at once, and settle how a player paints
+- [x] 1.1 Count the pieces a walk has at once, and settle how a player paints
 - [ ] 1.2 A deduction board of dealt lines: its space, its pairs at a peg, its ID
       segment. Whether `through` works on lines that cross
 - [ ] 1.3 The built-in for an order with no circle, compiled and read by the

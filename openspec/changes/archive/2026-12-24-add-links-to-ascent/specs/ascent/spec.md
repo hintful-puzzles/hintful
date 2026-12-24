@@ -2,8 +2,8 @@
 
 ### Requirement: Params: Links is a rule any board but Edges adds
 
-Ascent SHALL offer Links as a modifier, written `L` in the params, which every
-ruleset and shape takes and a board with Edge clues does not. On its boards some
+Ascent SHALL offer Links as a modifier, named "Links as clues" in the Custom dialog
+and "Links" in a board's title, and written `L` in the params, which every ruleset and shape takes and a board with Edge clues does not. On its boards some
 pairs of neighboring squares are dealt linked, and the path SHALL step between
 the two squares of each. A pair with no link says nothing. The menu SHALL hold a
 Normal 7×7 Hexagon with Links, and the search SHALL find Ascent by "Rikudo".
@@ -11,7 +11,7 @@ Normal 7×7 Hexagon with Links, and the search SHALL find Ascent by "Rikudo".
 #### Scenario: Edge clues ticked on a board with Links
 
 - **WHEN** the player ticks Edge clues while Links is on
-- **THEN** Links is shown off and disabled
+- **THEN** "Links as clues" is shown off and disabled
 
 #### Scenario: Symmetrical clues with Links
 
