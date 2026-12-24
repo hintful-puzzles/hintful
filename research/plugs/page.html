@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugs prototype</title>
+<meta name="claude:search" content="A playable prototype of Plugs, a rope puzzle. Drag the plugs of tangled ropes into the sockets with the same symbol and color until nothing crosses. Has hints, undo, several board sizes and a view without color. An untangling, cable or patch-panel game.">
+<style>
+:root{--bg:#14424a;--ink:#f3fbfa;--soft:#b9d6d6;--hit:#ffce3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:auto;padding:18px 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:700}
+#seed{color:var(--soft);font-size:14px}
+header p{margin:0;flex-basis:100%}
+#stage{margin:14px 0 10px;display:grid;place-items:center}
+canvas{border-radius:14px;touch-action:none;box-shadow:0 6px 0 #0b2b31;display:block}
+canvas:focus-visible{outline:3px solid var(--hit);outline-offset:3px}
+#says{min-height:6em;margin:14px 0 8px;text-align:center}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+button,select{font:inherit;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#0b2b31;color:var(--ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+#hint{background:var(--hit);color:#22200f;font-weight:600}
+:is(button,select,input):focus-visible{outline:3px solid #fff;outline-offset:2px}
+label{display:flex;gap:8px;align-items:center;min-height:44px}
+input{width:20px;height:20px;accent-color:var(--hit)}
+section{margin-top:26px;color:var(--soft);max-width:62ch;margin-inline:auto}
+h2{font-size:18px;margin:0 0 4px;color:var(--ink)}
+section p{margin:0 0 10px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Plugs</h1><span id="seed"></span>
+<p>Put every plug in a socket with its symbol, and leave no two ropes crossing.</p>
+</header>
+<div id="stage"><canvas id="board" tabindex="0" aria-label="The board of ropes. Arrow keys move, Enter picks a plug up and puts it down."></canvas></div>
+<p id="says" aria-live="polite"></p>
+<nav>
+<button type="button" id="hint">Hint</button><button type="button" id="undo">Undo</button><button type="button" id="restart">Restart</button><button type="button" id="new">New board</button>
+<select id="size" aria-label="Board size">
+<option value="4,4,3">4×4, 3 ropes</option>
+<option value="4,4,4" selected>4×4, 4 ropes</option>
+<option value="4,5,5">4×5, 5 ropes</option>
+<option value="5,6,6">5×6, 6 ropes</option>
+<option value="6,6,7">6×6, 7 ropes</option>
+<option value="6,8,8">6×8, 8 ropes</option>
+</select>
+<label><input type="checkbox" id="gray">Without color</label>
+</nav>
+<section>
+<h2>How it differs from Knots</h2>
+<p>The ropes move, hook and pull straight exactly as they do in Knots. No rope ever comes off: each has two sockets, and either of its plugs fits either one. A socket may be taken by another rope's plug, which has to make way.</p>
+<p>Drag a plug to an empty hole, or tap the plug and then the hole.</p>
+</section>
+</main>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

@@ -1,11 +1,12 @@
 ## Next
 
-1.1, a prototype of Plugs. It ends with the owner's look: does it feel different
-enough from Knots, and is it a game or a mode of Knots?
+1.2, the owner's word on the prototype of 1.1 (design.md § "Plugs, the
+prototype"): does it feel different enough from Knots, and is it a game of its
+own or a mode of Knots? Until then 2.1 can start.
 
 ## 1. Plugs
 
-- [ ] 1.1 Prototype: Knots' board with colored plugs and matching sockets,
+- [x] 1.1 Prototype: Knots' board with colored plugs and matching sockets,
       dealt and played, a hint that heads for the sockets. Look up prior art
       first. Settle how a match is told without color
 - [ ] 1.2 The owner's word, then a change of its own, or drop it
