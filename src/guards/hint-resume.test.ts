@@ -303,10 +303,31 @@ const SEARCH_REACH: Record<string, string> = {
  * `netslide.cases.yaml`. The hand-picked boards are sharper than a
  * random one: they are the positions the hint actually gave up on.
  */
-/** The hinting games whose single-plan sweeps this share walks. The walk to
- * solved is shared out by board instead, since one game's boards can be most
- * of it ({@link SOLVE_CASES}). */
+/** The hinting games whose Latin sweep this share walks. The other sweeps are
+ * shared out by board ({@link CASES}). */
 const SHARE_GAMES = ofThisShare(HINT_GAMES);
+
+/**
+ * The boards this share walks, of every hinting game's in turn, shared out one
+ * board at a time: one game's boards can be most of a sweep (Loopy's were two
+ * thirds of the frame sweep's time, 2026-12-24), and a share of games would
+ * leave them all in one file. A game with no board is a case of its own, so the
+ * share it falls to fails it.
+ */
+const CASES = ofThisShare(
+  HINT_GAMES.flatMap(([name, game]) => {
+    const presets: ({ title: string; params: unknown } | null)[] = gatePresets(game);
+    return (presets.length > 0 ? presets : [null]).map((preset) => ({
+      name,
+      game,
+      preset,
+    }));
+  }),
+);
+
+/** The boards of `name` this share walks. */
+const boardsOf = (name: string): { title: string; params: unknown }[] =>
+  CASES.flatMap((c) => (c.name === name && c.preset !== null ? [c.preset] : []));
 
 /** A structural key for a game state — typed arrays rendered as plain arrays so
  * two states compare equal iff every field matches. Used to detect a `hint()`
@@ -365,10 +386,12 @@ function opsOf(game: AnyGame, state: unknown, step?: HintStep<unknown>): DrawOp[
  * first already did.
  */
 describe("a kept hint plan leaves the board alone, and its every step changes it", () => {
-  for (const [name, game] of SHARE_GAMES) {
+  for (const [name, game] of HINT_GAMES) {
+    const boards = boardsOf(name);
+    if (boards.length === 0) continue;
     it(`${name}: asking changes nothing, and every plan step changes the board and its frame`, () => {
-      let judged = 0;
-      for (const { title, params } of gatePresets(game)) {
+      for (const { title, params } of boards) {
+        let judged = 0;
         const at = `${name}/${title}`;
         const { desc, aux } = dealt(game, params);
         let state = game.newState(params, desc);
@@ -425,29 +448,26 @@ describe("a kept hint plan leaves the board alone, and its every step changes it
           state = after;
           plain = plainAfter;
         });
+        framesJudged.set(at, judged);
       }
-      framesJudged.set(name, judged);
     });
   }
 });
 
-/** How many steps the frame sweep judged, by game: its vacuity guard,
- * asserted in "the resume walk" below. */
+/** How many steps the frame sweep judged, by board whose hint had a plan: its
+ * vacuity guard, asserted in "the resume walk" below. */
 const framesJudged = new Map<string, number>();
 
 /**
- * The games the frame sweep's floor is held on, each in the share that walks
- * it, and a quarter of what each judged (2026-11-21: Loopy 6,689 frames over
- * 21 boards, Solo 843 over 15, Keen 498 over 6, Mathrax 316 over 10). One
- * board a game, or a slice keyed on tier alone, judges under each floor. Not a
- * floor on a share's sum: Loopy holds half of every frame, and a share of four
- * games without it judged 79.
+ * The games the sweeps' population is held on: the fewest boards each is walked
+ * on, over every share. One board a game, or a slice keyed on tier alone, is
+ * under each. Asked of the population and not of the frames judged, since a
+ * share holds only some of a game's boards.
  */
-const JUDGES: Record<string, number> = {
-  loopy: 1600,
-  solo: 200,
-  keen: 120,
-  mathrax: 80,
+const BOARDS: Record<string, number> = {
+  loopy: 15,
+  solo: 10,
+  mathrax: 7,
 };
 
 /** Each compiled game description's ladder, by its module's path. */
@@ -571,27 +591,9 @@ if (FIRST_SHARE) {
   });
 }
 
-/**
- * The boards the walk to solved takes, every hinting game's in turn, shared out
- * one board at a time: one game's boards can be most of the walk (Loopy's held
- * 22 of hint-resume's 33 minutes on CI, 2026-10-27), and a share of games would
- * leave them all in one file. A game with no board is a case of its own, so the
- * share it falls to fails it.
- */
-const SOLVE_CASES = ofThisShare(
-  HINT_GAMES.flatMap(([name, game]) => {
-    const presets: ({ title: string; params: unknown } | null)[] = gatePresets(game);
-    return (presets.length > 0 ? presets : [null]).map((preset) => ({
-      name,
-      game,
-      preset,
-    }));
-  }),
-);
-
 describe("a hint can solve from any mid-game position", () => {
   for (const [name, game] of HINT_GAMES) {
-    const cases = SOLVE_CASES.filter((c) => c.name === name);
+    const cases = CASES.filter((c) => c.name === name);
     if (cases.length === 0) continue;
     // Heavy, deterministic work: the boards are the shared deals, and only the
     // wall-clock varies, stretching several-fold under full-suite CPU
@@ -641,17 +643,18 @@ describe("the resume walk", () => {
   });
 
   if (FIRST_SHARE)
-    it("pins the frame sweep's floor on games it walks", () => {
-      for (const id of Object.keys(JUDGES))
-        expect(HINT_GAMES.map(([name]) => name)).toContain(id);
+    it("walks a board of each axis, and not one a tier", () => {
+      const walked = new Map(
+        HINT_GAMES.map(([name, game]) => [name, gatePresets(game).length]),
+      );
+      for (const [id, floor] of Object.entries(BOARDS))
+        expect(walked.get(id), `${id}'s boards`).toBeGreaterThanOrEqual(floor);
     });
 
-  itOverWholeSweep("judged enough frames to mean something", () => {
-    expect(framesJudged.size).toBe(SHARE_GAMES.length);
-    for (const [id, floor] of Object.entries(JUDGES))
-      if (framesJudged.has(id))
-        expect(framesJudged.get(id), `${id}'s judged frames`).toBeGreaterThanOrEqual(
-          floor,
-        );
+  itOverWholeSweep("judged frames of nearly every board", () => {
+    // A board's hint may refuse from the start; a sweep whose plans stopped
+    // coming, or came empty, would judge few.
+    const judged = [...framesJudged.values()].filter((n) => n > 0).length;
+    expect(judged).toBeGreaterThanOrEqual(Math.floor(0.8 * CASES.length));
   });
 });

@@ -1153,7 +1153,7 @@ so, and `GATE_CI_SHARES=1` does by hand.
 
 - **Share what the sweep loops over with `ofThisShare`**, over a list derived
   from the games: games when no game holds most of the cost, boards when one
-  does (`hint-resume.test.ts`'s `SOLVE_CASES`). One board no share can split
+  does (`hint-resume.test.ts`'s `CASES`). One board no share can split
   is a walk to trim, not to share.
 - **Put a check that walks nothing under `FIRST_SHARE`**, so it runs once.
 - **CI walks more, smaller shares than a runner has workers**: each of its
@@ -1172,8 +1172,10 @@ so, and `GATE_CI_SHARES=1` does by hand.
 - **Hold a census to the share's own games**, with every walk of a game in one
   share. A vacuity floor at `shareFloor` of the whole one fits only a count
   the share deals evenly, such as its cases; a count that varies by game
-  (frames judged, near misses accepted) is held on named games, a floor each,
-  in the share that walks them (`hint-resume.test.ts`'s `JUDGES`). A check that
+  (near misses accepted) is held on named games, a floor each, in the share
+  that walks them. Shared out by board, a game's floor is on how many boards
+  it is walked on, which the first share can ask (`hint-resume.test.ts`'s
+  `BOARDS`). A check that
   asks whether *any* game met something is held on a game that meets it, in
   the share that walks it (`hint-quality.test.ts`'s `MET_ON`).
 - **Run it wide as before**: `npx vitest run <file>` runs every share.
