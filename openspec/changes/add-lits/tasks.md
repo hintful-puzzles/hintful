@@ -1,17 +1,18 @@
 ## Next
 
-1.1: the prototype. design.md § "Questions for the prototype" says what it must answer,
-and nothing is built before it does.
+2.1: the engine, on a fixture. The prototype says yes (design.md § "The prototype, what
+it says"), so the game is built without asking. Start from design.md § "Decisions".
 
 ## 1. Prototype, before anything is built
 
-- [ ] 1.1 Look for prior art in dealing it, and credit what is taken
-- [ ] 1.2 Deal boards at 6×6, 8×8 and 10×10, 200 a size, regions grown round pieces:
+- [x] 1.1 Look for prior art in dealing it, and credit what is taken
+- [x] 1.2 Deal boards at 6×6, 8×8 and 10×10, 200 a size, regions grown round pieces:
       how many have one answer, and how long a deal takes
-- [ ] 1.3 How many finish by techniques that try nothing, and what is left where they do
+- [x] 1.3 How many finish by techniques that try nothing, and what is left where they do
       not
-- [ ] 1.4 Show the owner what was measured where the answer is not a clear yes, and
-      stop there. Remove the prototype
+- [x] 1.4 Nothing to ask the owner: the answer is a clear yes
+- [ ] 1.5 Remove `research/four-in-each/` once the engine deals the game, and credit
+      sen-ltd/lits in the dealer, `CREDITS.md` and About
 
 ## 2. The engine, on a fixture first
 
