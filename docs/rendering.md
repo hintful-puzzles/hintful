@@ -953,7 +953,8 @@ names the one it applies.
   several cells as `pieces`
   ([`engine/position/pieces.ts`](../src/engine/position/pieces.ts)), which
   are drawn and lit whole, and marked by their cells under the name of their
-  layer, or as a `network`
+  layer (a piece its move keeps to one axis gets a double arrow along it, read
+  off the move, so a description says nothing for it), or as a `network`
   ([`engine/position/network-draw.ts`](../src/engine/position/network-draw.ts)),
   marked by its cells, or as `paths`
   ([`engine/position/path-draw.ts`](../src/engine/position/path-draw.ts)),

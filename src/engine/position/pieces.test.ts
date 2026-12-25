@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as hauling from "../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
+import * as railing from "../../generated/engine/testing/fixtures/railing/railing.compiled.ts";
 import { COL_FLASH, COL_FLASH_LEAD, COL_HINT_OUTLINE } from "../color/roles.ts";
 import {
   CELL,
@@ -410,5 +411,117 @@ describe("a piece held on the fixture", () => {
     const { press, paint } = played();
     press(LEFT_BUTTON, middle(3, 2));
     expect(cellsOf(paint(), COL_GRABBED, TS)).toEqual(["3,2"]);
+  });
+});
+
+describe("a piece its rules keep to one axis", () => {
+  const game = positionParts("railing", railing);
+  /** On rails wagon 1 goes along its row, and any other up and down: wagon 2 is
+   * an L down the first column, and wagon 3 one cell. */
+  const DESC = "ae3d4d1ae5md1e2,5";
+  const at = (params: string, desc = DESC) =>
+    game.newState(game.decodeParams(params), desc);
+  type Railed = ReturnType<typeof at>;
+
+  const painted = (s: Railed, ds = game.newDrawState(s, 48), held?: PositionUi) => {
+    const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
+    const ui = { ...game.newUi(s), ...held };
+    game.redraw(dr, ds, {
+      prev: null,
+      state: s,
+      dir: 1,
+      ui,
+      animTime: 0,
+      flash: NO_FLASH,
+    });
+    return dr.ops;
+  };
+  /** Each arrow head drawn, as its cell and the way it points. */
+  const heads = (ops: readonly DrawOp[], ts = 48): string[] =>
+    opsOfKind(ops, "polygon")
+      .map(({ points: [tip, a, b] }) => {
+        const cell = tip.map((v) => Math.floor((v - border(ts)) / ts));
+        const way =
+          a[0] === b[0]
+            ? tip[0] < a[0]
+              ? "left"
+              : "right"
+            : tip[1] < a[1]
+              ? "up"
+              : "down";
+        return `${cell} ${way}`;
+      })
+      .sort();
+
+  it("has an arrow along its longest run of cells that way", () => {
+    expect(heads(painted(at("4x4r")))).toEqual(
+      ["0,0 up", "0,1 down", "2,1 down", "2,1 up", "0,3 left", "1,3 right"].sort(),
+    );
+  });
+
+  it("has it though others leave it no room, and at the smallest size", () => {
+    // A wagon of one cell on each cell but wagon 1's.
+    const s = at("4x4r", "a12md1a2,5");
+    const ops = painted(s, game.newDrawState(s, 10));
+    expect(heads(ops, 10)).toHaveLength(2 * 15);
+  });
+
+  it("has none where it goes any way", () => {
+    expect(heads(painted(at("4x4")))).toEqual([]);
+  });
+
+  it("is asked about on a board that holds it and nothing else", () => {
+    const asked: {
+      alone: Readonly<Record<string, ArrayLike<number>>>;
+      hold: number;
+    }[] = [];
+    const asking = lookOf(draw, {
+      axisOf: (_s, alone, hold) => {
+        asked.push({ alone, hold });
+        return null;
+      },
+    });
+    const dr = new RecordingDrawing(asking.colors(DEFAULT_BACKGROUND));
+    asking.redraw(dr, asking.newDrawState(made.board, 48), {
+      prev: null,
+      state: made,
+      dir: 1,
+      ui: {},
+      animTime: 0,
+      flash: NO_FLASH,
+    });
+    expect(asked.map(({ hold }) => hold)).toEqual([0, 2, 10]);
+    const { block } = made.position;
+    for (const { alone, hold } of asked) {
+      expect(Array.from(alone["ground"]).some((v) => v !== 0)).toBe(false);
+      expect(Array.from(alone["field"]).some((v) => v !== 0)).toBe(false);
+      expect(alone["block"]).toEqual(block.map((v) => (v === block[hold] ? v : 0)));
+    }
+  });
+
+  it("leaves no arrow on a cell another piece comes to, of the same sides", () => {
+    // Wagon 2 is two cells in a row, and then those and one under the second,
+    // whose longest run down leaves the first cell.
+    const ds = game.newDrawState(at("4x4r"), 48);
+    expect(heads(painted(at("4x4r", "ad1e10md1e2,5"), ds))).toContain("0,0 up");
+    const after = painted(at("4x4r", "ad1e3d4e6md1e2,5"), ds);
+    expect(heads(after)).toEqual(["1,0 up", "1,1 down"]);
+    expect(cellsOf(after, COL_BLOCK, 48)).toContain("0,0");
+  });
+
+  it("takes its arrow with it while it is held", () => {
+    const s = at("4x4r");
+    const ds = game.newDrawState(s, 48);
+    painted(s, ds);
+    const wagon = s.position["wagon"].map((v, c) =>
+      c === 13 || c === 14 ? 1 : v === 1 ? 0 : v,
+    );
+    const held = {
+      from: 12,
+      at: 13,
+      grip: { x: 0, y: 0 },
+      reach: new Map([[13, { ...s.position, wagon }]]),
+    };
+    expect(heads(painted(s, ds, { held }))).toEqual(["1,3 left", "2,3 right"]);
   });
 });

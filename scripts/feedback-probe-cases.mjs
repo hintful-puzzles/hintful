@@ -858,7 +858,7 @@ export const MODULES = [
         replace: "state.position",
       },
       {
-        within: "redrawPieces",
+        within: "goalCells",
         why: "the goal tints one cell, whatever the main piece's shape",
         find: "c >= 0; c = pieces.indexOf(draw.main, c + 1)",
         replace: "c >= 0; c = -1",
@@ -886,6 +886,24 @@ export const MODULES = [
         why: "a hint's ring and outline stay on the board when the hint goes",
         find: "(sides << 5)",
         replace: "0",
+      },
+      {
+        within: "arrowsOf",
+        why: "a bent piece's arrow lies on its first run of cells, not its longest",
+        find: "cells.length > run.length",
+        replace: "run.length === 0",
+      },
+      {
+        within: "arrowsOf",
+        why: "a wall beside a piece is taken for a rule that keeps it from going there",
+        find: "[draw.wall]: none",
+        replace: "[draw.wall]: shown[draw.wall]",
+      },
+      {
+        within: "drawnKey",
+        why: "a cell keeps the arrow of the piece that left it",
+        find: " |\n  (c.arrow << 24)",
+        replace: "",
       },
       {
         within: "pieceTones",
@@ -2662,6 +2680,12 @@ export const MODULES = [
   {
     module: "src/engine/position/journey.ts",
     cases: [
+      {
+        within: "onlyAxis",
+        why: "a piece that goes any way is kept to its row",
+        find: "along === goes.length",
+        replace: "along > 0",
+      },
       {
         within: "reachOf",
         why: "a held piece goes through walls and other pieces",

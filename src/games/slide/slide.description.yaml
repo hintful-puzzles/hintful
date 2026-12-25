@@ -43,7 +43,7 @@ help:
         the puzzle as far from its solution as those blocks can get. It keeps
         only a puzzle that would take fewer moves if its blocks could slide in
         any direction, so keeping to their lengths always matters. Such a
-        board has at least 42 squares and at most 63, and is at least 6 wide
+        board has at least 42 squares and at most 90, and is at least 6 wide
         and 6 tall. Its solution length limit should be at least 3: it may
         find no puzzle with a lower one.
   hints: |-
@@ -131,8 +131,9 @@ settings:
         # At 6x6 none of 10,000 boards drawn was one the deal could use.
         bounds: { shorter: { min: 6 }, area: { min: 42 } }
         rule: >-
-          A block can slide only along its length, a wide one left or right and
-          a tall one up or down. One as wide as it is tall cannot slide.
+          A block can slide only along its length, as its arrow shows: left or
+          right if wide, up or down if tall. One as wide as it is tall cannot
+          slide.
 define:
   # The squares of the block on square a.
   piece(a): "set(c over c in cells where block(c) = block(a))"
@@ -260,8 +261,10 @@ deal:
 hint:
   # Of 48 deals of 6x8, the largest "Any direction" board in the menu, the
   # worst kept 189,000 positions, and a player's wandering moved that by under
-  # a fifth. Of 400 boards put down for a 9x7 Lengthwise deal, the most the
-  # search kept, with the blocks free to go any way, was 72,000.
+  # a fifth. A Lengthwise deal walks every position its blocks reach, and puts
+  # down another board where they are more than this: of 1000 boards put down
+  # it was 2 at 10x9 and at 9x10. So wherever a player goes on a dealt board,
+  # the search finishes.
   planner: { journeys: shift, budget: 600000 }
   say:
     - step: keyOut
@@ -291,10 +294,13 @@ play:
   draw:
     - { pieces: block, main: 1, wall: ground, gate: field, goal: goal }
   # The search's time and memory grow steeply with the board. This is the
-  # largest a Lengthwise deal was measured at (`hint`); "Any direction" has a
-  # bound of its own.
-  bounds: { area: { max: 63 } }
-  boards: [6x7m25, 6x7u, 6x8u, 7x7L, 7x8L, 7x9L]
+  # Lengthwise bound; "Any direction" has its own. In seconds, the median and
+  # the worst of up to 60 deals, and the median and the most moves they take:
+  # 7x9 0.02 and 0.2, 7 and 15; 8x10 0.05 and 1.9, 9 and 23; 9x10 0.3 and
+  # 3.6, 9 and 17; 10x9 0.8 and 4.0, 11 and 28; 10x10 1.9 and 10.3, 12 and 24.
+  # So a larger board takes longer to deal and is hardly longer to play.
+  bounds: { area: { max: 90 } }
+  boards: [6x7m25, 6x7u, 6x8u, 7x7L, 7x8L, 7x9L, 8x10L, 9x10L]
   noMistakes: >-
     Every arrangement of the blocks is a step on the way to the answer, so no
     move can be wrong, only longer.

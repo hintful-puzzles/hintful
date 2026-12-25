@@ -11,7 +11,7 @@ import {
   type PositionState,
   positionPlay,
 } from "./board.ts";
-import { type CarryingMove, reachOf } from "./journey.ts";
+import { type CarryingMove, onlyAxis, reachOf } from "./journey.ts";
 
 type State = PositionState<hauling.Position, hauling.Dealt>;
 type Module = PositionModule<
@@ -59,6 +59,32 @@ const reached = (s: State, hold: number): number[] =>
   [...reach(s, hold).keys()].sort((a, b) => a - b);
 
 const haul = (a: number, n: number): hauling.Move => ({ move: "haul", a, n });
+
+describe("the one axis a piece goes along", () => {
+  /** The hauling rules, a crate going only toward the neighbors `may` says. */
+  const axis = (s: State, may: (a: number, n: number) => boolean, hold = 5) => {
+    const rules = game.rulesOf(s);
+    const kept = {
+      ...rules,
+      legal: (p: hauling.Position, m: hauling.Move) =>
+        may(m.a, m.n) && rules.legal(p, m),
+    };
+    return onlyAxis(CARRYING, kept, game.spaceOf(s), s.position, hold);
+  };
+  const open = board("....", ".1..", "....");
+
+  it("is the row or the column its rules keep it to, and else none", () => {
+    expect(axis(open, (a, n) => Math.abs(n - a) === 1)).toBe("row");
+    expect(axis(open, (a, n) => Math.abs(n - a) === 4)).toBe("column");
+    expect(axis(open, () => true)).toBeNull();
+    expect(axis(open, () => false)).toBeNull();
+  });
+
+  it("is told from one way alone, as at the board's edge", () => {
+    expect(axis(open, (a, n) => n === a + 1)).toBe("row");
+    expect(axis(open, (a, n) => n === a - 4)).toBe("column");
+  });
+});
 
 describe("where a held piece can be taken", () => {
   it("is round corners, through the squares it leaves, and where it began", () => {

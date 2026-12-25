@@ -70,6 +70,30 @@ export function reachOf<P extends Layers, M extends { readonly move: string }>(
   return reached;
 }
 
+/** The one way a piece goes: along the rows or along the columns. */
+export type Axis = "row" | "column";
+
+/**
+ * The one axis `rules` let the piece at `hold` be carried along on `alone`,
+ * or `null` where they let it go along both or neither. `alone` is a bare
+ * board but for the piece, so nothing in its way is taken for a rule.
+ */
+export function onlyAxis<P extends Layers, M extends { readonly move: string }>(
+  { carries, hold: holds, toward }: CarryingMove,
+  rules: PositionRules<P, M>,
+  sp: GridSpace,
+  alone: P,
+  hold: number,
+): Axis | null {
+  const goes = sp.adj4[hold].filter((to) =>
+    rules.legal(alone, { move: carries, [holds]: hold, [toward]: to } as unknown as M),
+  );
+  const rowOf = (c: number): number => Math.floor(c / sp.w);
+  const along = goes.filter((to) => rowOf(to) === rowOf(hold)).length;
+  if (goes.length === 0) return null;
+  return along === goes.length ? "row" : along === 0 ? "column" : null;
+}
+
 /** Whether `after` is `before` with each cell of `piece` moved as `from` is
  * to `to`, on a grid `w` wide, and nothing else changed. */
 function takenWhole(

@@ -49,6 +49,7 @@ import {
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import type { Axis } from "./journey.ts";
 import { border, type PositionDrawState } from "./render.ts";
 
 /** What a board of pieces draws. */
@@ -66,6 +67,15 @@ export interface PiecesDraw {
     readonly goal?: string;
   };
 }
+
+/** The one axis the rules let the piece whose first cell is `hold` go along,
+ * of the board `alone` that holds it and nothing else, or `null` where they
+ * do not keep it to one. */
+export type AxisOf<P extends Layers = Layers> = (
+  state: PositionState<P, unknown>,
+  alone: P,
+  hold: number,
+) => Axis | null;
 
 // --- palette ----------------------------------------------------------
 
@@ -152,6 +162,8 @@ interface Cell {
   /** The sides and corners its piece or wall ends at, and its gate. */
   readonly edges: number;
   readonly gateEdges: number;
+  /** Its part of its piece's arrow. */
+  readonly arrow: number;
   readonly target: boolean;
   readonly cursor: boolean;
   readonly stripes: boolean;
@@ -160,13 +172,70 @@ interface Cell {
 
 /** A cell's cache key, beside its hint mark sides. */
 const drawnKey = (c: Cell): number =>
-  c.edges | (c.gateEdges << SHAPE_EDGE_BITS) | ((c.face ?? 0) << (2 * SHAPE_EDGE_BITS));
+  c.edges |
+  (c.gateEdges << SHAPE_EDGE_BITS) |
+  ((c.face ?? 0) << (2 * SHAPE_EDGE_BITS)) |
+  (c.arrow << 24);
 const flagsKey = (c: Cell, sides: number): number =>
   (c.target ? 1 : 0) |
   (c.cursor ? 2 : 0) |
   (c.stripes ? 4 : 0) |
   (c.tone << 3) |
   (sides << 5);
+
+/** A cell's part of its piece's arrow: which way the arrow lies, and whether
+ * it ends there. */
+const ARROW = 1;
+const ARROW_COLUMN = 2;
+const ARROW_STARTS = 4;
+const ARROW_ENDS = 8;
+
+/** The arrow's parts by cell, where `axisOf` keeps a piece of `shown` to one
+ * axis: along the piece's longest straight run of cells that way, which is on
+ * a bent piece too, where a line through its middle could miss it. */
+function arrowsOf<P extends Layers>(
+  draw: PiecesDraw["pieces"],
+  axisOf: AxisOf,
+  state: PositionState<P, unknown>,
+  shown: Layers,
+): ReadonlyMap<number, number> {
+  const pieces = shown[draw.layer];
+  const { w } = state.board;
+  const none = new Int32Array(pieces.length);
+  const bare: Layers = {
+    ...shown,
+    ...(draw.wall === undefined ? {} : { [draw.wall]: none }),
+    ...(draw.gate === undefined ? {} : { [draw.gate]: none }),
+  };
+  const arrows = new Map<number, number>();
+  for (const piece of new Set(pieces)) {
+    if (piece === 0) continue;
+    const alone = { ...bare, [draw.layer]: pieces.map((v) => (v === piece ? v : 0)) };
+    const axis = axisOf(state, alone, pieces.indexOf(piece));
+    if (axis === null) continue;
+    const step = axis === "row" ? 1 : w;
+    const goesOn = (c: number): boolean =>
+      pieces[c + step] === piece && (axis === "column" || (c + 1) % w !== 0);
+    let run: number[] = [];
+    for (let first = 0; first < pieces.length; first++) {
+      if (pieces[first] !== piece) continue;
+      const cells = [first];
+      while (goesOn(cells[cells.length - 1]))
+        cells.push(cells[cells.length - 1] + step);
+      if (cells.length > run.length) run = cells;
+    }
+    run.forEach((c, i) => {
+      arrows.set(
+        c,
+        ARROW |
+          (axis === "column" ? ARROW_COLUMN : 0) |
+          (i === 0 ? ARROW_STARTS : 0) |
+          (i === run.length - 1 ? ARROW_ENDS : 0),
+      );
+    });
+  }
+  return arrows;
+}
 
 /** When the win flash reaches each piece: as it reaches the piece's middle. */
 export function pieceTones(
@@ -216,9 +285,33 @@ export function pieceMarks(
   };
 }
 
-/** Paint the board of pieces `draw` describes. */
+/** Where the main piece would stand, moved so its first cell is on the
+ * goal. */
+function goalCells(
+  draw: PiecesDraw["pieces"],
+  shown: Layers,
+  w: number,
+): ReadonlySet<number> {
+  const cells = new Set<number>();
+  if (draw.goal === undefined || draw.main === undefined) return cells;
+  const pieces = shown[draw.layer];
+  const goal = shown[draw.goal].indexOf(1);
+  if (goal < 0) return cells;
+  const first = pieces.indexOf(draw.main);
+  const dx = (goal % w) - (first % w);
+  const dy = Math.floor(goal / w) - Math.floor(first / w);
+  for (let c = first; c >= 0; c = pieces.indexOf(draw.main, c + 1)) {
+    const x = (c % w) + dx;
+    if (x >= 0 && x < w) cells.add((Math.floor(c / w) + dy) * w + x);
+  }
+  return cells;
+}
+
+/** Paint the board of pieces `draw` describes, `axisOf` saying which of them
+ * go one way only, where the rules carry pieces. */
 export function redrawPieces<P extends Layers, B, M>(
   { pieces: draw }: PiecesDraw,
+  axisOf: AxisOf | null,
   dr: GameDrawing,
   ds: PositionDrawState,
   { state, ui, flash, hint, deadEnd }: Frame<PositionState<P, B>, PositionUi, M>,
@@ -241,22 +334,10 @@ export function redrawPieces<P extends Layers, B, M>(
       return nx >= 0 && ny >= 0 && nx < w && ny < h && same(ny * w + nx);
     });
 
-  // Where the main piece would stand, moved so its first cell is on the goal.
-  const targets = new Set<number>();
-  if (draw.goal !== undefined && draw.main !== undefined) {
-    const goal = shown[draw.goal].indexOf(1);
-    const first = pieces.indexOf(draw.main);
-    const dx = (goal % w) - (first % w);
-    const dy = Math.floor(goal / w) - Math.floor(first / w);
-    if (goal >= 0)
-      for (let c = first; c >= 0; c = pieces.indexOf(draw.main, c + 1)) {
-        const x = (c % w) + dx;
-        if (x >= 0 && x < w) targets.add((Math.floor(c / w) + dy) * w + x);
-      }
-  }
-
+  const targets = goalCells(draw, shown, w);
   const { marks, striped, rings } = pieceMarks(hint ?? deadEnd, pieces, w);
   const tones = pieceTones(pieces, w, flash);
+  const arrows = axisOf === null ? null : arrowsOf(draw, axisOf, state, shown);
   const boxAt = (x: number, y: number): Rect => ({
     x: coord(x, ts, border(ts)),
     y: coord(y, ts, border(ts)),
@@ -284,6 +365,7 @@ export function redrawPieces<P extends Layers, B, M>(
             ? edgesAt(x, y, (n) => isOne(n, draw.wall))
             : 0,
       gateEdges: isOne(c, draw.gate) ? edgesAt(x, y, (n) => isOne(n, draw.gate)) : 0,
+      arrow: arrows?.get(c) ?? 0,
       target: targets.has(c),
       cursor: ui.cursor?.visible === true && ui.cursor.x === x && ui.cursor.y === y,
       stripes: striped.has(c),
@@ -337,6 +419,39 @@ function drawCell(dr: GameDrawing, ts: number, box: Rect, cell: Cell): void {
   if (face === COL_WALL) drawWallSquare(dr, ts, box, edges, own);
   // A lit piece keeps its bevel round a face in the flash color.
   else drawBlockSquare(dr, ts, box, edges, lit === null ? own : { ...own, face: lit });
+  if (cell.arrow) drawArrowPart(dr, ts, box, cell.arrow, own.lowlight);
+}
+
+/** One cell's part of the arrow along its piece, with a head at each end. */
+function drawArrowPart(
+  dr: GameDrawing,
+  ts: number,
+  { x, y }: Rect,
+  part: number,
+  color: number,
+): void {
+  const down = (part & ARROW_COLUMN) !== 0;
+  const half = Math.floor(ts / 2);
+  const shaft = Math.max(1, Math.round(ts / 12));
+  const wing = Math.max(2, Math.round(ts / 6));
+  /** The point `u` along the arrow and `v` across it. */
+  const at = (u: number, v: number): Point =>
+    down ? { x: x + v, y: y + u } : { x: x + u, y: y + v };
+  // The tip stops as far short of the bevel as the bevel is wide.
+  const tip = 1 + Math.floor(ts / 20) + 2 * blockBevelWidth(ts);
+  const from = part & ARROW_STARTS ? tip + wing : 0;
+  const to = part & ARROW_ENDS ? ts - tip - wing : ts;
+  const near = at(from, half - Math.floor(shaft / 2));
+  const long = to - from;
+  dr.drawRect({ ...near, w: down ? shaft : long, h: down ? long : shaft }, color);
+  const head = (end: number, base: number): void =>
+    dr.drawPolygon(
+      [at(end, half), at(base, half - wing), at(base, half + wing)],
+      color,
+      color,
+    );
+  if (part & ARROW_STARTS) head(tip, tip + wing);
+  if (part & ARROW_ENDS) head(ts - 1 - tip, ts - 1 - tip - wing);
 }
 
 /** The cursor, four corner brackets beside what the cell holds, so a piece's

@@ -29,5 +29,5 @@ None.
 
 ## Impact
 
-`src/games/slide/`, `src/engine/position/block-draw.ts`, `src/describe/`, the help page
-and the icon if it shows the ruleset. No ID or save changes.
+`src/games/slide/` with its help, and `src/engine/position/` (`pieces.ts`, `journey.ts`).
+The icon shows "Any direction" and stays. No ID or save changes.

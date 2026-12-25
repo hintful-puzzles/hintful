@@ -93,6 +93,7 @@ import {
   tapInput,
 } from "./input.ts";
 import { joinedSize } from "./joined-draw.ts";
+import { onlyAxis } from "./journey.ts";
 import { lookOf, type PositionDraw } from "./look.ts";
 import type { Across, PoweredNetwork } from "./network.ts";
 import { wiredKind } from "./network-draw.ts";
@@ -106,6 +107,7 @@ import {
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
 import { pickInput } from "./pick-input.ts";
+import type { AxisOf } from "./pieces.ts";
 import { type Pile, piledStart } from "./pile-deal.ts";
 import { folder } from "./planners/folds.ts";
 import { looksLine } from "./planners/looks.ts";
@@ -775,6 +777,20 @@ function unturnedOf(play: PlayedPosition<Layers, unknown, unknown, string>["play
       : (play.noTranspose ?? null);
 }
 
+/** The one axis a carried piece goes along, by the rules; `null` where the
+ * game's gesture carries none. */
+const axisOfCarried = <P extends Layers, M extends Named, B, D extends string>(
+  gesture: PartsCx<P, M, B, D>["play"]["gesture"],
+  { rulesOf, spaceOf }: PartsCx<P, M, B, D>["on"],
+): AxisOf | null =>
+  "carries" in gesture
+    ? (s, alone, hold) => {
+        // The look is type-erased, as the registry holds it.
+        const state = s as PositionState<P, B>;
+        return onlyAxis(gesture, rulesOf(state), spaceOf(state), alone as P, hold);
+      }
+    : null;
+
 /** How the board is drawn, as its look is made. */
 function lookFor<P extends Layers, M extends Named, B, D extends string>(
   { module, play, on, picking }: PartsCx<P, M, B, D>,
@@ -812,6 +828,7 @@ function lookFor<P extends Layers, M extends Named, B, D extends string>(
           },
     tiledOf: on.tiledOf,
     puts,
+    axisOf: axisOfCarried(gesture, on),
   });
 }
 

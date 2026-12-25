@@ -70,6 +70,7 @@ import {
   redrawPaths,
 } from "./path-draw.ts";
 import {
+  type AxisOf,
   newPiecesDrawState,
   type PiecesDraw,
   piecesColors,
@@ -178,6 +179,7 @@ interface LookParts {
   readonly picking: Picking | null;
   readonly tiledOf: ((s: PositionState<Layers, unknown>) => SolidTiled) | null;
   readonly puts: PointsStepOf | null;
+  readonly axisOf: AxisOf | null;
 }
 
 /** How `draw` looks, on a board whose lines `sliding` says slide, where they
@@ -186,7 +188,7 @@ interface LookParts {
  * one. The board's one flash of its own is the blink of the move that loses
  * it. A token of cells finds its route by `rulesOn`'s rules, a board of
  * cards draws the buttons of `picking` and dims by them, and a tiled board
- * lies as `tiledOf` says. */
+ * lies as `tiledOf` says. A piece `axisOf` keeps to one axis shows it. */
 export function lookOf(
   draw: PositionDraw,
   parts: Partial<LookParts> = {},
@@ -201,6 +203,7 @@ export function lookOf(
     picking: null,
     tiledOf: null,
     puts: null,
+    axisOf: null,
     ...parts,
   });
   return {
@@ -324,6 +327,7 @@ function drawnLook(
     picking,
     tiledOf,
     puts,
+    axisOf,
   }: LookParts,
 ): PositionLook {
   if (isUnlined(draw)) return unlinedLook(draw, tiledOf, puts);
@@ -351,7 +355,7 @@ function drawnLook(
       paletteScheme: piecesScheme,
       colors: piecesColors,
       newDrawState: newPiecesDrawState,
-      redraw: (dr, ds, frame) => redrawPieces(draw, dr, ds, frame),
+      redraw: (dr, ds, frame) => redrawPieces(draw, axisOf, dr, ds, frame),
     };
   if ("paths" in draw)
     return {

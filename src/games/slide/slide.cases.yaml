@@ -71,7 +71,8 @@ params:
   - {read: 9x7uL, full: 9x7uL, brief: 9x7uL, label: "Lengthwise: 9x7, no move limit", refused: false}
   - {read: 6x6L, refused: "Lengthwise: the number of squares must be at least 42."}
   - {read: 9x5L, refused: "Lengthwise: width and height must both be at least 6."}
-  - {read: 8x8L, refused: Width times height must be at most 63., loads: false}
+  - {read: 10x9L, full: 10x9m40L, brief: 10x9m40L, label: "Lengthwise: 10x9", refused: false}
+  - {read: 10x10L, refused: Width times height must be at most 90., loads: false}
   - {read: 7x6m1, refused: false}
   - {read: 7x6m0, refused: Solution length limit must be at least 1.}
   - {read: 300x6u, refused: Width must be at most 251.}

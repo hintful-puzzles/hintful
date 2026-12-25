@@ -1,4 +1,2 @@
-# The spec deltas are written with the code, once the look is chosen.
 schema: spec-driven
 created: 2026-12-25
-skip_specs: true
