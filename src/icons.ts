@@ -21,6 +21,7 @@ import circleXIcon from "lucide-static/icons/circle-x.svg";
 import deleteIcon from "lucide-static/icons/delete.svg";
 import downloadIcon from "lucide-static/icons/download.svg";
 import externalLinkIcon from "lucide-static/icons/external-link.svg";
+import eyeIcon from "lucide-static/icons/eye.svg";
 import gridIcon from "lucide-static/icons/grid-3x3.svg";
 import hashIcon from "lucide-static/icons/hash.svg";
 import heartIcon from "lucide-static/icons/heart.svg";
@@ -117,6 +118,7 @@ const defaultIcons: IconMap = {
   "load-game": uploadIcon,
   "share": share2Icon,
   "show-solution": sparklesIcon,
+  "solved-example": eyeIcon,
   "undo": undo2Icon,
   // generic notifications
   "info": infoIcon,

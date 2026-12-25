@@ -682,6 +682,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
       "enter-gameid": this.showEnterGameIDDialog,
       "load-game": this.showLoadGameDialog,
       "new-game": () => this.puzzle && dealNewGame(this.puzzle),
+      "solved-example": () => this.showExample(),
       "stop-deal": () => this.puzzle?.stopDeal(),
       redraw: () => this.boardView?.redraw(),
       "zoom-in": () => this.boardView?.zoomView(ZOOM_STEP),

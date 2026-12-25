@@ -16,6 +16,10 @@ export class Screen extends LitElement {
   constructor() {
     super();
     this.registerCommandHandlers();
+    // A subclass's arrow field does not exist yet here, and the types cannot
+    // say so: its command would be offered and do nothing.
+    for (const [command, handler] of Object.entries(this.commandMap))
+      if (handler === undefined) throw new Error(`${command} has no handler`);
     new ContextProvider(this, {
       context: commandRegistryContext,
       initialValue: this,

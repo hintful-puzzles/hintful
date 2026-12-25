@@ -51,6 +51,7 @@ export type PuzzleCommandId =
   | "save-game"
   | "share"
   | "solve"
+  | "solved-example"
   | "stop-deal"
   | "switch-puzzle"
   | "toggle-auto-hint"
@@ -115,15 +116,17 @@ const HINT_LABELS: Readonly<Record<HintBeat, string>> = {
 /** The Bar never shows fewer than this many of the list's leading entries. */
 export const MIN_BAR_LENGTH = 4;
 
+/** An entry that runs command `id`. */
+const command = (
+  group: CommandGroup,
+  id: CommandId,
+  icon: string,
+  label: string,
+  more: Partial<CommandFace> = {},
+): CommandEntry => ({ kind: "command", id, group, icon, label, ...more });
+
 export function commandList(puzzle: CommandPuzzle, gameName: string): CommandEntry[] {
   const solved = puzzle.isSolved;
-  const command = (
-    group: CommandGroup,
-    id: CommandId,
-    icon: string,
-    label: string,
-    more: Partial<CommandFace> = {},
-  ): CommandEntry => ({ kind: "command", id, group, icon, label, ...more });
   const when = (present: boolean, entry: CommandEntry) => (present ? [entry] : []);
 
   return [
@@ -155,6 +158,7 @@ export function commandList(puzzle: CommandPuzzle, gameName: string): CommandEnt
       icon: "help",
       label: `How to play ${gameName}`,
     },
+    command("help", "solved-example", "solved-example", "Solved example"),
     ...when(
       puzzle.canHint,
       // One button whose label and icon say what pressing it will do. Not a
