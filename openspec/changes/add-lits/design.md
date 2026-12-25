@@ -5,16 +5,25 @@ said of the engine's code was read or inferred on 2026-12-25: re-check it.
 
 ## What it can share
 
-- **Norinori's deal**: the answer first, then a region grown round each piece and mended
-  until the board finishes at the tier (`deal.grow`).
+- **Norinori's deal** (`src/engine/fill/grow.ts`, `generate/mend-division.ts`): the
+  answer first, then regions grown round it and mended until the board finishes at the
+  tier.
+- **Pentominoes' places** (`solve/describe-runtime/pentominoes.ts`): each place a piece
+  can lie is an element, with its shape, squares and rim, and a formula reads them.
 - **Range's and Singles' joined squares**, for the shaded squares in one piece.
 
 ## What the engine lacks
 
+Read 2026-12-26.
+
 - A sampler of four-square pieces, no two of one shape side by side, all joined and with
   no 2×2.
-- A formula for the shape of a piece, whichever way it lies, and for the places a piece
-  can still lie in a region.
+- Places of pieces of four squares: the pentominoes' own, taken over any size of piece,
+  and not a second copy of them.
+- A partition grown round each piece. `grow.ts` finds the pieces by which squares join,
+  and here they all join into one, so the sampler has to hand on which piece each is of.
+- Laying the undecided part of a board again. `mendDivision` moves squares between
+  regions and holds the answer still.
 
 ## The prototype, what it says
 
