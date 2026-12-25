@@ -12,13 +12,18 @@ and those of different bands differently. Which color a band has SHALL not matte
 
 ### Requirement: Rules: A band is tight, and lies whole over or under another
 
-A band SHALL be a closed loop of lines that never bends inward and turns at a peg
+A band SHALL be a closed loop of lines that never bends inward and bends at each peg it touches,
 once. A band that lies on top of another at one crossing SHALL lie on top of it at
 every one, and no bands SHALL go round in a circle, each on top of the next.
 
 #### Scenario: Two lines that cross
 
 - **WHEN** two lines cross
+- **THEN** they are of different bands
+
+#### Scenario: Two lines that run straight on
+
+- **WHEN** two lines share a peg and lie along one straight line through it
 - **THEN** they are of different bands
 
 ### Requirement: Rules: Only lines wrongly painted alike are a mistake
@@ -57,7 +62,8 @@ a board of bands gives nothing away").
 ### Requirement: Generation: Every board has one answer
 
 Every board dealt SHALL have one way to part its lines into bands. No two lines of
-it SHALL meet at a peg or cross at an angle too narrow to tell them apart.
+it SHALL meet at a peg or cross at an angle too narrow to tell them apart, or run
+straight on or nearly so through a peg they share.
 
 #### Scenario: A board whose lines could be paired two ways
 

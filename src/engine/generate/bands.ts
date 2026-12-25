@@ -1,8 +1,8 @@
 /**
  * Bands stretched round the pegs of a rectangle, laid one on another. A band is
  * pulled tight, so it is a convex polygon, with a peg at each corner and none
- * between. No two bands share a line, and no two lines meet at a peg or cross at
- * so narrow an angle that they would look like one.
+ * between. No two bands share a line, and no two lines meet at a peg or cross so
+ * near one direction that they would look like one line.
  */
 
 import { segmentsCross, turn } from "../board/plane.ts";
@@ -21,7 +21,8 @@ export const pegAt = (w: number, i: number): Point => ({
   y: Math.floor(i / w),
 });
 
-/** The square of the sine of 15°, the narrowest angle two lines may make. */
+/** The square of the sine of 15°, the least two lines may turn from one
+ * direction. */
 const NARROW = (2 - Math.sqrt(3)) / 4;
 
 /** The corners of the tightest band round `points`, in order round it. */
@@ -42,19 +43,16 @@ export function hull(points: readonly Point[]): Point[] {
 
 const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
 
-/** Whether lines `s` and `t` meet at a peg or cross at too narrow an angle to
- * tell apart. */
-export function tooNarrow(w: number, s: BandLine, t: BandLine): boolean {
+/** Whether lines `s` and `t` meet at a peg or cross and are too near one line to
+ * tell apart: side by side from the peg, or straight on through it, where a
+ * player could not see whether, or which way, a band of the two bends. */
+export function nearlyOneLine(w: number, s: BandLine, t: BandLine): boolean {
   const [p, q, r, u] = [s.a, s.b, t.a, t.b].map((i) => pegAt(w, i));
   const [vx, vy, wx, wy] = [q.x - p.x, q.y - p.y, u.x - r.x, u.y - r.y];
   const sine = vx * wy - vy * wx;
   if (sine * sine >= NARROW * (vx * vx + vy * vy) * (wx * wx + wy * wy)) return false;
-  // Two lines near one direction, or near opposite ones, which at a peg they
-  // share go on into each other and are not narrow.
-  const along = vx * wx + vy * wy;
-  if (s.a === t.a || s.b === t.b) return along > 0;
-  if (s.a === t.b || s.b === t.a) return along < 0;
-  return segmentsCross(p, q, r, u);
+  const pegs = [s.a, s.b];
+  return pegs.includes(t.a) || pegs.includes(t.b) || segmentsCross(p, q, r, u);
 }
 
 /** The longest line there is, squared: a line `n` long passes a peg as near as
@@ -105,8 +103,8 @@ export function dealBands(
         band === null ||
         band.some(
           (s, k) =>
-            laid.some((t) => (s.a === t.a && s.b === t.b) || tooNarrow(w, s, t)) ||
-            band.slice(k + 1).some((t) => tooNarrow(w, s, t)),
+            laid.some((t) => (s.a === t.a && s.b === t.b) || nearlyOneLine(w, s, t)) ||
+            band.slice(k + 1).some((t) => nearlyOneLine(w, s, t)),
         )
       )
         continue;

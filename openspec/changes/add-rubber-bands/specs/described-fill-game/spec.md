@@ -77,7 +77,8 @@ errors SHALL be the rules', at the lines painted alike.
 `deal.sample`'s `bands` SHALL lay as many bands as its size `count` says, each
 convex, sharing as many pegs with those laid as the best of many tries, and SHALL
 keep a board where the asked tier finishes it and the tier below does not. No two
-lines SHALL meet at a peg or cross at under 15°, and no line SHALL be over five
+lines SHALL meet at a peg or cross within 15° of one line, straight on
+through a peg included, and no line SHALL be over five
 pegs long.
 
 #### Scenario: A board of the lowest tier asked at the next

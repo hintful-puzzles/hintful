@@ -1,2 +1,2 @@
 4x4 Easy, 4 bands #0: 10 steps, solved, 21080ed9136dd783 [bend:2 last:8]
-4x4 Normal, 4 bands #0: 13 steps, solved, 3f8a43676bab57f1 [bend:2 last:9 layer:2]
+4x4 Normal, 4 bands #0: 11 steps, solved, 4717d54426a86238 [bend:2 last:8 layer:1]

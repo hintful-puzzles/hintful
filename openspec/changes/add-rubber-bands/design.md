@@ -115,6 +115,12 @@ at once, two painted alike counting as one:
 - **The line first, then its color.** Every other game that offers a set of values
   works so, and the colors drawn beneath the board, picked before a line, were the
   only exception. The keypad has them now and the board has the room.
+- **No two lines run straight on through a peg, or within 15° of it.** The rules
+  always parted them, a band bending at every peg it touches, but a player cannot see
+  an exact 180° ("I think we should avoid perfectly straight lines in an
+  intersection, because of this confusion"). Of 400 boards dealt over the menu, 326
+  had such a pair. Refusing them costs no time and no lines. IDs that have one are
+  still read.
 - **What a target's values need is the engine's** (`TargetVerbs.values`), so the next
   game declares its values and chooses none of this.
 
