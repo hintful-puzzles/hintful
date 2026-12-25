@@ -889,6 +889,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "hint.judgeMove",
       "hint.play.gesture",
       "hint.refreshStep",
+      "input.requestKeys",
       "mistakes.clear",
       "mistakes.find",
       "rules",
@@ -897,7 +898,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "targetVerbs",
       "transposeParams",
     ],
-    "ui": "bands cursor dragOk hiddenShown last linkArmed path pressed washedMarks",
+    "ui": "bands cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
