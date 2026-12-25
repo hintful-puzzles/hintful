@@ -51,11 +51,8 @@ to the session scratchpad, never the repo.
   suppression counts by rule. Read the cap's history with
   `git log -L` on its line.
 - **Capability fan-in** (the engine's "a game is its description" goal):
-  a static import graph cannot answer it, since each family factory imports
-  every module. Measure at run time instead, with V8 precise coverage per
-  game while a scratch test deals, redraws, presses, hints and solves, and
-  count the games that execute each module. Once `capability-fan-in` has
-  landed, use its script.
+  `npm run fan-in` counts what each game's description names, in a second, and
+  `npm run fan-in:modules` the engine code each game runs, over an hour.
 
 ## 3. Fan out reviewers by area
 

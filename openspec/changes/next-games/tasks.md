@@ -1,8 +1,7 @@
 ## Next
 
-The first five are done or dropped. The next games are the owner's to choose, from
-design.md § "Candidates for the next games" or beyond it. Each one chosen is a change
-of its own, built one after another.
+The owner has more games to propose (2026-12-25): add each here, and as a change of its
+own. The three filed are built one after another, each in a fresh session.
 
 ## 1. Plugs
 
@@ -28,5 +27,6 @@ of its own, built one after another.
 
 ## 3. The next games
 
-- [ ] 3.1 The owner chooses from the candidates
-- [ ] 3.2 File the first, and prototype its deal before building it
+- [x] 3.1 The owner chose Yajilin, Ricochet Robots and LITS from the candidates
+      (2026-12-25), filed as `add-yajilin`, `add-sliding-robots` and `add-lits`
+- [ ] 3.2 File the games the owner proposes, and settle the order

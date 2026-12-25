@@ -1296,7 +1296,8 @@ top-level `metrics/` is for live instruments only.
 
 How many games use each engine capability, which is what the next games are
 chosen by, is `npm run fan-in` ([`scripts/fan-in.ts`](../scripts/fan-in.ts)),
-whose header says how to run and read it.
+read off the descriptions in a second. How much of the engine's code
+hangs on one game is `npm run fan-in:modules`, over an hour.
 
 A raw madge cycle count is not a runtime cycle count here:
 `verbatimModuleSyntax` erases `import type`, the standard fix for a cycle, so

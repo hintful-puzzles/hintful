@@ -1,6 +1,6 @@
 /**
  * What `scripts/checks/fan-in.test.ts` writes for one game and
- * `scripts/fan-in.ts` reads back: the file the two processes share.
+ * `scripts/fan-in-modules.ts` reads back: the file the two processes share.
  */
 
 /** A step of the driver that threw, or a configuration that never came back. */

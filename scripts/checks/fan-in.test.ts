@@ -1,6 +1,6 @@
 /**
  * **Which engine modules does one game run?** One game's half of
- * `npm run fan-in` (`scripts/fan-in.ts`, which says how to run it and how to
+ * `npm run fan-in:modules` (`scripts/fan-in-modules.ts`, which says how to run it and how to
  * read the report). This builds and plays the game under V8's precise
  * coverage; the script watches it, because a deal or a hint is synchronous and
  * one that never ends can only be stopped from outside.
