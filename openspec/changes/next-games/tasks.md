@@ -1,7 +1,9 @@
 ## Next
 
-The owner has more games to propose (2026-12-25): add each here, and as a change of its
-own. The three filed are built one after another, each in a fresh session.
+Each is built in a fresh session, one after another, in this order, `show-slide-ways`
+before them all: `add-pentominoes`, `add-string-sort`, `add-merge-to-one`, `add-yajilin`,
+`add-lits`, `add-sliding-robots`. One that waits on the owner is stepped over until they
+answer.
 
 ## 1. Plugs
 
@@ -29,5 +31,6 @@ own. The three filed are built one after another, each in a fresh session.
 
 - [x] 3.1 The owner chose Yajilin, Ricochet Robots and LITS from the candidates
       (2026-12-25), filed as `add-yajilin`, `add-sliding-robots` and `add-lits`
-- [ ] 3.2 File the games the owner proposes, and settle the order. Filed:
-      `add-pentominoes`, `add-string-sort`. To file: one after LinkedIn's Sumbreak
+- [x] 3.2 The owner proposed three more, filed as `add-pentominoes`, `add-string-sort`
+      and `add-merge-to-one` (2026-12-25)
+- [ ] 3.3 All of them built, or dropped
