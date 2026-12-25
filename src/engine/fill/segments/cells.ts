@@ -1,6 +1,6 @@
 /** The `cells` segment: a clue on every cell, each one character of the desc
  * alphabet, or of a kind whose values are letters (`deal.lettered`) the
- * letter, 0 `A`. A `bracketed` one writes a number as itself, in brackets
+ * letter. A `bracketed` one writes a number as itself, in brackets
  * from 10 up (upstream dominosa.c's). Where a cell holds a clue of a kind
  * `marks` gives a character, that character is written for it, and the cell's
  * own number is the least (upstream spokes.c's holes). */
@@ -22,7 +22,7 @@ export type CellsSegment = {
 export const cells: SegmentKind<CellsSegment> = {
   encode(seg, { sp, listOf, deal }) {
     const list = listOf(seg.cells);
-    const lettered = deal.lettered?.includes(seg.cells) === true;
+    const lettered = deal.lettered?.[seg.cells] !== undefined;
     let out = "";
     const marked = Object.entries(seg.marks ?? {}).map(
       ([ch, kind]) => [ch, listOf(kind)] as const,
@@ -42,7 +42,8 @@ export const cells: SegmentKind<CellsSegment> = {
   decode(seg: CellsSegment, { r, deal, sp, clueMax, out }: Decoding) {
     const kind = seg.cells;
     const least = deal.least?.[seg.cells] ?? 0;
-    const read = deal.lettered?.includes(seg.cells) === true ? fromA : c2n;
+    const letters = deal.lettered?.[seg.cells];
+    const read = letters === undefined ? c2n : (ch: string) => letterAt(letters, ch);
     const marks = Object.entries(seg.marks ?? {});
     const marked = marks.map((): number[] => []);
     const v = sp.cells.map((c) => {
@@ -79,8 +80,8 @@ function readBracketed(r: DescReader, max: number): number {
   return n;
 }
 
-/** A capital's place from A, `null` for any other character. */
-function fromA(ch: string): number | null {
-  const n = ch.charCodeAt(0) - "A".charCodeAt(0);
-  return ch.length === 1 && n >= 0 && n < 26 ? n : null;
+/** The place of `ch` in `letters`, `null` for any other character. */
+function letterAt(letters: string, ch: string): number | null {
+  const n = letters.indexOf(ch);
+  return n < 0 ? null : n;
 }

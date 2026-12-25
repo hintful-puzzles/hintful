@@ -368,6 +368,12 @@ export interface FillPlay {
     readonly record: string;
     readonly title: string;
   };
+  /** The clue kind at a cell whose values are the pentominoes' numbers
+   * (`board/pentominoes.ts`), on a board whose closed groups are regions
+   * (`closed`): a finished region wears its shape's color
+   * (`render/layers/tints.ts`), and a reference aid shows the twelve
+   * (`shape-panel.ts`). */
+  readonly shapes?: string;
   /** The clue kind at a cell each clue of which has a color of its own,
    * worn by its square and by the finished region holding it
    * (`render/layers/tints.ts`). */
@@ -482,8 +488,8 @@ export interface FillUi {
    * pick's number, `null` where it holds none. A pick keeps its place, so
    * its color, while the other changes. */
   picks?: [number | null, number | null];
-  /** On a board with a reference aid that lights squares (`FillPlay.sets`,
-   * `FillPlay.dictionary`), the item picked, by its key in the panel; `null`
+  /** On a board with a reference aid that lights squares ({@link panelLights}),
+   * the item picked, by its key in the panel; `null`
    * where none is. */
   spotItem?: string | null;
   /** On a board with a probed clue kind (`probe.ts`), the slot the pointer
@@ -609,6 +615,10 @@ export function newFillUi(): FillUi {
     hiddenShown: false,
   };
 }
+
+/** Whether the board has a reference aid a pick in which lights squares. */
+export const panelLights = (play: FillPlay): boolean =>
+  play.sets !== undefined || play.dictionary !== undefined || play.shapes !== undefined;
 
 /** A press on the board puts a lit item (`FillUi.spotItem`) out: whether
  * this one did. */

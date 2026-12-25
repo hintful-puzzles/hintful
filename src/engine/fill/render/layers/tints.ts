@@ -3,6 +3,7 @@
  * and by a claim for it (`play.claims`), whose walls take its line color.
  * `surface.ts` paints the fills, and `edge-values.ts` the walls. */
 
+import { pentominoOf } from "../../../board/pentominoes.ts";
 import { regionFills } from "../../../generate/region-fill.ts";
 import { wallGroups } from "../../../solve/described-rules.ts";
 import type { ClueKind } from "../../board.ts";
@@ -20,6 +21,8 @@ import {
   TINT_DARK,
   TINT_FILL,
   TINT_INSIDE_SHIFT,
+  TINT_SHAPE_SHIFT,
+  TINT_SHAPED,
   TINT_SIDE_BITS,
   TINT_SIDE_SHIFT,
 } from "../tile-word.ts";
@@ -64,6 +67,29 @@ function tintsOfClues(b: FillBoard, kind: ClueKind): Int32Array {
   return out;
 }
 
+/** Per square of board `b`, the dark fill where it lies in a finished region
+ * holding a dark clue at a center, else 0. */
+function darkTints(module: FillModule, b: FillBoard): Uint32Array | null {
+  const dark = darkOf(module, b);
+  return dark === null ? null : Uint32Array.from(dark, (d) => (d ? TINT_DARK : 0));
+}
+
+/** Per square of board `b`, the tint word of its shape where it lies in a
+ * finished region, else 0. */
+function shapesOf(module: FillModule, b: FillBoard): Uint32Array | null {
+  const finished = finishedOf(module, b);
+  const wall = module.play?.primary;
+  if (finished === null || wall === undefined) return null;
+  const out = new Uint32Array(finished.length);
+  const groups = wallGroups(ruledValues(module, b), spaceOf(module, b), wall);
+  for (const G of groups.cells.values()) {
+    if (finished[G[0]] !== 1) continue;
+    const word = TINT_SHAPED | (pentominoOf(b.w, G) << TINT_SHAPE_SHIFT);
+    for (const c of G) out[c] = word;
+  }
+  return out;
+}
+
 /**
  * Per square of board `b`, its tint word (`tile-word.ts`): one more than the
  * fill it wears, or 0: its clue's, where it holds one of the colored kind;
@@ -81,10 +107,8 @@ export function tintsOf(
   b: FillBoard,
 ): Uint32Array | null {
   const kind = play.colored as ClueKind | undefined;
-  if (kind === undefined && play.claims === undefined) {
-    const dark = darkOf(module, b);
-    return dark === null ? null : Uint32Array.from(dark, (d) => (d ? TINT_DARK : 0));
-  }
+  if (kind === undefined && play.claims === undefined)
+    return play.shapes === undefined ? darkTints(module, b) : shapesOf(module, b);
   const clue =
     kind === undefined ? new Int32Array(b.w * b.h).fill(-1) : tintsOfClues(b, kind);
   const out = Uint32Array.from(clue, (t) => t + 1);

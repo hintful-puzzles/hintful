@@ -1,0 +1,308 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: pentominoes
+catalog:
+  name: Pentominoes
+  aliases: [Pentominous]
+  description: Shape-dividing puzzle
+  objective: Divide the grid into five-square shapes, no two alike side by side.
+  collection: own
+  family: regions
+help:
+  rules: |-
+    Draw lines along the grid edges to divide the grid into regions of five
+    squares each, joined side by side. There are twelve shapes a region can
+    be, each called by a letter:
+
+    {{pentominoes}}
+
+    A shape may be turned or mirrored, and is still the same shape.
+
+    * A square with a letter is in a region of that shape.
+    * Two regions of the same shape never share a side. They may touch at a
+      corner.
+
+    A region can hold several letters, all the same, or none.
+  controls: |-
+    {{controls}}
+
+    The cursor moves by half a square, so it rests on the edges between
+    squares as well as on the squares themselves.
+
+    A region is filled with color once it is complete and correct, each shape
+    with a color of its own. **Shapes** shows the twelve beside the board:
+    pick one there to highlight the squares with its letter.
+  hints: |-
+    **Hint** explains the next step rather than simply making it. A region, in
+    a hint's sentence, is a group of squares your own "no wall" marks already
+    join, so a single square counts as one too.
+
+    {{hint-marks}}
+
+    These are the ideas the hint teaches, from the plainest up:
+
+    * **Every region has five squares.** Two regions with more than five
+      between them have a wall between them, and a region with one way left to
+      grow grows there.
+    * **A region has one shape.** Two different letters are never in one
+      region, and a square that would give a region a shape its letter does
+      not have is walled off from it.
+    * **Like shapes never share a side.** So two squares side by side with the
+      same letter are in one region, and a region can't grow to where it would
+      share a side with another of its shape.
+    * **Few ways to lie.** On a Normal board, count the ways a region with a
+      letter can still lie, past the walls, the other letters and the regions
+      round it. A square that every way covers is in the region, and one that
+      no way covers is not.
+  origins: |-
+    This puzzle is known as Pentominous. Grant Fikes created it in 2013, and
+    it first appeared at Grandmaster Puzzles, which has
+    [its rules and more of them to solve](https://www.gmpuzzles.com/blog/pentominous-rules-info/).
+  callouts:
+    - for: "c in cells"
+      marks: { stripes: { region: "through(c, joined)" } }
+      says: "{stripes region: a region} has five squares"
+    - for: "k in clues(letter), c = at(k)"
+      marks: { outline: { letter: "{c}" } }
+      says: "{outline letter: a letter} names the shape of its region"
+produces: regions
+sizes:
+  # At least five squares each way; a board's area is a multiple of five.
+  w: { min: 5 }
+  h: { min: 5 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  # The edge between two squares side by side: 1 a wall, 2 none.
+  value:
+    sort: edge
+    domain: "range(1, 2)"
+define:
+  # The edges known to have no wall.
+  joined: "{e in edges where value(e) = 2}"
+  # Whether a wall already stands between a square of A and one of B.
+  apart(A, B): "exists x in A, y in adj4(x) where y in B: value(edge(x, y)) = 1"
+  # The letter the squares S hold, none where they hold none.
+  letterOf(S): "min(x in S where clue(letter, x) != none of clue(letter, x))"
+  # Whether the squares S are known to be of shape n: by a letter, or as five.
+  is(S, n): "letterOf(S) = n or pentomino(S) = n"
+  # The letter of square c's group, and the shape it is where it is five.
+  letterAt(c): "letterOf(through(c, joined))"
+  shapeAt(c): "pentomino(through(c, joined))"
+  # The places shape n can lie over the squares S, one of them c, on the bare
+  # board.
+  lyings(c, S, n): "{p in pentominoes(c, n) where S subset cells(p)}"
+  # Whether shape n can lie at place p past the marks: no wall inside it, no
+  # joined square left out, no other letter in it, and none of its shape
+  # beside it.
+  free(p, n): >-
+    not (exists e in inner(p): value(e) = 1)
+    and not (exists e in rim(p): value(e) = 2)
+    and not (exists x in cells(p): clue(letter, x) != none and clue(letter, x) != n)
+    and not (exists e in rim(p), y in ends(e) where y not in cells(p):
+    letterAt(y) = n or shapeAt(y) = n)
+  # The ways left for the squares S, one of them c, to be of shape n.
+  ways(c, S, n): "{p in lyings(c, S, n) where free(p, n)}"
+shape:
+  # A wall stands between two squares side by side exactly where they are in
+  # different regions.
+  - "forall O = joined, e in edges: value(e) = 1 iff end2(e) not in through(end1(e), O)"
+  # Every region holds five squares.
+  - "forall O = joined, c in cells: |through(c, O)| = 5"
+  # No two regions of one shape share a side.
+  - >-
+    forall O = joined, e in edges where value(e) = 1:
+    pentomino(through(end1(e), O)) != pentomino(through(end2(e), O))
+clues:
+  # The shape of the region a square is in.
+  letter:
+    at: cell
+    value: "range(0, 11)"
+    letters: FILNPTUVWXYZ
+    means: "pentomino(through(at, joined)) = v"
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: build a wall, key: W, paint: wall }
+    2: { does: mark no wall, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  # The answer is the walls alone: an open edge has none.
+  blank: 2
+  # A letter counts nothing on the board.
+  plain: [letter]
+  # A finished region wears its shape's color, and a panel shows the twelve.
+  shapes: letter
+  # A group the walls close off is one region where it holds no more than
+  # five squares.
+  closed: "|G| <= 5"
+  boards: [5x5, 5x6, 5x8, 6x10, 8x10, 10x10]
+  bounds:
+    area: { max: 200 }
+  hintMarks:
+    ring: the edges the step decides.
+    outline: a second region, or the squares the sentence names.
+    stripes: the region the sentence is about, which can be a single square.
+deal:
+  answer: the grid divided at random into pentominoes, no two of one shape side by side
+  letter: every square's shape, stripped while the ladder still finds the one answer
+  tier: one of the tiers
+  sample: { walls: { pentominoes: apart } }
+  hide: letter
+# A letter a shown one, a lowercase letter a run of squares without one.
+id:
+  - digits: letter
+    lastRun: false
+tiers: [Easy, Normal]
+names:
+  sameLetter: "one letter on both sides of an edge"
+  walledApart: "regions already walled apart"
+  tooBig: "a region that would grow too big"
+  lettersDiffer: "letters that can't share a region"
+  inside: "a region already joined"
+  lastWay: "a region's last way to grow"
+  notItsShape: "a shape its letter doesn't have"
+  besideItsLike: "a region beside another of its shape"
+  everyWay: "every way a region can lie"
+  noWay: "a square no way to lie covers"
+techniques:
+  # Two groups of one letter side by side are one region, since like shapes
+  # share no side: every edge between them is open.
+  - id: sameLetter
+    tier: Easy
+    for: >-
+      O = joined, e in edges where not known(e), a = end1(e), b = end2(e),
+      A = through(a, O) where b not in A, n = letterOf(A) where n != none,
+      B = through(b, O) where letterOf(B) = n
+    conclude: "forall x in A, y in adj4(x) where y in B: place(edge(x, y), 2)"
+    says:
+      terms: { anchor: A, letter: n }
+      marks: { stripes: A, outline: B, reads: A + B }
+      look: "Apart, {stripes: the striped {letter}} and {outline: the outlined one} would be like shapes side by side"
+      move: "{ring: the edge between them | each edge between them} can't be a wall"
+      again: "{stripes: the same striped {letter}} and {outline: the outlined one}"
+  # Two groups with a wall between them already are different regions.
+  - kind: region.apart
+    as: walledApart
+    tier: Easy
+    with: { apart: "apart(A, B)" }
+    says:
+      marks: { stripes: A, outline: B, reads: A + B }
+      look: "A wall already separates {stripes: the striped region} and {outline: the outlined one}"
+      again: "{stripes: the same striped region} and {outline: the outlined one}"
+      move: "{ring: this edge between them | every other edge between them} must be a wall too"
+  # Two groups whose squares together outnumber a region.
+  - kind: region.apart
+    as: tooBig
+    tier: Easy
+    with: { apart: "|A| + |B| > 5" }
+    says:
+      terms: { total: "|A| + |B|" }
+      marks: { stripes: A, outline: B, reads: A + B }
+      look: "Joining {stripes: the striped region} and {outline: the outlined one} would make {numeral total} squares"
+      again: "{stripes: the same striped region} and {outline: the outlined one}"
+  # Two groups of different letters.
+  - kind: region.apart
+    as: lettersDiffer
+    tier: Easy
+    with:
+      apart: "letterOf(A) != none and letterOf(B) != none and letterOf(A) != letterOf(B)"
+    says:
+      terms: { one: "letterOf(A)", other: "letterOf(B)" }
+      marks: { stripes: A, outline: B, reads: A + B }
+      look: "One region can't be both {stripes: the striped {one}} and {outline: the outlined {other}}"
+      again: "{stripes: the same striped {one}} and {outline: the outlined {other}}"
+  # Two squares side by side that the open edges already join.
+  - id: inside
+    tier: Easy
+    for: >-
+      O = joined, e in edges where value(e) != 2
+      and end2(e) in through(end1(e), O)
+    conclude: "place(e, 2)"
+    says:
+      terms: { anchor: "through(end1(e), O)" }
+      marks: { stripes: "through(end1(e), O)", reads: "through(end1(e), O)" }
+      look: >-
+        {stripes: this region} already holds the squares either side of
+        {ring: this edge}
+      move: "it can't be a wall"
+      again: "{stripes: the same striped region}"
+  - kind: region.grow
+    as: lastWay
+    tier: Easy
+    with: { size: "5" }
+  # A group that fits in no pentomino of its letter with a second group
+  # joined on is apart from it.
+  - id: notItsShape
+    tier: Easy
+    for: >-
+      O = joined, x in cells, y in adj4(x) where not known(edge(x, y)),
+      A = through(x, O) where |A| < 5 and y not in A,
+      n = letterOf(A) where n != none, B = through(y, O) where |lyings(x, A + B, n)| = 0
+    conclude: "forall s in A, t in adj4(s) where t in B: place(edge(s, t), 1)"
+    says:
+      terms: { anchor: A, letter: n, more: "|B|" }
+      marks: { stripes: A, outline: B, reads: A + B }
+      look: "No {letter} holds {stripes: the striped region} with {outline: the outlined {more: square | squares}}"
+      move: "{ring: the edge between them | every edge between them} must be a wall"
+      again: "{stripes: the same striped region} and {outline: the outlined {more: square | squares}}"
+  # Two groups that joined would be of one shape with a third beside them,
+  # with too many squares for all to be one region.
+  - id: besideItsLike
+    tier: Easy
+    for: >-
+      O = joined, e in edges where not known(e), A = through(end1(e), O),
+      b = end2(e) where b not in A, B = through(b, O), U = A + B where |U| <= 5,
+      x in U, y in adj4(x) where y not in U,
+      R = through(y, O) where |R| + |U| > 5,
+      s = letterOf(U), t = pentomino(U)
+      where (s != none and (s = letterAt(y) or s = shapeAt(y)))
+      or (t != none and (t = letterAt(y) or t = shapeAt(y)))
+    conclude: "forall v in A, z in adj4(v) where z in B: place(edge(v, z), 1)"
+    says:
+      terms:
+        anchor: A
+        letter: "min(n in range(0, 11) where is(U, n) and is(R, n))"
+      marks: { stripes: U, outline: R, reads: U + R }
+      look: "Joined, {stripes: the striped squares} would be in {a letter} side by side with {outline: the outlined {letter}}"
+      move: "{ring: this edge | each ringed edge} must be a wall"
+      again: "{stripes: the same striped squares}"
+  # A lettered group with one or two ways left to lie, and few on the bare
+  # board to rule out: every edge inside all of them is open.
+  - id: everyWay
+    tier: Normal
+    for: >-
+      O = joined, c in cells, A = through(c, O) where c = nth(A, 0) and |A| < 5,
+      n = letterOf(A) where n != none and |lyings(c, A, n)| <= 8,
+      W = ways(c, A, n) where |W| >= 1 and |W| <= 2,
+      S = {x in cells(nth(W, 0)) where x not in A and (forall p in W: x in cells(p))}
+      where |S| > 0
+    conclude: >-
+      forall e in inner(nth(W, 0)) where (forall p in W: e in inner(p)): place(e, 2)
+    says:
+      terms: { anchor: A, letter: n, left: "|W|", more: "|S|" }
+      marks: { stripes: A, outline: S, reads: A }
+      wordings:
+        - when: "left = 1"
+          look: "The one way left for {stripes: this striped {letter}} to lie covers {outline: the outlined {more: square | squares}}"
+        - look: "Both ways left for {stripes: this striped {letter}} to lie cover {outline: the outlined {more: square | squares}}"
+      move: "{ring: this edge | each ringed edge} can't be a wall"
+      again: "{stripes: the same striped {letter}}"
+  # A lettered group none of whose ways left takes in a second group beside
+  # it, with few that would on the bare board, is apart from it.
+  - id: noWay
+    tier: Normal
+    for: >-
+      O = joined, x in cells, y in adj4(x) where not known(edge(x, y)),
+      A = through(x, O) where |A| < 5 and y not in A,
+      n = letterOf(A) where n != none, B = through(y, O) where |lyings(x, A + B, n)| <= 6
+      and |ways(x, A + B, n)| = 0
+    conclude: "forall s in A, t in adj4(s) where t in B: place(edge(s, t), 1)"
+    says:
+      terms: { anchor: A, letter: n, more: "|B|" }
+      marks: { stripes: A, outline: B, reads: A + B }
+      look: "No way left for {stripes: this striped {letter}} to lie covers {outline: the outlined {more: square | squares}}"
+      move: "{ring: the edge between them | every edge between them} must be a wall"
+      again: "{stripes: the same striped {letter}} and {outline: the outlined {more: square | squares}}"

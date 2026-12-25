@@ -154,6 +154,12 @@ export const TINT_FILL = 0b111;
 /** The fill of a finished region holding a dark clue at a center, past the
  * colored clues' four. */
 export const TINT_DARK = 5;
+/** The cell is in a finished region that wears its shape's color
+ * (`play.shapes`), a number from {@link TINT_SHAPE_SHIFT}, where a board of
+ * shapes, which has no claims, keeps no side. */
+export const TINT_SHAPED = 6;
+export const TINT_SHAPE_SHIFT = 3;
+export const TINT_SHAPE = 0b1111;
 /** Side `d`'s wall bounds a claim not yet settled: one more than its clue's
  * line color, {@link TINT_SIDE_BITS} a side from this bit, or 0. */
 export const TINT_SIDE_SHIFT = 3;

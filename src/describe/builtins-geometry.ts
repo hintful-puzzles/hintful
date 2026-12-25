@@ -42,6 +42,10 @@ const cells: Builtin = {
     const of = (code: string) => ({ code, sort: setOf(elem("cell")) });
     if (s.k === "elem") {
       if (env.tiling && s.e === "face") return of(`sp.faceCells[${x.code}]`);
+      if (s.e === "pentomino") {
+        env.used.add("pentominoCells");
+        return of(`pentominoCells(sp, ${x.code})`);
+      }
       if (s.e === "point") return of(`sp.pointCells[${x.code}]`);
       if (s.e === "rect") {
         env.used.add("rectCells");
@@ -59,7 +63,8 @@ const cells: Builtin = {
   },
 };
 
-/** `width(r)`, `height(r)`, and the edges inside and round a rectangle. */
+/** `width(r)`, `height(r)`, and the edges inside and round a rectangle, or
+ * inside and round the place of a pentomino. */
 const ofRect: Builtin = {
   arity: 1,
   reads: "nothing",
@@ -70,8 +75,12 @@ const ofRect: Builtin = {
   cost: null,
   footprint: "whole",
   compile: ([r], { fn, env }) => {
-    expectElem(r, "rect", fn);
-    const f = `rect${fn[0].toUpperCase()}${fn.slice(1)}`;
+    const ofPlace =
+      r.sort.k === "elem" &&
+      r.sort.e === "pentomino" &&
+      (fn === "inner" || fn === "rim");
+    if (!ofPlace) expectElem(r, "rect", fn);
+    const f = `${ofPlace ? "pentomino" : "rect"}${fn[0].toUpperCase()}${fn.slice(1)}`;
     env.used.add(f);
     return {
       code: `${f}(sp, ${r.code})`,
@@ -236,6 +245,42 @@ export const GEOMETRY_BUILTINS = {
       expect(n, "num", fn);
       env.used.add("rectsOf");
       return { code: `rectsOf(sp, ${c.code}, ${n.code})`, sort: setOf(elem("rect")) };
+    },
+  },
+  // The places on the grid the pentomino of a number can lie over a cell, and
+  // which pentomino five cells are.
+  pentominoes: {
+    arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
+    compile: ([c, n], { fn, env }) => {
+      expect(n, "num", fn);
+      env.used.add("pentominoesOver");
+      return {
+        code: `pentominoesOver(sp, ${cellCode(c, fn)}, ${n.code})`,
+        sort: setOf(elem("pentomino")),
+      };
+    },
+  },
+  pentomino: {
+    arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: true,
+    cost: null,
+    footprint: "whole",
+    compile: ([S], { fn, env }) => {
+      if (!isSetOf(S.sort, "cell"))
+        throw new CompileError(`${fn}(${show(S.sort)}): S is a set of cells`);
+      env.used.add("pentomino");
+      return { code: `pentomino(sp, ${S.code})`, sort: NUM };
     },
   },
   width: ofRect,

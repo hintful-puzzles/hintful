@@ -48,6 +48,9 @@ import {
   SQUARE_HELD,
   TINT_DARK,
   TINT_FILL,
+  TINT_SHAPE,
+  TINT_SHAPE_SHIFT,
+  TINT_SHAPED,
   TONE_SHIFT,
   WASHED,
 } from "../tile-word.ts";
@@ -201,6 +204,8 @@ function groundOf(
   const opened = openedGround(pal, frame);
   if (opened !== null) return opened;
   if ((tint & TINT_FILL) === TINT_DARK) return pal.COL_DARK_FINISHED;
+  if ((tint & TINT_FILL) === TINT_SHAPED)
+    return pal.COL_TINT + ((tint >> TINT_SHAPE_SHIFT) & TINT_SHAPE);
   if ((tint & TINT_FILL) > 0) return pal.COL_TINT + (tint & TINT_FILL) - 1;
   if (word & FINISHED) return pal.COL_FINISHED;
   const along = alongWash(pal, lineWord, highlight);

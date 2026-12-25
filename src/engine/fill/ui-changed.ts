@@ -7,7 +7,7 @@
 import { type AnswerReading, status } from "./answer.ts";
 import type { FillBoard, FillModule } from "./board.ts";
 import { boardCellOf, followedCursor } from "./order.ts";
-import type { FillPlay, FillUi } from "./play.ts";
+import { type FillPlay, type FillUi, panelLights } from "./play.ts";
 
 /** `changedState` for the game of `module`, to spread into it: nothing on a
  * board whose `Ui` holds no such thing. */
@@ -27,7 +27,7 @@ export function fillChanged(
     !gathers &&
     ended === null &&
     play.picks === undefined &&
-    play.sets === undefined
+    !panelLights(play)
   )
     return {};
   return {

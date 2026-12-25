@@ -229,6 +229,13 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, play: FillPlay):
     placed.painter.paint(f.dr, f.tile, d, color, beside, placed.slot);
 }
 
+/** One more than the line color of the claim whose wall side `d` is, 0 where it
+ * is none's. */
+const claimLine = (play: FillPlay, tint: number, d: number): number =>
+  play.claims === undefined
+    ? 0
+    : (tint >> (TINT_SIDE_SHIFT + TINT_SIDE_BITS * d)) & TINT_FILL;
+
 /** The ink of value `v` on side `d` of the tile, drawn by `placed`, and
  * whether it is edged as a colored line is. */
 function sideInk(
@@ -246,7 +253,7 @@ function sideInk(
   const arrives = (f.chain >> ARRIVES_SHIFT) & CHAIN_FIELD;
   const bad =
     f.edgeWord & ((1 << (EDGE_ERR_SHIFT + d)) | (1 << (EDGE_MISTAKE_SHIFT + d)));
-  const line = (f.tint >> (TINT_SIDE_SHIFT + TINT_SIDE_BITS * d)) & TINT_FILL;
+  const line = claimLine(play, f.tint, d);
   const reasoned = (f.hintWord & (1 << (HINT_SIDE_SHIFT + d))) !== 0;
   // The win flash lights a mark covering its squares, and the lines it
   // runs along.

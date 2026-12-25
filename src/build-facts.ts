@@ -8,6 +8,7 @@
 
 import "./generated/games.ts";
 
+export { expandPentominoes } from "./engine/board/pentomino-figure.ts";
 export { hasHint } from "./engine/contract/game.ts";
 export {
   HINT_MARKS_PLACEHOLDER,

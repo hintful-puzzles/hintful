@@ -64,6 +64,7 @@ import {
 import type { ClueKind, Clues } from "./board.ts";
 import type { IdSegment } from "./desc.ts";
 import { equalSize } from "./divide.ts";
+import type { Lettered } from "./glyphs.ts";
 import type { FillGrow } from "./grow.ts";
 import {
   type FillSetting,
@@ -315,8 +316,9 @@ export interface FillDeal extends SettingDeal {
   /** The kinds dealt one a value at each element (`per: value`), each clue
    * at its element and value's place (`perPlace`). */
   readonly perValue?: readonly string[];
-  /** The kinds whose values, from 0, are capitals from A (`letters`). */
-  readonly lettered?: readonly string[];
+  /** The kinds whose values, from 0, are letters, each kind's alphabet
+   * (`letters`). */
+  readonly lettered?: Lettered;
   /** The clues read off a board's letters as it loads (`deal.spelled`), by
    * kind, with the clue kinds it reads: the letters, 1 for a, and the
    * lengths listed. */
@@ -374,11 +376,13 @@ export type FillDivide = FillDivision & {
  * setting's value less its least; the board tiled by parts of `equal`
  * cells, a number, a size the params give, or `w`, the board's width, with
  * `trees` none holding a ring; tiled by `dominoes`, a square left alone
- * where the area is odd; or into `rectangles`, on a base grid stretched by
- * the decimal setting `stretch`. */
+ * where the area is odd; into `pentominoes`, no two alike side by side; or
+ * into `rectangles`, on a base grid stretched by the decimal setting
+ * `stretch`. */
 export type FillDivision =
   | { readonly dominoes: true }
   | { readonly symmetric: true }
+  | { readonly pentominoes: "apart" }
   | { readonly rectangles: true; readonly stretch?: string }
   | { readonly pairs: number; readonly most: number }
   | {
@@ -732,6 +736,12 @@ function sampleRefusal(deal: FillDeal, p: FillParams): string | null {
     (p.w * p.h) % equalSize(sample.walls.division, p, sizesOf(p)) !== 0
   )
     return `The region size must divide the number of squares, ${p.w * p.h}.`;
+  if (
+    "walls" in sample &&
+    "pentominoes" in sample.walls.division &&
+    (p.w * p.h) % 5 !== 0
+  )
+    return `The number of squares, ${p.w * p.h}, must be a multiple of 5.`;
   return null;
 }
 

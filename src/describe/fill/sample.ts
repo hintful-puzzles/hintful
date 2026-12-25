@@ -17,6 +17,7 @@ import { kindsRead } from "../compile-terms.ts";
 import {
   type Description,
   type DescriptionJson,
+  type DivisionJson,
   type SampleJson,
   sampleOf,
 } from "../description.ts";
@@ -87,6 +88,18 @@ function wordsSampleOf(
   };
 }
 
+/** Refuses a division mended by dividing parts again into parts of their sizes,
+ * with no regard to what else the division says of them: that no part holds a
+ * ring, or what shape each is. */
+function checkMend(division: DivisionJson): void {
+  for (const [key, what] of [
+    ["trees", "a division of trees"],
+    ["pentominoes", "a division into pentominoes"],
+    ["rectangles", "a division into rectangles"],
+  ])
+    if (key in division) throw new CompileError(`deal sample walls: ${what}, mended`);
+}
+
 /**
  * The sample as the deal reads it (`engine/fill/sample.ts`' `Sample`): a
  * partition's walls take the value the play paints `wall`, or its blank one,
@@ -131,13 +144,7 @@ export function dealtSample(
     throw new CompileError(
       "deal sample walls: the play places two values, one painted wall or blank",
     );
-  // The mend divides parts again with no regard to rings.
-  if (sample.mend === true && "trees" in sample.walls)
-    throw new CompileError("deal sample walls: a division of trees, mended");
-  // The mend divides parts again into parts of one size, which rectangles
-  // are not.
-  if (sample.mend === true && "rectangles" in sample.walls)
-    throw new CompileError("deal sample walls: a division into rectangles, mended");
+  if (sample.mend === true) checkMend(sample.walls);
   return {
     walls: {
       division: divisionDeal(

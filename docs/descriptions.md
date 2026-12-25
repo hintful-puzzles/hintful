@@ -577,7 +577,9 @@ function it does not have, naming it. What a description author acts on:
   once by a digit or a right press on a square's middle and drawn in their
   colors (`fill/number-picks.ts`, the `matching` fixture's). `play.sets` lists every
   set `deal.everySet` deals in the reference panel, a pick there lighting the
-  pairs of squares that hold it (`fill/set-panel.ts`). A division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which
+  pairs of squares that hold it (`fill/set-panel.ts`). `play.shapes` colors a
+  finished region by which pentomino it is and draws the twelve in that panel
+  (`fill/shape-panel.ts`, the `shaping` fixture). A division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which
   the live errors and the finished shade read (`docs/rendering.md`
   § "Live errors are the rules'"), and so do the finish test and Check &
   save: a ladder that has placed every wall has finished, its open edges
@@ -585,8 +587,8 @@ function it does not have, naming it. What a description author acts on:
   A numbered square is the given's surface with no disc, which marks an
   island lines run in to, unless every square holds a number: then there
   is nothing to tell the clues from, and none is lifted. A clue whose
-  values are letters (`letters`, 0 `A`) is drawn, printed, said by a hint
-  and written by the ID's `cells` as the letter; it is the board's only
+  values are letters (`letters`, 0 `A`, or an alphabet, 0 its first) is drawn,
+  printed, said by a hint and written by the ID as the letter; it is the board's only
   number, since a hint says every number term as a letter. A value a
   kind says is a sign (`said`, Framed's `?`) is drawn and printed as the
   sign, and a kind said in words is drawn only as a frame round its
@@ -830,6 +832,11 @@ function it does not have, naming it. What a description author acts on:
   `inner(r)` and `rim(r)` are the edges inside it and round it. Drawing a
   rectangle is `place` on both. `x in cells(r)` is a comparison of
   coordinates, never a walk.
+- **The place a pentomino can lie is a sort** (Pentominoes'):
+  `pentominoes(c, n)` is the places over cell `c` of the one numbered `n`, read by
+  `cells(p)`, `inner(p)` and `rim(p)`, and `pentomino(S)` says which one the cells
+  `S` are. Name a square the loop bound for `c`, never `nth(S, 0)` of a set the marks
+  decide: the checker asks that of every square at once, and outgrew its heap.
 - **A mark on the edges that means something of the answer** names it in
   `of` (Slant's `vee`, `of: "meeting(at)"`, where two squares side by side
   meet in a v). It is a set of values per edge, each at first; a technique

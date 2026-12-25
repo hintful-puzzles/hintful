@@ -4980,7 +4980,7 @@ export const MODULES = [
       {
         within: "cells",
         why: "a kind whose values are letters is read in the desc alphabet, `A` as 36",
-        find: "const read = deal.lettered?.includes(seg.cells) === true ? fromA : c2n;",
+        find: "const read = letters === undefined ? c2n : (ch: string) => letterAt(letters, ch);",
         replace: "const read = c2n;",
       },
     ],
@@ -4993,7 +4993,7 @@ export const MODULES = [
       {
         within: "clueWord",
         why: "a kind whose values are letters is written as its numeral",
-        find: "if (deal.lettered?.includes(kind) !== true) return String(v);",
+        find: "if (letters === undefined) return String(v);",
         replace: "return String(v);",
       },
       {
@@ -5005,8 +5005,32 @@ export const MODULES = [
       {
         within: "numberWords",
         why: "a board's numbers are their numerals though its number kind's values are letters",
-        find: "const lettered = numbers.find((k) => deal.lettered?.includes(k) === true);",
+        find: "const lettered = numbers.find((k) => deal.lettered?.[k] !== undefined);",
         replace: "const lettered = undefined;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/generate/pentomino-division.ts",
+    cases: [
+      {
+        within: "tightest",
+        why: "two pieces of one shape are laid side by side",
+        find: "p.beside.every((x) => shape[x] !== p.shape)",
+        replace: "p.beside.length > 0",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/board/pentominoes.ts",
+    cases: [
+      {
+        within: "PENTOMINO_LYINGS",
+        why: "a shape is never mirrored",
+        find: "i === 3 ? [-x, y] : [-y, x]",
+        replace: "[-y, x]",
       },
     ],
   },
@@ -5315,7 +5339,7 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "tintsOf",
+        within: "darkTints",
         why: "a board with no colored clues fills no region dark",
         find: "return dark === null ? null : Uint32Array.from(dark, (d) => (d ? TINT_DARK : 0));",
         replace: "return null;",

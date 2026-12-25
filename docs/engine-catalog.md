@@ -57,6 +57,7 @@ boards and compiler are built from.
 | – `bucket-queue.ts` — a queue by small whole priorities |
 | – `clamp.ts` — a number held to a range |
 | – `sorted-multiset.ts` — `tree234`, idiomatically |
+| – `pentominoes.ts` — the twelve pentominoes |
 | – `shuffle.ts` — Fisher–Yates |
 | – `candidate-bits.ts` — one candidate encoding, range-checked |
 | `input/` — pointer, keyboard and keypad |
@@ -121,6 +122,7 @@ boards and compiler are built from.
 | `generate/` — random partitions, tilings and placements |
 | – `divvy.ts` — random equal-omino partition |
 | – `redivide.ts` — divide a few regions of a partition again |
+| – `pentomino-division.ts` — a grid divided into pentominoes |
 | – `unlike-areas.ts` — regions unlike their neighbors |
 | – `divide.ts` — regions of unequal size |
 | – `mend-division.ts` — mend a division until it has one answer |
@@ -575,6 +577,13 @@ the methods' comments name the upstream calls they replace. Exemplar:
   candidate can dominate generation; a hash bucketed to an exact comparison
   keeps the semantics
   ([`journey-search.ts`](../src/engine/position/journey-search.ts)).
+
+### `pentominoes.ts` — the twelve pentominoes
+
+Reach for it wherever a board, a picture or a deal needs the shapes of five
+squares: every way each lies, and which one five cells are. A formula reads them
+as `pentomino(S)` and `pentominoes(c, n)`. `pentomino-figure.ts` draws the twelve
+in a help page, where it writes `{{pentominoes}}`.
 
 ### `shuffle.ts` — Fisher–Yates
 
@@ -1694,6 +1703,12 @@ the wiggliest of ten passes kept. It returns each square's center on the
 half grid between the rim, so a clue at a center is dealt where its meaning
 holds. Exemplar: `fill/divide.ts` (`sample.walls`' `symmetric`, the
 `orbiting` fixture).
+
+### `pentomino-division.ts` — a grid divided into pentominoes
+
+`pentominoDivision` divides a grid into pentominoes, no two of one shape side by
+side, laying the tightest square's piece first and backing out of a dead end.
+Exemplar: `fill/divide.ts` (`sample.walls`' `pentominoes`, the `shaping` fixture).
 
 ### `unlike-areas.ts` — regions unlike their neighbors
 

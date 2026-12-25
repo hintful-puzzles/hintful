@@ -21,6 +21,8 @@
  *   parts as a size says: Map's regions.
  * - Into rectangles (`rectangleDivision`, upstream rect.c's), on a base grid
  *   stretched by a decimal setting: Rectangles' answer.
+ * - Into pentominoes, no two of one shape side by side
+ *   (`pentominoDivision`).
  * - Grown symmetric about centers (`symmetricDivision`, upstream galaxies.c's),
  *   each part the same turned half a turn: Galaxies' answer.
  */
@@ -30,6 +32,7 @@ import { shuffle } from "../board/shuffle.ts";
 import { growFromSeeds, growToSize, scatterSeeds } from "../generate/divide.ts";
 import { divvyRectangle } from "../generate/divvy.ts";
 import { dominoLayout } from "../generate/laydomino.ts";
+import { pentominoDivision } from "../generate/pentomino-division.ts";
 import { rectangleDivision } from "../generate/rectangles.ts";
 import { withoutRings } from "../generate/redivide.ts";
 import { symmetricDivision } from "../generate/symmetric.ts";
@@ -55,6 +58,7 @@ export function dividePartition(
   if ("rectangles" in divide) return rectangleParts(divide, sp, rs, setting);
   if ("symmetric" in divide) return symmetricParts(sp, rs);
   if ("dominoes" in divide) return dominoParts(sp, rs);
+  if ("pentominoes" in divide) return pentominoDivision(sp, rs);
   if ("equal" in divide) return equalParts(divide, sp, sizes, rs);
   if ("seeds" in divide) return seedParts(divide, sp, sizes, rs);
   if ("sizes" in divide) return sizeParts(divide, sp, sizes, rs);

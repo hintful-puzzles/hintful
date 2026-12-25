@@ -2780,7 +2780,7 @@ describe("what the fill board reads of a description", () => {
   it("writes a clue as letters only where a hint can say it as one", () => {
     const parting = "src/engine/testing/fixtures/parting/parting.description.yaml";
     type Parting = {
-      clues: { letter: { value: string; letters?: boolean } };
+      clues: { letter: { value: string; letters?: boolean | string } };
       play: { numbers?: unknown };
       id: unknown[];
     };
@@ -2789,7 +2789,16 @@ describe("what the fill board reads of a description", () => {
         edit(j);
         return j;
       });
-    expect(edited(() => {})).toContain('"lettered":["letter"]');
+    expect(edited(() => {})).toContain(
+      '"lettered":{"letter":"ABCDEFGHIJKLMNOPQRSTUVWXYZ"}',
+    );
+    const alphabet = (letters: string, value: string) => () =>
+      edited((j) => {
+        j.clues.letter = { ...j.clues.letter, letters, value };
+      });
+    expect(alphabet("XYZ", "range(0, 2)")()).toContain('"lettered":{"letter":"XYZ"}');
+    expect(alphabet("XYZ", "range(0, 3)")).toThrow(/of no range\(0, n\) up to Z/);
+    expect(alphabet("XYX", "range(0, 2)")).toThrow(/letters XYX, which repeat one/);
     expect(
       edited((j) => {
         delete j.clues.letter.letters;
@@ -2804,7 +2813,7 @@ describe("what the fill board reads of a description", () => {
       edited((j) => {
         j.id = [{ digits: "letter", apart: "_" }];
       }),
-    ).toThrow(/id: letter is letters, which only cells writes/);
+    ).toThrow(/id: letter is letters, which only cells and a stream/);
   });
 
   it("draws a kind said in words only as frames, every value of it a frame", () => {

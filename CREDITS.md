@@ -97,6 +97,10 @@ code that uses it and listed here.
   search is needed, since a clear way out stays clear, as
   [goarrows](https://github.com/sergev/goarrows) (MIT) notes of its solver.
   The idea only. In `src/engine/position/paths.ts`.
+- **Pentominoes** is Pentominous, which Grant Fikes created in 2013 and
+  [GMPuzzles](https://www.gmpuzzles.com/blog/pentominous-rules-info/) first
+  published. The rules only; no board of theirs is used. In
+  `src/games/pentominoes/pentominoes.description.yaml`.
 
 ## This project
 

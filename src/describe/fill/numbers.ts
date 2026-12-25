@@ -251,31 +251,42 @@ function checkDrawn(
       );
 }
 
+/** The alphabet `letters: true` is: capitals from A. */
+const FROM_A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
 /**
- * The clue kinds whose values are capitals from A (`letters`), drawn,
- * printed, said and written so: a number on its cell of `range(0, n)`, n at
- * most 25, on a board with no other number and none of numbers, since a hint
- * says every number term as a letter; `null` where there is none.
+ * The clue kinds whose values are letters (`letters`), each with its
+ * alphabet, drawn, printed, said and written so: a number on its cell of
+ * `range(0, n)`, n within the alphabet, on a board with no other number and
+ * none of numbers, since a hint says every number term as a letter; `null`
+ * where there is none.
  */
-export function letteredOf(json: DescriptionJson, d: Description): string[] | null {
-  const lettered = Object.entries(json.clues ?? {})
-    .filter(([, c]) => c.letters === true)
-    .map(([k]) => k);
+export function letteredOf(
+  json: DescriptionJson,
+  d: Description,
+): Record<string, string> | null {
+  const lettered = Object.entries(json.clues ?? {}).flatMap(([k, { letters }]) =>
+    letters === undefined ? [] : [[k, letters === true ? FROM_A : letters] as const],
+  );
   if (lettered.length === 0) return null;
   const numbers = numberKinds(json, d);
-  for (const kind of lettered) {
+  for (const [kind, letters] of lettered) {
     const value = numbers.find(([k]) => k === kind)?.[1].value;
     if (value === undefined)
       throw new CompileError(`clue ${kind}: letters, and no number on its cell`);
+    if (new Set(letters).size !== letters.length)
+      throw new CompileError(`clue ${kind}: letters ${letters}, which repeat one`);
     const [lo, hi] = value?.k === "call" && value.fn === "range" ? value.args : [];
-    if (lo?.k !== "num" || lo.v !== 0 || (hi?.k === "num" && hi.v > 25))
-      throw new CompileError(`clue ${kind}: letters, of no range(0, n) up to Z`);
+    if (lo?.k !== "num" || lo.v !== 0 || (hi?.k === "num" && hi.v >= letters.length))
+      throw new CompileError(
+        `clue ${kind}: letters, of no range(0, n) up to ${letters.at(-1)}`,
+      );
   }
   if (numbers.length > 1)
     throw new CompileError(
-      `clue ${lettered[0]}: letters, beside another number a hint would say as one`,
+      `clue ${lettered[0][0]}: letters, beside another number a hint would say as one`,
     );
   if (json.play?.numbers !== undefined)
-    throw new CompileError(`clue ${lettered[0]}: letters, on a board of numbers`);
-  return lettered;
+    throw new CompileError(`clue ${lettered[0][0]}: letters, on a board of numbers`);
+  return Object.fromEntries(lettered);
 }

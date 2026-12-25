@@ -531,6 +531,9 @@ export interface ReferenceItem {
   key: string;
   label: string;
   pips?: readonly number[];
+  /** The squares of the shape the item is, each across and down from its top
+   * left, drawn beside the label. */
+  cells?: readonly (readonly [number, number])[];
   status: "outstanding" | "placed" | "conflict" | "ruledOut";
 }
 

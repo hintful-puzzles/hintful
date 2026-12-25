@@ -55,9 +55,15 @@ import { CHAIN_COLORS } from "../../mechanics/line-chains.ts";
 import type { PencilIndicatorStyle } from "../../render/pencil-indicator.ts";
 import type { EdgeValuePainter } from "../../render/pieces/edge-value.ts";
 import { PAINTERS, type Painter, type PainterName } from "../../render/pieces/index.ts";
-import type { FillPlay } from "../play.ts";
+import { type FillPlay, panelLights } from "../play.ts";
 import { edgePaintOf, edgeTextOf } from "../text-format.ts";
-import { COUNT_INKS, markSlots, pieceSlots, REGION_SURFACES } from "./palette-slots.ts";
+import {
+  COUNT_INKS,
+  markSlots,
+  pieceSlots,
+  REGION_SURFACES,
+  tintFills,
+} from "./palette-slots.ts";
 import { TRAPPED } from "./tile-word.ts";
 
 // The board's own slots; each painter's follow.
@@ -522,19 +528,18 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
   // or the selection's wash takes.
   if (play.band === true)
     out[COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0)] = GREEN_WASH;
-  // A lit set's or word's squares (`play.sets`, `play.dictionary`): where
-  // it could go, the goal's color, which neither pick takes.
-  if (play.sets !== undefined || play.dictionary !== undefined)
+  // A lit item's squares (`panelLights`): where it could go, the goal's
+  // color, which neither pick takes.
+  if (panelLights(play))
     out[COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0)] = GOAL_WASH;
   // Upstream Magnets' blue `?`, bold: the notes' pencil is too pale to
   // stay legible under the hint's stripes on the dark cell.
   if (struck) out[COL_STRIKE] = BLUE_BOLD;
   if (notes) out[COL_HINT_STRIKE] = HINT_STRIKE;
   if (play.closed === true || play.finished === true) out[COL_FINISHED] = REGION_DONE;
-  if (play.colored !== undefined)
-    REGION_SURFACES.forEach((fill, k) => {
-      out[COL_TINT + k] = fill;
-    });
+  tintFills(play).forEach((fill, k) => {
+    out[COL_TINT + k] = fill;
+  });
   if (play.colored !== undefined && play.claims !== undefined)
     REGION_LINES.forEach((line, k) => {
       out[COL_TINT_LINE + k] = line;

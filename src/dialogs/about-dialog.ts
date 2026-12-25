@@ -38,6 +38,7 @@ const twistedTangleLink =
   "https://rollic.helpshift.com/hc/en/11-twisted-tangle/faq/559-what-are-the-obstacles";
 const norinoriLink = "https://github.com/sen-ltd/norinori";
 const foglemanLink = "https://www.michaelfogleman.com/rush/";
+const pentominousLink = "https://www.gmpuzzles.com/blog/pentominous-rules-info/";
 const goarrowsLink = "https://github.com/sergev/goarrows";
 const scowlLink = "https://github.com/en-wl/wordlist";
 const twelveDictsLink = "http://wordlist.aspell.net/12dicts/";
@@ -311,6 +312,9 @@ export function credits() {
         can get deals Slide’s Lengthwise boards</li>
       <li>${offsiteLink(goarrowsLink, html`<span translate="no">goarrows</span>`)},
         whose note that a clear way out stays clear is how Thrums is solved</li>
+      <li><span translate="no">Grant Fikes</span>, who created
+        ${offsiteLink(pentominousLink, html`<span translate="no">Pentominous</span>`)},
+        the puzzle this app’s Pentominoes is</li>
       <li><span translate="no">Kevin Atkinson</span>’s
         ${offsiteLink(scowlLink, html`<span translate="no">SCOWL</span>`)},
         <span translate="no">Alan Beale</span>’s

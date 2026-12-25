@@ -319,7 +319,12 @@ interface FiringShape<
   stated?: Readonly<
     Record<
       string,
-      { readonly step?: readonly Clauses[]; readonly fact?: readonly Clauses[] }
+      {
+        readonly step?: readonly Clauses[];
+        readonly fact?: readonly Clauses[];
+        /** The terms saying whether a step decides more than one element. */
+        readonly several?: readonly string[];
+      }
     >
   >;
   /** The terms whose squares a stated clause draws on a mark kind of their
@@ -1227,6 +1232,9 @@ function statedWords<
       terms: {
         ...(says.terms as Record<string, unknown>),
         ...(look.ownFact?.terms as Record<string, unknown> | undefined),
+        ...Object.fromEntries(
+          (cx.stated[firing.kind]?.several ?? []).map((n) => [n, cells.length > 1]),
+        ),
       },
       value: (n) => spec.value?.(n, state) ?? String(n),
       ...(spec.piece === undefined ? {} : { piece: spec.piece }),

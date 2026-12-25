@@ -76,16 +76,20 @@ const a = "a".charCodeAt(0);
 /** The alphabet `letters: true` draws: capitals from A, in order. */
 const FROM_A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-/** A clue's value as the board writes it: the capital at its place from A,
- * 0 `A`, where its kind's values are letters (a clue's `letters`), else its
- * numeral. */
+/** By clue kind, the letters its values are, 0 the first (a clue's
+ * `letters`). */
+export type Lettered = Readonly<Record<string, string>>;
+
+/** A clue's value as the board writes it: the letter at its place in its
+ * kind's alphabet where its values are letters, else its numeral. */
 export function clueWord(
-  deal: { readonly lettered?: readonly string[] },
+  deal: { readonly lettered?: Lettered },
   kind: string,
   v: number,
 ): string {
-  if (deal.lettered?.includes(kind) !== true) return String(v);
-  const letter = FROM_A[v];
+  const letters = deal.lettered?.[kind];
+  if (letters === undefined) return String(v);
+  const letter = letters[v];
   if (letter === undefined) throw new Error(`clue ${kind}: no letter for ${v}`);
   return letter;
 }
@@ -100,7 +104,7 @@ export const isSign = (said: string): boolean => !/[a-z]/i.test(said);
  * are spelled by (`spelled`), or as {@link clueWord} writes it. */
 export function clueDrawn(
   deal: {
-    readonly lettered?: readonly string[];
+    readonly lettered?: Lettered;
     readonly said?: Readonly<Record<string, Readonly<Record<number, string>>>>;
     readonly spelled?: Readonly<Record<string, { readonly letters: string }>>;
   },
@@ -118,10 +122,10 @@ export function clueDrawn(
  * are letters, else the numeral. A board with letters has no other number
  * (a clue's `letters`), so the text is the board's, not a kind's. */
 export function numberWords(
-  deal: { readonly lettered?: readonly string[] } = {},
+  deal: { readonly lettered?: Lettered } = {},
   numbers: readonly string[],
 ): (n: number) => string {
-  const lettered = numbers.find((k) => deal.lettered?.includes(k) === true);
+  const lettered = numbers.find((k) => deal.lettered?.[k] !== undefined);
   return lettered === undefined ? String : (n) => clueWord(deal, lettered, n);
 }
 

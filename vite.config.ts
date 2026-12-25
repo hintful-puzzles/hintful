@@ -36,6 +36,7 @@ import { offlinePlugins } from "./vite-plugins/offline.ts";
 import { optimizePngs } from "./vite-plugins/optimize-png.ts";
 import { withPair } from "./vite-plugins/pair.ts";
 import { withParameters } from "./vite-plugins/parameters.ts";
+import { withPentominoes } from "./vite-plugins/pentominoes.ts";
 import { releaseClosedServer } from "./vite-plugins/release-closed-server.ts";
 import {
   getGitSha,
@@ -373,6 +374,7 @@ function helpPages({ withCanonicalUrl, commonTemplateData }: Site): PageSet[] {
         withHintMarks,
         withParameters,
         withPair,
+        withPentominoes,
         withNotApplicable,
         renderMarkdown({
           html: true, // allow HTML tags in markdown

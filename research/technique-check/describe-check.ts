@@ -51,6 +51,7 @@ import {
 } from "../../src/describe/expr.ts";
 import { treesOf } from "../../src/describe/load.ts";
 import { type GridType, gridNew } from "../../src/engine/board/grid/index.ts";
+import { PENTOMINO_LETTERS } from "../../src/engine/board/pentominoes.ts";
 import { descValue } from "../../src/engine/contract/desc-error.ts";
 import { readLines } from "../../src/engine/fill/segments/bands.ts";
 import { readDesc } from "../../src/engine/game-id/desc-reader.ts";
@@ -61,6 +62,10 @@ import {
   laidSpace,
   latinSpace,
   opp,
+  pentominoCells,
+  pentominoesOver,
+  pentominoInner,
+  pentominoRim,
   perElement,
   perPlace,
   perValue,
@@ -537,6 +542,13 @@ const tiledSpace = (
     ? laidOf(order, more.get(LAID_SIZE) ?? 0)
     : tilingOf(order, more.get(TILING_SIZE) ?? 0);
 
+/** Whether the answer is a division into pentominoes, which tile no square of a
+ * checked order: its board is five wide and the order high. */
+function inPentominoes(d: Description): boolean {
+  const sample = d.json.deal?.sample;
+  return sample !== undefined && "walls" in sample && "pentominoes" in sample.walls;
+}
+
 function spaceOf(
   order: number,
   d?: Description,
@@ -558,11 +570,12 @@ function spaceOf(
   // the order.
   const side = (s: Expr): number =>
     s.k === "num" ? s.v : oneRow(d, nameOf(s) ?? "") ? 1 : order;
+  const wide = inPentominoes(d) ? 5 : side(space.grid.w);
   if (unit === null)
     return {
       sp: describedSpace(
         space.units,
-        side(space.grid.w),
+        wide,
         side(space.grid.h),
         [],
         space.edges === "king" ? "king" : "square",
@@ -2781,9 +2794,46 @@ function builtinTerm(fn: BuiltinName, vs: readonly V[], ctx: Ctx): V | null {
         return lift(s, fn, (k) => allOf("cell", k < 0 ? [] : sp.pointCells[k]));
       if (s.k === "elem" && s.sort === "center")
         return lift(s, fn, (k) => allOf("cell", k < 0 ? [] : sp.centerCells[k]));
+      if (s.k === "elem" && s.sort === "pentomino")
+        return lift(s, fn, (p) => allOf("cell", p < 0 ? [] : pentominoCells(sp, p)));
       if (s.k === "elem" && s.sort === "rect")
         return lift(s, fn, (r) => allOf("cell", r < 0 ? [] : rectCells(sp, r)));
       return lift(vs[0], fn, (L) => allOf("cell", L < 0 ? [] : sp.lineCells[L]));
+    }
+    case "pentominoes": {
+      // Each place over the cell, where the number is its shape's.
+      const n = num(vs[1], fn);
+      return lift(vs[0], fn, (c) => ({
+        k: "eset",
+        sort: "pentomino",
+        mem:
+          c < 0
+            ? []
+            : [...PENTOMINO_LETTERS]
+                .flatMap((_, shape) =>
+                  pentominoesOver(sp, c, shape).map(
+                    (p) => [p, cmp("=", n, shape)] as const,
+                  ),
+                )
+                .filter(([, g]) => g !== false),
+      }));
+    }
+    case "pentomino": {
+      // The shape of the one place that holds exactly the set's cells.
+      const S = vs[0];
+      if (S.k === "vset" && S.mem.every((g) => g === false)) return { k: "num", v: -1 };
+      if (S.k !== "eset") throw new TypeError(`${fn}: not a set`);
+      const mem = sp.cells.map((c) => inEset(c, S));
+      let v: Nx = -1;
+      for (let shape = 0; shape < PENTOMINO_LETTERS.length; shape++) {
+        const places = new Set(sp.cells.flatMap((c) => pentominoesOver(sp, c, shape)));
+        const held = [...places].map((p) => {
+          const own = pentominoCells(sp, p);
+          return and(...mem.map((g, c) => (own.includes(c) ? g : not(g))));
+        });
+        v = ite(or(...held), shape, v);
+      }
+      return { k: "num", v };
     }
     case "rects": {
       // Each rectangle holding the cell where the number is its size, or 0.
@@ -2813,8 +2863,14 @@ function builtinTerm(fn: BuiltinName, vs: readonly V[], ctx: Ctx): V | null {
     case "height":
       return lift(vs[0], fn, (r) => ({ k: "num", v: r < 0 ? -1 : rectHeight(sp, r) }));
     case "inner":
+      if (vs[0].k === "elem" && vs[0].sort === "pentomino")
+        return lift(vs[0], fn, (p) =>
+          allOf("edge", p < 0 ? [] : pentominoInner(sp, p)),
+        );
       return lift(vs[0], fn, (r) => allOf("edge", r < 0 ? [] : rectInner(sp, r)));
     case "rim":
+      if (vs[0].k === "elem" && vs[0].sort === "pentomino")
+        return lift(vs[0], fn, (p) => allOf("edge", p < 0 ? [] : pentominoRim(sp, p)));
       return lift(vs[0], fn, (r) => allOf("edge", r < 0 ? [] : rectRim(sp, r)));
     case "within": {
       const r = num(vs[1], fn);

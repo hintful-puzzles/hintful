@@ -1,0 +1,142 @@
+# Pentominoes' cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards graded as
+# they load.
+
+values:
+  wall: 1
+  none: 2
+
+hint:
+  params:
+    - {w: 6, h: 5, diff: 0}
+    - {w: 6, h: 5, diff: 1}
+  pins:
+    # Held on 277 of 957 positions walked.
+    sameLetter: "6x5de:aUUeUZNNNNbNeN"
+    # Held on 814 of 957 positions walked.
+    walledApart:
+      id: "6x5dn:dVbPZaLfLiYaL"
+      moves:
+        - {set: [9, 1]}
+        - {set: [13, 1]}
+        - {set: [6, 2, 7, 2, 8, 2, 18, 2]}
+    # Held on 955 of 957 positions walked.
+    tooBig:
+      id: "6x5dn:WdNgFbN"
+      moves:
+        - {set: [0, 2, 3, 2, 13, 2, 16, 2]}
+    # Held on 216 of 957 positions walked.
+    lettersDiffer: "6x5dn:aZsFaVeT"
+    # Three sides of a square of four joined by the player, which the hint's own
+    # play never leaves; kept by hand.
+    inside:
+      id: "5x5de:eUfZdZZcPL"
+      moves:
+        - {set: [27, 2, 28, 2, 30, 2]}
+        - {set: [23, 2]}
+        - {set: [31, 2]}
+        - {set: [29, 1]}
+        - {set: [32, 1]}
+        - {set: [34, 1]}
+        - {set: [38, 1]}
+    # Held on 902 of 957 positions walked.
+    lastWay:
+      id: "6x5dn:aZsFaVeT"
+      moves:
+        - {set: [43, 1]}
+    # Held on 629 of 957 positions walked.
+    notItsShape:
+      id: "6x5dn:aLdVgNiP"
+      moves:
+        - {set: [12, 2, 23, 2]}
+        - {set: [34, 1]}
+        - {set: [44, 2]}
+    # Held on 53 of 957 positions walked.
+    besideItsLike:
+      id: "6x5de:UUUeUcYYbZdLZZ"
+      moves:
+        - {set: [0, 2]}
+        - {set: [2, 2]}
+        - {set: [5, 2]}
+        - {set: [22, 2]}
+        - {set: [31, 2]}
+        - {set: [41, 2]}
+        - {set: [39, 1]}
+        - {set: [3, 1, 13, 1]}
+        - {set: [4, 1]}
+        - {set: [15, 1]}
+        - {set: [16, 1]}
+        - {set: [1, 2]}
+        - {set: [11, 1]}
+        - {set: [12, 1]}
+        - {set: [14, 2]}
+        - {set: [23, 1]}
+        - {set: [30, 1, 32, 1]}
+        - {set: [21, 2]}
+        - {set: [28, 1]}
+        - {set: [42, 1]}
+        - {set: [43, 1]}
+        - {set: [20, 2]}
+        - {set: [19, 1]}
+        - {set: [10, 2]}
+        - {set: [8, 2]}
+        - {set: [9, 1]}
+        - {set: [6, 2]}
+        - {set: [7, 1]}
+        - {set: [17, 2]}
+        - {set: [18, 1]}
+        - {set: [48, 2]}
+        - {set: [47, 2]}
+        - {set: [40, 1]}
+        - {set: [46, 2]}
+    # Held on 275 of 957 positions walked.
+    everyWay: "6x5dn:aLdVgNiP"
+    # Held on 168 of 957 positions walked.
+    noWay:
+      id: "6x5dn:aUhZVYeLLL"
+      moves:
+        - {set: [33, 2]}
+        - {set: [35, 2]}
+        - {set: [19, 1]}
+        - {set: [23, 1]}
+        - {set: [25, 1]}
+        - {set: [36, 1]}
+        - {set: [27, 1]}
+        - {set: [38, 1]}
+
+tiers:
+  dealt: [5x5de, 5x5dn, 7x5dn, 5x6de, 10x10dn]
+
+ids:
+  # A letter a letter shown, a lowercase one a run of squares without one, the
+  # last run left off.
+  - id: "5x5:UkFbFaTaTYaYY"
+    opens: 5x5de
+    holds:
+      dealt.letter.at: [0, 12, 15, 17, 19, 20, 22, 23]
+      dealt.letter.v: [6, 0, 0, 5, 5, 10, 10, 10]
+    writesBack: true
+  # A board opens at the tier its ID gives, or a higher one it needs.
+  - {id: "5x5:FdLkW", opens: 5x5dn}
+  - {id: "5x5de:FdLkW", opens: 5x5dn}
+  - {id: "5x5dn:UkFbFaTaTYaYY", opens: 5x5dn}
+  # A letter that names no pentomino, a digit, and more squares than the board.
+  - {id: "5x5:A", refused: "/\"A\"/"}
+  - {id: "5x5:3", refused: "/\"3\"/"}
+  - {id: "5x5:zF", refused: DESC_TOO_LONG}
+
+params:
+  # The brief form drops the tier, and one without it is Easy.
+  - {read: "10x6", full: "10x6de", brief: "10x6"}
+  - {read: "10x6dn", full: "10x6dn", brief: "10x6"}
+  - {read: "5", full: "5x5de"}
+  - {read: "4x5", refused: "/at least 5/"}
+  - {read: "6x6", refused: "The number of squares, 36, must be a multiple of 5."}
+  - {read: "20x15", refused: "/200/"}
+  - {read: "20x10dn", refused: false}
+
+positions:
+  - id: "5x5:UkFbFaTaTYaYY"
+    solve: true
+    status: solved

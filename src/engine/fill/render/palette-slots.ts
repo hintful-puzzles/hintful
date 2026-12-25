@@ -13,12 +13,13 @@ import {
   RED_BOLD,
   REGION_FILLS,
   REGION_LINES,
+  SHAPE_FILLS,
   TEAL,
 } from "../../color/colors.ts";
 import { INK } from "../../color/palette.ts";
 import type { Color } from "../../contract/types.ts";
 import { CHAIN_COLORS } from "../../mechanics/line-chains.ts";
-import type { FillPlay } from "../play.ts";
+import { type FillPlay, panelLights } from "../play.ts";
 
 /** The fills a dealt partition's parts take: the region palette's first four,
  * as Star Battle's. */
@@ -97,9 +98,7 @@ export function markSlots(play: FillPlay, COL_WASH: number, cornered: boolean) {
   const COL_STRIKE =
     COL_HIGHLIGHT_PAINT +
     (play.highlights?.length ?? 0) +
-    (play.band === true || play.sets !== undefined || play.dictionary !== undefined
-      ? 1
-      : 0);
+    (play.band === true || panelLights(play) ? 1 : 0);
   /** On a board that keeps notes, the ink a hint strikes one in
    * (`HINT_STRIKE`), past the struck part's glyph where the board has one. */
   const COL_HINT_STRIKE = struck ? COL_STRIKE + 1 : COL_STRIKE;
@@ -130,6 +129,15 @@ export function markSlots(play: FillPlay, COL_WASH: number, cornered: boolean) {
   };
 }
 
+/** The fills a board's regions take their colors from: a colored clue's
+ * (`play.colored`), a shape's (`play.shapes`), or none. */
+export const tintFills = (play: FillPlay): readonly Color[] =>
+  play.shapes !== undefined
+    ? SHAPE_FILLS
+    : play.colored !== undefined
+      ? REGION_SURFACES
+      : [];
+
 /** The slots of the pieces and the scores, from `COL_FINISHED`: the tints,
  * the drag, the picks, strokes, stones, chains, squares, the probe's and
  * the check's, and a score's pegs; with the flags that place them. */
@@ -140,14 +148,15 @@ export function pieceSlots(
   darkSquares: boolean,
   trap: string | null,
 ) {
-  /** The colored clues' fills (`play.colored`), past the finished shade. */
+  /** The colored clues' fills (`play.colored`), or the shapes'
+   * (`play.shapes`), past the finished shade. */
   const COL_TINT =
     COL_FINISHED + (play.closed === true || play.finished === true ? 1 : 0);
   /** The claims' line colors (`play.claims`), past the fills. */
-  const COL_TINT_LINE = COL_TINT + REGION_SURFACES.length;
+  const COL_TINT_LINE = COL_TINT + tintFills(play).length;
   /** The aim drag's color, on a board whose arrows aim at clues at centers,
    * past the slots above it uses. */
-  const colored = play.colored !== undefined;
+  const colored = COL_TINT_LINE > COL_TINT;
   const aiming = centered && play.links !== undefined;
   const COL_DRAG =
     colored && play.claims !== undefined

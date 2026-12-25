@@ -227,16 +227,32 @@ function checkRetiredLetters(
 /** A segment of the ID as the description states it. */
 type IdSegmentJson = NonNullable<DescriptionJson["id"]>[number];
 
-/** No kind written as letters is in a segment but `cells`. */
+/** A kind written as letters is in a segment that writes them: `cells`, or a
+ * stream's own number, whose blanks are lowercase and its codes no letter. */
 function checkLettered(
   id: readonly IdSegmentJson[],
-  lettered: readonly string[] | null,
+  lettered: Readonly<Record<string, string>> | null,
 ): void {
-  for (const seg of id)
-    if (!("cells" in seg))
-      for (const kind of segmentNames(seg))
-        if (lettered?.includes(kind) === true)
-          throw new CompileError(`id: ${kind} is letters, which only cells writes`);
+  for (const seg of id) {
+    if ("cells" in seg) continue;
+    for (const kind of segmentNames(seg)) {
+      const letters = lettered?.[kind];
+      if (letters === undefined) continue;
+      const stream =
+        "digits" in seg &&
+        seg.digits === kind &&
+        seg.codes === undefined &&
+        seg.apart === undefined &&
+        seg.capitals === undefined &&
+        seg.glyphs === undefined &&
+        seg.alphabet === undefined &&
+        seg.from === undefined;
+      if (!stream || !/^[A-Z]+$/.test(letters))
+        throw new CompileError(
+          `id: ${kind} is letters, which only cells and a stream of its capitals alone write`,
+        );
+    }
+  }
 }
 
 /** A segment of the ID as the deal writes it, with what it reads from

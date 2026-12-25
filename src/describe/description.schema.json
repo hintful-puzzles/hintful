@@ -166,6 +166,15 @@
           }
         },
         {
+          "required": ["pentominoes"],
+          "properties": {
+            "pentominoes": {
+              "const": "apart",
+              "description": "Into pentominoes, no two of one shape, turned or mirrored, side by side (`engine/generate/pentomino-division.ts`). The board's area is a multiple of five."
+            }
+          }
+        },
+        {
           "required": ["equal"],
           "properties": {
             "equal": {
@@ -1181,8 +1190,11 @@
             "description": "Its number is one of the answer's values, drawn and printed as that value's glyph on a board of numbers (`play.numbers`): Salad's border letters. A clue at a slot."
           },
           "letters": {
-            "const": true,
-            "description": "Its values, from 0, are capitals from A: drawn on its cell, printed, said by a hint and written by the ID's `cells` as the letter (Separate's, upstream's `'A' + v`). A number on its cell of `range(0, n)`, n at most 25, on a board with no other number and not of numbers (`play.numbers`), since a hint says every number term as a letter."
+            "oneOf": [
+              { "const": true },
+              { "type": "string", "pattern": "^[A-Za-z]{2,26}$" }
+            ],
+            "description": "Its values, from 0, are letters: `true`, capitals from A (Separate's, upstream's `'A' + v`), or an alphabet, 0 its first letter (the pentominoes' `FILNPTUVWXYZ`). Each is drawn on its cell, printed, said by a hint and written by the ID as the letter, by `cells` or by a run-letter stream's `digits`. A number on its cell of `range(0, n)`, n within the alphabet, on a board with no other number and not of numbers (`play.numbers`), since a hint says every number term as a letter."
           },
           "said": {
             "type": "object",
@@ -3216,6 +3228,10 @@
                 "record": { "type": "string" },
                 "title": { "type": "string" }
               }
+            },
+            "shapes": {
+              "type": "string",
+              "description": "The clue kind at a cell whose `letters` are the pentominoes' (`FILNPTUVWXYZ`), on a board that states `closed`: a finished region wears its shape's own color, one of twelve, and a reference aid (`engine/fill/shape-panel.ts`) draws the twelve beside their letters, a pick there lighting the squares with that letter until a press on the board."
             },
             "colored": {
               "type": "string",

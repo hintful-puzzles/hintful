@@ -1,8 +1,9 @@
 /** The run-letter stream, an `id:` entry holding `digits`, `codes` or both:
  * a clue an element, between runs of 1 to 26 elements without one written
  * `a` to `z`. The segment's own kind (`digits`) is written as its number,
- * as the board draws it (`glyphs`), or as one character of the desc alphabet
- * (`alphabet`); every other kind by its code
+ * as the board draws it (`glyphs`), as one character of the desc alphabet
+ * (`alphabet`), or as its letter where its values are letters
+ * (`deal.lettered`); every other kind by its code
  * (`codes`, `code-said.ts`). Upstream's Mosaic, Light Up, Range, Bricks,
  * Sticks, Mathrax, Boats and Salad write theirs so, and each one's
  * difference is a property here. */
@@ -29,7 +30,7 @@ import {
   partitionOfKind,
   type Universe,
 } from "../game-id.ts";
-import type { ValueGlyphs } from "../glyphs.ts";
+import type { Lettered, ValueGlyphs } from "../glyphs.ts";
 import { type CodeSaid, codeSaid, isNumberCode } from "./code-said.ts";
 import {
   type Decoding,
@@ -95,7 +96,20 @@ interface NumberText {
 }
 
 /** The segment's own number's text, the board's glyphs `glyphs`. */
-function numberTextOf(seg: StreamSegment, glyphs: ValueGlyphs | null): NumberText {
+function numberTextOf(
+  seg: StreamSegment,
+  glyphs: ValueGlyphs | null,
+  lettered: Lettered = {},
+): NumberText {
+  const letters = seg.digits === undefined ? undefined : lettered[seg.digits];
+  if (letters !== undefined)
+    return {
+      write: (v) => letters[v],
+      read: (c, max) => {
+        const v = letters.indexOf(c);
+        return v >= 0 && v <= max ? v : null;
+      },
+    };
   if (seg.alphabet === true)
     return {
       write: n2cUpper,
@@ -552,7 +566,7 @@ function codeText(code: ListedCode, e: number): string {
 export const stream: SegmentKind<StreamSegment> = {
   encode(seg, { deal, sp, dealt, listOf, glyphs }) {
     const u = placeOf(deal, seg);
-    const text = numberTextOf(seg, glyphs);
+    const text = numberTextOf(seg, glyphs, deal.lettered);
     // A kind at parts is written at each part's first cell.
     const own =
       seg.digits === undefined
@@ -641,7 +655,7 @@ export const stream: SegmentKind<StreamSegment> = {
   },
   decode(seg: StreamSegment, cx: Decoding) {
     const { r, deal, sp, clueMax, out } = cx;
-    const text = numberTextOf(seg, cx.glyphs);
+    const text = numberTextOf(seg, cx.glyphs, deal.lettered);
     if (seg.digits === undefined || deal.universes[seg.digits] !== "parts") {
       for (const [k, list] of readStream(cx, seg, clueMax, text, {
         hidden: unwritten(deal, sp, cx.sizes, cx.variations),

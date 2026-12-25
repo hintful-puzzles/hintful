@@ -295,6 +295,46 @@ function checkSides(sides: readonly string[]): void {
     throw new CompileError(`id: sides ${sides.join(", ")}, a side named twice`);
 }
 
+/** Whether a stream writes its own number as one character: the glyph the
+ * board draws, a character of the desc alphabet or a letter. Refuses one that
+ * has no character a value. */
+function checkOneCharacter(
+  seg: SegmentOf<"codes">,
+  { kind, values }: ReturnType<typeof numbered>,
+  json: DescriptionJson,
+): boolean {
+  // A glyph is one character, as the board draws the value: an answer's
+  // value given or a clue that says one, on a board of numbers.
+  if (seg.glyphs === true) {
+    if (json.play?.numbers === undefined)
+      throw new CompileError(`id: glyphs of ${kind}, on a board that draws none`);
+    if (kind !== "given" && json.clues?.[kind]?.glyph !== true)
+      throw new CompileError(
+        `id: glyphs of ${kind}, which is no given and no clue with \`glyph\``,
+      );
+    if (seg.apart !== undefined)
+      throw new CompileError(`id: glyphs of ${kind}, one character, and an apart`);
+    if (codesOf(seg).some((s) => isNumberCode(s.code)))
+      throw new CompileError(`id: glyphs of ${kind}, and a number standing for a kind`);
+    return true;
+  }
+  // A character of the desc alphabet is a value, so each value has one.
+  if (seg.alphabet === true) {
+    const top = values?.[1] ?? Number.POSITIVE_INFINITY;
+    if ((values?.[0] ?? -1) < 0 || top > 35)
+      throw new CompileError(
+        `id: ${kind} in the alphabet, whose values do not run within 0 to 35`,
+      );
+    if (seg.apart !== undefined || codesOf(seg).some((s) => isNumberCode(s.code)))
+      throw new CompileError(
+        `id: ${kind} in the alphabet, one character, and an apart or a number code`,
+      );
+    return true;
+  }
+  // A letter a value, which `checkLettered` reads.
+  return json.clues?.[kind]?.letters !== undefined;
+}
+
 /** What the compiler reads of a stream, by either of its keys. */
 const STREAM: SegmentRead<SegmentOf<"codes">> = {
   names: streamNames,
@@ -316,36 +356,7 @@ const STREAM: SegmentRead<SegmentOf<"codes">> = {
     if (seg.sides !== undefined && c.at !== "slot")
       throw new CompileError(`id: sides, on digits of ${kind}, which is not at a slot`);
     if (seg.sides !== undefined) checkSides(seg.sides);
-    // A glyph is one character, as the board draws the value: an answer's
-    // value given or a clue that says one, on a board of numbers.
-    if (seg.glyphs === true) {
-      if (json.play?.numbers === undefined)
-        throw new CompileError(`id: glyphs of ${kind}, on a board that draws none`);
-      if (kind !== "given" && json.clues?.[kind]?.glyph !== true)
-        throw new CompileError(
-          `id: glyphs of ${kind}, which is no given and no clue with \`glyph\``,
-        );
-      if (seg.apart !== undefined)
-        throw new CompileError(`id: glyphs of ${kind}, one character, and an apart`);
-      if (codesOf(seg).some((s) => isNumberCode(s.code)))
-        throw new CompileError(
-          `id: glyphs of ${kind}, and a number standing for a kind`,
-        );
-      return;
-    }
-    // A character of the desc alphabet is a value, so each value has one.
-    if (seg.alphabet === true) {
-      const top = values?.[1] ?? Number.POSITIVE_INFINITY;
-      if ((values?.[0] ?? -1) < 0 || top > 35)
-        throw new CompileError(
-          `id: ${kind} in the alphabet, whose values do not run within 0 to 35`,
-        );
-      if (seg.apart !== undefined || codesOf(seg).some((s) => isNumberCode(s.code)))
-        throw new CompileError(
-          `id: ${kind} in the alphabet, one character, and an apart or a number code`,
-        );
-      return;
-    }
+    if (checkOneCharacter(seg, own, json)) return;
     // A digit is a clue's value, so every value is one, the most a size
     // bounds it by too (Mathrax's givens, to `w`); with a mark between two
     // side by side, a clue is a whole number of any size.

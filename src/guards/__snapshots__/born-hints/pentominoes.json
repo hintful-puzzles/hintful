@@ -1,0 +1,12 @@
+{
+  "sameLetter": "Apart, the striped U and the outlined one would be like shapes side by side, so the edge between them can't be a wall.",
+  "walledApart": "A wall already separates the striped region and the outlined one, so this edge between them must be a wall too.",
+  "tooBig": "Joining the striped region and the outlined one would make 6 squares, so every edge between them must be a wall.",
+  "lettersDiffer": "One region can't be both the striped V and the outlined T, so the edge between them must be a wall.",
+  "inside": "This region already holds the squares either side of this edge, so it can't be a wall.",
+  "lastWay": "This square is walled in on every side but one, so this edge can't be a wall.",
+  "notItsShape": "No V holds the striped region with the outlined square, so the edge between them must be a wall.",
+  "besideItsLike": "Joined, the striped squares would be in an L side by side with the outlined L, so this edge must be a wall.",
+  "everyWay": "Both ways left for this striped V to lie cover the outlined squares, so each ringed edge can't be a wall.",
+  "noWay": "No way left for this striped Y to lie covers the outlined square, so the edge between them must be a wall."
+}

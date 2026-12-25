@@ -474,6 +474,23 @@ export const REGION_FILLS: readonly Color[] = REGION_ORDER.map((name) =>
 );
 
 /**
+ * **A fill for each of twelve shapes** a region can be, so that two of one
+ * shape are seen to be alike wherever they lie (the pentominoes). Washes, as
+ * {@link REGION_FILLS} are, which a letter and the walls stand on: a twelfth of
+ * the wheel apart, every other one a step lighter, so that two neighbors on the
+ * wheel differ in both.
+ */
+export const SHAPE_FILLS: readonly Color[] = Array.from({ length: 12 }, (_, k) => {
+  // Five steps of the wheel at a time, so that shapes next to each other in the
+  // alphabet stand far apart.
+  const at = (5 * k) % 12;
+  const h = 15 + 30 * at;
+  return at % 2 === 0
+    ? fill([0.8, 0.085, h], [0.31, 0.075, h])
+    : fill([0.9, 0.07, h], [0.42, 0.07, h]);
+});
+
+/**
  * **The first four region fills as a line**, indexed as
  * {@link REGION_FILLS}: a side drawn in a region's color on a surface that is
  * not it, such as the outline of a rectangle Rectangles has not yet settled,

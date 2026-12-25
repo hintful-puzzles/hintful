@@ -18,11 +18,19 @@ needs the shape of a region too: whichever comes first builds it for both.
   the squares all of them cover, and the squares only one can reach.
 - Galaxies' note in a square, for a letter the player pencils in.
 
-## What the engine lacks
+## What the engine gained
 
-- The places a pentomino can lie over a square, given the walls and lines drawn.
-- The shape of a region, whichever way it is turned or mirrored.
-- A sampler of a division into pentominoes that keeps the shape rule.
+- `pentomino(S)` and `pentominoes(c, n)`, over one table of the twelve
+  (`engine/board/pentominoes.ts`), which `add-lits` can add its tetrominoes to.
+- A division into pentominoes (`walls.pentominoes`), a clue of an alphabet of its own
+  (`letters`), and `play.shapes`: a finished region in its shape's color, and the panel
+  of the twelve. The `shaping` fixture holds all of them.
+- The hint's term for a step that decides several edges (`supplied: several`) was never
+  filled for a board drawn by the shared fill hint, so Palisade, Path and Wordtrail said
+  "this edge" of two. Found by reading this game's hint, and fixed for all.
+
+**Soundness is checked on 5x3**, the least board pentominoes tile with no two alike side
+by side, since five divides no square board of a checked order.
 
 ## The deal, measured
 
@@ -43,19 +51,50 @@ The letter boards took under 50 ms at the median. Any one answer, by whatever
 reasoning, left 8 letters on the 10x6 boards and not 13, so there is room for harder
 tiers.
 
-## Questions for the prototype
+## The hint, measured
 
-- **Can the hint be followed?** "Only one place is left" is no reason where forty others
-  were ruled out unseen. Count how many places each step rules out, and by what: a wall,
-  another letter, a square left over. Then see how many boards finish by smaller steps
-  about squares and edges: a piece that must grow this way, a square no other piece can
-  reach, a pocket whose size is no multiple of five, two letters that cannot be one
-  piece.
-- **What does the player mark?** Walls, lines that join two squares, and a letter
-  penciled into a square, if the hint needs to rest on one.
+By a throwaway script (2026-12-25), its answers compared with the division dealt: 194
+boards at 5x5, 6x5, 10x6, 8x10 and 10x10, and no edge set wrong. A clue is hidden while the ladder still
+finishes, so "letters left" is what that ladder needs.
+
+**Small steps finish every board.** None of these counts the ways a piece can lie:
+
+- a wall between two groups already walled apart, of more than five squares together, or
+  of different letters;
+- no wall between two groups of one letter that touch: two alike side by side are one piece;
+- a group with one way left to grow grows there;
+- a square that would give a piece a shape its letter does not have is walled off;
+- a square that would bring a piece beside another of its shape, and with it be more than
+  five squares, is walled off.
+
+| Board | Letters left, small steps | and one or two ways, at most 6 ruled out | and one or two ways, any ruled out |
+| --- | ---: | ---: | ---: |
+| 5x5 | 8 | 6 | 5 |
+| 10x6 | 21 | 14 | 12 |
+| 10x10 | 36 | 26 | 21 |
+
+(Medians; the first column is from other boards than the other two.)
+
+**The second tier's step is "every way this piece can lie"**: at most two ways left, and
+each step says so of one lettered piece. What stops the other ways is on the board: a
+letter, a wall, or squares already joined. Without a bound on how many are ruled out, one
+step in ten rules out 19 or more; with a bound of 6 the median is 2. The bound costs a
+few letters and no board.
+
+**Not used**: pockets whose size is no multiple of five, and pieces with no letter. Both
+together save one or two letters more, and the second makes a solve thirty times slower
+and its steps rule out a hundred ways.
+
+**The player marks walls and squares joined**, as in Palisade. No step above rests on a
+penciled letter.
 
 ## Risks
 
-- The hint, above. It decides whether this is built as described.
 - Players of the game that inspired it dislike large boards under many rules at once, and
   a board with no clear place to begin. So few rules at a time, and small boards first.
+
+## For the owner
+
+- **Is it worth more rulesets?** Section 4's order, or another.
+- **The tiers**: Normal shows about a third fewer letters than Easy and asks the player to
+  count one or two ways a region can lie. Whether that is a step up, or a chore.

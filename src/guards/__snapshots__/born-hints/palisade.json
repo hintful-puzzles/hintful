@@ -5,6 +5,6 @@
   "notTooBig": "Joining these two regions would make 6 squares, so the edge between them must be a wall.",
   "notTooSmall": "This square is walled in on every side but one, so this edge can't be a wall.",
   "noDanglingEdges": "A wall must continue at this corner, so this edge must be a wall.",
-  "equivalentEdges": "This edge borders the striped region, which clue 3 can't fully open onto, so it must be a wall.",
+  "equivalentEdges": "Both ringed edges border the same region and share a fate; leaving both open leaves clue 3 short, so both must be walls.",
   "inside": "This region already holds the squares either side of this edge, so it can't be a wall."
 }

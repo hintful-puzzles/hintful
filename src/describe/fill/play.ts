@@ -5,6 +5,7 @@
  * mark may stand.
  */
 
+import { PENTOMINO_LETTERS } from "../../engine/board/pentominoes.ts";
 import { waysOf } from "../../engine/fill/glyphs.ts";
 import { compileExpr } from "../compile-expr.ts";
 import {
@@ -118,6 +119,32 @@ function checkSets(json: DescriptionJson, p: PlayJson): void {
     throw new CompileError(
       `play sets: ${p.sets.of} is not the kind \`deal.everySet\` deals on a board with \`alone\``,
     );
+}
+
+/** Refuses `play.shapes` but over a clue at a cell of the twelve pentominoes'
+ * letters, on a board whose closed groups are regions no clue colors or
+ * claims. */
+function checkShapes(json: DescriptionJson, d: Description, p: PlayJson): void {
+  if (p.shapes === undefined) return;
+  if (
+    d.clueKinds.get(p.shapes)?.at !== "cell" ||
+    json.clues?.[p.shapes]?.letters !== PENTOMINO_LETTERS
+  )
+    throw new CompileError(
+      `play shapes: ${p.shapes} is not a clue at a cell of the letters ${PENTOMINO_LETTERS}`,
+    );
+  if (p.closed === undefined || p.colored !== undefined || p.claims !== undefined)
+    throw new CompileError(
+      "play shapes: a finished region wears its shape's color, on a board that states `closed` and no `colored` or `claims`",
+    );
+  if (p.sets !== undefined || p.along?.panel !== undefined)
+    throw new CompileError("play shapes: a game has one reference aid");
+}
+
+/** Refuses a reference aid the board cannot have. */
+function checkPanels(json: DescriptionJson, d: Description, p: PlayJson): void {
+  checkSets(json, p);
+  checkShapes(json, d, p);
 }
 
 /** Whether `e` is `value(at) = v`, alone or as the first of a conjunction. */
@@ -501,7 +528,7 @@ export function playOf(
   checkClosed(json, d, p);
   checkAlone(json, p);
   checkPicks(json, d, p);
-  checkSets(json, p);
+  checkPanels(json, d, p);
   checkLines(json, d, p);
   checkFollow(d, p);
   checkWhole(json, whole);

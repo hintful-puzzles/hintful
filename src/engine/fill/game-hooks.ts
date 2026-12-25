@@ -17,13 +17,14 @@ import type { BornModule, FillGame } from "./game.ts";
 import { type FillDeal, turnedParams } from "./game-id.ts";
 import { markedSorts } from "./hint.ts";
 import type { ModeBoard } from "./mode.ts";
-import { type FillUi, newFillUi } from "./play.ts";
+import { type FillUi, newFillUi, panelLights } from "./play.ts";
 import type { probePlay } from "./probe-game.ts";
 import { recordPoint } from "./record-list.ts";
 import { recordPanel } from "./record-panel.ts";
 import type { FillRender } from "./render.ts";
 import type { rowPlay } from "./row-input.ts";
 import { setPanel } from "./set-panel.ts";
+import { shapePanel } from "./shape-panel.ts";
 import { openingStatus, statusLine } from "./status-line.ts";
 import { wordPanel } from "./word-panel.ts";
 
@@ -62,7 +63,7 @@ export function newUiOf(
     board.start?.(ui, b);
     if (counting) ui.deaths = 0;
     if (play.picks !== undefined) ui.picks = [null, null];
-    if (play.sets !== undefined || play.dictionary !== undefined) ui.spotItem = null;
+    if (panelLights(play)) ui.spotItem = null;
     // The app reads a `Ui` with a pencil mode as one that takes notes.
     if (play.tie !== undefined) Object.assign(ui, { pencilMode: false, pin: null });
     // A sheared store has no cell at its top left; the cursor starts on
@@ -119,6 +120,7 @@ export function referenceOf(
     return { reference: wordPanel(module, play) };
   if (play.sets !== undefined && play.alone !== undefined)
     return { reference: setPanel(module, play.sets, play.alone) };
+  if (play.shapes !== undefined) return { reference: shapePanel(play.shapes) };
   if (along != null && play.along?.panel !== undefined && play.list !== undefined)
     return { reference: recordPanel(module, play.list, along, play.along.panel) };
   return {};

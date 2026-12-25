@@ -16,7 +16,7 @@
 
 import { consume } from "@lit/context";
 import { SignalWatcher } from "@lit-labs/signals";
-import { css, html, LitElement, nothing } from "lit";
+import { css, html, LitElement, nothing, svg } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import type { ReferenceItem, ReferenceModel } from "../engine/contract/types.ts";
 import { puzzleContext } from "../puzzle/main/contexts.ts";
@@ -37,6 +37,22 @@ const STATUS_WORDS: Readonly<Record<ReferenceItem["status"], string>> = {
   conflict: ", placed more than once",
   ruledOut: ", ruled out",
 };
+
+/** The squares of an item that is a shape, every shape to one scale. */
+function drawnShape(cells: readonly (readonly [number, number])[]) {
+  const wide = 1 + Math.max(...cells.map(([x]) => x));
+  const high = 1 + Math.max(...cells.map(([, y]) => y));
+  return html`<svg
+    class="shape"
+    aria-hidden="true"
+    viewBox="0 0 ${wide} ${high}"
+    style="width: ${wide * 0.55}em; height: ${high * 0.55}em"
+  >
+    ${cells.map(
+      ([x, y]) => svg`<rect x=${x + 0.06} y=${y + 0.06} width="0.88" height="0.88" />`,
+    )}
+  </svg>`;
+}
 
 @customElement("reference-panel")
 export class ReferencePanel extends SignalWatcher(LitElement) {
@@ -214,7 +230,10 @@ export class ReferencePanel extends SignalWatcher(LitElement) {
         ${
           item.pips
             ? html`<span class="half">${a}</span><span class="half">${b}</span>`
-            : html`<span class="word">${item.label}</span>`
+            : html`${item.cells === undefined ? nothing : drawnShape(item.cells)}<span
+                  class="word"
+                  >${item.label}</span
+                >`
         }
         ${
           item.status === "placed"
@@ -342,7 +361,14 @@ export class ReferencePanel extends SignalWatcher(LitElement) {
       border-inline-start: var(--wa-border-width-s) solid
         var(--wa-color-neutral-border-normal);
     }
+    .chip .shape {
+      align-self: center;
+      margin-block: 0.35em;
+      margin-inline-start: 0.5em;
+      fill: currentColor;
+    }
     .chip .word {
+      align-self: center;
       padding: 0.25em 0.5em;
       font-weight: var(--wa-font-weight-semibold);
       letter-spacing: 0.05em;

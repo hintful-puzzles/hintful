@@ -75,6 +75,24 @@ span.icon {
   }
 }
 
+/* A figure of shapes, each over its name */
+.shapes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--wa-space-s) var(--wa-space-m);
+  margin-block: 1em;
+}
+.shapes span {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25em;
+}
+.shapes svg {
+  fill: currentColor;
+}
+
 table {
   margin-block: 1em;
 
