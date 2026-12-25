@@ -2327,6 +2327,32 @@ function cutEdges(fn: string, vs: readonly V[], ctx: Ctx): V {
   return { k: "eset", sort: "edge", mem: mem.filter(([, g]) => g !== false) };
 }
 
+/** `cut_cells(E, S)`, read as its definition: a cell `q` where a member of
+ * `S` reaches another across `E`, and does not across the edges of `E` not at
+ * `q`. */
+function cutCells(fn: string, vs: readonly V[], ctx: Ctx): V {
+  const { sp } = ctx.board;
+  const E = edgeSetArg(vs[0], fn);
+  const S = vs[1];
+  if (S.k !== "eset" || S.sort !== "cell") throw new TypeError(`${fn}: a set of cells`);
+  const inE = Array.from({ length: sp.edgeEnds.length / 2 }, (_, x) => inEset(x, E));
+  const inS = sp.cells.map((c) => inEset(c, S));
+  const whole = sp.cells.map((a) => reachedFrom(ctx, a, (e) => inE[e]));
+  const mem = sp.cells.map((q): Alt => {
+    const parted: Bx[] = [];
+    for (const a of sp.cells) {
+      if (a === q || inS[a] === false) continue;
+      const without = reachedFrom(ctx, a, (e) =>
+        sp.edgeEnds[2 * e] === q || sp.edgeEnds[2 * e + 1] === q ? false : inE[e],
+      );
+      for (let b = a + 1; b < sp.cells.length; b++)
+        if (b !== q) parted.push(and(inS[a], inS[b], whole[a][b], not(without[b])));
+    }
+    return [q, or(...parted)];
+  });
+  return { k: "eset", sort: "cell", mem: mem.filter(([, g]) => g !== false) };
+}
+
 /**
  * The readings of a board of diagonals (Slant's): its points, which way a
  * diagonal runs through one, the points the diagonals join, the cells
@@ -2749,6 +2775,8 @@ function builtinTerm(fn: BuiltinName, vs: readonly V[], ctx: Ctx): V | null {
     case "cut_edges":
     case "opp":
       return diagonalCall(fn, vs, ctx);
+    case "cut_cells":
+      return cutCells(fn, vs, ctx);
     case "way_out":
       return lift(vs[0], fn, (f) => allOf("edge", f < 0 ? [] : sp.faceWayOut[f]));
     case "joined_faces":

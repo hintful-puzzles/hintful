@@ -149,6 +149,24 @@ bump:settings.expansion  full=7x7i30e11m2d0  brief=7x7m2
 bump:sizes.maxb  full=7x7i30e10m3d0  brief=7x7m3"
 `;
 
+exports[`encoded params are byte-stable > bypass 1`] = `
+"default  full=6x8de  brief=6x8
+preset:6x6 Easy  full=6x6de  brief=6x6
+preset:6x6 Normal  full=6x6dn  brief=6x6
+preset:6x8 Normal  full=6x8dn  brief=6x8
+preset:8x8 Easy  full=8x8de  brief=8x8
+preset:8x8 Normal  full=8x8dn  brief=8x8
+preset:8x8 Tricky  full=8x8dt  brief=8x8
+preset:8x10 Easy  full=8x10de  brief=8x10
+preset:8x10 Normal  full=8x10dn  brief=8x10
+preset:8x10 Tricky  full=8x10dt  brief=8x10
+preset:10x10 Normal  full=10x10dn  brief=10x10
+preset:10x10 Tricky  full=10x10dt  brief=10x10
+tier:2  full=6x8dt  brief=6x8
+bump:w  full=7x8de  brief=7x8
+bump:h  full=6x9de  brief=6x9"
+`;
+
 exports[`encoded params are byte-stable > clusters 1`] = `
 "default  full=7x7de  brief=7x7
 preset:7x7 Normal  full=7x7dt  brief=7x7

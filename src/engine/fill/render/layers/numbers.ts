@@ -7,12 +7,14 @@
 
 import { COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
 import type { DrawTextOptions, Point, Rect } from "../../../contract/types.ts";
-import { drawRectOutline } from "../../../render/draw.ts";
+import { drawRectOutline, glyphFont } from "../../../render/draw.ts";
 import { drawMarkSides, MARK_ALL, ringTextBox } from "../../../render/hint-mark.ts";
 import { liveErrors } from "../../../render/live-errors.ts";
 import { discRadius } from "../../../render/pieces/edge-value.ts";
 import { GLYPH_WIDTH, textBox } from "../../../render/ring.ts";
+import { arrowNumber, arrowSees, arrowStep } from "../../arrow-clue.ts";
 import { type FillBoard, listOf, spaceOf } from "../../board.ts";
+import { holdsArrow, holdsLine } from "../../line-room.ts";
 import type { CellLayout } from "../cell-text.ts";
 import { numberText } from "../geometry.ts";
 import type { FillPalette } from "../palette.ts";
@@ -85,7 +87,9 @@ function numberStatesOf(cx: FillSetup, b: FillBoard): Map<number, number> {
     const cellsOf = clueCells[kind];
     list.at.forEach((c, k) => {
       if (bad.has(k)) out.set(c, NUMBER_BROKEN);
-      else if (kind === numbered) {
+      else if (cx.arrowed(kind as string)) {
+        if (arrowCounted(cx, b, c, list.v[k])) out.set(c, NUMBER_DONE);
+      } else if (kind === numbered) {
         if (whole?.has(c)) out.set(c, NUMBER_DONE);
       } else if (
         undrawn === null
@@ -96,6 +100,20 @@ function numberStatesOf(cx: FillSetup, b: FillBoard): Map<number, number> {
     });
   }
   return out;
+}
+
+/** Whether every square the arrow `v` at `c` points at is known, shaded or
+ * not, with as many shaded as its number. */
+function arrowCounted({ module }: FillSetup, b: FillBoard, c: number, v: number) {
+  const { secondary } = module.play ?? {};
+  let shaded = 0;
+  for (const x of arrowSees(spaceOf(module, b), c, v)) {
+    const mark = b.squares?.[x] ?? 0;
+    if (mark === secondary) shaded++;
+    else if (mark === 0 && !holdsLine(module, b, x) && !holdsArrow(module, b, x))
+      return false;
+  }
+  return shaded === arrowNumber(v);
 }
 
 /** The numbers not yet done, of those that can be. */
@@ -125,6 +143,8 @@ export interface ShownClue {
   readonly n: number;
   readonly text: string;
   readonly frame: FrameName | null;
+  /** The step across the grid the number's arrow points (`arrowed`). */
+  readonly arrow?: readonly [number, number];
   /** Where the clue is drawn as a disc (`play.stones`), its color. */
   readonly stone?: StoneColor;
   /** A number the lines run through, drawn on a disc and set small inside
@@ -162,6 +182,8 @@ export function shownClue(
   if (n === cx.opening?.floods) return null;
   if (at.kind === cx.stones)
     return { n, text: "", frame, stone: cx.stoneAt(at.kind, n) };
+  if (cx.arrowed(at.kind as string))
+    return { n, text: String(arrowNumber(n)), frame, arrow: arrowStep(n) };
   const text = cx.numberText(at.kind, n);
   if (at.kind === cx.boxed?.letters) return { n, text, frame, boxed: true };
   return at.kind === cx.numbered ? { n, text, frame, disc: true } : { n, text, frame };
@@ -223,6 +245,10 @@ export function clueBox(
   clue: ShownClue,
 ): Rect {
   const ink = clueInk(lay, ts, at, walls, corner, clue);
+  if (clue.arrow !== undefined) {
+    const r = Math.floor(ts * ARROW_ROOM);
+    return { x: ink.origin.x - r, y: ink.origin.y - r, w: 2 * r, h: 2 * r };
+  }
   if (clue.stone !== undefined) {
     const r = Math.floor(ts * STONE_RADIUS);
     return { x: ink.origin.x - r, y: ink.origin.y - r, w: 2 * r, h: 2 * r };
@@ -265,18 +291,8 @@ export function paintNumber(
   if (full.frame !== null)
     drawRectOutline(dr, full.frame, COL_INK, Math.max(1, Math.round(ts / 32)));
   if (clue.n < 0) return;
-  if (clue.stone !== undefined) {
-    paintStone(pal, dr, ts, full.origin, clue.stone, lineWord & NUMBER_BROKEN);
-    return;
-  }
-  if (clue.boxed === true) {
-    paintLetterDisc(pal, dr, ts, full, clue.text, chain);
-    return;
-  }
-  if (numbered) {
-    paintChainDisc(pal, dr, ts, full, clue.text, chain);
-    return;
-  }
+  const shaped = shapedClue(pal, { dr, ts, lineWord, chain }, clue, full, numbered);
+  if (shaped) return;
   if (island) dr.drawCircle(full.origin, ts * 0.3, COL_CELL, COL_INK);
   const shown =
     lineWord & NUMBER_UNDER
@@ -308,6 +324,84 @@ export function paintNumber(
   } else if (lineWord & NUMBER_DONE)
     color = dark ? pal.COL_NUMBER_LIGHT_DONE : pal.COL_NUMBER_DONE;
   dr.drawText(shown.origin, shown.options, color, clue.text);
+}
+
+/** The half side of the square a number and its arrow are drawn in, in tiles;
+ * the number's size; how far it and the arrow each stand off the middle; and
+ * the arrow's half length and its head's. */
+const ARROW_ROOM = 0.36;
+const ARROWED_SIZE = 0.5;
+const ARROW_OFF = 0.2;
+const ARROW_HALF = 0.26;
+const ARROW_HEAD = 0.13;
+
+/** A number and the arrow that says which way it counts: the arrow over the
+ * number where it points along the row, and beside it where it points along the
+ * column, so the two never cross. */
+function paintArrowed(
+  pal: FillPalette,
+  dr: TileFrame["dr"],
+  ts: number,
+  middle: Point,
+  { text, arrow }: ShownClue,
+  lineWord: number,
+): void {
+  const [dx, dy] = arrow as readonly [number, number];
+  const color =
+    lineWord & NUMBER_BROKEN
+      ? COL_ERROR
+      : lineWord & NUMBER_DONE
+        ? pal.COL_NUMBER_DONE
+        : COL_INK;
+  const off = ts * ARROW_OFF;
+  const across = dy === 0;
+  const p = (x: number, y: number): Point => ({ x: Math.round(x), y: Math.round(y) });
+  dr.drawText(
+    across ? p(middle.x, middle.y + off * 0.7) : p(middle.x - off * 0.8, middle.y),
+    glyphFont(Math.floor(ts * ARROWED_SIZE)),
+    color,
+    text,
+  );
+  const at = across ? p(middle.x, middle.y - off * 1.2) : p(middle.x + off, middle.y);
+  const half = ts * ARROW_HALF;
+  const head = ts * ARROW_HEAD;
+  const tip = p(at.x + dx * half, at.y + dy * half);
+  const neck = { x: tip.x - dx * head * 1.4, y: tip.y - dy * head * 1.4 };
+  dr.drawLine(
+    p(at.x - dx * half, at.y - dy * half),
+    p(neck.x, neck.y),
+    color,
+    Math.max(1, Math.round(ts / 16)),
+  );
+  dr.drawPolygon(
+    [
+      tip,
+      p(neck.x + dy * head, neck.y + dx * head),
+      p(neck.x - dy * head, neck.y - dx * head),
+    ],
+    color,
+    color,
+  );
+}
+
+/** Whether clue `clue` is drawn as something other than a number alone, and so
+ * painted here: a stone, a number and its arrow, a letter for a box, or a
+ * number the lines run through. */
+function shapedClue(
+  pal: FillPalette,
+  { dr, ts, lineWord, chain }: Pick<TileFrame, "dr" | "ts" | "lineWord" | "chain">,
+  clue: ShownClue,
+  full: { origin: Point; options: DrawTextOptions },
+  numbered: boolean,
+): boolean {
+  if (clue.stone !== undefined)
+    paintStone(pal, dr, ts, full.origin, clue.stone, lineWord & NUMBER_BROKEN);
+  else if (clue.arrow !== undefined)
+    paintArrowed(pal, dr, ts, full.origin, clue, lineWord);
+  else if (clue.boxed === true) paintLetterDisc(pal, dr, ts, full, clue.text, chain);
+  else if (numbered) paintChainDisc(pal, dr, ts, full, clue.text, chain);
+  else return false;
+  return true;
 }
 
 /** A letter on a disc the lines' arrows stop at, so it reads whatever runs

@@ -24,7 +24,7 @@ import { finishedOf } from "./layers/finished.ts";
 import { packJoints } from "./layers/joints.ts";
 import { loopOrder } from "./layers/loop-wave.ts";
 import { noteKey } from "./layers/notes.ts";
-import { numberStates, shownClue } from "./layers/numbers.ts";
+import { numberStates, type ShownClue, shownClue } from "./layers/numbers.ts";
 import { labelsOf } from "./layers/part-clues.ts";
 import { joinsOf } from "./layers/piece.ts";
 import { readWallsOf } from "./layers/read-walls.ts";
@@ -428,9 +428,22 @@ function edgeWordAt(f: TileWordsFrame, x: number, y: number, i: number): number 
   );
 }
 
+/** Whether cell `i` is drawn as a given. On the edges `fixed` is an edge's: a
+ * square dealt its sides, one with an arrow, and one a number stands on on a
+ * board of walls are givens, where on lines a number is an island. */
+function givenAt(
+  { cx, lifted, lifts, frame }: TileWordsFrame,
+  i: number,
+  clue: ShownClue | null,
+): boolean {
+  if (!cx.onEdges) return frame.state.fixed[i] !== 0;
+  if (clue?.arrow !== undefined) return true;
+  return (lifted && (clue?.n ?? -1) >= 0) || (lifts !== null && lifts.valueAt[i] >= 0);
+}
+
 /** Cell `(x, y)`'s words this frame, and whether its tile changed. */
 function tileAt(f: TileWordsFrame, x: number, y: number): TileWords {
-  const { cx, ds, words, labels, lifted, lifts, before, frac, highlit } = f;
+  const { cx, ds, words, labels, before, frac, highlit } = f;
   const { state, ui } = f.frame;
   const { w } = state;
   const { parts } = ds;
@@ -439,11 +452,7 @@ function tileAt(f: TileWordsFrame, x: number, y: number): TileWords {
   const v = valueAt(f, i);
   const clue = shownClue(cx, state, i, v, ui.hiddenShown);
   const n = clue?.n ?? -1;
-  // On the edges `fixed` is an edge's: a square a number stands on, on a
-  // board of walls, is the given, where on lines it is an island.
-  const given = cx.onEdges
-    ? (lifted && n >= 0) || (lifts !== null && lifts.valueAt[i] >= 0)
-    : state.fixed[i] !== 0;
+  const given = givenAt(f, i, clue);
   const k = keyWordAt(f, x, y, i, v, given);
   const hk = words.hintWord(x, y);
   const lk = lineWordAt(f, x, y, i, v, n);

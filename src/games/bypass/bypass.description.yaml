@@ -1,0 +1,365 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: bypass
+catalog:
+  name: Bypass
+  aliases: [Yajilin]
+  description: Loop and shading puzzle
+  objective: Shade some squares, as the arrows count, and draw one loop through the rest.
+  collection: own
+  family: lines
+  similar: Yajilin (ヤジリン), Arrow Ring
+help:
+  rules: |-
+    Shade some of the squares, and draw a single closed loop through the
+    centers of all the others, except those with an arrow.
+
+    - The loop never crosses itself or branches: every square it visits has
+      two lines.
+    - No two shaded squares are side by side, though they may touch at a
+      corner.
+    - A square with a number and an arrow is neither shaded nor on the loop.
+      Its number is how many squares are shaded in the direction of its arrow,
+      as far as the edge of the board.
+  controls: |-
+    Click a square to shade it. Click it again to mark it as on the loop, and
+    once more to clear it; a right-click goes round the same marks the other
+    way, so it marks an empty square as on the loop at once. A square with a
+    line can't be shaded.
+
+    Drag from square to square to draw the loop. To change your mind
+    mid-stroke, draw back along its end. A drag that runs only along lines you
+    have drawn takes them up, and one that goes on past their end carries them
+    on. A line stops at a shaded square, at a square with an arrow, and where it
+    would give a square a third line.
+
+    Right-click near the edge between two squares to cross it out, a note that
+    the loop doesn't pass there, and keep the button down to cross every edge
+    you pass over.
+
+    From the keyboard, the arrow keys move a cursor and Space goes round the
+    marks of its square, with Shift the other way. Enter starts a line there: move
+    along the path you want and press Enter again to draw it, or Escape to
+    abandon it. Ctrl and an arrow key draw or take up the line in that direction
+    and move along it, and Shift and an arrow key cross that edge out.
+
+    A square on the loop is filled with yellow, whether you marked it or drew a
+    line to it. The marks are for you: the board is solved once the loop is
+    drawn, whether or not every other square is shaded.
+  hints: |-
+    **Hint** explains the next step rather than simply making it. It reasons
+    only from the arrows, your marks and your lines, so it carries on from
+    wherever you are, as long as none of those is wrong; if one is, it asks you
+    to fix the highlighted mistakes first.
+
+    {{hint-marks}}
+
+    The ideas it teaches:
+
+    * **Shaded squares are never side by side**, so every square beside a shaded
+      one is on the loop, unless it holds an arrow.
+    * **The loop enters a square and leaves it.** A square it can reach by only
+      one side is shaded, and one it must visit by only two sides uses both.
+    * **An arrow with little room.** Two empty squares side by side hold at most
+      one shaded one, and three in a row hold two only at the two ends.
+    * **Don't close the loop early.** A side that would join the two ends of a
+      line can't be crossed while a square on the loop is still outside it.
+    * On Normal boards: **look one square ahead**. If shading a square would
+      leave the one beside it a dead end, that one couldn't be shaded either,
+      so the first must be on the loop. A square beside an empty corner is
+      always like this.
+    * On Tricky boards: **an area with two ways in**. Where the loop has to visit
+      an area and squares outside it, it comes in by one and goes out by the
+      other, so it passes both.
+  callouts:
+    - for: "k in clues(arrow), c = at(k) where v(k) >= 4"
+      marks: { outline: { number: "{c}" }, stripes: { seen: "seen(k)" } }
+      says: "{outline number: a number} counts the shaded squares among {stripes seen: the ones its arrow points at}"
+produces: lines
+sizes:
+  w: { min: 4, max: 20 }
+  h: { min: 4, max: 20 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  # The edge between two squares side by side: 1 the loop crosses it, 2 it
+  # does not, as at a square with an arrow.
+  value:
+    sort: edge
+    domain: "{d in range(1, 2) where d = 2 or (clue(arrow, end1(c)) = none and clue(arrow, end2(c)) = none)}"
+marks:
+  # A square: 1 it is on the loop, 2 the loop leaves it out, so it is shaded.
+  road:
+    sort: cell
+    notation: "set of range(1, 2)"
+    of: "2 - drawn(at) / 2"
+define:
+  # The lines at square c.
+  drawn(c): "count(y in adj4(c) where value(edge(c, y)) = 1)"
+  # Whether square c holds an arrow.
+  arrowed(c): "clue(arrow, c) != none"
+  # The squares arrow k points at, from the one beside it to the edge.
+  seen(k): "ray(at(k), step(at(k), v(k) mod 4 + 1))"
+  # Whether square c is known to be on the loop: marked so, or a line at it.
+  on(c): "not arrowed(c) and (2 not in road(c) or drawn(c) > 0)"
+  # Whether square c is known to be shaded.
+  dark(c): "not arrowed(c) and 1 not in road(c)"
+  # Whether square c is not known either way.
+  unset(c): "not arrowed(c) and 1 in road(c) and 2 in road(c) and drawn(c) = 0"
+  # The squares of S not known either way.
+  open(S): "{c in S where unset(c)}"
+  # Whether the loop is known not to cross between squares c and y.
+  shut(c, y): >-
+    value(edge(c, y)) = 2 or arrowed(y) or dark(c) or dark(y)
+    or (value(edge(c, y)) != 1 and (drawn(c) = 2 or drawn(y) = 2))
+  # The sides of square c the loop could still cross and does not yet.
+  ways(c): "{y in adj4(c) where value(edge(c, y)) != 1 and not shut(c, y)}"
+  # The sides the loop crosses or could still cross.
+  passable: "{e in edges where value(e) = 1 or not shut(end1(e), end2(e))}"
+  # The shaded squares arrow k's number still wants.
+  need(k): "v(k) / 4 - count(c in seen(k) where dark(c))"
+  # The most squares of O, open ones of line L, that can be shaded with no two
+  # side by side: every other one of each run of them.
+  spread(L, O): "count(c in O where index(c, stretch(L, c, O)) mod 2 = 0)"
+shape:
+  # A square holds two lines, or none.
+  - "forall c in cells: drawn(c) = 0 or drawn(c) = 2"
+rules:
+  # The lines are one loop: every square with a line reaches every other along
+  # them, and there is a line.
+  loop: >-
+    (exists e in edges: value(e) = 1)
+    and (forall L = {e in edges where value(e) = 1},
+    a in cells where drawn(a) > 0, b in cells where drawn(b) > 0:
+    b in through(a, L))
+  # No two shaded squares are side by side.
+  apart: >-
+    forall c in cells where drawn(c) = 0 and not arrowed(c), p in adj4(c):
+    drawn(p) > 0 or arrowed(p)
+clues:
+  # A number and an arrow: the number times 4, plus the arrow's direction as
+  # `step` numbers them, less one.
+  arrow:
+    at: cell
+    arrowed: true
+    value: "range(0, 4 * ((max(d in range(1, 4) of |ray(at, step(at, d))|) + 1) / 2) + 3)"
+    means: >-
+      drawn(at) = 0 and step(at, v mod 4 + 1) != none
+      and count(c in ray(at, step(at, v mod 4 + 1)) where drawn(c) = 0
+      and not arrowed(c)) = v / 4
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: L, paint: line }
+    2: { does: cross it out, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  lines: { takes: 2, one: true }
+  trace: { loops: true }
+  squares:
+    mark: road
+    line: mark a square as on the loop
+    none: shade a square
+    paint: shade
+  plain: [arrow]
+  boards: [6x6, 6x8, 8x8, 8x10, 10x10]
+  # Three tiers of five boards would be a menu too long to read at once.
+  boardTiers:
+    6x6: [Easy, Normal]
+    6x8: [Easy, Normal]
+    10x10: [Normal, Tricky]
+  default: 6x8
+  bounds:
+    # A 15x15 Tricky board took 4 s to deal, and a 20x20 Easy one 17 (2026-12-25).
+    area: { max: 225 }
+    tiers:
+      # None in 8 s of draws a size, some milliseconds each (2026-12-25).
+      Tricky: { none: [4x4, 4x5, 5x4, 5x5] }
+  hintMarks:
+    ring: >-
+      what the step decides: a ring with a filled square in it means the square
+      must be shaded, and an empty one that it must be on the loop; a line
+      ringed on a side means the loop must cross that side, and a cross there
+      means it can't.
+    outline: >-
+      what the step reasons from: the arrow or the square it is about, the
+      squares that block a way, or the line a side would close.
+    stripes: >-
+      the squares an arrow points at, or an area the loop has to enter and
+      leave.
+deal:
+  answer: >-
+    a loop drawn at random that leaves about a quarter of the squares out, few
+    of them side by side, and the only one round them by the tier's techniques
+  arrow: >-
+    in some of the squares the loop leaves out, the rest shaded, as few as
+    leave the board finished at the tier
+  tier: one of the tiers, the board finished at it and not at the tier below
+  sample:
+    loop: { value: 1, gaps: { share: 0.27, clue: arrow } }
+    rest: 2
+id:
+  - digits: arrow
+tiers: [Easy, Normal, Tricky]
+names:
+  oneWayIn: "a square with one way in"
+  besideShaded: "a square beside a shaded one"
+  bothWays: "a loop square's last ways out"
+  arrowMet: "an arrow with every square shaded"
+  arrowFull: "an arrow with just enough room"
+  closeLoop: "a loop closing too early"
+  noWayOut: "a square shading would cut off"
+  onlyTwoSquares: "an area with two ways in"
+  onlyTwoSides: "an area with two ways in"
+techniques:
+  # A square the loop could enter by fewer than two sides is shaded.
+  - id: oneWayIn
+    tier: Easy
+    asked: first
+    for: "c in cells where not arrowed(c) and not dark(c) and |ways(c)| + drawn(c) < 2"
+    conclude: "not on(c) and strike(c, 1)"
+    says:
+      terms: { c: c, none: "|ways(c)| = 0" }
+      marks:
+        reads: "{c}"
+        outline: "{y in adj4(c) where shut(c, y)}"
+      look: >-
+        The loop can't come from {outline: the outlined square | the outlined
+        squares}, and {ring: the ringed one} has {if none: no way in | just one
+        way in}
+      move: "it must be shaded"
+  # The squares beside a shaded one are on the loop.
+  - id: besideShaded
+    tier: Easy
+    for: "t in cells where dark(t), F = open(adj4(t)) where |F| > 0"
+    conclude: "forall c in F: strike(c, 2)"
+    says:
+      terms: { t: t }
+      marks: { outline: "{t}", reads: "{t} + adj4(t)" }
+      look: "No shaded square may be side by side with {outline: the outlined one}"
+      move: "{ring: the ringed square | each ringed square} must be on the loop"
+  # A square on the loop with as many ways left as it still needs lines: the
+  # loop takes every one.
+  - id: bothWays
+    tier: Easy
+    asked: first
+    for: >-
+      c in cells where on(c) and drawn(c) < 2,
+      F = ways(c) where |F| > 0 and |F| + drawn(c) <= 2
+    conclude: "|F| + drawn(c) = 2 and (forall y in F: place(edge(c, y), 1))"
+    says:
+      terms: { c: c, line: "drawn(c) = 1" }
+      marks: { outline: "{c}", reads: "{c} + adj4(c)" }
+      wordings:
+        - when: line
+          look: "The line in {outline: this square} has one way on"
+          move: "it must cross {ring: this side}"
+        - look: "The loop visits {outline: this square}, which has just two ways out"
+          move: "it must cross {ring: both ringed sides}"
+  # An arrow with as many squares shaded as its number: the rest are on the
+  # loop. One with more is inconsistent.
+  - id: arrowMet
+    tier: Easy
+    for: "k in clues(arrow), n = need(k) where n <= 0, O = open(seen(k)) where |O| > 0 or n < 0"
+    conclude: "n = 0 and (forall c in O: strike(c, 2))"
+    says:
+      terms: { k: k, clue: "v(k) / 4" }
+      marks: { outline: "{at(k)}", stripes: "seen(k)", reads: "seen(k)" }
+      wordings:
+        - when: "clue = 0"
+          look: "{outline: This {clue}} allows no shaded square in {stripes: the striped line}"
+          move: "{ring: the ringed square | each ringed square} must be on the loop"
+        - look: "{outline: This {clue}} already has all its shaded squares in {stripes: the striped line}"
+          move: "{ring: the ringed square | each ringed square} must be on the loop"
+  # An arrow with no more room than its number needs: each square it can't do
+  # without is shaded. One with too little is inconsistent.
+  - id: arrowFull
+    tier: Easy
+    for: >-
+      k in clues(arrow), n = need(k) where n > 0, O = open(seen(k)),
+      L in lines where at(k) in cells(L) and step(at(k), v(k) mod 4 + 1) in cells(L),
+      F = {c in O where spread(L, O - {c}) < n} where |F| > 0 or spread(L, O) < n
+    conclude: "spread(L, O) >= n and (forall c in F: strike(c, 1))"
+    says:
+      terms: { k: k, n: n, clue: "v(k) / 4", placed: "n < v(k) / 4" }
+      marks: { outline: "{at(k)}", stripes: "seen(k)", reads: "seen(k)" }
+      wordings:
+        - when: "|O| = n"
+          look: >-
+            {outline: This {clue}} needs {if placed: {n} more | {n}} shaded in
+            {stripes: the striped line}, which has only {n} {n: square | squares} left
+          move: "{ring: the ringed square | each ringed square} must be shaded"
+        - look: >-
+            {outline: This {clue}} needs {if placed: {n} more | {n}} shaded in
+            {stripes: the striped line}, no two side by side
+          move: "{ring: the ringed square | each ringed square} must be shaded"
+  # A side whose squares the lines already join: crossing it would close the
+  # loop with a square left out.
+  - kind: loop.early
+    as: closeLoop
+    tier: Easy
+    with:
+      elsewhere: "exists c in cells: on(c) and c not in G"
+      edge: " and not shut(end1(e), end2(e))"
+      terms: { e: e }
+      marks: { reads: "{end1(e), end2(e)}", outline: "G" }
+      line: outline
+      edgeWords: "{ring: this side | these sides}"
+      leaves: " that leaves squares out"
+      blockWord: "can't be crossed"
+  # A square whose shading would put the square beside it on the loop with
+  # one way out.
+  - id: noWayOut
+    tier: Normal
+    for: >-
+      x in cells where unset(x),
+      p in ways(x) where unset(p) and |ways(p)| <= 2
+    conclude: "strike(x, 2)"
+    says:
+      terms: { x: x, p: p }
+      marks: { outline: "{p}", reads: "{x, p} + adj4(p)" }
+      look: >-
+        Shading {ring: this square} would put {outline: the outlined one} on the
+        loop with one way out
+      move: "it can't be shaded"
+  # A square and another one between them part the loop's squares: the loop
+  # passes each square once, so it takes both.
+  - id: onlyTwoSquares
+    tier: Tricky
+    for: >-
+      S = {c in cells where on(c)} where |S| > 1, O = passable,
+      x in cells where unset(x),
+      E = {e in O where end1(e) != x and end2(e) != x},
+      q in cut_cells(E, S), D = {e in E where end1(e) != q and end2(e) != q},
+      p in ways(x) where p != q, A = through(p, D)
+      where 2 * |A| <= |cells| and (exists c in S: c in A)
+      and (exists c in S: c not in A and c != q)
+    conclude: "strike(x, 2)"
+    says:
+      terms: { x: x, q: q }
+      marks: { stripes: A, outline: "{q}", reads: "A + {x, q}" }
+      look: >-
+        The loop must visit {stripes: the striped area}, by {outline: the outlined
+        square} and {ring: the ringed one} alone
+      move: "it must pass both"
+  # The same, of a side and a square.
+  - id: onlyTwoSides
+    tier: Tricky
+    for: >-
+      S = {c in cells where on(c)} where |S| > 1, O = passable,
+      x in O where not known(x), E = O - {x},
+      q in cut_cells(E, S), D = {e in E where end1(e) != q and end2(e) != q},
+      p in {end1(x), end2(x)} where p != q, A = through(p, D)
+      where 2 * |A| <= |cells| and other(x, p) not in A
+      and (exists c in S: c in A) and (exists c in S: c not in A and c != q)
+    conclude: "place(x, 1)"
+    says:
+      terms: { x: x, q: q }
+      marks: { stripes: A, outline: "{q}", reads: "A + {q, other(x, p)}" }
+      look: >-
+        The loop must visit {stripes: the striped area}, by {outline: the outlined
+        square} and {ring: this side} alone
+      move: "it must take both"

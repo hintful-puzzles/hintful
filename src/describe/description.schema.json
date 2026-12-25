@@ -1196,6 +1196,10 @@
             ],
             "description": "Its values, from 0, are letters: `true`, capitals from A (Separate's, upstream's `'A' + v`), or an alphabet, 0 its first letter (the pentominoes' `FILNPTUVWXYZ`). Each is drawn on its cell, printed, said by a hint and written by the ID as the letter, by `cells` or by a run-letter stream's `digits`. A number on its cell of `range(0, n)`, n within the alphabet, on a board with no other number and not of numbers (`play.numbers`), since a hint says every number term as a letter."
           },
+          "arrowed": {
+            "const": true,
+            "description": "Its value is a number and an arrow (`engine/fill/arrow-clue.ts`): four times the number, plus the arrow's direction as `step` numbers it (1 up, 2 down, 3 left, 4 right), less one. So the direction reads `v mod 4 + 1` and the number `v / 4`. Drawn on its square as the two, printed as the number and `^`, `v`, `<` or `>`, and written by the ID, by a run-letter stream's `digits`, as the number after `U`, `D`, `L` or `R`; no ID points one off the board. A number on its cell of `range(0, n)`."
+          },
           "said": {
             "type": "object",
             "minProperties": 1,
@@ -3207,11 +3211,15 @@
               "type": "object",
               "required": ["mark", "line", "none"],
               "additionalProperties": false,
-              "description": "On an answer on the edges whose `primary` value 1 is a line and `secondary` 2 a cross, a mark the player puts on a square beside them, saying it holds a line or none: `mark` is a mark on the cells, a set of range(1, 2) with an `of`, which the ladder narrows. A square is a target beside the edges: a press near its middle addresses it, and the right button reaches an edge only close along it. A left drag from a square holding a line draws the edges it crosses; any other drag marks the squares along a row or column that held what the first held. A click acts on its release. The buttons place their values on it, `line` and `none` completing the Controls paragraph's sentences for them. A square that holds a line, marked or drawn to, is washed, and one marked to hold none wears a cross. Check & Save judges each mark, a board is solved only with its marks holding, and a hint places them.",
+              "description": "On an answer on the edges whose `primary` value 1 is a line and `secondary` 2 a cross, a mark the player puts on a square beside them, saying it holds a line or none: `mark` is a mark on the cells, a set of range(1, 2) with an `of`, which the ladder narrows. A square is a target beside the edges: a press near its middle addresses it, and the right button reaches an edge only close along it. A left drag from a square holding a line draws the edges it crosses; any other drag marks the squares along a row or column that held what the first held. A click acts on its release. The buttons place their values on it, `line` and `none` completing the Controls paragraph's sentences for them. A square that holds a line, marked or drawn to, is washed, and one marked to hold none wears a cross. Beside `trace`, a left drag from any square draws, a click goes round a square's marks, the left button to none first and the right to a line, a right click off a square's middle crosses an edge, and Space goes round the cursor's. Check & Save judges each mark, a board is solved only with its marks holding, and a hint places them.",
               "properties": {
                 "mark": { "type": "string" },
                 "line": { "type": "string" },
-                "none": { "type": "string" }
+                "none": { "type": "string" },
+                "paint": {
+                  "const": "shade",
+                  "description": "A square marked to hold none is drawn as a shaded square and not with a cross: where such a square is part of the answer."
+                }
               }
             },
             "alone": {
@@ -6048,6 +6056,19 @@
                             ]
                           },
                           "minProperties": 1
+                        },
+                        "gaps": {
+                          "type": "object",
+                          "required": ["share", "clue"],
+                          "additionalProperties": false,
+                          "properties": {
+                            "share": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 0.5
+                            },
+                            "clue": { "type": "string" }
+                          }
                         }
                       }
                     },

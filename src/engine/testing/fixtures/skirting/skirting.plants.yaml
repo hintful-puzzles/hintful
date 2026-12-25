@@ -1,0 +1,27 @@
+# A defect planted in each of the techniques the description states, keyed by
+# its id: the statement with a condition loosened, or a quantity read too
+# finely, which the soundness checks under research/technique-check must find
+# unsound.
+
+techniques:
+  # A square with two ways in read as having one.
+  oneWayIn:
+    for: "c in cells where not arrowed(c) and not dark(c) and |ways(c)| + drawn(c) < 3"
+  # The squares beside a square not known to be shaded read as on the loop.
+  besideShaded:
+    for: "t in cells where unset(t), F = open(adj4(t)) where |F| > 0"
+  # A square that may yet be shaded read as on the loop.
+  bothWays:
+    for: >-
+      c in cells where not arrowed(c) and not dark(c) and drawn(c) < 2,
+      F = ways(c) where |F| > 0 and |F| + drawn(c) <= 2
+  # An arrow still wanting one square read as wanting none.
+  arrowMet:
+    for: "k in clues(arrow), n = need(k) where n <= 1, O = open(seen(k)) where |O| > 0 or n < 0"
+    conclude: "forall c in O: strike(c, 2)"
+  # A square an arrow can just do without read as one it can't.
+  arrowFull:
+    for: >-
+      k in clues(arrow), n = need(k) where n > 0, O = open(seen(k)),
+      L in lines where at(k) in cells(L) and step(at(k), v(k) mod 4 + 1) in cells(L),
+      F = {c in O where spread(L, O - {c}) <= n} where |F| > 0 or spread(L, O) < n

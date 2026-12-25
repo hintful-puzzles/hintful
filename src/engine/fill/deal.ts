@@ -27,6 +27,7 @@ import { climbFill } from "./deal/climb.ts";
 import { CLUE_STEPS } from "./deal/clue-steps.ts";
 import { type DealtFillModule, dealContext, type Grown } from "./deal/context.ts";
 import { setExchanges } from "./deal/every-set.ts";
+import { dealGaps } from "./deal/gaps.ts";
 import { dealHeld } from "./deal/held.ts";
 import { hideOf } from "./deal/hide.ts";
 import { keepingOf, shownOf } from "./deal/keeping.ts";
@@ -149,6 +150,8 @@ export function dealFill(
   const { sample } = deal;
   if (sample !== null && "bands" in sample)
     return dealLaid(module, deal, p, rs, sample);
+  if (sample !== null && "loop" in sample && sample.loop.gaps !== undefined)
+    return dealGaps(dealContext(module, deal, p, rs), sample, sample.loop.gaps);
   if (deal.tiling === undefined) return dealBoard(module, deal, p, rs);
   return dealOnPatches(tilingType(deal, p), p.w, p.h, rs, (grid, boards) =>
     dealBoard(module, deal, p, rs, grid, boards),

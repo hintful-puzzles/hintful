@@ -2,8 +2,9 @@
  * a clue an element, between runs of 1 to 26 elements without one written
  * `a` to `z`. The segment's own kind (`digits`) is written as its number,
  * as the board draws it (`glyphs`), as one character of the desc alphabet
- * (`alphabet`), or as its letter where its values are letters
- * (`deal.lettered`); every other kind by its code
+ * (`alphabet`), as its letter where its values are letters
+ * (`deal.lettered`), or as its arrow's letter and its number where it is
+ * `arrowed` (`U2`); every other kind by its code
  * (`codes`, `code-said.ts`). Upstream's Mosaic, Light Up, Range, Bricks,
  * Sticks, Mathrax, Boats and Salad write theirs so, and each one's
  * difference is a property here. */
@@ -23,6 +24,14 @@ import {
   type GridSpace,
   type Partition,
 } from "../../solve/describe-runtime.ts";
+import {
+  ARROW_LETTERS,
+  ARROW_WAYS,
+  arrowNumber,
+  arrowSees,
+  arrowValue,
+  arrowWay,
+} from "../arrow-clue.ts";
 import type { ClueKind, Clues } from "../board.ts";
 import {
   type ClueMax,
@@ -30,7 +39,7 @@ import {
   partitionOfKind,
   type Universe,
 } from "../game-id.ts";
-import type { Lettered, ValueGlyphs } from "../glyphs.ts";
+import type { ValueGlyphs } from "../glyphs.ts";
 import { type CodeSaid, codeSaid, isNumberCode } from "./code-said.ts";
 import {
   type Decoding,
@@ -93,14 +102,34 @@ interface NumberText {
   readonly write: (v: number) => string;
   /** The value of glyph `c`, of at most `max`, or `null`. */
   readonly read: ((c: string, max: number) => number | null) | null;
+  /** A clue of a number and an arrow, read whole at element `e`, of at most
+   * `max`; absent on any other kind. */
+  readonly arrow?: (r: DescReader, e: number, max: number) => number;
+}
+
+/** Read the arrow and number of a clue at `e`, of at most `max`. An arrow off
+ * the board counts nothing, and no board is dealt one. */
+function readArrow(sp: GridSpace, r: DescReader, e: number, max: number): number {
+  const way =
+    ARROW_WAYS[ARROW_LETTERS.indexOf(r.char((x) => ARROW_LETTERS.includes(x)))];
+  const v = arrowValue(r.int(0, arrowNumber(max)), way);
+  if (v > max || arrowSees(sp, e, v).length === 0) r.fail(DESC_OUT_OF_RANGE);
+  return v;
 }
 
 /** The segment's own number's text, the board's glyphs `glyphs`. */
 function numberTextOf(
   seg: StreamSegment,
   glyphs: ValueGlyphs | null,
-  lettered: Lettered = {},
+  sp: GridSpace,
+  { lettered = {}, arrowed = [] }: Pick<FillDeal, "lettered" | "arrowed"> = {},
 ): NumberText {
+  if (seg.digits !== undefined && arrowed.includes(seg.digits))
+    return {
+      write: (v) => `${ARROW_LETTERS[arrowWay(v) - 1]}${arrowNumber(v)}`,
+      read: null,
+      arrow: (r, e, max) => readArrow(sp, r, e, max),
+    };
   const letters = seg.digits === undefined ? undefined : lettered[seg.digits];
   if (letters !== undefined)
     return {
@@ -433,7 +462,11 @@ function elementAt(at: StreamRead, e: number, afterClue: boolean): ElementStep {
       read.push(code.follows, e, code.unwritten);
     return "clue";
   }
-  const { read: glyph } = at.text;
+  const { arrow, read: glyph } = at.text;
+  if (own !== null && arrow !== undefined) {
+    read.push(String(own), e, arrow(r, e, at.ownMax(e)));
+    return "clue";
+  }
   if (own !== null && glyph !== null) {
     // A glyph is one character, a value of the kind's at its element.
     const max = at.ownMax(e);
@@ -566,7 +599,7 @@ function codeText(code: ListedCode, e: number): string {
 export const stream: SegmentKind<StreamSegment> = {
   encode(seg, { deal, sp, dealt, listOf, glyphs }) {
     const u = placeOf(deal, seg);
-    const text = numberTextOf(seg, glyphs, deal.lettered);
+    const text = numberTextOf(seg, glyphs, sp, deal);
     // A kind at parts is written at each part's first cell.
     const own =
       seg.digits === undefined
@@ -655,7 +688,7 @@ export const stream: SegmentKind<StreamSegment> = {
   },
   decode(seg: StreamSegment, cx: Decoding) {
     const { r, deal, sp, clueMax, out } = cx;
-    const text = numberTextOf(seg, cx.glyphs, deal.lettered);
+    const text = numberTextOf(seg, cx.glyphs, sp, deal);
     if (seg.digits === undefined || deal.universes[seg.digits] !== "parts") {
       for (const [k, list] of readStream(cx, seg, clueMax, text, {
         hidden: unwritten(deal, sp, cx.sizes, cx.variations),

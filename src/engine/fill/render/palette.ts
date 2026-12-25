@@ -20,6 +20,7 @@ import {
   YELLOW_WASH,
 } from "../../color/colors.ts";
 import {
+  CLEAR,
   CLEAR_MARK,
   cellSurface,
   clueDoneColor,
@@ -546,6 +547,11 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
     });
 }
 
+/** The colors of a square marked to hold a line and one marked to hold none:
+ * where that one is shaded, the shading games' pair. */
+const squareColors = (paint?: "shade"): readonly [Color, Color] =>
+  paint === "shade" ? [CLEAR, SHADED] : [HELD_SQUARE, RULED_OUT];
+
 /** The pieces' own colors and the scores': picks, strokes, stones,
  * chains, squares, the drag, the probe's and the check's, and a score's
  * pegs. */
@@ -600,8 +606,7 @@ function pieceColors(p: PaletteContext, out: Color[], bg: Color): void {
     out[COL_CHAIN_EDGE] = BLACK;
   }
   if (play.squares !== undefined) {
-    out[COL_SQUARE] = HELD_SQUARE;
-    out[COL_SQUARE + 1] = RULED_OUT;
+    [out[COL_SQUARE], out[COL_SQUARE + 1]] = squareColors(play.squares.paint);
   }
   if (darkSquares) out[COL_DARK] = wallFill(bg);
   // An authored color, not a tint of the board: the player steers by it.

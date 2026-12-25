@@ -302,15 +302,18 @@ function withPartClues(reading: AnswerReading, board: FillBoard, grid: string): 
 }
 
 /** A cell of a board whose answer is on the edges holds no value: only its
- * number, where it has one, after the letter of its frame. */
+ * number, where it has one, after the letter of its frame, or the shading of a
+ * square marked so. */
 function edgeCellText(
   reading: AnswerReading,
-  { w, dealt }: FillBoard,
+  { w, dealt, squares }: FillBoard,
   x: number,
   y: number,
 ): string {
   const { frames } = reading;
   const f = frames === undefined ? -1 : listOf(dealt, frames.kind).valueAt[y * w + x];
+  if (reading.shaded !== undefined && squares?.[y * w + x] === reading.shaded)
+    return "##";
   const framed = f < 0 || frames === undefined ? "" : frames.said[f][0].toUpperCase();
   for (const kind of reading.numbers ?? []) {
     if (kind === frames?.kind) continue;

@@ -1,0 +1,142 @@
+# Bypass's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards graded as
+# they load.
+
+values:
+  line: 1
+  cross: 2
+
+hint:
+  params:
+    - {w: 6, h: 6, diff: 0}
+    - {w: 6, h: 6, diff: 1}
+    - {w: 6, h: 6, diff: 2}
+  pins:
+    # Held on 520 of 1172 positions walked.
+    oneWayIn: "6x6de:R2hL0dL1hD0cU0cU2d"
+    # Held on 550 of 1172 positions walked.
+    besideShaded:
+      id: "6x6de:R2hL0dL1hD0cU0cU2d"
+      moves:
+        - {square: [30, 2]}
+    # Held on 1172 of 1172 positions walked.
+    bothWays:
+      id: "6x6de:R2hL0cU1jR0aU0R0bR1e"
+      moves:
+        - {square: [8, 1, 7, 1, 6, 1]}
+    # Held on 398 of 1172 positions walked.
+    arrowMet: "6x6de:R2hL0cU1jR0aU0R0bR1e"
+    # Held on 742 of 1172 positions walked.
+    arrowFull:
+      id: "6x6dt:hD1dR1bR1jR0bU2e"
+      moves:
+        - {square: [28, 1, 29, 1]}
+    # Held on 726 of 1172 positions walked.
+    closeLoop:
+      id: "6x6dt:eL1fD1iL1cU1hL2"
+      moves:
+        - {square: [0, 1]}
+        - {set: [0, 1, 1, 1]}
+        - {set: [11, 1]}
+        - {square: [3, 1]}
+    # Held on 552 of 1172 positions walked.
+    noWayOut: "6x6dn:R2lU1jR1aR1cR1e"
+    # Held on 191 of 1172 positions walked.
+    onlyTwoSquares:
+      id: "6x6dt:D1R1nD1dU0mU2"
+      moves:
+        - {square: [15, 1, 9, 1, 3, 1]}
+        - {set: [18, 1, 26, 1]}
+        - {square: [4, 1]}
+        - {square: [7, 1]}
+        - {square: [8, 1]}
+        - {square: [11, 1]}
+        - {square: [12, 1]}
+        - {square: [23, 1]}
+        - {square: [24, 1]}
+        - {square: [28, 1]}
+        - {square: [31, 1]}
+        - {square: [33, 1]}
+    # Held on 71 of 1172 positions walked.
+    onlyTwoSides:
+      id: "6x6dt:bL0nD1cL1bU1bU0bR1e"
+      moves:
+        - {square: [1, 1, 0, 1]}
+        - {set: [0, 1, 1, 1]}
+        - {set: [3, 1]}
+        - {square: [15, 1, 9, 1, 3, 1]}
+        - {set: [6, 1, 7, 1]}
+        - {set: [11, 2]}
+        - {set: [12, 1]}
+        - {square: [18, 2]}
+        - {square: [19, 1]}
+        - {set: [22, 1]}
+        - {square: [20, 1]}
+        - {set: [14, 2]}
+        - {set: [13, 1]}
+        - {square: [5, 1]}
+        - {set: [10, 1, 8, 1]}
+        - {set: [19, 1]}
+        - {set: [17, 2]}
+        - {set: [20, 1]}
+        - {square: [22, 1]}
+        - {square: [25, 1]}
+        - {square: [29, 1]}
+        - {square: [32, 1]}
+        - {square: [34, 1]}
+        - {square: [33, 1]}
+        - {set: [58, 1, 57, 1]}
+
+tiers:
+  dealt: [6x6de, 6x6dn, 6x6dt, 6x8dn, 8x10dt]
+
+ids:
+  # A run letter, then an arrow's letter and its number: a value of four times
+  # the number, plus the direction from 0, up, down, left and right.
+  - id: "6x6de:R2hL0dL1hD0cU0cU2d"
+    opens: 6x6de
+    holds:
+      dealt.arrow.at: [0, 9, 14, 23, 27, 31]
+      dealt.arrow.v: [11, 2, 6, 1, 0, 8]
+    writesBack: true
+  # A board opens at the tier its ID gives, or a higher one it needs.
+  - {id: "6x6:R2lU1jR1aR1cR1e", opens: 6x6dn}
+  - {id: "6x6dt:R2hL0dL1hD0cU0cU2d", opens: 6x6dt}
+  # An arrow off the board, a number past its line, an arrow with no number, a
+  # number with no arrow, and more squares than the board.
+  - {id: "6x6:U0zi", refused: DESC_OUT_OF_RANGE}
+  - {id: "6x6:R9zi", refused: DESC_OUT_OF_RANGE}
+  - {id: "6x6:R", refused: DESC_TOO_SHORT}
+  - {id: "6x6:2zi", refused: "/\"2\"/"}
+  - {id: "6x6:R2zz", refused: DESC_TOO_LONG}
+
+params:
+  # The brief form drops the tier, and one without it is Easy.
+  - {read: "8x10", full: "8x10de", brief: "8x10"}
+  - {read: "8x10dt", full: "8x10dt", brief: "8x10"}
+  - {read: "7", full: "7x7de"}
+  - {read: "3x6", refused: "/at least 4/"}
+  - {read: "5x5dt", refused: "/No 5x5 puzzle is Tricky/"}
+  - {read: "15x15dt", refused: false}
+  - {read: "20x12", refused: "/225/"}
+
+positions:
+  - id: "6x6de:R2hL0dL1hD0cU0cU2d"
+    solve: true
+    status: solved
+    mistakes: 0
+  # Two shaded squares side by side, which the arrows allow.
+  - id: "6x6dt:bL0nD1cL1bU1bU0bR1e"
+    moves:
+      - {square: [12, cross, 13, cross]}
+    breaks: [apart]
+  # A 0 with a square shaded, and a 1 with two.
+  - id: "6x6dt:bL0nD1cL1bU1bU0bR1e"
+    moves:
+      - {square: [0, cross]}
+    breaks: [clue.arrow]
+  - id: "6x6dt:bL0nD1cL1bU1bU0bR1e"
+    moves:
+      - {square: [18, cross, 20, cross]}
+    breaks: [clue.arrow]

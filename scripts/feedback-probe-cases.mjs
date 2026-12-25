@@ -5722,10 +5722,10 @@ export const MODULES = [
     testedVia: "src/engine/fill/game.ts",
     cases: [
       {
-        within: "tileAt",
+        within: "givenAt",
         why: "a number's square on a board of walls is not the given, and an edge's fixed lifts a square",
-        find: "const given = cx.onEdges",
-        replace: "const given = false",
+        find: "if (!cx.onEdges) return",
+        replace: "if (cx.onEdges) return",
       },
       {
         within: "tileWordsFrame",
@@ -7457,10 +7457,10 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "tileAt",
+        within: "givenAt",
         why: "a square dealt its sides is not drawn lifted",
-        find: "|| (lifts !== null && lifts.valueAt[i] >= 0)",
-        replace: "",
+        find: "(lifts !== null && lifts.valueAt[i] >= 0)",
+        replace: "false",
       },
     ],
   },
@@ -7509,16 +7509,16 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "traceInput",
+        within: "edgeValues",
         why: "a line that runs one way is drawn one way whatever way the drag went",
         find: "return back;",
         replace: "return primary;",
       },
       {
-        within: "traceInput",
+        within: "edgeValues",
         why: "every line is read as running from its edge's first square",
-        find: "spaceOf(module, b).edgeEnds[2 * e + (v === back ? 1 : 0)];",
-        replace: "spaceOf(module, b).edgeEnds[2 * e];",
+        find: "sp.edgeEnds[2 * e + (v === back ? 1 : 0)],",
+        replace: "sp.edgeEnds[2 * e],",
       },
     ],
   },
@@ -7694,6 +7694,65 @@ export const MODULES = [
         why: "a group closed off has no red rim",
         find: "else rim[sp.edgeEnds[2 * e]] = rim[sp.edgeEnds[2 * e + 1]] = 1;",
         replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/deal/gaps.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/skirting/skirting.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "clues",
+        why: "a clue is dealt with a number that is not true",
+        find: "at.map((c) => this.valueAt(c, this.way[c]) ?? 0),",
+        replace: "at.map(() => 0),",
+      },
+      {
+        within: "thin",
+        why: "no clue the board can do without is taken off",
+        find: "if (now <= shown && this.left() === 0) shown = now;",
+        replace: "if (this.left() === 0) shown = now;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/trace/squares.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/skirting/skirting.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "squareMarks",
+        why: "a square with an arrow is marked",
+        find: "if (b.squares === null || holdsArrow(module, b, i)) return null;",
+        replace: "if (b.squares === null) return null;",
+      },
+      {
+        within: "squareMarks",
+        why: "a square a line runs to is shaded",
+        find: "(v) => v !== none || !holdsLine(module, b, i),",
+        replace: "() => true,",
+      },
+    ],
+  },
+  {
+    module: "src/engine/generate/gapped-loop.ts",
+    cases: [
+      {
+        within: "foldBlock",
+        why: "a fold parts the loop in two",
+        find: "if (drawn === 0 || drawn === 4 || (drawn === 2 && top === bottom)) return false;",
+        replace: "if (drawn === 0 || drawn === 4) return false;",
+      },
+      {
+        within: "misfit",
+        why: "gaps side by side weigh nothing",
+        find: "PAIR_WEIGHT * Math.max(",
+        replace: "0 * Math.max(",
       },
     ],
   },

@@ -108,8 +108,17 @@ export interface LoopSample {
   readonly loop: {
     readonly value: number;
     readonly toward?: Readonly<Record<string, number | readonly number[]>>;
+    readonly gaps?: LoopGaps;
   };
   readonly rest: number;
+}
+
+/** A loop that leaves about `share` of the squares out, few of them side by
+ * side, each of those a clue of the arrowed kind `clue` or none, as the ladder
+ * needs (`deal/gaps.ts`). */
+export interface LoopGaps {
+  readonly share: number;
+  readonly clue: string;
 }
 
 /** One path from the left edge to the bottom edge through every row and

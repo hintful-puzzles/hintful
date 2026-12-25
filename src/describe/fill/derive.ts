@@ -299,7 +299,9 @@ export function derivedClues(
   }
   const x = derivingOf(json, d, env, measured);
   const ruled = ruledKinds(json);
-  for (const [kind, c] of d.clueKinds) deriveKind(x, kind, c, ruled.get(kind) ?? null);
+  for (const [kind, c] of d.clueKinds)
+    if (kind === gapKindOf(json)) gapKind(x, kind, c);
+    else deriveKind(x, kind, c, ruled.get(kind) ?? null);
   return deriveCluesLines(x);
 }
 
@@ -431,6 +433,33 @@ function deriveKind(x: Deriving, kind: string, c: Declared, rule: Rule | null): 
   else derivedLoops(x, k, h);
 }
 
+/** The kind dealt in the squares a sampled loop leaves out
+ * (`deal.sample.loop.gaps`), or `null`. */
+function gapKindOf(json: DescriptionJson): string | null {
+  const sample = sampleOf(json);
+  return sample !== null && "loop" in sample ? (sample.loop.gaps?.clue ?? null) : null;
+}
+
+/** A kind the deal puts in a loop's gaps (`engine/fill/deal/gaps.ts`): derived
+ * as none, with whether one of its clues holds beside the others, which its
+ * meaning may read. */
+function gapKind(x: Deriving, kind: string, c: Declared): void {
+  clueHolds(x, {
+    kind,
+    c,
+    sorts: x.env.clues.get(kind) as ClueKind,
+    parts: false,
+    universe: "cells",
+    rule: null,
+  });
+  x.holds.push(
+    "",
+    `/** Whether a ${kind} clue in one of the loop's gaps holds beside the others. */`,
+    `export const gapHolds = clueHolds_${kind};`,
+  );
+  x.dealt.push(`${kind}: clueList([], [], sp.cells.length)`);
+}
+
 /** Emits `clueHolds_<kind>`, whether a clue of the kind at `at` valued `v`
  * holds of the whole board. */
 function clueHolds(x: Deriving, k: DerivedKind): Holds {
@@ -459,7 +488,7 @@ function clueHolds(x: Deriving, k: DerivedKind): Holds {
   expect(means, "bool", `clue ${kind}`);
   const group = x.oneIn[kind] ?? null;
   const by = x.beside[kind] ?? null;
-  const ungrouped = group === null && by === null;
+  const ungrouped = group === null && by === null && kind !== gapKindOf(x.json);
   // A part's cells are read off the partition, which the clues hold; any
   // other kind it reads is dealt before it (Undead's sightlines read its
   // mirrors), and handed it as the clues dealt so far.

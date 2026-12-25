@@ -296,13 +296,21 @@ function checkSides(sides: readonly string[]): void {
 }
 
 /** Whether a stream writes its own number as one character: the glyph the
- * board draws, a character of the desc alphabet or a letter. Refuses one that
- * has no character a value. */
+ * board draws, a character of the desc alphabet or a letter; or as an arrow's
+ * letter and its number. Refuses one that has no character a value. */
 function checkOneCharacter(
   seg: SegmentOf<"codes">,
   { kind, values }: ReturnType<typeof numbered>,
   json: DescriptionJson,
 ): boolean {
+  // An arrow's letter begins each clue, so its number is read to its end.
+  if (json.clues?.[kind]?.arrowed === true) {
+    if (seg.apart !== undefined || seg.from !== undefined || seg.codes !== undefined)
+      throw new CompileError(
+        `id: digits of ${kind}, arrowed, take no mark, code or count from 0`,
+      );
+    return true;
+  }
   // A glyph is one character, as the board draws the value: an answer's
   // value given or a clue that says one, on a board of numbers.
   if (seg.glyphs === true) {

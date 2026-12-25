@@ -115,7 +115,7 @@ function checkBack(p: PlayJson): void {
 }
 
 /** Refuses marks on squares (`squares`) off an answer on the edges whose
- * buttons are a line and a cross, beside drawn lines, or naming no mark on
+ * buttons are a line and a cross, beside a claim or a link, or naming no mark on
  * the cells that narrows what the two say. */
 function checkSquares(json: DescriptionJson, p: PlayJson): void {
   if (p.squares === undefined) return;
@@ -123,12 +123,13 @@ function checkSquares(json: DescriptionJson, p: PlayJson): void {
     json.answer.value.sort !== "edge" ||
     p.primary !== 1 ||
     p.secondary !== 2 ||
-    p.trace !== undefined ||
+    p.trace?.back !== undefined ||
+    p.trace?.numbered !== undefined ||
     p.claims !== undefined ||
     p.links !== undefined
   )
     throw new CompileError(
-      "play squares: an answer on the edges with `primary` 1 and `secondary` 2, and no lines drawn, claims or links",
+      "play squares: an answer on the edges with `primary` 1 and `secondary` 2, and no lines one way or through numbers, claims or links",
     );
   const { mark } = p.squares;
   const read = edgeMarkOf(json);

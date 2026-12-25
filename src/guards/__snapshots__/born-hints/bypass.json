@@ -1,0 +1,11 @@
+{
+  "oneWayIn": "The loop can't come from the outlined square, and the ringed one has just one way in, so it must be shaded.",
+  "besideShaded": "No shaded square may be side by side with the outlined one, so the ringed square must be on the loop.",
+  "bothWays": "The loop visits this square, which has just two ways out, so it must cross both ringed sides.",
+  "arrowMet": "This 0 allows no shaded square in the striped line, so each ringed square must be on the loop.",
+  "arrowFull": "This 1 needs 1 shaded in the striped line, which has only 1 square left, so the ringed square must be shaded.",
+  "closeLoop": "This side would close the outlined line into a loop that leaves squares out, so it can't be crossed.",
+  "noWayOut": "Shading this square would put the outlined one on the loop with one way out, so it can't be shaded.",
+  "onlyTwoSquares": "The loop must visit the striped area, by the outlined square and the ringed one alone, so it must pass both.",
+  "onlyTwoSides": "The loop must visit the striped area, by the outlined square and this side alone, so it must take both."
+}

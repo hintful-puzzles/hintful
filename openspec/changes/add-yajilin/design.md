@@ -1,29 +1,18 @@
 ## Context
 
-The prototype is `research/shade-and-loop/` (2026-12-25): a solver, a dealer and
-`measure.ts`. It uses nothing of the engine but the random numbers. What is said below
-of the engine's code was read or inferred on 2026-12-25: re-check it.
+The game is built: Bypass, `src/games/bypass/`, on what the engine gained for it
+(the `skirting` fixture). The prototype (`research/shade-and-loop/`, 2026-12-25) is
+removed; git history has it at e7724c6bb.
 
-## What it can share
+## For the owner
 
-- **Tracks' `play.squares`**: a square marked as holding a line or none, beside lines
-  on the edges, with its pointer and its drag. `none` is a mark there; here it is half
-  the answer, and no two may touch.
-- **Pearl's loop**: lines drawn by a drag through squares, one loop, and the dealer of
-  a loop grown at random (`deal.sample.loop`).
-
-## What the engine lacks
-
-- A loop that leaves lone squares: every square off it is a clue or is shaded, with no
-  two shaded side by side.
-- A clue of a number and an arrow, counting the squares off the line that way, and a
-  painter for it.
-- Techniques that go from squares to edges and back: a square with one way out, or none,
-  is shaded; the squares beside a shaded one are on the loop; a count that is met or
-  needs every open square; two ends that would close a loop too soon.
-- A deal whose clues are chosen among the squares off the loop. Making a clue a shaded
-  square changes what the other clues count, so it is not `deal.hide`, which only takes
-  a clue away.
+1. The name and the art: Bypass, a loop that goes round the shaded squares.
+2. A click goes round shaded, on the loop, empty, and a drag draws, with no mode.
+   Comfortable on a phone? A tap never draws a line, wherever in a square it lands.
+3. A square on the loop is filled yellow, as a clear square of the other shading games
+   is, marked or drawn through. Too much of it on a finished board?
+4. The board is solved once the loop is drawn, with nothing shaded. Should the squares
+   left be shaded for the player then?
 
 ## The prototype, what it says
 
@@ -55,6 +44,26 @@ the 95th of 100 and the most.
   98 of 200 boards at tier 1, by size, so a tier that means its rung is dealt by
   refusing the rest.
 
+## Built, what was measured
+
+Deals through the engine's ladder, 100 a board (60 at 8x10 and 10x10), 2026-12-25, ms:
+
+| Board | Easy | Normal | Tricky | Clues left |
+| --- | --- | --- | --- | --- |
+| 6x6 | 13, at most 81 | 13, 36 | | 5 to 6 |
+| 6x8 | 23, 53 | 23, 54 | | 7 |
+| 8x8 | 41, 94 | 44, 97 | 178, 1300 | 9 to 10 |
+| 8x10 | 75, 138 | 97, 209 | 266, 1583 | 12 to 13 |
+| 10x10 | | 164, 471 | 412, 2582 | 14 to 15 |
+
+- **Three tiers, not two.** The deduction one square ahead, untried in the prototype,
+  is needed on most boards of 8x8 up, so it is Normal's, and the area with two ways in is
+  Tricky's. The what-if of a dozen marks is dropped.
+- **A thinning walk** takes the clues from 19 to 16 at 10x10 Easy and those of 0 from 9
+  to 4, for about 100 ms.
+- **Every technique is proved sound** on the checker's boards, each planted defect caught.
+  A deal is of one answer because the ladder assumes no unique one.
+
 ## Decisions
 
 - **The answer is the loop**, a value on each edge. A shaded square is one the loop does
@@ -63,17 +72,10 @@ the 95th of 100 and the most.
   no second answer has to agree with the first.
 - **Tap to shade, drag to draw**, with no mode to switch: what JoshMermel/yajilin does,
   and near what Tracks does. To be tried on a phone.
-- **The menu starts from tiers 0 and 1**, 6x6 to 10x10.
-
-## Open, for whoever builds it
-
-- Tier 2 is a what-if of a dozen marks, which is no sentence. Which named deductions
-  cover it is not measured. Try first: shading this square leaves one beside it with one
-  way out; shading it leaves a clue too few squares. The rest is a tier dropped, or a
-  chain walked as `docs/hints-search.md` has it.
-- Whether the engine's ladder, compiled, deals tier 1 at 10x10 as fast: the prototype
-  asks for the blocks again for each open square and edge.
-- Fewer clues of 0 at the easy tiers. Turning a clue afterwards is all that was tried.
+- **A click is the square's and a drag the loop's.** An edge is crossed by a right click
+  or drag alone, the rarer mark.
+- **One clue kind, its number and arrow in one value**, and not a kind a direction: the
+  techniques read them alike.
 
 ## Risks
 

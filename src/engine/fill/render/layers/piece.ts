@@ -5,6 +5,7 @@
  */
 
 import {
+  drawRuledOutCross,
   JOIN_DOWN,
   JOIN_LEFT,
   JOIN_RIGHT,
@@ -12,10 +13,12 @@ import {
   JOINED_OPEN,
   joinToward,
 } from "../../../render/piece.ts";
+import { PAINTERS } from "../../../render/pieces/index.ts";
 import type { Partition } from "../../../solve/describe-runtime.ts";
 import { answerOf } from "../../answer.ts";
 import { type FillBoard, spaceOf } from "../../board.ts";
 import { tallyPlaced } from "../../tally-display.ts";
+import type { FillPalette } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
 import { DIRS, ERR_AT, FIXED, JOIN_SHIFT, SHAPE_OPEN } from "../tile-word.ts";
 import type { TileFrame } from "./layer.ts";
@@ -155,4 +158,15 @@ export function paintPiece(
           ((lineWord >> JOIN_SHIFT) & 0xf) | (lineWord & SHAPE_OPEN ? JOINED_OPEN : 0),
       },
     );
+}
+
+/** A square the player marked to hold no line (`play.squares`): the ruled-out
+ * cross, or the shaded piece, red where a rule breaks at it. */
+export function paintNone(
+  { COL_SQUARE }: FillPalette,
+  { dr, tile, word }: TileFrame,
+  paint?: "shade",
+): void {
+  if (paint === undefined) drawRuledOutCross(dr, tile, COL_SQUARE + 1);
+  else PAINTERS.shade.paint(dr, tile, [COL_SQUARE + 1], (word & ERR_AT) !== 0);
 }

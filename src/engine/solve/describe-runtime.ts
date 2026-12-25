@@ -140,6 +140,7 @@ export {
 export { placedMarks } from "./describe-runtime/placed.ts";
 export {
   connected,
+  cutCells,
   cutEdges,
   cuts,
   matched,

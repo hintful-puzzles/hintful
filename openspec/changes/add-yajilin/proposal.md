@@ -12,19 +12,17 @@ one. No two shaded squares are side by side. A square with a number and an arrow
 neither shaded nor on the loop, and counts the shaded squares that way as far as the
 edge.
 
-The genre's name is used here and in the change's id. The game gets a name and art of
-its own.
+The genre's name is used here and in the change's id. The game is Bypass (`bypass`).
 
 ## Capabilities
 
 ### New Capabilities
 
-- The game's own, named with it.
+- `bypass`: the game.
 
 ### Modified Capabilities
 
-- `described-fill-game` and `description-formulas`, for what the engine gains. Their
-  deltas are written with the code.
+- `described-fill-game` and `description-formulas`, for what the engine gains.
 
 ## Impact
 

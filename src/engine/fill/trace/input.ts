@@ -4,7 +4,8 @@
  * (`mechanics/line-drawing.ts`) over an answer on the edges, a line the
  * left button's value and a cross the right's. It takes the place of the
  * edges' verbs (`buttons.ts`): its cursor walks the squares, not the half
- * grid.
+ * grid. Where the player marks squares too (`play.squares`), a click is a
+ * square's (`squares.ts`).
  */
 
 import { edgeBetween, squareEdges } from "../../board/square-edges.ts";
@@ -24,10 +25,12 @@ import {
   lineDrawing,
   OPEN,
 } from "../../mechanics/line-drawing.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { type FillBoard, type FillModule, spaceOf, takesAt } from "../board.ts";
 import { applyEdit, type Edit } from "../edit.ts";
 import { numberedLines } from "../numbered.ts";
 import { type FillPlay, type FillUi, isLineValue, putOutSpot } from "../play.ts";
+import { squareMarks } from "./squares.ts";
 
 /** What the input reads of its draw state. */
 interface Tiled {
@@ -50,6 +53,27 @@ export interface TraceInput<D> {
   readonly crossDrag: LineDrawing<FillBoard, FillUi, D, Edit>["crossDrag"];
 }
 
+/** What the values of a board's edges say of its lines: what each holds, the
+ * value of a change, and which way a line runs. */
+function edgeValues(play: FillPlay, primary: number, secondary: number) {
+  const back = play.trace?.back;
+  return {
+    markOf: (v: number): EdgeMark =>
+      isLineValue(play, v) ? LINE : v === secondary ? CROSS : OPEN,
+    /** The value of a change on the space's edge `e`: a line's by the square
+     * it runs from, where lines run one way. */
+    valueFor(sp: GridSpace, e: number, c: EdgeChange): number {
+      if (c.mark === CROSS) return secondary;
+      if (c.mark !== LINE) return 0;
+      if (back === undefined || c.from === sp.edgeEnds[2 * e]) return primary;
+      return back;
+    },
+    /** The square the line holding `v` on the space's edge `e` runs from. */
+    fromOf: (sp: GridSpace, e: number, v: number): number =>
+      sp.edgeEnds[2 * e + (v === back ? 1 : 0)],
+  };
+}
+
 /** The input `play` declares, on a board drawn `origin(tileSize, board)`
  * pixels in from the top and left of the canvas. */
 export function traceInput<D extends Tiled>(
@@ -67,20 +91,7 @@ export function traceInput<D extends Tiled>(
     return spaceOf(module, b).edgeOf(g.a[e], g.b[e]);
   };
   const { back } = trace;
-  const markOf = (v: number): EdgeMark =>
-    isLineValue(play, v) ? LINE : v === secondary ? CROSS : OPEN;
-  /** The value of a change on the space's edge `e`: a line's by the square it
-   * runs from, where lines run one way. */
-  const valueFor = (b: FillBoard, e: number, c: EdgeChange): number => {
-    if (c.mark === CROSS) return secondary;
-    if (c.mark !== LINE) return 0;
-    if (back === undefined || c.from === spaceOf(module, b).edgeEnds[2 * e])
-      return primary;
-    return back;
-  };
-  /** The square the line holding `v` on the space's edge `e` runs from. */
-  const fromOf = (b: FillBoard, e: number, v: number): number =>
-    spaceOf(module, b).edgeEnds[2 * e + (v === back ? 1 : 0)];
+  const { markOf, valueFor, fromOf } = edgeValues(play, primary, secondary);
 
   const numbered = trace.numbered?.clue;
   const ahead = (b: FillBoard, i: number, toward: number): number[] =>
@@ -97,7 +108,7 @@ export function traceInput<D extends Tiled>(
           directed: {
             from: (b: FillBoard, e: number) => {
               const at = spaceEdge(b, e);
-              return fromOf(b, at, b.values[at]);
+              return fromOf(spaceOf(module, b), at, b.values[at]);
             },
           },
         }),
@@ -106,12 +117,18 @@ export function traceInput<D extends Tiled>(
   const moveOf = (b: FillBoard, changes: readonly EdgeChange[]): Edit => ({
     set: changes.flatMap((c) => {
       const e = spaceEdge(b, c.edge);
-      return [e, valueFor(b, e, c)];
+      return [e, valueFor(spaceOf(module, b), e, c)];
     }),
   });
+  const layout = (ds: D, b: FillBoard) => ({
+    tile: ds.tileSize,
+    border: origin(ds.tileSize, b),
+  });
+  const marks = squareMarks(module, play);
   const drawing = lineDrawing<FillBoard, FillUi & LineDrawingUi, D, Edit>(rules, {
-    layout: (ds, b) => ({ tile: ds.tileSize, border: origin(ds.tileSize, b) }),
+    layout,
     move: moveOf,
+    ...(marks === null ? {} : { square: marks.click }),
   });
 
   return {
@@ -143,11 +160,14 @@ export function traceInput<D extends Tiled>(
             mark: markOf(v === 0 ? b.values[e] : v),
             // A line that runs one way is dragged from the square it leaves.
             ...(back !== undefined && isLineValue(play, v)
-              ? { from: fromOf(b, e, v) }
+              ? { from: fromOf(spaceOf(module, b), e, v) }
               : {}),
           });
         }
-      return drawing.hintGesture(b, ds, changes);
+      return [
+        ...(marks?.clicks(b, move.square ?? [], layout(ds, b)) ?? []),
+        ...drawing.hintGesture(b, ds, changes),
+      ];
     },
   };
 }

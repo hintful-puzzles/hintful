@@ -123,6 +123,7 @@ boards and compiler are built from.
 | – `divvy.ts` — random equal-omino partition |
 | – `redivide.ts` — divide a few regions of a partition again |
 | – `pentomino-division.ts` — a grid divided into pentominoes |
+| – `gapped-loop.ts` — one loop that leaves a share of the squares out |
 | – `unlike-areas.ts` — regions unlike their neighbors |
 | – `divide.ts` — regions of unequal size |
 | – `mend-division.ts` — mend a division until it has one answer |
@@ -1710,6 +1711,14 @@ holds. Exemplar: `fill/divide.ts` (`sample.walls`' `symmetric`, the
 `pentominoDivision` divides a grid into pentominoes, no two of one shape side by
 side, laying the tightest square's piece first and backing out of a dead end.
 Exemplar: `fill/divide.ts` (`sample.walls`' `pentominoes`, the `shaping` fixture).
+
+### `gapped-loop.ts` — one loop that leaves a share of the squares out
+
+`growGappedLoop` anneals one loop through a grid's squares toward a share of them
+left out, few side by side, by folding two-by-two blocks (`foldBlock`), which
+keeps it one loop. A caller may fold it on, a second fold taking the first back.
+Reach for `loopgen.ts` where the gaps may lie anywhere. Exemplar:
+`fill/deal/gaps.ts` (`sample.loop`'s `gaps`, the `skirting` fixture).
 
 ### `unlike-areas.ts` — regions unlike their neighbors
 

@@ -353,6 +353,9 @@ export interface FillPlay {
     readonly mark: string;
     readonly line: string;
     readonly none: string;
+    /** How a square marked to hold none is drawn, in place of a cross: as the
+     * shaded piece, where such a square is part of the answer. */
+    readonly paint?: "shade";
   };
   /** On an answer on the edges, the value an edge holds alone among the
    * edges at its two squares (`edge-alone.ts`). */

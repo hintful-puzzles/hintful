@@ -61,6 +61,16 @@ export type DealtFillModule = SearchedFillModule &
     readonly clueMax: ClueMax;
     /** The sites a sampled loop is grown toward (`deal.sample.loop.toward`). */
     loopSites?: LoopSites;
+    /** Whether a clue at `at` valued `v`, in one of a sampled loop's gaps
+     * (`deal.sample.loop.gaps`), holds of the answer `g` beside the others,
+     * `cl`. */
+    gapHolds?(
+      g: ArrayLike<number>,
+      sp: GridSpace,
+      cl: Clues,
+      at: number,
+      v: number,
+    ): boolean;
     growBy?(sp: GridSpace, sizes: Readonly<Record<string, number>>): GrowSizes;
     /** By kind dealt one in a group (`deal.oneIn`), a clue's group and its
      * value there. */

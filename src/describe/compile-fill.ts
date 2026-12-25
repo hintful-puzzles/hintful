@@ -62,7 +62,7 @@ import {
   universesOf,
 } from "./fill/locations.ts";
 import { markHoldsOf } from "./fill/mark-holds.ts";
-import { letteredOf, numbersOf, saidOf } from "./fill/numbers.ts";
+import { arrowedOf, letteredOf, numbersOf, saidOf } from "./fill/numbers.ts";
 import { tierAliasesOf } from "./fill/params.ts";
 import {
   checkPartitions,
@@ -428,6 +428,17 @@ function perKindFields(kinds: readonly string[], d: Description, env: Env) {
   };
 }
 
+/** The kinds whose values are not written as plain numbers: letters, and
+ * numbers with an arrow. */
+const wordedKinds = (
+  json: DescriptionJson,
+  d: Description,
+  lettered: Readonly<Record<string, string>> | null,
+) => ({
+  ...present("lettered", lettered),
+  ...present("arrowed", arrowedOf(json, d)),
+});
+
 /** What the deal states of its tiers and its params' letters, checked. */
 function dealtTierFields(
   json: DescriptionJson,
@@ -570,7 +581,7 @@ function dealOf(
     ...kindsOnSome(json, id),
     universes,
     ...perKinds.perValue,
-    ...present("lettered", lettered),
+    ...wordedKinds(json, d, lettered),
     ...present("spelled", json.deal?.spelled ?? null),
     ...present("said", saidOf(json, d)),
     ...perKinds.perOf,

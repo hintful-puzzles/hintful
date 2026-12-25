@@ -10,6 +10,7 @@ import {
   chainLength,
   compass,
   connected,
+  cutCells,
   cutEdges,
   cuts,
   describedSpace,
@@ -285,6 +286,40 @@ it("cut_edges reads its definition on every shape of set", () => {
   // Enough of each that a search calling every member one, or none, would
   // show.
   expect(cut).toBeGreaterThan(1000);
+  expect(kept).toBeGreaterThan(1000);
+});
+
+it("cut_cells reads its definition on every shape of set", () => {
+  // Its definition: the cells without whose edges two others of S that
+  // `through` joins are apart.
+  const rs = randomNew("cut-cells");
+  let cut = 0;
+  let kept = 0;
+  for (let w = 1; w <= 5; w++)
+    for (let h = 1; h <= 5; h++) {
+      const sp = describedSpace([], w, h);
+      for (let k = 0; k < 60; k++) {
+        const E = sp.edges.filter(() => randomUpto(rs, 4) > 0);
+        const S = sp.cells.filter(() => randomUpto(rs, 3) === 0);
+        const want = sp.cells.filter((q) => {
+          const left = E.filter(
+            (e) => sp.edgeEnds[2 * e] !== q && sp.edgeEnds[2 * e + 1] !== q,
+          );
+          return S.some(
+            (a) =>
+              a !== q &&
+              through(sp, a, E).some(
+                (b) => b !== q && S.includes(b) && !through(sp, a, left).includes(b),
+              ),
+          );
+        });
+        expect(cutCells(sp, E, S)).toEqual(want);
+        cut += want.length;
+        kept += sp.cells.length - want.length;
+      }
+    }
+  // Enough of each that a search calling every cell one, or none, would show.
+  expect(cut).toBeGreaterThan(500);
   expect(kept).toBeGreaterThan(1000);
 });
 

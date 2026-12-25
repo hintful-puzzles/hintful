@@ -184,6 +184,25 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "id": "bypass",
+    "members": [
+      "changedState",
+      "deal.tiers",
+      "hint",
+      "hint.judgeMove",
+      "hint.play.gesture",
+      "hint.refreshStep",
+      "mistakes.clear",
+      "mistakes.find",
+      "rules",
+      "search.revealOne",
+      "textFormat",
+      "transposeParams",
+    ],
+    "ui": "cursor dragOk hiddenShown last linkArmed path pressed stroke trace washedMarks",
+  },
+  {
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
     "id": "clusters",
     "members": [
       "deal.tiers",

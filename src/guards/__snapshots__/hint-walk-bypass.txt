@@ -1,0 +1,3 @@
+6x6 Easy #0: 30 steps, solved, 9d219adfb4b49f57 [arrowFull:2 arrowMet:3 besideShaded:2 bothWays:20 closeLoop:2 oneWayIn:1]
+6x6 Normal #0: 36 steps, solved, 33a5474b7d6d8931 [arrowFull:1 arrowMet:1 besideShaded:2 bothWays:20 closeLoop:3 noWayOut:7 oneWayIn:2]
+8x8 Tricky #0: 59 steps, solved, 6d59803245c0d840 [arrowFull:2 arrowMet:4 besideShaded:3 bothWays:34 closeLoop:2 noWayOut:11 oneWayIn:2 onlyTwoSquares:1]

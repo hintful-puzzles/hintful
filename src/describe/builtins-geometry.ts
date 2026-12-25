@@ -405,6 +405,25 @@ export const GEOMETRY_BUILTINS = {
       return { code: `cutEdges(sp, ${E.code})`, sort: setOf(elem("edge")) };
     },
   },
+  // The cells without which two others of S, joined across E, are not.
+  cut_cells: {
+    arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "edges",
+    early: true,
+    answerFree: false,
+    cost: { walks: true, nests: false, code: { over: "board", as: ["cutCells"] } },
+    footprint: "whole",
+    compile: ([E, S], { env }) => {
+      if (!isSetOf(E.sort, "edge") || !isSetOf(S.sort, "cell"))
+        throw new CompileError(
+          `cut_cells(${show(E.sort)}, ${show(S.sort)}): a set of edges and one of cells`,
+        );
+      env.used.add("cutCells");
+      return { code: `cutCells(sp, ${E.code}, ${S.code})`, sort: setOf(elem("cell")) };
+    },
+  },
   connected: grouped("connected"),
   cuts: grouped("cuts"),
   // How many members of S square c reaches through members side by side once

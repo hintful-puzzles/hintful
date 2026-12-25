@@ -5,7 +5,7 @@
  */
 
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import { type FillBoard, type FillModule, spaceOf, takesAt } from "./board.ts";
+import { type FillBoard, type FillModule, listOf, spaceOf, takesAt } from "./board.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
 
 /** Whether a line of `play`'s runs to square `c` on the values `grid`. */
@@ -40,3 +40,7 @@ export function lineFits(module: FillModule, board: FillBoard, e: number): boole
       ).length < takes(c),
   );
 }
+
+/** Whether square `c` holds a number and an arrow, on which no line runs. */
+export const holdsArrow = (module: FillModule, board: FillBoard, c: number): boolean =>
+  (module.deal?.arrowed ?? []).some((kind) => listOf(board.dealt, kind).byAt[c] >= 0);

@@ -116,6 +116,7 @@ function printedReading(module: BornModule): Partial<AnswerReading> {
   const { play, deal } = module;
   const worded =
     deal.lettered !== undefined ||
+    deal.arrowed !== undefined ||
     deal.spelled !== undefined ||
     deal.said !== undefined;
   return {
@@ -128,6 +129,7 @@ function printedReading(module: BornModule): Partial<AnswerReading> {
               : clueDrawn(deal, kind as string, n),
         }
       : {}),
+    ...(play.squares?.paint === undefined ? {} : { shaded: play.secondary }),
     ...(play.frames === undefined
       ? {}
       : {

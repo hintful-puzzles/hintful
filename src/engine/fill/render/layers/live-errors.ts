@@ -16,7 +16,7 @@ import { drawThickRectOutline } from "../../../render/draw.ts";
 import type { LiveErrors } from "../../../render/live-errors.ts";
 import type { Partition } from "../../../solve/describe-runtime.ts";
 import type { ClueKind } from "../../board.ts";
-import { type FieldClue, type FillBoard, listOf } from "../../board.ts";
+import { type FieldClue, type FillBoard, listOf, spaceOf } from "../../board.ts";
 import { recordSquares } from "../../record-boxes.ts";
 import { COL_ERRTEXT, COL_INK } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
@@ -74,13 +74,35 @@ const DIAMOND_AT: readonly (readonly [number, number])[] = [
 const diamondBit = (hx: number, hy: number): number =>
   1 << (DIAMOND_SHIFT + DIAMOND_AT.findIndex(([x, y]) => x * 2 === hx && y * 2 === hy));
 
+/** The tile words with the shaded squares (`play.squares`' `paint`) a rule
+ * breaks at in error. The
+ * answer is on the edges, and a shaded square's are drawn as nothing, so it is
+ * one whose every edge a break names that wears it. */
+function shadedErrors(
+  { module, play }: FillSetup,
+  state: FillBoard,
+  errors: LiveErrors,
+): Int32Array {
+  const word = new Int32Array(state.w * state.h);
+  if (play.squares?.paint !== "shade") return word;
+  const { cellEdges } = spaceOf(module, state);
+  const lists = [...errors.byRule.values()].flat().map((at) => new Set(at));
+  state.squares?.forEach((mark, c) => {
+    const whole = (at: ReadonlySet<number>): boolean =>
+      cellEdges[c].every((e) => at.has(e) || state.fixed[e] !== 0);
+    if (mark === play.secondary && lists.some((at) => at.size > 0 && whole(at)))
+      word[c] |= ERR_AT;
+  });
+  return word;
+}
+
 /** The tile words of the board's live errors `errors`, read on the board
  * as the drag would leave it: a pair's diamond and the cells in error, the
  * bars along a run and across lines, and the line clues broken. */
 export function errorWords(setup: FillSetup, state: FillBoard, errors: LiveErrors) {
   const { partRules, gapped } = setup;
   const { w, h } = state;
-  const word = new Int32Array(w * h);
+  const word = shadedErrors(setup, state, errors);
   // On an answer on the edges a rule breaks at edges, each drawn in error
   // whatever their number or shape.
   const edgeErrors = new Uint8Array(setup.onEdges ? errors.at.length : 0);

@@ -34,6 +34,7 @@ import type { CountRecord } from "./counts.ts";
 import type { DiscPlace } from "./discs.ts";
 import type { Edit } from "./edit.ts";
 import { wrongFeatures } from "./features.ts";
+import { holdsArrow, lineAt } from "./line-room.ts";
 import type { FillMove } from "./notes.ts";
 import { opensCells, type Probed } from "./probe.ts";
 import { probedAnswer } from "./probe-answer.ts";
@@ -101,6 +102,8 @@ export interface AnswerReading {
    * its kind says it is (`said`), a capital where its kind's values are
    * letters (`clueDrawn`), or a stone's color's initial (`play.stones`). */
   readonly numberText?: (kind: ClueKind, n: number) => string;
+  /** The mark of a square printed as shaded (`play.squares`' `paint`). */
+  readonly shaded?: number;
   /** The clue kind drawn as frames (`play.frames`), printed before the
    * number on its cell as the capital its frame's name begins with, `S`
    * square, `T` tall, `W` wide: upstream Rectangles' text, beside its
@@ -252,6 +255,19 @@ function squareMasks(module: FillModule, placed: ArrayLike<number>): Uint8Array 
   return Uint8Array.from(placed, (v) => (v === 0 ? both : 1 << v));
 }
 
+/** Whether a solve shades square `c`: one the answer's lines leave out that
+ * holds no arrow, on a board that draws it so (`play.squares`' `paint`). On any
+ * other the lines say what a square holds, and a solve keeps no mark on one. */
+const shadedBy = (
+  module: FillModule,
+  board: FillBoard,
+  answer: Int16Array,
+  c: number,
+): boolean =>
+  module.play?.squares?.paint === "shade" &&
+  !holdsArrow(module, board, c) &&
+  !lineAt(module.play, spaceOf(module, board), answer, c);
+
 /** The edit that fills every cell with the answer and clears every mark. A
  * cell the answer washes and leaves blank is left open, or as the player
  * marked it: the wash already says it. */
@@ -263,8 +279,10 @@ function fillWith(module: FillModule, board: FillBoard, answer: Int16Array): Edi
   // Where squares are opened, the answer's open ones are probed.
   const probes: number[] = [];
   const opens = opensCells(module.probed) ? module.probed?.opens : undefined;
-  // The lines say what a square holds, so a solve keeps no mark on one.
-  const square = [...(board.squares ?? [])].flatMap((v, c) => (v === 0 ? [] : [c, 0]));
+  const square = [...(board.squares ?? [])].flatMap((v, c) => {
+    const want = shadedBy(module, board, answer, c) ? (module.play?.secondary ?? 0) : 0;
+    return v === want ? [] : [c, want];
+  });
   const { washed, play } = module;
   const sp = spaceOf(module, board);
   for (let c = 0; c < answer.length; c++) {

@@ -101,6 +101,12 @@ code that uses it and listed here.
   [GMPuzzles](https://www.gmpuzzles.com/blog/pentominous-rules-info/) first
   published. The rules only; no board of theirs is used. In
   `src/games/pentominoes/pentominoes.description.yaml`.
+- **Bypass** is Yajilin, a puzzle of [Nikoli](https://www.nikoli.co.jp/en/puzzles/yajilin/)'s.
+  The rules only; no board of theirs is used. Its deal draws the loop first and
+  asks that it be the only one round its gaps before it chooses a clue, as the
+  generator of [JoshMermel/yajilin](https://github.com/JoshMermel/yajilin) (MIT)
+  does, whose board also shades by a click and draws by a drag. The ideas only.
+  In `src/engine/fill/deal/gaps.ts`.
 
 ## This project
 

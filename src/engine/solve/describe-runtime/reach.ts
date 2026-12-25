@@ -202,6 +202,89 @@ export function cutEdges(sp: GridSpace, E: readonly number[]): readonly number[]
   return E.filter((e) => bridge[e] === 1);
 }
 
+/** The cells reached from `roots` across the edges `inE`, in the order a
+ * depth-first search meets them, each with the cell it was met from (-1 at a
+ * root). */
+function searchOrder(
+  sp: GridSpace,
+  inE: Uint8Array,
+  roots: readonly number[],
+): { order: number[]; parent: Int32Array; disc: Int32Array } {
+  const n = sp.cells.length;
+  const disc = new Int32Array(n).fill(-1);
+  const parent = new Int32Array(n).fill(-1);
+  const next = new Int32Array(n);
+  const order: number[] = [];
+  const meet = (c: number, from: number, stack: number[]): void => {
+    disc[c] = order.length;
+    parent[c] = from;
+    order.push(c);
+    stack.push(c);
+  };
+  for (const root of roots) {
+    if (disc[root] >= 0) continue;
+    const stack: number[] = [];
+    meet(root, -1, stack);
+    while (stack.length > 0) {
+      const v = stack[stack.length - 1];
+      if (next[v] === sp.edgeAdj[v].length) {
+        stack.pop();
+        continue;
+      }
+      const k = next[v]++;
+      const u = sp.edgeAdj[v][k];
+      if (inE[sp.cellEdges[v][k]] && disc[u] < 0) meet(u, v, stack);
+    }
+  }
+  return { order, parent, disc };
+}
+
+/**
+ * `cut_cells(E, S)`: the cells without which two others of `S`, joined across
+ * the edges `E`, are not, in reading order. One depth-first search over the
+ * cells (Tarjan's cut points), each cell counting the members of `S` below it:
+ * a cell cuts off each child whose subtree reaches no higher than it, and is
+ * one of these where two of the parts it leaves hold a member.
+ */
+export function cutCells(
+  sp: GridSpace,
+  E: readonly number[],
+  S: readonly number[],
+): readonly number[] {
+  const n = sp.cells.length;
+  const inE = new Uint8Array(sp.edgeEnds.length / 2);
+  for (const e of E) inE[e] = 1;
+  // A cell of a group with no member parts none.
+  const { order, parent, disc } = searchOrder(sp, inE, S);
+  // The highest cell each cell's subtree reaches; the members at and below it,
+  // and in the parts it cuts off; and how many of those hold one.
+  const low = disc.slice();
+  const below = new Int32Array(n);
+  const cutOff = new Int32Array(n);
+  const parts = new Int32Array(n);
+  for (const c of S) below[c] = 1;
+  const held = below.slice();
+  for (const v of order.toReversed()) {
+    sp.edgeAdj[v].forEach((u, k) => {
+      if (inE[sp.cellEdges[v][k]] && u !== parent[v])
+        low[v] = Math.min(low[v], disc[u]);
+    });
+    const p = parent[v];
+    if (p < 0) continue;
+    low[p] = Math.min(low[p], low[v]);
+    below[p] += below[v];
+    if (low[v] < disc[p] || below[v] === 0) continue;
+    cutOff[p] += below[v];
+    parts[p]++;
+  }
+  // The members of each cell's group: its root's, met before the rest of it.
+  const whole = new Int32Array(n);
+  for (const v of order) whole[v] = parent[v] < 0 ? below[v] : whole[parent[v]];
+  return order
+    .filter((c) => parts[c] + (whole[c] - held[c] - cutOff[c] > 0 ? 1 : 0) >= 2)
+    .sort((a, b) => a - b);
+}
+
 function newSearch(n: number): ReachSearch {
   return {
     set: null,

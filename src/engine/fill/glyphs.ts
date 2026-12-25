@@ -13,6 +13,7 @@ import { digitKeyCode } from "../input/key-labels.ts";
 import { digitOf, stripModifiers } from "../input/pointer.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
+import { arrowText } from "./arrow-clue.ts";
 import type { Clues, FillModule } from "./board.ts";
 import type { FillDeal } from "./game-id.ts";
 
@@ -81,12 +82,14 @@ const FROM_A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 export type Lettered = Readonly<Record<string, string>>;
 
 /** A clue's value as the board writes it: the letter at its place in its
- * kind's alphabet where its values are letters, else its numeral. */
+ * kind's alphabet where its values are letters, its number and arrow where its
+ * kind is `arrowed`, else its numeral. */
 export function clueWord(
-  deal: { readonly lettered?: Lettered },
+  deal: { readonly lettered?: Lettered; readonly arrowed?: readonly string[] },
   kind: string,
   v: number,
 ): string {
+  if (deal.arrowed?.includes(kind)) return arrowText(v);
   const letters = deal.lettered?.[kind];
   if (letters === undefined) return String(v);
   const letter = letters[v];
@@ -104,6 +107,7 @@ export const isSign = (said: string): boolean => !/[a-z]/i.test(said);
  * are spelled by (`spelled`), or as {@link clueWord} writes it. */
 export function clueDrawn(
   deal: {
+    readonly arrowed?: readonly string[];
     readonly lettered?: Lettered;
     readonly said?: Readonly<Record<string, Readonly<Record<number, string>>>>;
     readonly spelled?: Readonly<Record<string, { readonly letters: string }>>;

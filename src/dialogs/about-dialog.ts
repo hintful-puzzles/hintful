@@ -38,6 +38,8 @@ const twistedTangleLink =
   "https://rollic.helpshift.com/hc/en/11-twisted-tangle/faq/559-what-are-the-obstacles";
 const norinoriLink = "https://github.com/sen-ltd/norinori";
 const foglemanLink = "https://www.michaelfogleman.com/rush/";
+const yajilinLink = "https://www.nikoli.co.jp/en/puzzles/yajilin/";
+const joshMermelLink = "https://github.com/JoshMermel/yajilin";
 const pentominousLink = "https://www.gmpuzzles.com/blog/pentominous-rules-info/";
 const goarrowsLink = "https://github.com/sergev/goarrows";
 const scowlLink = "https://github.com/en-wl/wordlist";
@@ -315,6 +317,10 @@ export function credits() {
       <li><span translate="no">Grant Fikes</span>, who created
         ${offsiteLink(pentominousLink, html`<span translate="no">Pentominous</span>`)},
         the puzzle this app’s Pentominoes is</li>
+      <li>${offsiteLink(yajilinLink, html`<span translate="no">Nikoli</span>`)},
+        whose <span translate="no">Yajilin</span> this app’s Bypass is, and
+        ${offsiteLink(joshMermelLink, html`<span translate="no">JoshMermel/yajilin</span>`)},
+        whose way of drawing the loop before its clues deals it</li>
       <li><span translate="no">Kevin Atkinson</span>’s
         ${offsiteLink(scowlLink, html`<span translate="no">SCOWL</span>`)},
         <span translate="no">Alan Beale</span>’s

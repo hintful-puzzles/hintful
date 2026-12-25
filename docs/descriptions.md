@@ -395,7 +395,9 @@ function it does not have, naming it. What a description author acts on:
   them**: what `end2(e) not in through(end1(e), E - {e})` asks of one
   member, answered for all in one search. A binder over the members of `E`
   that asks it of each is a walk a member; Tracks' `parity` doubled its
-  deals so.
+  deals so. **`cut_cells(E, S)` is the cells without which two others of the
+  cells `S` that `E` joins are apart**: with a cell or an edge left out of `E`,
+  the other half of a pair that parts `S` (Bypass's `onlyTwoSquares`).
 - **A group that runs straight is two stretches**: Boats' boat through `c`
   is `stretch` along its row plus along its column, one of them `{c}`, so
   its boats need no grouping of their own. A boat is counted by its first
@@ -459,6 +461,22 @@ function it does not have, naming it. What a description author acts on:
   on its release, and the square pressed says what a drag does: from one
   holding a line, the left button draws the edges it crosses; any other drag
   marks squares along a row or column (`fill/square-drag.ts`).
+- **The marks beside an answer on the edges may stand beside drawn lines**
+  (`play.squares` with `play.trace`, the `skirting` fixture): a left drag then
+  draws from any square, so a click anywhere in one is the square's and goes
+  round its marks, with no mode to switch (`fill/trace/squares.ts`). Where a
+  square the lines leave out is part of the answer, `paint: shade` draws it
+  shaded, and Solve shades it; a board is still solved by its lines alone, so
+  the marks need agree with nothing else.
+- **A clue may be a number and an arrow** (`arrowed`): one value, four times the
+  number plus the direction from 0, which the engine alone packs
+  (`fill/arrow-clue.ts`) and a formula reads with `/ 4` and `mod 4 + 1`.
+- **Clues in the squares a loop leaves out are dealt, never hidden**
+  (`sample.loop`'s `gaps`): a square there with no clue says something too, so
+  taking a clue off changes what the others count. The deal folds the loop until
+  the ladder draws it once told every gap, since no clue tells apart two loops
+  round the same ones, and then chooses which gaps hold a clue
+  (`fill/deal/gaps.ts`).
 - **A square may be dealt its sides beside an answer on the edges**
   (`play.lifted`, the `laying` fixture): a clue at cells the answer's domain
   reads, so each side of its square has one value from the start, fixed, and

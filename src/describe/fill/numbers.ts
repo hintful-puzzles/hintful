@@ -290,3 +290,21 @@ export function letteredOf(
     throw new CompileError(`clue ${lettered[0][0]}: letters, on a board of numbers`);
   return Object.fromEntries(lettered);
 }
+
+/** The clue kinds that are each a number and an arrow (`arrowed`), as numbers
+ * on their cells from 0, neither letters nor said; `null` where there is
+ * none. */
+export function arrowedOf(json: DescriptionJson, d: Description): string[] | null {
+  const kinds = Object.entries(json.clues ?? {}).filter(([, c]) => c.arrowed === true);
+  if (kinds.length === 0) return null;
+  const numbers = numberKinds(json, d);
+  for (const [kind, { letters, said }] of kinds) {
+    const value = numbers.find(([k]) => k === kind)?.[1].value;
+    const lo = value?.k === "call" && value.fn === "range" ? value.args[0] : null;
+    if (lo?.k !== "num" || lo.v !== 0 || letters !== undefined || said !== undefined)
+      throw new CompileError(
+        `clue ${kind}: arrowed, and no number on its cell of range(0, n) said as one`,
+      );
+  }
+  return kinds.map(([kind]) => kind);
+}

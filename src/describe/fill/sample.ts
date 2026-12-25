@@ -332,12 +332,25 @@ function checkShape(site: SampleSite, sample: SampleJson): void {
 const onGridEdges = (json: DescriptionJson): boolean =>
   json.answer.value.sort === "edge" && json.space.grid !== undefined;
 
-function checkLoop({ json, d }: SampleSite, sample: SampleOf<"loop">): void {
+function checkLoop({ json, d, hides }: SampleSite, sample: SampleOf<"loop">): void {
   const tiled = json.space.tiling !== undefined;
   if (json.answer.value.sort !== "edge" || (!tiled && json.space.grid === undefined))
     throw new CompileError("deal sample loop: an answer on a grid's edges");
   if (tiled && sample.loop.toward !== undefined)
     throw new CompileError("deal sample loop: toward, on a grid of squares alone");
+  const { gaps, toward } = sample.loop;
+  if (gaps !== undefined) {
+    if (tiled || toward !== undefined || hides)
+      throw new CompileError(
+        "deal sample loop gaps: on a grid of squares, leaning toward no clue, and hiding none",
+      );
+    if (json.clues?.[gaps.clue]?.arrowed !== true)
+      throw new CompileError(`deal sample loop gaps: ${gaps.clue} is no arrowed clue`);
+    if (json.play?.squares === undefined)
+      throw new CompileError(
+        "deal sample loop gaps: on a board whose squares are marked (play.squares)",
+      );
+  }
   for (const [kind, v] of Object.entries(sample.loop.toward ?? {}))
     if (d.clueKinds.get(kind)?.at !== "cell" || ![v].flat().every(Number.isInteger))
       throw new CompileError(`deal sample loop: ${kind} is no clue kind at a cell`);

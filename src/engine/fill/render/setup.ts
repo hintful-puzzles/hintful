@@ -538,6 +538,9 @@ function boardReaders(module: FillRenderModule, kinds: ClueKinds) {
       const v = listOf(b.dealt, framed).valueAt[c];
       return v < 0 ? null : (module.deal?.said?.[framed]?.[v] as FrameName);
     },
+    /** Whether kind `kind`'s clues are each a number and an arrow
+     * (`arrowed`). */
+    arrowed: (kind: string): boolean => module.deal?.arrowed?.includes(kind) ?? false,
     /** The color of a stone of kind `kind` valued `v` (`play.stones`). */
     stoneAt: (kind: string, v: number): "black" | "white" =>
       module.deal?.said?.[kind]?.[v] === "black" ? "black" : "white",

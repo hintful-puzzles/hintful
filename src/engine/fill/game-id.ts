@@ -319,6 +319,9 @@ export interface FillDeal extends SettingDeal {
   /** The kinds whose values, from 0, are letters, each kind's alphabet
    * (`letters`). */
   readonly lettered?: Lettered;
+  /** The kinds whose clues are each a number and an arrow (`arrowed`,
+   * `arrow-clue.ts`). */
+  readonly arrowed?: readonly string[];
   /** The clues read off a board's letters as it loads (`deal.spelled`), by
    * kind, with the clue kinds it reads: the letters, 1 for a, and the
    * lengths listed. */

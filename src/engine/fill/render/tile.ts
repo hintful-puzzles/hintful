@@ -13,7 +13,6 @@ import {
   drawThickRectOutline,
   glyphFont,
 } from "../../render/draw.ts";
-import { drawRuledOutCross } from "../../render/piece.ts";
 import { wallHalf } from "../../render/region-walls.ts";
 import { type FillBoard, notesDealtFull, spaceOf } from "../board.ts";
 import { topValue } from "../domain.ts";
@@ -34,7 +33,7 @@ import { notesIn, paintNotes, paintStrike } from "./layers/notes.ts";
 import { paintNumber, paintNumberHint } from "./layers/numbers.ts";
 import { paintArmed, paintNumeral } from "./layers/numerals.ts";
 import { paintPartClue } from "./layers/part-clues.ts";
-import { paintPiece } from "./layers/piece.ts";
+import { paintNone, paintPiece } from "./layers/piece.ts";
 import {
   highlightOf,
   paintCornerCrosses,
@@ -152,7 +151,7 @@ function drawTile(pass: TilePass, cell: TileCell): void {
   const island = cx.onEdges && cx.rimWall === 0 && play.alone === undefined;
   paintNumber(pal, frame, island, cx.numbered !== null && t.clue !== null);
   paintNumberHint(pal, frame);
-  if (t.tk & SQUARE_NONE) drawRuledOutCross(dr, tile, pal.COL_SQUARE + 1);
+  if (t.tk & SQUARE_NONE) paintNone(pal, frame, play.squares?.paint);
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
   paintTies(tied, pal.COL_PENCIL, frame);
   paintCursors(cx, frame, framed);
