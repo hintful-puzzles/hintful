@@ -2448,6 +2448,10 @@
                     "properties": {
                       "tubes": {
                         "type": "string"
+                      },
+                      "hangs": {
+                        "type": "string",
+                        "description": "The tubes are strings of beads: each hangs from its top row, its beads filling it from there down, and its other end is free. The definition named, of a color and a cell, says which color the string a cell is on is tied to (`own(v, c)`), and of a string it holds of for no color, none: a string is drawn tied to a square of its color with that color's symbol, while the board has a bead of it, and to a plain one otherwise. A run is a bead and every bead under it, whatever their colors: a `carry` gesture picks it up at the bead pressed, the cursor is on a bead, and the run moves as it hangs. A string all of whose beads leave it as a run lands has them shrink away. The ID writes each string from the top down."
                       }
                     }
                   },
@@ -6729,6 +6733,20 @@
                     "from": { "type": "string" },
                     "to": { "type": "string" },
                     "budget": { "type": "integer", "minimum": 1 }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "`mends: M`: on a grid drawn as `tubes`, the game's one move `M` takes from the column of the cell `from` and lands in the column of the cell `to`, and no move lowers by more than one the count of the cells the definition `astray`, of one cell, holds of, which is 0 on a finished board. The planner searches for the fewest moves that finish the board by that count, one more where no move lowers it; it lists at most `budget` positions, past which the hint says the position is out of its reach, and proves a board lost where the search ends. Columns that hang by no color still on the board count as alike. It plays the compiled move, and throws where one lowers the count by more. The other moves from the position are then judged by the same search, within `rivals` positions for all of them. Its facts are `left`, how many moves the line has; `next`, the cell the next move takes from, the move's own `from` where it is the last; `frees`, whether that is of what this move leaves in its source column; `opens`, whether the next move lands in that column; `verdict`, the rival judging's claim, one of `unsettled`, `none`, `every`, `only`, `onlyThese` and `alsoThese`; and `relation`. Any game of columns whose moves each put right one place at most.",
+                  "required": ["mends", "from", "to", "astray", "budget", "rivals"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "mends": { "type": "string" },
+                    "from": { "type": "string" },
+                    "to": { "type": "string" },
+                    "astray": { "type": "string" },
+                    "budget": { "type": "integer", "minimum": 1 },
+                    "rivals": { "type": "integer", "minimum": 1 }
                   }
                 },
                 {

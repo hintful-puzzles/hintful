@@ -111,6 +111,7 @@ import type { AxisOf } from "./pieces.ts";
 import { type Pile, piledStart } from "./pile-deal.ts";
 import { folder } from "./planners/folds.ts";
 import { looksLine } from "./planners/looks.ts";
+import { mender } from "./planners/mends.ts";
 import { reacher } from "./planners/reaches.ts";
 import type { PointsDraw } from "./points-draw.ts";
 import { pointsInput } from "./points-input.ts";
@@ -140,7 +141,8 @@ import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
 import { tilingLayout } from "./tiling.ts";
 import { type Tubes, tubesStart } from "./tubes-deal.ts";
-import { PREFERRED_TUBES_TILE, tubesSize } from "./tubes-layout.ts";
+import type { OwnColors } from "./tubes-draw.ts";
+import { PREFERRED_TUBES_TILE, tubeBoard, tubesSize } from "./tubes-layout.ts";
 import { type Unplay, unplayed } from "./unplay.ts";
 import { waitInput } from "./wait-input.ts";
 import { falseWaits, pathPieces, placePieces, type Wait } from "./waits.ts";
@@ -204,6 +206,12 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
   /** The cell a board of colors' win flash spreads from, where its `draw`
    * names one. */
   waveSource?(sp: GridSpace): number;
+  /** The definitions the game reads beside its rules, where it reads any. */
+  views?(
+    sp: GridSpace,
+    dealt: B,
+    variations: readonly string[],
+  ): Readonly<Record<string, (p: P, ...a: number[]) => readonly number[]>>;
   /** The least and most value of each layer the ID writes as free values,
    * where it writes any. */
   valueBounds?(
@@ -791,6 +799,30 @@ const axisOfCarried = <P extends Layers, M extends Named, B, D extends string>(
       }
     : null;
 
+/** The color each string of a board of strings is tied to, a column at a time,
+ * 0 for none; `null` on any other board. */
+function ownColorsOf<P extends Layers, M extends Named, B, D extends string>(
+  { play: { draw }, views }: PlayedPosition<P, M, B, D>,
+  spaceOf: PartsCx<P, M, B, D>["on"]["spaceOf"],
+): OwnColors | null {
+  if (!("tubes" in draw) || draw.tubes.hangs === undefined) return null;
+  const { hangs } = draw.tubes;
+  return (s) => {
+    // The look is type-erased, as the registry holds it.
+    const { board, position } = s as PositionState<P, B>;
+    const own = views?.(
+      spaceOf(s as PositionState<P, B>),
+      board.dealt,
+      board.variations,
+    )[hangs];
+    if (own === undefined) throw new Error(`position: strings, and no view ${hangs}`);
+    const colors = new Array<number>(board.w).fill(0);
+    for (let v = 1; v <= MOST_COLORS; v++)
+      for (const c of own(position, v)) colors[c % board.w] = v;
+    return colors;
+  };
+}
+
 /** How the board is drawn, as its look is made. */
 function lookFor<P extends Layers, M extends Named, B, D extends string>(
   { module, play, on, picking }: PartsCx<P, M, B, D>,
@@ -829,6 +861,7 @@ function lookFor<P extends Layers, M extends Named, B, D extends string>(
     tiledOf: on.tiledOf,
     puts,
     axisOf: axisOfCarried(gesture, on),
+    ownColors: ownColorsOf(module, spaceOf),
   });
 }
 
@@ -1076,7 +1109,7 @@ function sizeOf<P extends Layers, M extends Named, B, D extends string>(
     : "sticks" in play.draw
       ? sticksSize(play.draw, p.w * p.h, tileSize)
       : "tubes" in play.draw
-        ? tubesSize(p, tileSize)
+        ? tubesSize(tubeBoard(play.draw, p), tileSize)
         : "cards" in play.draw
           ? cardsLayout(cardsShape(play.draw, p.w * p.h, picking), tileSize).size
           : "tiling" in play.draw
@@ -1194,30 +1227,47 @@ function mostOf<
   return bounds[1];
 }
 
-/** Balls shuffled into tubes: where the hint reaches every position, a deal is
- * kept only where some line of moves sorts it. */
+/** Whether some line of moves sorts a start of balls, by the hint's planner
+ * where it searches for one, so the hint never refuses a board as dealt. */
+function sorterOf<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  { module, sp, dealt }: Pick<Dealing<P, M, B, D>, "module" | "sp" | "dealt">,
+  rules: PositionRules<P, M, D>,
+): (position: P) => boolean {
+  const { planner, views } = module;
+  if (planner !== undefined && "reaches" in planner)
+    return (position) => reacher<P, M, D>(planner, sp, position, rules).sorts();
+  if (planner !== undefined && "mends" in planner) {
+    if (views === undefined)
+      throw new Error("position: a count of what is astray, and no views");
+    const { search } = mender<P, M, D>(planner, sp, views(sp, dealt, []), rules);
+    return (position) => search(position).outcome.kind === "found";
+  }
+  return () => true;
+}
+
+/** Balls shuffled into tubes, kept only where some line of moves sorts them. */
 function sortedTubes<
   P extends Layers,
   M extends { readonly move: string },
   B,
   D extends string,
 >(
-  { module, p, sp, rng }: Dealing<P, M, B, D>,
+  { module, p, sp, dealt, rng }: Dealing<P, M, B, D>,
   rules: PositionRules<P, M, D>,
   layer: string,
   most: number,
 ): P {
-  const { planner } = module;
+  const sorts = sorterOf({ module, sp, dealt }, rules);
   const attempt = retryLimit("position: balls shuffled that its planner sorts");
   for (;;) {
     attempt();
     const position = { [layer]: tubesStart(p.w, p.h, most, rng) } as unknown as P;
-    if (
-      planner === undefined ||
-      !("reaches" in planner) ||
-      reacher<P, M, D>(planner, sp, position, rules).sorts()
-    )
-      return position;
+    if (sorts(position)) return position;
     drawRejected("position: balls shuffled that nothing sorts");
   }
 }

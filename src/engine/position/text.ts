@@ -115,7 +115,8 @@ function ropesText(
   return gridText(w, h, (x, y) => hole(y * w + x), { across });
 }
 
-/** A ball as its color's letter, from `a`, and an empty slot a dot. */
+/** A ball as its color's letter, from `a`, and an empty slot a dot, the
+ * mouths, or where strings are tied, on top. */
 function tubesText(
   { tubes }: TubesDraw,
   w: number,

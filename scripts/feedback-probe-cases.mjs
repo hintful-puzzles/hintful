@@ -1974,6 +1974,60 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/strings-draw.ts",
+    cases: [
+      {
+        within: "runForward",
+        why: "a string that keeps its beads though full of one color is drawn as finished",
+        find: "const done = after.length === 0 && whole;",
+        replace: "const done = whole;",
+      },
+      {
+        within: "strungFlight",
+        why: "an undo plays the move forward",
+        find: "const time = back ?",
+        replace: "const time = false ?",
+      },
+      {
+        within: "drawString",
+        why: "a bead picked up alone drops, and those under it stay",
+        find: "y >= l.lifted.from;",
+        replace: "y === l.lifted.from;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/planners/mends.ts",
+    cases: [
+      {
+        within: "searched",
+        why: "a position no move mends is taken up again as if one did, and a longer line passes for the shortest",
+        find: "list.putBack(n);",
+        replace: "",
+      },
+      {
+        within: "add",
+        why: "a position come to by fewer moves keeps the longer way",
+        find: "<= n.made) return;",
+        replace: "< Number.POSITIVE_INFINITY) return;",
+      },
+      {
+        within: "nextOf",
+        why: "a count that is no bound passes unseen",
+        find: "if (astray < n.astray - 1)",
+        replace: "if (astray < 0)",
+      },
+      {
+        within: "factsOf",
+        why: "the move offered is counted among its own rivals",
+        find: "rules.moves(p).filter((m) => !same(m))",
+        replace: "rules.moves(p)",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/tubes-draw.ts",
     cases: [
       {
@@ -1989,9 +2043,9 @@ export const MODULES = [
         replace: "const x = pointer.x;",
       },
       {
-        within: "redrawTubes",
+        within: "pickedUp",
         why: "the run flies from the moment it is pressed, and never shows as lifted in its tube",
-        find: "!within(tubeAt(b, ts, source.t).region, lifted.pointer);",
+        find: "!within(tubeAt(b, ts, t).region, pointer);",
         replace: "true;",
       },
       {

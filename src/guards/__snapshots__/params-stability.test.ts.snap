@@ -73,6 +73,24 @@ bump:sizes.capacity  full=7h5e2
 bump:sizes.spare  full=7h4e3"
 `;
 
+exports[`encoded params are byte-stable > beadwork 1`] = `
+"default  full=3h4e1
+preset:4 colors  full=4h4e1
+preset:5 colors  full=5h4e1
+preset:5 colors, 5 beads per string  full=5h5e1
+preset:6 colors, 5 beads per string  full=6h5e1
+preset:6 colors, 6 beads per string  full=6h6e1
+preset:8 colors, 6 beads per string  full=8h6e1
+preset:5 colors, free strings: 2  full=5h4e2
+preset:6 colors, 6 beads per string, free strings: 2  full=6h6e2
+bump:w  full=3h4e1
+bump:h  full=3h4e1
+bump:diff  full=3h4e1
+bump:sizes.colors  full=4h4e1
+bump:sizes.capacity  full=3h5e1
+bump:sizes.spare  full=3h4e2"
+`;
+
 exports[`encoded params are byte-stable > blackbox 1`] = `
 "default  full=w8h8m5M5
 preset:5x5, 3 balls  full=w5h5m3M3

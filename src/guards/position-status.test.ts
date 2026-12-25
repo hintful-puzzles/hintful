@@ -68,6 +68,7 @@ const UNBREAKABLE: Record<string, string> = {
   // A solved board whose rules take no move that could break it.
   ballsort:
     "a sorted board pours only a whole tube into an empty one, which leaves it sorted",
+  beadwork: "a solved board is empty, and an empty string has no bead to pick up",
   cube: "a solid with every face painted rolls freely, and moves no paint",
   flood: "a flooded board accepts no fill",
   mikado: "a solved board is empty, and an empty pile has no stick to pick up",

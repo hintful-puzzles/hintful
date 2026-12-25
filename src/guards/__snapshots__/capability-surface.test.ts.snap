@@ -86,6 +86,24 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor lifted refused returned traced",
   },
   {
+    "drawState": "flying tileSize tiles tubes",
+    "id": "beadwork",
+    "members": [
+      "changedState",
+      "deal.finishesByDeduction",
+      "flashLength",
+      "hint",
+      "hint.play.gesture",
+      "input.ignoresSecondaryButton",
+      "input.keysActAt",
+      "mistakes.noSolution",
+      "notApplicable",
+      "statusbarText",
+      "textFormat",
+    ],
+    "ui": "cursor lifted refused returned traced",
+  },
+  {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
     "id": "blackbox",
     "members": [

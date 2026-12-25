@@ -1,0 +1,270 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+game: beadwork
+catalog:
+  name: Beadwork
+  aliases: [String Sort, Bead Sort]
+  description: Bead-sorting puzzle
+  objective: Move runs of beads between strings until every color is finished.
+  collection: own
+  family: moves
+  similar: Ball Sort, Yukon solitaire
+help:
+  rules: |-
+    Beads of several colors hang on strings. Bring every color to its own
+    string, the one tied to a square of that color.
+
+    Pick up a bead and you take every bead below it too, whatever their
+    colors. Hang them on an empty string, or under a bead of the same color
+    as the top one you hold, if all of them fit.
+
+    A string full of its own color is finished, and its beads come off. Finish
+    every color to solve the board.
+  controls: |-
+    Tap a bead to pick it up with every bead below it, then tap the string to
+    hang them on. You can also drag them there in one go.
+
+    The beads you pick up drop a little and wear a ring. Tap them again to put
+    them back. If you tap a string they can't go on, you pick up the bead you
+    tapped instead.
+
+    With the keyboard, the arrow keys move a cursor from bead to bead. Press
+    Enter or Space to pick up the bead it is on, use the arrow keys to choose a
+    string, and press Enter or Space again to hang the beads there.
+  sections:
+    - heading: Free strings
+      body: |-
+        A string tied to a small plain square is free. It is no color's own, so
+        beads can wait there, but none are finished there. A string whose own
+        color is finished becomes a free one.
+
+        Some positions can never be finished however you go on. If you reach
+        one, undo.
+  hints: |-
+    **Hint** shows the next move rather than making it. It looks for a way to
+    finish the board in the fewest moves and shows you the first of them.
+
+    {{hint-marks}}
+
+    A bead is in place when it hangs under its own color, or first on its own
+    string. No move can put more than one bead in place, so the shortest way
+    puts one in place with almost every move, and what matters is the order.
+    Each hint says what its move does: finishes a color, clears a string of
+    other colors, brings a color to its own string, frees the beads the next
+    move takes, uncovers a color for more of it to hang under, puts a color
+    under more of it, or gives it an empty string to gather on.
+
+    A position from which the board can never be finished is a **dead end**.
+    With one free string it is easy to reach one while there are still moves to
+    make. Where every other move leads to one, the hint says so.
+
+    If you are already in a dead end, the hint says so; apply it to go back
+    to the last position that can still be finished. **Check & save** asks the
+    same question: it won't save a dead end.
+  callouts:
+    - for: "c = cell(0, 0)"
+      marks: { stripes: { strings: "{d in cells where bead(d) = bead(c)}" } }
+      says: "{stripes strings: the strings} are empty: every color is finished"
+produces: position
+sizes:
+  colors: { min: 2, max: 10 }
+  capacity: { min: 2, max: 8 }
+  spare: { min: 1, max: 3 }
+space:
+  grid: { w: "colors + spare", h: "capacity" }
+  units: []
+position:
+  # Each slot's bead, by its color, 0 where it is empty. A string fills from
+  # its first row, where it is tied, down.
+  bead: { domain: "range(0, colors)" }
+freedom: { kind: transition }
+define:
+  # The string c is on is tied to color v.
+  own(v, c): "v = x(c) + 1 and x(c) < colors"
+  # c is the first empty slot of its string: where a run lands.
+  slot(c): "bead(c) = 0 and (y(c) = 0 or bead(cell(x(c), y(c) - 1)) != 0)"
+  # How many beads the run from f has.
+  length(f): "count(d in cells(col(f)) where y(d) >= y(f) and bead(d) != 0)"
+  # Every bead of c's string above c is of color v.
+  pure(c, v): "forall d in cells(col(c)) where y(d) < y(c): bead(d) = v"
+  # The run from f makes t's string full of its own color.
+  done(f, t): >-
+    own(bead(f), t) and y(t) + length(f) = h and pure(t, bead(f)) and
+    forall d in cells(col(f)) where y(d) >= y(f) and bead(d) != 0: bead(d) = bead(f)
+  # A bead under one of another color, or first on a string not its own.
+  astray(c): >-
+    bead(c) != 0 and
+    ((y(c) = 0 and not own(bead(c), c)) or (y(c) > 0 and bead(cell(x(c), y(c) - 1)) != bead(c)))
+moves:
+  # The bead on f and every bead below it go to t's string, whose first empty
+  # slot is t: an empty string, or one whose last bead is of f's color. A
+  # string so filled with its own color loses its beads.
+  hang:
+    for: >-
+      f in cells where bead(f) != 0,
+      t in cells where slot(t) and x(t) != x(f)
+      and (y(t) = 0 or bead(cell(x(t), y(t) - 1)) = bead(f))
+      and y(t) + length(f) <= h
+    set:
+      - for: "c in cells(col(f)) where y(c) >= y(f)"
+        bead: "0"
+      - for: "c in cells(col(t)) where not done(f, t) and y(c) >= y(t) and y(c) - y(t) < length(f)"
+        bead: "bead(cell(x(f), y(f) + y(c) - y(t)))"
+      - for: "c in cells(col(t)) where done(f, t)"
+        bead: "0"
+finish:
+  - "forall c in cells: bead(c) = 0"
+deadEnds:
+  # Beads are left, and no run can go anywhere.
+  stuck: >-
+    (exists c in cells: bead(c) != 0) and
+    forall f in cells where bead(f) != 0: forall t in cells where slot(t) and x(t) != x(f):
+    (y(t) > 0 and bead(cell(x(t), y(t) - 1)) != bead(f)) or y(t) + length(f) > h
+phrases:
+  # The step's move, mid-sentence: its run ringed, `n` beads, and the slots
+  # they land in ringed on the string they go to.
+  hang: "hang {ring run: {n: this bead | these beads}} on {ring string: the ringed string}"
+steps:
+  # A step offers the first move of a shortest line that finishes the board,
+  # and says what that move does.
+  # The move that finishes the board.
+  last:
+    ring: [run, string]
+    terms: { n: number }
+    move: "{hang}"
+    effect: "that finishes the board"
+  # The string is full of its own color.
+  done:
+    ring: [run, string]
+    terms: { n: number, color: number }
+    move: "{hang}"
+    effect: "that finishes {color}"
+  # Every other move was proved to lead to a dead end.
+  only:
+    ring: [run, string]
+    terms: { n: number }
+    look: "every other move leads to a dead end"
+    move: "{hang}"
+  # The run was all that kept its string from its own color.
+  clears:
+    ring: [run, string]
+    terms: { n: number, color: number }
+    move: "{hang}"
+    effect: "that clears the {color} string of other colors"
+  # The run's first bead comes to its own string, on beads of its color alone.
+  home:
+    ring: [run, string]
+    terms: { n: number, color: number }
+    move: "{hang}"
+    effect: "that brings {color} to its own string"
+  # The next move takes a bead above the run, of `color`.
+  frees:
+    ring: [run, string]
+    terms: { n: number, color: number }
+    move: "{hang}"
+    effect: "that frees the {color} above to move next"
+  # The next move hangs beads under the one this one uncovers.
+  opens:
+    ring: [run, string]
+    terms: { n: number, color: number }
+    move: "{hang}"
+    effect: "that uncovers {color}, for more {color} to hang under"
+  # The run's first bead lands under its own color.
+  joins:
+    ring: [run, string]
+    terms: { n: number, color: number }
+    move: "{hang}"
+    effect: "that puts {color} under more {color}"
+  # Onto an empty string, not its color's own.
+  gathers:
+    ring: [run, string]
+    terms: { n: number, color: number }
+    move: "{hang}"
+    effect: "that gives {color} a string to gather on"
+settings:
+  colors:
+    kind: number
+    gives: size
+    letter: ""
+    kw: colors
+    name: Colors
+    doc: How many colors the beads come in.
+    min: 2
+    max: 10
+    default: 4
+    words: "{n} colors"
+    crowded: { with: spare, by: capacity, what: beads, most: { 1: 48, 2: 48, 3: 48 } }
+  capacity:
+    kind: number
+    gives: size
+    letter: h
+    kw: string-length
+    name: Beads per string
+    doc: How many beads a string holds.
+    min: 2
+    max: 8
+    default: 4
+    words: "{n} beads per string"
+    unsaid: default
+  spare:
+    kind: number
+    gives: size
+    letter: e
+    kw: free
+    name: Free strings
+    doc: How many strings start empty and are of no color.
+    min: 1
+    max: 3
+    default: 1
+    words: "free strings: {n}"
+    unsaid: default
+id:
+  - { tubes: bead, letters: abcdefghij, break: "," }
+deal:
+  start: >-
+    each color's beads shuffled onto the colored strings at random, the free
+    strings empty, kept only where a search finds a way to finish it
+  tubes: bead
+play:
+  gestures:
+    hang: { carry: true, from: f, to: t, target: col, does: hang them there }
+  draw:
+    - { tubes: bead, hangs: own }
+  boards: [3h4e1, 4h4e1, 5h4e1, 5h5e1, 6h5e1, 6h6e1, 8h6e1, 5h4e2, 6h6e2]
+  noMistakes: A move is never a mistake, since any move can be undone, and a dead end is named by the hint, not marked.
+  noTranspose: A board is its strings across and the beads a string holds down, so a board turned on its side would be no sorting puzzle.
+  hintMarks:
+    ring: "the move to make: the beads to pick up, and the slots they land in."
+hint:
+  planner:
+    mends: hang
+    from: f
+    to: t
+    astray: astray
+    budget: 400000
+    rivals: 4000
+  say:
+    - step: last
+      when: "left = 1"
+      ring: &run { run: "{d in cells(col(f)) where y(d) >= y(f) and bead(d) != 0}", string: "{c in cells(col(t)) where y(c) >= y(t) and y(c) - y(t) < length(f)}" }
+      terms: &n { n: "length(f)" }
+    - step: done
+      when: "done(f, t)"
+      ring: *run
+      terms: &colored { n: "length(f)", color: "bead(f)" }
+    - { step: only, when: "verdict = only", ring: *run, terms: *n, relation: judged }
+    - step: clears
+      when: "x(f) < colors and pure(f, x(f) + 1) and bead(f) != x(f) + 1 and exists d in cells: bead(d) = x(f) + 1"
+      ring: *run
+      terms: { n: "length(f)", color: "x(f) + 1" }
+    - { step: home, when: "own(bead(f), t) and pure(t, bead(f))", ring: *run, terms: *colored }
+    - step: frees
+      when: frees
+      ring: *run
+      terms: { n: "length(f)", color: "bead(next)" }
+    - step: opens
+      when: "opens and y(f) > 0"
+      ring: *run
+      terms: { n: "length(f)", color: "bead(cell(x(f), y(f) - 1))" }
+    - { step: joins, when: "y(t) > 0", ring: *run, terms: *colored }
+    - { step: gathers, ring: *run, terms: *colored }

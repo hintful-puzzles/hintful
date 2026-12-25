@@ -1601,7 +1601,7 @@ change of the board was,
 `paths.ts` reads pieces that are paths, holds each move to take one whole
 or none and finds the line that takes them all off, `desc.ts` reads and writes its game ID, by the kinds of `segments/`, `input.ts` makes a tap a target
 verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
-`carry-input.ts` the one that carries a piece from a cell to a cell, or a tube's top to a tube (`target: col`, placed by `tubes-layout.ts`), by drag, two taps or the keys,
+`carry-input.ts` the one that carries a piece from a cell to a cell, or a tube's top to a tube, or a string's beads from the one pressed (`target: col`, placed by `tubes-layout.ts`), by drag, two taps or the keys,
 `aim-input.ts` the one that sends a token one way of eight, by key, by the octant of a press or by a drag from the token,
 `slide-input.ts` the one that slides a line, by its arrows, a drag and the keys,
 `block-input.ts` the one that moves a block or moves it back,
@@ -1612,6 +1612,7 @@ light, `pieces.ts` pieces of several cells, `path-draw.ts`
 paths, and their leaving, each in an art of `path-art.ts`), `line-draw.ts`
 draws a sliding line on its way and the arrows, whatever is on the squares,
 `tubes-draw.ts` balls in tubes standing in rows, a run lifted out and a pour in flight,
+`strings-draw.ts` tubes that hang, strings of beads whose runs are of any colors,
 `points-draw.ts` points at coordinates joined by the lines of a relation, the
 crossed ones found by its own pass (`points/`), moved by `points-input.ts`,
 `cells-draw.ts` kinds of square by painter with a token on them,

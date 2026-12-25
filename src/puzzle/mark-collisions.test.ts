@@ -26,7 +26,7 @@ import {
   COL_SYMBOL as ROPE_SYMBOL,
 } from "../engine/position/hooked-ropes/draw.ts";
 import { POINTS_COL_LINE, POINTS_COL_OUTLINE } from "../engine/position/points-draw.ts";
-import { COL_SYMBOL } from "../engine/position/tubes-draw.ts";
+import { COL_SYMBOL } from "../engine/position/tubes-balls.ts";
 import { FIXTURE_GAMES } from "../engine/testing/fixture-games.ts";
 import type { AnyGame } from "../engine/testing/input-probe.ts";
 import type { DrawOp } from "../engine/testing/recording-drawing.ts";
@@ -80,7 +80,7 @@ const family = (first: number, n: number): number[] =>
  * the reading, are four colors' symbols. */
 const BALL_SYMBOLS: Declared = {
   among: family(COL_SYMBOL + 2, 4),
-  why: "two colors' symbols, each on a ball of its own color, a square apart from a diamond by its corners and a plus from a cross by its angle",
+  why: "two colors' symbols, each on a ball or a string's tie of its own color, a square apart from a diamond by its corners and a plus from a cross by its angle",
 };
 
 /** A rope's symbol, in the corners of its sockets' plates and on its pegs, and
@@ -195,6 +195,7 @@ const DECLARED: Record<string, Declared[]> = {
   framing: [frameBesideLine(framing.play)],
   numbering: [numberOnAPiece(numbering.play)],
   matching: [numberOnAPiece(matching.play, true)],
+  hanging: [BALL_SYMBOLS],
   reaching: [BALL_SYMBOLS],
   tallying: [countBesideWaves(tallying.play)],
   tubing: [BALL_SYMBOLS],

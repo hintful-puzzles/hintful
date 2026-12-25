@@ -11,6 +11,7 @@ import { type GathersMove, gathersPlanner } from "./gathers.ts";
 import { type HomingMove, homingPlanner } from "./homing.ts";
 import { type JourneysMove, journeysPlanner } from "./journeys.ts";
 import { type LooksMove, looksPlanner } from "./looks.ts";
+import { type MendsMove, mendsPlanner } from "./mends.ts";
 import type { Builder, Planner, PlannerContext } from "./planner.ts";
 import { type PushesMove, pushesPlanner } from "./pushes.ts";
 import { type ReachesMove, reachesPlanner } from "./reaches.ts";
@@ -33,6 +34,7 @@ export interface PlannerMoves {
   readonly clears: ClearsMove;
   readonly finishes: FinishesMove;
   readonly reaches: ReachesMove;
+  readonly mends: MendsMove;
   readonly tours: ToursMove;
   readonly pushes: PushesMove;
   readonly folds: FoldsMove;
@@ -52,6 +54,7 @@ const PLANNERS: { readonly [K in PlannerName]: Builder<PlannerMoves[K]> } = {
   clears: clearsPlanner,
   finishes: finishesPlanner,
   reaches: reachesPlanner,
+  mends: mendsPlanner,
   tours: toursPlanner,
   pushes: pushesPlanner,
   folds: foldsPlanner,

@@ -2718,7 +2718,7 @@ moves never listed).
   also be one a search sorts gets that from its planner. A number setting
   bounds the balls a board has by `crowded` (`with` another setting's value,
   `by` a third: Ball Sort's colors times the tube's height, at most 48 with
-  one empty tube). Where the hint's planner is `reaches`, a deal is kept only
+  one empty tube). Where the hint's planner is `reaches` or `mends`, a deal is kept only
   where that planner finds a line that sorts it. Exemplar: the `tubing`
   fixture, and `reaching` for the keep.
 - **Every position a move reaches is searched by `hint.planner.reaches`**
@@ -2738,6 +2738,17 @@ moves never listed).
   only copy: measured 2026-12-09 it is 1.5 times a packed copy's cost, 96 ms
   for 10 colors, 2 empty tubes and 4 slots, so no packed layer is kept.
   Exemplar: `reaching`.
+- **A shortest line is searched by what is astray, by `hint.planner.mends`**
+  ([`mends.ts`](../src/engine/position/planners/mends.ts)): for a game drawn
+  as `tubes` whose positions are too many to list, where a definition of a
+  cell, `astray`, holds of the cells still wrong and no move puts right more
+  than one. That count is then the least moves left, and the planner throws
+  on a move that lowers it by more. State it so that a good move does lower
+  it by one: a bead under another color, not a bead away from home. Its facts
+  are what no formula can say, what the next move does with the column this one
+  leaves and the judging of its rivals; what the move itself does (finishes a
+  string, clears one) is a formula in `say`. Exemplar: the `hanging` fixture;
+  the game is Beadwork.
 - **A token that slides until the rules stop it is planned by
   `hint.planner.tours`** ([`tours.ts`](../src/engine/position/planners/tours.ts)): the
   move is a gesture's `aim`, and the one layer of the `cells` draw has cells of
@@ -2930,6 +2941,14 @@ moves never listed).
   are on cells, and its ring may name the run and the slots it lands in as
   two sorts. It reproduced the hand-written Ball Sort op for op, and its
   snapshots keep that. Exemplar: `tubing`; the game is Ball Sort.
+- **Tubes that hang are strings of beads** (`hangs` beside `tubes`,
+  [`strings-draw.ts`](../src/engine/position/strings-draw.ts)): `hangs` names
+  the definition, of a color and a cell, that says which color a string is
+  tied to, the one its rules read too. That key alone turns the rest over: the
+  beads fill a string from its first row, the ID writes it from there, and a
+  `carry` takes the bead pressed with all below it, so the move's `from` is any
+  bead and not the top of a run. A move that empties the string it lands on,
+  full of one color, shows its beads go. Exemplar: `hanging`.
 - **Points put anywhere are drawn as `points`, moved by a `point` gesture**
   ([`points-draw.ts`](../src/engine/position/points-draw.ts),
   [`points-input.ts`](../src/engine/position/points-input.ts)): a list board

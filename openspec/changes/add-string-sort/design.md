@@ -40,23 +40,36 @@ one, and any move where there is none, for 300 moves:
 
 ## The hint
 
-That bound is a reason a person can hold: each move should bring a bead to its own color.
-What needs saying is why this one first. To be tried: the run it frees, the string it
-empties, that the only free string would be filled by a run that cannot leave it, and that
-a color's own string must be cleared before it can be finished.
+Settled by walking shortest lines, 2026-12-25. Nearly every move of one puts a bead in
+place; the few that do not hang a run on an empty string. So what a step says is why this
+move comes now: it finishes or clears a string, or it readies the next move.
 
-## What it can share
+- The bound of design.md § "Measured" is one short whenever no move mends anything, which
+  is every dealt board of one free string. Counting that move too took the search from
+  thousands of positions to tens or hundreds taken up, 20 ms at the median and 0.4 s at
+  the worst for 40 to 48 beads by the compiled moves.
+- A lost board reaches almost nothing: its proof lists 2 to 6 positions at the median. So
+  every other move can be judged, and the hint says when each of them loses.
+- A run may hold several colors, so a sentence that names a color names one bead's: the
+  run's first, the one uncovered, or the one the next move takes.
 
-Ball Sort's tubes: their drawing, their layout, the pick-up and the drop, its search's
-judging of dead ends (`deal.tubes`, which only Ball Sort names).
+## What it shares, and what the engine gained
 
-## What the engine lacks
+It is Ball Sort's `tubes` with one key more, `hangs`, which names the definition of each
+string's color. The drawing of strings, picking up at any bead, the ID read from the top
+and the planner `mends` are the engine's, tested on the `hanging` fixture.
 
-- A run of several colors held, flown and dragged: `tubes-draw.ts` was read as taking one
-  color.
-- Picking up at any bead and not the top alone, by pointer and by keys.
-- A tube with a color of its own, shown with that color's symbol.
-- A deal of full tubes of which each has a color.
+## For the owner
+
+Built as proposed, with these choices of ours:
+
+- **The name, Beadwork.** String Sort and Bead Sort find it in the catalog's search.
+- **A finished string turns into a free one**, tied to a small plain square. Nothing else
+  marks the color as done: is the plain square enough, or should it keep its color, paled?
+- **The menu** begins at 3 colors of 4 and goes to 8 of 6 with one free string, then two
+  boards with two free strings as practice.
+- **A bead with nowhere to go is not picked up**, as in Ball Sort. Is that plain, or does
+  it feel like a missed tap?
 
 ## Risks
 

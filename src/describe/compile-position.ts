@@ -24,6 +24,7 @@ import {
 } from "./compile-position-deal.ts";
 import { finishedBlock, positionHintBlock } from "./compile-position-hint.ts";
 import {
+  hungBy,
   type MoveBinders,
   positionPlayBlock,
   positionSettings,
@@ -434,7 +435,13 @@ function claimWitnesses(items: PlanningApplied["deadEnds"], env: Env): string[] 
 
 /** Each view as a function of the position and the definition's parameters
  * but its last, a cell, giving the cells it holds of, in order. */
-function viewFunctions(names: readonly string[], game: string, env: Env): string[] {
+function viewFunctions(
+  names: readonly string[],
+  game: string,
+  env: Env,
+  /** Whether the parameters before the cell are numbers. */
+  ofNumbers = false,
+): string[] {
   return names.flatMap((name) => {
     const def = env.defs.get(name);
     if (def === undefined || def.params.length === 0)
@@ -445,7 +452,10 @@ function viewFunctions(names: readonly string[], game: string, env: Env): string
       const scope = new Map<string, Val>(
         [...earlier, c].map((code, i) => [
           `$${i}`,
-          { code, sort: { k: "elem", e: "cell" } },
+          {
+            code,
+            sort: code !== c && ofNumbers ? { k: "num" } : { k: "elem", e: "cell" },
+          },
         ]),
       );
       const call: Expr = {
@@ -463,7 +473,7 @@ function viewFunctions(names: readonly string[], game: string, env: Env): string
     });
     return [
       `    ${noted([[`define.${name}`, def.body], ...readDefinitions([def.body], env.defs)])}`,
-      `    ${name}: (${["p", ...earlier].join(", ")}) => {`,
+      `    ${name}: (${[param("p", lines.join("\n")), ...earlier].join(", ")}) => {`,
       ...lines,
       "    },",
     ];
@@ -493,8 +503,8 @@ function viewNamesOf(
 ): string[] {
   // What blocks a piece that waits is read as a view.
   const blocks = json.play?.waits === undefined ? [] : [json.play.waits.blocks];
-  // The planner `clears` counts the cells of a view, and `finishes` reads the
-  // pieces a view holds of.
+  // The planners `clears` and `mends` count the cells of a view, and
+  // `finishes` reads the pieces a view holds of.
   const counted =
     d.hint === undefined
       ? []
@@ -502,8 +512,14 @@ function viewNamesOf(
         ? [d.hint.planner.fewest]
         : "finishes" in d.hint.planner
           ? [d.hint.planner.alone]
-          : [];
-  return [...new Set([...(d.views ?? []), ...blocks, ...selects, ...counted])];
+          : "mends" in d.hint.planner
+            ? [d.hint.planner.astray]
+            : [];
+  const hung = hungBy(json);
+  const colored = hung === null ? [] : [hung];
+  return [
+    ...new Set([...(d.views ?? []), ...blocks, ...selects, ...counted, ...colored]),
+  ];
 }
 
 /** The type of a dealt table of `n` arguments: arrays `n` deep. */
@@ -593,6 +609,21 @@ const runtimeImports = (
   ...[...used].sort(),
 ];
 
+/** The views `names` as functions, a string's color of a color and a cell. */
+function viewsOf(json: PlanningJson, names: readonly string[], env: Env): string[] {
+  const hung = hungBy(json);
+  if (hung !== null && env.defs.get(hung)?.params.length !== 2)
+    throw new CompileError(
+      `play draw: strings colored by ${hung}, no definition of a color and a cell`,
+    );
+  return names.flatMap((name) =>
+    name === hung
+      ? // A string's color is no matter of what is on it.
+        viewFunctions([name], json.game, { ...env, position: new Map() }, true)
+      : viewFunctions([name], json.game, env),
+  );
+}
+
 /** A planning game's rules, as a module. */
 export function compilePlanning(
   json: PlanningJson,
@@ -624,7 +655,7 @@ export function compilePlanning(
   // A press that selects reads what it selects as a view.
   const selects = pressSelections(json, env);
   const viewNames = viewNamesOf(json, d, selects);
-  const views = viewFunctions(viewNames, json.game, env);
+  const views = viewsOf(json, viewNames, env);
   const pointed = calloutsBlock(
     json,
     env,

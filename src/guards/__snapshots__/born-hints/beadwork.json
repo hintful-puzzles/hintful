@@ -1,0 +1,11 @@
+{
+  "last": "Hang this bead on the ringed string: that finishes the board.",
+  "done": "Hang these beads on the ringed string: that finishes violet.",
+  "only": "Every other move leads to a dead end, so hang these beads on the ringed string.",
+  "clears": "Hang these beads on the ringed string: that clears the violet string of other colors.",
+  "home": "Hang these beads on the ringed string: that brings teal to its own string.",
+  "frees": "Hang this bead on the ringed string: that frees the teal above to move next.",
+  "opens": "Hang this bead on the ringed string: that uncovers violet, for more violet to hang under.",
+  "joins": "Hang these beads on the ringed string: that puts violet under more violet.",
+  "gathers": "Hang this bead on the ringed string: that gives teal a string to gather on."
+}

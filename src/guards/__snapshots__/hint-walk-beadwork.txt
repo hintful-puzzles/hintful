@@ -1,0 +1,1 @@
+3 colors #0: 11 steps, solved, 325ffa0d9898f799 [clears:2 done:2 frees:3 gathers:1 home:1 last:1 opens:1]

@@ -1,0 +1,11 @@
+# A defect planted in each of the dead-end claims the description states,
+# keyed by its id: the statement with a condition loosened, which the
+# soundness checks under research/technique-check must find unsound.
+
+deadEnds:
+  # A string with room that ends in another color, read as every string: an
+  # empty one taken for closed.
+  stuck: >-
+    (exists c in cells: bead(c) != 0) and
+    forall f in cells where bead(f) != 0: forall t in cells where slot(t) and x(t) != x(f) and y(t) > 0:
+    bead(cell(x(t), y(t) - 1)) != bead(f) or y(t) + length(f) > h

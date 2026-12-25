@@ -22,7 +22,7 @@ A player can get stuck, so the order of moves matters.
 
 ### New Capabilities
 
-- `string-sort`: the game, under a name of its own.
+- `beadwork`: the game.
 
 ### Modified Capabilities
 

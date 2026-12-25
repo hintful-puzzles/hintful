@@ -1111,6 +1111,13 @@ function freeFromZero(applied: PlanningJson, layer: string): void {
     throw new CompileError(`play draw: ${layer}'s domain is not from 0`);
 }
 
+/** The definition that says each string's color, where the board's tubes hang,
+ * or `null`. */
+export const hungBy = ({ play }: Pick<PlanningJson, "play">): string | null =>
+  (play?.draw ?? []).flatMap((d) =>
+    "tubes" in d && d.hangs !== undefined ? [d.hangs] : [],
+  )[0] ?? null;
+
 /** What a grid of slots or holes draws alone, tubes or hooked ropes, or
  * `null` where `draw` is neither. */
 function drawnContainer(draw: Drawn, applied: PlanningJson) {
@@ -1118,7 +1125,8 @@ function drawnContainer(draw: Drawn, applied: PlanningJson) {
   if (tubes !== undefined) {
     drawnAlone(draw, "tubes are");
     freeFromZero(applied, tubes.tubes);
-    return { tubes: { layer: tubes.tubes } };
+    const { tubes: layer, hangs } = tubes;
+    return { tubes: { layer, ...(hangs === undefined ? {} : { hangs }) } };
   }
   const [ropes] = draw.flatMap((d) => ("ropes" in d ? [d] : []));
   if (ropes === undefined) return null;
@@ -1983,7 +1991,11 @@ function segmentsOf(
   for (const name of dealt)
     if (!written.includes(name))
       throw new CompileError(`id: no segment writes ${name}`);
-  return id.map((s) => segmentRead(s, applied, turning));
+  const hangs = hungBy(applied) !== null;
+  return id.map((s) => ({
+    ...segmentRead(s, applied, turning),
+    ...("tubes" in s && hangs ? { hangs: true as const } : {}),
+  }));
 }
 
 type Segment = NonNullable<PlanningJson["id"]>[number];
@@ -2561,10 +2573,16 @@ function shownGesture(
     );
   // A piece lifted from a board with squares it lacks leaves the cursor off them.
   const [discs] = draw.flatMap((d) => ("discs" in d ? [d] : []));
+  // A run is picked up at any bead of a string, and at the top of a tube.
+  const [strings] = draw.flatMap((d) =>
+    "tubes" in d && d.hangs !== undefined ? [d.tubes] : [],
+  );
   const gesture =
     "lifts" in moving && discs?.off !== undefined
       ? { ...moving, off: { layer: discs.discs, value: discs.off } }
-      : moving;
+      : "lifts" in moving && strings !== undefined
+        ? { ...moving, strings }
+        : moving;
   checkGestureShown(gesture, draw, play.wrap === true);
   return gesture;
 }

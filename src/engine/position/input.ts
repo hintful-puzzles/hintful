@@ -67,6 +67,9 @@ export interface LiftingMove {
   /** Whether the target is a column, a tube, in place of a cell: the board's
    * tubes say where each stands, and the cursor is one. */
   readonly columns?: boolean;
+  /** The layer of a board of strings, where the columns hang: the source is
+   * then the bead pressed, and what is carried every bead from it down. */
+  readonly strings?: string;
   /** Whether the target may be any square, whatever the source: the arrows
    * then walk the cursor while a piece is lifted, and Enter or Space puts it
    * down where the cursor is, since an arrow names no one target. */

@@ -180,6 +180,7 @@ type LooksJson = Extract<PlannerJson, { looks: string }>;
 type ClearsJson = Extract<PlannerJson, { clears: string }>;
 type FinishesJson = Extract<PlannerJson, { finishes: string }>;
 type ReachesJson = Extract<PlannerJson, { reaches: string }>;
+type MendsJson = Extract<PlannerJson, { mends: string }>;
 type ToursJson = Extract<PlannerJson, { tours: string }>;
 type PushesJson = Extract<PlannerJson, { pushes: string }>;
 type FoldsJson = Extract<PlannerJson, { folds: string }>;
@@ -421,30 +422,33 @@ function finishedJumps(
 }
 
 /**
- * What the planner `reaches` reads beside its budget: the layer of the tubes
- * it is drawn as. Refused unless the board is a grid drawn as tubes, the move
+ * What the planners `reaches` and `mends` read beside their budget: the layer
+ * of the tubes it is drawn as, and what colors the strings among them. Refused unless the board is a grid drawn as tubes, the move
  * is the game's one, and `from` and `to` are two of its binders.
  */
 function reachedTubes(
   applied: PlanningApplied,
   moves: readonly MoveBinders[],
-  { reaches, from, to }: ReachesJson,
-): { layer: string } {
+  planner: ReachesJson | MendsJson,
+): { layer: string; own?: string } {
+  const kind = "mends" in planner ? "mends" : "reaches";
+  const move = "mends" in planner ? planner.mends : planner.reaches;
+  const { from, to } = planner;
   const refuse = (why: string): never => {
     throw new CompileError(
-      `hint planner: ${why}, and reaches plans the one move of a game on a grid drawn as tubes, that takes from the column of the cell on from and lands in the column of the cell on to`,
+      `hint planner: ${why}, and ${kind} plans the one move of a game on a grid drawn as tubes, that takes from the column of the cell on from and lands in the column of the cell on to`,
     );
   };
   const { space, play } = applied.json;
   if (space.grid === undefined) refuse("the board is no grid");
-  if (moves.length !== 1) refuse(`the game has moves beside ${reaches}`);
+  if (moves.length !== 1) refuse(`the game has moves beside ${move}`);
   const names = moves[0].binders.map((b) => b.name);
-  for (const b of [from, to])
-    if (!names.includes(b)) refuse(`${reaches} binds no ${b}`);
+  for (const b of [from, to]) if (!names.includes(b)) refuse(`${move} binds no ${b}`);
   if (from === to) refuse("from and to are one");
   const tubes = (play?.draw ?? []).flatMap((d) => ("tubes" in d ? [d] : []))[0];
   if (tubes === undefined) return refuse("the board is not drawn as tubes");
-  return { layer: tubes.tubes };
+  const { tubes: layer, hangs } = tubes;
+  return { layer, ...(hangs === undefined ? {} : { own: hangs }) };
 }
 
 /**
@@ -1256,9 +1260,15 @@ export function positionHintBlock(
 function boardTold(
   applied: PlanningApplied,
   moves: readonly MoveBinders[],
-  planner: ReachesJson | UnhooksJson | ToursJson,
+  planner: ReachesJson | MendsJson | UnhooksJson | ToursJson,
+  env: Env,
 ): object {
-  if ("reaches" in planner) return reachedTubes(applied, moves, planner);
+  if ("mends" in planner && env.defs.get(planner.astray)?.params.length !== 1)
+    throw new CompileError(
+      `hint planner: ${planner.astray} is no definition of one cell`,
+    );
+  if ("reaches" in planner || "mends" in planner)
+    return reachedTubes(applied, moves, planner);
   if ("unhooks" in planner) return unhookedRopes(applied, moves, planner);
   return toured(applied, moves, planner);
 }
@@ -1291,7 +1301,7 @@ function plannerTold(
   };
   const fields =
     "unhooks" in planner
-      ? unhooksFields(applied, moves, planner, plain)
+      ? unhooksFields(applied, moves, planner, env, plain)
       : plannerFields({ applied, planner, moves, env, plain });
   return { ...plain, ...fields };
 }
@@ -1302,10 +1312,11 @@ function unhooksFields(
   applied: PlanningApplied,
   moves: readonly MoveBinders[],
   planner: UnhooksJson,
+  env: Env,
   { move, binds }: PlannerTold,
 ): Partial<PlannerTold> {
   return {
-    told: { ...planner, ...boardTold(applied, moves, planner) },
+    told: { ...planner, ...boardTold(applied, moves, planner, env) },
     binds: binds.filter(({ name }) => name === planner.from || name === planner.to),
     type: `Extract<Move, { move: ${JSON.stringify(move.name)} | ${JSON.stringify(planner.takes)} }>`,
   };
@@ -1351,8 +1362,8 @@ function plannerFields(c: {
         ...finishedJumps(applied, moves, planner, env, applied.deadEnds),
       },
     };
-  else if ("reaches" in planner || "tours" in planner)
-    return { told: { ...planner, ...boardTold(applied, moves, planner) } };
+  else if ("reaches" in planner || "mends" in planner || "tours" in planner)
+    return { told: { ...planner, ...boardTold(applied, moves, planner, env) } };
   else if ("pushes" in planner)
     return { told: { ...planner, ...pushedBy(applied, move, planner) } };
   else if ("gathers" in planner)

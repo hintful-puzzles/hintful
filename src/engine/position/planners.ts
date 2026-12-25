@@ -165,6 +165,20 @@ export const PLANNER_FACTS = {
     rival: "cells",
     relation: "relation",
   },
+  /** A move of a game of columns, on a shortest line the search by what is
+   * astray found (`mends.ts`), told by: the moves the line has; the cell
+   * the next move takes from (its own where it is the last), whether that is of
+   * what this one leaves in its source, and whether the next lands there;
+   * the rival judging's claim of the position's other moves; and the relation
+   * the judging put between the look and the move. */
+  mends: {
+    left: "number",
+    next: "cell",
+    frees: "flag",
+    opens: "flag",
+    verdict: ["unsettled", "none", "every", "only", "onlyThese", "alsoThese"],
+    relation: "relation",
+  },
   /** A slide of a token that goes on until the rules stop it, on the leg the
    * tour (`tours.ts`) goes to the nearest cell it can collect by, told by: the
    * way it is sent, and the way another slide from the same square would

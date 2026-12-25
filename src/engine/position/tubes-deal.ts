@@ -14,7 +14,8 @@ export interface Tubes {
 
 /** The balls of `colors` colors, `h` of each, shuffled into the first
  * `colors` tubes of a board `w` tubes across and `h` slots high, as a layer
- * (a ball its color from 1, 0 an empty slot, filling from the bottom).
+ * (a ball its color from 1, 0 an empty slot; the tubes dealt into
+ * are full, so strings are dealt alike).
  * Dealt again while a tube comes out of one color. */
 export function tubesStart(
   w: number,

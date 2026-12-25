@@ -11,85 +11,69 @@
  * frame after it paints the whole board again to take the flight off. The
  * run a `carry` gesture has picked up rises out of its tube, and one the
  * pointer drags hangs from it.
+ *
+ * A tube that `hangs` is a string of beads (`strings-draw.ts`), its cells,
+ * keys and marks the same.
  */
 
 import { clamp } from "../board/clamp.ts";
 import { pointAlong } from "../board/plane.ts";
-import { FREE, FREE_TEXT } from "../color/colors.ts";
-import { cellSurface, GRID_DARK, HELD } from "../color/palette.ts";
-import {
-  COL_BACKGROUND,
-  COL_CURSOR,
-  FIRST_GAME_SLOT,
-  rolePalette,
-} from "../color/roles.ts";
+import { COL_BACKGROUND, COL_CURSOR } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { CELL, stepMarks } from "../contract/hint-words.ts";
-import type { Color, Point, Rect } from "../contract/types.ts";
+import type { Point, Rect } from "../contract/types.ts";
 import { hatchPeriod } from "../render/hatch.ts";
-import { drawPiece } from "../render/piece.ts";
-import { NOTHING_TO_CLEAR } from "../render/ring.ts";
-import { drawSymbol } from "../render/symbols.ts";
 import { TileCache } from "../render/tile-cache.ts";
-import { sweepStep, WIN_NONE, type WinTone, winSlot } from "../render/win-wave.ts";
+import { sweepStep, WIN_NONE, winSlot } from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
-import type { PositionState } from "./board.ts";
+import type { PositionBoard, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import type { PositionDrawState } from "./render.ts";
-import { slotRect, type TubeBoard, tubeAt, tubesSize } from "./tubes-layout.ts";
+import {
+  drawString,
+  STRING_SECONDS,
+  stringRun,
+  strungBetween,
+  strungFlight,
+} from "./strings-draw.ts";
+import {
+  COL_INSIDE,
+  COL_WALL,
+  drawBall,
+  type Flight,
+  type InFlight,
+  ringRows,
+  type TubeLook,
+} from "./tubes-balls.ts";
+import {
+  slotRect,
+  stringCursor,
+  type TubeBoard,
+  tubeAt,
+  tubeBoard,
+  tubesSize,
+} from "./tubes-layout.ts";
+
+export { tubesColors } from "./tubes-balls.ts";
 
 /** What a board of tubes draws. */
 export interface TubesDraw {
   readonly tubes: {
     /** The layer whose value is a ball's color, 0 where the slot is empty. */
     readonly layer: string;
+    /** The view that says the color each string is tied to, where the tubes
+     * hang. */
+    readonly hangs?: string;
   };
 }
+
+/** The color each column of `s` is tied to, 0 for none. */
+export type OwnColors = (s: PositionState<Layers, unknown>) => readonly number[];
 
 /** How long a pour flies, in seconds: a move made dozens of times a board
  * sits at the short end of the 150–300 ms that interface motion guidelines
  * give a small element's move (Material Design 3, "Easing and duration"). */
 export const POUR_SECONDS = 0.2;
-
-/** The most colors a ball may be, and so the symbols there are. */
-const MOST = FREE.length;
-
-// --- palette ----------------------------------------------------------------
-
-/** The tube's glass, round its inside. */
-const COL_WALL = FIRST_GAME_SLOT;
-/** The inside of a tube. */
-const COL_INSIDE = FIRST_GAME_SLOT + 1;
-/** The ring round each ball of the run picked up. */
-const COL_HELD = FIRST_GAME_SLOT + 2;
-/** A ball of color `v` is `COL_BALL + v - 1`, its symbol `COL_SYMBOL + v - 1`. */
-const COL_BALL = FIRST_GAME_SLOT + 3;
-export const COL_SYMBOL = COL_BALL + MOST;
-
-export function tubesColors(background: Color): Color[] {
-  const out = rolePalette(background);
-  // The glass is a line round the tube, strong enough to read as one on the
-  // plain board.
-  out[COL_WALL] = GRID_DARK;
-  out[COL_INSIDE] = cellSurface(background);
-  out[COL_HELD] = HELD;
-  for (let i = 0; i < MOST; i++) {
-    out[COL_BALL + i] = FREE[i];
-    out[COL_SYMBOL + i] = FREE_TEXT[i];
-  }
-  return out;
-}
-
-// --- one ball ---------------------------------------------------------------
-
-/** A ball of color `v` in the slot box `cell`, ringed as held where `held`. */
-function drawBall(dr: GameDrawing, cell: Rect, v: number, held: boolean): void {
-  const i = v - 1;
-  if (held) drawPiece(dr, cell, "disc", COL_HELD);
-  drawPiece(dr, cell, "disc", COL_BALL + i, held ? 0.78 : 1);
-  const at = { x: cell.x + cell.w / 2, y: cell.y + cell.h / 2 };
-  drawSymbol(dr, i, at, cell.w * (held ? 0.15 : 0.18), COL_SYMBOL + i);
-}
 
 // --- draw state -------------------------------------------------------------
 
@@ -114,29 +98,8 @@ export const newTubesDrawState = (
 
 // --- one tube ---------------------------------------------------------------
 
-interface TubeLook {
-  /** Each slot's ball, row 0 the mouth. */
-  readonly balls: readonly number[];
-  /** The row of the top ball of the run lifted out, and how many it is. */
-  readonly lifted: { readonly from: number; readonly count: number } | null;
-  readonly cursor: boolean;
-  readonly tone: WinTone;
-  /** Slots, by row, the hint rings, and a rival's stripes cover. */
-  readonly ringed: readonly number[];
-  readonly striped: readonly number[];
-}
-
 const keyOf = (l: TubeLook): string =>
-  `${l.balls.join("")}|${l.lifted === null ? "" : `${l.lifted.from}+${l.lifted.count}`}|${l.cursor ? 1 : 0}|${l.tone}|${l.ringed.join(",")}|${l.striped.join(",")}`;
-
-/** The box round several slots of one tube. */
-function around(rects: readonly Rect[]): Rect {
-  const x = Math.min(...rects.map((r) => r.x));
-  const y = Math.min(...rects.map((r) => r.y));
-  const x1 = Math.max(...rects.map((r) => r.x + r.w));
-  const y1 = Math.max(...rects.map((r) => r.y + r.h));
-  return { x, y, w: x1 - x, h: y1 - y };
-}
+  `${l.balls.join("")}|${l.lifted === null ? "" : `${l.lifted.from}+${l.lifted.count}`}|${l.cursor ? 1 : 0}|${l.tone}|${l.ringed.join(",")}|${l.striped.join(",")}|${l.own}|${l.at}`;
 
 function drawTube(
   dr: GameDrawing,
@@ -204,15 +167,7 @@ function drawTube(
     const h = y === b.h - 1 ? ts - rim : ts;
     dr.drawHatch({ x: x + rim, y: top, w: ts - 2 * rim, h }, hatchPeriod(ts));
   }
-  // One ring round each unbroken span of rows, so a ring never claims a slot
-  // between two it names.
-  let start = 0;
-  for (let k = 1; k <= l.ringed.length; k++) {
-    if (k < l.ringed.length && l.ringed[k] === l.ringed[k - 1] + 1) continue;
-    const box = around(l.ringed.slice(start, k).map(slot));
-    dr.drawRing(box, NOTHING_TO_CLEAR, Math.max(2, Math.floor(ts / 14)));
-    start = k;
-  }
+  ringRows(dr, ts, l.ringed, slot);
 
   // The cursor: a bar under the tube, clear of the balls.
   if (l.cursor) {
@@ -228,15 +183,9 @@ function drawTube(
 
 // --- what is in flight ------------------------------------------------------
 
-/** Balls in the air, all of one color: the top left of each one's slot box. */
-interface Flight {
-  readonly color: number;
-  readonly balls: readonly Point[];
-}
-
 function drawFlight(dr: GameDrawing, ts: number, f: Flight): void {
-  for (const at of f.balls) {
-    drawBall(dr, { x: at.x, y: at.y, w: ts, h: ts }, f.color, false);
+  for (const { at, color, grown } of f) {
+    drawBall(dr, { x: at.x, y: at.y, w: ts, h: ts }, color, false, grown);
     dr.drawUpdate({ x: at.x, y: at.y, w: ts, h: ts });
   }
 }
@@ -316,13 +265,6 @@ function flightPath(
   return path;
 }
 
-/** What a frame shows of the tubes while balls are out of them, and the
- * balls. */
-interface InFlight {
-  readonly shown: ArrayLike<number>;
-  readonly flight: Flight;
-}
-
 /** The balls of `pour`, `animTime` into the move from `was` to `values`: the
  * run is out of the tube it left and not yet in the one it reaches. */
 function pourFlight(
@@ -350,12 +292,50 @@ function pourFlight(
   const balls = Array.from({ length: pour.count }, (_, k) => {
     const start = { x: fromTop.x, y: fromTop.y + k * ts };
     const end = { x: toTop.x, y: toTop.y + (pour.count - 1 - k) * ts };
-    return pointAlong(
+    const at = pointAlong(
       flightPath(start, end, hoverFrom, hoverTo, ts, midX),
       clamp(f * span - k * POUR_LAG, 0, 1),
     );
+    return { color, at };
   });
-  return { shown: left, flight: { color, balls } };
+  return { shown: left, flight: balls };
+}
+
+/** How many balls a pick up at row `from` of tube `t` takes. */
+const heldRun = (
+  values: ArrayLike<number>,
+  b: TubeBoard,
+  t: number,
+  from: number,
+): number =>
+  b.hangs === true ? stringRun(values, b, t, from) : runFrom(values, b, t, from);
+
+/** The balls on their way `animTime` into the move from `was` to `values`, or
+ * `null` where no one pour made it. */
+function movedFlight(
+  b: TubeBoard,
+  ts: number,
+  was: ArrayLike<number>,
+  values: ArrayLike<number>,
+  animTime: number,
+): InFlight | null {
+  if (b.hangs === true) return strungFlight(b, ts, was, values, animTime);
+  const pour = pourBetween(was, values, b);
+  return pour === null ? null : pourFlight(b, ts, was, values, pour, animTime);
+}
+
+/** How long the move from `was` to `now` takes to show. */
+export function tubesMoveTime(
+  draw: TubesDraw,
+  board: PositionBoard<unknown>,
+  was: Layers,
+  now: Layers,
+): number {
+  const b = tubeBoard(draw, board);
+  if (b.hangs !== true) return POUR_SECONDS;
+  const { layer } = draw.tubes;
+  const strung = strungBetween(was[layer], now[layer], b);
+  return strung === null ? 0 : STRING_SECONDS[strung.done ? "done" : "moved"];
 }
 
 /** The run lifted from `source`, hanging from `pointer` as it stood in its
@@ -367,7 +347,7 @@ function dragFlight(
   source: { readonly t: number; readonly y: number },
   pointer: Point,
 ): InFlight | null {
-  const run = runFrom(values, b, source.t, source.y);
+  const run = heldRun(values, b, source.t, source.y);
   if (run <= 0) return null;
   const left = Array.from(values);
   for (let k = 0; k < run; k++) left[(source.y + k) * b.w + source.t] = 0;
@@ -375,49 +355,79 @@ function dragFlight(
   const y = pointer.y - Math.floor(ts / 2);
   return {
     shown: left,
-    flight: {
-      color: values[source.y * b.w + source.t],
-      balls: Array.from({ length: run }, (_, k) => ({ x, y: y + k * ts })),
-    },
+    flight: Array.from({ length: run }, (_, k) => ({
+      color: values[(source.y + k) * b.w + source.t],
+      at: { x, y: y + k * ts },
+    })),
   };
 }
 
 // --- redraw -----------------------------------------------------------------
 
+/** The tube and row a run is picked up from, and where the pointer that drags
+ * it is, out of its tube, so that the run hangs from it: while in it, the run
+ * is held up in place. */
+function pickedUp(
+  b: TubeBoard,
+  ts: number,
+  { lifted }: PositionUi,
+): { readonly t: number; readonly y: number; readonly out: Point | null } | null {
+  if (!lifted) return null;
+  const t = lifted.from % b.w;
+  const { dragged, pointer } = lifted;
+  const out = dragged && pointer !== null && !within(tubeAt(b, ts, t).region, pointer);
+  return { t, y: Math.floor(lifted.from / b.w), out: out ? pointer : null };
+}
+
+/** What string `t` shows beside its beads, `own` the color each is tied to: a
+ * string whose color has left the board is tied to none, once the last of its
+ * beads are gone from sight. Nothing on a board of tubes. */
+function stringLooks(
+  b: TubeBoard,
+  own: readonly number[] | null,
+  values: ArrayLike<number>,
+  flying: InFlight | null,
+  { cursor, lifted }: PositionUi,
+): (t: number) => Pick<TubeLook, "own" | "at"> {
+  if (own === null) return () => ({ own: 0, at: -1 });
+  const seen = new Set([
+    ...Array.from(flying?.shown ?? values),
+    ...(flying?.flight ?? []).map(({ color }) => color),
+  ]);
+  const at =
+    cursor?.visible === true
+      ? stringCursor(values, b, cursor, lifted?.from ?? null)
+      : -1;
+  return (t) => ({
+    own: seen.has(own[t]) ? own[t] : 0,
+    at: at >= 0 && at % b.w === t ? Math.floor(at / b.w) : -1,
+  });
+}
+
 /** Paint the board `draw` describes. */
 export function redrawTubes<P extends Layers, B, M>(
   draw: TubesDraw,
+  ownColors: OwnColors | null,
   dr: GameDrawing,
   ds: PositionDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M>,
 ): void {
   const { prev, state, ui, animTime, flash, hint } = frame;
   const state_ = ds as TubesDrawState;
-  const b: TubeBoard = state.board;
+  const b = tubeBoard(draw, state.board);
   const { w, h } = b;
   const ts = ds.tileSize;
   const size = tubesSize(b, ts);
   const values = state.position[draw.tubes.layer];
 
-  const { lifted = null } = ui;
-  const source =
-    lifted === null ? null : { t: lifted.from % w, y: Math.floor(lifted.from / w) };
-  /** Whether the pointer that drags the lifted run is out of its tube, so
-   * that the run hangs from it: while in it, the run is held up in place. */
-  const dragging =
-    lifted?.dragged === true &&
-    lifted.pointer !== null &&
-    source !== null &&
-    !within(tubeAt(b, ts, source.t).region, lifted.pointer);
+  const source = pickedUp(b, ts, ui);
   // What flies this frame: a pour under way, or a run dragged by the pointer.
   const was = prev === null ? null : prev.position[draw.tubes.layer];
-  const pour = was !== null && animTime > 0 ? pourBetween(was, values, b) : null;
   const flying =
-    was !== null && pour !== null
-      ? pourFlight(b, ts, was, values, pour, animTime)
-      : dragging && lifted?.pointer && source !== null
-        ? dragFlight(b, ts, values, source, lifted.pointer)
-        : null;
+    (was !== null && animTime > 0 ? movedFlight(b, ts, was, values, animTime) : null) ??
+    (source !== null && source.out !== null
+      ? dragFlight(b, ts, values, source, source.out)
+      : null);
   const flight = flying?.flight ?? null;
   const shown: ArrayLike<number> = flying?.shown ?? values;
 
@@ -432,6 +442,7 @@ export function redrawTubes<P extends Layers, B, M>(
   const ringed = new Set(marks.of("ring", CELL).map((p) => p.y * w + p.x));
   const striped = new Set(marks.of("stripes", CELL).map((p) => p.y * w + p.x));
   const cursor = ui.cursor;
+  const strungAs = stringLooks(b, ownColors?.(state) ?? null, values, flying, ui);
 
   for (let t = 0; t < w; t++) {
     const { col, row } = tubeAt(b, ts, t);
@@ -443,17 +454,18 @@ export function redrawTubes<P extends Layers, B, M>(
     const look: TubeLook = {
       balls: Array.from({ length: h }, (_, y) => shown[y * w + t]),
       lifted:
-        source !== null && source.t === t && !dragging
-          ? { from: source.y, count: runFrom(values, b, t, source.y) }
+        source !== null && source.t === t && source.out === null
+          ? { from: source.y, count: heldRun(values, b, t, source.y) }
           : null,
       cursor: cursor?.visible === true && cursor.x === t,
       tone: flash.win(sweepStep(col, row)),
       ringed: rowsOf(ringed),
       striped: rowsOf(striped),
+      ...strungAs(t),
     };
     const key = keyOf(look);
     if (key === state_.tubes[t]) continue;
-    drawTube(dr, b, ts, t, look);
+    (b.hangs === true ? drawString : drawTube)(dr, b, ts, t, look);
     state_.tubes[t] = key;
   }
 

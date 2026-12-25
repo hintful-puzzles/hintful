@@ -1,10 +1,12 @@
-/** The `tubes` segment: columns of balls, each read from its bottom. */
+/** The `tubes` segment: columns of balls, each read from its bottom, or from
+ * its top where it hangs. */
 
 import { DESC_UNBALANCED_TUBES } from "../../contract/desc-error.ts";
 import { after, type SegmentKind } from "./segment.ts";
 
 /**
- * Each column of layer `tubes` from its bottom up, one of `letters` a ball,
+ * Each column of layer `tubes` from its bottom up, or from its top down where
+ * the columns are strings that `hangs` says hang, one of `letters` a ball,
  * the letter at the value's place from 1, and a column's empty slots, value
  * 0, left out. Columns are split by `break`. Every color a board holds has
  * as many balls as a column does slots.
@@ -13,8 +15,13 @@ export interface TubesSegment {
   readonly tubes: string;
   readonly letters: string;
   readonly break: string;
+  readonly hangs?: true;
   readonly before?: string;
 }
+
+/** The rows of a column `h` high in the order its balls are written. */
+const rowsOf = ({ hangs }: TubesSegment, h: number): number[] =>
+  Array.from({ length: h }, (_, i) => (hangs === true ? i : h - 1 - i));
 
 export const tubes: SegmentKind<TubesSegment> = after({
   encode(seg, { w, position }) {
@@ -23,7 +30,7 @@ export const tubes: SegmentKind<TubesSegment> = after({
     const h = layer.length / w;
     const columns = Array.from({ length: w }, (_, x) => {
       let tube = "";
-      for (let y = h - 1; y >= 0; y--) {
+      for (const y of rowsOf(seg, h)) {
         const v = layer[y * w + x];
         if (v < 0 || v > letters.length)
           throw new Error(
@@ -42,7 +49,7 @@ export const tubes: SegmentKind<TubesSegment> = after({
     const counts = new Array<number>(most + 1).fill(0);
     for (let x = 0; x < w; x++) {
       if (x > 0) r.expect(seg.break);
-      for (let y = h - 1; y >= 0; y--) {
+      for (const y of rowsOf(seg, h)) {
         const l = r.peek();
         if (l === null || !letters.includes(l)) break;
         r.char();

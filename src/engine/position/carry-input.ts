@@ -17,6 +17,12 @@
  * ({@link LANDS_WITHIN}): with a square every way, a drop between them means
  * whichever is near.
  *
+ * On strings (`strings`), a column that hangs, the source is the bead pressed
+ * and what is carried all from it down; a press on the run picked up is one on
+ * its first bead. The cursor is on a bead: up and down go along the string, and
+ * from its ends to the row of strings above or below, and with a run picked up
+ * the arrows go among the strings.
+ *
  * Where the piece may be taken away (`takes`), a tap on it takes it where
  * that is legal, and so do Enter and Space at the cursor. Where the board
  * draws a piece reaching past its cell (a rope), a press anywhere along it
@@ -50,10 +56,21 @@ import {
   stripModifiers,
 } from "../input/pointer.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
-import type { PositionBoard, PositionState } from "./board.ts";
+import type { PositionState } from "./board.ts";
 import type { Lifted, LiftingMove, PositionUi } from "./input.ts";
 import { border } from "./render.ts";
-import { perRowOf, tubeFoot, tubeUnder } from "./tubes-layout.ts";
+import {
+  beadNear,
+  beadsOn,
+  perRowOf,
+  slotMiddle,
+  slotRect,
+  stringCursor,
+  stringDrop,
+  type TubeBoard,
+  tubeFoot,
+  tubeUnder,
+} from "./tubes-layout.ts";
 
 /** Where a press lands on a piece the board draws past its cell: a cell
  * that a move taking the piece binds, or `null` where it is on none. */
@@ -92,19 +109,10 @@ export function liftInput<
       };
     },
 
-    /** A tube's own point is its foot, which the cursor's bar lies under; a
-     * cell has no point of its own. */
     ...(columns
       ? {
-          keysActAt(
-            s: State,
-            { cursor }: PositionUi,
-            ds: { readonly tileSize: number },
-          ): Point | null {
-            return cursor?.visible === true
-              ? tubeFoot(s.board, ds.tileSize, cursor.x)
-              : null;
-          },
+          keysActAt: (s: State, ui: PositionUi, ds: Pointer["ds"]): Point | null =>
+            columnPoint(cx, s, ui, ds),
         }
       : {}),
 
@@ -119,6 +127,22 @@ export function liftInput<
     ): Made<M> =>
       unsaid(ui, () => interpret(cx, s, ui, { ds, p }, stripModifiers(rawButton))),
   };
+}
+
+/** Where the keys act among columns: a tube's own point is its foot, which the
+ * cursor's bar lies under, and a string's the slot the cursor is round. A cell
+ * has no point of its own. */
+function columnPoint<P extends Layers, M, B>(
+  cx: Carry<P, M, B>,
+  s: PositionState<P, B>,
+  { cursor, lifted }: PositionUi,
+  { tileSize }: Pointer["ds"],
+): Point | null {
+  if (cursor?.visible !== true) return null;
+  const b = tubesOf(cx, s);
+  if (cx.strings === undefined) return tubeFoot(b, tileSize, cursor.x);
+  const at = stringCursor(s.position[cx.strings], b, cursor, lifted?.from ?? null);
+  return slotMiddle(b, tileSize, at);
 }
 
 /** A lifted piece's moves are the replaced board's, and a refusal was of
@@ -178,6 +202,8 @@ interface Carry<P extends Layers, M, B> {
   readonly to: string;
   readonly off?: LiftingMove["off"];
   readonly columns: boolean;
+  /** The layer of the beads, where the columns are strings. */
+  readonly strings?: string;
   /** Whether the cursor walks while a piece is lifted, to put it down. */
   readonly walks: boolean;
   /** `keep`, where given, says which to ask for: the rules may judge a
@@ -231,6 +257,12 @@ function firstSquare<P extends Layers, M, B>(
   return 0;
 }
 
+/** The board as its tubes stand, or its strings hang. */
+const tubesOf = <P extends Layers, M, B>(
+  { strings }: Carry<P, M, B>,
+  { board: { w, h } }: PositionState<P, B>,
+): TubeBoard => ({ w, h, hangs: strings !== undefined });
+
 /** The unit a cell is in: itself, or the column it stands in. */
 const unitOf = <P extends Layers, M, B>(
   cx: Carry<P, M, B>,
@@ -247,6 +279,40 @@ function sourceIn<P extends Layers, M, B>(
   const [m] = cx.movesOf(s, (move) => unitOf(cx, s, cellOf(move, cx.from)) === unit);
   return m === undefined ? null : cellOf(m, cx.from);
 }
+
+/** The cell a press at `p` on unit `pointed` takes a piece from, where it
+ * takes one: of a string, the bead pressed, or the first of the run already
+ * picked up out of it. */
+function sourceUnder<P extends Layers, M, B>(
+  cx: Carry<P, M, B>,
+  s: PositionState<P, B>,
+  pointed: number,
+  { ds: { tileSize }, p }: Pointer,
+  lifted: Lifted | null,
+): number | null {
+  if (cx.strings === undefined) return sourceIn(cx, s, pointed);
+  const b = tubesOf(cx, s);
+  const row = (p.y - slotRect(b, tileSize, pointed).y) / tileSize;
+  const own = lifted !== null && lifted.from % b.w === pointed ? lifted.from : null;
+  if (own !== null) {
+    const first = Math.floor(own / b.w);
+    if (row >= first + stringDrop(tileSize) / tileSize) return own;
+    return beadSource(
+      cx,
+      s,
+      beadNear(s.position[cx.strings], b, pointed, Math.min(row, first - 1)),
+    );
+  }
+  return beadSource(cx, s, beadNear(s.position[cx.strings], b, pointed, row));
+}
+
+/** `cell`, where a legal move takes a run from it. */
+const beadSource = <P extends Layers, M, B>(
+  cx: Carry<P, M, B>,
+  s: PositionState<P, B>,
+  cell: number,
+): number | null =>
+  cx.movesOf(s, (m) => cellOf(m, cx.from) === cell).length > 0 ? cell : null;
 
 /** The legal moves that carry the piece on `source` to `target`, a unit.
  * Where there is none for a reason the board does not show, `ui` says why. */
@@ -300,7 +366,9 @@ function interpret<P extends Layers, M, B>(
   if (button === LEFT_RELEASE && lifted?.dragged)
     return release(cx, held, lifted, { ds, p });
   if (isCursorMove(button)) {
-    if (cx.columns) return tubeArrow(s.board, cursor, button);
+    if (cx.strings !== undefined && lifted === null)
+      return beadArrow(tubesOf(cx, s), s.position[cx.strings], cursor, button);
+    if (cx.columns) return tubeArrow(tubesOf(cx, s), cursor, button);
     if (lifted === null || lifted.dragged || cx.walks)
       return gridArrow(cx, s, cursor, button);
     return carryArrow(cx, held, lifted, button);
@@ -322,7 +390,7 @@ function pressAlong<P extends Layers, M, B>(
   { ds, p }: Pointer,
 ): Made<M> {
   const { s, ui, lifted } = held;
-  const made = press(cx, held, pointedAt(cx, s, ds, p), p);
+  const made = press(cx, held, pointedAt(cx, s, ds, p), { ds, p });
   if (lifted !== null || ui.lifted !== null || cx.along === null) return made;
   const at = cx.along(s, ds, p);
   if (at === null) return made;
@@ -348,7 +416,7 @@ function press<P extends Layers, M, B>(
   cx: Carry<P, M, B>,
   { s, ui, cursor, lifted }: Held<P, B>,
   pointed: number | null,
-  p: Point,
+  pointer: Pointer,
 ): Made<M> {
   // The pointer takes over from the keyboard's cursor.
   const hid = hideCursor(cursor);
@@ -360,9 +428,10 @@ function press<P extends Layers, M, B>(
       return made;
     }
   }
-  const pointedSource = pointed === null ? null : sourceIn(cx, s, pointed);
+  const pointedSource =
+    pointed === null ? null : sourceUnder(cx, s, pointed, pointer, lifted);
   if (pointedSource !== null) {
-    pickUp(ui, pointedSource, p);
+    pickUp(ui, pointedSource, pointer.p);
     // A tap on the piece already picked up puts it back.
     if (lifted?.from === pointedSource && ui.lifted)
       ui.lifted = { ...ui.lifted, again: true };
@@ -443,8 +512,8 @@ function release<P extends Layers, M, B>(
 }
 
 /** Among the tubes: along a row of them, or to the row above or below. */
-function tubeArrow<B>(
-  board: PositionBoard<B>,
+function tubeArrow(
+  board: TubeBoard,
   cursor: GridCursor,
   button: number,
 ): UiUpdate | null {
@@ -456,6 +525,28 @@ function tubeArrow<B>(
   if (next < 0 || next >= board.w) return shown ? null : UI_UPDATE;
   cursor.x = next;
   return UI_UPDATE;
+}
+
+/** Among the beads: along the string to the next bead, past either end to the
+ * near end of the string above or below, and across to the string beside. */
+function beadArrow(
+  b: TubeBoard,
+  values: ArrayLike<number>,
+  cursor: GridCursor,
+  button: number,
+): UiUpdate | null {
+  const y = Math.floor(beadNear(values, b, cursor.x, cursor.y) / b.w);
+  const along = button === CURSOR_UP ? -1 : button === CURSOR_DOWN ? 1 : 0;
+  if (along !== 0 && y + along >= 0 && y + along < beadsOn(values, b, cursor.x)) {
+    cursor.visible = true;
+    cursor.y = y + along;
+    return UI_UPDATE;
+  }
+  const was = cursor.x;
+  const out = tubeArrow(b, cursor, button);
+  // Into the string above by its last bead, and the one below by its first.
+  if (along !== 0 && cursor.x !== was) cursor.y = along < 0 ? b.h - 1 : 0;
+  return out;
 }
 
 /** An arrow with nothing carried moves the cursor; a square the board
@@ -515,7 +606,14 @@ function select<P extends Layers, M, B>(
     return found.length === 1 ? found[0] : UI_UPDATE;
   }
   // A piece that cannot be lifted may be taken away all the same.
-  const source = sourceIn(cx, s, at);
+  const source =
+    cx.strings === undefined
+      ? sourceIn(cx, s, at)
+      : beadSource(
+          cx,
+          s,
+          beadNear(s.position[cx.strings], tubesOf(cx, s), at, cursor.y),
+        );
   const taken = takeAt(cx, s, source ?? at);
   if (taken !== null) return taken;
   if (source === null) return shown ? UI_UPDATE : null;
@@ -530,7 +628,7 @@ function pointedAt<P extends Layers, M, B>(
   ds: { readonly tileSize: number },
   p: Point,
 ): number | null {
-  if (cx.columns) return tubeUnder(s.board, ds.tileSize, p);
+  if (cx.columns) return tubeUnder(tubesOf(cx, s), ds.tileSize, p);
   const { w, h } = s.board;
   const inset = border(ds.tileSize);
   const x = fromCoord(p.x, ds.tileSize, inset);

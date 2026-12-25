@@ -1,0 +1,81 @@
+# Beadwork's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the IDs, params and refusals, a move and
+# its status, and a position for every rung of its hint. The planner is tested
+# in mends.test.ts, and the strings' drawing and input in
+# strings-draw.test.ts, on the `hanging` fixture.
+
+hint:
+  params:
+    - {w: 4, h: 4, sizes: {colors: 3, capacity: 4, spare: 1}}
+    - {w: 6, h: 4, sizes: {colors: 5, capacity: 4, spare: 1}}
+    - {w: 6, h: 5, sizes: {colors: 5, capacity: 5, spare: 1}}
+    - {w: 7, h: 4, sizes: {colors: 5, capacity: 4, spare: 2}}
+    - {w: 3, h: 3, sizes: {colors: 2, capacity: 3, spare: 1}}
+  pins:
+    # Held on 60 of 834 positions walked.
+    last:
+      id: "2h3e1:aab,bba,"
+      moves:
+        - {move: hang, f: 7, t: 2}
+        - {move: hang, f: 6, t: 7}
+    # Held on 180 of 834 positions walked.
+    done:
+      id: "3h4e1:ccaa,bbac,cabb,"
+      moves:
+        - {move: hang, f: 9, t: 3}
+    # Held on 10 of 834 positions walked.
+    only:
+      id: "5h4e1:daeb,baee,cbcc,bacd,dead,"
+      moves:
+        - {move: hang, f: 22, t: 5}
+    # Held on 181 of 834 positions walked.
+    clears: "3h4e1:ccaa,bbac,cabb,"
+    # Held on 80 of 834 positions walked.
+    home:
+      id: "3h4e1:bcab,abcc,cbaa,"
+      moves:
+        - {move: hang, f: 12, t: 3}
+        - {move: hang, f: 6, t: 7}
+    # Held on 104 of 834 positions walked.
+    frees: "3h4e1:caac,ccbb,aabb,"
+    # Held on 137 of 834 positions walked.
+    opens: "3h4e1:babc,aacb,acbc,"
+    # Held on 57 of 834 positions walked.
+    joins:
+      id: "3h4e1:abca,baba,cccb,"
+      moves:
+        - {move: hang, f: 14, t: 3}
+    # Held on 25 of 834 positions walked.
+    gathers: "3h4e1:caaa,acbc,bbbc,"
+
+ids:
+  - id: "2h3e1:aab,bba,"
+    holds: {position.bead: [1, 2, 0, 1, 2, 0, 2, 1, 0]}
+    writesBack: true
+  - {id: "2h3e1:aab,bba", refused: '/./'}
+  - {id: "2h3e1:aabb,ba,", refused: '/./'}
+  - {id: "2h3e1:aab,bb,", refused: '/./'}
+  - {id: "2h3e1:aac,cca,", refused: '/./'}
+  # A and b can only go under their own color, and every string with room or
+  # full ends in another.
+  - {id: "3h2e1:a,ac,bc,b", refused: DESC_NO_SOLUTION}
+
+params:
+  - {read: 5h5e1, full: 5h5e1}
+  - {read: "5", full: 5h4e1}
+  - {read: 4h4e1, full: 4h4e1, brief: 4h4e1}
+  - {read: 8h6e1, full: 8h6e1}
+  - {read: 9h6e1, refused: '/at most 48 beads\.$/'}
+  - {read: 9h6e1, loads: true}
+
+positions:
+  - id: "2h3e1:aab,bba,"
+    status: ongoing
+  # A string full of its own color loses its beads.
+  - id: "2h3e1:aab,bba,"
+    moves: [{move: hang, f: 6, t: 2}, {move: hang, f: 7, t: 6}]
+    holds: {position.bead: [0, 2, 2, 0, 2, 0, 0, 0, 0]}
+    status: ongoing
+  - id: "2h3e1:aab,bba,"
+    moves: [{move: hang, f: 6, t: 2}, {move: hang, f: 7, t: 6}, {move: hang, f: 2, t: 7}]
+    status: solved

@@ -119,10 +119,11 @@ import {
 } from "./tiling-draw.ts";
 import {
   newTubesDrawState,
-  POUR_SECONDS,
+  type OwnColors,
   redrawTubes,
   type TubesDraw,
   tubesColors,
+  tubesMoveTime,
 } from "./tubes-draw.ts";
 import type { Wait } from "./waits.ts";
 
@@ -180,6 +181,7 @@ interface LookParts {
   readonly tiledOf: ((s: PositionState<Layers, unknown>) => SolidTiled) | null;
   readonly puts: PointsStepOf | null;
   readonly axisOf: AxisOf | null;
+  readonly ownColors: OwnColors | null;
 }
 
 /** How `draw` looks, on a board whose lines `sliding` says slide, where they
@@ -188,7 +190,8 @@ interface LookParts {
  * one. The board's one flash of its own is the blink of the move that loses
  * it. A token of cells finds its route by `rulesOn`'s rules, a board of
  * cards draws the buttons of `picking` and dims by them, and a tiled board
- * lies as `tiledOf` says. A piece `axisOf` keeps to one axis shows it. */
+ * lies as `tiledOf` says. A piece `axisOf` keeps to one axis shows it, and a
+ * string is tied to its color of `ownColors`. */
 export function lookOf(
   draw: PositionDraw,
   parts: Partial<LookParts> = {},
@@ -204,6 +207,7 @@ export function lookOf(
     tiledOf: null,
     puts: null,
     axisOf: null,
+    ownColors: null,
     ...parts,
   });
   return {
@@ -292,12 +296,12 @@ const ropesLook = (draw: RopesDraw): PositionLook => ({
   redraw: (dr, ds, frame) => redrawRopes(draw, dr, ds, frame),
 });
 
-const tubesLook = (draw: TubesDraw): PositionLook => ({
+const tubesLook = (draw: TubesDraw, ownColors: OwnColors | null): PositionLook => ({
   // A pour flies from its tube to the other.
-  moveTime: () => POUR_SECONDS,
+  moveTime: (board, was, now) => tubesMoveTime(draw, board, was, now),
   colors: tubesColors,
   newDrawState: newTubesDrawState,
-  redraw: (dr, ds, frame) => redrawTubes(draw, dr, ds, frame),
+  redraw: (dr, ds, frame) => redrawTubes(draw, ownColors, dr, ds, frame),
 });
 
 function cellsLook(
@@ -328,6 +332,7 @@ function drawnLook(
     tiledOf,
     puts,
     axisOf,
+    ownColors,
   }: LookParts,
 ): PositionLook {
   if (isUnlined(draw)) return unlinedLook(draw, tiledOf, puts);
@@ -374,7 +379,7 @@ function drawnLook(
     };
   if ("cells" in draw) return cellsLook(draw, rulesOn, lost);
   if ("ropes" in draw) return ropesLook(draw);
-  if ("tubes" in draw) return tubesLook(draw);
+  if ("tubes" in draw) return tubesLook(draw, ownColors);
   if ("cards" in draw)
     return {
       // A merge's card slides onto the other.

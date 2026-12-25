@@ -20,7 +20,7 @@ import { pixelOf } from "./points-draw.ts";
 import { borderOf, type PositionDrawState } from "./render.ts";
 import { sideClick } from "./side-aim-input.ts";
 import { stickPoint } from "./sticks-input.ts";
-import { tubeCenter } from "./tubes-layout.ts";
+import { slotMiddle, tubeBoard, tubeCenter } from "./tubes-layout.ts";
 
 type Verbs<P extends Layers, M, B> = TargetPlay<
   PositionState<P, B>,
@@ -101,7 +101,13 @@ function middle<
   tileSize: number,
   cell: number,
 ): Point {
-  if ("tubes" in cx.draw) return tubeCenter(s.board, tileSize, cell % s.board.w);
+  if ("tubes" in cx.draw) {
+    const board = tubeBoard(cx.draw, s.board);
+    // A run is taken from a string at one of its beads.
+    return board.hangs === true
+      ? slotMiddle(board, tileSize, cell)
+      : tubeCenter(board, tileSize, cell % board.w);
+  }
   if ("cards" in cx.draw) return onCards(cx, s, tileSize, { x: cell, y: 0 });
   if ("sticks" in cx.draw) return stickPoint(cx.draw.sticks, s, tileSize, cell);
   return middleAt(cx.gesture, tileSize, squareAt(cell, s.board));
