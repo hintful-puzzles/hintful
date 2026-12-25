@@ -25,6 +25,31 @@ By a throwaway solver, on boards dealt full by splitting one number again and ag
   smallest number with no partner; it needs looking ahead in 3% to 18%, 3 to 7 positions
   at the median; and both do in 5% to 15%.
 
+## The prototype
+
+Built 2026-12-25 in `research/merge-to-one/`, and private to the owner at
+<https://claude.ai/artifact/SgSQpdcZ82oe8HSLJk8tgm>. `node research/merge-to-one/build.ts
+<out.html>` writes the page, and `npm run scratch -- research/merge-to-one/measure.ts`
+checks the solver, measures the deals and picks the twenty boards.
+
+- **The solver holds**: it agrees with one that tries every merge in every order on 2,402
+  positions of 3x3, 1,922 of them dead.
+- **A board of one way is quick to deal**: 0.3 ms at 3x3, 1.3 ms at 4x4, 7.4 ms at 5x5, on
+  a desktop, checks included.
+- **Looking ahead grows with size**: 63% of 3x3 boards need it at one step or none,
+  and 78% of 5x5 boards at more than five. Where it is needed, 3 to 5 merges at the median must
+  be tried to see the wrong choice fail. This deal weights nothing toward easy boards.
+- **The hint has a reason at every step of the twenty boards**, its weakest being "every way
+  on gets stuck, though not at once". The game's hint owes that one a shown line of merges.
+
+### For the owner
+
+1. Is it worth building, or does "smallest first, with its only partner" become routine
+   and leave too little to think about? The 5x5 boards, 14 to 20, show it best.
+2. When a merge loses the board, should the game say so at once, or only when asked by Hint
+   or Check & Save? The page has a switch for it, off at first. Recommended: only when
+   asked, as Ball Sort does.
+
 ## Decisions
 
 - **Deal boards of one way**, a cheap filter at 1 deal in 6 to 1 in 42. A loose board has

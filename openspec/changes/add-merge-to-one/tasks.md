@@ -1,12 +1,13 @@
 ## Next
 
-1.1: something to play. The rules, the deal and the reasons are shown to work (design.md §
-"Measured, 2026-12-25"); whether it stays interesting is not.
+1.2, the owner's word on the prototype (design.md § "The prototype", which has its link
+and the questions). Until then the change is stepped over.
 
 ## 1. Prototype
 
-- [ ] 1.1 A playable page of twenty boards of one way, 3x3 to 5x5, for the owner
-- [ ] 1.2 The owner says whether to build it
+- [x] 1.1 A playable page of twenty boards of one way, 3x3 to 5x5, for the owner
+- [ ] 1.2 The owner says whether to build it. Remove `research/merge-to-one/` once the
+      game has taken what it needs, or with the change if it is dropped
 
 ## 2. The engine, on a fixture first
 
