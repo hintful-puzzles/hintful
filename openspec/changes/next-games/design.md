@@ -153,6 +153,23 @@ The Knots boards are dealt ones with ends then fixed at random. The Plugs ones
 are tangled by random moves from the finish, a fixed end in its own socket, so
 their lines are longer than the prototype's deals and compare only along a row.
 
+## Candidates for the next games
+
+Looked up on 2026-12-25, for what gives code of one game a second user. None is here
+under any name. What each lacks is read from the descriptions and mostly inferred:
+re-check it, and prototype the deal, before building.
+
+| Genre | Rules | Second user for | Lacks | Known to deal |
+| --- | --- | --- | --- | --- |
+| Yajilin | Shade squares, none side by side, and draw one loop through all the rest; an arrow counts the shaded squares that way | Pearl's loops, Tracks' marks on squares | Loops that leave lone gaps, arrow counts | No generator found |
+| Ricochet Robots | Robots slide until something stops them; bring one to its target | Inertia's slide and aim | Several robots, walls between squares, a shortest-line planner | A plan, so one answer is not needed. A solver does 12 moves in 79 ms (<https://kevincox.ca/2023/09/02/ricochet-robots-solver/>) |
+| LITS | Shade four squares in each region; all connect, no 2×2 is shaded, equal shapes never touch | Norinori's regions grown round the answer | A sampler of four-square shapes, comparing shapes | A generator checks for one answer, its strongest rules by trial (<https://github.com/sen-ltd/lits>) |
+| Nurikabe | Each number is an island of that size; the sea connects, with no 2×2 | Filling's growth, Range's connection | An island-and-sea sampler, squares out of reach | A game on sale does (<https://store.steampowered.com/app/2964540>); few random boards have one answer |
+| Kakuro | Fill runs with different digits that make each sum | Crossing's walls, Keen's sums | Typing along a run with no list, two sums in a wall | Most of a thesis's boards needed no search; it deals none |
+| Statue Park | Place a set of shapes, none side by side, the rest connected | Boats' pieces and fleet | Bent shapes that turn | No generator found; the most new engine work |
+| Heyawake | Shade counted squares in rooms, none side by side, the rest connected | Range's connected rest | Rooms as givens | No generator found; may feel like Range |
+| Aquarium | Fill tanks to a level to match line counts | Seismic's areas | A level rule | Claimed for boards tested by hand; may be shallow |
+
 ## Open Questions
 
 - **One engine-plugin slot instead of one-game description keys?** A selector

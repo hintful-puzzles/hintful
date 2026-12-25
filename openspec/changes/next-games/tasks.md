@@ -1,7 +1,8 @@
 ## Next
 
-Nothing here can start yet: Rubber bands goes on in `add-rubber-bands`. Once it is
-done, judge design.md § "Open Questions" and archive this.
+The first five are done or dropped. The next games are the owner's to choose, from
+design.md § "Candidates for the next games" or beyond it. Each one chosen is a change
+of its own, built one after another.
 
 ## 1. Plugs
 
@@ -24,3 +25,8 @@ done, judge design.md § "Open Questions" and archive this.
 - [x] 2.6 Rubber bands: filed as `add-rubber-bands`, a game of its own (the owner,
       2026-12-24)
 - [ ] 2.7 Judge design.md § "Open Questions" once the games are in
+
+## 3. The next games
+
+- [ ] 3.1 The owner chooses from the candidates
+- [ ] 3.2 File the first, and prototype its deal before building it

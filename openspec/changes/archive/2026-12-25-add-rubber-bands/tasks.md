@@ -1,8 +1,3 @@
-## Next
-
-3.1: the owner plays it. What they find is fixed on top, and the change is archived on
-their word. `docs/descriptions.md` holds what a board of lines teaches a later game.
-
 ## 1. The engine, on a fixture first
 
 - [x] 1.1 Count the pieces a walk has at once, and settle how a player paints
@@ -32,4 +27,5 @@ their word. `docs/descriptions.md` holds what a board of lines teaches a later g
 
 - [x] 3.0 From the first play: pieces pale until their band closes, and a line
       selected before its color is chosen, by an engine mechanic any game can take
-- [ ] 3.1 The owner plays it. Archive on their word
+- [x] 3.0.1 No two lines run straight on through a peg, or nearly
+- [x] 3.1 The owner played it, and accepted it on 2026-12-25
