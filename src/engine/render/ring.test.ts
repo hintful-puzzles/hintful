@@ -35,6 +35,27 @@ const roundness = (r: ReturnType<typeof ringShape>): number =>
   r.radius / (Math.min(r.rect.w, r.rect.h) / 2);
 
 describe("ringShape", () => {
+  it("tries its shapes against the text it could reach, and no other", () => {
+    // A game may hand it all the text on the board. Each read of a rect's edge
+    // is counted: one look sets a far one aside.
+    let reads = 0;
+    const far = (x: number): Rect => ({
+      get x() {
+        reads++;
+        return x;
+      },
+      y: 0,
+      w: 10,
+      h: 10,
+    });
+    const clear = notesAround(5);
+    const alone = ringShape(cell(1, 1), clear, 3, AROUND);
+    const texts = Array.from({ length: 50 }, (_, k) => far(S * (5 + k)));
+    const among = { ...clear, avoid: [...texts, ...clear.avoid] };
+    expect(ringShape(cell(1, 1), among, 3, AROUND)).toEqual(alone);
+    expect(reads / texts.length).toBeLessThanOrEqual(2);
+  });
+
   it("rings an empty cell with a circle inside it", () => {
     const r = ringShape(cell(1, 1), NONE, 2);
     expect(roundness(r)).toBe(1);

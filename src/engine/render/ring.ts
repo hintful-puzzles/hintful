@@ -146,12 +146,16 @@ export function ringShape(
  * that sizes its text so one does. */
 export function ringFits(
   box: Rect,
-  clear: RingClear,
+  { enclose, avoid }: RingClear,
   thickness: number,
   room: Rect = box,
   centered = false,
   corner = Number.POSITIVE_INFINITY,
 ): RingShape | null {
+  // The search tries every shape against every rect, and a game may hand it all
+  // the text on the board.
+  const near = inflate(box, ringReach(box) + 1);
+  const clear = { enclose, avoid: avoid.filter((c) => rectDistance(near, c) === 0) };
   const fit = roundestFit(
     box,
     clear,
