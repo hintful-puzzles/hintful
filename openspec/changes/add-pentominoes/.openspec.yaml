@@ -1,0 +1,5 @@
+# No behavior is stated yet: the spec deltas are written with the code, once the
+# prototype has settled the hint.
+schema: spec-driven
+created: 2026-12-25
+skip_specs: true

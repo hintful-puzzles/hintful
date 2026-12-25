@@ -29,4 +29,5 @@ own. The three filed are built one after another, each in a fresh session.
 
 - [x] 3.1 The owner chose Yajilin, Ricochet Robots and LITS from the candidates
       (2026-12-25), filed as `add-yajilin`, `add-sliding-robots` and `add-lits`
-- [ ] 3.2 File the games the owner proposes, and settle the order
+- [ ] 3.2 File the games the owner proposes, and settle the order. Filed:
+      `add-pentominoes`. To file: a relative of Ball Sort, whose mixed runs move
