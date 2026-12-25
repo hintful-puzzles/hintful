@@ -44,7 +44,7 @@ vi.stubGlobal(
  */
 const PALETTE = [
   [0.95, 0, 0],
-  [0.5, 0, 0],
+  [0.3, 0, 0],
   [0.88, 0.05, 27],
   [0.34, 0.13, 27],
 ].map((lch) => String(oklchToCSSColor(lch as [number, number, number])));
@@ -97,7 +97,33 @@ describe("a key that names a color", () => {
     expect(clear.style.getPropertyValue("--wa-color-fill-loud")).toBe("");
   });
 
-  it("takes its ink from the fill's own lightness", async () => {
+  it("wears the symbol its color has on the board, its character still said", async () => {
+    const panel = await mountKeys([
+      { button: 0x31, label: "1", swatch: 2, symbol: 1 },
+      { button: 0x37, label: "7", swatch: 2, symbol: 6 },
+      { button: 0x32, label: "2", swatch: 3 },
+    ]);
+    const shapes = buttons(panel).map((b) =>
+      b.querySelector("path")?.getAttribute("d"),
+    );
+    expect(shapes[0]).toMatch(/^M0\.000 -0\.900L/);
+    expect(shapes[1]).toContain("A");
+    expect(shapes[2]).toBeUndefined();
+    expect(buttons(panel)[0].textContent?.trim()).toBe("1");
+  });
+
+  it("sends its key when the press lands on the symbol", async () => {
+    const sent: number[] = [];
+    const panel = await mountKeys(
+      [{ button: 0x31, label: "1", swatch: 2, symbol: 1 }],
+      { keyStatus: [], processKey: async (b: number) => sent.push(b) },
+    );
+    const path = buttons(panel)[0].querySelector("path");
+    path?.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
+    expect(sent).toEqual([0x31]);
+  });
+
+  it("takes the ink the board writes on that color", async () => {
     // Not a fixed color: a palette is authored per scheme, and a fill light
     // enough for black text in one scheme is not in the other.
     const panel = await mountKeys([

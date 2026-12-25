@@ -27,6 +27,8 @@ deductions to give.
 
 - `described-fill-game` and `description-formulas`: the board of dealt lines and
   its built-ins. Their deltas are written with the code (tasks.md 1).
+- `engine-input`: a target selected and then given its value; a key that wears its
+  color's symbol. `engine-colors`: an unfinished piece is pale.
 
 ## Impact
 

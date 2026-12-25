@@ -1,18 +1,11 @@
 /**
- * Where a board of rubber bands is drawn and pressed: its pegs a tile apart,
- * and beneath them the row of colors a line may be painted in, two rows of six.
+ * Where a board of rubber bands is drawn and pressed: its pegs a tile apart.
  */
 
 import { between, distance, segDist2 } from "../../board/plane.ts";
-import type { Point, Rect, Size } from "../../contract/types.ts";
+import type { Point, Size } from "../../contract/types.ts";
 import { pegPoint } from "../../solve/describe-runtime/laid.ts";
 import type { LaidLines } from "../../solve/describe-runtime.ts";
-
-/** How many colors a line may be painted in, as many as are told apart. */
-export const COLORS = 12;
-
-/** The colors in a row beneath the board. */
-const ROW = 6;
 
 /** A peg's radius, in tiles. */
 const PEG_RADIUS = 0.135;
@@ -27,8 +20,6 @@ export interface BandsLayout {
   readonly size: Size;
   /** The pixel peg `p` is at. */
   peg(p: number): Point;
-  /** The square of color `k`, from 1, beneath the board. */
-  swatch(k: number): Rect;
   /** How wide a line's body is, in pixels. */
   readonly width: number;
   readonly pegRadius: number;
@@ -39,36 +30,16 @@ export interface BandsLayout {
 
 export function bandsLayout({ w, h }: Pegs, ts: number): BandsLayout {
   const margin = Math.round(0.6 * ts);
-  const cell = Math.round(0.68 * ts);
-  const width = Math.max((w - 1) * ts + 2 * margin, ROW * cell + margin);
-  const left = Math.round((width - (w - 1) * ts) / 2);
-  const under = (h - 1) * ts + 2 * margin;
-  const rowLeft = Math.round((width - ROW * cell) / 2);
   return {
-    size: { w: width, h: under + 2 * cell + Math.round(margin / 2) },
+    size: { w: (w - 1) * ts + 2 * margin, h: (h - 1) * ts + 2 * margin },
     peg: (p) => {
       const { x, y } = pegPoint(w, p);
-      return { x: left + x * ts, y: margin + y * ts };
+      return { x: margin + x * ts, y: margin + y * ts };
     },
-    swatch: (k) => ({
-      x: rowLeft + ((k - 1) % ROW) * cell,
-      y: under + Math.floor((k - 1) / ROW) * cell,
-      w: cell,
-      h: cell,
-    }),
     width: Math.max(4, Math.round(ts * 0.13)),
     pegRadius: Math.max(5, Math.round(ts * PEG_RADIUS)),
     bareRadius: Math.max(2, Math.round(ts * 0.06)),
   };
-}
-
-/** The color of the swatch a press at `p` lands on, 0 for none. */
-export function swatchAt(on: BandsLayout, p: Point): number {
-  for (let k = 1; k <= COLORS; k++) {
-    const { x, y, w, h } = on.swatch(k);
-    if (p.x >= x && p.x < x + w && p.y >= y && p.y < y + h) return k;
-  }
-  return 0;
 }
 
 /** The two ends of line `c`, in pixels. */

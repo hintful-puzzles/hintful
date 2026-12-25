@@ -8,8 +8,9 @@
  * literal `"Clear"`, which the `puzzle-keys` icon map renders as the clear icon.
  */
 
+import type { ValueFace } from "../contract/target-verbs.ts";
 import type { KeyLabel } from "../contract/types.ts";
-import { PENCIL_MODE_BUTTON } from "./pointer.ts";
+import { digitOf, isEraseKey, PENCIL_MODE_BUTTON, stripModifiers } from "./pointer.ts";
 
 /** ASCII backspace — upstream's clear-key button code (`'\b'`). */
 export const CLEAR_BUTTON = 8;
@@ -66,6 +67,36 @@ export function hasPencilArray(state: unknown): boolean {
 export function digitKeyCode(v: number): number {
   return v <= 9 ? "1".charCodeAt(0) + (v - 1) : "a".charCodeAt(0) + (v - 10);
 }
+
+/** The value `button` types of `count` numbered from 1, by {@link digitKeyCode}
+ * and with a letter in either case; 0 for a key that empties, `null` for any
+ * other. */
+export function typedKeyValue(button: number, count: number): number | null {
+  if (isEraseKey(button)) return 0;
+  const letter = String.fromCharCode(stripModifiers(button)).toLowerCase();
+  const v = digitOf(button) ?? (/[a-z]/.test(letter) ? letter.charCodeAt(0) - 87 : 0);
+  return v >= 1 && v <= count ? v : null;
+}
+
+/** The key of a value that is a color: painted in it, and labeled by the
+ * character it sends. */
+export const colorKey = (button: number, face: ValueFace): KeyLabel => ({
+  button,
+  label: String.fromCharCode(button),
+  ...face,
+});
+
+/** A key a value, then the clear key, for the values a selected target takes
+ * (`TargetVerbs.values`). */
+export const valueKeys = (values: {
+  readonly count: number;
+  face?(value: number): ValueFace;
+}): KeyLabel[] => [
+  ...Array.from({ length: values.count }, (_, i) =>
+    colorKey(digitKeyCode(i + 1), values.face?.(i + 1) ?? {}),
+  ),
+  clearKey,
+];
 
 /**
  * A keypad for typing a number of any length: `1`–`9`, then `0`, then the

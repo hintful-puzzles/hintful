@@ -53,9 +53,11 @@ import {
   isRulingOut,
   type KeyOnlyVerb,
   rulingOut,
+  selecting,
   squareGrid,
   type TargetVerbs,
   type TargetVerbUi,
+  valueGesture,
   verbClicks,
 } from "./target-verb.ts";
 
@@ -217,6 +219,64 @@ describe.runIf(FIRST_SHARE)("the model", () => {
     expect(say({ kind: "repeat", button: "primary", times: 1 })).toMatch(
       /Press Delete to clear it, or click it\.$/,
     );
+  });
+
+  describe("targets that take values", () => {
+    const valued: TargetVerbs<S, TargetVerbUi, typeof ds, Point, M> = {
+      ...selecting<S, TargetVerbUi, typeof ds, Point, M>(verbs.geometry, {
+        count: 12,
+        does: "color it",
+        apply: (s, t, value) => at(`${value}`)(s, t),
+      }),
+    };
+    const send = (ui: TargetVerbUi, button: number, p: Point = { x: 0, y: 0 }) =>
+      interpretTargetVerbs(valued, state, ui, ds, p, button);
+    const middle = { x: 16, y: 16 };
+
+    it("are selected by a click, and a second click lets go", () => {
+      const ui = { cursor: newCursor() };
+      expect(send(ui, 0x32)).toBeNull();
+      expect(send(ui, LEFT_BUTTON, middle)).toBe(UI_UPDATE);
+      expect(ui.cursor).toEqual({ x: 1, y: 1, visible: true });
+      expect(send(ui, LEFT_BUTTON, middle)).toBe(UI_UPDATE);
+      expect(ui.cursor.visible).toBe(false);
+    });
+
+    it("take a key's value, which ends a click's selection and not a key's", () => {
+      const ui = { cursor: newCursor() };
+      send(ui, LEFT_BUTTON, middle);
+      expect(send(ui, 0x42)).toEqual({ verb: "11", at: { x: 1, y: 1 } });
+      expect(ui.cursor.visible).toBe(false);
+      send(ui, CURSOR_LEFT);
+      expect(send(ui, 0x7f)).toEqual({ verb: "0", at: { x: 0, y: 1 } });
+      expect(ui.cursor.visible).toBe(true);
+    });
+
+    it("put a clicked selection away where the value changes nothing", () => {
+      const ui = { cursor: newCursor() };
+      send(ui, LEFT_BUTTON, { x: 26, y: 16 });
+      expect(send(ui, 0x31)).toBe(UI_UPDATE);
+      expect(ui.cursor.visible).toBe(false);
+    });
+
+    it("are given values by taps and keys, the selected one untapped", () => {
+      const ui = { cursor: newCursor(1, 1, true) };
+      const made = valueGesture(valued, { state, ui, ds }, [
+        { target: { x: 1, y: 1 }, value: 10 },
+        { target: { x: 0, y: 0 }, value: 0 },
+      ]);
+      expect(made).toEqual([
+        { kind: "key", code: 0x61 },
+        { kind: "click", button: "primary", at: { x: 10, y: 10 } },
+        { kind: "key", code: 8 },
+      ]);
+    });
+
+    it("are said in the Controls paragraph with their keys", () => {
+      expect(controlsMarkdown(valued)).toMatch(
+        /^Click a square to select it, or let it go if it is selected\. Then press 1 to 9 or A to C to color it, or Backspace to clear it\./,
+      );
+    });
   });
 
   it("the Controls paragraph names each verb's button and key", () => {

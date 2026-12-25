@@ -2,13 +2,14 @@
  * A board of rubber bands (`play.bands`) on the `banding` fixture: the space of
  * lines laid across pegs, the ID of lines and crossings, the pairs read off the
  * paint, what breaks a rule as it is painted, the board judged and solved, the
- * clicks and drags that paint, and the deal of each tier held to one answer.
+ * clicks, keys and drags that paint, and the deal of each tier held to one answer.
  */
 
 import { describe, expect, it } from "vitest";
 import * as banding from "../../generated/engine/testing/fixtures/banding/banding.compiled.ts";
+import { darkValue } from "../color/color-token.ts";
 import { descValue } from "../contract/desc-error.ts";
-import type { Point } from "../contract/types.ts";
+import type { Color, Point } from "../contract/types.ts";
 import { readDesc } from "../game-id/desc-reader.ts";
 import {
   LEFT_BUTTON,
@@ -22,6 +23,7 @@ import { type GridSpace, laidSpace, upward } from "../solve/describe-runtime.ts"
 import { gameOf } from "../testing/fixture-games.ts";
 import { findMistakes, rulesOf, solve } from "./answer.ts";
 import {
+  closedBands,
   colorsOf,
   JOINED,
   linesOf,
@@ -29,7 +31,13 @@ import {
   spaceOfBands,
 } from "./bands/bands.ts";
 import { bandsLayout, shownPoint } from "./bands/geometry.ts";
-import { bandsUi } from "./bands/ui.ts";
+import {
+  bandsPalette,
+  COL_BAND,
+  COL_BOARD,
+  COL_OPEN,
+  COLORS,
+} from "./bands/palette.ts";
 import type { FillBoard } from "./board.ts";
 import type { FillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
@@ -162,6 +170,36 @@ describe("the paint of a board of bands", () => {
   });
 });
 
+describe("the colors of a board of bands", () => {
+  it("sink a piece not closed toward the board, in both schemes", () => {
+    const pal = bandsPalette([0.83, 0.83, 0.83]);
+    const far = (x: Color, y: Color) => Math.hypot(...x.map((v, i) => v - y[i]));
+    for (const of of [(c: Color) => c, (c: Color) => darkValue(c) ?? []] as const)
+      for (let k = 0; k < COLORS; k++) {
+        const [board, whole, open] = [COL_BOARD, COL_BAND + k, COL_OPEN + k].map(
+          (at) => of(pal[at]) as Color,
+        );
+        expect(far(open, board)).toBeLessThan(far(whole, board) / 2);
+        expect(far(open, board)).toBeGreaterThan(0.05);
+      }
+  });
+});
+
+describe("the closed bands", () => {
+  it("are those whose every line is joined at both its pegs", () => {
+    const b = board();
+    const solved = solve(banding, b, b);
+    if (!solved.ok) throw new Error(solved.error);
+    const answer = colorsOf(applyMove(banding, b, solved.move));
+    const sp = spaceOfBands(b);
+    const band = [...answer.keys()].filter((c) => answer[c] === 1);
+    const only = (cs: number[]) => Uint8Array.from(answer, (_, c) => +cs.includes(c));
+    expect(closedBands(sp, only(band))).toEqual([band]);
+    expect(closedBands(sp, only(band.slice(1)))).toEqual([]);
+    expect(closedBands(sp, answer).length).toBe(3);
+  });
+});
+
 describe("the input of a board of bands", () => {
   const TS = 100;
   const ds = { tileSize: TS } as FillDrawState;
@@ -185,20 +223,41 @@ describe("the input of a board of bands", () => {
     [LEFT_RELEASE, to[to.length - 1]],
   ];
 
-  it("paints in the color picked, and takes that color off", () => {
-    let b = board();
+  const type = (...keys: string[]): [number, Point][] =>
+    keys.map((k) => [k.charCodeAt(0), { x: 0, y: 0 }]);
+
+  it("selects a line by a click, and paints that line alone by a color's key", () => {
+    let b = paint(board(), { 0: 1, 1: 1 });
     const ui = game.newUi(b);
-    const { x, y, w, h } = bandsLayout(b, TS).swatch(4);
-    b = send(b, ui, [...click({ x: x + w / 2, y: y + h / 2 }), ...click(at(b, 0))]);
-    expect(colorsOf(b)[0]).toBe(4);
-    expect(colorsOf(send(b, ui, click(at(b, 0))))[0]).toBe(0);
-    expect(colorsOf(send(b, ui, click(at(b, 0), true)))[0]).toBe(0);
-    // The right button starts a band, in a color no line has.
-    b = send(paint(b, { 0: 1 }), ui, click(at(b, 5), true));
+    expect(colorsOf(send(b, ui, type("4")))).toEqual(colorsOf(b));
+    b = send(b, ui, click(at(b, 0)));
+    expect(ui.cursor).toMatchObject({ x: 0, visible: true });
+    b = send(b, ui, type("4"));
+    expect([0, 1].map((c) => colorsOf(b)[c])).toEqual([4, 1]);
+    expect(ui.cursor.visible).toBe(false);
+    b = send(b, ui, [...click(at(b, 0)), ...type("\b")]);
+    expect(colorsOf(b)[0]).toBe(0);
+    // A click on the selected line lets it go.
+    send(b, ui, [...click(at(b, 0)), ...click(at(b, 0))]);
+    expect(ui.cursor.visible).toBe(false);
+  });
+
+  it("starts a band with the right button, and leaves nothing selected", () => {
+    let b = paint(board(), { 0: 1 });
+    const ui = game.newUi(b);
+    b = send(b, ui, [...click(at(b, 0)), ...click(at(b, 5), true)]);
     expect(colorsOf(b)[5]).toBe(2);
-    expect(bandsUi.of(ui).color).toBe(2);
-    game.interpretMove(b, ui, ds, { x: 0, y: 0 }, "B".charCodeAt(0));
-    expect(bandsUi.of(ui).color).toBe(11);
+    expect(ui.cursor.visible).toBe(false);
+    expect(colorsOf(send(b, ui, click(at(b, 5), true)))[5]).toBe(0);
+  });
+
+  it("offers a key for each color, painted and marked as its lines are", () => {
+    const keys = game.input?.requestKeys?.(params(4, 4, 3)) ?? [];
+    expect(keys.map((k) => k.label).join(" ")).toBe("1 2 3 4 5 6 7 8 9 a b c Clear");
+    expect(keys.slice(0, COLORS).map((k) => k.symbol)).toEqual([
+      ...Array(COLORS).keys(),
+    ]);
+    expect(new Set(keys.slice(0, COLORS).map((k) => k.swatch)).size).toBe(COLORS);
   });
 
   it("joins a line to the one a drag ends on, its whole piece with it", () => {

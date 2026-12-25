@@ -23,7 +23,7 @@ import {
   isCandidateMove,
 } from "../../hint/candidate-hint.ts";
 import { click, key, type PointerAction } from "../../input/hint-gesture.ts";
-import { clearKey } from "../../input/key-labels.ts";
+import { clearKey, colorKey } from "../../input/key-labels.ts";
 import {
   CURSOR_SELECT2,
   type GridCursor,
@@ -632,7 +632,7 @@ function requestedKeys<D extends { readonly tileSize: number }>(
       // sends, as the contract asks of a swatch.
       return swatch === null
         ? { button, label: glyphs.label(v) }
-        : { button, label: String.fromCharCode(button), swatch };
+        : colorKey(button, { swatch });
     });
   // Upstream Salad's: the symbols, then X, O and clear.
   if (empty !== null)

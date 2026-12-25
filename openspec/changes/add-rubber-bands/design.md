@@ -94,13 +94,29 @@ at once, two painted alike counting as one:
 - **A step may join two painted pieces**, up to 4 times a board (median 0 or 1). It then
   repaints one whole piece in the other's color, since a line left behind would say
   nothing of the join.
-- **A tap paints one line in the color picked, and a drag joins**: the lines it is
+- **A tap selects a line and a color's key paints it, and a drag joins**: the lines it is
   traced along, or the one it ends on, take the color of the line it began on, each
   with its whole piece. So a hint's step is one drag, whatever is painted already. The
   right button starts a band in a color no line has, or clears a line.
 - **The order is shown at crossings alone.** Lines leaving a peg close together
   overlapped in the first picture, which a reader took for one lying on the other, so
   each now keeps to its own side of the way between them.
+
+## Changed after the owner's first play, 2026-12-25
+
+- **A piece is pale until its band closes.** "It seems to imply that this rope is
+  different from the others", the owner said of a piece in a color of its own. Of 23
+  games read for how they show an unfinished piece, Signpost had met the same
+  question and answers it so: a pale fill and a letter for a chain that may join
+  another. Path and Wordtrail give no color until a number or a word does, and Loopy
+  none at all, but their joins can be seen where a peg hides these. If two pale
+  colors still read as two bands, the next step is theirs: no color until a band
+  closes, the joins shown at the pegs.
+- **The line first, then its color.** Every other game that offers a set of values
+  works so, and the colors drawn beneath the board, picked before a line, were the
+  only exception. The keypad has them now and the board has the room.
+- **What a target's values need is the engine's** (`TargetVerbs.values`), so the next
+  game declares its values and chooses none of this.
 
 ## Risks
 

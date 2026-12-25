@@ -5,10 +5,10 @@ import type { FillMode, ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, withoutDrag } from "../mode.ts";
 import { hasModeKey } from "../mode-keys.ts";
 import type { FillDrawState } from "../render.ts";
-import { closedBands, revealLine } from "./bands.ts";
+import { closedBands, colorsOf, revealLine, spaceOfBands } from "./bands.ts";
 import { bandsRender } from "./draw.ts";
 import { bandsHint, judgedByPaint } from "./hint.ts";
-import { bandsInput, firstColor } from "./input.ts";
+import { bandsInput } from "./input.ts";
 import { bandsUi } from "./ui.ts";
 
 export const bands: FillMode = {
@@ -26,12 +26,13 @@ export const bands: FillMode = {
         targetVerbs: input.targetVerbs,
         interpretMove: input.interpretMove,
         statusbarText: (b) =>
-          `Bands: ${closedBands(b)}/${b.dealt[count] as unknown as number}`,
+          `Bands: ${closedBands(spaceOfBands(b), colorsOf(b)).length}/${b.dealt[count] as unknown as number}`,
       },
-      start(ui, b) {
+      start(ui) {
         withoutDrag(ui);
         ui.cursor = newCursor(0, 0);
-        bandsUi.put(ui, { color: firstColor(b), drag: null });
+        ui.cursorFromKeyboard = false;
+        bandsUi.put(ui, { drag: null });
       },
       changed(ui) {
         bandsUi.of(ui).drag = null;

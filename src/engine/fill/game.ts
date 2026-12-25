@@ -9,6 +9,7 @@
 import type { Game, GameInput } from "../contract/game.ts";
 import type { MarkRole } from "../contract/hint-words.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
+import { valueKeys } from "../input/key-labels.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { AnswerReading } from "./answer.ts";
 import {
@@ -165,8 +166,11 @@ function changeAndInput(
     board.changedState === undefined
       ? fillChanged(module, module.play, reading, board.changed ?? null)
       : { changedState: board.changedState };
-  const kindInput: GameInput<FillParams, FillBoard, FillUi, FillDrawState> =
-    board.inputs.input ?? {};
+  const values = board.inputs.targetVerbs?.values;
+  const kindInput: GameInput<FillParams, FillBoard, FillUi, FillDrawState> = {
+    ...(values === undefined ? {} : { requestKeys: () => valueKeys(values) }),
+    ...board.inputs.input,
+  };
   const keypad = kindInput.requestKeys;
   const rowHooks =
     rowed === null || keypad === undefined

@@ -104,3 +104,22 @@ export function mix(from: Color, to: Color, weight: number): Color {
     from[2] + weight * (to[2] - from[2]),
   ];
 }
+
+/**
+ * **A piece the player has begun and not finished**, in a color that means
+ * nothing: its `color` sunk most of the way into the `surface` it lies on, so
+ * that two such pieces look provisional and not told to be two, and the color
+ * comes up whole as the piece is finished (`docs/rendering.md` § "An
+ * unfinished piece is pale"). What else tells it apart, a symbol or a letter,
+ * stays at full strength. Both are tokens, each scheme mixed from its own
+ * values: the calculated dark value of a pale indigo is no paler than indigo.
+ */
+export function unfinishedPiece(surface: Color, color: Color): Color {
+  const [dark, darkSurface] = [darkValue(color), darkValue(surface)];
+  if (dark === null || darkSurface === null)
+    throw new Error("an unfinished piece's color and surface author dark values");
+  return token(mix(surface, color, UNFINISHED), mix(darkSurface, dark, UNFINISHED));
+}
+
+/** How far an unfinished piece's color stands off its surface. */
+const UNFINISHED = 0.4;

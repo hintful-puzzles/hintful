@@ -30,4 +30,6 @@ their word. `docs/descriptions.md` holds what a board of lines teaches a later g
 
 ## 3. Acceptance
 
+- [x] 3.0 From the first play: pieces pale until their band closes, and a line
+      selected before its color is chosen, by an engine mechanic any game can take
 - [ ] 3.1 The owner plays it. Archive on their word

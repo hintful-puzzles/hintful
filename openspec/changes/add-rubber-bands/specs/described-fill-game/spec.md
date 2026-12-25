@@ -14,17 +14,35 @@ pairs keep the rules, and no two bands wear one color.
 - **WHEN** every band is painted whole and two that share no peg are alike
 - **THEN** the board is not solved
 
-### Requirement: A born board of bands is painted by clicks
+### Requirement: A born board of bands is painted by its keys
 
-A click SHALL paint a line in the color picked beneath the board, or take that
-color off it. The right button SHALL paint a line in a color no line has, or take
-a painted line's paint off. The keys `1` to `9`, `A`, `B` and `C` SHALL pick the
-twelve colors.
+A click SHALL select a line, and a color's key, `1` to `9`, `A`, `B` or `C`, SHALL
+paint that line alone (`engine-input`, "A target is selected and then given its
+value"). The right button SHALL paint a line in a color no line has, or take a
+painted line's paint off. The selected line SHALL have a halo in the cursor's
+color.
+
+#### Scenario: One line of a piece
+
+- **WHEN** a line of a piece of two is clicked and another color's key pressed
+- **THEN** that line changes color and the other does not
 
 #### Scenario: A right click on a line not painted
 
 - **WHEN** one band is painted and the player right-clicks a line of another
-- **THEN** the line takes a second color, which is then the one picked
+- **THEN** the line takes a second color
+
+### Requirement: A born board of bands shows a piece pale until it closes
+
+A painted line SHALL be pale in its color until its band is closed, every line of
+the piece joined at both its pegs and no other line of its color, and whole in it
+from then on. Its symbol SHALL be on a disc of the whole color in both. A drag
+SHALL show the board its release would make.
+
+#### Scenario: The last line of a band
+
+- **WHEN** a drag not yet let go takes in the last line of a band
+- **THEN** every line of the band is drawn in its whole color
 
 ### Requirement: A born board of bands is joined by drags
 

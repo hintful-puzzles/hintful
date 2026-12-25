@@ -150,6 +150,12 @@ export type KeyLabel = {
    */
   swatch?: number;
   /**
+   * The symbol the board draws on this key's color (`render/symbols.ts`), drawn
+   * large on the key with its character small beside it, so that the key is
+   * matched to the board by shape as well as by hue.
+   */
+  symbol?: number;
+  /**
    * The keyboard row the key sits on, from 0, for a keypad laid out as a
    * keyboard a player already knows: a line a row, in order, the keys sharing
    * the width. Given on every key of a keypad or on none; without rows the

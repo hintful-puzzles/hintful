@@ -43,6 +43,7 @@ import {
   type RulingOutVerb,
   type Sweep,
   type TargetGeometry,
+  type TargetValues,
   type TargetVerb,
   type TargetVerbs,
   type VerbButton,
@@ -50,6 +51,7 @@ import {
 } from "../contract/target-verbs.ts";
 import type { Point, Size } from "../contract/types.ts";
 import { click, key, type PointerAction } from "./hint-gesture.ts";
+import { CLEAR_BUTTON, digitKeyCode, typedKeyValue } from "./key-labels.ts";
 import {
   BACKSPACE,
   CURSOR_SELECT,
@@ -77,6 +79,7 @@ export type {
   RulingOutVerb,
   Sweep,
   TargetGeometry,
+  TargetValues,
   TargetVerb,
   TargetVerbs,
   VerbKey,
@@ -133,6 +136,10 @@ export function isRulingOut(verb?: object): boolean {
  * Loopy. A game has none exactly where it declares {@link ArrowKeys}. */
 export interface TargetVerbUi {
   cursor?: { visible: boolean };
+  /** Whether a key put the cursor where it is, on a board whose targets take
+   * values: a value then keeps it, and one given to a clicked target puts it
+   * away. */
+  cursorFromKeyboard?: boolean;
 }
 
 /**
@@ -277,6 +284,74 @@ export function pressTarget<S, U extends TargetVerbUi, D, T, M>(
   if (ui.cursor === undefined) return;
   v.geometry.parkCursor(ui, target);
   ui.cursor.visible = false;
+}
+
+// --- select a target, then give it a value ------------------------------
+
+/**
+ * The geometry, left button and values of a board whose targets each take one
+ * of several values ({@link TargetValues}), for its {@link TargetVerbs} to
+ * spread: the left button selects the target, or lets it go where it is
+ * selected already. The selection is the cursor, shown.
+ *
+ * A game whose press may begin a drag leaves the selection alone until the
+ * release, and applies this verb there if nothing was dragged
+ * ({@link buttonVerb}).
+ */
+export function selecting<S, U extends TargetVerbUi, D, T, M>(
+  geometry: TargetGeometry<S, U, D, T>,
+  values: TargetValues<S, U, T, M>,
+): Pick<Verbs<S, U, D, T, M>, "geometry" | "primary" | "values"> {
+  return {
+    geometry,
+    values,
+    primary: {
+      does: "select it, or let it go if it is selected",
+      apply(state, target, ui) {
+        if (ui.cursor === undefined) return null;
+        const again =
+          ui.cursor.visible && sameTarget(geometry.cursorTarget(state, ui), target);
+        geometry.parkCursor(ui, target);
+        ui.cursor.visible = !again;
+        ui.cursorFromKeyboard = false;
+        return UI_UPDATE;
+      },
+    },
+  };
+}
+
+/** What typing `value` makes of the selected target, `null` where none is. */
+function giveValue<S, U extends TargetVerbUi, D, T, M>(
+  { geometry }: Verbs<S, U, D, T, M>,
+  values: TargetValues<S, U, T, M>,
+  state: S,
+  ui: U,
+  value: number,
+): M | UiUpdate | null {
+  if (ui.cursor?.visible !== true) return null;
+  const target = geometry.cursorTarget(state, ui);
+  if (target === null) return null;
+  const made = values.apply(state, target, value, ui);
+  if (ui.cursorFromKeyboard === true) return made;
+  ui.cursor.visible = false;
+  return made ?? UI_UPDATE;
+}
+
+/** The taps and keys that give each target its value, 0 to empty it: a target
+ * is tapped unless it is the one selected, which a tap would let go. */
+export function valueGesture<S, U extends TargetVerbUi, D, T, M>(
+  { geometry }: Verbs<S, U, D, T, M>,
+  { state, ds, ui }: GestureBoard<S, U, D>,
+  entries: readonly { readonly target: T; readonly value: number }[],
+): PointerAction[] {
+  const selected =
+    ui.cursor?.visible === true ? geometry.cursorTarget(state, ui) : null;
+  return entries.flatMap(({ target, value }, i) => [
+    ...(i === 0 && sameTarget(selected, target)
+      ? []
+      : [click(geometry.pointAt(state, ds, target, ui))]),
+    key(value === 0 ? CLEAR_BUTTON : digitKeyCode(value)),
+  ]);
 }
 
 // --- the sweep ----------------------------------------------------------
@@ -564,6 +639,70 @@ function keyVerb<S, U, D, T, M>(v: Verbs<S, U, D, T, M>, button: number) {
   return null;
 }
 
+/** What pressing `pressed`'s button at `at` makes, a sweep begun with it. */
+function pressAt<S, U extends TargetVerbUi, D, T, M>(
+  verbs: Verbs<S, U, D, T, M>,
+  pressed: TargetVerb<S, U, T, M>,
+  { state, ui, ds }: GestureBoard<S, U, D>,
+  { at, button }: { readonly at: Point; readonly button: number },
+): M | UiUpdate | null {
+  const target = verbs.geometry.pointerTarget(state, ds, at, ui);
+  if (target === null) return null;
+  // Selecting reads what is selected, which parking would lose.
+  if (verbs.values && pressed === verbs.primary)
+    return pressed.apply(state, target, ui);
+  // Parking a hidden cursor changes nothing on screen, so only hiding a
+  // shown one makes a press that applies nothing worth a repaint.
+  const wasShown = ui.cursor?.visible === true;
+  pressTarget(verbs, ui, target);
+  const made = pressed.apply(state, target, ui);
+  // A drag carries on from a press that marked something.
+  if (made !== null && made !== UI_UPDATE)
+    beginSweep(verbs, state, ui, target, { button, at, applied: true });
+  else sweeps.delete(ui);
+  return made ?? (wasShown ? UI_UPDATE : null);
+}
+
+/** What a verb's key makes at the cursor, which the first only shows. */
+function verbKeyed<S, U extends TargetVerbUi, D, T, M>(
+  verbs: Verbs<S, U, D, T, M>,
+  state: S,
+  ui: U,
+  button: number,
+): M | UiUpdate | null {
+  const keyed = keyVerb(verbs, button);
+  if (!keyed || !ui.cursor) return null;
+  if (!ui.cursor.visible) {
+    ui.cursor.visible = true;
+    if (verbs.values) ui.cursorFromKeyboard = true;
+    return UI_UPDATE;
+  }
+  const target = keyTarget(verbs, keyed, state, ui);
+  return target === null ? null : keyed.apply(state, target, ui);
+}
+
+/** What a key makes: an arrow, a value or a verb's. */
+function keyPressed<S, U extends TargetVerbUi, D, T, M>(
+  verbs: Verbs<S, U, D, T, M>,
+  state: S,
+  ui: U,
+  button: number,
+): M | UiUpdate | null {
+  if (verbs.arrows) {
+    const target = isCursorMove(button) ? verbs.arrows.target(state, button) : null;
+    return target === null ? null : verbs.primary.apply(state, target, ui);
+  }
+  if (isCursorMove(button)) {
+    if (verbs.values) ui.cursorFromKeyboard = true;
+    return verbs.geometry.moveCursor(state, ui, button) ? UI_UPDATE : null;
+  }
+  const { values } = verbs;
+  const value = values ? typedKeyValue(button, values.count) : null;
+  return values && value !== null
+    ? giveValue(verbs, values, state, ui, value)
+    : verbKeyed(verbs, state, ui, button);
+}
+
 /**
  * Interpret `button` through the model: a verb's move, `UI_UPDATE` when only
  * the cursor changed, or `null` when the button is not one the model binds or
@@ -578,47 +717,14 @@ export function interpretTargetVerbs<S, U extends TargetVerbUi, D, T, M>(
   rawButton: number,
 ): M | UiUpdate | null {
   const button = stripModifiers(rawButton);
-  const { geometry } = verbs;
-
   const pressed = isMouseDown(button) ? buttonVerb(verbs, button) : null;
-  if (pressed) {
-    const target = geometry.pointerTarget(state, ds, p, ui);
-    if (target === null) return null;
-    // Parking a hidden cursor changes nothing on screen, so only hiding a
-    // shown one makes a press that applies nothing worth a repaint.
-    const wasShown = ui.cursor?.visible === true;
-    pressTarget(verbs, ui, target);
-    const made = pressed.apply(state, target, ui);
-    // A drag carries on from a press that marked something.
-    if (made !== null && made !== UI_UPDATE)
-      beginSweep(verbs, state, ui, target, { button, at: p, applied: true });
-    else sweeps.delete(ui);
-    return made ?? (wasShown ? UI_UPDATE : null);
-  }
-
+  if (pressed) return pressAt(verbs, pressed, { state, ui, ds }, { at: p, button });
   if (isMouseDrag(button)) return sweepTo(verbs, state, ui, ds, p);
   if (isMouseRelease(button)) {
     sweeps.delete(ui);
     return null;
   }
-
-  if (verbs.arrows) {
-    const target = isCursorMove(button) ? verbs.arrows.target(state, button) : null;
-    return target === null ? null : verbs.primary.apply(state, target, ui);
-  }
-  if (isCursorMove(button))
-    return geometry.moveCursor(state, ui, button) ? UI_UPDATE : null;
-
-  const keyed = keyVerb(verbs, button);
-  if (keyed && ui.cursor) {
-    if (!ui.cursor.visible) {
-      ui.cursor.visible = true;
-      return UI_UPDATE;
-    }
-    const target = keyTarget(verbs, keyed, state, ui);
-    return target === null ? null : keyed.apply(state, target, ui);
-  }
-  return null;
+  return keyPressed(verbs, state, ui, button);
 }
 
 /**
@@ -834,6 +940,13 @@ function keyNames(select: string, verb: { readonly keys?: readonly VerbKey[] }) 
   return own.length === 0 ? select : `${select} (or ${own.join(" or ")})`;
 }
 
+/** The keys of `count` values: "1 to 9 or A to C". */
+function valueKeyNames(count: number): string {
+  const last = String.fromCharCode(digitKeyCode(count)).toUpperCase();
+  if (count <= 9) return `1 to ${last}`;
+  return count === 10 ? "1 to 9 or A" : `1 to 9 or A to ${last}`;
+}
+
 /**
  * The Controls paragraph the declaration promises, as markdown. A help page
  * writes {@link CONTROLS_PLACEHOLDER} where it goes and adds, after it, only
@@ -843,7 +956,15 @@ export function controlsMarkdown<S, U, D, T, M>(verbs: Verbs<S, U, D, T, M>): st
   const noun = verbs.geometry.noun;
   const a = /^[aeiou]/i.test(noun) ? "an" : "a";
   const pointer = [`Click ${a} ${noun} to ${verbs.primary.does}.`];
-  if (verbs.secondary) pointer.push(`Right-click it to ${verbs.secondary.does}.`);
+  if (verbs.values)
+    pointer.push(
+      `Then press ${valueKeyNames(verbs.values.count)} to ${verbs.values.does}, or ` +
+        "Backspace to clear it.",
+    );
+  if (verbs.secondary)
+    pointer.push(
+      `Right-click ${verbs.values ? `${a} ${noun}` : "it"} to ${verbs.secondary.does}.`,
+    );
   if (verbs.arrows)
     return (
       `${pointer.join(" ")}${sweepWords(verbs)}\n\n` +

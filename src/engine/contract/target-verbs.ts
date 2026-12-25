@@ -145,6 +145,36 @@ export interface KeyOnlyVerb<State, Ui, Target, Move>
   at?(state: State, ui: Ui): Target | null;
 }
 
+/** How the key of a value looks, where the value is a color and no character
+ * (`KeyLabel`). */
+export interface ValueFace {
+  readonly swatch?: number;
+  readonly symbol?: number;
+}
+
+/**
+ * The values a target takes one of, for a game where a click on it is no
+ * answer: which color, which piece. The player selects the target and then
+ * gives it a value, as a square is selected and typed into in every game of
+ * numbers, and never picks a value first and then clicks targets.
+ *
+ * A game declares the values, builds its verbs with `selecting`, and the model
+ * owns the rest: the press that selects, the keys, the on-screen keypad, when
+ * the selection goes away, the hint's taps and keys, and the Controls
+ * paragraph's words.
+ */
+export interface TargetValues<State, Ui, Target, Move> {
+  /** How many there are, numbered from 1, each with the key of `digitKeyCode`. */
+  readonly count: number;
+  /** What giving one does, as the Controls paragraph completes "press a key to
+   * …": `"paint it in that key's color"`. */
+  readonly does: string;
+  face?(value: number): ValueFace;
+  /** The move that gives `target` the value, 0 to empty it, or `null` where it
+   * has it already or takes none. */
+  apply(state: State, target: Target, value: number, ui: Ui): Move | null;
+}
+
 /** A game's whole target-verb input: its geometry and the verbs by button. */
 export interface TargetVerbs<State, Ui, DrawState, Target, Move> {
   readonly geometry: TargetGeometry<State, Ui, DrawState, Target>;
@@ -162,6 +192,9 @@ export interface TargetVerbs<State, Ui, DrawState, Target, Move> {
    * route to the same move: Net's half turn, or an erase key whose result the
    * buttons reach by cycling. */
   readonly keyOnly?: readonly KeyOnlyVerb<State, Ui, Target, Move>[];
+  /** The values a key gives the selected target. The left button selects, so
+   * `primary` is `selecting`'s. */
+  readonly values?: TargetValues<State, Ui, Target, Move>;
   /** The Controls paragraph's sentence about a drag the game's own arm makes,
    * after the `sweep`'s where it declares one. */
   readonly drags?: string;

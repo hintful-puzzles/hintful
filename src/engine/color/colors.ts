@@ -686,8 +686,10 @@ const luminance = (c: Color): number => {
   return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
 };
 
-/** {@link BLACK}, or {@link WHITE} where black on `c` reads under 3:1. */
-const textOn = (c: Color): Color => ((luminance(c) + 0.05) / 0.05 >= 3 ? BLACK : WHITE);
+/** What is written on a piece of `c`: {@link BLACK}, or {@link WHITE} where black
+ * on it reads under 3:1. A key of that color is labeled by the same rule. */
+export const textOn = (c: Color): Color =>
+  (luminance(c) + 0.05) / 0.05 >= 3 ? BLACK : WHITE;
 
 /** What is written on a filled disc of `c`. */
 function discTextOn(c: Color): Color {

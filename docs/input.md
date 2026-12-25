@@ -71,6 +71,7 @@ values, keys of its own, pixel coordinates in its state.
 | – A target that is not a grid square | the player aims at an edge, a clue, a block or a scrolled tile |
 | – A move picked in parts | a move takes several presses, each picking one part of it |
 | – A drag game declares its click half | your game has a drag of its own and a click beside it |
+| – A target that takes one of several values | the player gives a target a color, a piece or another of more values than two buttons reach |
 | – A mark that drags is a sweep | a button's verb is a mark the player wants on several targets |
 | – A mark outside the verbs that drags | a clue marked done, a notes-mode mark, or the one button your own drag leaves free |
 | Keyboard cursors | your game has a keyboard cursor, or an arrow key that acts |
@@ -478,6 +479,26 @@ Where a drag preview shows what the release will do, the preview and the verb
 read one function. A key the drag has no button for is a `keyOnly` verb on a
 `cycle` route. Exemplar: [`engine/fill/buttons/buttons.ts`](../src/engine/fill/buttons/buttons.ts)
 (`pendingEdit`).
+
+### A target that takes one of several values
+
+**The player selects the target, then gives it the value**, in every game: a
+square and its digit, a region and its color, a line and its color. Never the
+other way about, a value picked first and then put on targets, which makes a
+click mean something the player has to remember.
+
+- **On squares, that is `play.numbers`**, with `pictures` where the values are
+  no characters.
+- **On any other target, declare `TargetVerbs.values`** and spread
+  `selecting(geometry, values)`: how many there are, what a key does, how each
+  key looks and the move. The engine owns the click that selects, the keys and
+  the erase keys, when the selection goes away, the on-screen keypad and the
+  Controls paragraph. `valueGesture` is a hint step's taps and keys. The game
+  draws the selection, wherever its cursor shows.
+- **A drag may join the click**, which then selects on the release (§ "A drag
+  game declares its click half"). The press leaves the selection as it was.
+
+Exemplar: [`engine/fill/bands/input.ts`](../src/engine/fill/bands/input.ts).
 
 ### A mark that drags is a sweep
 
@@ -1009,7 +1030,9 @@ a born board of pictures, Rome's arrows, Map's colors and Guess's pegs
   every refusal come from one function.
 - **A key that enters a color says so with `KeyLabel.swatch`**, a palette
   index the frontend resolves against the game's palette. The label stays the
-  character the key sends. The fill engine builds such a keypad itself.
+  character the key sends. Where the board marks the color with a symbol too,
+  `KeyLabel.symbol` draws it on the key. The fill engine builds such a keypad
+  itself.
 - **The panel replaces a palette drawn on the board; it does not join it.**
   Two surfaces for one keypress cost board width and disagree once one grows
   state. A drawn palette that arms a tap makes a tap mean "select" or "place"

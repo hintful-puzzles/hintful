@@ -681,6 +681,9 @@ Build `input.requestKeys` from these and do not spell digit codes in a game;
 The `digit-restatements` rule allows one statement of them in the tree, and it is here.
 
 - `digitKeyCode(value)`, the code a value's key sends, and `clearKey`.
+- `valueKeys(values)`, the keypad of the values a selected target takes, and
+  `typedKeyValue`, the value a key types ([`input.md`](./input.md) § "A target
+  that takes one of several values"). The fill engine offers it by itself.
 - `letterKeyboard()`: the alphabet in QWERTY rows (`KeyLabel.row`), for a
   game that types words.
 - **`pencilModeKey`** is the Marks key the midend appends
@@ -1121,6 +1124,7 @@ Exemplar: `src/engine/fill/render.ts`.
 Reach for it where pieces are matched by a color of `FREE` or `FREE_TWELVE`, so
 that none is told by hue alone: `drawSymbol` draws the color's symbol on the piece,
 and wherever the piece belongs (Ball Sort's balls, the ropes and sockets of Plugs).
+A key of that color wears it too (`KeyLabel.symbol`, `symbolPath`).
 
 ### `hatch.ts` — the stripes on the line a step names
 

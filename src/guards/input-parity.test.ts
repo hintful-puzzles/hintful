@@ -133,7 +133,8 @@ const CLAIMS_UNACTIONABLE: Record<string, string> = {};
 /**
  * Games that offer a keypad although their board has no `pencil` array, each
  * with the reason. A `pencil` array is derived as needing one
- * ({@link hasPencilArray}), and so is a working row ({@link TYPED_ROW});
+ * ({@link hasPencilArray}), and so are a working row ({@link TYPED_ROW}) and
+ * targets that take values (`TargetVerbs.values`);
  * these are the games whose need cannot be read off the game, so it is
  * written down — and asserted exact, so a game here that loses its keypad
  * fails, and a game that gains one must say why.
@@ -367,6 +368,7 @@ describe("every on-screen key a game offers reaches that game", () => {
       const needs =
         (hasPencilArray(state) && game.input?.notesWithoutMode !== true) ||
         TYPED_ROW.has(id) ||
+        game.targetVerbs?.values !== undefined ||
         id in KEYPAD_WITHOUT_PENCIL;
       expect(
         offersKeypad(game),
@@ -376,7 +378,9 @@ describe("every on-screen key a game offers reaches that game", () => {
                 ? "KEYPAD_WITHOUT_PENCIL says its entry is typed"
                 : TYPED_ROW.has(id)
                   ? "its guess is a working row (engine/fill/working-row.ts), typed a value at a time"
-                  : "its notes are a pencil array, written by typing a symbol"
+                  : game.targetVerbs?.values !== undefined
+                    ? "a selected target takes its value from a key (TargetVerbs.values)"
+                    : "its notes are a pencil array, written by typing a symbol"
             } — and on touch the keypad is the only way to type.`
           : `${id} offers a keypad without a pencil array. Add it to ` +
               "KEYPAD_WITHOUT_PENCIL with the reason touch play needs one.",

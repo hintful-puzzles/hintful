@@ -15,8 +15,6 @@ export interface BandsPress {
 }
 
 interface BandsUi {
-  /** The color a click paints, from 1. */
-  color: number;
   /** The drag from a line; `null` where none is under way. */
   drag: GridDrag<BandsPress> | null;
 }

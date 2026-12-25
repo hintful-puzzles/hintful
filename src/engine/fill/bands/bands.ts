@@ -254,21 +254,18 @@ export function wrongPaint(b: FillBoard, answer: ArrayLike<number>): number[] {
   return out.sort((x, y) => x - y);
 }
 
-/** How many bands the paint has closed: pieces whose every line is joined at
- * both its pegs, none of its color elsewhere. */
-export function closedBands(b: FillBoard): number {
-  const sp = spaceOfBands(b);
-  const pieces = piecesOf(sp, b.values);
-  let closed = 0;
-  for (const lines of wearing(colorsOf(b)).values()) {
-    const whole = lines.every(
+/** The lines of each band `colors` has closed: a piece whose every line is
+ * joined at both its pegs, none of its color elsewhere. */
+export function closedBands(sp: GridSpace, colors: Uint8Array): number[][] {
+  const values = pairsPainted(sp, colors);
+  const pieces = piecesOf(sp, values);
+  return [...wearing(colors).values()].filter((lines) =>
+    lines.every(
       (c) =>
         pieces.equivalent(c, lines[0]) &&
-        sp.cellEdges[c].filter((e) => b.values[e] === JOINED).length === 2,
-    );
-    if (whole) closed++;
-  }
-  return closed;
+        sp.cellEdges[c].filter((e) => values[e] === JOINED).length === 2,
+    ),
+  );
 }
 
 /** One line painted as the answer has it, or `null` where all are. */

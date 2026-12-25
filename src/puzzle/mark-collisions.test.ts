@@ -16,8 +16,6 @@
  */
 import { describe, expect, it } from "vitest";
 import "../generated/games.ts";
-import { COL_SYMBOL as BAND_SYMBOL } from "../engine/fill/bands/draw.ts";
-import { COLORS as BAND_COLORS } from "../engine/fill/bands/geometry.ts";
 import type { FillPlay } from "../engine/fill/play.ts";
 import { COL_INK, fillPalette, fillSlots } from "../engine/fill/render/palette.ts";
 import { TILING_COL_PICTURES } from "../engine/fill/tiling/draw.ts";
@@ -92,12 +90,6 @@ const ROPE_SYMBOLS: Declared = {
   why: "the ropes' symbols, one a rope and told apart by shape, on a peg or a plate of the rope's color; and the bolts at the corners of a square peg, alike on every one",
 };
 
-/** A band's symbol, on its lines and on its color beneath the board. */
-const BAND_SYMBOLS: Declared = {
-  among: family(BAND_SYMBOL, BAND_COLORS),
-  why: "the bands' symbols, one a color and told apart by shape, each on a line or a square of its color",
-};
-
 const countBesideWaves = (play: FillPlay): Declared => ({
   among: [COL_INK],
   against: [fillSlots(play).painted.get("sea")?.slot[1] ?? -1],
@@ -164,7 +156,6 @@ const FLEECE_IN_ITS_RIM: Declared = {
 
 const DECLARED: Record<string, Declared[]> = {
   ballsort: [BALL_SYMBOLS],
-  banding: [BAND_SYMBOLS],
   boats: [countBesideWaves(boats.play)],
   galaxies: [
     {
@@ -177,7 +168,6 @@ const DECLARED: Record<string, Declared[]> = {
   path: [numberOnALineDisc(path.play)],
   rect: [frameBesideLine(rect.play)],
   penning: [FLEECE_IN_ITS_RIM],
-  rubberbands: [BAND_SYMBOLS],
   sheepfold: [FLEECE_IN_ITS_RIM],
   // A picture board with no numerals, its areas walled.
   rome: [

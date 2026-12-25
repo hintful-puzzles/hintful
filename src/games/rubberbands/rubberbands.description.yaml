@@ -20,13 +20,10 @@ help:
   controls: |-
     {{controls}}
 
-    The twelve colors are beneath the board, each with a symbol that its lines
-    wear too. Click one to pick it, or press its key: **1** to **9**, then
-    **A**, **B** and **C**. A drag picks the color it paints with, so you can go
-    on clicking lines of the same band.
-
-    When a drag takes in a line that is already painted, the whole piece that
-    line belongs to takes the new color.
+    There are twelve colors, each with a symbol that its lines wear too. You
+    rarely need to choose one: a drag picks a color for you. When a drag takes
+    in a line that is already painted, the whole piece that line belongs to
+    takes the new color. A color's key changes the selected line alone.
   sections:
     - heading: What a band can be
       body: |-
@@ -45,8 +42,9 @@ help:
     - heading: Pieces of a band
       body: |-
         You need not know a whole band to start on it. Paint the lines you are
-        sure of, and when two pieces in different colors turn out to be one band,
-        drag from one to the other.
+        sure of: a piece is **pale** until its band is closed, and then its color
+        comes up whole. Two pale pieces in different colors may still be one
+        band, and when they turn out to be, drag from one to the other.
 
         Two pieces in different colors are never counted as a mistake, even if they
         are the same band. **Check & save** only marks lines painted like one of

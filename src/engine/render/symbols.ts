@@ -83,6 +83,30 @@ const SYMBOLS: readonly Poly[][] = [
 ];
 /** Which symbol is a ring, drawn as two circles rather than a polygon. */
 const RING_SYMBOL = 6;
+/** The ring's radius, in half widths. */
+const RING_RADIUS = 0.8;
+
+/** Symbol `k` as the `d` of an SVG path to fill, in a view box of -1 to 1:
+ * what a key of its color wears. */
+export function symbolPath(k: number): string {
+  // The inner circle goes round the other way, which leaves it empty.
+  if (k % SYMBOLS.length === RING_SYMBOL)
+    return [
+      { r: RING_RADIUS, way: 0 },
+      { r: RING_RADIUS - 0.2, way: 1 },
+    ]
+      .map(
+        ({ r, way }) =>
+          `M${r} 0A${r} ${r} 0 1 ${way} ${-r} 0A${r} ${r} 0 1 ${way} ${r} 0Z`,
+      )
+      .join("");
+  return SYMBOLS[k % SYMBOLS.length]
+    .map(
+      (poly) =>
+        `M${poly.map(([x, y]) => `${x.toFixed(3)} ${y.toFixed(3)}`).join("L")}Z`,
+    )
+    .join("");
+}
 
 /** Symbol `k` round `at`, `r` in half width. */
 export function drawSymbol(
@@ -93,8 +117,8 @@ export function drawSymbol(
   color: number,
 ): void {
   if (k % SYMBOLS.length === RING_SYMBOL) {
-    dr.drawCircle(at, r * 0.8, -1, color);
-    dr.drawCircle(at, r * 0.8 - 1, -1, color);
+    dr.drawCircle(at, r * RING_RADIUS, -1, color);
+    dr.drawCircle(at, r * RING_RADIUS - 1, -1, color);
     return;
   }
   for (const poly of SYMBOLS[k % SYMBOLS.length]) {

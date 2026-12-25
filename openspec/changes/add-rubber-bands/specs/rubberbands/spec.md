@@ -85,10 +85,10 @@ be refused as it is opened.
 - **WHEN** three lines of a band are red, and Solve is used
 - **THEN** the band is red
 
-### Requirement: Controls: A click paints and a drag joins
+### Requirement: Controls: A line is selected and painted, and a drag joins
 
 The clicks, drags and keys SHALL be those of a board of bands
-(`described-fill-game`, "A born board of bands is painted by clicks" and "A born
+(`described-fill-game`, "A born board of bands is painted by its keys" and "A born
 board of bands is joined by drags").
 
 #### Scenario: Two lines not painted yet

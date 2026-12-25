@@ -102,6 +102,7 @@ These steps bind that engine code
 | – Highlights from a fixed base | a beveled tile is not the board's color |
 | – A cue that equals the background is a bug | a cue is white or near the board's tone |
 | – Completed regions share one color | a finished region is filled |
+| – An unfinished piece is pale | the player builds a piece up bit by bit, and two bits may prove to be one |
 | – Dark mode is the app's concern | a color looks wrong in the dark scheme |
 | – When a palette guard names your game | a color test fails, or you restyle the palette |
 
@@ -1175,6 +1176,18 @@ state.** Exemplars: [`fill/hubs/draw.ts`](../src/engine/fill/hubs/draw.ts)
 (`COL_SATISFIED`, under the `mark-satisfied` pref Spokes' description names),
 [`fill/spans/draw.ts`](../src/engine/fill/spans/draw.ts)
 (`auto-mark-complete`, likewise Bridges').
+
+### An unfinished piece is pale
+
+**Two pieces in two colors read as two different things, so a color that may yet
+prove to be another's is drawn pale and comes up whole when the piece is
+finished**: a chain not yet numbered, a band not yet closed. Take
+`unfinishedPiece(surface, color)`
+([`color-token.ts`](../src/engine/color/color-token.ts)) for a color of `FREE`,
+and keep what else tells the piece apart, a symbol or a letter, at full
+strength. Say in the help that two pale pieces may be one. Where a piece's own
+joins can be seen, give it no color of its own until it is finished (Loopy,
+Wordtrail).
 
 ### Completed regions share one color
 

@@ -3,9 +3,11 @@ import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, eventOptions, property, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
+import { BLACK, textOn } from "../../engine/color/colors.ts";
 import type { KeyLabel, KeyStatus } from "../../engine/contract/types.ts";
 import { PENCIL_MODE_BUTTON } from "../../engine/input/pointer.ts";
-import { cssColorToOKLCH } from "../../utils/color.ts";
+import { symbolPath } from "../../engine/render/symbols.ts";
+import { cssColorToOKLCH, oklchToColor } from "../../utils/color.ts";
 import { cssStackedButton, cssWATweaks } from "../../utils/css.ts";
 import { puzzleContext } from "../main/contexts.ts";
 import type { Puzzle } from "../main/puzzle.ts";
@@ -41,14 +43,14 @@ function keepFocusOnTheBoard(event: MouseEvent): void {
  * The Web Awesome tokens that paint a key in `fill`, with a readable label on
  * top of it.
  *
- * The ink is chosen from the fill's own lightness rather than fixed: a palette
+ * The ink is chosen by the fill, as the board's is on a piece of it: a palette
  * is authored per color scheme, and a fill light enough to take black text in
  * one scheme is not in the other. The same value borders the key, because a
  * default `wa-button` draws a transparent border and a pale fill against a
  * pale panel would otherwise have no edge at all.
  */
 function swatchProperties(fill: string): string {
-  const ink = cssColorToOKLCH(fill)[0] > 0.6 ? "black" : "white";
+  const ink = textOn(oklchToColor(cssColorToOKLCH(fill))) === BLACK ? "black" : "white";
   return `--wa-color-fill-loud: ${fill}; --wa-color-on-loud: ${ink}; --swatch-edge: ${ink};`;
 }
 
@@ -158,6 +160,7 @@ export class PuzzleKeys extends SignalWatcher(LitElement) {
       stacked: this.labeled && Boolean(icon),
       wide: label.length > 1,
       swatch: fill !== null,
+      symbol: key.symbol !== undefined,
       faint: status?.look === "faint",
       "mode-on": mode === true,
     });
@@ -169,9 +172,12 @@ export class PuzzleKeys extends SignalWatcher(LitElement) {
           </span>`
         : html`<wa-icon name=${icon} label=${label}></wa-icon>`;
     const content =
-      disc === null
-        ? text
-        : html`<span class="disc" style=${swatchProperties(disc)}>${text}</span>`;
+      key.symbol !== undefined
+        ? html`<svg viewBox="-1 -1 2 2" aria-hidden="true"><path d=${symbolPath(key.symbol)}></path></svg
+            ><span class="character">${text}</span>`
+        : disc === null
+          ? text
+          : html`<span class="disc" style=${swatchProperties(disc)}>${text}</span>`;
     // The state is part of the key's name, not an `aria-pressed`: `wa-button`
     // draws its own `<button>` and passes no `aria-pressed` on to it.
     const spoken = mode === null ? status?.spoken : mode ? "on" : "off";
@@ -230,7 +236,8 @@ export class PuzzleKeys extends SignalWatcher(LitElement) {
     // (On touch devices, preventDefault on touchstart will avoid a later click event.
     // This must be installed on touchstart rather than pointerdown, because it's
     // impossible on iOS Safari to prevent a pointerdown from generating a click.)
-    if (!(event.target instanceof HTMLElement)) {
+    // An `Element` and not an `HTMLElement`: a color's symbol is an SVG.
+    if (!(event.target instanceof Element)) {
       return;
     }
     const target = event.target.closest("[data-button]");
@@ -350,6 +357,25 @@ export class PuzzleKeys extends SignalWatcher(LitElement) {
         /* A default wa-button's border is transparent; a key painted in a pale
          * board color needs an edge to read as a key. */
         border-color: var(--swatch-edge);
+      }
+
+      /* A color's symbol, as the board draws it, and in the corner the
+       * character that types it. */
+      .symbol {
+        position: relative;
+      }
+      .symbol svg {
+        width: 1.15em;
+        height: 1.15em;
+        fill: currentColor;
+      }
+      .character {
+        position: absolute;
+        inset-block-start: 0.15em;
+        inset-inline-end: 0.35em;
+        font-size: 0.65em;
+        line-height: 1.2;
+        text-transform: uppercase;
       }
 
       /* A mode in force changes what every tap on the board does, so it is
