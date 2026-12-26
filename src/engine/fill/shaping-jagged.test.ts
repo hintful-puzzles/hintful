@@ -17,7 +17,7 @@ import { spaceOf } from "./board.ts";
 import { fillGame } from "./game.ts";
 import { offSquares } from "./off-squares.ts";
 import { shapeKey } from "./shaping/input.ts";
-import { letterEdit, placedAt } from "./shaping/lay.ts";
+import { letterEdit, placedAt, wallLaying } from "./shaping/lay.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("shaping", shaping);
@@ -153,7 +153,7 @@ describe("the squares off a jagged board", () => {
     expect(walk(CURSOR_DOWN, 3)).toEqual([3, 4]);
     expect(walk(CURSOR_DOWN, 1)).toEqual([3, 6]);
     // With a shape in hand it is on a square, and one on the board.
-    game.interpretMove(b, ui, ds, { x: 0, y: 0 }, shapeKey(1));
+    game.interpretMove(b, ui, ds, { x: 0, y: 0 }, shapeKey(wallLaying(shaping), 1));
     expect([ui.cursor.x, ui.cursor.y]).toEqual([3, 7]);
     expect(walk(CURSOR_UP, 1)).toEqual([3, 3]);
   });

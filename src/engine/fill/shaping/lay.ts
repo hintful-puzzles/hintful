@@ -1,10 +1,10 @@
 /**
- * How a piece comes onto a board of shapes and off it, each as one edit:
+ * How a piece comes onto a board of borders and off it, each as one edit:
  * laid whole, closed round five squares penciled with its letter, or taken up.
  * None of it asks whether the piece is right.
  */
 
-import { PENTOMINO_LYINGS, pentominoOf } from "../../board/pentominoes.ts";
+import { PENTOMINOES, pentominoOf } from "../../board/pentominoes.ts";
 import type { Point } from "../../contract/types.ts";
 import { clueAt, type GridSpace } from "../../solve/describe-runtime.ts";
 import { wallGroups } from "../../solve/described-rules.ts";
@@ -12,21 +12,13 @@ import type { FillBoard, FillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import { offSquares } from "../off-squares.ts";
 import { listOf, spaceOf } from "../space.ts";
+import { type Laying, offGrid, waysOf } from "./laying.ts";
 import { letterSlot, wallOf } from "./state.ts";
 
 /** The squares of a piece. */
 const PIECE = 5;
 
-/** Each shape's ways to lie, the first as it is drawn on its key. */
-export const WAYS = PENTOMINO_LYINGS.reduce<
-  (typeof PENTOMINO_LYINGS)[number]["cells"][][]
->((ways, { shape, cells }) => {
-  ways[shape] = [...(ways[shape] ?? []), cells];
-  return ways;
-}, []);
-
-/** How far off the grid, in squares, a piece is still held over it. */
-const REACH = 0.75;
+const WAYS = waysOf(PENTOMINOES, PENTOMINOES.letters);
 
 /** How far from the pointer, in squares, a piece goes to fit the outline of a
  * board that is no whole grid. It is drawn where it would lie, and by touch it is
@@ -44,8 +36,7 @@ export function placedAt(
   at: Point,
 ): number[] | null {
   const { w, h } = b;
-  if (at.x < -REACH || at.y < -REACH || at.x > w + REACH || at.y > h + REACH)
-    return null;
+  if (offGrid(b, at)) return null;
   const cells = WAYS[shape][way];
   const wide = 1 + Math.max(...cells.map(([x]) => x));
   const high = 1 + Math.max(...cells.map(([, y]) => y));
@@ -138,11 +129,7 @@ function close(d: Draft, G: readonly number[]): void {
 
 /** Laying a piece on the squares `G`: every piece it covers part of comes
  * up. `null` where it lies there already. */
-export function layEdit(
-  module: FillModule,
-  b: FillBoard,
-  G: readonly number[],
-): Edit | null {
+function layEdit(module: FillModule, b: FillBoard, G: readonly number[]): Edit | null {
   const d = draftOf(module, b);
   const pieces = piecesOf(d);
   const covered = new Set(G.flatMap((c) => (pieces[c] === null ? [] : [pieces[c]])));
@@ -223,3 +210,15 @@ export function letterEdit(
   }
   return editOf(d);
 }
+
+/** The pentominoes laid on `module`'s board of borders. */
+export const wallLaying = (module: FillModule): Laying => ({
+  letters: PENTOMINOES.letters,
+  ways: WAYS,
+  back: "Borders",
+  // The cursor walks the half grid (`edge-target.ts`).
+  halfGrid: true,
+  placedAt: (b, shape, way, at) => placedAt(module, b, shape, way, at),
+  layEdit: (b, G) => layEdit(module, b, G),
+  pencil: (b, shape, path, closes) => letterEdit(module, b, shape + 1, path, closes),
+});

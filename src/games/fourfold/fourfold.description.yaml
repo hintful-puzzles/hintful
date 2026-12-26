@@ -20,7 +20,16 @@ help:
     * No 2×2 of squares is all shaded.
     * Two pieces of the same shape never share a side. They may touch at a corner.
   controls: |-
-    {{controls}}
+    The four shapes are keys beside the board or under it.
+
+    * **Drag a shape from its key onto the board** to lay it there. It goes in the region you hold it over, turned if it has to be, and takes the place of the squares you shaded in that region. Where no turn of it fits the region, it does not show.
+    * **Tap a shape to pick it**, and tap it again to turn it, through its mirrored ways too. Then tap a region to lay it, or tap a finished piece to take it up.
+
+    A region's four shaded squares wear their shape's color, however you shaded them. That does not say the piece is right.
+
+    **Shade**, the last key, puts the shape back, and then you mark squares one at a time. {{controls}}
+
+    On a keyboard, type a shape's letter to pick it and again to turn it. The arrow keys then move it over the board, and Enter or Space lays it. Enter on a finished piece takes it up. B or Escape puts the shape back.
 
     You need not mark anything clear to finish: the puzzle is solved as soon as the shaded squares are all in place. Squares that break a rule turn red.
 
@@ -129,7 +138,7 @@ implied:
 freedom: { kind: fill }
 play:
   values:
-    1: { does: shade it, key: S, glyph: "###", paint: domino }
+    1: { does: shade it, key: "1", glyph: "###", paint: domino }
     2: { does: cross it out, key: X, glyph: " x ", paint: cross }
   primary: 1
   secondary: 2
@@ -138,7 +147,7 @@ play:
   # A click goes round empty, the button's mark and the other one.
   click: cycle
   # A region's shaded squares are one piece, so its shape is seen at a glance.
-  pieces: region
+  pieces: { in: region, letters: LITS }
   boards: [6x6, 6x8, 8x10, 10x10]
   hintMarks:
     ring: the squares the step decides. The sentence says what they must be.

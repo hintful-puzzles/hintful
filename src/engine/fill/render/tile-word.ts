@@ -158,6 +158,9 @@ export const TINT_DARK = 5;
  * (`play.shapes`), a number from {@link TINT_SHAPE_SHIFT}, where a board of
  * shapes, which has no claims, keeps no side. */
 export const TINT_SHAPED = 6;
+/** The cell's piece is whole and wears its shape's color (`play.pieces`), a
+ * number from {@link TINT_SHAPE_SHIFT} too. Its surface takes none. */
+export const TINT_PIECE = 7;
 export const TINT_SHAPE_SHIFT = 3;
 export const TINT_SHAPE = 0b1111;
 /** Side `d`'s wall bounds a claim not yet settled: one more than its clue's

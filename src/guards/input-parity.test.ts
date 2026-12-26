@@ -147,6 +147,10 @@ const KEYPAD_WITHOUT_PENCIL: Record<string, string> = {
   filling:
     "A number is placed only by typing it into a selected square; no pointer " +
     "gesture writes one, so on touch the keypad is the only way to fill a square.",
+  fourfold:
+    "Its keys are the four shapes, which the player must see to play: one is " +
+    "dragged onto the board to be laid there, or picked and laid by a tap, and " +
+    "no press on the board says which of four is meant.",
   net:
     "Moving the square the network is lit from and jumbling the unlocked squares " +
     "are keys on the keyboard (Ctrl+arrow, J); the Source and Jumble keys are the " +

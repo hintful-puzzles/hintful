@@ -1,5 +1,5 @@
-/** What a square of a board of shapes shows beside its walls: the letter the
- * player penciled there, and the shape held over it, before it is laid. */
+/** What a square of a board whose shapes are laid shows beside its own marks: the
+ * letter the player penciled there, and the shape held over it, before it is laid. */
 
 import { PENTOMINO_LETTERS } from "../../board/pentominoes.ts";
 import { glyphFont } from "../../render/draw.ts";
@@ -36,12 +36,30 @@ export function packShaped(
   ui: FillUi,
 ): void {
   into.clear();
+  if (module.play?.shapes !== undefined) packLetters(module, into, b, ui);
+  packHeld(module, into, b, ui);
+}
+
+function packLetters(
+  module: FillModule,
+  into: OverlaySidecar,
+  b: FillBoard,
+  ui: FillUi,
+): void {
   const letters = letterSlot.of(b).slice();
   const drawn = strokeEdit(module, b, ui)?.letter ?? [];
   for (let i = 0; i < drawn.length; i += 2) letters[drawn[i]] = drawn[i + 1];
   letters.forEach((v, c) => {
     into.add(c, v);
   });
+}
+
+function packHeld(
+  module: FillModule,
+  into: OverlaySidecar,
+  b: FillBoard,
+  ui: FillUi,
+): void {
   const held = heldSquares(module, b, ui);
   if (held === null) return;
   const over = (x: number, y: number): boolean =>

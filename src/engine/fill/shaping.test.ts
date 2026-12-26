@@ -34,12 +34,13 @@ import { newBoard, paramSpaceOf } from "./board.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
-import { BORDERS_KEY, shapeKey } from "./shaping/input.ts";
-import { letterEdit } from "./shaping/lay.ts";
+import { BACK_KEY, shapeKey } from "./shaping/input.ts";
+import { letterEdit, wallLaying } from "./shaping/lay.ts";
 import { letterSlot } from "./shaping/state.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("shaping", shaping);
+const keyOf = (shape: number): number => shapeKey(wallLaying(shaping), shape);
 const p = { ...game.defaultParams(), w: 5, h: 5 };
 const sp = paramSpaceOf(shaping, p);
 // A board dealt from a fixed seed.
@@ -156,7 +157,7 @@ describe("a finished region of a shape", () => {
     const lit = (presses: readonly number[]): number =>
       painted({ presses }).filter((c) => c === GOAL_WASH).length;
     expect(lit([])).toBe(0);
-    expect(lit([shapeKey(first)])).toBe(
+    expect(lit([keyOf(first)])).toBe(
       [...clues.letter.v].filter((v) => v === first).length,
     );
   });
@@ -234,21 +235,21 @@ describe("the shapes in the player's hand", () => {
     const status = () => game.input?.keyStatus?.(g.board(), g.ui) ?? [];
     const picked = () =>
       status().flatMap((s) => (s.look === "picked" ? [s.button] : []));
-    expect(picked()).toEqual([BORDERS_KEY]);
-    expect(g.key(BORDERS_KEY)).toBe(false);
-    g.key(shapeKey(L));
-    expect(picked()).toEqual([shapeKey(L)]);
+    expect(picked()).toEqual([BACK_KEY]);
+    expect(g.key(BACK_KEY)).toBe(false);
+    g.key(keyOf(L));
+    expect(picked()).toEqual([keyOf(L)]);
     // Again turns it, through its eight ways and back to the first.
     const ways = Array.from({ length: 8 }, () => {
       const { cells } = status()[L];
       expect(shapeOn(cells)).toBe(L);
-      g.key(shapeKey(L));
+      g.key(keyOf(L));
       return JSON.stringify(cells);
     });
     expect(new Set(ways).size).toBe(8);
     expect(JSON.stringify(status()[L].cells)).toBe(ways[0]);
     g.key(ESCAPE);
-    expect(picked()).toEqual([BORDERS_KEY]);
+    expect(picked()).toEqual([BACK_KEY]);
   });
 
   it("are faint once used, on a board that has each once, and there alone", () => {
@@ -270,7 +271,7 @@ describe("the shapes in the player's hand", () => {
 
   it("are laid by the right button, dragged from off the board", () => {
     const g = playing();
-    g.key(shapeKey(I));
+    g.key(keyOf(I));
     // Off the board it is over nothing, and let go there it is not laid.
     g.lay(null, 14, null);
     expect(g.board()).toBe(board);
@@ -288,9 +289,9 @@ describe("the shapes in the player's hand", () => {
 
   it("take the place of a piece they cover part of, walls and all", () => {
     const g = playing();
-    g.key(shapeKey(I));
+    g.key(keyOf(I));
     g.lay(null, 14);
-    g.key(shapeKey(I));
+    g.key(keyOf(I));
     g.lay(null, 14);
     expect(g.piece(14)).toHaveLength(5);
     expect(new Set(g.piece(14)?.map((c) => Math.floor(c / 6)))).toEqual(new Set([2]));
@@ -304,7 +305,7 @@ describe("the shapes in the player's hand", () => {
 
   it("write their letter, a drag on each square it passes and a tap taking it off", () => {
     const g = playing();
-    g.key(shapeKey(L));
+    g.key(keyOf(L));
     // The given F is passed over.
     g.write(0, 2);
     expect(g.letters()).toEqual([
@@ -314,7 +315,7 @@ describe("the shapes in the player's hand", () => {
     g.write(2);
     expect(g.letters()).toEqual([[1, L]]);
     // Another's letter takes its place.
-    g.key(shapeKey(I));
+    g.key(keyOf(I));
     g.write(1);
     expect(g.letters()).toEqual([[1, I]]);
   });
@@ -322,7 +323,7 @@ describe("the shapes in the player's hand", () => {
   it("close five squares of their letter into a piece, a given one among them", () => {
     const g = playing();
     // F's squares: 0 is given.
-    g.key(shapeKey(F));
+    g.key(keyOf(F));
     g.write(1);
     g.write(7, 8);
     expect(g.piece(0)).toBeNull();
@@ -330,20 +331,20 @@ describe("the shapes in the player's hand", () => {
     expect(g.piece(0)).toEqual([0, 1, 7, 8, 13]);
     expect(g.letters()).toEqual([]);
     // A tap on the piece takes it up, whichever shape is picked.
-    g.key(shapeKey(L));
+    g.key(keyOf(L));
     g.write(7);
     expect([...g.board().values].some((v) => v === 1)).toBe(false);
   });
 
   it("close no five of another shape, nor past a side marked open", () => {
     const g = playing();
-    g.key(shapeKey(L));
+    g.key(keyOf(L));
     g.write(1, 5);
     expect(g.letters()).toHaveLength(5);
     expect(g.piece(1)).toBeNull();
 
     const open = playing();
-    open.key(shapeKey(I));
+    open.key(keyOf(I));
     const side = space.edgeOf(8, 9);
     const marked = game.executeMove(board, { set: [side, 2] });
     const five = [2, 8, 14, 20, 26].flatMap((c) => [c, I + 1]);
@@ -361,12 +362,12 @@ describe("the shapes in the player's hand", () => {
 
   it("are written and laid from the keyboard as with the pointer", () => {
     const typed = playing();
-    typed.key(shapeKey(L));
+    typed.key(keyOf(L));
     typed.key(CURSOR_RIGHT);
     typed.key(CURSOR_DOWN);
     typed.key(CURSOR_SELECT);
     const pointed = playing();
-    pointed.key(shapeKey(L));
+    pointed.key(keyOf(L));
     pointed.write(7);
     expect(typed.letters()).toEqual(pointed.letters());
     typed.key(CURSOR_DOWN);
@@ -383,11 +384,11 @@ describe("the shapes in the player's hand", () => {
     if (!plan.ok) throw new Error("no plan");
     const [step] = plan.steps;
     const plain = game.hint.play.gesture?.(start, ui, ds, step.move, step);
-    game.interpretMove(start, ui, ds, { x: 0, y: 0 }, shapeKey(L));
+    game.interpretMove(start, ui, ds, { x: 0, y: 0 }, keyOf(L));
     expect(game.hint.play.gesture?.(start, ui, ds, step.move, step)).toEqual([
-      { kind: "key", code: BORDERS_KEY },
+      { kind: "key", code: BACK_KEY },
       ...(plain ?? []),
-      { kind: "key", code: shapeKey(L) },
+      { kind: "key", code: keyOf(L) },
     ]);
   });
 

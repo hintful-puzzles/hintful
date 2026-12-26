@@ -5205,6 +5205,30 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/shaping/shade.ts",
+    cases: [
+      {
+        within: "nearest",
+        why: "a shape is laid over the edge of its part",
+        find: "!on.every((d) => inside.has(d))",
+        replace: "!on.some((d) => inside.has(d))",
+      },
+      {
+        within: "shadeLaying",
+        why: "a shape that must turn to fit is not laid",
+        find: "k < turned.length",
+        replace: "k < 1",
+      },
+      {
+        within: "shadeLaying",
+        why: "a shape laid leaves the part's other shaded squares",
+        find: "return [c, lies ? shaded : 0];",
+        replace: "return lies ? [c, shaded] : [];",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/shaping/input.ts",
     cases: [
       {
@@ -5586,13 +5610,13 @@ export const MODULES = [
         replace: "out[c] = 0;",
       },
       {
-        within: "tintsOf",
+        within: "clueWords",
         why: "a finished rectangle keeps the plain finished shade, not its clue's fill",
         find: "for (const c of G) out[c] = clue[held] + 1;",
         replace: "",
       },
       {
-        within: "tintsOf",
+        within: "clueWords",
         why: "a claim short of its size wears no fill until it holds",
         find: "out[c] = (out[c] & ~TINT_FILL) | (clue[owner[c]] + 1);",
         replace: "out[c] = out[c];",
@@ -7365,10 +7389,10 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "paintPiece",
+        within: "slotsOf",
         why: "a faded line is drawn in the board's ink",
-        find: "? piece.slot.map(() => cx.pal.COL_HIGHLIGHT_PAINT + frame.highlight)",
-        replace: "? piece.slot.map((s) => s)",
+        find: "if (faded) return slot.map(() => pal.COL_HIGHLIGHT_PAINT + highlight);",
+        replace: "if (faded) return slot;",
       },
     ],
   },

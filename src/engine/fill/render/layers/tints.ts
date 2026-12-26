@@ -16,11 +16,13 @@ import {
 } from "../../board.ts";
 import { claimsOf } from "../../claims.ts";
 import type { FillPlay } from "../../play.ts";
+import { finishedPieces } from "../../shaping/shade.ts";
 import {
   dirTo,
   TINT_DARK,
   TINT_FILL,
   TINT_INSIDE_SHIFT,
+  TINT_PIECE,
   TINT_SHAPE_SHIFT,
   TINT_SHAPED,
   TINT_SIDE_BITS,
@@ -93,32 +95,50 @@ export function finishedShapes(
  * finished region, else 0. */
 function shapesOf(module: FillModule, b: FillBoard): Uint32Array | null {
   const shapes = finishedShapes(module, b);
-  if (shapes === null) return null;
-  const out = new Uint32Array(spaceOf(module, b).cells.length);
+  return shapes === null ? null : shapeWords(b, shapes, TINT_SHAPED);
+}
+
+/** Per square of board `b`, `tint` with its shape where one of `shapes` lies on
+ * it, else 0. */
+function shapeWords(
+  { w, h }: FillBoard,
+  shapes: readonly { shape: number; cells: readonly number[] }[],
+  tint: number,
+): Uint32Array {
+  const out = new Uint32Array(w * h);
   for (const { shape, cells } of shapes)
-    for (const c of cells) out[c] = TINT_SHAPED | (shape << TINT_SHAPE_SHIFT);
+    for (const c of cells) out[c] = tint | (shape << TINT_SHAPE_SHIFT);
   return out;
 }
 
-/**
- * Per square of board `b`, its tint word (`tile-word.ts`): one more than the
- * fill it wears, or 0: its clue's, where it holds one of the colored kind;
- * on a finished region (`finished.ts`), the clue's it holds, on every square
- * of it; and on a claim not yet settled (`claims.ts`), its clue's, as a
- * patch the moment it is drawn; and with no colored kind or claims, the dark
- * fill on a finished region holding a dark clue at a center. Beside it, each wall of such a claim in its
- * clue's line color, so it reads as the player's to shape and not as the
- * region's end, but against a group whose walls stand, whose wall it is;
- * and each edge inside a claim, whose open mark the fill says.
- */
+/** Per square of board `b`, its tint word (`tile-word.ts`), `null` where the board
+ * tints none: its whole piece's shape's; on a board with no colored kind or
+ * claims, its finished region's shape's, or the dark fill where that holds a
+ * dark clue at a center; and else its clue's ({@link clueWords}). */
 export function tintsOf(
   module: FillModule,
   play: FillPlay,
   b: FillBoard,
 ): Uint32Array | null {
+  if (play.pieces !== undefined && play.primary !== undefined)
+    return shapeWords(b, finishedPieces(b, play.pieces, play.primary), TINT_PIECE);
+  if (play.colored !== undefined || play.claims !== undefined)
+    return clueWords(module, play, b);
+  return play.shapes === undefined ? darkTints(module, b) : shapesOf(module, b);
+}
+
+/**
+ * Per square of board `b`, its tint word by the clues: one more than the
+ * fill it wears, or 0: its clue's, where it holds one of the colored kind;
+ * on a finished region (`finished.ts`), the clue's it holds, on every square
+ * of it; and on a claim not yet settled (`claims.ts`), its clue's, as a
+ * patch the moment it is drawn. Beside it, each wall of such a claim in its
+ * clue's line color, so it reads as the player's to shape and not as the
+ * region's end, but against a group whose walls stand, whose wall it is;
+ * and each edge inside a claim, whose open mark the fill says.
+ */
+function clueWords(module: FillModule, play: FillPlay, b: FillBoard): Uint32Array {
   const kind = play.colored as ClueKind | undefined;
-  if (kind === undefined && play.claims === undefined)
-    return play.shapes === undefined ? darkTints(module, b) : shapesOf(module, b);
   const clue =
     kind === undefined ? new Int32Array(b.w * b.h).fill(-1) : tintsOfClues(b, kind);
   const out = Uint32Array.from(clue, (t) => t + 1);

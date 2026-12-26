@@ -20,7 +20,17 @@ import { type FillBoard, spaceOf } from "../../board.ts";
 import { tallyPlaced } from "../../tally-display.ts";
 import type { FillPalette } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
-import { DIRS, ERR_AT, FIXED, JOIN_SHIFT, SHAPE_OPEN } from "../tile-word.ts";
+import {
+  DIRS,
+  ERR_AT,
+  FIXED,
+  JOIN_SHIFT,
+  SHAPE_OPEN,
+  TINT_FILL,
+  TINT_PIECE,
+  TINT_SHAPE,
+  TINT_SHAPE_SHIFT,
+} from "../tile-word.ts";
 import type { TileFrame } from "./layer.ts";
 
 /** Each cell's joins on a board whose parts hold a piece each (`play.pieces`):
@@ -64,7 +74,7 @@ export function joinsOf(cx: FillSetup, b: FillBoard): Int16Array {
   const sp = spaceOf(module, b);
   const partOf = (name?: string) =>
     name === undefined ? null : (b.dealt[name] as unknown as Partition);
-  const pieces = partOf(module.play?.pieces);
+  const pieces = partOf(module.play?.pieces?.in);
   if (pieces !== null) return partJoins(b, sp, pieces, joins);
   const whole = partOf(module.play?.whole?.part);
   const alike = (c: number) => sp.adj4[c].filter((d) => b.values[d] === b.values[c]);
@@ -142,6 +152,18 @@ function runJoins(
   return JOINED_OPEN;
 }
 
+/** The slots the piece on the tile is drawn in: a faded highlight's, which
+ * holds its quieter color; a finished piece's shape's; or its painter's. */
+function slotsOf(
+  { pal }: FillSetup,
+  { faded, highlight, tint }: TileFrame,
+  slot: readonly number[],
+): readonly number[] {
+  if (faded) return slot.map(() => pal.COL_HIGHLIGHT_PAINT + highlight);
+  if ((tint & TINT_FILL) !== TINT_PIECE) return slot;
+  return slot.map(() => pal.COL_TINT + ((tint >> TINT_SHAPE_SHIFT) & TINT_SHAPE));
+}
+
 /** The piece on the tile, and a piece taken away from it a moment ago:
  * `anim`, the value it grows from or shrinks into, and how far it has got,
  * 0 to 1. A piece taken away shrinks into its cell; one placed grows alone,
@@ -167,10 +189,7 @@ export function paintPiece(
     piece?.painter.paint(
       dr,
       tile,
-      // A faded highlight's slot holds its quieter color.
-      frame.faded
-        ? piece.slot.map(() => cx.pal.COL_HIGHLIGHT_PAINT + frame.highlight)
-        : piece.slot,
+      slotsOf(cx, frame, piece.slot),
       (word & ERR_AT) !== 0,
       {
         grown: anim?.frac ?? 1,

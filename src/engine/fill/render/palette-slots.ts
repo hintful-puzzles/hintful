@@ -7,6 +7,7 @@
 import {
   BLUE,
   BLUE_BOLD,
+  FREE,
   GRAY,
   GREEN,
   RED,
@@ -39,9 +40,15 @@ export const COUNT_INKS: readonly Color[] = [
   GRAY,
 ];
 
-/** Whether the player pencils something that is no value's note. */
+/** What a whole piece wears in place of the shaded color, by its shape's place in
+ * the letters of `play.pieces`: strong enough to read as shaded, and none near
+ * that color, a mistake's red or the hint's blues. */
+export const PIECE_FILLS: readonly Color[] = [0, 2, 4, 8, 6].map((k) => FREE[k]);
+
+/** Whether the board draws in pencil what is no value's note: a mark, or the
+ * outline of a shape held over it. */
 const pencils = (play: FillPlay): boolean =>
-  play.tie !== undefined || play.shapes !== undefined;
+  play.tie !== undefined || play.shapes !== undefined || play.pieces !== undefined;
 
 /** The slots of what the player puts on the board, from `COL_WASH`: the
  * selection, typed entries and notes, the done gray, the sites' washes, the
@@ -135,13 +142,15 @@ export function markSlots(play: FillPlay, COL_WASH: number, cornered: boolean) {
 }
 
 /** The fills a board's regions take their colors from: a colored clue's
- * (`play.colored`), a shape's (`play.shapes`), or none. */
+ * (`play.colored`), a shape's (`play.shapes`, `play.pieces`), or none. */
 export const tintFills = (play: FillPlay): readonly Color[] =>
-  play.shapes !== undefined
-    ? SHAPE_FILLS
-    : play.colored !== undefined
-      ? REGION_SURFACES
-      : [];
+  play.pieces !== undefined
+    ? PIECE_FILLS
+    : play.shapes !== undefined
+      ? SHAPE_FILLS
+      : play.colored !== undefined
+        ? REGION_SURFACES
+        : [];
 
 /** The slots of the pieces and the scores, from `COL_FINISHED`: the tints,
  * the drag, the picks, strokes, stones, chains, squares, the probe's and

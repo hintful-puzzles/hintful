@@ -377,9 +377,12 @@ export interface FillPlay {
    * (`render/layers/tints.ts`), and the twelve are the keys the player lays
    * them and pencils their letters with (`shaping/input.ts`). */
   readonly shapes?: string;
-  /** The dealt partition whose parts hold a piece each, its squares side by
-   * side drawn as one body (`render/layers/piece.ts`). */
-  readonly pieces?: string;
+  /** The dealt partition whose parts hold a tetromino each, in the primary
+   * value, and the letters of those there are (`board/tetrominoes.ts`): a
+   * part's squares side by side are drawn as one body, which wears its shape's
+   * color once it is whole (`render/layers/piece.ts`), and the shapes are the
+   * keys the player lays them with (`shaping/input.ts`). */
+  readonly pieces?: { readonly in: string; readonly letters: string };
   /** The clue kind at a cell each clue of which has a color of its own,
    * worn by its square and by the finished region holding it
    * (`render/layers/tints.ts`). */

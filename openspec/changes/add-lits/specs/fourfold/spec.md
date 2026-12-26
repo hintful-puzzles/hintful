@@ -49,16 +49,23 @@ clue but its regions. No board SHALL need a search or a guess.
 - **WHEN** a board is dealt at Tricky
 - **THEN** Normal's techniques leave it unfinished, and Tricky's finish it
 
-### Requirement: Controls: A click goes round a square's marks
+### Requirement: Controls: The four shapes are laid, or squares marked
 
-The controls SHALL be those `play` declares, with no departure from the engine's: a left
-click shades, a right click marks clear, and each goes round both and empty.
+The controls SHALL be those `play` declares, with no departure from the engine's. The keys
+are L, I, T and S, each a shape to lay, and Shade; with no shape picked a left click
+shades, a right click marks clear, and each goes round both and empty. On the keyboard 1
+shades and X marks clear, S being a shape's letter.
 
 #### Scenario: A fourth shaded square with the preference on
 
 - **WHEN** a region's fourth square is shaded and the preference to cross out what a
   piece rules out is on
 - **THEN** the region's open squares are marked clear
+
+#### Scenario: A piece laid with the preference on
+
+- **WHEN** a shape is laid in a region and that preference is on
+- **THEN** the rest of the region is marked clear
 
 ### Requirement: Hint: A step looks at a few ways one region's piece can lie
 
@@ -98,7 +105,8 @@ only that way takes it in, shaded where every other way does.
 ### Requirement: Look: A region's shaded squares are drawn as one piece
 
 The board SHALL draw a region's shaded squares that lie side by side as one body, apart
-from the next region's, so that a piece's shape is seen at a glance.
+from the next region's, so that a piece's shape is seen at a glance. A region's four
+SHALL wear their shape's color, so that two like pieces side by side are too.
 
 #### Scenario: Two regions' shaded squares side by side
 

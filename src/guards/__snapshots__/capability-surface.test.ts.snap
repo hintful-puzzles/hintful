@@ -386,11 +386,14 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "fourfold",
     "members": [
+      "changedState",
       "deal.tiers",
       "hint",
       "hint.judgeMove",
       "hint.play.gesture",
       "hint.refreshStep",
+      "input.keyStatus",
+      "input.requestKeys",
       "mistakes.clear",
       "mistakes.find",
       "rules",
@@ -400,7 +403,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
+    "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed shaping washedMarks",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",

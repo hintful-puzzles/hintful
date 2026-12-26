@@ -6,6 +6,7 @@
  */
 
 import { PENTOMINO_LETTERS } from "../../engine/board/pentominoes.ts";
+import { TETROMINOES } from "../../engine/board/tetrominoes.ts";
 import { waysOf } from "../../engine/fill/glyphs.ts";
 import { compileExpr } from "../compile-expr.ts";
 import {
@@ -137,24 +138,38 @@ function checkShapes(json: DescriptionJson, d: Description, p: PlayJson): void {
     throw new CompileError(
       "play shapes: a finished region wears its shape's color, on a board that states `closed` and no `colored` or `claims`",
     );
-  // A shape is picked by its letter, and put back by B (`shaping/input.ts`).
+  checkShapeKeys(p, "shapes", PENTOMINO_LETTERS);
+}
+
+/** Refuses a value placed by a key of the shapes `letters`: one is picked by its
+ * letter, and put back by B (`shaping/input.ts`). */
+function checkShapeKeys(p: PlayJson, of: string, letters: string): void {
   const taken = Object.values(p.values ?? {})
     .flatMap(({ key }) => key)
-    .filter((k) => `${PENTOMINO_LETTERS}B`.includes(k));
+    .filter((k) => `${letters}B`.includes(k));
   if (taken.length > 0)
     throw new CompileError(
-      `play shapes: the key ${taken.join(", ")} picks a shape, and cannot place a value too`,
+      `play ${of}: the key ${taken.join(", ")} picks a shape, and cannot place a value too`,
     );
 }
 
-/** Refuses `play.pieces` but over a dealt partition, on a board with a value
- * whose painter joins. */
+/** Refuses `play.pieces` but over a dealt partition, of tetrominoes each named
+ * once, on a board whose primary value has a painter that joins. */
 function checkPieces(json: DescriptionJson, p: PlayJson): void {
   if (p.pieces === undefined) return;
-  if (!isName(json.space.regions?.[p.pieces] ?? null, "dealt"))
-    throw new CompileError(`play pieces: ${p.pieces} is no dealt partition`);
-  if (!Object.values(p.values ?? {}).some((v) => v.paint === "domino"))
-    throw new CompileError("play pieces: no value is painted a piece that joins");
+  const { in: part, letters } = p.pieces;
+  if (!isName(json.space.regions?.[part] ?? null, "dealt"))
+    throw new CompileError(`play pieces: ${part} is no dealt partition`);
+  if (p.values?.[p.primary ?? 0]?.paint !== "domino")
+    throw new CompileError("play pieces: the primary value is no piece that joins");
+  if (
+    new Set(letters).size !== letters.length ||
+    [...letters].some((l) => !TETROMINOES.letters.includes(l))
+  )
+    throw new CompileError(
+      `play pieces: ${letters} is not letters of ${TETROMINOES.letters}, each once`,
+    );
+  checkShapeKeys(p, "pieces", letters);
 }
 
 /** Refuses a reference aid the board cannot have. */

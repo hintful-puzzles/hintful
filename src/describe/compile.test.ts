@@ -2605,6 +2605,32 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/dealt, on an answer in the squares/);
   });
 
+  it("refuses pieces over no dealt partition, of no such shapes, or keyed as a value is", () => {
+    const quartering =
+      "src/engine/testing/fixtures/quartering/quartering.description.yaml";
+    type Quartering = {
+      play: {
+        primary: number;
+        pieces: { in: string; letters: string };
+        values: Record<string, { key: string }>;
+      };
+    };
+    const refused = (edit: (j: Quartering) => void, message: RegExp) =>
+      expect(() =>
+        compileEdited(quartering, (j: Quartering) => {
+          edit(j);
+          return j;
+        }),
+      ).toThrow(message);
+    refused((j) => (j.play.pieces.in = "rows"), /rows is no dealt partition/);
+    refused((j) => (j.play.pieces.letters = "LL"), /each once/);
+    refused((j) => (j.play.values["1"].key = "S"), /the key S picks a shape/);
+    refused((j) => (j.play.values["2"].key = "B"), /the key B picks a shape/);
+    refused((j) => {
+      j.play.primary = 2;
+    }, /no piece that joins/);
+  });
+
   it("refuses an outline, its ID's runs and a size off the clues where they cannot stand", () => {
     const winding = "src/engine/testing/fixtures/winding/winding.description.yaml";
     type Winding = {

@@ -610,7 +610,10 @@ function it does not have, naming it. What a description author acts on:
   (the `shaping` mode, `fill/shaping/`, and the fixture of that name): picked to
   pencil a letter on squares, five of which close into a piece, or dragged onto
   the board and laid. It is over a board of borders, which draws them with none
-  picked, and the answer is still the walls. A division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which
+  picked, and the answer is still the walls. `play.pieces` does the same for a
+  shaded board whose dealt parts hold a tetromino each (the `quartering`
+  fixture): a shape is laid within one part, by shading its squares, and the
+  board keeps nothing more of it. A division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which
   the live errors and the finished shade read (`docs/rendering.md`
   § "Live errors are the rules'"), and so do the finish test and Check &
   save: a ladder that has placed every wall has finished, its open edges

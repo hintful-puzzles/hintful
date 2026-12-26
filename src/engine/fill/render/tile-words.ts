@@ -219,7 +219,8 @@ function packFrame(
     ds.highlit.add(i, k);
   });
   packTies(cx, ds.tied, shown, mistakes ?? [], words.citedTies, ui);
-  if (cx.play.shapes !== undefined) packShaped(cx.module, ds.shaped, shown, ui);
+  if (cx.play.shapes !== undefined || cx.play.pieces !== undefined)
+    packShaped(cx.module, ds.shaped, shown, ui);
   packJoints(
     cx,
     ds.joints,

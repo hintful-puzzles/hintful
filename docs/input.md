@@ -487,7 +487,7 @@ read one function. A key the drag has no button for is a `keyOnly` verb on a
 square and its digit, a region and its color, a line and its color. Never the
 other way about, a value picked first and then put on targets, which makes a
 click mean something the player has to remember. The one exception is a piece
-that is laid (`play.shapes`): its keys are the pieces, always in view, the one
+that is laid (`play.shapes`, `play.pieces`): its keys are the pieces, always in view, the one
 in hand is marked on its key, and the player asked for it.
 
 - **On squares, that is `play.numbers`**, with `pictures` where the values are

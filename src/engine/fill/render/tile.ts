@@ -126,13 +126,13 @@ function drawTile(pass: TilePass, cell: TileCell): void {
   const framed = places > 0 && pictured && (word & CURSOR) !== 0;
   const highlight = cursorHighlight(cx, frame, framed);
   paintSurface(pal, frame, highlight);
-  paintHeld(shaped, pal.COL_TINT, pal.COL_PENCIL, frame);
   if (lattice) paintLattice(frame, lay.f.boardW, play.secondary);
   const alongInk = alongInkOf(pal, lineWord, highlight);
   if (crossed) paintCornerCrosses(frame, lay.f.boardW);
   if (play.leadingDiagonal === true && x === y) paintLeadingDiagonal(frame);
   paintPiece(cx, frame, t.anim);
   paintJoints(cx, joints, frame);
+  paintHeld(shaped, pal.COL_TINT, pal.COL_PENCIL, frame);
   if (labeled) paintPieceLabel(frame, () => glyph(v));
   paintPartClue(pal.COL_DONE, frame);
   const raised = (lineWord & RAISED) !== 0;

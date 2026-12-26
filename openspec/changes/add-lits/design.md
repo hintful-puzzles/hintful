@@ -67,28 +67,24 @@ like in Pentominoes". So, as there: the shapes are keys beside the board or unde
 is dragged onto the board, tapped to pick its shape and again to turn it, and a finished
 piece wears its shape's color, which also shows two like pieces side by side at a glance.
 
-What was read of the engine, 2026-12-26, and what follows from it:
+Built 2026-12-27, and what was decided on the way:
 
-- **Reuse Pentominoes' keys and gestures** (`src/engine/fill/shaping/`): `input.ts`, `ui.ts`,
-  the key's drag as the right button, the turning, the held preview. They are tied to
-  pentominoes by `PENTOMINO_LETTERS`, `WAYS` and `PIECE` in `input.ts` and `lay.ts`, and
-  `src/describe/fill/play.ts` refuses `play.shapes` on anything else. The set of shapes
-  becomes what a board gives; `src/engine/board/tetrominoes.ts` has the four.
-- **What laying does is each board's own.** There it builds walls and pencils letters; here
-  it shades four squares and takes up the region's earlier piece, in one edit and one Undo.
-  The square's marks are the only state, so no save or ID changes.
-- **Proposed, to be tried in the app**: a shape held over the board goes to the nearest
-  place where it lies in one region, as on a Jagged board near its edge, since a piece
-  over a heavy line is never an answer; with a shape picked, a tap on a finished piece
-  takes it up and any other tap lays the shape; the last key goes back to shading squares
-  one at a time. Laying a shape says nothing of whether it is right.
-- **The letter keys clash**: S shades a square and X crosses one out now, and L, I, T and S
-  are the shapes' letters. Changing what S does is the player's to notice: say so in the
-  help and tell the owner.
-- **Colors**: a shape's color must stand apart from the mistake's red and the clear mark in
-  both schemes, and a piece not yet of four squares keeps the shaded color. The body drawn
-  by `play.pieces` stays.
-- The preference that crosses out what a piece rules out applies to a laid piece too.
+- **One mode's input, two layings.** Pentominoes' keys, turning, held preview and drag are
+  the engine's (`fill/shaping/input.ts`); what laying and tapping do to the board is a
+  `Laying`, one for walls and letters, one for shading (`shaping/shade.ts`). The key is
+  `play.pieces`, which already named the partition and now names the shapes too, so a
+  save or an ID holds nothing new.
+- **A shape goes in the region under the pointer, turned if it must be.** The plan was the
+  nearest place in any one region. But most regions here have room for a shape one or two
+  ways only, so a tap would often have laid it next door, over the piece there. Where
+  no turn fits, nothing is shown and nothing is laid.
+- **The right button lays too**, as in Pentominoes, since a key's drag arrives as it, from a
+  point that a finger's lift can put on the board. Crossing out is with Shade picked.
+- **S is the shape's.** Shading from the keyboard is 1, as in Bricks, or Enter; X still
+  crosses out.
+- **The colors** are yellow, teal, orange and brown (`PIECE_FILLS`). Pentominoes' fills are
+  washes, too pale to read as shaded, and pink stood too near a mistake's red and was
+  lost on a pink region. A rule broken still turns its squares red over the color.
 
 ## For the owner
 

@@ -3699,8 +3699,14 @@
               ]
             },
             "pieces": {
-              "type": "string",
-              "description": "The dealt partition whose parts hold a piece each, of the value a joining painter draws (`paint: domino`): its squares side by side in one part are drawn as one body, and never with those of the next part."
+              "type": "object",
+              "description": "The dealt partition whose parts hold a tetromino each (`in`), of the primary value, which a joining painter draws (`paint: domino`), and the `letters` of those there are, of `ILOST`. A part's squares side by side are drawn as one body, never with those of the next part, and a whole piece wears its shape's color. The shapes are keys (`engine/fill/shaping/input.ts`), in the letters' order: one is dragged onto the board, or picked and laid by a tap, always within one part. Their letters are the player's keys, and B puts a shape back, so no value's `key` is one of them.",
+              "required": ["in", "letters"],
+              "additionalProperties": false,
+              "properties": {
+                "in": { "type": "string" },
+                "letters": { "type": "string", "pattern": "^[ILOST]{1,5}$" }
+              }
             },
             "whole": {
               "type": "object",

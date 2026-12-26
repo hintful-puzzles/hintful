@@ -48,12 +48,12 @@ shape:
 freedom: { kind: fill }
 play:
   values:
-    1: { does: shade it, key: S, glyph: "###", paint: domino }
+    1: { does: shade it, key: "1", glyph: "###", paint: domino }
     2: { does: cross it out, key: X, glyph: " x ", paint: cross }
   primary: 1
   secondary: 2
   blank: 2
-  pieces: region
+  pieces: { in: region, letters: LITS }
   boards: [6x6]
   hintMarks:
     ring: the squares the step decides.

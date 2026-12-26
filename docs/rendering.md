@@ -926,7 +926,7 @@ names the one it applies.
   later half's edge paints over its partner's half of the divider. A domino
   has a divider in the board's own color; a boat has round ends and none, as
   it is one hull. A piece that bends is cut back at the inside of its bend; where
-  each part of a dealt partition holds one, `play.pieces` joins it (Fourfold). In a
+  each part of a dealt partition holds one, `play.pieces` joins it and gives it its shape's color once it is whole (Fourfold). In a
   fill game a painter that `runs` (`hull`) is told its
   joins by the engine, its way still open (`JOINED_OPEN`) drawn as a small
   square, so a game writes no join rule of its own. A joined piece covers the line or wall between its cells:

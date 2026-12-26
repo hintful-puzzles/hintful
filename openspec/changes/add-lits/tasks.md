@@ -1,7 +1,7 @@
 ## Next
 
-3.6, the owner's ask while playing, before anything else (design.md § "The shapes to see
-and place"). They are playing the game now and may say more of it.
+Only 4.1 is left: the owner plays it with the shapes as keys (3.6, 3.7), and archiving
+waits on their word.
 
 ## 1. Prototype, before anything is built
 
@@ -28,9 +28,9 @@ and place"). They are playing the game now and may say more of it.
 - [x] 3.4 Played in the app by pointer, touch and keyboard, light and dark; the
       hint's words read against the board by a subagent
 - [x] 3.5 `npm run game -- fourfold` and `npm run test:hint-sweeps` green, pushed
-- [ ] 3.6 The four shapes are keys, dragged onto the board or picked and turned, and a
+- [x] 3.6 The four shapes are keys, dragged onto the board or picked and turned, and a
       finished piece wears its shape's color: the engine on the `quartering` fixture first
-- [ ] 3.7 Its help, spec deltas and hint legend; Pentominoes unmoved; played by pointer,
+- [x] 3.7 Its help, spec deltas and hint legend; Pentominoes unmoved; played by pointer,
       touch and keyboard, light and dark; `npm run game -- fourfold`, sweeps, pushed
 
 ## 4. Acceptance
