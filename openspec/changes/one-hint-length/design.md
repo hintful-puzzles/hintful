@@ -37,3 +37,9 @@ Some more could pass it only at their longest reading, each number of two digits
 of three: Ascent `pointers` and `lines`, Rectangles `fit`, and Net's whole trap family. A
 `{fit: …}` form is the way to hold those. To list them, print each wording whose `longest` in
 `wordingFindings` (`src/describe/lint.ts`) is past the limit.
+
+**Reword, do not trim.** A `long:` gives the reason its wording needs the room, and some of
+those are the owner's: Boats `shared` read as unsound without the middle boat's line
+(2026-10-22), and Net's bare "seal off" as opaque (2026-09-30). Keep what the reason names
+and find the room elsewhere: a mark that already shows a thing, a phrase said once for two
+numbers, or a chain said as two steps.

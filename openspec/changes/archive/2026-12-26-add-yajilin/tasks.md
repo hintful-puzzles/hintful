@@ -1,7 +1,6 @@
 ## Next
 
-4.1: the owner plays it. design.md § "For the owner" has the questions. Archive on
-their word.
+Nothing: accepted by the owner, 2026-12-26.
 
 ## 1. Prototype, before anything is built
 
@@ -33,4 +32,4 @@ their word.
 
 ## 4. Acceptance
 
-- [ ] 4.1 The owner plays it. Archive on their word
+- [x] 4.1 The owner played it and accepted it, 2026-12-26

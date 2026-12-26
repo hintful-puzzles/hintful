@@ -1,9 +1,8 @@
 ## Next
 
-Each is built in a fresh session, one after another, in this order, `show-slide-ways`
-before them all: `add-merge-to-one`, `add-yajilin`, `add-lits`, `add-sliding-robots`. The
-owner plays them one at a time, `add-yajilin` (Bypass) next. One that waits on the owner is stepped over until they
-answer.
+Nothing to build until the owner answers: `add-lits` (Fourfold), which they are playing,
+`add-merge-to-one`, whose prototype waits on their word, and `show-slide-ways`, on their
+look at the arrow.
 
 ## 1. Plugs
 
