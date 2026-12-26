@@ -1692,8 +1692,8 @@ function binary(e: Extract<Expr, { k: "bin" }>, env: Env, ctx: Ctx): V {
       v: op === "and" ? and(a, b) : op === "or" ? or(a, b) : implies(a, b),
     };
   }
-  const a = evaluate(e.a, env, ctx);
-  const b = evaluate(e.b, env, ctx);
+  const [left, right] = [evaluate(e.a, env, ctx), evaluate(e.b, env, ctx)];
+  const [a, b] = [likeBeside(left, right), likeBeside(right, left)];
   switch (op) {
     case "iff":
       return { k: "bool", v: iff(bool(a, op), bool(b, op)) };
@@ -1726,6 +1726,18 @@ function binary(e: Extract<Expr, { k: "bin" }>, env: Env, ctx: Ctx): V {
   }
 }
 
+/** Whether `v` is the set of nothing. A comprehension that binds nothing is an
+ * empty set of values, whatever it would have held. */
+const holdsNothing = (v: V): boolean =>
+  v.k === "vset" && v.mem.every((g) => g === false);
+
+/** `v`, or where it is the set of nothing beside a set of elements, the empty
+ * set of those. */
+const likeBeside = (v: V, beside: V): V =>
+  beside.k === "eset" && holdsNothing(v)
+    ? { k: "eset", sort: beside.sort, mem: [] }
+    : v;
+
 /** Whether set `a` is within set `b`, of one sort. */
 function subset(a: V, b: V): Bx {
   if (a.k === "vset" && b.k === "vset")
@@ -1738,11 +1750,6 @@ function subset(a: V, b: V): Bx {
 /** The sum or difference of two numbers or two sets. */
 function sum(op: "+" | "-", a: V, b: V): V {
   if (a.k === "num") return { k: "num", v: arith(op, a.v, num(b, op)) };
-  // A comprehension that binds nothing is an empty set of values, of
-  // whatever the other side holds.
-  const empty = (v: V): boolean => v.k === "vset" && v.mem.every((g) => g === false);
-  if (a.k === "eset" && empty(b)) return a;
-  if (b.k === "eset" && empty(a)) return op === "+" ? b : { ...b, mem: [] };
   if (a.k === "vset" && b.k === "vset")
     return {
       k: "vset",
@@ -1893,9 +1900,7 @@ function inEset(id: number, s: V): Bx {
 }
 
 function member(x: V, s: V): Bx {
-  // A comprehension that binds nothing is an empty set of values, whatever
-  // it would have held: an element is in it nowhere.
-  if (s.k === "vset" && x.k === "elem" && s.mem.every((g) => g === false)) return false;
+  if (x.k === "elem" && holdsNothing(s)) return false;
   if (s.k === "vset") {
     const n = num(x, "in");
     return or(...s.mem.map((g, d) => and(cmp("=", n, d), g)));

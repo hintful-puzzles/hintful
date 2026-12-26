@@ -4,6 +4,11 @@
  * schema edit restarts the server, since the config imports the loader. The
  * modules are generated and never committed (`scripts/describe.ts`).
  *
+ * A test run also reads every module that globs afresh (`glob-cache.ts`), so a
+ * game added since the last run is found. It is done here because every config
+ * that reads the games must have this plugin, and one without the other passes
+ * on a list with the new games missing.
+ *
  * It runs the script in a process of its own, so the config imports no line
  * of the compiler (`game-code.ts` says why a config keeps its imports small).
  */
@@ -11,6 +16,7 @@
 import { execFile, execFileSync } from "node:child_process";
 import path from "node:path";
 import type { Plugin } from "vite";
+import { globCacheKey } from "./glob-cache.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const SCRIPT = path.join(ROOT, "scripts", "describe.ts");
@@ -29,6 +35,23 @@ export function describeNow(): void {
 const SERVING = Symbol.for("hintful.describe-first.serving");
 const marks = globalThis as unknown as Record<symbol, true | undefined>;
 
+/** Compile every description, unless this process has. */
+function describeOnce(): void {
+  if (generated) return;
+  try {
+    // A description that does not compile fails the command here, with the
+    // compiler's message, before anything imports a missing module.
+    describeNow();
+  } catch (error) {
+    // A restart (on a schema edit: the config imports the loader) that failed
+    // would leave the server reading the old schema until the config next
+    // changed. Every module but a broken description's is there, and the
+    // failure was printed above.
+    if (marks[SERVING] !== true) throw error;
+  }
+  generated = true;
+}
+
 export function describeFirst(): Plugin {
   return {
     name: "describe-first",
@@ -37,21 +60,11 @@ export function describeFirst(): Plugin {
       // server serves none of it, and each extraction is a hundred
       // descriptions changing at once.
       const watching = { server: { watch: { ignored: ["**/.deal-compare/**"] } } };
-      if (generated) return watching;
-      try {
-        // A description that does not compile fails the command here, with
-        // the compiler's message, before anything imports a missing module.
-        describeNow();
-      } catch (error) {
-        // A restart (on a schema edit: the config imports the loader) that
-        // failed would leave the server reading the old schema until the
-        // config next changed. Every module but a broken description's is
-        // there, and the failure was printed above.
-        if (marks[SERVING] !== true) throw error;
-      }
-      generated = true;
+      describeOnce();
       return watching;
     },
+    configureVitest: ({ defineCacheKeyGenerator }) =>
+      defineCacheKeyGenerator(({ sourceCode }) => globCacheKey(sourceCode)),
     configureServer(server) {
       marks[SERVING] = true;
       const rerun = runsOf(process);

@@ -185,8 +185,6 @@ const KEPT_FOR_TESTS = {
     "stale-reads.test.ts turns on the check of every guarded read",
   "src/engine/hint/move-judge.ts::auditChains":
     "a test listens to every chain the judge is asked about",
-  "vite-plugins/glob-cache.ts::uncacheGlobs":
-    "vitest.config.ts installs it; the app's build has no use for it",
   // What a guard holds every game, or a generated file, against. The statement
   // lives with the code it is about and the guard is its reader.
   "src/engine/contract/desc-error.ts::validateDesc":
