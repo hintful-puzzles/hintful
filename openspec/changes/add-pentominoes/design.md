@@ -93,6 +93,42 @@ penciled letter.
 - Players of the game that inspired it dislike large boards under many rules at once, and
   a board with no clear place to begin. So few rules at a time, and small boards first.
 
+## The owner's review, 2026-12-26
+
+Played on a phone, 10x10 Normal:
+
+- The game can't be played without seeing the twelve shapes, and they are behind a
+  button, in a panel that shrinks the board to half the width.
+- Drawing borders alone feels unnatural. Dragging the shapes onto the board would be the
+  most natural, and marking a square as part of a pentomino would be useful too.
+- A modifier that forbids two copies of one pentomino from touching. **To be settled**:
+  ruleset 1 forbids it already, at a side and not at a corner. So either the modifier
+  forbids corners as well, or the rule we have becomes the modifier and is off without it.
+
+### Proposed, not yet agreed
+
+The answer stays the walls, so IDs, the solver and the hint's steps stay as they are. What
+changes is how a player makes them.
+
+- **The shapes are always in view**, as picture keys of the Game controls and not as a
+  reference aid: two rows of six under the board on a phone, a column beside it on a wide
+  screen. A key is no help taken, so the timer no longer reads "with help" for looking at
+  the shapes, as the aid makes it.
+- **A shape dragged from its key onto the board is laid there**: walls round it, none
+  inside, one step to undo. The piece is drawn clear of the finger and
+  snaps to the squares. Laying it says nothing of whether it is right.
+- **A tap picks a shape, and a tap on the picked one turns it**, through its mirrored
+  ways too.
+- **With a shape picked, a tap or a drag on squares pencils its letter there.** With none
+  picked the board is as it is now, borders by tap.
+- **Whether five penciled squares can close into a piece by themselves rests on the rule to
+  be settled**: where like shapes may touch, two groups of one letter side by side do not
+  say where the border is.
+
+To build, for any game: a picture on a key, a drag that begins on a key and ends on the
+board (keys and board take their presses apart today), and a letter penciled on a board
+whose answer is its edges.
+
 ## For the owner
 
 - **Is it worth more rulesets?** Section 4's order, or another.

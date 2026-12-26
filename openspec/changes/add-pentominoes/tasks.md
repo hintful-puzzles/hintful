@@ -1,7 +1,8 @@
 ## Next
 
-3.7: the owner plays the first version. What they are asked is in design.md § "For the
-owner". Section 4 starts on their word that the first version is worth more rulesets.
+Section 3a, once the owner has answered design.md § "The owner's review, 2026-12-26": what the
+modifier forbids, and whether the way to play proposed there is right. Section 4 starts on
+their word that the game is worth more rulesets.
 
 ## 1. Prototype
 
@@ -25,7 +26,18 @@ owner". Section 4 starts on their word that the first version is worth more rule
 - [x] 3.5 Played in the app by pointer, touch and keyboard, light and dark; the hint's
       words read against the board by a subagent
 - [x] 3.6 `npm run game -- pentominoes` and `npm run test:hint-sweeps` green, pushed
-- [ ] 3.7 The owner plays it
+- [x] 3.7 The owner plays it (2026-12-26: design.md § "The owner's review")
+
+## 3a. Played with the shapes, from the owner's review
+
+- [ ] 3a.1 The owner settles the modifier and the way to play
+- [ ] 3a.2 The shapes as picture keys always in view, and the board at full width on a
+      phone; `play.shapes`' reference aid goes
+- [ ] 3a.3 A shape's letter penciled on squares, by tap, drag and keyboard
+- [ ] 3a.4 A shape dragged from its key and laid, turned and mirrored, with a keyboard way
+- [ ] 3a.5 The modifier, with its techniques checked sound and its deals measured
+- [ ] 3a.6 Help, spec deltas; played in the app at phone and desktop sizes; the owner
+      plays it again
 
 ## 4. More rulesets and settings, each played before the next
 
