@@ -840,6 +840,12 @@ export const MODULES = [
         replace: "const found: M[] = [];",
       },
       {
+        within: "tubeBeyond",
+        why: "the cursor goes onto a string that is gone",
+        find: "nearestTube(gone,",
+        replace: "nearestTube([],",
+      },
+      {
         within: "tubeStep",
         why: "the up arrow moves one tube along, not a row up",
         find: "if (button === CURSOR_UP) return -perRow;",
@@ -1978,14 +1984,8 @@ export const MODULES = [
     cases: [
       {
         within: "runForward",
-        why: "a string that keeps its beads though full of one color is drawn as finished",
-        find: "after.length === 0 && whole",
-        replace: "whole",
-      },
-      {
-        within: "runForward",
         why: "the last color is gathered on whichever string comes first",
-        find: "(own?.[to] ?? landed[0]) === landed[0]",
+        find: "own[to] === landed[0]",
         replace: "landed.length > 0",
       },
       {
@@ -1996,6 +1996,12 @@ export const MODULES = [
       },
       {
         within: "drawString",
+        why: "a string that is gone is drawn still",
+        find: "if (l.own !== null) drawHung(dr, ts, lane, l.own, l);",
+        replace: "drawHung(dr, ts, lane, l.own ?? 0, l);",
+      },
+      {
+        within: "drawHung",
         why: "a bead picked up alone drops, and those under it stay",
         find: "y >= l.lifted.from;",
         replace: "y === l.lifted.from;",

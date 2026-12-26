@@ -6,7 +6,8 @@
  * geometry (`docs/mechanics.md`).
  *
  * A tube that hangs is a string: row 0 is where it is tied, its end is free,
- * and what it holds fills it from the top.
+ * and what it holds fills it from the top. One tied to a color goes with the
+ * last bead of it, and the rest keep their places.
  */
 
 import type { Point, Rect, Size } from "../contract/types.ts";
@@ -130,6 +131,16 @@ export function beadsOn(values: ArrayLike<number>, b: TubeBoard, t: number): num
   while (n < b.h && values[n * b.w + t] !== 0) n++;
   return n;
 }
+
+/** Whether each string is gone, by the color each is tied to (`own`, 0 for none)
+ * and the colors there still are, 0 or not. */
+export const goneStrings = (
+  own: readonly number[],
+  colors: ArrayLike<number>,
+): boolean[] => {
+  const left = new Set(Array.from(colors));
+  return own.map((v) => v !== 0 && !left.has(v));
+};
 
 /** The slot of string `t` that means row `y` of it: a bead's, where it holds
  * any, or its first. */

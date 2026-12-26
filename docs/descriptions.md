@@ -3009,8 +3009,9 @@ moves never listed).
   tied to, the one its rules read too. That key alone turns the rest over: the
   beads fill a string from its first row, the ID writes it from there, and a
   `carry` takes the bead pressed with all below it, so the move's `from` is any
-  bead and not the top of a run. A move that empties the string it lands on,
-  full of one color, shows its beads go. Exemplar: `hanging`.
+  bead and not the top of a run. A string goes from the board with the last
+  bead of its color, taken up into its square, and the engine draws nothing
+  there: the move must refuse to land on it (`gone`). Exemplar: `hanging`.
 - **Points put anywhere are drawn as `points`, moved by a `point` gesture**
   ([`points-draw.ts`](../src/engine/position/points-draw.ts),
   [`points-input.ts`](../src/engine/position/points-input.ts)): a list board

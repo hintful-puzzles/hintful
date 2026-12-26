@@ -24,8 +24,13 @@ freedom: { kind: transition }
 define:
   # The string c is on is tied to color v.
   own(v, c): "v = x(c) + 1 and x(c) < colors"
-  # c is the first empty slot of its string: where a run lands.
-  slot(c): "bead(c) = 0 and (y(c) = 0 or bead(cell(x(c), y(c) - 1)) != 0)"
+  # c's string went with the last bead of its color. A color's beads leave the
+  # board only all at once, as its string is finished.
+  gone(c): "x(c) < colors and forall d in cells: bead(d) != x(c) + 1"
+  # c is the first empty slot of a string still there: where a run lands.
+  slot(c): >-
+    bead(c) = 0 and
+    ((y(c) = 0 and not gone(c)) or (y(c) > 0 and bead(cell(x(c), y(c) - 1)) != 0))
   # How many beads the run from f has.
   length(f): "count(d in cells(col(f)) where y(d) >= y(f) and bead(d) != 0)"
   # Every bead of c's string above c is of color v.
@@ -41,7 +46,7 @@ define:
 moves:
   # The bead on f and every bead below it go to t's string, whose first empty
   # slot is t: an empty string, or one whose last bead is of f's color. A
-  # string so filled with its own color loses its beads.
+  # string so filled with its own color goes, and its beads with it.
   hang:
     for: >-
       f in cells where bead(f) != 0,

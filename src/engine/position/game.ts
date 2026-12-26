@@ -680,11 +680,10 @@ function positionInput<P extends Layers, M extends Named, B, D extends string>(
       "cells" in play.draw ? play.draw.cells.mover : null,
     );
   if ("lifts" in gesture)
-    return liftInput(
-      gesture,
-      rulesOf,
-      "ropes" in play.draw ? ropeAt<P, B>(play.draw) : null,
-    );
+    return liftInput(gesture, rulesOf, {
+      along: "ropes" in play.draw ? ropeAt<P, B>(play.draw) : null,
+      ownColors: ownColorsOf(cx.module, on.spaceOf),
+    });
   if ("slides" in gesture) return slideInput(gesture, on);
   if ("block" in gesture) return blockInput(gesture, rulesOf);
   if ("puts" in gesture) {

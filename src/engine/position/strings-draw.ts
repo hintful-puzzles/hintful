@@ -2,8 +2,8 @@
  * A board of tubes that hang: strings of beads, each tied at the top to a
  * square of its color, or to a plain one, its other end free. A run is a bead
  * and every bead under it, so it moves as it hangs, whole, over the board; and
- * where it finishes its string, the beads of that string then run up it into the
- * square of their color, one after another.
+ * where it finishes its string, that string is then taken up into its square, its
+ * beads one after another, and the square goes last.
  */
 
 import { COL_BACKGROUND, COL_CURSOR } from "../color/roles.ts";
@@ -35,13 +35,13 @@ import {
 
 /** In seconds: how long a run is on its way; and where it finished its string,
  * how long the full string is then seen, and how long its square takes to
- * gather each bead. */
+ * gather each bead, and then to go. */
 export const STRING_SECONDS = { moved: 0.2, full: 0.12, gathered: 0.11 } as const;
 
 /** How long a move of a run takes to show on strings of `h` beads. */
 export const strungSeconds = (h: number, done: boolean): number => {
   const { moved, full, gathered } = STRING_SECONDS;
-  return done ? moved + full + h * gathered : moved;
+  return done ? moved + full + (h + 1) * gathered : moved;
 };
 
 /** How many beads hang from row `from` of string `t` down. */
@@ -63,21 +63,43 @@ export function drawString(
   dr.clip(region);
   dr.drawRect(region, COL_BACKGROUND);
 
-  // A lane behind the string, as long as what it holds, and the string.
-  dr.drawRect(inside, l.tone === WIN_NONE ? COL_INSIDE : winSlot(l.tone));
+  // A lane behind the string, as long as what it holds, and the string. The
+  // win's highlight travels the whole board, so it lights the lanes of the
+  // strings that are gone as it passes.
+  const h = Math.max(0, inside.h - l.takenUp * ts);
+  const lane = { ...inside, h };
+  if (l.own !== null || l.tone !== WIN_NONE)
+    dr.drawRect(lane, l.tone === WIN_NONE ? COL_INSIDE : winSlot(l.tone));
+  if (l.own !== null) drawHung(dr, ts, lane, l.own, l);
+  dr.unclip();
+  dr.drawUpdate(region);
+}
+
+/** A string still there, down the lane `inside`, tied to a square of the color
+ * `own`, and what it holds. */
+function drawHung(
+  dr: GameDrawing,
+  ts: number,
+  inside: Rect,
+  own: number,
+  l: TubeLook,
+): void {
   const thick = Math.max(2, 2 * Math.round(ts / 24));
   const middle = inside.x + ts / 2;
+  // The square goes once the whole string is up in it.
+  const size = Math.min(1, 1 + l.balls.length - l.takenUp);
+  const down = inside.h + (size * ts) / 2;
   dr.drawRect(
-    { x: middle - thick / 2, y: inside.y - ts / 2, w: thick, h: inside.h + ts / 2 },
+    { x: middle - thick / 2, y: inside.y - ts / 2, w: thick, h: down },
     COL_WALL,
   );
 
   const tie = { x: inside.x, y: inside.y - ts, w: ts, h: ts };
-  if (l.own === 0) drawPiece(dr, tie, "square", COL_WALL, 0.5);
+  if (own === 0) drawPiece(dr, tie, "square", COL_WALL, 0.5);
   else {
-    drawPiece(dr, tie, "square", COL_BALL + l.own - 1);
+    drawPiece(dr, tie, "square", COL_BALL + own - 1, size);
     const at = { x: middle, y: tie.y + ts / 2 };
-    drawSymbol(dr, l.own - 1, at, ts * 0.22, COL_SYMBOL + l.own - 1);
+    drawSymbol(dr, own - 1, at, ts * 0.22 * size, COL_SYMBOL + own - 1);
   }
 
   const held = (y: number) => l.lifted !== null && y >= l.lifted.from;
@@ -99,13 +121,11 @@ export function drawString(
     const half = Math.floor(ts / 2);
     drawRectCorners(dr, x + half, y + half, half - 1, COL_CURSOR, Math.max(2, ts >> 4));
   }
-  dr.unclip();
-  dr.drawUpdate(region);
 }
 
 /** One move of a run: the string and row it left, the one it came to, its
- * beads from the top, and whether that finished the string, whose beads then
- * left the board. */
+ * beads from the top, and whether that finished the string, which then left the
+ * board with its beads. */
 interface Strung {
   readonly from: number;
   readonly to: number;
@@ -115,16 +135,17 @@ interface Strung {
   readonly back: boolean;
 }
 
-/** The color each string is tied to, 0 for none, where the board says. */
-type Ties = readonly number[] | null;
+/** The color each string is tied to, 0 for none. */
+type Ties = readonly number[];
 
 /** The slots of string `t`, from the top. */
 const stringOf = (values: ArrayLike<number>, b: TubeBoard, t: number): number[] =>
   Array.from({ length: beadsOn(values, b, t) }, (_, y) => values[y * b.w + t]);
 
 /** The move of a run that made `now` of `was`, played forward. One that finished
- * a string is to a string tied to its color, by `own`: with both strings empty
- * after it, the beads alone could have gone either way. */
+ * a string is to a string tied to its color, by `own`, which the beads alone do
+ * not say: both strings are empty after it, and where all the color's beads came
+ * at once its own was empty before it too. */
 function runForward(
   was: ArrayLike<number>,
   now: ArrayLike<number>,
@@ -134,7 +155,8 @@ function runForward(
   const changed = Array.from({ length: b.w }, (_, t) => t).filter(
     (t) => String(stringOf(was, b, t)) !== String(stringOf(now, b, t)),
   );
-  if (changed.length !== 2) return null;
+  if (changed.length === 1) changed.push(own.indexOf(was[changed[0]]));
+  if (changed.length !== 2 || changed.includes(-1)) return null;
   for (const [from, to] of [changed, [...changed].reverse()]) {
     const left = stringOf(now, b, from);
     const beads = stringOf(was, b, from).slice(left.length);
@@ -146,7 +168,7 @@ function runForward(
     const landed = [...stringOf(was, b, to), ...beads];
     const after = stringOf(now, b, to);
     const whole = landed.length === b.h && landed.every((v) => v === landed[0]);
-    const done = after.length === 0 && whole && (own?.[to] ?? landed[0]) === landed[0];
+    const done = whole && own[to] === landed[0];
     if (done || String(after) === String(landed))
       return {
         from: left.length * b.w + from,
@@ -191,8 +213,7 @@ const gathering = (
 /** What is out of its slot `animTime` into the move from `was` to `now`: the
  * run on its way, straight from its slot, or from under the pointer that let go
  * of it there (`dropped`), to where it hangs; then, where it finished its
- * string, that string's beads as they are gathered. An undo's is the same,
- * played back. */
+ * string, that string as it is taken up. An undo's is the same, played back. */
 export function strungFlight(
   b: TubeBoard,
   ts: number,
@@ -219,8 +240,13 @@ export function strungFlight(
   if (done && way === 1) {
     const t = to % b.w;
     for (let y = 0; y < b.h; y++) shown[y * b.w + t] = 0;
-    const up = Math.max(0, time - moved - full) / gathered;
-    return { shown, flight: gathering(b, ts, t, beads[0], up) };
+    const slots = Math.max(0, time - moved - full) / gathered;
+    const [color] = beads;
+    return {
+      shown,
+      flight: gathering(b, ts, t, color, slots),
+      takenUp: { t, color, slots },
+    };
   }
   const half = Math.floor(ts / 2);
   const a =

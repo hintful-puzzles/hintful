@@ -5,8 +5,7 @@
 A board drawn as `tubes` MAY say its tubes hang (`hangs`), by a definition of a color
 and a cell that says which color each string is tied to. Its beads SHALL fill a string
 from its first row, and the ID SHALL write each string from there. A string SHALL show
-the color it is tied to, with that color's symbol, while the board has a bead of it,
-and be tied to a plain square otherwise.
+the color it is tied to, with that color's symbol, and one tied to none a plain square.
 
 #### Scenario: A board of two colors and a free string
 
@@ -33,16 +32,28 @@ along the string and past its ends to the row of strings beyond.
 - **WHEN** a bead is pressed that no legal move takes
 - **THEN** it is picked up with every bead below it, and goes back where it is let go
 
-### Requirement: A string that loses its beads shows them go
+### Requirement: A string goes with the last bead of its color
 
-A move that fills a string with one color and empties it SHALL show the run arrive and
-then the string's beads shrink away, and its undo SHALL show the same played back.
+A string tied to a color SHALL be gone once the board has no bead of it: not drawn, its
+place left empty, and passed by the keyboard's cursor, which goes to the nearest string
+left where its own goes.
+
+#### Scenario: The cursor's string is finished
+
+- **WHEN** the keyboard hangs the run that finishes the string the cursor is on
+- **THEN** the cursor is on the nearest string still there, and no arrow leads back
+
+### Requirement: A string that goes is seen to go
+
+A move that fills a string with its color and empties it SHALL show the run arrive and
+then the string taken up into its square, its beads one after another and the square last,
+and its undo SHALL show the same played back.
 
 #### Scenario: The last bead of a color
 
 - **WHEN** a move finishes a string on the `hanging` fixture
-- **THEN** its beads are drawn smaller and smaller after the run lands, and the string
-  is then tied to a plain square
+- **THEN** its beads go up into the square one by one after the run lands, the square
+  shrinks, and nothing is then drawn there
 
 ### Requirement: The planner mends searches by what is astray
 

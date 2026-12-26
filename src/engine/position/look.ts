@@ -306,7 +306,7 @@ const ropesLook = (draw: RopesDraw): PositionLook => ({
 
 const tubesLook = (draw: TubesDraw, ownColors: OwnColors | null): PositionLook => ({
   // A pour flies from its tube to the other.
-  moveTime: (board, was, now) => tubesMoveTime(draw, board, was, now),
+  moveTime: (board, was, now) => tubesMoveTime(draw, ownColors, board, was, now),
   colors: tubesColors,
   newDrawState: newTubesDrawState,
   redraw: (dr, ds, frame) => redrawTubes(draw, ownColors, dr, ds, frame),

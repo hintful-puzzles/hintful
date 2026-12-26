@@ -67,6 +67,14 @@ export type Flight = readonly {
 export interface InFlight {
   readonly shown: ArrayLike<number>;
   readonly flight: Flight;
+  /** The finished string on its way off the board: which it is, its color, and
+   * how many slots of it are taken up into its square, one past the last as the
+   * square itself goes. */
+  readonly takenUp?: {
+    readonly t: number;
+    readonly color: number;
+    readonly slots: number;
+  };
 }
 
 /** What a tube shows, or a string. */
@@ -80,10 +88,12 @@ export interface TubeLook {
   /** Slots, by row, the hint rings, and a rival's stripes cover. */
   readonly ringed: readonly number[];
   readonly striped: readonly number[];
-  /** Of a string: the color it is tied to, 0 for none, and the row the cursor
-   * is at, -1 where it is not on it. */
-  readonly own: number;
+  /** Of a string: the color it is tied to, 0 for none, or `null` where the
+   * string is gone; the row the cursor is at, -1 where it is not on it; and how
+   * much of it is taken up, in slots ({@link InFlight.takenUp}). */
+  readonly own: number | null;
   readonly at: number;
+  readonly takenUp: number;
 }
 
 /** The box round several slots of one tube. */

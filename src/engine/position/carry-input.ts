@@ -22,7 +22,8 @@
  * and what is carried all from it down; a press on the run picked up is one on
  * its first bead. The cursor is on a bead: up and down go along the string, and
  * from its ends to the row of strings above or below, and with a run picked up
- * the arrows go among the strings.
+ * the arrows go among the strings. It is never on a string that is gone: the
+ * arrows pass those by, and it goes to the nearest left where its own goes.
  *
  * Where the piece may be taken away (`takes`), a tap on it takes it where
  * that is legal, and so do Enter and Space at the cursor. Where the board
@@ -60,9 +61,11 @@ import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { Lifted, LiftingMove, PositionUi } from "./input.ts";
 import { border } from "./render.ts";
+import type { OwnColors } from "./tubes-draw.ts";
 import {
   beadNear,
   beadsOn,
+  goneStrings,
   perRowOf,
   slotMiddle,
   slotRect,
@@ -82,7 +85,8 @@ export type PieceAt<S> = (
 ) => number | null;
 
 /** The input of a game whose move `gesture.lifts` is made by carrying, with
- * `along` where the board draws a piece past its cell. */
+ * `along` where the board draws a piece past its cell, and `ownColors` where it
+ * is of strings, the color each is tied to. */
 export function liftInput<
   P extends Layers,
   M extends { readonly move: string },
@@ -91,10 +95,16 @@ export function liftInput<
 >(
   gesture: LiftingMove,
   rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
-  along: PieceAt<PositionState<P, B>> | null = null,
+  {
+    along,
+    ownColors,
+  }: {
+    readonly along: PieceAt<PositionState<P, B>> | null;
+    readonly ownColors: OwnColors | null;
+  },
 ) {
   type State = PositionState<P, B>;
-  const cx = carryOf(gesture, rulesOf, along);
+  const cx = carryOf(gesture, rulesOf, along, ownColors);
   const { columns } = cx;
 
   return {
@@ -117,7 +127,12 @@ export function liftInput<
         }
       : {}),
 
-    changedState: letGo,
+    changedState: (ui: PositionUi, _was: State | null, s: State): void => {
+      letGo(ui);
+      const { cursor } = ui;
+      if (cursor !== undefined && cx.columns)
+        cursor.x = nearestTube(cx.goneOf(s), s.board.w, cursor.x) ?? cursor.x;
+    },
 
     interpretMove: (
       s: State,
@@ -179,6 +194,7 @@ function carryOf<
   gesture: LiftingMove,
   rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
   along: PieceAt<PositionState<P, B>> | null,
+  ownColors: OwnColors | null,
 ): Carry<P, M, B> {
   const { lifts, takes } = gesture;
   const named = (s: PositionState<P, B>, name: string, keep?: (m: M) => boolean) =>
@@ -195,6 +211,10 @@ function carryOf<
       if (liftable === undefined) throw new Error("position: a carry of no pieces");
       return liftable(s.position, cell);
     },
+    goneOf: (s) =>
+      ownColors === null || gesture.strings === undefined
+        ? []
+        : goneStrings(ownColors(s), s.position[gesture.strings]),
     refusalOf: why,
     takesOf: (s) => (takes === undefined ? [] : named(s, takes.move)),
     along,
@@ -212,6 +232,8 @@ interface Carry<P extends Layers, M, B> {
   readonly columns: boolean;
   /** The layer of the beads, where the columns are strings. */
   readonly strings?: string;
+  /** Whether each column is a string that is gone; empty where none can be. */
+  readonly goneOf: (s: PositionState<P, B>) => readonly boolean[];
   /** Whether the cursor walks while a piece is lifted, to put it down. */
   readonly walks: boolean;
   /** `keep`, where given, says which to ask for: the rules may judge a
@@ -380,8 +402,14 @@ function interpret<P extends Layers, M, B>(
     return release(cx, held, lifted, { ds, p });
   if (isCursorMove(button)) {
     if (cx.strings !== undefined && lifted === null)
-      return beadArrow(tubesOf(cx, s), s.position[cx.strings], cursor, button);
-    if (cx.columns) return tubeArrow(tubesOf(cx, s), cursor, button);
+      return beadArrow(
+        tubesOf(cx, s),
+        cx.goneOf(s),
+        s.position[cx.strings],
+        cursor,
+        button,
+      );
+    if (cx.columns) return tubeArrow(tubesOf(cx, s), cx.goneOf(s), cursor, button);
     if (lifted === null || lifted.dragged || cx.walks)
       return gridArrow(cx, s, cursor, button);
     return carryArrow(cx, held, lifted, button);
@@ -524,18 +552,49 @@ function release<P extends Layers, M, B>(
   return one;
 }
 
+/** The tube nearest `t` that is not `gone`, of the `w` there are or of those
+ * `among` holds of, or `null` where there is none. */
+const nearestTube = (
+  gone: readonly boolean[],
+  w: number,
+  t: number,
+  among: (t: number) => boolean = () => true,
+): number | null =>
+  Array.from({ length: w }, (_, i) => i)
+    .filter((i) => gone[i] !== true && among(i))
+    .sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0] ?? null;
+
+/** Where an arrow of `step` tubes goes from tube `from`: along the row to the
+ * next that is there, or into the next row that has any, to the nearest. */
+function tubeBeyond(
+  { w }: TubeBoard,
+  gone: readonly boolean[],
+  from: number,
+  step: number,
+): number | null {
+  const across = Math.abs(step);
+  for (let t = from + step; t >= 0 && t < w; t += step) {
+    // A step of one is its own row of one.
+    const row = Math.floor(t / across);
+    const near = nearestTube(gone, w, t, (i) => Math.floor(i / across) === row);
+    if (near !== null) return near;
+  }
+  return null;
+}
+
 /** Among the tubes: along a row of them, or to the row above or below. */
 function tubeArrow(
   board: TubeBoard,
+  gone: readonly boolean[],
   cursor: GridCursor,
   button: number,
 ): UiUpdate | null {
   const step = tubeStep(perRowOf(board), button);
   const shown = cursor.visible;
   cursor.visible = true;
-  const next = cursor.x + step;
   if (step === 0) return null;
-  if (next < 0 || next >= board.w) return shown ? null : UI_UPDATE;
+  const next = tubeBeyond(board, gone, cursor.x, step);
+  if (next === null) return shown ? null : UI_UPDATE;
   cursor.x = next;
   return UI_UPDATE;
 }
@@ -544,6 +603,7 @@ function tubeArrow(
  * near end of the string above or below, and across to the string beside. */
 function beadArrow(
   b: TubeBoard,
+  gone: readonly boolean[],
   values: ArrayLike<number>,
   cursor: GridCursor,
   button: number,
@@ -556,7 +616,7 @@ function beadArrow(
     return UI_UPDATE;
   }
   const was = cursor.x;
-  const out = tubeArrow(b, cursor, button);
+  const out = tubeArrow(b, gone, cursor, button);
   // Into the string above by its last bead, and the one below by its first.
   if (along !== 0 && cursor.x !== was) cursor.y = along < 0 ? b.h - 1 : 0;
   return out;

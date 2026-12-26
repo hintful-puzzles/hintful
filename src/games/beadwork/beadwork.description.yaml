@@ -18,8 +18,8 @@ help:
     colors. Hang them on an empty string, or under a bead of the same color
     as the top one you hold, if all of them fit.
 
-    A string full of its own color is finished, and its beads come off. Finish
-    every color to solve the board.
+    A string full of its own color is finished: it goes from the board, and its
+    beads with it. Finish every color to solve the board.
   controls: |-
     Tap a bead to pick it up with every bead below it, then tap the string to
     hang them on. You can also drag them there in one go.
@@ -35,8 +35,10 @@ help:
     - heading: Free strings
       body: |-
         A string tied to a small plain square is free. It is no color's own, so
-        beads can wait there, but none are finished there. A string whose own
-        color is finished becomes a free one.
+        beads can wait there, but none are finished there. Finishing a color
+        frees no string, so the free ones you start with are all you get. A
+        string tied to a color can hold any beads while it is empty, until that
+        color is finished.
 
         Some positions can never be finished however you go on. If you reach
         one, undo.
@@ -62,9 +64,9 @@ help:
     to the last position that can still be finished. **Check & save** asks the
     same question: it won't save a dead end.
   callouts:
-    - for: "c = cell(0, 0)"
-      marks: { stripes: { strings: "{d in cells where bead(d) = bead(c)}" } }
-      says: "{stripes strings: the strings} are empty: every color is finished"
+    - for: "c = cell(colors, 0)"
+      marks: { stripes: { free: "{d in cells where x(d) >= x(c)}" } }
+      says: "every color is finished and its string gone: {stripes free: what is left} was free from the start"
 produces: position
 sizes:
   colors: { min: 2, max: 10 }
@@ -81,8 +83,13 @@ freedom: { kind: transition }
 define:
   # The string c is on is tied to color v.
   own(v, c): "v = x(c) + 1 and x(c) < colors"
-  # c is the first empty slot of its string: where a run lands.
-  slot(c): "bead(c) = 0 and (y(c) = 0 or bead(cell(x(c), y(c) - 1)) != 0)"
+  # c's string went with the last bead of its color. A color's beads leave the
+  # board only all at once, as its string is finished.
+  gone(c): "x(c) < colors and forall d in cells: bead(d) != x(c) + 1"
+  # c is the first empty slot of a string still there: where a run lands.
+  slot(c): >-
+    bead(c) = 0 and
+    ((y(c) = 0 and not gone(c)) or (y(c) > 0 and bead(cell(x(c), y(c) - 1)) != 0))
   # How many beads the run from f has.
   length(f): "count(d in cells(col(f)) where y(d) >= y(f) and bead(d) != 0)"
   # Every bead of c's string above c is of color v.
@@ -98,7 +105,7 @@ define:
 moves:
   # The bead on f and every bead below it go to t's string, whose first empty
   # slot is t: an empty string, or one whose last bead is of f's color. A
-  # string so filled with its own color loses its beads.
+  # string so filled with its own color goes, and its beads with it.
   hang:
     for: >-
       f in cells where bead(f) != 0,

@@ -102,6 +102,17 @@ they would also make a dead end something neither the player nor Check & save ca
 could come back as a ruleset with the waiting strings in view, if the owner wants a longer
 game.
 
+**Measured again by the compiled game, 2026-12-26**, the search given its full 400,000
+positions: all 60 deals of each menu size up to 5x5, and of 6x4, were solved, and all 40 of
+each larger one on the menu, 0.3 s at the most (8 colors of 6). So what the table calls
+not settled was solvable, no deal is thrown away, and the menu stays as it was. The plain
+player wins 49 of 60 at 3x4, 30 at 4x4, 14 at 5x4 and 7 at 6x4, 1 of 40 at 6x6, none at 8x6,
+and every board of two free strings. A few lost positions take 1 to 3 s to prove lost.
+
+**A string gone keeps its place empty**, so nothing the player has learned the place of
+moves. The win's highlight passes over the empty places too: on the one free string left it
+would hardly be seen.
+
 **The cost**: a game in progress that has hung beads on a finished string cannot replay those
 moves. IDs name the same deals. Say so to the owner when it is pushed.
 

@@ -89,6 +89,18 @@ describe("a run of beads carried by the pointer", () => {
     expect(ui.lifted?.from).toBe(cell(1, 0));
   });
 
+  it("goes to no string that is gone", () => {
+    const { ui } = play();
+    const send = (t: number, button: number) =>
+      game.interpretMove(done, ui, game.newDrawState(done, TS), middle(t, 0), button);
+    // String 0 is finished, and string 1 holds two beads.
+    send(1, LEFT_BUTTON);
+    expect(ui.lifted?.from).toBe(cell(1, 0));
+    expect(send(0, LEFT_RELEASE)).toBe(UI_UPDATE);
+    send(1, LEFT_BUTTON);
+    expect(send(2, LEFT_RELEASE)).toEqual(hang(cell(1, 0), cell(2, 1)));
+  });
+
   it("begins at the last bead where the press is below it", () => {
     const { ui, at } = play(PARAMS, "ba,bb,aa");
     at(0, 2, LEFT_BUTTON);
@@ -132,6 +144,20 @@ describe("a run of beads carried by the keyboard", () => {
     expect(key(CURSOR_DOWN)).toBeNull();
     expect(ui.cursor).toMatchObject({ x: 0, y: 2 });
     expect(key(CURSOR_LEFT)).toBeNull();
+  });
+
+  it("goes past a string that is gone, and off the one its run finished", () => {
+    const { ui } = play();
+    // The cursor is on string 0, which the last move finished.
+    game.changedState?.(ui, aside, done);
+    expect(ui.cursor?.x).toBe(1);
+    const press = (button: number) =>
+      game.interpretMove(done, ui, game.newDrawState(done, TS), middle(0, 0), button);
+    press(CURSOR_RIGHT);
+    expect(ui.cursor?.x).toBe(2);
+    press(CURSOR_LEFT);
+    press(CURSOR_LEFT);
+    expect(ui.cursor?.x).toBe(1);
   });
 
   it("goes past the ends of a string to the near end of the one beyond", () => {
@@ -198,6 +224,17 @@ const ties = (ops: readonly DrawOp[]): number[] =>
     );
     return tie === undefined ? 0 : LABELS.indexOf(tie.fillRgb) + 1;
   });
+
+/** The rects drawn within string 0's width: its lane and its wire. */
+const across = (ops: readonly DrawOp[]) => {
+  const { inside } = tubeAt(B, TS, 0);
+  return opsOfKind(ops, "rect").filter(
+    (o) => o.x >= inside.x && o.x + o.w <= inside.x + TS,
+  );
+};
+/** How long string 0's lane is drawn. */
+const lane = (ops: readonly DrawOp[]): number =>
+  across(ops).find((o) => o.w === TS)?.h ?? 0;
 
 describe("a board of strings, drawn", () => {
   it("hangs each bead from its string's first slot, each string tied to its color", () => {
@@ -272,9 +309,9 @@ describe("a board of strings, drawn", () => {
     expect(ui.dropped).toBeNull();
   });
 
-  it("gathers a finished string's beads into its square one by one, then ties it to nothing", () => {
+  it("takes a finished string up into its square, its beads one by one, and leaves nothing", () => {
     const { moved, full, gathered } = STRING_SECONDS;
-    const whole = moved + full + 3 * gathered;
+    const whole = moved + full + 4 * gathered;
     expect(game.animLength(aside, done, 1, game.newUi(done))).toBeCloseTo(whole);
     /** The beads of the string `seconds` into the move by the player's clock,
      * which the midend eases. */
@@ -302,9 +339,17 @@ describe("a board of strings, drawn", () => {
     const last = at(moved + full + 2.5 * gathered);
     expect(own(last)).toHaveLength(1);
     expect(ties(last)).toEqual([1, 2, 0]);
+    expect(lane(last)).toBeCloseTo(TS / 2, 0);
+    // The square goes last.
+    const bare = at(moved + full + 3.5 * gathered);
+    expect(own(bare)).toHaveLength(0);
+    expect(ties(bare)).toEqual([1, 2, 0]);
     // An undo gives them back the same way.
-    expect(places(at(0.5 * gathered, true))).toEqual(places(last));
+    expect(places(at(1.5 * gathered, true))).toEqual(places(last));
     expect(ties(drawn(done))).toEqual([0, 2, 0]);
+    // Nothing of the string is left: no lane, no wire.
+    expect(across(drawn(done))).toEqual([]);
+    expect(lane(drawn(aside))).toBe(3 * TS);
     expect(places(drawn(done)).every(({ v }) => v === 2)).toBe(true);
   });
 
@@ -324,11 +369,16 @@ describe("a board of strings, drawn", () => {
     const { moved, full } = STRING_SECONDS;
     const whole = strungSeconds(3, true);
     const time = easeOut((moved + full / 2) / whole) * whole;
+    const over = at([[], [], []]);
     for (const [mine, free] of [
       [[2], [2, 2]],
       [[2, 2], [2]],
+      // All of them at once, onto a string empty before and after.
+      [[], [2, 2, 2]],
     ]) {
-      const ops = drawn(at([[], [], []]), { prev: at([[], mine, free]), time });
+      const prev = at([[], mine, free]);
+      expect(game.animLength(prev, over, 1, game.newUi(over))).toBeCloseTo(whole);
+      const ops = drawn(over, { prev, time });
       expect(places(ops)).toEqual([0, 1, 2].map((y) => ({ ...middle(1, y), v: 2 })));
     }
   });

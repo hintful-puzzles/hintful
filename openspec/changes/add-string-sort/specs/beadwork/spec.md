@@ -4,7 +4,7 @@
 
 A move SHALL take a bead and every bead below it, whatever their colors, to an empty
 string, or under a bead of the color of the first one taken, where all of them fit. Any
-empty string SHALL take any run, another color's own string included.
+empty string still on the board SHALL take any run, another color's own string included.
 
 #### Scenario: Only the beads that meet must match
 
@@ -12,18 +12,19 @@ empty string SHALL take any run, another color's own string included.
   string
 - **THEN** a bead of the second color and one of the first hang there, in that order
 
-### Requirement: Rules: A string full of its own color loses its beads
+### Requirement: Rules: A string full of its own color goes with its beads
 
-A string full of the color it is tied to SHALL lose its beads and take any run from then
-on. A string full of another color SHALL keep its beads. The board SHALL be solved when
-no bead is left.
+A string full of the color it is tied to SHALL go from the board with its beads and take
+no run from then on, so that the free strings are the ones dealt, all game long. A string
+full of another color SHALL keep its beads. The board SHALL be solved when no bead is
+left.
 
 #### Scenario: The first color finished
 
 - **WHEN** a move brings the last bead of a color to that color's string, whose other
   beads are all of it
-- **THEN** the string is empty, tied to a plain square, and the board is solved only if
-  no other color is left
+- **THEN** no move takes a run to that string, and the board is solved only if no other
+  color is left
 
 ### Requirement: Rules: A move is never a mistake
 
@@ -162,14 +163,16 @@ without color.
 - **THEN** each color's string is tied to a square of that color with the symbol its
   beads wear
 
-### Requirement: Look: A finished string's beads are gathered into its square
+### Requirement: Look: A finished string is taken up into its square
 
 A move that finishes a string SHALL show the run hang there, the full string for a moment,
-and then its beads run up the string into the square of their color, one after another; only
-then SHALL the square turn plain. A run let go of by a drag SHALL go from where it was let
-go of, and an undo SHALL show the same played back.
+and then the string taken up into its square, its beads one after another and the square
+last, after which nothing SHALL be drawn in its place. The other strings SHALL keep theirs.
+A run let go of by a drag SHALL go from where it was let go of, and an undo SHALL show the
+same played back.
 
 #### Scenario: The last color's beads
 
-- **WHEN** the last move leaves both its strings empty
+- **WHEN** the last move leaves both its strings empty, its own string empty before it or
+  not
 - **THEN** the beads are gathered on the string of their own color, and not on the other

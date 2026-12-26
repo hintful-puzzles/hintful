@@ -23,14 +23,14 @@ hint:
       id: "3h4e1:ccaa,bbac,cabb,"
       moves:
         - {move: hang, f: 9, t: 3}
-    # Held on 10 of 834 positions walked.
+    # Held on 11 of 834 positions walked.
     only:
       id: "5h4e1:daeb,baee,cbcc,bacd,dead,"
       moves:
         - {move: hang, f: 22, t: 5}
-    # Held on 181 of 834 positions walked.
+    # Held on 180 of 834 positions walked.
     clears: "3h4e1:ccaa,bbac,cabb,"
-    # Held on 80 of 834 positions walked.
+    # Held on 81 of 834 positions walked.
     home:
       id: "3h4e1:bcab,abcc,cbaa,"
       moves:
@@ -38,7 +38,7 @@ hint:
         - {move: hang, f: 6, t: 7}
     # Held on 104 of 834 positions walked.
     frees: "3h4e1:caac,ccbb,aabb,"
-    # Held on 137 of 834 positions walked.
+    # Held on 136 of 834 positions walked.
     opens: "3h4e1:babc,aacb,acbc,"
     # Held on 57 of 834 positions walked.
     joins:
@@ -71,7 +71,7 @@ params:
 positions:
   - id: "2h3e1:aab,bba,"
     status: ongoing
-  # A string full of its own color loses its beads.
+  # A string full of its own color goes, and its beads with it.
   - id: "2h3e1:aab,bba,"
     moves: [{move: hang, f: 6, t: 2}, {move: hang, f: 7, t: 6}]
     holds: {position.bead: [0, 2, 2, 0, 2, 0, 0, 0, 0]}

@@ -46,6 +46,7 @@ import {
   type TubeLook,
 } from "./tubes-balls.ts";
 import {
+  goneStrings,
   slotRect,
   stringCursor,
   type TubeBoard,
@@ -68,7 +69,9 @@ export interface TubesDraw {
 }
 
 /** The color each column of `s` is tied to, 0 for none. */
-export type OwnColors = (s: PositionState<Layers, unknown>) => readonly number[];
+export type OwnColors = (
+  s: Pick<PositionState<Layers, unknown>, "board" | "position">,
+) => readonly number[];
 
 /** How long a pour flies, in seconds: a move made dozens of times a board
  * sits at the short end of the 150–300 ms that interface motion guidelines
@@ -99,7 +102,7 @@ export const newTubesDrawState = (
 // --- one tube ---------------------------------------------------------------
 
 const keyOf = (l: TubeLook): string =>
-  `${l.balls.join("")}|${l.lifted === null ? "" : `${l.lifted.from}+${l.lifted.count}`}|${l.cursor ? 1 : 0}|${l.tone}|${l.ringed.join(",")}|${l.striped.join(",")}|${l.own}|${l.at}`;
+  `${l.balls.join("")}|${l.lifted === null ? "" : `${l.lifted.from}+${l.lifted.count}`}|${l.cursor ? 1 : 0}|${l.tone}|${l.ringed.join(",")}|${l.striped.join(",")}|${l.own}|${l.at}|${l.takenUp}`;
 
 function drawTube(
   dr: GameDrawing,
@@ -328,14 +331,16 @@ function movedFlight(
 /** How long the move from `was` to `now` takes to show. */
 export function tubesMoveTime(
   draw: TubesDraw,
+  ownColors: OwnColors | null,
   board: PositionBoard<unknown>,
   was: Layers,
   now: Layers,
 ): number {
   const b = tubeBoard(draw, board);
-  if (b.hangs !== true) return POUR_SECONDS;
+  if (ownColors === null) return POUR_SECONDS;
+  const own = ownColors({ board, position: now });
   const { layer } = draw.tubes;
-  const strung = strungBetween(was[layer], now[layer], b, null);
+  const strung = strungBetween(was[layer], now[layer], b, own);
   return strung === null ? 0 : strungSeconds(b.h, strung.done);
 }
 
@@ -380,28 +385,31 @@ function pickedUp(
   return { t, y: Math.floor(lifted.from / b.w), out: out ? pointer : null };
 }
 
-/** What string `t` shows beside its beads, `own` the color each is tied to: a
- * string whose color has left the board is tied to none, once the last of its
- * beads are gone from sight. Nothing on a board of tubes. */
+/** What string `t` shows beside its beads, `own` the color each is tied to: one
+ * whose color has left the board is gone, once it is taken up. Nothing on a
+ * board of tubes. */
 function stringLooks(
   b: TubeBoard,
   own: readonly number[] | null,
   values: ArrayLike<number>,
   flying: InFlight | null,
   { cursor, lifted }: PositionUi,
-): (t: number) => Pick<TubeLook, "own" | "at"> {
-  if (own === null) return () => ({ own: 0, at: -1 });
-  const seen = new Set([
+): (t: number) => Pick<TubeLook, "own" | "at" | "takenUp"> {
+  if (own === null) return () => ({ own: 0, at: -1, takenUp: 0 });
+  const up = flying?.takenUp ?? null;
+  const gone = goneStrings(own, [
     ...Array.from(flying?.shown ?? values),
     ...(flying?.flight ?? []).map(({ color }) => color),
+    ...(up === null ? [] : [up.color]),
   ]);
   const at =
     cursor?.visible === true
       ? stringCursor(values, b, cursor, lifted?.from ?? null)
       : -1;
   return (t) => ({
-    own: seen.has(own[t]) ? own[t] : 0,
+    own: gone[t] ? null : own[t],
     at: at >= 0 && at % b.w === t ? Math.floor(at / b.w) : -1,
+    takenUp: up?.t === t ? up.slots : 0,
   });
 }
 
@@ -425,7 +433,7 @@ function flyingNow<P extends Layers, B, M>(
           ts,
           prev.position[layer],
           values,
-          { own, dropped: ui.dropped ?? null },
+          { own: own ?? [], dropped: ui.dropped ?? null },
           animTime,
         );
   if (moved !== null || source === null || source.out === null) return moved;
