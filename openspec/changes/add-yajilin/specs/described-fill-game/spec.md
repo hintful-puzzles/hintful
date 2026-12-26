@@ -57,15 +57,15 @@ runs to SHALL be marked to hold none, and no square with an arrow marked at all.
 ### Requirement: The right button and Space mark squares beside drawn lines
 
 Where squares are marked beside drawn lines, a right click near a square's middle SHALL
-go round its marks the other way, and one elsewhere cross the nearest edge; a right drag
-SHALL cross the edges it passes. Space with no line begun SHALL be the left click on the
+go round its marks the other way, and one elsewhere cross the nearest edge. A right drag
+SHALL do to each square it passes that held what its first did what a right click does to
+that first one, and cross no edge; a square a line runs to it SHALL pass by. Space with no line begun SHALL be the left click on the
 cursor's square, and with Shift the right one.
 
 #### Scenario: A right drag from a square's middle
 
-- **WHEN** the player drags with the right button from the middle of a square into the
-  next
-- **THEN** their edge is crossed and the square is not marked
+- **WHEN** the player drags with the right button from an empty square over two more
+- **THEN** all three are marked as on a line, and no edge is crossed
 
 ### Requirement: A square marked to hold no line may be a shaded one
 

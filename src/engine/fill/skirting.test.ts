@@ -189,22 +189,46 @@ describe("squares marked beside lines drawn square to square", () => {
     ]);
   });
 
-  it("crosses an edge by a right click close to it, and by a right drag", () => {
+  /** The board after a right drag through `cs`. */
+  const rightDrag = (cs: readonly number[], start?: FillBoard): FillBoard =>
+    sent(
+      [
+        [RIGHT_BUTTON, near(cs[0])],
+        // The midend asks again while squares passed are still to be tried.
+        ...cs.slice(1).flatMap((c) => Array(4).fill([RIGHT_DRAG, near(c)])),
+        [RIGHT_RELEASE, near(cs[cs.length - 1])],
+      ],
+      start,
+    );
+  const marked = (square: readonly number[]) =>
+    applyEdit(skirting, fresh(), { square });
+  const row = (b: FillBoard) => [...(b.squares ?? [])].slice(5, 10);
+
+  it("does by a right drag what a right click does to the first square, to each like it", () => {
+    // A quick drag passes over squares between, and a shaded one is not like it.
+    const from = marked([7, NONE]);
+    const b = rightDrag([5, 9], from);
+    expect(row(b)).toEqual([LINE, LINE, NONE, LINE, LINE]);
+    expect(b.values).toEqual(from.values);
+    const back = rightDrag([5, 9], marked([5, NONE, 6, LINE, 7, NONE]));
+    expect(row(back)).toEqual([0, LINE, 0, 0, 0]);
+  });
+
+  it("goes on by a right drag from a line's square or an arrow, which it leaves", () => {
+    const lined = applyEdit(skirting, fresh(), { set: [sp.edgeOf(5, 6), LINE] });
+    expect(row(rightDrag([5, 8], lined))).toEqual([0, 0, LINE, LINE, 0]);
+    const past = rightDrag([12, 14]).squares ?? [];
+    expect([...past].slice(10, 15)).toEqual([0, 0, 0, LINE, LINE]);
+  });
+
+  it("crosses an edge by a right click close to it, though the pointer slips over", () => {
     const b = sent([
       [RIGHT_BUTTON, near(6, 0.42)],
-      [RIGHT_RELEASE, near(6, 0.42)],
+      [RIGHT_DRAG, near(6, 0.53)],
+      [RIGHT_RELEASE, near(6, 0.53)],
     ]);
     expect(b.values[sp.edgeOf(6, 7)]).toBe(NONE);
-    const dragged = sent([
-      [RIGHT_BUTTON, near(6)],
-      [RIGHT_DRAG, near(6, 0.45)],
-      [RIGHT_DRAG, near(7)],
-      [RIGHT_DRAG, near(8)],
-      [RIGHT_RELEASE, near(8)],
-    ]);
-    expect(dragged.values[sp.edgeOf(6, 7)]).toBe(NONE);
-    expect(dragged.values[sp.edgeOf(7, 8)]).toBe(NONE);
-    expect(dragged.squares?.every((v) => v === 0)).toBe(true);
+    expect(b.squares?.every((v) => v === 0)).toBe(true);
   });
 
   it("marks from the keyboard with Space, either way round", () => {

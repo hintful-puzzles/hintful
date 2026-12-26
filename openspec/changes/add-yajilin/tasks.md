@@ -28,6 +28,9 @@ their word.
       hint's words read against the board by a subagent
 - [x] 3.5 `npm run game -- <id>` and `npm run test:hint-sweeps` green, pushed
 
+- [x] 3.6 A right drag marks squares and crosses no edge (the owner's one ask on playing,
+      2026-12-26)
+
 ## 4. Acceptance
 
 - [ ] 4.1 The owner plays it. Archive on their word

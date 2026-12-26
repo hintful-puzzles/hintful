@@ -33,9 +33,12 @@ help:
     on. A line stops at a shaded square, at a square with an arrow, and where it
     would give a square a third line.
 
-    Right-click near the edge between two squares to cross it out, a note that
-    the loop doesn't pass there, and keep the button down to cross every edge
-    you pass over.
+    Drag with the right button to do to every square you pass what a
+    right-click does to the first: from an empty square, it marks a whole run of
+    empty ones as on the loop.
+
+    Right-click close to the edge between two squares to cross it out, a note
+    that the loop doesn't pass there.
 
     From the keyboard, the arrow keys move a cursor and Space goes round the
     marks of its square, with Shift the other way. Enter starts a line there: move

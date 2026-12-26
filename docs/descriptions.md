@@ -473,7 +473,8 @@ function it does not have, naming it. What a description author acts on:
 - **The marks beside an answer on the edges may stand beside drawn lines**
   (`play.squares` with `play.trace`, the `skirting` fixture): a left drag then
   draws from any square, so a click anywhere in one is the square's and goes
-  round its marks, with no mode to switch (`fill/trace/squares.ts`). Where a
+  round its marks, with no mode to switch, and a right drag repeats a right
+  click on a square, crossing no edge (`fill/trace/squares.ts`). Where a
   square the lines leave out is part of the answer, `paint: shade` draws it
   shaded, and Solve shades it; a board is still solved by its lines alone, so
   the marks need agree with nothing else.

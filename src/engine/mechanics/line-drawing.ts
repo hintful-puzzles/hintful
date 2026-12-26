@@ -25,10 +25,12 @@
  * the same without moving, and Shift+arrow crosses the edge.
  *
  * A game may let the player mark the squares beside the lines
- * ({@link LineInput.square}): a left click anywhere in a square is then the
+ * ({@link LineInput.squares}): a left click anywhere in a square is then the
  * square's and not an edge's, since a finger tapping a square seldom hits its
  * middle and lines are drawn by dragging, and a right click is the square's near
- * its middle and the edge's elsewhere. Space with no line begun is the left
+ * its middle and the edge's elsewhere. A right drag is the squares' too, from
+ * wherever in one it begins: it does to each it passes what a right click does
+ * to the first (owner, 2026-12-26), and crosses no edge. Space with no line begun is the left
  * click on the cursor's square, and with Shift or Ctrl the right one.
  *
  * A game declares what is the puzzle's ({@link LineRules}): what an edge
@@ -47,6 +49,7 @@
  * `clickLine`).
  */
 
+import { distance } from "../board/plane.ts";
 import {
   directionOf,
   type EdgeLayout,
@@ -89,7 +92,6 @@ import {
   beginSweep,
   dragMarkVerbs,
   endSweep,
-  sweepOpen,
   sweepTo,
   type TargetVerbs,
 } from "../input/target-verb.ts";
@@ -163,9 +165,9 @@ export interface LineDrag {
 export interface LineDrawingUi {
   cursor: GridCursor;
   stroke: LineDrag | null;
-  /** The square the right button was pressed on, near its middle, until a drag
-   * or its release; `null` or absent where none is. */
-  marking?: number | null;
+  /** Where squares are marked: the square the right button was pressed on and
+   * where, until a drag or its release; `null` or absent where none is. */
+  marking?: { readonly square: number; readonly at: Point } | null;
 }
 
 /** The marks of every edge of `state`. */
@@ -407,9 +409,21 @@ export interface LineInput<S, D, M> {
   layout(ds: D, state: S): EdgeLayout;
   /** The game's move making `changes`, which are never empty. */
   move(state: S, changes: readonly EdgeChange[]): M;
+  /** The marks of the squares; absent where no square is marked. */
+  readonly squares?: MarkedSquares<S, M>;
+}
+
+/** The marks a player puts on the squares beside the lines. */
+export interface MarkedSquares<S, M> {
   /** The game's move a click on square `i` makes, `secondary` the right
-   * button's, or `null` where it does nothing. Absent, no square is marked. */
-  square?(state: S, i: number, secondary: boolean): M | null;
+   * button's, or `null` where it does nothing. */
+  click(state: S, i: number, secondary: boolean): M | null;
+  /** What square `i` holds as a right drag reads it: the drag goes on to the
+   * squares that held what its first did. */
+  holds(state: S, i: number): number;
+  /** The move a right drag makes on square `i`, or `null` where it passes it
+   * by. One begun on such a square marks those it passes all the same. */
+  drag(state: S, i: number): M | null;
 }
 
 /** A line-drawing game's input, as {@link lineDrawing} builds it. */
@@ -440,7 +454,11 @@ export function lineDrawing<S extends Board, U extends LineDrawingUi, D, M>(
   input: LineInput<S, D, M>,
 ): LineDrawing<S, U, D, M> {
   const base: LineBase<S, D, M> = { rules, input };
-  const cx: LineCx<S, U, D, M> = { ...base, crossDrag: crossDragOf<S, U, D, M>(base) };
+  const cx: LineCx<S, U, D, M> = {
+    ...base,
+    crossDrag: crossDragOf<S, U, D, M>(base),
+    squareDrag: squareDragOf<S, U, D, M>(base),
+  };
   return {
     interpretMove: (state, ui, ds, p, raw) => interpretMove(cx, state, ui, ds, p, raw),
     crossDrag: cx.crossDrag,
@@ -457,9 +475,11 @@ interface LineBase<S extends Board, D, M> {
   readonly input: LineInput<S, D, M>;
 }
 
-/** {@link LineBase} with the right button's drag built from it. */
+/** {@link LineBase} with the right button's drags built from it: over the
+ * edges, and in its place over the squares where they are marked. */
 interface LineCx<S extends Board, U, D, M> extends LineBase<S, D, M> {
   readonly crossDrag: TargetVerbs<S, U, D, number, M>;
+  readonly squareDrag: TargetVerbs<S, U, D, number, M> | null;
 }
 
 const edgesOf = (state: Board) => squareEdges(state.w, state.h);
@@ -569,21 +589,45 @@ const aimedEdge = <S extends Board, D, M>(
 /** How near its middle, in tiles, a right click is a square's own. */
 const SQUARE_REACH = 5 / 16;
 
-/** The square a right press at `p` marks, or -1 where it is an edge's. */
-function markedSquare<S extends Board, D, M>(
+/** How near its middle, in tiles, a right drag must pass to mark a square: a
+ * click at an edge whose pointer slips over it, or a drag that cuts a corner,
+ * marks nothing there. */
+const DRAG_REACH = 0.45;
+
+/** Whether `p` is near enough the middle of square `i` to be its own click. */
+function nearMiddle<S extends Board, D, M>(
   cx: LineBase<S, D, M>,
   state: S,
   ds: D,
   p: Point,
-): number {
-  if (cx.input.square === undefined) return -1;
-  const g = edgesOf(state);
+  i: number,
+): boolean {
   const layout = cx.input.layout(ds, state);
-  const i = squareAt(g, layout, p);
-  if (i < 0) return -1;
-  const c = squareCenter(g, layout, i);
+  const c = squareCenter(edgesOf(state), layout, i);
   const out = Math.max(Math.abs(p.x - c.x), Math.abs(p.y - c.y));
-  return out < layout.tile * SQUARE_REACH ? i : -1;
+  return out < layout.tile * SQUARE_REACH;
+}
+
+/** The right button's drag over the squares, where they are marked. */
+function squareDragOf<S extends Board, U extends LineDrawingUi, D, M>(
+  cx: LineBase<S, D, M>,
+): TargetVerbs<S, U, D, number, M> | null {
+  const { squares, layout } = cx.input;
+  if (squares === undefined) return null;
+  return dragMarkVerbs<S, U, D, number, M>({
+    noun: "square",
+    button: "secondary",
+    target: (state, ds, p) => {
+      const i = squareAt(edgesOf(state), layout(ds, state), p);
+      return i < 0 ? null : i;
+    },
+    apply: squares.drag,
+    pointAt: (state, ds, i) => squareCenter(edgesOf(state), layout(ds, state), i),
+    sweep: {
+      holds: squares.holds,
+      within: (ds, state) => layout(ds, state).tile * DRAG_REACH,
+    },
+  });
 }
 
 /** The right button's drag, which crosses every edge it passes. */
@@ -634,49 +678,72 @@ function pointerMove<S extends Board, U extends LineDrawingUi, D, M>(
   if (button === RIGHT_BUTTON) {
     hideCursor(ui.cursor);
     ui.stroke = null;
-    const marking = markedSquare(cx, state, ds, p);
-    ui.marking = marking < 0 ? null : marking;
-    const e = marking < 0 ? aimedEdge(cx, state, ds, p) : null;
+    if (cx.squareDrag !== null) {
+      const square = squareAt(edgesOf(state), cx.input.layout(ds, state), p);
+      ui.marking = square < 0 ? null : { square, at: p };
+      return UI_UPDATE;
+    }
+    const e = aimedEdge(cx, state, ds, p);
     if (e !== null)
       beginSweep(cx.crossDrag, state, ui, e, { button, at: p, applied: false });
     return UI_UPDATE;
   }
-  if (button === RIGHT_DRAG) return crossTo(cx, state, ui, ds, p);
+  if (cx.squareDrag !== null)
+    return button === RIGHT_DRAG
+      ? markTo(cx, cx.squareDrag, state, ui, ds, p)
+      : markClick(cx, state, ui, ds);
+  if (button === RIGHT_DRAG) return sweepTo(cx.crossDrag, state, ui, ds, p);
   // RIGHT_RELEASE. A cross drag made its moves as it went; its release is
   // not a click.
   if (endSweep(ui)) return UI_UPDATE;
-  const marked = ui.marking ?? null;
-  ui.marking = null;
-  if (marked !== null) return cx.input.square?.(state, marked, true) ?? UI_UPDATE;
   const e = aimedEdge(cx, state, ds, p);
   return (e !== null ? toggleCross(cx, state, e) : null) ?? UI_UPDATE;
 }
 
-/** The right button dragged to `p`: a drag begun near a square's middle
- * crosses the side it leaves the square by, then every edge it passes, and
- * marks no square. */
-function crossTo<S extends Board, U extends LineDrawingUi, D, M>(
-  cx: LineCx<S, U, D, M>,
+/** The right button let go where squares are marked: a click, of the square or
+ * of the edge it was pressed close to, unless it was dragged. */
+function markClick<S extends Board, U extends LineDrawingUi, D, M>(
+  cx: LineBase<S, D, M>,
+  state: S,
+  ui: U,
+  ds: D,
+): M | UiUpdate {
+  endSweep(ui);
+  const marking = ui.marking ?? null;
+  ui.marking = null;
+  if (marking === null) return UI_UPDATE;
+  const { square, at } = marking;
+  if (nearMiddle(cx, state, ds, at, square))
+    return cx.input.squares?.click(state, square, true) ?? UI_UPDATE;
+  const e = aimedEdge(cx, state, ds, at);
+  return (e !== null ? toggleCross(cx, state, e) : null) ?? UI_UPDATE;
+}
+
+/** The right button dragged to `p` where squares are marked. It is a drag once
+ * it is well into another square than the one pressed. */
+function markTo<S extends Board, U extends LineDrawingUi, D, M>(
+  cx: LineBase<S, D, M>,
+  squareDrag: TargetVerbs<S, U, D, number, M>,
   state: S,
   ui: U,
   ds: D,
   p: Point,
 ): M | null | UiUpdate {
-  if (sweepOpen(ui)) return sweepTo(cx.crossDrag, state, ui, ds, p);
-  const from = ui.marking ?? null;
-  const g = edgesOf(state);
-  const layout = cx.input.layout(ds, state);
-  if (from === null || squareAt(g, layout, p) === from) return null;
-  ui.marking = null;
-  const c = squareCenter(g, layout, from);
-  const [dx, dy] = [p.x - c.x, p.y - c.y];
-  const across = Math.abs(dx) > Math.abs(dy);
-  const dir = directionOf(across ? Math.sign(dx) : 0, across ? 0 : Math.sign(dy));
-  const e = g.around[from * 4 + dir];
-  if (e < 0) return null;
-  const at = edgeMiddle(g, layout, e);
-  beginSweep(cx.crossDrag, state, ui, e, { button: RIGHT_BUTTON, at, applied: true });
-  return toggleCross(cx, state, e) ?? UI_UPDATE;
+  const marking = ui.marking ?? null;
+  if (marking !== null) {
+    const g = edgesOf(state);
+    const layout = cx.input.layout(ds, state);
+    const to = squareAt(g, layout, p);
+    if (to < 0 || to === marking.square) return null;
+    if (distance(p, squareCenter(g, layout, to)) > layout.tile * DRAG_REACH)
+      return null;
+    ui.marking = null;
+    // A square the drag passes by has nothing to do first.
+    const applied = cx.input.squares?.drag(state, marking.square) == null;
+    const press = { button: RIGHT_BUTTON, at: marking.at, applied };
+    beginSweep(squareDrag, state, ui, marking.square, press);
+  }
+  return sweepTo(squareDrag, state, ui, ds, p);
 }
 
 /** A press, drag or release of the left button, which draws a line. */
@@ -707,8 +774,8 @@ function leftMove<S extends Board, U extends LineDrawingUi, D, M>(
   ui.stroke = null;
   if (drag.cells.length > 1)
     return moveOf(cx, state, dragPreview(rules, state, drag)) ?? UI_UPDATE;
-  if (cx.input.square !== undefined)
-    return cx.input.square(state, drag.cells[0], false) ?? UI_UPDATE;
+  if (cx.input.squares !== undefined)
+    return cx.input.squares.click(state, drag.cells[0], false) ?? UI_UPDATE;
   // A press released where it began is a click on the edge it was aimed
   // at, which is more controllable than where it was released.
   const e = drag.at ? aimedEdge(cx, state, ds, drag.at) : null;
@@ -782,11 +849,11 @@ function interpretMove<S extends Board, U extends LineDrawingUi, D, M>(
   if (button === CURSOR_SELECT) return selectMove(cx, state, ui);
   if (button === CURSOR_SELECT2 || isCancelKey(button)) {
     if (!ui.stroke) {
-      if (button !== CURSOR_SELECT2 || cx.input.square === undefined) return null;
+      if (button !== CURSOR_SELECT2 || cx.input.squares === undefined) return null;
       if (showCursor(ui.cursor)) return UI_UPDATE;
       const secondary = (rawButton & (MOD_SHFT | MOD_CTRL)) !== 0;
       const i = ui.cursor.y * state.w + ui.cursor.x;
-      return cx.input.square(state, i, secondary);
+      return cx.input.squares.click(state, i, secondary);
     }
     ui.stroke = null;
     return UI_UPDATE;
@@ -805,7 +872,7 @@ const hintGesture = <S extends Board, D, M>(
   changes.map(({ edge, mark, from }) => {
     const g = edgesOf(state);
     const layout = cx.input.layout(ds, state);
-    const start = from ?? (cx.input.square === undefined ? undefined : g.a[edge]);
+    const start = from ?? (cx.input.squares === undefined ? undefined : g.a[edge]);
     if (mark === LINE && start !== undefined) {
       const to = g.a[edge] === start ? g.b[edge] : g.a[edge];
       return dragGesture(squareCenter(g, layout, start), squareCenter(g, layout, to));

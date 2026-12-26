@@ -7918,6 +7918,18 @@ export const MODULES = [
         find: "(v) => v !== none || !holdsLine(module, b, i),",
         replace: "() => true,",
       },
+      {
+        within: "squareMarks",
+        why: "a right drag from a line's square marks that square, unseen",
+        find: "lined(b, i) ? null :",
+        replace: "false ? null :",
+      },
+      {
+        within: "squareMarks",
+        why: "a right drag marks a square not like its first",
+        find: "(b.squares?.[i] ?? 0)",
+        replace: "0",
+      },
     ],
   },
   {

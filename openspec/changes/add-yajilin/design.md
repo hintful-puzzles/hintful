@@ -73,7 +73,9 @@ Deals through the engine's ladder, 100 a board (60 at 8x10 and 10x10), 2026-12-2
 - **Tap to shade, drag to draw**, with no mode to switch: what JoshMermel/yajilin does,
   and near what Tracks does. To be tried on a phone.
 - **A click is the square's and a drag the loop's.** An edge is crossed by a right click
-  or drag alone, the rarer mark.
+  close to it alone, the rarer mark. A right drag repeats the right click on a square,
+  so it fills a run of them yellow; it crossed edges until the owner played it (2026-12-26:
+  "I want right-drag to shade yellow rather than add multiple crosses").
 - **One clue kind, its number and arrow in one value**, and not a kind a direction: the
   techniques read them alike.
 

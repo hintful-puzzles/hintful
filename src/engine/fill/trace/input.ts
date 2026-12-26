@@ -128,7 +128,7 @@ export function traceInput<D extends Tiled>(
   const drawing = lineDrawing<FillBoard, FillUi & LineDrawingUi, D, Edit>(rules, {
     layout,
     move: moveOf,
-    ...(marks === null ? {} : { square: marks.click }),
+    ...(marks === null ? {} : { squares: marks }),
   });
 
   return {
