@@ -64,8 +64,6 @@ and the planner `mends` are the engine's, tested on the `hanging` fixture.
 Built as proposed, with these choices of ours:
 
 - **The name, Beadwork.** String Sort and Bead Sort find it in the catalog's search.
-- **A finished string turns into a free one**, tied to a small plain square. Nothing else
-  marks the color as done: is the plain square enough, or should it keep its color, paled?
 - **The menu** begins at 3 colors of 4 and goes to 8 of 6 with one free string, then two
   boards with two free strings as practice.
 - **Any bead is picked up**, with somewhere to go or not (the owner, 2026-12-26: one that
@@ -75,6 +73,37 @@ Built as proposed, with these choices of ours:
   2026-12-26, liking the game and asking that they not vanish at once). They shrank in place
   before, on the eased clock every move has, whose later parts pass unseen: a move of several
   parts takes the plain clock (`render/easing.ts`' `uneased`).
+
+## A finished string goes away
+
+The owner, 2026-12-26, after playing: "a collected string should not always clear out, as it
+makes things too easy". In the game they have in mind a finished string goes entirely, a
+hidden mixed one comes in its place, and a second free string comes only when no more are
+left; "I'm not sure we need all this complexity, but we just shouldn't make it too easy".
+
+**Decided: a finished string goes away with its beads, square and all, and leaves no free
+one.** The free strings are the ones dealt, all game long. Measured by a throwaway script, 60
+random deals a size with one free string; the plain player takes at random any move that
+puts a bead in place, four games on each of 25 boards:
+
+| Colors x beads | Frees a string (now): wins | Goes away: wins | Goes away: solvable |
+| --- | ---: | ---: | ---: |
+| 3x4 | 82% | 82% | 60 of 60 |
+| 4x4 | 47% | 39% | 60 |
+| 6x4 | 21% | 7% | 56, 4 not settled |
+| 6x5 | 16% | 10% | 56, 4 not settled |
+| 6x6 | 8% | 4% | 57, 3 not settled |
+| 8x6 | 1% | 1% | 46, 14 not settled |
+
+**New strings coming in was tried and left out.** With three waiting, and their colors mixed
+through the board, 0 to 12 of 60 deals were solved with one free string, most of the rest
+settled neither way in 40,000 positions, so a deal could not be promised to finish. Hidden,
+they would also make a dead end something neither the player nor Check & save can see. It
+could come back as a ruleset with the waiting strings in view, if the owner wants a longer
+game.
+
+**The cost**: a game in progress that has hung beads on a finished string cannot replay those
+moves. IDs name the same deals. Say so to the owner when it is pushed.
 
 ## Risks
 

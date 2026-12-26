@@ -1,6 +1,7 @@
 ## Next
 
-4.1: the owner plays it. What they are asked is in design.md § "For the owner".
+3.7, the owner's ask after playing (design.md § "A finished string goes away"). First check
+that CI and Gate are green on main for d2849cacc.
 
 ## 1. Prototype
 
@@ -23,6 +24,11 @@
 - [x] 3.5 `npm run game -- beadwork` and `npm run test:hint-sweeps` green, pushed
 - [x] 3.6 A finished string's beads are seen gathered into its square (the owner's ask on
       their first play, 2026-12-26), and a dropped run goes from where it was let go
+- [ ] 3.7 A finished string goes away with its beads and frees none: the moves, the finish
+      and `stuck`; the hint's search, its steps and words; the gathering, after which the
+      string and square are gone; help, spec deltas and the menu's sizes, measured again;
+      the dead-end claims checked again; filmed and played; the owner told the cost to a
+      game in progress
 
 ## 4. Acceptance
 
