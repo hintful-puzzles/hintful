@@ -327,7 +327,7 @@ techniques:
       look: >-
         Shading {ring: this square} would put {outline: the outlined one} on the
         loop with one way out
-      move: "it can't be shaded"
+      move: "{ring: this square} must be on the loop"
   # A square and another one between them part the loop's squares: the loop
   # passes each square once, so it takes both.
   - id: onlyTwoSquares

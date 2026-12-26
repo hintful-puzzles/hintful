@@ -77,7 +77,7 @@ squares touching, or from a line that would close with a square on the loop left
 ### Requirement: Hint: A Normal step looks one square ahead
 
 A Normal board's own step SHALL say that shading a square would put the one beside it on
-the loop with only one way out, and so that it can't be shaded.
+the loop with only one way out, and so that the square itself must be on the loop.
 
 #### Scenario: An empty corner
 
