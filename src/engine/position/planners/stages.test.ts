@@ -223,10 +223,9 @@ describe("a sentence too long for a glance", () => {
         said.push(on[2].returns.length);
         if (on[2].returns.length === 0 || !("returning" in told.terms))
           return { step, said: told };
-        const { n, rowsOnly, clockwise, lifting, lifts, returning, returns } =
-          told.terms;
+        const { rowsOnly, clockwise, lifting, lifts, returning, returns } = told.terms;
         const terms = {
-          n: n * 1e19,
+          n: "9".repeat(50) as unknown as number,
           rowsOnly,
           clockwise,
           lifting,

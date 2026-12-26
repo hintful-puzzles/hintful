@@ -5,7 +5,7 @@
   "arrowMet": "This 0 allows no shaded square in the striped line, so each ringed square must be on the loop.",
   "arrowFull": "This 1 needs 1 shaded in the striped line, which has only 1 square left, so the ringed square must be shaded.",
   "closeLoop": "This side would close the outlined line into a loop that leaves squares out, so it can't be crossed.",
-  "noWayOut": "Shading this square would put the outlined one on the loop with one way out, so this square must be on the loop.",
+  "noWayOut": "If this square were shaded, the outlined one couldn't be shaded too, and would have just one way out, so this square must be on the loop.",
   "onlyTwoSquares": "The loop must visit the striped area, by the outlined square and the ringed one alone, so it must pass both.",
   "onlyTwoSides": "The loop must visit the striped area, by the outlined square and this side alone, so it must take both."
 }

@@ -16,6 +16,6 @@
   "onlyRuns": "Only the outlined run can hold the 4-boat, so every ringed square is covered wherever it sits, with its water.",
   "shared": "This row has 1 water left, so an outlined square must be a boat, which fills its column if central: the ringed sides are water.",
   "lastWater": "If this square were water, there would be more 1-boats (outlined) than the fleet has, so it must hold a boat segment, with its water.",
-  "lastShip": "If this square held a boat segment, there would be more 1-boats (outlined) than the fleet has, so it must be water.",
+  "lastShip": "If this square held its row's last boat segment, there would be more 1-boats (outlined) than the fleet has, so it must be water.",
   "centerTrial": "If the boat through this middle segment ran across, the striped row couldn't reach its 3, so the squares either side of it must be water."
 }
