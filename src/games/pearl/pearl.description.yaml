@@ -510,10 +510,6 @@ techniques:
         , P = {x in F where exists y in F where y != x:
         other(y, c) in through(other(x, c), L)} where |P| > 0
     says:
-      long: >-
-        A step also draws what the pearls' rules carry on from its lines
-        (`play.carries`, the owner, 2026-09-27), and says so after its own
-        deduction, whichever deduction that is.
       terms:
         c: c
         # Its open sides, which the hint reads its way through from.

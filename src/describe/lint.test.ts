@@ -120,7 +120,7 @@ describe("npm run describe reads a spelled word at the word list's lengths", () 
     expect(
       messages({
         terms,
-        look: `{outline} spells {w}, ${"so ".repeat(15)}`,
+        look: `{outline} spells {w}, ${"so ".repeat(25)}`,
         move: "{ring} must go",
         long: "Planted: a wording that runs past the line only with long words, for the check.",
       }),
@@ -130,12 +130,12 @@ describe("npm run describe reads a spelled word at the word list's lengths", () 
   it("measures the shortest sentence with a word of the list's shortest length", () => {
     const found = messages({
       terms,
-      // 121 characters with a word of three letters, 119 with one of one.
-      look: `{outline} spells {w}, ${"so ".repeat(23)}s`,
+      // 151 characters with a word of three letters, 149 with one of one.
+      look: `{outline} spells {w}, ${"so ".repeat(33)}s`,
       move: "{ring} must go",
     });
     expect(found.join("\n")).toMatch(
-      /runs to 121 characters at its shortest.*spells www,/,
+      /runs to 151 characters at its shortest.*spells www,/,
     );
   });
 });
@@ -160,7 +160,7 @@ describe("npm run describe reads a clause term at the length of the steps it spe
     ).map((f) => `${f.where}: ${f.message}`);
 
   it("finds the sentence long where the clause makes it so", () => {
-    const found = findings(`no other line ${"reaches far ".repeat(6)}away`);
+    const found = findings(`no other line ${"reaches far ".repeat(9)}away`);
     expect(found).toHaveLength(1);
     expect(found[0]).toMatch(/step main.*runs to \d+ characters at its shortest/);
   });

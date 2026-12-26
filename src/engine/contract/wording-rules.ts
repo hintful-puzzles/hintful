@@ -9,13 +9,14 @@
 
 /**
  * How long a step's sentence may be: short enough to read at a glance (owner,
- * 2026-09-10: *"a character limit as a linter"*), with no exception as the aim
- * (owner, 2026-10-18). `hint-quality.test.ts` holds every step to it, a
+ * 2026-09-10: *"a character limit as a linter"*), and three rows of the hint on
+ * a phone 360 px wide or more (owner, 2026-12-26). In 1,200 runs of real hint
+ * prose none of 155 characters took a fourth row there, and 1% of 160 did. `hint-quality.test.ts` holds every step to it, a
  * description's wording is bounded against it when it compiles, and a
  * sentence with an optional clause (an example) drops the clause where it
  * would run over.
  */
-export const NARRATION_LIMIT = 120;
+export const NARRATION_LIMIT = 150;
 
 /** What a mark means. The engine owns the four, and a game adds one only when
  * none fits, saying why in its change. A ring is round, and only the engine

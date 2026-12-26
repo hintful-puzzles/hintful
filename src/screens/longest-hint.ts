@@ -16,21 +16,15 @@ const SAMPLE: readonly HintSpan[] = [
   },
 ];
 
-/** How much longer than the limit the room's sentence is. Where lines break
- * depends on the words, and a real hint at the limit can waste most of a word
- * at the end of each line where the sample wastes little: a 117-character
- * Magnets hint took a line more than 120 characters of the sample at 412px. */
-const WRAP_SLACK = 1.2;
-
 /**
- * A sentence as long as a hint's may be ({@link NARRATION_LIMIT}), with slack
- * for wrapping, cut from {@link SAMPLE}: the room kept for a hint is measured
- * by it, so that room follows the limit and holds any hint in every game at
- * the window's width.
+ * A sentence as long as a hint's may be ({@link NARRATION_LIMIT}), cut from
+ * {@link SAMPLE}: the room kept for a hint is measured by it, so that room
+ * follows the limit and the window's width. It takes three rows from 360 px up,
+ * as every hint does there, and four at 320.
  */
 export const LONGEST_HINT: readonly HintSpan[] = (() => {
   const out: HintSpan[] = [];
-  let left = Math.round(NARRATION_LIMIT * WRAP_SLACK);
+  let left = NARRATION_LIMIT;
   for (const span of SAMPLE) {
     if (left === 0) break;
     const text = span.text.slice(0, left);

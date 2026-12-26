@@ -254,9 +254,9 @@ describe("a repainted mark's edge", () => {
 });
 
 describe("the room kept for a hint", () => {
-  it("is measured by a sentence longer than any hint may be", () => {
+  it("is measured by a sentence as long as a hint's may be", () => {
     const length = LONGEST_HINT.reduce((n, s) => n + s.text.length, 0);
-    expect(length).toBeGreaterThan(NARRATION_LIMIT);
+    expect(length).toBe(NARRATION_LIMIT);
     expect(LONGEST_HINT.some((s) => s.ref !== null)).toBe(true);
   });
 });

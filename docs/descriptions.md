@@ -2257,9 +2257,8 @@ tens of seconds and hears only the forms its boards reach.
   members, a spelled word at the list's longest length) is refused. Between the two, the hint walk decides
   (docs/hints.md § "Keep the narration terse"). `long:` sits on a wording, or
   on a part (`says`, an arm, `fact`, a step) to cover its wordings; the
-  sentence carries it (`Sentence.long`), so the walk needs no ledger entry
-  and no pinned board. A sentence a game assembles round a described
-  fragment (the Latin `wing`'s `look`) is the ledger's, not a `long:`.
+  sentence carries it (`Sentence.long`), so the walk needs no
+  exception of its own.
 - **A binder over the whole board kept near another** (`e in cells where …
   e in adj4(d)`) is warned of with the local binder that replaces it, `e in
   set(q over d in D, q in adj4(d))`. The compiler does not rewrite it: the

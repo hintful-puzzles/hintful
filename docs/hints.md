@@ -50,7 +50,7 @@ sections about hooks and the plan are about that engine code.
 | – Name a square by its value | a step's squares hold numbers, or two of them hold the same one |
 | – The premise must single out the conclusion | another move would satisfy the premise a sentence states |
 | – Say the fact the board does not show, and declare it | a sentence claims something of every placement of an element, or a step's depth reads out of order with its tier |
-| – Keep the narration terse | a sentence runs past 120 characters, the length ledger fails, or a reference fails `hint-reference.ts` |
+| – Keep the narration terse | a sentence runs past 150 characters, or a reference fails `hint-reference.ts` |
 | – The sentences live in the description | you add, move or reword a sentence |
 | – No em-dashes | a sentence wants a dash |
 | – Conclude with the action the move makes | a step strikes candidates, or its words claim a placement |
@@ -489,7 +489,8 @@ hard for how widely its pattern spans the notes, which depth does not count.
 
 ### Keep the narration terse
 
-Say the why in one sentence, within 120 characters. Cut to the single premise
+Say the why in one sentence, within 150 characters, three rows on a phone
+(`NARRATION_LIMIT`). Cut to the single premise
 the highlight does not already show, lean on implied values ("the region of N"
 already says to write N), and do not repeat the number.
 
@@ -527,26 +528,9 @@ bound walk in `hint-quality.test.ts` holds every leg to it (`journeyDefects`).
 every step to the limit, over a board of every mode and tier into the middle
 game. A sentence over the limit fails the commit that wrote it.
 
-**A sentence that needs more room says why.** One a description's wording
-states whole says it beside the wording, `long:`, which `npm run describe`
-holds both ways (docs/descriptions.md § "What the compiler checks of a
-wording"). One a game's code writes or assembles is listed in
-`LONG_NARRATIONS`, held to 300, with a board that speaks it for each game
-listed; its doc says what an entry holds.
-
-- **Shortening a sentence means deleting its listing.** The ledger fails an
-  unlisted long step, and a listing whose pinned board no longer speaks it
-  over the limit.
-- **What earns a listing**: a chain Tactic whose form the spec mandates, an
-  owner-endorsed wording, a deduction with two premises, or a second sentence
-  the owner asked for.
-- **Add a game to a shared entry only with a board it speaks the sentence
-  on.** That the solver records the rung is an inference: a plan may finish
-  every board on cheaper rungs.
-- **Where a pinned board stops speaking the sentence, find another before
-  deleting the listing.** A change elsewhere in the plan can route that board
-  past the rung while other boards still reach it: scan the game's presets and
-  tiers, walked as `speaksOn` walks, and pin the first board that speaks it.
+**A sentence that needs more room is said another way**: it has two reasons in
+it, or names what a mark already shows. The wordings still past the limit say
+`long:`, which goes with them (openspec/changes/one-hint-length).
 
 To shorten without losing a premise:
 
@@ -828,7 +812,7 @@ spec. Exemplars: `src/engine/fill/hint.ts` and `src/engine/position/hint.ts`.
 Stamp every step with `HintStep.rung`, the id of its deduction, and let
 nothing read a sentence to find out which deduction a step is. The pins a
 game's tests read ([`testing.md`](./testing.md) § "Pinning a hint's
-positions") and the narration ledger key on the id, so a reword moves only
+positions") key on the id, so a reword moves only
 what asserts wording. A game writes three things, each once:
 
 1. **The list**, beside the solver or the hint: a `FOO_RUNGS` tuple `as

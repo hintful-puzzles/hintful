@@ -473,11 +473,7 @@ steps:
         move: "with {other} placed, it must be {n}"
       - when: "why = 1"
         move: "with the path's {if last: last | first} number out of reach, it must be {n}"
-        long: &deadEndLong >-
-          it gives two reasons, each needed: the dead end makes the square an
-          end of the path, and the other end ruled out says which end
       - move: "with {other}'s arrow pointing elsewhere, it must be {n}"
-        long: *deadEndLong
   # Why no other run fills a square: none comes within two steps of it, none
   # can reach it (several come close, too many to name at a glance), the one
   # that comes close is too far, or it is one number that must touch both

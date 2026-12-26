@@ -75,85 +75,9 @@ const SEEDS = [0];
 const SHARE_GAMES = ofThisShare(HINT_GAMES);
 const SHARE_IDS = new Set(SHARE_GAMES.map(([id]) => id));
 
-/** The hard ceiling: what a ledgered sentence is held to instead. */
+/** The hard ceiling: what a wording that says why it needs the room (`long:`) is
+ * held to instead. */
 const MAX_NARRATION_CHARS = 300;
-
-/**
- * The override for sentences a game's code writes or assembles: the rungs
- * whose sentences are allowed past {@link NARRATION_LIMIT}, an entry per reason
- * they need the room. A sentence a description's wording states whole says
- * why beside the wording instead (`long:`), which the sentence carries
- * (`Sentence.long`), and `npm run describe` holds it both ways: a wording past
- * the limit on every board needs one, and one on wordings no board makes long
- * is refused (docs/descriptions.md § "What the compiler checks of a wording").
- * An entry
- * lists rungs by id (`HintStep.rung`), never a pattern over the sentence, so
- * rewording a sentence cannot silently take it out of its listing.
- *
- * **Asserted in both directions**, the `NARRATES_MOVES` shape: a step over the
- * limit that no entry matches fails, and an exemption that matches nothing over
- * the limit fails too, so shortening a sentence means deleting its entry rather
- * than leaving behind an exemption that silently stops guarding anything.
- *
- * **The unit of both halves is the *listing*, not the entry.** `games` is the
- * roster of games that reach the template — some sentences are written once in
- * the engine and spoken by several — and it is what scopes the exemption, so a
- * Palisade entry cannot excuse a Towers sentence. Being a scope, it is checked
- * the same way in both directions: the forward half asks whether *this game* is
- * on the entry, and the reverse half asks whether *this game* still speaks it.
- *
- * **The reverse half is decided on a board, never on a sample.** Each listing
- * names, for each game it lists, a board that speaks the sentence over the
- * limit (`spokenOn`, a `params:desc`), and "every pinned board still speaks its
- * listing's sentence" walks it as the length walk would. A negative over the
- * walk's boards was no evidence: a sentence that fires on few boards read as
- * dead whenever the seeds missed it. So a roster is the games a board has been
- * found for, and a game that cannot be pinned is not listed.
- */
-/** Why a wing's step runs long. */
-const WING_NAMES_ITS_CELLS =
-  "The owner's 2026-10-28 wording: \"whatever goes in the middle cell, another " +
-  'outlined cell in line with this cell must have 2", which names the cells ' +
-  "by their mark rather than a noun of their own, and takes the room where " +
-  "the middle could hold the value too, Solo's sees a block, or Map's " +
-  "conclusion dots the colors left.";
-
-const LONG_NARRATIONS: {
-  games: string[];
-  rungs: string[];
-  why: string;
-  spokenOn: Record<string, string>;
-}[] = [
-  {
-    games: ["solo", "unequal"],
-    rungs: ["wing"],
-    why: WING_NAMES_ITS_CELLS,
-    spokenOn: {
-      solo: "3x3de:a1a3c9c6_8b2a5b5b9a7_3f6c4a6a2a5c1f1_5a9b3b3a8b1_5c7c6a8a",
-      unequal: "5dx:0D,0L,0,5,0,0,0,0,0RL,0U,0D,0,0,3,0,0,0,0,0,3,0,0,0,0U,0,",
-    },
-  },
-  {
-    games: ["map"],
-    rungs: ["weigh"],
-    why: WING_NAMES_ITS_CELLS,
-    spokenOn: {
-      map: "15x20n30dh:faiaaaaaafdabamaacabacabdaabdabbacdbaafaaafeaaababbadbbdkaaalacaadcdgadabaaacaccahdabcbagbbbdaaaccbadaccdaafadbabbebcadadaacdcccacfacabbjadcacgaabdadbdadbfabahabbbabafcbabbagbaladabdecbaaaaabaaaaddaaaabaabbfbaabadalccac,02033322d31a303f11a022",
-    },
-  },
-  {
-    games: ["rome"],
-    rungs: ["opposite"],
-    why:
-      "It names the neighbor, its area, and both of the neighbor's ways with " +
-      "what each would make, a loop or two arrows alike, which is the whole " +
-      "of why the square is struck (rome's 8x10 Tricky, 2026-10-27: 122 " +
-      "characters with a left neighbor; a right one is two longer).",
-    spokenOn: {
-      rome: "8x10dt:6a4a1a2aaa2a3aa1a3ab1b2b1a1abaaf4c1a3b2a6aaba2a7a2aa3a1c1,bRDaXLbDcLRdLaRcUdLDbURaDcRaLaRUXaDbLaLcUbLdUDUbDUg",
-    },
-  },
-];
 
 /** The shared necessity vocabulary a deductive conclusion draws from.
  *
@@ -923,26 +847,6 @@ describe("no hint leaves a chain for the player to carry, at any tier", () => {
  */
 const LINT_ROUNDS = 30;
 
-/** Whether `game`'s hints, followed from the board `id` as the length walk
- * follows them, speak a step of one of `rungs` that is over the limit. */
-function speaksOn(name: string, id: string, rungs: readonly string[]): boolean {
-  const game = HINT_GAMES.find(([g]) => g === name)?.[1];
-  if (!game) return false;
-  const colon = id.indexOf(":");
-  let state = game.newState(game.decodeParams(id.slice(0, colon)), id.slice(colon + 1));
-  for (let round = 0; round < LINT_ROUNDS; round++) {
-    if (game.status(state) === "solved") break;
-    const res = game.hint.plan(state);
-    if (!res?.ok) break;
-    for (const step of res.steps) {
-      const text = step.explanation;
-      if (text.length > NARRATION_LIMIT && rungs.includes(step.rung)) return true;
-    }
-    for (const step of res.steps) state = game.executeMove(state, step.move);
-  }
-  return false;
-}
-
 /** Hold one step's narration to its game's rungs, the hard ceiling, and the
  * limit or a reason for passing it. */
 function lintStep(
@@ -965,13 +869,9 @@ function lintStep(
   if (text.length <= NARRATION_LIMIT) return;
   // A description's wording says why beside it (`long:`).
   if (step.words instanceof Sentence && step.words.long !== null) return;
-  const entry = LONG_NARRATIONS.findIndex(
-    (e) => e.games.includes(name) && e.rungs.includes(step.rung),
+  expect.fail(
+    `${name} ${where}: "${text}" (rung ${step.rung}) is ${text.length} characters, over ${NARRATION_LIMIT}. Shorten it.`,
   );
-  expect(
-    entry,
-    `${name} ${where}: "${text}" (rung ${step.rung}) is ${text.length} characters, over ${NARRATION_LIMIT}. Shorten it; or where its description states it, say why it needs the room with long: beside the wording; or else list the rung in LONG_NARRATIONS with the reason.`,
-  ).toBeGreaterThanOrEqual(0);
 }
 
 /** Lint every step of `LINT_ROUNDS` plans followed through from the board
@@ -1002,7 +902,7 @@ function lintBoard(
 
 describe("hint narration stays readable at a glance", () => {
   for (const [name, game] of SHARE_GAMES) {
-    it(`${name}: every step within ${NARRATION_LIMIT} characters, or ledgered`, () => {
+    it(`${name}: every step within ${NARRATION_LIMIT} characters`, () => {
       let linted = 0;
       for (const { title, params } of gatePresets(game)) {
         const label = `preset "${title}"`;
@@ -1020,41 +920,4 @@ describe("hint narration stays readable at a glance", () => {
       expect(linted, `${name}: the length walk read no step`).toBeGreaterThan(0);
     });
   }
-
-  if (FIRST_SHARE)
-    it("states a reason for every ledger entry, and lists only hinting games", () => {
-      const hinting = new Set(HINT_GAMES.map(([id]) => id));
-      for (const e of LONG_NARRATIONS) {
-        expect(e.why.length, `${e.rungs} states no reason`).toBeGreaterThan(60);
-        expect(e.rungs.length, `${e.games} lists no rung`).toBeGreaterThan(0);
-        expect(
-          Object.keys(e.spokenOn).sort(),
-          `${e.rungs}: pin a board that speaks it for each game listed, and no other`,
-        ).toEqual([...e.games].sort());
-        // A listed rung is one the game declares, so a renamed rung cannot
-        // leave a listing that excuses nothing.
-        for (const [g, game] of HINT_GAMES)
-          if (e.games.includes(g))
-            for (const rung of e.rungs)
-              expect(game.hint.rungs ?? [], `${g} has no rung ${rung}`).toContain(rung);
-        for (const g of e.games)
-          expect(hinting.has(g), `${g} ships no hint()`).toBe(true);
-      }
-    });
-
-  // A listing is held in the share that walks its game. Collected rather than
-  // asserted one at a time, so one run reports every dead listing.
-  it("every pinned board still speaks its listing's sentence over the limit", () => {
-    const dead: string[] = [];
-    for (const e of LONG_NARRATIONS)
-      for (const [g, id] of Object.entries(e.spokenOn))
-        if (SHARE_IDS.has(g) && !speaksOn(g, id, e.rungs))
-          dead.push(`${g} on ${e.rungs}`);
-    expect(
-      dead,
-      `the board pinned for these no longer speaks the rung over ${NARRATION_LIMIT} ` +
-        "characters. Either the sentence got shorter, and the listing goes, or the " +
-        "board stopped reaching it, and another board that does is pinned.",
-    ).toEqual([]);
-  });
 });

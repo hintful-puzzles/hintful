@@ -439,9 +439,6 @@ techniques:
             {numeral hidden} {hidden: mine is | mines are} left, and {outline: the outlined numbers}
             need {hidden: it | all {numeral hidden}} in {countedAll}, which none of them share
           move: "{safe}"
-          long: &needsAll >-
-            the numbers' needs add up to the mines left only because none of
-            their squares are shared, which the premise has to say
         - when: "|T| = 1"
           look: >-
             {numeral hidden} {hidden: mine is | mines are} left, and {outline: the outlined number}
@@ -451,7 +448,6 @@ techniques:
             {numeral hidden} {hidden: mine is | mines are} left, and {outline: the outlined numbers}
             need just {numeral need} in {countedAll}, which none of them share
           move: "{mines}"
-          long: *needsAll
 # A number is named by its value, and two of one value in a sentence by where
 # they sit ("the upper 1"), so "the outlined 1" always means one square: a
 # number term `c`, `o` or `i` is the number's square, which the hint's voice

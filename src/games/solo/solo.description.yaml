@@ -391,10 +391,6 @@ variations:
                   {stripes: This {unit}}'s whole cages and numbers leave
                   {numeral v} to {outline: the outlined cells}, no room for
                   {struckOr}
-                long: >-
-                  it says what the unit's total is spent on as well as what
-                  it rules out, and a number struck on a 9x9 leaves up to
-                  eight to name
         # Cage by cage, of two to four open cells, or none, which is a cage
         # filled short of its total. One cage a firing.
         - kind: sum.sets

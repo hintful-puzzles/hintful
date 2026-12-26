@@ -207,6 +207,3 @@ techniques:
         {outline cell: this line}'s band or put it both over and under
         {stripes cell: a striped line}
       move: "{ring line: these two lines} must be one band"
-      long: >-
-        a line there is ruled out by one of two faults, its shape or its place
-        among the layers, and with either left unsaid a line stays unexplained

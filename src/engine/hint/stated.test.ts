@@ -3,6 +3,7 @@ import { parseClause } from "../../language/clause-notation.ts";
 import { ColorWord } from "../contract/color-word.ts";
 import { CELL, type MarkKind, markKeys, stepMarks } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
+import { NARRATION_LIMIT } from "../contract/wording-rules.ts";
 import { PAIR_NAMES, SHADED_NAME, UNSHADED_NAME } from "../render/piece.ts";
 import { type StatedContext, statedParts, statedSentence } from "./stated.ts";
 import { type StepClause, stepVoice } from "./step-voice.ts";
@@ -57,23 +58,23 @@ describe("a stated clause", () => {
   });
 
   it("takes the longest form of a fit that keeps the sentence in its limit", () => {
-    // The sentence is the padding, a space, the form and ", so go." (120 at most).
+    // The sentence is the padding, a space, the form and ", so go."
     const said = (padding: number): string =>
       statedSentence(
         { look: `${"x".repeat(padding)} {fit: aaaa | bb | c}`, move: "go" },
         cx(),
       ).text;
     expect(said(5)).toContain(" aaaa,");
-    expect(said(107)).toContain(" aaaa,");
-    expect(said(108)).toContain(" bb,");
-    expect(said(110)).toContain(" c,");
+    expect(said(NARRATION_LIMIT - 13)).toContain(" aaaa,");
+    expect(said(NARRATION_LIMIT - 12)).toContain(" bb,");
+    expect(said(NARRATION_LIMIT - 10)).toContain(" c,");
     // None fits: the last form is said whatever its length.
-    expect(said(119)).toContain(" c,");
+    expect(said(NARRATION_LIMIT - 1)).toContain(" c,");
     // Every fit of a sentence takes the same turn.
     expect(
       statedSentence(
         {
-          look: `${"x".repeat(104)} {fit: aaaa | bb | c} {fit: dddd | ee | f}`,
+          look: `${"x".repeat(NARRATION_LIMIT - 16)} {fit: aaaa | bb | c} {fit: dddd | ee | f}`,
           move: "go",
         },
         cx(),
