@@ -1,8 +1,8 @@
 ## Next
 
 Each is built in a fresh session, one after another, in this order, `show-slide-ways`
-before them all: `add-pentominoes`, `add-string-sort`, `add-merge-to-one`, `add-yajilin`,
-`add-lits`, `add-sliding-robots`. One that waits on the owner is stepped over until they
+before them all: `add-merge-to-one`, `add-yajilin`, `add-lits`, `add-sliding-robots`. The
+owner plays them one at a time, `add-yajilin` (Bypass) next. One that waits on the owner is stepped over until they
 answer.
 
 ## 1. Plugs

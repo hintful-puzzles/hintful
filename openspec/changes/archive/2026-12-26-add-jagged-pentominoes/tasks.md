@@ -1,6 +1,6 @@
 ## Next
 
-3.1: the owner plays it. What they are asked is in design.md § "For the owner".
+Nothing: accepted by the owner, 2026-12-26.
 
 ## 1. The engine, on a fixture
 
@@ -22,4 +22,4 @@
 
 ## 3. Acceptance
 
-- [ ] 3.1 The owner plays it. Archive on their word
+- [x] 3.1 The owner played it and accepted it, 2026-12-26

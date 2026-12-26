@@ -57,7 +57,7 @@ letter from every game.
 
 ## The owner's next idea
 
-A board cut to a jagged outline, which is `openspec/changes/add-jagged-pentominoes`.
+A board cut to a jagged outline, which is the change `add-jagged-pentominoes`.
 
 A reader who had not written the hint found every sentence true on 12 positions, and one
 mark hiding what its sentence cites: the outline was drawn over the inner half of a wall, on

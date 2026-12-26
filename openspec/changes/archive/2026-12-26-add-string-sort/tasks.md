@@ -1,6 +1,6 @@
 ## Next
 
-4.1, the owner's word on Beadwork as it now plays: a finished string goes, and frees none.
+Nothing: accepted by the owner, 2026-12-26.
 
 ## 1. Prototype
 
@@ -28,4 +28,4 @@
 
 ## 4. Acceptance
 
-- [ ] 4.1 The owner plays it. Archive on their word
+- [x] 4.1 The owner played it and accepted it, 2026-12-26
