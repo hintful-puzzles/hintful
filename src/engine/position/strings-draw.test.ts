@@ -94,10 +94,18 @@ describe("a run of beads carried by the pointer", () => {
     expect(ui.lifted?.from).toBe(cell(0, 1));
   });
 
-  it("is not picked up at a bead with nowhere to go", () => {
+  it("is picked up at a bead with nowhere to go, and goes back", () => {
     // String 0 has room, under an a, and string 1 has none.
     const { ui, at } = play(PARAMS, "aa,bba,b");
-    at(2, 0, LEFT_BUTTON);
+    expect(at(2, 0, LEFT_BUTTON)).toBe(UI_UPDATE);
+    expect(ui.lifted?.from).toBe(cell(2, 0));
+    expect(at(1, 0, LEFT_RELEASE)).toBe(UI_UPDATE);
+    expect(ui.lifted).toBeNull();
+  });
+
+  it("is nothing on a string with no beads", () => {
+    const { ui, at } = play();
+    expect(at(2, 0, LEFT_BUTTON)).toBeNull();
     expect(ui.lifted ?? null).toBeNull();
   });
 });

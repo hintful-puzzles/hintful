@@ -136,10 +136,17 @@ describe("a piece carried by the pointer", () => {
     expect(ui.lifted).toBeNull();
   });
 
-  it("is not lifted from a hole, or a peg with no hop", () => {
+  it("is not lifted from a hole", () => {
     const { ui, at } = play();
     expect(at(2, 2, LEFT_BUTTON)).toBeNull();
-    expect(at(1, 0, LEFT_BUTTON)).toBeNull();
+    expect(ui.lifted).toBeNull();
+  });
+
+  it("is lifted with no hop to make, and goes back where it is let go", () => {
+    const { ui, at } = play();
+    expect(at(1, 0, LEFT_BUTTON)).toBe(UI_UPDATE);
+    expect(ui.lifted?.from).toBe(1);
+    expect(at(1, 2, LEFT_RELEASE)).toBe(UI_UPDATE);
     expect(ui.lifted).toBeNull();
   });
 });
@@ -188,8 +195,12 @@ describe("a piece carried by the keyboard", () => {
     key(CURSOR_SELECT);
     key(CURSOR_SELECT);
     expect(key(CURSOR_RIGHT)).toBe(UI_UPDATE);
+    // `(1, 0)` is a peg with no hop of its own, which comes up all the same.
+    expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
+    expect(ui.lifted?.from).toBe(1);
+    key(CURSOR_SELECT);
+    key(CURSOR_DOWN);
     expect(key(CURSOR_SELECT)).toBeNull();
-    // `(1, 0)` is a peg with no hop of its own.
     expect(ui.lifted).toBeNull();
   });
 

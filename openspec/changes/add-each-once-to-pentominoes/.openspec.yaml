@@ -1,0 +1,4 @@
+# No behavior is stated yet: the spec deltas are written with the code.
+schema: spec-driven
+created: 2026-12-26
+skip_specs: true

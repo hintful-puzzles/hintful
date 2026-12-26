@@ -4,7 +4,8 @@
  * tapped on it, or picked up at the cursor and put down by an arrow. Each
  * makes the one legal move that has that source and target. A binder the
  * player does not name (the peg jumped over) is the one the legal move fixes,
- * and where several legal moves fit, none is made rather than one guessed.
+ * and where several legal moves fit, none is made rather than one guessed. Any
+ * piece the move could take is picked up, whether or not it can go anywhere.
  *
  * Where the target is a column (`columns`), a tube, the pointer names the
  * tube it is on, which the board's tubes place (`tubes-layout.ts`); the
@@ -187,6 +188,11 @@ function carryOf<
     columns: gesture.columns === true,
     walks: gesture.walks === true,
     movesOf: (s, keep) => named(s, lifts, keep),
+    liftable: (s, cell) => {
+      const { liftable } = rulesOf(s);
+      if (liftable === undefined) throw new Error("position: a carry of no pieces");
+      return liftable(s.position, cell);
+    },
     refusalOf: why,
     takesOf: (s) => (takes === undefined ? [] : named(s, takes.move)),
     along,
@@ -209,6 +215,8 @@ interface Carry<P extends Layers, M, B> {
   /** `keep`, where given, says which to ask for: the rules may judge a
    * move dearly, so an input asks for the piece it handles alone. */
   readonly movesOf: (s: PositionState<P, B>, keep?: (m: M) => boolean) => M[];
+  /** Whether there is a piece on `cell` to pick up, wherever it may go. */
+  readonly liftable: (s: PositionState<P, B>, cell: number) => boolean;
   /** Why the rules refuse a move `keep` keeps that the board does not show,
    * or `null`. */
   readonly refusalOf: (
@@ -270,14 +278,18 @@ const unitOf = <P extends Layers, M, B>(
   cell: number,
 ): number => (cx.columns ? cell % s.board.w : cell);
 
-/** The cell a piece is taken from in `unit`, where there is one. */
+/** The cell a piece is taken from in `unit`, where there is one. A piece with
+ * nowhere to go is picked up all the same: one that stayed down would read as
+ * a press that missed. */
 function sourceIn<P extends Layers, M, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   unit: number,
 ): number | null {
-  const [m] = cx.movesOf(s, (move) => unitOf(cx, s, cellOf(move, cx.from)) === unit);
-  return m === undefined ? null : cellOf(m, cx.from);
+  if (!cx.columns) return cx.liftable(s, unit) ? unit : null;
+  const { w, h } = s.board;
+  const column = Array.from({ length: h }, (_, y) => y * w + unit);
+  return column.find((cell) => cx.liftable(s, cell)) ?? null;
 }
 
 /** The cell a press at `p` on unit `pointed` takes a piece from, where it
@@ -306,13 +318,12 @@ function sourceUnder<P extends Layers, M, B>(
   return beadSource(cx, s, beadNear(s.position[cx.strings], b, pointed, row));
 }
 
-/** `cell`, where a legal move takes a run from it. */
+/** `cell`, where there is a bead on it. */
 const beadSource = <P extends Layers, M, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   cell: number,
-): number | null =>
-  cx.movesOf(s, (m) => cellOf(m, cx.from) === cell).length > 0 ? cell : null;
+): number | null => (cx.liftable(s, cell) ? cell : null);
 
 /** The legal moves that carry the piece on `source` to `target`, a unit.
  * Where there is none for a reason the board does not show, `ui` says why. */

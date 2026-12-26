@@ -83,6 +83,8 @@ interface CompiledMove extends MoveBinders {
   enumerate: string[];
   legal: string[];
   play: string[];
+  /** Whether a `carry` gesture makes it, whose source `liftable` tells. */
+  carried?: true;
 }
 
 /** A move's binders, each with its sort, refusing any whose value is not a
@@ -323,6 +325,52 @@ function compileMove(
     ],
   };
 }
+
+/** Whether the source `from` of the carry of `m` holds a piece to pick up:
+ * what its binder asks of it, which is the move's first, so of no other. */
+function liftableLines(
+  m: PlanningApplied["moves"][number],
+  from: string,
+  game: string,
+  env: Env,
+): string[] {
+  const [source] = m.for;
+  if (source?.name !== from || source.kind !== "in")
+    throw new CompileError(
+      `${m.name}: a carry's source, ${from}, is the move's first binder, \`${from} in ...\``,
+    );
+  const sorts = bindingSorts([source], env);
+  const lines = body(env, 2, (out) =>
+    legalLines({ m, game, env, scope: new Map() }, [source], sorts, null, out),
+  );
+  return [
+    `  function liftable(${param("p", lines.join("\n"))}: Position, v_${from}: number): boolean {`,
+    ...lines,
+    "  }",
+  ];
+}
+
+/** Every move compiled, one a `carry` gesture makes with its source's test. */
+const compiledMoves = (
+  { json, moves }: PlanningApplied,
+  layers: readonly string[],
+  game: string,
+  env: Env,
+): CompiledMove[] =>
+  moves.map((m) => {
+    const move = compileNotedMove(m, layers, game, env);
+    const gesture = json.play?.gestures[m.name];
+    if (gesture === undefined || !("carry" in gesture)) return move;
+    const source = liftableLines(m, gesture.from, game, env);
+    return { ...move, legal: [...move.legal, "", ...source], carried: true };
+  });
+
+/** The rules' tests of a position alone. */
+const positionTests = (moves: readonly CompiledMove[]): string[] => [
+  "    finished,",
+  "    lost,",
+  ...(moves.some((m) => m.carried) ? ["    liftable,"] : []),
+];
 
 /** `compileMove`, with a comment over its functions for what each compiles of
  * the move. */
@@ -639,7 +687,7 @@ export function compilePlanning(
   checkPlanningSpace(json.game, d, layers);
   const used = new Set<string>();
   const env = planningEnv(json, d, used);
-  const moves = applied.moves.map((m) => compileNotedMove(m, layers, json.game, env));
+  const moves = compiledMoves(applied, layers, json.game, env);
   const finished = formulas("finished", applied.finish, "all", env);
   const lost = formulas(
     "lost",
@@ -930,8 +978,7 @@ function rulesBody(
     ...dispatch("Play", "p, m"),
     "      }",
     "    },",
-    "    finished,",
-    "    lost,",
+    ...positionTests(moves),
     "    deadEnd,",
     ids.length === 0
       ? "    witnesses: () => [],"

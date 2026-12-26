@@ -49,6 +49,10 @@ export interface PositionRules<P extends Layers, M, D extends string = string> {
    * Absent where every refusal shows. */
   refusal?(p: P, only: string, keep: (m: M) => boolean): string | null;
   legal(p: P, m: M): boolean;
+  /** Whether the move a `carry` gesture makes has a piece to take on `cell`,
+   * wherever it may then go: what its source is bound by alone. Absent where
+   * the game carries nothing. */
+  liftable?(p: P, cell: number): boolean;
   /** The position after `m`, a new one: `p` is left as it was. `m` must be
    * legal. */
   play(p: P, m: M): P;

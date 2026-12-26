@@ -17,7 +17,7 @@ and be tied to a plain square otherwise.
 ### Requirement: A string's run is a bead and all below it
 
 On strings a `carry` SHALL pick up the bead pressed with every bead below it, whatever
-their colors, where a legal move takes it from there. A press past the last bead SHALL
+their colors and whether or not it can go anywhere. A press past the last bead SHALL
 be one on the last bead, and a tap on any bead of the run picked up SHALL put it back.
 With nothing picked up the keyboard's cursor SHALL be on a bead, up and down going
 along the string and past its ends to the row of strings beyond.
@@ -31,7 +31,7 @@ along the string and past its ends to the row of strings beyond.
 #### Scenario: A bead with nowhere to go
 
 - **WHEN** a bead is pressed that no legal move takes
-- **THEN** nothing is picked up
+- **THEN** it is picked up with every bead below it, and goes back where it is let go
 
 ### Requirement: A string that loses its beads shows them go
 

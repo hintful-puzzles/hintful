@@ -68,8 +68,9 @@ Built as proposed, with these choices of ours:
   marks the color as done: is the plain square enough, or should it keep its color, paled?
 - **The menu** begins at 3 colors of 4 and goes to 8 of 6 with one free string, then two
   boards with two free strings as practice.
-- **A bead with nowhere to go is not picked up**, as in Ball Sort. Is that plain, or does
-  it feel like a missed tap?
+- **Any bead is picked up**, with somewhere to go or not (the owner, 2026-12-26: one that
+  stayed down read as a fault). Ball Sort's tubes and Pegs' pegs the same: the engine reads
+  what a carry takes off its move's source alone.
 
 ## Risks
 
