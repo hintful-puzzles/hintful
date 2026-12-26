@@ -66,8 +66,8 @@ export interface ModeBoard {
    * keeps none of. */
   start?(ui: FillUi, b: FillBoard): void;
   /** What a change of board ends of the mode's own, beside what it ends on
-   * every board (`ui-changed.ts`). */
-  changed?(ui: FillUi): void;
+   * every board (`ui-changed.ts`); `won` whether the change finished it. */
+  changed?(ui: FillUi, won: () => boolean): void;
   /** The mode's whole `changedState`, in place of every board's. */
   changedState?(ui: FillUi, old: FillBoard | null, b: FillBoard): void;
   /** The gesture that makes a hint's step. */

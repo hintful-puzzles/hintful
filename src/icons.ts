@@ -28,6 +28,7 @@ import heartIcon from "lucide-static/icons/heart.svg";
 import historyIcon from "lucide-static/icons/history.svg";
 import imagesIcon from "lucide-static/icons/images.svg";
 import infoIcon from "lucide-static/icons/info.svg";
+import bordersIcon from "lucide-static/icons/layout-panel-left.svg";
 import lightbulbIcon from "lucide-static/icons/lightbulb.svg";
 import listChecksIcon from "lucide-static/icons/list-checks.svg";
 import maximizeIcon from "lucide-static/icons/maximize.svg";
@@ -132,6 +133,7 @@ const defaultIcons: IconMap = {
   "command-link": squareDashedMousePointer,
   "offsite-link": externalLinkIcon,
   // puzzle-keys
+  "key-borders": bordersIcon,
   "key-clear": deleteIcon,
   "key-marks": squarePenIcon,
   "key-hints": wandIcon,

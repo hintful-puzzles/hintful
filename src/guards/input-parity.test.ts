@@ -151,6 +151,10 @@ const KEYPAD_WITHOUT_PENCIL: Record<string, string> = {
     "Moving the square the network is lit from and jumbling the unlocked squares " +
     "are keys on the keyboard (Ctrl+arrow, J); the Source and Jumble keys are the " +
     "pointer's only way to either.",
+  pentominoes:
+    "Its keys are the twelve shapes, which the player must see to play: one is " +
+    "dragged onto the board to be laid there, or picked to pencil its letter on " +
+    "squares, and no press on the board says which of twelve is meant.",
 };
 
 /** The games whose guess is composed in a working row: a value is entered

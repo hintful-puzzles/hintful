@@ -51,6 +51,24 @@ const DIRECT: [string, string] = [
   "where most(L, O) = v - holdz(L, d)",
 ];
 
+describe("a value the answer never holds", () => {
+  it.each([
+    ["value(c) = 0", true],
+    ["0 != value(c)", true],
+    ["value(c) = 1", false],
+    ["not known(c)", false],
+  ])("is refused where a square's is compared to it: %s", (test, refused) => {
+    const found = faultsOf(
+      planted([
+        'holds(L, d): "count(c in cells(L) where value(c) = d)"',
+        `holds(L, d): "count(c in cells(L) where value(c) = d or (${test}))"`,
+      ]),
+    );
+    expect(found.some((f) => /value is never 0/.test(f))).toBe(refused);
+    if (!refused) expect(found).toEqual([]);
+  });
+});
+
 describe("a description's error names where it was written", () => {
   it("of a technique placed as a kind of rule, the placement's line", () => {
     const text = planted(PLACED);

@@ -24,7 +24,6 @@ import { recordPanel } from "./record-panel.ts";
 import type { FillRender } from "./render.ts";
 import type { rowPlay } from "./row-input.ts";
 import { setPanel } from "./set-panel.ts";
-import { shapePanel } from "./shape-panel.ts";
 import { openingStatus, statusLine } from "./status-line.ts";
 import { wordPanel } from "./word-panel.ts";
 
@@ -120,7 +119,6 @@ export function referenceOf(
     return { reference: wordPanel(module, play) };
   if (play.sets !== undefined && play.alone !== undefined)
     return { reference: setPanel(module, play.sets, play.alone) };
-  if (play.shapes !== undefined) return { reference: shapePanel(play.shapes) };
   if (along != null && play.along?.panel !== undefined && play.list !== undefined)
     return { reference: recordPanel(module, play.list, along, play.along.panel) };
   return {};

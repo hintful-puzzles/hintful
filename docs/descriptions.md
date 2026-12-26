@@ -247,6 +247,9 @@ they read, which are written out where they are used. A stack frame in
 receives it: kinds expanded, `given: [value]` stated, break clauses in
 `define`, phrases in place.
 
+`value(x)` compared to a number the domain does not have is refused: a square or
+edge not marked holds `none`, never 0, so say `not known(x)`.
+
 In the compiler, an error is blamed on the node it was reading
 (`describe/errors.ts`), which works because the loader registers each node by
 identity: a rewrite that copies a parsed formula loses its line and text.
@@ -596,8 +599,11 @@ function it does not have, naming it. What a description author acts on:
   colors (`fill/number-picks.ts`, the `matching` fixture's). `play.sets` lists every
   set `deal.everySet` deals in the reference panel, a pick there lighting the
   pairs of squares that hold it (`fill/set-panel.ts`). `play.shapes` colors a
-  finished region by which pentomino it is and draws the twelve in that panel
-  (`fill/shape-panel.ts`, the `shaping` fixture). A division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which
+  finished region by which pentomino it is, and makes the twelve the board's keys
+  (the `shaping` mode, `fill/shaping/`, and the fixture of that name): picked to
+  pencil a letter on squares, five of which close into a piece, or dragged onto
+  the board and laid. It is over a board of borders, which draws them with none
+  picked, and the answer is still the walls. A division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which
   the live errors and the finished shade read (`docs/rendering.md`
   § "Live errors are the rules'"), and so do the finish test and Check &
   save: a ladder that has placed every wall has finished, its open edges

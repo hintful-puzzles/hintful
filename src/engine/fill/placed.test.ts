@@ -54,7 +54,7 @@ describe("a board of rows scored by place", () => {
     g.press("boob\rslab\r");
     expect((g.board().dealt as wording.Dealt).score.n).toBe(2);
     const looks = Object.fromEntries(
-      (game.input?.keyStatus?.(g.board()) ?? []).map((k) => [
+      (game.input?.keyStatus?.(g.board(), game.newUi(g.board())) ?? []).map((k) => [
         String.fromCharCode(k.button),
         k.look,
       ]),

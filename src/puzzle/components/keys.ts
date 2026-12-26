@@ -3,14 +3,16 @@ import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, eventOptions, property, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
+import { distance } from "../../engine/board/plane.ts";
 import { BLACK, textOn } from "../../engine/color/colors.ts";
-import type { KeyLabel, KeyStatus } from "../../engine/contract/types.ts";
+import type { KeyLabel, KeyStatus, Point } from "../../engine/contract/types.ts";
 import { PENCIL_MODE_BUTTON } from "../../engine/input/pointer.ts";
 import { symbolPath } from "../../engine/render/symbols.ts";
 import { cssColorToOKLCH, oklchToColor } from "../../utils/color.ts";
 import { cssStackedButton, cssWATweaks } from "../../utils/css.ts";
 import { puzzleContext } from "../main/contexts.ts";
 import type { Puzzle } from "../main/puzzle.ts";
+import { type KeyDrag, type KeyDragPhase, LIFT, svgOfCells } from "./key-drag.ts";
 
 // Components
 import "@awesome.me/webawesome/dist/components/button/button.js";
@@ -54,6 +56,24 @@ function swatchProperties(fill: string): string {
   return `--wa-color-fill-loud: ${fill}; --wa-color-on-loud: ${ink}; --swatch-edge: ${ink};`;
 }
 
+/** How far a pointer goes from a key, in CSS pixels, before it drags it. */
+const DRAG_THRESHOLD = 8;
+
+interface DraggedKey {
+  readonly key: KeyLabel;
+  /** The button the board is given (`KeyLabel.drag`). */
+  readonly button: number;
+  readonly pointerId: number;
+  readonly from: Point;
+  /** The key in hand before the drag, by its code, which it is again after. */
+  pickedBefore: number | null;
+  moving: boolean;
+}
+
+/** Whether a click came from no pointer: a keyboard's or a screen reader's. */
+const unpointed = (event: Event): boolean =>
+  event.type === "click" && (event as MouseEvent).detail === 0;
+
 /** Whether a keypad declares its keys' rows (`KeyLabel.row`), and is drawn as
  * a keyboard. */
 export function isKeyboard(keys: readonly KeyLabel[]): boolean {
@@ -83,6 +103,7 @@ export class PuzzleKeys extends SignalWatcher(LitElement) {
 
   // Maps KeyLabel.label to wa-icon name
   static defaultLabelIcons: LabelIcons = {
+    Borders: "key-borders",
     Clear: "key-clear",
     Marks: "key-marks",
     Hints: "key-hints",
@@ -106,22 +127,38 @@ export class PuzzleKeys extends SignalWatcher(LitElement) {
   @property({ type: Boolean, reflect: true })
   labeled = false;
 
+  /** The key being dragged, or pressed and not yet let go. */
+  private dragged: DraggedKey | null = null;
+
+  /** The picture under the pointer while it is short of the board, which draws
+   * the shape itself from there. */
+  @state()
+  private lifted: { readonly key: KeyLabel; readonly at: Point } | null = null;
+
   protected override render() {
     if (this.keys.length === 0) {
       return nothing;
     }
 
     const keyboard = isKeyboard(this.keys);
-    const groups = (keyboard ? keyboardRows(this.keys) : this.keyGroups())
+    const pictures = this.keys.some((key) => key.cells !== undefined);
+    // Rows of equal keys, two of them where there is the width.
+    const columns = this.columns ?? (pictures ? Math.ceil(this.keys.length / 2) : null);
+    const groups = (keyboard ? keyboardRows(this.keys) : this.keyGroups(columns))
       .filter((keys) => keys.length > 0)
       .map(
         (keys) => html`
           <div
               part="group"
-              style=${keyboard || this.columns === null ? nothing : `--columns: ${this.columns}`}
+              style=${keyboard || columns === null ? nothing : `--columns: ${columns}`}
             >${keys.map(this.renderVirtualKey)}</div>`,
       );
-    const layout = keyboard ? "keyboard" : this.columns === null ? "rows" : "grid";
+    const layout = classMap({
+      keyboard,
+      rows: !keyboard && columns === null,
+      grid: !keyboard && columns !== null,
+      pictures,
+    });
 
     // Activate virtual keys on touchstart for better responsiveness in rapid "typing".
     // But also handle click for keyboard activation (if a virtual key somehow gets focus).
@@ -132,15 +169,19 @@ export class PuzzleKeys extends SignalWatcher(LitElement) {
           @click=${this.handleButtonPress}
           @mousedown=${keepFocusOnTheBoard}
           @touchstart=${this.handleButtonPress}
-        >${groups}</div>
+          @pointerdown=${this.handlePointerDown}
+          @pointermove=${this.handlePointerMove}
+          @pointerup=${this.handlePointerEnd}
+          @pointercancel=${this.handlePointerEnd}
+        >${groups}${this.renderLifted()}</div>
     `;
   }
 
   /** Without rows, more than five keys divide into two equal groups, for
    * better wrapping. */
-  private keyGroups(): KeyLabel[][] {
+  private keyGroups(columns: number | null): KeyLabel[][] {
     const split =
-      this.columns === null && this.keys.length > 5
+      columns === null && this.keys.length > 5
         ? Math.floor(this.keys.length / 2)
         : this.keys.length;
     return [this.keys.slice(0, split), this.keys.slice(split)];
@@ -150,10 +191,14 @@ export class PuzzleKeys extends SignalWatcher(LitElement) {
     const label = key.label;
     const icon = this.labelIcons[label];
     const status = this.statusOf(key);
-    const look = status === null || status.look === "faint" ? null : status;
+    const scored = status !== null && "swatch" in status ? status : null;
     const fill =
-      look?.look === "fill" ? this.paletteColor(look.swatch) : this.swatchFill(key);
-    const disc = look?.look === "disc" ? this.paletteColor(look.swatch) : null;
+      scored?.look === "fill"
+        ? this.paletteColor(scored.swatch)
+        : key.cells === undefined
+          ? this.swatchFill(key)
+          : null;
+    const disc = scored?.look === "disc" ? this.paletteColor(scored.swatch) : null;
     const mode = this.modeIn(key);
     const classes = classMap({
       single: !this.labeled && (icon || label.length === 1),
@@ -163,21 +208,9 @@ export class PuzzleKeys extends SignalWatcher(LitElement) {
       symbol: key.symbol !== undefined,
       faint: status?.look === "faint",
       "mode-on": mode === true,
+      picked: status?.look === "picked",
+      picture: key.cells !== undefined,
     });
-    const text = !icon
-      ? label
-      : this.labeled
-        ? html`<span class="stack">
-            <wa-icon name=${icon}></wa-icon><span>${label}</span>
-          </span>`
-        : html`<wa-icon name=${icon} label=${label}></wa-icon>`;
-    const content =
-      key.symbol !== undefined
-        ? html`<svg viewBox="-1 -1 2 2" aria-hidden="true"><path d=${symbolPath(key.symbol)}></path></svg
-            ><span class="character">${text}</span>`
-        : disc === null
-          ? text
-          : html`<span class="disc" style=${swatchProperties(disc)}>${text}</span>`;
     // The state is part of the key's name, not an `aria-pressed`: `wa-button`
     // draws its own `<button>` and passes no `aria-pressed` on to it.
     const spoken = mode === null ? status?.spoken : mode ? "on" : "off";
@@ -191,14 +224,113 @@ export class PuzzleKeys extends SignalWatcher(LitElement) {
           style=${fill === null ? nothing : swatchProperties(fill)}
           data-button=${key.button}
           tabindex="-1"
-        >${content}${state}</wa-button>
+        >${this.faceOf(key, disc)}${state}</wa-button>
     `;
   };
+
+  /** What is drawn on a key: its label or icon, over a `disc` of that color,
+   * or small in the corner of its picture or its symbol. */
+  private faceOf(key: KeyLabel, disc: string | null) {
+    const icon = this.labelIcons[key.label];
+    const text = !icon
+      ? key.label
+      : this.labeled
+        ? html`<span class="stack">
+            <wa-icon name=${icon}></wa-icon><span>${key.label}</span>
+          </span>`
+        : html`<wa-icon name=${icon} label=${key.label}></wa-icon>`;
+    const corner = html`<span class="character">${text}</span>`;
+    if (key.cells !== undefined) return html`${this.pictureOf(key)}${corner}`;
+    if (key.symbol !== undefined)
+      return html`<svg viewBox="-1 -1 2 2" aria-hidden="true"><path d=${symbolPath(key.symbol)}></path></svg
+            >${corner}`;
+    return disc === null
+      ? text
+      : html`<span class="disc" style=${swatchProperties(disc)}>${text}</span>`;
+  }
 
   /** What the board has shown of this key's value, or `null`: read off the
    * game's own `keyStatus` through the `Puzzle`, never kept here. */
   private statusOf(key: KeyLabel): KeyStatus | null {
     return this.puzzle?.keyStatus.find((s) => s.button === key.button) ?? null;
+  }
+
+  /** The key's shape as it now lies, in its color. */
+  private pictureOf(key: KeyLabel, lifted = false) {
+    const cells = this.statusOf(key)?.cells ?? key.cells ?? [];
+    return svgOfCells(cells, this.swatchFill(key) ?? "currentColor", lifted);
+  }
+
+  private renderLifted() {
+    if (this.lifted === null) return nothing;
+    const { key, at } = this.lifted;
+    return html`<div class="lifted" style="left: ${at.x}px; top: ${at.y}px"
+      >${this.pictureOf(key, true)}</div>`;
+  }
+
+  /** The key an event landed on. */
+  private keyOf(event: Event): KeyLabel | null {
+    if (!(event.target instanceof Element)) return null;
+    const code = event.target.closest("[data-button]")?.getAttribute("data-button");
+    return this.keys.find((key) => String(key.button) === code) ?? null;
+  }
+
+  private handlePointerDown(event: PointerEvent) {
+    const key = this.keyOf(event);
+    if (key?.drag === undefined || event.button !== 0 || this.dragged !== null) return;
+    this.dragged = {
+      key,
+      button: key.drag,
+      pointerId: event.pointerId,
+      from: { x: event.clientX, y: event.clientY },
+      pickedBefore: null,
+      moving: false,
+    };
+    (event.target as Element).setPointerCapture(event.pointerId);
+  }
+
+  private handlePointerMove(event: PointerEvent) {
+    const d = this.dragged;
+    if (d?.pointerId !== event.pointerId) return;
+    const at = { x: event.clientX, y: event.clientY };
+    if (!d.moving) {
+      if (distance(d.from, at) < DRAG_THRESHOLD) return;
+      d.moving = true;
+      // The board lays what is picked, so the key is, for the drag alone.
+      const picked = this.puzzle?.keyStatus.find((s) => s.look === "picked") ?? null;
+      if (picked?.button !== d.key.button) {
+        d.pickedBefore = picked?.button ?? null;
+        void this.puzzle?.processKey(d.key.button);
+      }
+      this.sendDrag(d, "press", event);
+    }
+    this.sendDrag(d, "move", event);
+  }
+
+  private handlePointerEnd(event: PointerEvent) {
+    const d = this.dragged;
+    if (d?.pointerId !== event.pointerId) return;
+    this.dragged = null;
+    const canceled = event.type === "pointercancel";
+    if (d.moving) {
+      this.sendDrag(d, canceled ? "cancel" : "release", event);
+      if (d.pickedBefore !== null) void this.puzzle?.processKey(d.pickedBefore);
+    } else if (!canceled) void this.puzzle?.processKey(d.key.button);
+    this.lifted = null;
+  }
+
+  /** Tells the board of the drag, a finger's from clear above it, and shows
+   * the picture there until the board does. */
+  private sendDrag(d: DraggedKey, phase: KeyDragPhase, event: PointerEvent) {
+    const at = {
+      x: event.clientX,
+      y: event.clientY - (event.pointerType === "touch" ? LIFT : 0),
+    };
+    const detail: KeyDrag = { phase, at, button: d.button, onBoard: false };
+    this.dispatchEvent(
+      new CustomEvent("puzzle-key-drag", { bubbles: true, composed: true, detail }),
+    );
+    this.lifted = detail.onBoard ? null : { key: d.key, at };
   }
 
   private paletteColor(index: number): string | null {
@@ -240,6 +372,9 @@ export class PuzzleKeys extends SignalWatcher(LitElement) {
     if (!(event.target instanceof Element)) {
       return;
     }
+    // A key that drags is pressed as its pointer lets go, unless no pointer
+    // pressed it.
+    if (this.keyOf(event)?.drag !== undefined && !unpointed(event)) return;
     const target = event.target.closest("[data-button]");
     const dataButton = target?.getAttribute("data-button") ?? null;
     if (dataButton !== null) {
@@ -357,6 +492,61 @@ export class PuzzleKeys extends SignalWatcher(LitElement) {
         /* A default wa-button's border is transparent; a key painted in a pale
          * board color needs an edge to read as a key. */
         border-color: var(--swatch-edge);
+      }
+
+      /* Keys that are pictures share the width, so that every one is in view
+       * on a phone. */
+      .pictures [part~="group"] {
+        --gap: var(--wa-space-2xs);
+
+        grid-template-columns: repeat(var(--columns), minmax(0, 3.5rem));
+      }
+      .pictures.pictures {
+        flex: 1 1 100%;
+        flex-direction: column;
+      }
+      .pictures wa-button {
+        width: 100%;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      .pictures .single {
+        width: 100%;
+      }
+      .pictures .single::part(base) {
+        width: 100%;
+      }
+      .pictures .single wa-icon {
+        font-size: 1.75rem;
+      }
+      .pictures wa-button::part(base) {
+        height: 3rem;
+        padding-inline: 0;
+      }
+      .picture {
+        position: relative;
+        touch-action: none;
+      }
+      .picture svg,
+      .lifted svg {
+        display: block;
+        stroke: currentColor;
+      }
+      .picture .character {
+        inset-block-start: 0.1em;
+        inset-inline-end: 0.3em;
+      }
+      .picked::part(base) {
+        outline: 3px solid var(--wa-color-brand-fill-loud);
+        outline-offset: -3px;
+        background-color: var(--wa-color-brand-fill-normal);
+      }
+      .lifted {
+        position: fixed;
+        z-index: 10;
+        translate: -50% -50%;
+        pointer-events: none;
       }
 
       /* A color's symbol, as the board draws it, and in the corner the

@@ -19,7 +19,7 @@ import {
 import { INK } from "../../color/palette.ts";
 import type { Color } from "../../contract/types.ts";
 import { CHAIN_COLORS } from "../../mechanics/line-chains.ts";
-import { type FillPlay, panelLights } from "../play.ts";
+import { type FillPlay, lights } from "../play.ts";
 
 /** The fills a dealt partition's parts take: the region palette's first four,
  * as Star Battle's. */
@@ -39,6 +39,10 @@ export const COUNT_INKS: readonly Color[] = [
   GRAY,
 ];
 
+/** Whether the player pencils something that is no value's note. */
+const pencils = (play: FillPlay): boolean =>
+  play.tie !== undefined || play.shapes !== undefined;
+
 /** The slots of what the player puts on the board, from `COL_WASH`: the
  * selection, typed entries and notes, the done gray, the sites' washes, the
  * highlights, the strikes and the finished shade; with the flags that place
@@ -53,10 +57,11 @@ export function markSlots(play: FillPlay, COL_WASH: number, cornered: boolean) {
   const washesCursor = typed || cornered;
   const COL_HIGHLIGHT = play.wash !== undefined ? COL_WASH + 1 : COL_WASH;
   const COL_ENTRY = COL_HIGHLIGHT + 1;
-  /** On a board that keeps notes (`play.notes`) or ties (`play.tie`), their
+  /** On a board that keeps notes (`play.notes`), ties (`play.tie`) or
+   * penciled letters (`play.shapes`), their
    * pencil and the pencil-mode indicator's body. */
   const notes = play.notes === true;
-  const tied = play.tie !== undefined;
+  const penciled = pencils(play);
   // A board of no numbers fills neither slot before these, so its pencil
   // takes the first of them that is free.
   const COL_PENCIL = typed ? COL_ENTRY + 1 : washesCursor ? COL_ENTRY : COL_HIGHLIGHT;
@@ -82,7 +87,7 @@ export function markSlots(play: FillPlay, COL_WASH: number, cornered: boolean) {
   /** Each of the player's highlights (`play.highlights`), in their order,
    * after every slot above the board uses. */
   const COL_HIGHLIGHT_PAINT = !typed
-    ? tied
+    ? penciled
       ? COL_PENCIL_BODY + 1
       : washesCursor
         ? COL_ENTRY
@@ -98,7 +103,7 @@ export function markSlots(play: FillPlay, COL_WASH: number, cornered: boolean) {
   const COL_STRIKE =
     COL_HIGHLIGHT_PAINT +
     (play.highlights?.length ?? 0) +
-    (play.band === true || panelLights(play) ? 1 : 0);
+    (play.band === true || lights(play) ? 1 : 0);
   /** On a board that keeps notes, the ink a hint strikes one in
    * (`HINT_STRIKE`), past the struck part's glyph where the board has one. */
   const COL_HINT_STRIKE = struck ? COL_STRIKE + 1 : COL_STRIKE;
@@ -111,7 +116,7 @@ export function markSlots(play: FillPlay, COL_WASH: number, cornered: boolean) {
     COL_HIGHLIGHT,
     COL_ENTRY,
     notes,
-    tied,
+    penciled,
     COL_PENCIL,
     COL_PENCIL_BODY,
     marksDone,

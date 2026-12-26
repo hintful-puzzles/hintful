@@ -16,6 +16,8 @@ import type { KeyLabel, KeyStatus } from "../../engine/contract/types.ts";
 import { pencilModeKey } from "../../engine/input/key-labels.ts";
 import { cssColorToOKLCH, oklchToCSSColor } from "../../utils/color.ts";
 import { PuzzleContext } from "./context.ts";
+import type { KeyDrag } from "./key-drag.ts";
+import { LIFT } from "./key-drag.ts";
 import "./keys.ts";
 
 type PuzzleKeys = HTMLElementTagNameMap["puzzle-keys"];
@@ -276,4 +278,109 @@ describe("pressing a key does not move focus off the board", () => {
     buttons(panel)[0].dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
   });
+});
+
+/** A key a player drags: pressed as its pointer lets go, and once it has gone
+ * far enough given to the board instead, in the hand for the drag alone. */
+describe("a key that is a shape to lay", () => {
+  const L = "L".charCodeAt(0);
+  const V = "V".charCodeAt(0);
+  const BORDERS = "B".charCodeAt(0);
+  const bar = [0, 1, 2].map((y) => [0, y] as const);
+  const KEYS: KeyLabel[] = [
+    { label: "L", button: L, cells: bar, swatch: 2, drag: 0x0202 },
+    { label: "V", button: V, cells: bar, swatch: 3, drag: 0x0202 },
+    { label: "Borders", button: BORDERS },
+  ];
+
+  /** The panel with `picked` in hand, what it sent, and pointer events on
+   * the L. */
+  async function shapes(picked: number, onBoard = false) {
+    const sent: (number | KeyDrag)[] = [];
+    const keyStatus: KeyStatus[] = [
+      { button: L, look: "plain", cells: [[0, 0]] },
+      { button: picked, look: "picked", spoken: "picked" },
+    ];
+    const panel = await mountKeys(KEYS, {
+      keyStatus,
+      processKey: async (b: number) => sent.push(b),
+    });
+    panel.addEventListener("puzzle-key-drag", (event) => {
+      const { detail } = event as CustomEvent<KeyDrag>;
+      detail.onBoard = onBoard;
+      sent.push({ ...detail });
+    });
+    const [key] = buttons(panel);
+    key.setPointerCapture = () => {};
+    const point = (type: string, x: number, y: number, pointerType = "mouse") =>
+      key.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          composed: true,
+          button: 0,
+          pointerId: 1,
+          clientX: x,
+          clientY: y,
+          pointerType,
+        }),
+      );
+    return { panel, sent, point, key };
+  }
+  const phases = (sent: readonly (number | KeyDrag)[]) =>
+    sent.map((s) => (typeof s === "number" ? s : s.phase));
+
+  it("draws its shape as it now lies, in its color", async () => {
+    const { panel } = await shapes(BORDERS);
+    const [turned, plain, borders] = buttons(panel);
+    expect(turned.querySelectorAll("rect")).toHaveLength(1);
+    expect(plain.querySelectorAll("rect")).toHaveLength(3);
+    expect(plain.querySelector("rect")?.getAttribute("fill")).toBe(PALETTE[3]);
+    expect(borders.classList.contains("picked")).toBe(true);
+    expect(borders.textContent).toContain("picked");
+  });
+
+  it("is pressed once by a tap, as its pointer lets go", async () => {
+    const { sent, point, key } = await shapes(BORDERS);
+    point("pointerdown", 10, 10);
+    point("pointermove", 13, 10);
+    expect(sent).toEqual([]);
+    point("pointerup", 13, 10);
+    key.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    // A click no pointer made presses it too.
+    key.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
+    expect(sent).toEqual([L, L]);
+  });
+
+  it("goes to the board when dragged, and what was in hand is again after", async () => {
+    const { sent, point } = await shapes(V);
+    point("pointerdown", 10, 100, "touch");
+    point("pointermove", 10, 60, "touch");
+    point("pointerup", 10, 20, "touch");
+    expect(phases(sent)).toEqual([L, "press", "move", "release", V]);
+    // Above the finger, by its own button.
+    expect(sent[3]).toMatchObject({ at: { x: 10, y: 20 - LIFT }, button: 0x0202 });
+  });
+
+  it("is not turned by a drag where it is in hand already", async () => {
+    const { sent, point } = await shapes(L);
+    point("pointerdown", 10, 100);
+    point("pointermove", 10, 60);
+    point("pointercancel", 10, 60);
+    expect(phases(sent)).toEqual(["press", "move", "cancel"]);
+  });
+
+  it.each([true, false])(
+    "goes with the pointer until the board draws it: over the board %s",
+    async (onBoard) => {
+      const { panel, point } = await shapes(L, onBoard);
+      const lifted = () => panel.shadowRoot?.querySelector(".lifted") ?? null;
+      point("pointerdown", 10, 100);
+      point("pointermove", 10, 60);
+      await panel.updateComplete;
+      expect(lifted() === null).toBe(onBoard);
+      point("pointerup", 10, 60);
+      await panel.updateComplete;
+      expect(lifted()).toBeNull();
+    },
+  );
 });

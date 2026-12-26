@@ -3,7 +3,7 @@
 exports[`capability surface > matches the recorded capability surface 1`] = `
 [
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "abcd",
     "members": [
       "changedState",
@@ -25,7 +25,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "adjacent",
     "members": [
       "changedState",
@@ -48,7 +48,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs drawnKeys gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes sequence slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs drawnKeys gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes sequence shaped slots struck tally tied tileSize tiles",
     "id": "ascent",
     "members": [
       "changedState",
@@ -122,7 +122,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor lifted refused returned traced",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "blackbox",
     "members": [
       "deal.finishesByDeduction",
@@ -143,7 +143,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor deaths drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "boats",
     "members": [
       "deal.tiers",
@@ -162,7 +162,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "bricks",
     "members": [
       "deal.tiers",
@@ -182,7 +182,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "bridges",
     "members": [
       "deal.tiers",
@@ -201,7 +201,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragOk hiddenShown last linkArmed path pressed spans washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "bypass",
     "members": [
       "changedState",
@@ -220,7 +220,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragOk hiddenShown last linkArmed path pressed stroke trace washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "clusters",
     "members": [
       "deal.tiers",
@@ -239,7 +239,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "crossing",
     "members": [
       "changedState",
@@ -281,7 +281,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "dominosa",
     "members": [
       "changedState",
@@ -323,7 +323,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "filling",
     "members": [
       "changedState",
@@ -383,7 +383,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor deaths",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "fourfold",
     "members": [
       "deal.tiers",
@@ -403,7 +403,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "galaxies",
     "members": [
       "deal.tiers",
@@ -423,7 +423,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "aim cursor dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "group",
     "members": [
       "changedState",
@@ -445,7 +445,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed reorder selected washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit indicator joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes rows slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit indicator joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes rows shaped slots struck tally tied tileSize tiles",
     "id": "guess",
     "members": [
       "changedState",
@@ -486,7 +486,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "aim deaths",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "kakurasu",
     "members": [
       "deal.tiers",
@@ -505,7 +505,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "keen",
     "members": [
       "changedState",
@@ -546,7 +546,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor lifted refused returned traced",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "lightup",
     "members": [
       "deal.tiers",
@@ -567,7 +567,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "loopy",
     "members": [
       "changedState",
@@ -590,7 +590,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragOk hiddenShown last linkArmed path pencilMode pin pressed tiling washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "magnets",
     "members": [
       "changedState",
@@ -613,7 +613,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pictures pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "map",
     "members": [
       "changedState",
@@ -636,7 +636,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading carry cursor cursorFromKeyboard dragOk hiddenShown last linkArmed parts path pencilKeepHighlight pencilMode pencilSticky pictures pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "mathrax",
     "members": [
       "changedState",
@@ -678,7 +678,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor deaths",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "mines",
     "members": [
       "deal.finishesByDeduction",
@@ -701,7 +701,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor deaths drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "mosaic",
     "members": [
       "deal.tiers",
@@ -721,7 +721,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps h highlit joints labeled labels lists margins marks notesToDraw parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles toDraw w",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps h highlit joints labeled labels lists margins marks notesToDraw parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles toDraw w",
     "id": "net",
     "members": [
       "deal.tiers",
@@ -759,7 +759,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragged lock settled",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "norinori",
     "members": [
       "deal.tiers",
@@ -797,7 +797,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor pick",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "palisade",
     "members": [
       "deal.tiers",
@@ -817,7 +817,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "path",
     "members": [
       "changedState",
@@ -836,7 +836,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragOk hiddenShown last linkArmed path pressed stroke trace washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "pattern",
     "members": [
       "deal.tiers",
@@ -855,7 +855,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "pearl",
     "members": [
       "changedState",
@@ -894,7 +894,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor lifted refused returned traced",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "pentominoes",
     "members": [
       "changedState",
@@ -903,19 +903,20 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "hint.judgeMove",
       "hint.play.gesture",
       "hint.refreshStep",
+      "input.keyStatus",
+      "input.requestKeys",
       "mistakes.clear",
       "mistakes.find",
-      "reference",
       "rules",
       "search.revealOne",
       "targetVerbs",
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor dragOk hiddenShown last linkArmed path pressed spotItem washedMarks",
+    "ui": "cursor dragOk hiddenShown last linkArmed path pressed shaping washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "range",
     "members": [
       "deal.tiers",
@@ -934,7 +935,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "rect",
     "members": [
       "deal.tiers",
@@ -954,7 +955,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "claim cursor dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "rome",
     "members": [
       "changedState",
@@ -976,7 +977,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "armed autoPencil candidateReading cursor cursorFromKeyboard drag dragOk hiddenShown highlights last linkArmed path pencilKeepHighlight pencilMode pencilSticky pictures pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "rubberbands",
     "members": [
       "changedState",
@@ -997,7 +998,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "bands cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "salad",
     "members": [
       "changedState",
@@ -1037,7 +1038,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor deaths selected",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "seismic",
     "members": [
       "changedState",
@@ -1059,7 +1060,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "separate",
     "members": [
       "deal.tiers",
@@ -1079,7 +1080,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "sheepfold",
     "members": [
       "changedState",
@@ -1102,7 +1103,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragOk hiddenShown last linkArmed path pressed tiling washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit hint joints labeled labels lists margins marks n parts pencilModeShown recordList ringedNotes route slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit hint joints labeled labels lists margins marks n parts pencilModeShown recordList ringedNotes route shaped slots struck tally tied tileSize tiles",
     "id": "signpost",
     "members": [
       "deal.tiers",
@@ -1120,7 +1121,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragOk follow hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "singles",
     "members": [
       "deal.tiers",
@@ -1178,7 +1179,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor deaths",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "slant",
     "members": [
       "deal.tiers",
@@ -1233,7 +1234,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "run",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "solo",
     "members": [
       "changedState",
@@ -1255,7 +1256,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "spokes",
     "members": [
       "changedState",
@@ -1277,7 +1278,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragOk hiddenShown hubs last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "starbattle",
     "members": [
       "deal.tiers",
@@ -1297,7 +1298,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "sticks",
     "members": [
       "deal.tiers",
@@ -1317,7 +1318,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "subsets",
     "members": [
       "changedState",
@@ -1338,7 +1339,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pressed slot washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "tents",
     "members": [
       "deal.tiers",
@@ -1378,7 +1379,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor deaths",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "towers",
     "members": [
       "changedState",
@@ -1401,7 +1402,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed raised washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "tracks",
     "members": [
       "deal.tiers",
@@ -1440,7 +1441,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor hovered",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "undead",
     "members": [
       "changedState",
@@ -1463,7 +1464,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pictures pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "unequal",
     "members": [
       "changedState",
@@ -1486,7 +1487,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "unruly",
     "members": [
       "deal.tiers",
@@ -1525,7 +1526,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "crossed numbers points snap",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit indicator joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes rows slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit indicator joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes rows shaped slots struck tally tied tileSize tiles",
     "id": "wordguess",
     "members": [
       "changedState",
@@ -1546,7 +1547,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor cursorFromKeyboard dragOk entries hiddenShown holds last linkArmed path pressed ready refused spotItem washedMarks",
   },
   {
-    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
+    "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "wordtrail",
     "members": [
       "changedState",

@@ -151,6 +151,9 @@ export interface FillDrawState {
   /** Per cell, the ties on its sides and the pin (`ties.ts`), a lane the
    * tiles' key has no room for. */
   readonly tied: OverlaySidecar;
+  /** Per cell, on a board of shapes, its penciled letter and the shape held
+   * over it (`shaping/letters.ts`), a lane the tiles' key has no room for. */
+  readonly shaped: OverlaySidecar;
   /** The corners other cells' pieces spill into (`layers/joints.ts`). */
   readonly joints: OverlaySidecar;
   /** Per cell, what its numbered lines show (`layers/chains.ts`), a lane
@@ -217,6 +220,9 @@ export interface FillRender {
   /** The palette slot of value `v`'s key (`swatchOf`), `null` where its
    * piece is not a color alone. */
   keySwatch(v: number): number | null;
+  /** The palette slot of tint `k` (`tintFills`): a shape's, on a board of
+   * shapes. Only the grid's render has any. */
+  tintSwatch?(k: number): number;
   /** The clue of the part holding cell `c`, with the box it is drawn in at
    * its part's first cell at tile size `ts`; `null` where the part has none
    * or the board has no clues at parts. */
@@ -320,7 +326,7 @@ export function fillRender(
     newDrawState: (b, tileSize) => newFillDrawState(cx, b, tileSize),
     redraw: (dr, ds, stored) => redraw(cx, sites, dr, ds, stored),
     numbersLeft: (b) => numbersLeft(cx, b),
-    keySwatch: (v) => swatchOf(cx.pal.byValue, v),
+    ...swatches(cx),
     partClueBox: (ts, b, c) =>
       partClueBox(
         cx,
@@ -371,6 +377,14 @@ export function fillRender(
     featureLetters: (b, ds, c) => featureLettersOf(cx, b, ds, c),
   };
 }
+
+/** The palette slots the keys are painted from. */
+const swatches = ({
+  pal,
+}: FillSetup): Pick<FillRender, "keySwatch" | "tintSwatch"> => ({
+  keySwatch: (v) => swatchOf(pal.byValue, v),
+  tintSwatch: (k) => pal.COL_TINT + k,
+});
 
 /** The layout of a frame of board `b`, raised in 3D where `threeD`. */
 function layoutFor(cx: FillSetup, b: FillBoard, threeD: boolean, top: number) {
@@ -429,7 +443,9 @@ function wordsOf(
   );
   // On the edges a value's index is an edge's, and a square's mark its own.
   if (!cx.onEdges) addMistakes(word, edgeWord, mistakes);
-  else for (const m of mistakes) if (m.kind === "square") word[m.cell] |= MISTAKE;
+  else
+    for (const m of mistakes)
+      if (m.kind === "square" || m.kind === "letter") word[m.cell] |= MISTAKE;
   return { word, lineWord, edgeWord, aimWord, breaches, errors };
 }
 
@@ -538,12 +554,9 @@ function newFillDrawState(
   tileSize: number,
 ): FillDrawState {
   const { module, metrics } = cx;
-  const struck = new OverlaySidecar(b.w * b.h);
-  const ringedNotes = new OverlaySidecar(b.w * b.h);
-  const highlit = new OverlaySidecar(b.w * b.h);
-  const tied = new OverlaySidecar(b.w * b.h);
-  const joints = new OverlaySidecar(b.w * b.h);
-  const chained = new OverlaySidecar(b.w * b.h);
+  const lane = () => new OverlaySidecar(b.w * b.h);
+  const [struck, ringedNotes, highlit, tied] = [lane(), lane(), lane(), lane()];
+  const [shaped, joints, chained] = [lane(), lane(), lane()];
   return {
     tileSize: metrics.tileOf(tileSize),
     parts: partsOf(cx, b),
@@ -551,13 +564,14 @@ function newFillDrawState(
     labeled: { shown: false },
     tiles: new TileCache(b.w * b.h, {
       words: 7,
-      overlays: [struck, ringedNotes, highlit, tied, joints, chained],
+      overlays: [struck, ringedNotes, highlit, tied, shaped, joints, chained],
     }),
     breaches: new Array<string | null>(b.w * b.h).fill(null),
     struck,
     ringedNotes,
     highlit,
     tied,
+    shaped,
     joints,
     chained,
     clues: new TileCache(b.w + b.h),

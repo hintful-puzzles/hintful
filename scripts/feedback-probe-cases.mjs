@@ -5163,6 +5163,54 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/shaping/lay.ts",
+    cases: [
+      {
+        within: "fiveAt",
+        why: "five letters close past a side the player marked open",
+        find: "return openSide ? null : G;",
+        replace: "return G;",
+      },
+      {
+        within: "layEdit",
+        why: "a piece laid over another leaves its walls",
+        find: "if (!same(P)) loosen(d, P);",
+        replace: "if (same(P)) loosen(d, P);",
+      },
+      {
+        within: "letterEdit",
+        why: "a given square takes a penciled letter",
+        find: "givenAt(c) === 0 && pieces[c] === null",
+        replace: "pieces[c] === null",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/shaping/input.ts",
+    cases: [
+      {
+        within: "picks",
+        why: "a picked shape is never turned",
+        find: "if (s.picked === shape) s.ways",
+        replace: "if (s.picked === -2) s.ways",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/shaping/state.ts",
+    cases: [
+      {
+        within: "letter",
+        why: "a letter the answer refuses is no mistake",
+        find: "letters[c] !== pentominoOf(board.w, cells.get(of[c]) ?? []) + 1",
+        replace: "letters[c] > 12",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/board/polyominoes.ts",
     cases: [
       {
@@ -5856,7 +5904,7 @@ export const MODULES = [
     testedVia: "src/engine/fill/game.ts",
     cases: [
       {
-        within: "drawTile",
+        within: "paintNumberLayer",
         why: "a number on a board of walls stands on an island's disc",
         find: "cx.onEdges && cx.rimWall === 0 && play.alone",
         replace: "cx.onEdges && play.alone",

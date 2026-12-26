@@ -162,6 +162,20 @@ export type KeyLabel = {
    * panel lays the keys out by their count.
    */
   row?: number;
+  /**
+   * The key's picture, as squares across and down: a shape the player lays.
+   * It is drawn in the color of `swatch`, which then does not paint the key,
+   * with the label small beside it. A keypad with any is laid out in rows of
+   * equal keys that share the panel's width.
+   */
+  cells?: readonly (readonly [number, number])[];
+  /**
+   * The button the key is dragged onto the board as. The view then presses the
+   * key where it is not the one picked (`KeyStatus`), gives the board a drag of
+   * this button from the key to where the pointer lets go, and picks again
+   * what was picked before.
+   */
+  drag?: number;
 };
 
 /**
@@ -172,7 +186,9 @@ export type KeyStatus = {
   /** The key it is drawn on, by the code it sends. */
   button: number;
   /** Said after the key's label, in the board's words for it: "in place". */
-  spoken: string;
+  spoken?: string;
+  /** The key's picture as it now lies, in place of `KeyLabel.cells`. */
+  cells?: readonly (readonly [number, number])[];
 } & (
   | {
       /** The whole key filled, or a disc behind its label, in palette index
@@ -180,8 +196,9 @@ export type KeyStatus = {
       look: "fill" | "disc";
       swatch: number;
     }
-  /** The key's label faint. */
-  | { look: "faint" }
+  /** The key's label faint; the key the player has in hand; or a key as it
+   * is, with its picture alone to say. */
+  | { look: "faint" | "picked" | "plain" }
 );
 
 /** One entry in the game-type preset menu; `submenu` makes it a nested group

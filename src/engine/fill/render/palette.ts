@@ -56,7 +56,7 @@ import { CHAIN_COLORS } from "../../mechanics/line-chains.ts";
 import type { PencilIndicatorStyle } from "../../render/pencil-indicator.ts";
 import type { EdgeValuePainter } from "../../render/pieces/edge-value.ts";
 import { PAINTERS, type Painter, type PainterName } from "../../render/pieces/index.ts";
-import { type FillPlay, panelLights } from "../play.ts";
+import { type FillPlay, lights } from "../play.ts";
 import { edgePaintOf, edgeTextOf } from "../text-format.ts";
 import {
   COUNT_INKS,
@@ -479,7 +479,7 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
     marksDone,
     along,
     notes,
-    tied,
+    penciled,
     struck,
     COL_WASH,
     COL_HIGHLIGHT,
@@ -517,7 +517,7 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
       out[COL_PREVIEW] = previewInk(bg);
     }
   }
-  if (notes || tied) {
+  if (notes || penciled) {
     out[COL_PENCIL] = pencilColor(bg);
     out[COL_PENCIL_BODY] = PENCIL_BODY;
   }
@@ -529,9 +529,9 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
   // or the selection's wash takes.
   if (play.band === true)
     out[COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0)] = GREEN_WASH;
-  // A lit item's squares (`panelLights`): where it could go, the goal's
+  // A lit item's squares (`lights`): where it could go, the goal's
   // color, which neither pick takes.
-  if (panelLights(play))
+  if (lights(play))
     out[COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0)] = GOAL_WASH;
   // Upstream Magnets' blue `?`, bold: the notes' pencil is too pale to
   // stay legible under the hint's stripes on the dark cell.

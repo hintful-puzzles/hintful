@@ -2201,7 +2201,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
         ? { referenceWatch: this.game.reference.watches(this.ui) }
         : {}),
       ...(this.game.input?.keyStatus
-        ? { keyStatus: this.game.input.keyStatus(this.state) }
+        ? { keyStatus: this.game.input.keyStatus(this.state, this.ui) }
         : {}),
     });
   }

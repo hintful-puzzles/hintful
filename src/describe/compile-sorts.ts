@@ -415,6 +415,10 @@ export interface Env {
   /** Whether the answer's domain is a cell's (it reads `c`), so `domain`
    * alone names nothing. */
   cellDomain: boolean;
+  /** The least and the most value the domain has, each `null` where it is no
+   * number as written: what `value(x)` may be compared to. Absent where the
+   * description states no domain. */
+  bounds?: readonly [least: number | null, most: number | null];
   /** Whether the board draws its values as numerals (`play.numbers`), a
    * letter past nine, so a hint's term said plainly is said so. */
   numerals: boolean;

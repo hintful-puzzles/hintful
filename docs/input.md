@@ -485,7 +485,9 @@ read one function. A key the drag has no button for is a `keyOnly` verb on a
 **The player selects the target, then gives it the value**, in every game: a
 square and its digit, a region and its color, a line and its color. Never the
 other way about, a value picked first and then put on targets, which makes a
-click mean something the player has to remember.
+click mean something the player has to remember. The one exception is a piece
+that is laid (`play.shapes`): its keys are the pieces, always in view, the one
+in hand is marked on its key, and the player asked for it.
 
 - **On squares, that is `play.numbers`**, with `pictures` where the values are
   no characters.
@@ -986,7 +988,7 @@ label where its values are drawn as pictures (Undead's).
   `CLEAR_BUTTON` (8) and the keyboard's Backspace sends `DELETE` (127).
 - **The hook takes the params and the board, and no `Ui`.** The panel reloads
   with each board and not with each move. What the board has shown of each
-  key's value goes through `input.keyStatus(state)` instead, which the midend
+  key's value goes through `input.keyStatus(state, ui)` instead, which the midend
   sends with every move: a key filled, given a disc behind its label, or made
   faint, each in the board's own picture of that score and with the board's
   words for it read out. A board of rows scored by place gives it (`row-input.ts`).
@@ -995,6 +997,13 @@ label where its values are drawn as pictures (Undead's).
   keyboard: a line a row, the keys sharing the width, no column fitting.
   `letterKeyboard()` is the alphabet in QWERTY rows; the game adds its own keys
   to them.
+- **A key that is a piece to lay gives its picture and its button**
+  (`KeyLabel.cells`, `drag`). The panel shows it as `keyStatus` says it now lies,
+  and a drag off it reaches the game as that button's press, drag and release,
+  begun off the board, so the game writes one way to lay and no drag of keys
+  ([`key-drag.ts`](../src/puzzle/components/key-drag.ts)). A finger's piece is
+  held above it. Exemplar:
+  [`fill/shaping/input.ts`](../src/engine/fill/shaping/input.ts).
 - **Every key offered must reach the game.** `input-parity.test.ts` sends each
   returned button over a real board and fails on one `interpretMove` never
   consumes.

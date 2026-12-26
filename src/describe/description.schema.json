@@ -3266,7 +3266,7 @@
             },
             "shapes": {
               "type": "string",
-              "description": "The clue kind at a cell whose `letters` are the pentominoes' (`FILNPTUVWXYZ`), on a board that states `closed`: a finished region wears its shape's own color, one of twelve, and a reference aid (`engine/fill/shape-panel.ts`) draws the twelve beside their letters, a pick there lighting the squares with that letter until a press on the board."
+              "description": "The clue kind at a cell whose `letters` are the pentominoes' (`FILNPTUVWXYZ`), on a board that states `closed`: a finished region wears its shape's own color, one of twelve, and the twelve are keys (`engine/fill/shaping/input.ts`): one is picked to pencil its letter on squares, five of which close into a piece, or dragged onto the board and laid there. Their letters are the player's keys, and B the borders', so no value's `key` is one of them."
             },
             "colored": {
               "type": "string",

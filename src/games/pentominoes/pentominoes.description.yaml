@@ -24,14 +24,31 @@ help:
 
     A region can hold several letters, all the same, or none.
   controls: |-
-    {{controls}}
+    The twelve shapes are keys beside the board or under it.
 
-    The cursor moves by half a square, so it rests on the edges between
-    squares as well as on the squares themselves.
+    * **Drag a shape from its key onto the board** to lay it there, with a wall
+      all round it. It takes the place of any region it covers part of.
+    * **Tap a shape to pick it**, and tap it again to turn it, through its
+      mirrored ways too. The squares with its letter light up.
+    * **With a shape picked, tap a square or drag across several** to pencil its
+      letter there, and tap a penciled square to rub it out. Five that make the
+      shape become a region by themselves, unless you marked one of its sides
+      as no wall.
+    * With a shape picked, tap a region of five squares to take its walls down,
+      or right-click, or press and hold, to lay the shape there.
 
-    A region is filled with color once it is complete and correct, each shape
-    with a color of its own. **Shapes** shows the twelve beside the board:
-    pick one there to highlight the squares with its letter.
+    **Borders**, the last key, puts the shape back, and then you draw walls one
+    at a time. {{controls}}
+
+    On a keyboard, type a shape's letter to pick it and again to turn it. The
+    arrow keys then move it over the board, Space lays it, and Enter pencils its
+    letter on the marked square. B or Escape puts it back. With no shape picked,
+    the cursor moves by half a square, so it rests on the edges between squares
+    as well as on the squares themselves.
+
+    A region is filled with its shape's color once it is complete and breaks no
+    rule. Neither that nor laying a shape says that it is right: **Check &
+    save** does, of your penciled letters too.
   hints: |-
     **Hint** explains the next step rather than simply making it. A region, in
     a hint's sentence, is a group of squares already known to belong together:
@@ -135,15 +152,15 @@ clues:
 freedom: { kind: fill }
 play:
   values:
-    1: { does: build a wall, key: W, paint: wall }
-    2: { does: mark no wall, key: X, paint: cross }
+    1: { does: build a wall, key: "1", paint: wall }
+    2: { does: mark no wall, key: "2", paint: cross }
   primary: 1
   secondary: 2
   # The answer is the walls alone: an open edge has none.
   blank: 2
   # A letter counts nothing on the board.
   plain: [letter]
-  # A finished region wears its shape's color, and a panel shows the twelve.
+  # A finished region wears its shape's color, and the twelve are the keys.
   shapes: letter
   # A group the walls close off is one region where it holds no more than
   # five squares.

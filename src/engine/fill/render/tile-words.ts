@@ -14,6 +14,7 @@ import { dividerSides } from "../dividers.ts";
 import { draggedCells } from "../order.ts";
 import type { FillDrawState, FillFrame } from "../render.ts";
 import { typedCells } from "../select.ts";
+import { packShaped } from "../shaping/letters.ts";
 import type { CellLayout } from "./cell-text.ts";
 import { type AlongWords, alongOf } from "./layers/along.ts";
 import { type Breach, breachKey } from "./layers/breaches.ts";
@@ -218,6 +219,7 @@ function packFrame(
     ds.highlit.add(i, k);
   });
   packTies(cx, ds.tied, shown, mistakes ?? [], words.citedTies, ui);
+  if (cx.play.shapes !== undefined) packShaped(cx.module, ds.shaped, shown, ui);
   packJoints(
     cx,
     ds.joints,

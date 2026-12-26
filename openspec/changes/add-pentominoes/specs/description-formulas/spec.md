@@ -1,5 +1,15 @@
 ## ADDED Requirements
 
+### Requirement: A value is compared only to one the domain has
+
+`value(x) = n` and `value(x) != n`, of a number `n` outside the ends of the answer's
+domain where those are written as numbers, SHALL be refused, naming `not known(x)`.
+
+#### Scenario: An open edge asked for as 0
+
+- **WHEN** a description whose domain is `range(1, 2)` says `value(e) = 0`
+- **THEN** it does not compile, since an edge not marked holds `none`
+
 ### Requirement: Functions of the pentominoes
 
 The twelve pentominoes SHALL be numbered from 0 in the order of their letters,

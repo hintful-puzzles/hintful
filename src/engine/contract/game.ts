@@ -526,8 +526,9 @@ export interface GameInput<Params, State, Ui, DrawState> {
    * scores say it of a value as a whole (Wordguess: a letter in the word, in
    * its place, or not in it). Sent with every move, so the keypad keeps up
    * with the board; a key with no entry is drawn plain. Absent ⇒ every key is
-   * plain. */
-  keyStatus?(state: State): KeyStatus[];
+   * plain. A game whose keys pick something says of each whether it is in
+   * hand. */
+  keyStatus?(state: State, ui: Ui): KeyStatus[];
   /** Where the keys act, in the board's pixels, or `null` while that is
    * nowhere. A zoomed board is panned to it after a key.
    *

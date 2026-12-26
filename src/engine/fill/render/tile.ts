@@ -17,6 +17,7 @@ import { wallHalf } from "../../render/region-walls.ts";
 import { type FillBoard, notesDealtFull, spaceOf } from "../board.ts";
 import { topValue } from "../domain.ts";
 import type { FillDrawState } from "../render.ts";
+import { paintHeld, paintLetter } from "../shaping/letters.ts";
 import type { CellLayout } from "./cell-text.ts";
 import { paintAim } from "./layers/aims.ts";
 import { paintBreach } from "./layers/breaches.ts";
@@ -86,6 +87,7 @@ interface TileCell {
   readonly struck: number;
   readonly ringed: number;
   readonly tied: number;
+  readonly shaped: number;
   readonly joints: number;
   readonly chain: number;
   readonly spill: readonly RaisedAt[];
@@ -94,7 +96,7 @@ interface TileCell {
 /** One cell's tile, its spill painted over it in turn. */
 function drawTile(pass: TilePass, cell: TileCell): void {
   const { cx, lay, dr, ts, crossed, empty, glyph, lattice, places, labeled } = pass;
-  const { at, t, struck, ringed, tied, joints, chain, spill } = cell;
+  const { at, t, struck, ringed, tied, shaped, joints, chain, spill } = cell;
   const { pal, typed, play } = cx;
   const { k: word, hk: hintWord, lk: lineWord, nk: noteWord, part } = t;
   const [x, y] = at;
@@ -124,6 +126,7 @@ function drawTile(pass: TilePass, cell: TileCell): void {
   const framed = places > 0 && pictured && (word & CURSOR) !== 0;
   const highlight = cursorHighlight(cx, frame, framed);
   paintSurface(pal, frame, highlight);
+  paintHeld(shaped, pal.COL_TINT, pal.COL_PENCIL, frame);
   if (lattice) paintLattice(frame, lay.f.boardW, play.secondary);
   const alongInk = alongInkOf(pal, lineWord, highlight);
   if (crossed) paintCornerCrosses(frame, lay.f.boardW);
@@ -147,10 +150,7 @@ function drawTile(pass: TilePass, cell: TileCell): void {
   paintAim(pal.COL_DRAG, frame);
   paintEdgeValues(pal, frame, play);
   paintDiamonds(frame);
-  // Lines run in to an island, and none to a number a domino covers.
-  const island = cx.onEdges && cx.rimWall === 0 && play.alone === undefined;
-  paintNumber(pal, frame, island, cx.numbered !== null && t.clue !== null);
-  paintNumberHint(pal, frame);
+  paintNumberLayer(cx, frame, shaped);
   if (t.tk & SQUARE_NONE) paintNone(pal, frame, play.squares?.paint);
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
   paintTies(tied, pal.COL_PENCIL, frame);
@@ -213,6 +213,16 @@ function tileFrameOf(
     litLines: cx.lineWave,
     ground: groundOf(cx, v),
   };
+}
+
+/** A cell's number, or the letter penciled where it has none. */
+function paintNumberLayer(cx: FillSetup, frame: TileFrame, shaped: number): void {
+  const { pal, play } = cx;
+  // Lines run in to an island, and none to a number a domino covers.
+  const island = cx.onEdges && cx.rimWall === 0 && play.alone === undefined;
+  paintNumber(pal, frame, island, cx.numbered !== null && frame.clue !== null);
+  paintNumberHint(pal, frame);
+  paintLetter(shaped, pal.COL_PENCIL, frame);
 }
 
 /** `text` over the middle of a tile's piece, where its painter writes one. */
@@ -368,6 +378,7 @@ export function paintTiles(
         struck: ds.struck.struck[i],
         ringed: ds.ringedNotes.struck[i],
         tied: ds.tied.packed[i],
+        shaped: ds.shaped.packed[i],
         joints: ds.joints.packed[i],
         chain: ds.chained.packed[i],
         spill: raisedInto(x, y),

@@ -398,6 +398,20 @@ function modeEnv(json: DescriptionJson): Pick<Env, "rings" | "laid"> {
   return {};
 }
 
+/** The ends of the `range` the domain is, or is drawn from. */
+function boundsOf(domain: Expr): readonly [number | null, number | null] {
+  const range = domain.k === "agg" ? domain.binders[0].of : domain;
+  if (range.k !== "call" || range.fn !== "range") return [null, null];
+  const [least, most] = range.args.map((e) => (e.k === "num" ? e.v : null));
+  return [least, most];
+}
+
+/** What a board's mode and its answer's domain say of its terms. */
+const answerRead = (json: DescriptionJson, d: Description) => ({
+  ...modeEnv(json),
+  bounds: boundsOf(d.domain),
+});
+
 /** What a game's module compiles in: its space, its partitions and marks,
  * and the sizes the engine reads off its board. */
 function gameEnv(
@@ -428,7 +442,7 @@ function gameEnv(
     },
     cellDomain: false,
     numerals: json.play?.numbers !== undefined,
-    ...modeEnv(json),
+    ...answerRead(json, d),
     used,
     concluding: false,
     answer: null,

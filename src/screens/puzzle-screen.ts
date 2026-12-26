@@ -8,6 +8,7 @@ import { showToast } from "../dialogs/toast.ts";
 import { assertNever } from "../engine/contract/assert-never.ts";
 import { MARK_ALL_BUTTON, PENCIL_MODE_BUTTON } from "../engine/input/pointer.ts";
 import type { PuzzleBarFitEvent, SwapButtonsEvent } from "../puzzle/components/bar.ts";
+import type { KeyDrag } from "../puzzle/components/key-drag.ts";
 import type { PuzzleKeyUnhandledEvent } from "../puzzle/components/view-interactive.ts";
 import { cardData, type PuzzleData, titleOf } from "../puzzle/main/catalog.ts";
 import type { PuzzleCommandId } from "../puzzle/main/command-list.ts";
@@ -374,6 +375,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
             along=${choice.controls}
             ?reference-open=${this.referenceOpen}
             @click=${this.handleChromeClick}
+            @puzzle-key-drag=${this.handleKeyDrag}
         ></puzzle-game-controls>
 
         <puzzle-bar
@@ -423,6 +425,12 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
       }
     `;
   }
+
+  /** A key dragged off the Game controls goes to the board, which answers in
+   * the event. */
+  private handleKeyDrag = (event: CustomEvent<KeyDrag>) => {
+    this.shadowRoot?.querySelector("puzzle-view-interactive")?.dragKey(event.detail);
+  };
 
   /** The Menu's content, the same whether it is docked or over the board. */
   private renderMenu(): TemplateResult {

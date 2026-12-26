@@ -679,6 +679,30 @@ function valueMembership(
   return null;
 }
 
+/** Refuses `value(x)` compared to a number the domain has not, which no
+ * square or edge ever holds: an open one holds `none`, and no 0. */
+function checkHeld(read: Expr, to: Expr, { bounds, position }: Env): void {
+  if (bounds === undefined || position !== null) return;
+  if (read.k !== "call" || read.fn !== "value" || to.k !== "num") return;
+  const [least, most] = bounds;
+  if ((least === null || to.v >= least) && (most === null || to.v <= most)) return;
+  throw new CompileError(
+    `value is never ${to.v}, which the domain does not have: one not marked is \`none\`, so say \`not known(x)\``,
+  );
+}
+
+/** `a = b` and `a != b`, each side as written and as compiled. */
+function compared(
+  op: "=" | "!=",
+  [readA, a]: readonly [Expr, Val],
+  [readB, b]: readonly [Expr, Val],
+  env: Env,
+): Val {
+  checkHeld(readA, readB, env);
+  checkHeld(readB, readA, env);
+  return equality(op, a, b, env);
+}
+
 /** `a = b` and `a != b`, of two values of one sort. */
 function equality(op: "=" | "!=", a: Val, b: Val, env: Env): Val {
   if (!sameSort(a.sort, b.sort))
@@ -743,7 +767,7 @@ function binary(e: Extract<Expr, { k: "bin" }>, scope: Scope, env: Env, out: Out
       return { code: `(${a.code} === ${b.code})`, sort: BOOL };
     case "=":
     case "!=":
-      return equality(op, a, b, env);
+      return compared(op, [e.a, a], [e.b, b], env);
     case "<":
     case "<=":
     case ">":

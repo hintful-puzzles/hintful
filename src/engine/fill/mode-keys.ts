@@ -14,6 +14,7 @@ export const MODE_KEYS = {
   spans: { in: "play", key: "spans" },
   bands: { in: "play", key: "bands" },
   trace: { in: "play", key: "trace" },
+  shaping: { in: "play", key: "shapes" },
 } as const;
 
 /** The parts of a compiled module or a description a mode's key is in. */

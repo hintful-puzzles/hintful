@@ -15,6 +15,7 @@ import {
 import { detectSecondaryButton } from "../../utils/touch.ts";
 import { lineToViewEdge, pressPoint } from "../main/board-view.ts";
 import { TwoFingers } from "../main/two-fingers.ts";
+import type { KeyDrag } from "./key-drag.ts";
 import { PuzzleView } from "./view.ts";
 
 /**
@@ -165,7 +166,7 @@ export class PuzzleViewInteractive extends PuzzleView {
     `;
   }
 
-  private getPuzzleLocation(event: MouseEvent): Point {
+  private getPuzzleLocation(event: Pick<MouseEvent, "clientX" | "clientY">): Point {
     // Get board coordinates for a mouse event, at any zoom.
     // (Puzzle runs in standard pixels--devicePixelRatio is not relevant here.)
     if (!this.canvas) {
@@ -844,6 +845,30 @@ export class PuzzleViewInteractive extends PuzzleView {
       if (mayPan && !ended && timesTaken === this.timesTaken)
         this.panDeclined(pointerId, start);
     }
+  }
+
+  /** A key dragged onto the board (`KeyLabel.drag`): the board is given the
+   * drag of its button, from wherever on the page the pointer is, and the
+   * event says whether that is over the board. */
+  dragKey(drag: KeyDrag) {
+    if (!this.puzzle || !this.canvas) return;
+    const { phase, at, button } = drag;
+    const box = this.canvas.getBoundingClientRect();
+    drag.onBoard =
+      at.x >= box.left && at.x <= box.right && at.y >= box.top && at.y <= box.bottom;
+    if (phase === "cancel") {
+      void this.puzzle.cancelPress();
+      return;
+    }
+    const codes = Object.values(PuzzleViewInteractive.domToPuzzleButtons).find(
+      ({ press }) => press === button,
+    );
+    if (codes === undefined) throw new Error(`a key dragged as button ${button}`);
+    const code = { press: codes.press, move: codes.drag, release: codes.release }[
+      phase
+    ];
+    const location = this.getPuzzleLocation({ clientX: at.x, clientY: at.y });
+    void this.puzzle.processMouse(location, code);
   }
 
   private async handlePointerMove(event: PointerEvent) {

@@ -9,6 +9,7 @@ import type { FillMode } from "./mode.ts";
 import { numbers } from "./numbers/mode.ts";
 import { parts } from "./parts/mode.ts";
 import { sequence } from "./sequence/mode.ts";
+import { shaping } from "./shaping/mode.ts";
 import { spans } from "./spans/mode.ts";
 import { tiling } from "./tiling/mode.ts";
 import { trace } from "./trace/mode.ts";
@@ -16,7 +17,7 @@ import { turning } from "./turning/mode.ts";
 
 /**
  * In the order a board is offered to them: the first that claims it takes it.
- * The modes down to `trace` each read a key of their own (`mode-keys.ts`),
+ * The modes down to `shaping` each read a key of their own (`mode-keys.ts`),
  * and the compiler refuses a board with two, so their order among themselves decides nothing (`modes.test.ts`).
  */
 export const FILL_MODES: readonly FillMode[] = [
@@ -28,6 +29,7 @@ export const FILL_MODES: readonly FillMode[] = [
   spans,
   bands,
   trace,
+  shaping,
   // Before `numbers`: a board of parts is typed into as well.
   parts,
   numbers,

@@ -53,10 +53,17 @@ one answer. No board SHALL need a search or a guess.
 - **WHEN** a board is dealt at Normal
 - **THEN** Easy's techniques leave it unfinished, and Normal's finish it
 
-### Requirement: Controls: Pentominoes marks each edge a wall or no wall
+### Requirement: Controls: Pentominoes is played with its shapes, or edge by edge
 
-A click SHALL draw a wall on the nearest edge and a right click mark it as no
-wall, with no departure from the engine's input on edges.
+The twelve shapes SHALL be the game's keys, in view with no press, and a shape SHALL
+be laid by dragging it from its key, or built by penciling its letter on squares. With
+no shape picked, a click SHALL draw a wall on the nearest edge and a right click mark it
+as no wall, and 1 and 2 SHALL do the same at the cursor, the letters being the shapes'.
+
+#### Scenario: A phone
+
+- **WHEN** the game is opened on a screen 390 pixels wide
+- **THEN** all twelve shapes are in view under a board as wide as the screen allows
 
 #### Scenario: A right click marks no wall
 
@@ -99,8 +106,7 @@ only where at most six on a bare grid would cover both.
 ### Requirement: Look: A finished region wears its shape's color
 
 The board SHALL color a region its walls close off once it is complete and correct,
-in its shape's own color, the same wherever that shape lies. The Shapes panel SHALL
-draw the twelve beside their letters.
+in its shape's own color, the same wherever that shape lies and that of its key.
 
 #### Scenario: Two regions of one shape
 

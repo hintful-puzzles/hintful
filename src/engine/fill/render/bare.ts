@@ -26,6 +26,7 @@ export function bareDrawState(tileSize: number, tiles: TileCache): FillDrawState
     ringedNotes: new OverlaySidecar(0),
     highlit: new OverlaySidecar(0),
     tied: new OverlaySidecar(0),
+    shaped: new OverlaySidecar(0),
     joints: new OverlaySidecar(0),
     chained: new OverlaySidecar(0),
     clues: none,

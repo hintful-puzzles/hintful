@@ -7,7 +7,7 @@ techniques:
     for: "c in cells where value(c) = 1, x in adj8(c) where not known(x)"
   # A shaded number read as clear.
   sameLine:
-    for: "c in cells where value(c) != 0, n = clue(number, c)"
+    for: "c in cells, n = clue(number, c)"
   # The square between read as shaded.
   sandwich:
     conclude: "place(nth(cells(L), index(c, cells(L)) + 1), 1)"

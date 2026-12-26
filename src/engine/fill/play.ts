@@ -374,8 +374,8 @@ export interface FillPlay {
   /** The clue kind at a cell whose values are the pentominoes' numbers
    * (`board/pentominoes.ts`), on a board whose closed groups are regions
    * (`closed`): a finished region wears its shape's color
-   * (`render/layers/tints.ts`), and a reference aid shows the twelve
-   * (`shape-panel.ts`). */
+   * (`render/layers/tints.ts`), and the twelve are the keys the player lays
+   * them and pencils their letters with (`shaping/input.ts`). */
   readonly shapes?: string;
   /** The dealt partition whose parts hold a piece each, its squares side by
    * side drawn as one body (`render/layers/piece.ts`). */
@@ -624,7 +624,12 @@ export function newFillUi(): FillUi {
 
 /** Whether the board has a reference aid a pick in which lights squares. */
 export const panelLights = (play: FillPlay): boolean =>
-  play.sets !== undefined || play.dictionary !== undefined || play.shapes !== undefined;
+  play.sets !== undefined || play.dictionary !== undefined;
+
+/** Whether the board lights the squares of what is picked: in a reference
+ * aid, or as the shape in hand. */
+export const lights = (play: FillPlay): boolean =>
+  panelLights(play) || play.shapes !== undefined;
 
 /** A press on the board puts a lit item (`FillUi.spotItem`) out: whether
  * this one did. */

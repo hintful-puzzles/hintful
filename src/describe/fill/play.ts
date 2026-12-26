@@ -137,8 +137,14 @@ function checkShapes(json: DescriptionJson, d: Description, p: PlayJson): void {
     throw new CompileError(
       "play shapes: a finished region wears its shape's color, on a board that states `closed` and no `colored` or `claims`",
     );
-  if (p.sets !== undefined || p.along?.panel !== undefined)
-    throw new CompileError("play shapes: a game has one reference aid");
+  // A shape is picked by its letter, and put back by B (`shaping/input.ts`).
+  const taken = Object.values(p.values ?? {})
+    .flatMap(({ key }) => key)
+    .filter((k) => `${PENTOMINO_LETTERS}B`.includes(k));
+  if (taken.length > 0)
+    throw new CompileError(
+      `play shapes: the key ${taken.join(", ")} picks a shape, and cannot place a value too`,
+    );
 }
 
 /** Refuses `play.pieces` but over a dealt partition, on a board with a value

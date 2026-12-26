@@ -130,6 +130,24 @@ changes is how a player makes them.
 - **Five penciled squares that make the letter's shape can close into a piece by
   themselves**: like shapes never share a side, so its border is known.
 
+### As built, 2026-12-26
+
+A mode of its own over the board of borders (`engine/fill/shaping/`). What the proposal
+left open, decided here for the owner to judge by playing:
+
+- **A thirteenth key, Borders, puts the shape back**, since a tap on a picked shape turns
+  it. It is the one picked when a board opens.
+- **The right button lays the picked shape**, as a press held does by touch and Space at
+  the cursor. A drag from a key is that same press, so the game has one way to lay.
+- **A shape dragged from its key is not left picked** after it.
+- **A shape laid over part of a region of five takes that region's walls down**, and a
+  tap on such a region with a shape picked takes it up: one press for up to twelve walls.
+- **A closed piece loses its penciled letters**: its color and outline say its shape.
+- **A side marked "no wall" keeps five letters from closing**: the player said it goes on.
+- **W and X no longer place a wall and a cross at the cursor**: they pick those shapes, and
+  1 and 2 place the marks, as Enter and Space do. N and U on the keyboard pick shapes
+  too, so New game and Undo have no bare letter in this game (Ctrl+Z undoes).
+
 To build, for any game: a picture on a key, a drag that begins on a key and ends on the
 board (keys and board take their presses apart today), and a letter penciled on a board
 whose answer is its edges.

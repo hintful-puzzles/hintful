@@ -1,9 +1,8 @@
 ## Next
 
-Section 3a, by design.md § "The owner's review, 2026-12-26". The owner has not said whether
-tapping a picked shape should turn it: it is built so, and they judge it by playing (3a.6).
-Section 4 starts on
-their word that the game is worth more rulesets.
+The owner plays it again (3a.8): design.md § "As built, 2026-12-26" lists what was decided
+for them to judge, tapping a picked shape to turn it among it. Section 4 starts on their
+word that the game is worth more rulesets.
 
 ## 1. Prototype
 
@@ -33,16 +32,16 @@ their word that the game is worth more rulesets.
 
 - [x] 3a.1 The owner settles the modifier: none. The hint no longer says that two like
       letters side by side are one region
-- [ ] 3a.2 The shapes as picture keys always in view, and the board at full width on a
+- [x] 3a.2 The shapes as picture keys always in view, and the board at full width on a
       phone; `play.shapes`' reference aid goes
-- [ ] 3a.3 A shape's letter penciled on squares, by tap, drag and keyboard
-- [ ] 3a.4 A shape dragged from its key and laid, turned and mirrored, with a keyboard way
-- [ ] 3a.5 Five penciled squares of the letter's shape close into a piece
-- [ ] 3a.7 The compiler refuses `value(x)` compared to a number outside the answer's domain:
+- [x] 3a.3 A shape's letter penciled on squares, by tap, drag and keyboard
+- [x] 3a.4 A shape dragged from its key and laid, turned and mirrored, with a keyboard way
+- [x] 3a.5 Five penciled squares of the letter's shape close into a piece
+- [x] 3a.7 The compiler refuses `value(x)` compared to a number outside the answer's domain:
       `value(e) = 0` for an edge not marked compiled, was never true (it reads as `none`; write
       `not known(e)`), and cost this change a wrong measurement
-- [ ] 3a.6 Help, spec deltas; played in the app at phone and desktop sizes; the owner
-      plays it again
+- [x] 3a.6 Help, spec deltas; played in the app at phone and desktop sizes
+- [ ] 3a.8 The owner plays it again
 
 ## 4. More rulesets and settings, each played before the next
 

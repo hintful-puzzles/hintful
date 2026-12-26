@@ -4,6 +4,7 @@ import { type BandsEdit, bandsState } from "./bands/state.ts";
 import type { FillModule } from "./board.ts";
 import { followState } from "./follow/state.ts";
 import { type SequenceEdit, sequenceState } from "./sequence/state.ts";
+import { type ShapingEdit, shapingState } from "./shaping/state.ts";
 import { type SpansEdit, spansState } from "./spans/state.ts";
 import type { BoardState } from "./state.ts";
 import { type TilingEdit, tilingState } from "./tiling/state.ts";
@@ -16,10 +17,16 @@ const STATES = [
   followState,
   spansState,
   bandsState,
+  shapingState,
 ] as const;
 
 /** The modes' own fields of an edit. */
-export type ModeEdits = BandsEdit & SequenceEdit & SpansEdit & TilingEdit & TurningEdit;
+export type ModeEdits = BandsEdit &
+  SequenceEdit &
+  ShapingEdit &
+  SpansEdit &
+  TilingEdit &
+  TurningEdit;
 
 /** The kinds of mark the modes add to every board's. */
 export type ModeMarkKind = Extract<

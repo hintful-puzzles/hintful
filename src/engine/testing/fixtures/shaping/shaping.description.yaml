@@ -52,15 +52,15 @@ clues:
 freedom: { kind: fill }
 play:
   values:
-    1: { does: build a wall, key: W, paint: wall }
-    2: { does: mark no wall, key: X, paint: cross }
+    1: { does: build a wall, key: "1", paint: wall }
+    2: { does: mark no wall, key: "2", paint: cross }
   primary: 1
   secondary: 2
   # The answer is the walls alone: an open edge has none.
   blank: 2
   # A letter counts nothing on the board.
   plain: [letter]
-  # A finished region wears its shape's color, and a panel shows the twelve.
+  # A finished region wears its shape's color, and the twelve are the keys.
   shapes: letter
   # A group the walls close off is one region where it holds no more than
   # five squares.

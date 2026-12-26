@@ -48,7 +48,7 @@ function checkDictionary(json: DescriptionJson, d: Description): void {
   const p = json.play as PlayJson;
   if (p.dictionary === undefined) return;
   const { of, fits } = p.dictionary;
-  if (p.sets !== undefined || p.along?.panel !== undefined || p.shapes !== undefined)
+  if (p.sets !== undefined || p.along?.panel !== undefined)
     throw new CompileError("play dictionary: a game has one reference aid");
   if (fits === undefined) {
     const sample = json.deal?.sample;

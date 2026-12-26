@@ -16,7 +16,7 @@ export function fillChanged(
   play: FillPlay,
   reading: AnswerReading,
   /** What the board's mode ends of its own (`mode.ts`). */
-  ended: ((ui: FillUi) => void) | null,
+  ended: ((ui: FillUi, won: () => boolean) => void) | null,
 ): {
   changedState?: (ui: FillUi, old: FillBoard | null, b: FillBoard) => void;
 } {
@@ -33,15 +33,14 @@ export function fillChanged(
   return {
     changedState(ui, old, b) {
       const { cursor } = ui;
-      ended?.(ui);
-      // The picks and a lit item helped find the answer, which the finished
-      // board shows without them.
-      if (
-        (ui.picks !== undefined || ui.spotItem !== undefined) &&
+      const won = () =>
         old !== null &&
         status(module, reading, old) !== "solved" &&
-        status(module, reading, b) === "solved"
-      ) {
+        status(module, reading, b) === "solved";
+      ended?.(ui, won);
+      // The picks and a lit item helped find the answer, which the finished
+      // board shows without them.
+      if ((ui.picks !== undefined || ui.spotItem !== undefined) && won()) {
         if (ui.picks !== undefined) ui.picks = [null, null];
         if (ui.spotItem !== undefined) ui.spotItem = null;
       }

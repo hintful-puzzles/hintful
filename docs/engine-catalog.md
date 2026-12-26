@@ -1333,7 +1333,8 @@ from one square to another. Lines laid across pegs, painted a band at a time,
 are a board of bands (`play.bands`: `fill/bands/bands.ts`). Lines between numbered discs,
 corner to corner too, are a board of hubs (`play.hubs`: `fill/hubs/draw.ts`,
 `hubs/input.ts`; [`descriptions.md`](./descriptions.md) § "What every game
-does"). Such a board draws a clue as
+does"). A board of borders whose regions are pentominoes is a board of shapes
+(`play.shapes`: `fill/shaping/lay.ts`, `shaping/input.ts`), the shapes its keys. Such a board draws a clue as
 a disc (`play.stones`), offers its squares as a lattice's dots
 (`play.lattice`), and, where its answer is one loop, runs the win flash round
 it. It counts a number done once the drawn lines satisfy it. Where a rule carries a drawn line on, a hint step draws that too
