@@ -3252,7 +3252,13 @@ moves never listed).
 - **A planner is one record in
   [`planners/`](../src/engine/position/planners/registry.ts)**, under its key,
   registered there. What the hint does differently for one planner is a hook
-  on the record (`Planner`), never a test of its name in the hint.
+  on the record (`Planner`), never a test of its name in the hint. What the
+  compiler checks and tells of it is its entry in `PLANNERS`
+  (`compile-position-hint.ts`), by the same rule.
+- **A planner one game uses keeps a key of its own** (`hint.planner.pushes`), and
+  does not move to a generic `use:` with parameters of its own: `hint.planner`
+  is that one place already, and the schema documents and checks each
+  planner's parameters where it is named.
 - **What holds a planner to its move depends on whether it plays it.**
   `toggles` solves a system and never plays the move, so the compiler
   refuses a move of any other shape (`toggledBy` in

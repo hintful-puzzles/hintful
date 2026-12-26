@@ -170,10 +170,24 @@ re-check it, and prototype the deal, before building.
 | Heyawake | Shade counted squares in rooms, none side by side, the rest connected | Range's connected rest | Rooms as givens | No generator found; may feel like Range |
 | Aquarium | Fill tanks to a level to match line counts | Seismic's areas | A level rule | Claimed for boards tested by hand; may be shallow |
 
-## Open Questions
+## One engine-plugin slot instead of one-game description keys
 
-- **One engine-plugin slot instead of one-game description keys?** A selector
-  such as `untangles`, `pushes` or `tubes` would give way to one generic slot,
-  for example `planner: { use: untangle, … }`, whose module declares its own
-  parameter type and documentation. The owner agreed to wait (2026-12-19):
-  judge it after these games, by how many selectors they gave a second user.
+A selector such as `untangles`, `pushes` or `tubes` would have given way to one
+generic slot, for example `planner: { use: untangle, … }`, whose module declares its
+own parameter type and documentation. The owner agreed to wait (2026-12-19) and judge
+it by how many selectors these games gave a second user.
+
+Judged 2026-12-26, `add-merge-to-one` alone unbuilt, by `npm run fan-in` on the
+descriptions of 2026-12-22 and of today:
+
+- **No planner got a second user**, and two came with one game each (`mends`,
+  `brings`). `tubes` got one: Beadwork deals and draws by it.
+- **A shared board does not make a shared planner.** Beadwork has Ball Sort's tubes and
+  could not use its planner, which lists every position: Beadwork has too many.
+
+**Decided: no generic slot.** `hint.planner` is already one place, one key
+in it names the planner, and the schema documents and checks what each takes. `use:`
+would respell that and share nothing more. What was scattered was the compiler's
+side, a chain of tests of the planner's name whose last branch took any planner left
+out for `journeys`. It is now a table with an entry a planner (`PLANNERS` in
+`src/describe/compile-position-hint.ts`), so one left out does not typecheck.

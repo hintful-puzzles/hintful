@@ -174,7 +174,6 @@ const typeOf = (kind: FactKind): string =>
     : kind.map((w) => JSON.stringify(w)).join(" | ");
 
 type SayJson = HintJson["say"][number];
-type GestureJson = NonNullable<PlanningApplied["json"]["play"]>["gestures"][string];
 type PlannerJson = HintJson["planner"];
 type TogglesJson = Extract<PlannerJson, { toggles: string }>;
 type HomingJson = Extract<PlannerJson, { homing: string }>;
@@ -1216,9 +1215,12 @@ function undoBlock(applied: PlanningApplied): string[] {
  * that `say` reads, by the binder each gives, with the move's type. */
 interface PlannerTold {
   readonly kind: PlannerName;
-  /** The pick whose buttons' moves it plans, where it plans one. */
-  readonly pick: GestureJson | null;
+  /** The moves of the pick it plans, its buttons', where it plans one. */
   readonly buttons: readonly string[] | null;
+  /** Whether it follows paths, so a step marks between them. */
+  readonly waiting: boolean;
+  /** The words of its facts that are the description's, by the fact. */
+  readonly words: Readonly<Record<string, readonly string[]>>;
   readonly move: MoveBinders;
   readonly told: object;
   /** Fields of `told` that are functions of the grid, as their code. */
@@ -1241,7 +1243,7 @@ export function positionHintBlock(
   if (hint === undefined) return [];
   const { say } = hint;
   const plan = plannerTold(applied, hint.planner, moves, env);
-  const facts = plannerFacts(applied, plan);
+  const facts = plannerFacts(plan);
   const speaking = speakingOf(applied, plan, facts, steps, env);
   const lines = body(env, 1, (out) => {
     for (const [i, entry] of say.entries())
@@ -1286,31 +1288,129 @@ export function positionHintBlock(
   ];
 }
 
-type OnBoardJson = ReachesJson | MendsJson | ToursJson | BringsJson;
-
-/** Whether `planner` is told what `boardTold` reads, and nothing more. */
-const readsBoard = (planner: PlannerJson): planner is OnBoardJson =>
-  ["reaches", "mends", "tours", "brings"].some((kind) => kind in planner);
-
-/** What a planner of the game's one move on a board drawn its own way reads
- * of the board beside its budget: the tubes it reaches, the ropes it unhooks,
- * the token it tours or the movers it brings. */
-function boardTold(
-  applied: PlanningApplied,
-  moves: readonly MoveBinders[],
-  planner: OnBoardJson | UnhooksJson,
-  env: Env,
-): object {
-  if ("mends" in planner && env.defs.get(planner.astray)?.params.length !== 1)
-    throw new CompileError(
-      `hint planner: ${planner.astray} is no definition of one cell`,
-    );
-  if ("reaches" in planner || "mends" in planner)
-    return reachedTubes(applied, moves, planner);
-  if ("unhooks" in planner) return unhookedRopes(applied, moves, planner);
-  if ("brings" in planner) return broughtTo(applied, moves, planner);
-  return toured(applied, moves, planner);
+/** What a planner's entry in `PLANNERS` reads: the description, and the move
+ * the planner names, with its binders and type as `plannerTold` gives them. */
+interface Planning<K extends PlannerName> {
+  readonly applied: PlanningApplied;
+  readonly planner: Extract<PlannerJson, Record<K, string>>;
+  readonly moves: readonly MoveBinders[];
+  readonly env: Env;
+  readonly move: MoveBinders;
+  readonly binds: PlannerTold["binds"];
+  readonly type: string;
 }
+
+/** What each planner checks of the description, and what it changes in what
+ * the module tells the engine: the planner as it is written, with every
+ * binder of its move. */
+const PLANNERS: {
+  readonly [K in PlannerName]: (c: Planning<K>) => Partial<PlannerTold>;
+} = {
+  toggles: ({ applied, planner, move, env }) => ({
+    told: { ...planner, cell: toggledBy(applied, move, planner, env) },
+  }),
+  homing: ({ applied, planner, move }) => {
+    checkHoming(applied, move, planner);
+    return {};
+  },
+  journeys: ({ applied, binds }) => {
+    const told = journeysMove(applied);
+    return {
+      told,
+      binds: binds
+        .filter(({ name }) => name === told.journeys.hold)
+        .map((b) => ({ ...b, field: "hold" })),
+      type: "{ readonly hold: number; readonly to: number }",
+    };
+  },
+  follows: ({ applied, planner, type }) => ({
+    told: { ...planner, head: followsHead(applied, planner.follows) },
+    waiting: true,
+    // A mark has none of them, and the facts say what both moves are of.
+    binds: [],
+    type: `${type} | { readonly wait: number; readonly on: number }`,
+  }),
+  slides: ({ applied, planner, binds }) => {
+    const line = slidLine(applied, planner);
+    // The player's slide has a way, which the compiled distance has not.
+    return {
+      binds: binds
+        .filter(({ name }) => name === line)
+        .map((b) => ({ ...b, field: "slide" })),
+      type: "{ readonly slide: number; readonly by: number }",
+    };
+  },
+  stages: ({ applied, planner, moves, move }) => {
+    const back = plannedMove(moves, stagedBack(applied, planner));
+    return { type: movesType([move.name, back.name]) };
+  },
+  clears: ({ applied, planner, moves, env }) => ({
+    told: { ...planner, cell: clearedBy(applied, moves, planner, env) },
+    // The claim a rival springs is one of the description's, or none.
+    words: { springs: ["none", ...applied.deadEnds.map((c) => c.id)] },
+  }),
+  finishes: ({ applied, planner, moves, env }) => ({
+    told: {
+      ...planner,
+      ...finishedJumps(applied, moves, planner, env, applied.deadEnds),
+    },
+  }),
+  reaches: ({ applied, planner, moves }) => ({
+    told: { ...planner, ...reachedTubes(applied, moves, planner) },
+  }),
+  mends: ({ applied, planner, moves, env }) => {
+    if (env.defs.get(planner.astray)?.params.length !== 1)
+      throw new CompileError(
+        `hint planner: ${planner.astray} is no definition of one cell`,
+      );
+    return { told: { ...planner, ...reachedTubes(applied, moves, planner) } };
+  },
+  brings: ({ applied, planner, moves }) => ({
+    told: { ...planner, ...broughtTo(applied, moves, planner) },
+  }),
+  tours: ({ applied, planner, moves }) => ({
+    told: { ...planner, ...toured(applied, moves, planner) },
+  }),
+  pushes: ({ applied, planner, move }) => ({
+    told: { ...planner, ...pushedBy(applied, move, planner) },
+  }),
+  folds: ({ applied, planner, moves, env }) => {
+    const { told, goal } = folded(applied, moves, planner, env);
+    return {
+      told: { ...planner, ...told },
+      buttons: told.moves,
+      words: { sign: told.signs },
+      ofTheGrid: [`goal: ${goal}`],
+      type: movesType(told.moves),
+    };
+  },
+  gathers: ({ applied, planner, moves }) => ({
+    told: { ...planner, ...gathered(applied, moves, planner) },
+  }),
+  untangles: ({ applied, planner }) => {
+    checkUntangles(applied, planner);
+    return {};
+  },
+  // It plans the carry and the take-out, which binds the rope's two holes as
+  // the carry binds its two.
+  unhooks: ({ applied, planner, moves, move, binds }) => ({
+    told: { ...planner, ...unhookedRopes(applied, moves, planner) },
+    binds: binds.filter(({ name }) => name === planner.from || name === planner.to),
+    type: movesType([move.name, planner.takes]),
+  }),
+  looks: ({ applied, planner, moves, env }) => {
+    const { from, ...told } = planner;
+    checkLooks(applied, moves, planner);
+    return {
+      told,
+      ofTheGrid: [`from: ${ofGrid(bareOf(env), "hint planner from", from, "cell")}`],
+    };
+  },
+};
+
+/** The type of a move that is one of those named. */
+const movesType = (names: readonly string[]): string =>
+  `Extract<Move, { move: ${names.map((m) => JSON.stringify(m)).join(" | ")} }>`;
 
 /** The planner the hint names, checked against the description, with what
  * the module tells the engine of it. */
@@ -1328,133 +1428,29 @@ function plannerTold(
   const pick = applied.json.play?.gestures[named] ?? null;
   const buttons = pick !== null && "pick" in pick ? Object.keys(pick.buttons) : null;
   const move = plannedMove(moves, buttons?.[0] ?? named);
-  const plain: PlannerTold = {
+  const binds = [...move.sorts].map(([name, sort]) => ({ name, field: name, sort }));
+  const type = movesType([move.name]);
+  // The key pairs the entry with what it reads, which the union of them does
+  // not narrow.
+  const read = PLANNERS[kind] as (c: Planning<never>) => Partial<PlannerTold>;
+  return {
     kind,
-    pick,
-    buttons,
+    buttons: null,
+    waiting: false,
+    words: {},
     move,
     told: planner,
     ofTheGrid: [],
-    binds: [...move.sorts].map(([name, sort]) => ({ name, field: name, sort })),
-    type: `Extract<Move, { move: ${JSON.stringify(move.name)} }>`,
+    binds,
+    type,
+    ...read({ applied, planner: planner as never, moves, env, move, binds, type }),
   };
-  const fields =
-    "unhooks" in planner
-      ? unhooksFields(applied, moves, planner, env, plain)
-      : plannerFields({ applied, planner, moves, env, plain });
-  return { ...plain, ...fields };
-}
-
-/** What the planner `unhooks` changes in `plain`: it plans the carry and the
- * take-out, which binds the rope's two holes as the carry binds its two. */
-function unhooksFields(
-  applied: PlanningApplied,
-  moves: readonly MoveBinders[],
-  planner: UnhooksJson,
-  env: Env,
-  { move, binds }: PlannerTold,
-): Partial<PlannerTold> {
-  return {
-    told: { ...planner, ...boardTold(applied, moves, planner, env) },
-    binds: binds.filter(({ name }) => name === planner.from || name === planner.to),
-    type: `Extract<Move, { move: ${JSON.stringify(move.name)} | ${JSON.stringify(planner.takes)} }>`,
-  };
-}
-
-/** What a planner of each kind changes in `plain`, the planner told as it is
- * with every binder of its move. */
-function plannerFields(c: {
-  applied: PlanningApplied;
-  planner: PlannerJson;
-  moves: readonly MoveBinders[];
-  env: Env;
-  plain: PlannerTold;
-}): Partial<PlannerTold> {
-  const { applied, planner, moves, env } = c;
-  const { move, binds, type } = c.plain;
-  if ("toggles" in planner)
-    return { told: { ...planner, cell: toggledBy(applied, move, planner, env) } };
-  if ("homing" in planner) checkHoming(applied, move, planner);
-  else if ("untangles" in planner) checkUntangles(applied, planner);
-  else if ("follows" in planner)
-    return {
-      told: { ...planner, head: followsHead(applied, planner.follows) },
-      // A mark has none of them, and the facts say what both moves are of.
-      binds: [],
-      type: `${type} | { readonly wait: number; readonly on: number }`,
-    };
-  else if ("slides" in planner) {
-    const line = slidLine(applied, planner);
-    // The player's slide has a way, which the compiled distance has not.
-    return {
-      binds: binds
-        .filter(({ name }) => name === line)
-        .map((b) => ({ ...b, field: "slide" })),
-      type: "{ readonly slide: number; readonly by: number }",
-    };
-  } else if ("clears" in planner)
-    return { told: { ...planner, cell: clearedBy(applied, moves, planner, env) } };
-  else if ("finishes" in planner)
-    return {
-      told: {
-        ...planner,
-        ...finishedJumps(applied, moves, planner, env, applied.deadEnds),
-      },
-    };
-  else if (readsBoard(planner))
-    return { told: { ...planner, ...boardTold(applied, moves, planner, env) } };
-  else if ("pushes" in planner)
-    return { told: { ...planner, ...pushedBy(applied, move, planner) } };
-  else if ("gathers" in planner)
-    return { told: { ...planner, ...gathered(applied, moves, planner) } };
-  else if ("folds" in planner) {
-    const how = folded(applied, moves, planner, env);
-    return {
-      told: { ...planner, ...how.told },
-      ofTheGrid: [`goal: ${how.goal}`],
-      type: `Extract<Move, { move: ${how.told.moves.map((m) => JSON.stringify(m)).join(" | ")} }>`,
-    };
-  } else if ("looks" in planner) {
-    const { from, ...rest } = planner;
-    checkLooks(applied, moves, planner);
-    return {
-      told: rest,
-      ofTheGrid: [`from: ${ofGrid(bareOf(env), "hint planner from", from, "cell")}`],
-    };
-  } else if ("stages" in planner) {
-    const back = plannedMove(moves, stagedBack(applied, planner)).name;
-    return {
-      type: `Extract<Move, { move: ${JSON.stringify(move.name)} | ${JSON.stringify(back)} }>`,
-    };
-  } else {
-    const how = journeysMove(applied);
-    return {
-      told: how,
-      binds: binds
-        .filter(({ name }) => name === how.journeys.hold)
-        .map((b) => ({ ...b, field: "hold" })),
-      type: "{ readonly hold: number; readonly to: number }",
-    };
-  }
-  return {};
 }
 
 /** What the planner says of each move, by name, with the words or sort of
  * each. */
-function plannerFacts(
-  applied: PlanningApplied,
-  { kind, pick }: PlannerTold,
-): [string, FactKind][] {
-  return Object.entries(PLANNER_FACTS[kind]).map(([name, of]): [string, FactKind] =>
-    // The claim a rival springs is one of the description's, or none.
-    kind === "clears" && name === "springs"
-      ? [name, ["none", ...applied.deadEnds.map((c) => c.id)]]
-      : // The sign of a fold's button is one of the pick's.
-        kind === "folds" && name === "sign" && pick !== null && "pick" in pick
-        ? [name, Object.values(pick.buttons).map((b) => b.sign)]
-        : [name, of],
-  );
-}
+const plannerFacts = ({ kind, words }: PlannerTold): [string, FactKind][] =>
+  Object.entries(PLANNER_FACTS[kind]).map(([name, of]) => [name, words[name] ?? of]);
 
 /** What `say`'s entries are compiled in: the planned move's binders and the
  * planner's facts in scope, the facts of words, and those of places. */
@@ -1497,9 +1493,9 @@ function speakingOf(
   return {
     game: applied.json.game,
     marked: markedOn(applied.json),
-    waiting: plan.kind === "follows",
+    waiting: plan.waiting,
     wordFacts,
-    buttons: plan.kind === "folds" ? plan.buttons : null,
+    buttons: plan.buttons,
     places,
     steps,
     scope,
