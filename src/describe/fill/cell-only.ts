@@ -80,7 +80,8 @@ const CELL_ONLY: readonly {
   {
     at: "space outline",
     why: "the half grid is the square grid's",
-    says: (json) => json.space.grid?.outline !== undefined,
+    says: ({ space: { grid } }) =>
+      grid?.outline !== undefined && grid.outline.shape !== "dealt",
   },
   {
     at: "play straight",

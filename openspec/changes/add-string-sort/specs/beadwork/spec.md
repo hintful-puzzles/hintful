@@ -161,3 +161,15 @@ without color.
 - **WHEN** a board is dealt
 - **THEN** each color's string is tied to a square of that color with the symbol its
   beads wear
+
+### Requirement: Look: A finished string's beads are gathered into its square
+
+A move that finishes a string SHALL show the run hang there, the full string for a moment,
+and then its beads run up the string into the square of their color, one after another; only
+then SHALL the square turn plain. A run let go of by a drag SHALL go from where it was let
+go of, and an undo SHALL show the same played back.
+
+#### Scenario: The last color's beads
+
+- **WHEN** the last move leaves both its strings empty
+- **THEN** the beads are gathered on the string of their own color, and not on the other

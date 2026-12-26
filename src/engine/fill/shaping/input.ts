@@ -24,6 +24,7 @@ import {
 } from "../../input/pointer.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
+import { offSquares } from "../off-squares.ts";
 import type { FillUi } from "../play.ts";
 import { layEdit, letterEdit, placedAt, WAYS } from "./lay.ts";
 import { shapingUi } from "./ui.ts";
@@ -72,13 +73,17 @@ export function shapeStatus(ui: FillUi, used: ReadonlySet<number>): KeyStatus[] 
 
 /** The squares the picked shape would be laid on: where the pointer holds
  * it, or at the cursor; `null` where it is over none. */
-export function heldSquares(b: FillBoard, ui: FillUi): number[] | null {
+export function heldSquares(
+  module: FillModule,
+  b: FillBoard,
+  ui: FillUi,
+): number[] | null {
   const { picked, ways, held } = shapingUi.of(ui);
   if (picked < 0) return null;
   const { x, y, visible } = ui.cursor;
   // The cursor walks the half grid (`edge-target.ts`).
   const at = held ?? (visible ? { x: x / 2, y: y / 2 } : null);
-  return at === null ? null : placedAt(b, picked, ways[picked], at);
+  return at === null ? null : placedAt(module, b, picked, ways[picked], at);
 }
 
 /** The letters the stroke under way would leave, `null` where there is
@@ -105,10 +110,19 @@ type Interpret<D, M> = (
   raw: number,
 ) => M | UiUpdate | null;
 
-/** The cursor on the middle of a square, where a shape goes. */
-function onSquare({ cursor }: FillUi): void {
-  cursor.x |= 1;
-  cursor.y |= 1;
+/** The cursor on the middle of a square, where a shape goes: of those it
+ * touches, the last that is on the board. */
+function onSquare(module: FillModule, b: FillBoard, { cursor }: FillUi): void {
+  const off = offSquares(module, b);
+  const middles = (v: number): number[] => (v % 2 === 1 ? [v] : [v + 1, v - 1]);
+  const [x, y] = middles(cursor.y)
+    .flatMap((y) => middles(cursor.x).map((x) => [x, y] as const))
+    .find(([x, y]) => off?.[((y - 1) / 2) * b.w + (x - 1) / 2] !== 1) ?? [
+    cursor.x | 1,
+    cursor.y | 1,
+  ];
+  cursor.x = x;
+  cursor.y = y;
 }
 
 /** What an arm of the input answers where the button is not its own. */
@@ -116,7 +130,7 @@ const PASS = "pass";
 type Arm = Edit | UiUpdate | null | typeof PASS;
 
 /** A key that picks a shape, turns it, or puts it back. */
-function picks(ui: FillUi, button: number): Arm {
+function picks(module: FillModule, b: FillBoard, ui: FillUi, button: number): Arm {
   const s = shapingUi.of(ui);
   const char = String.fromCharCode(button).toUpperCase();
   if (button === ESCAPE || char === String.fromCharCode(BORDERS_KEY)) {
@@ -128,7 +142,7 @@ function picks(ui: FillUi, button: number): Arm {
   if (shape < 0) return PASS;
   if (s.picked === shape) s.ways[shape] = (s.ways[shape] + 1) % WAYS[shape].length;
   s.picked = shape;
-  onSquare(ui);
+  onSquare(module, b, ui);
   return UI_UPDATE;
 }
 
@@ -173,7 +187,7 @@ function points(module: FillModule, b: FillBoard, ui: FillUi, on: Pointed): Arm 
   if (s.held === null) return PASS;
   s.held = on.at;
   if (!released) return UI_UPDATE;
-  const G = heldSquares(b, ui);
+  const G = heldSquares(module, b, ui);
   s.held = null;
   return (G === null ? null : layEdit(module, b, G)) ?? UI_UPDATE;
 }
@@ -193,7 +207,7 @@ function keys(
     const from = { ...cursor };
     step();
     step();
-    onSquare(ui);
+    onSquare(module, b, ui);
     return !from.visible || cursor.x !== from.x || cursor.y !== from.y
       ? UI_UPDATE
       : null;
@@ -207,7 +221,7 @@ function keys(
     const c = ((cursor.y - 1) / 2) * b.w + (cursor.x - 1) / 2;
     return letterEdit(module, b, shapingUi.of(ui).picked + 1, [c], true);
   }
-  const G = heldSquares(b, ui);
+  const G = heldSquares(module, b, ui);
   return G === null ? null : layEdit(module, b, G);
 }
 
@@ -220,7 +234,7 @@ export function shapingInput<D extends Tiled, M>(
 ): Interpret<D, M | Edit> {
   return (b, ui, ds, p, raw) => {
     const button = stripModifiers(raw);
-    const picked = picks(ui, button);
+    const picked = picks(module, b, ui, button);
     if (picked !== PASS) return picked;
     if (shapingUi.of(ui).picked < 0) return borders(b, ui, ds, p, raw);
     const ts = ds.tileSize;

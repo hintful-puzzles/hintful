@@ -7,7 +7,12 @@
  * the half-grid cursor where it rests on an edge or a corner.
  */
 
-import { COL_CURSOR, COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
+import {
+  COL_BACKGROUND,
+  COL_CURSOR,
+  COL_ERROR,
+  COL_HINT_OUTLINE,
+} from "../../../color/roles.ts";
 import type { GridCursor } from "../../../input/pointer.ts";
 import { drawRectCorners } from "../../../render/draw.ts";
 import { drawPathStart, pathStrokeThickness } from "../../../render/path-arrow.ts";
@@ -22,7 +27,7 @@ import { type FillBoard, spaceOf } from "../../board.ts";
 import { exitsOn } from "../../exits.ts";
 import { type FillPlay, isLineValue } from "../../play.ts";
 import type { FillPalette } from "../palette.ts";
-import { COL_CELL } from "../palette.ts";
+import { COL_CELL, COL_GRID } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
 import {
   CORNER_CURSOR_SHIFT,
@@ -121,6 +126,21 @@ function outerSides(
   if (cx.ends !== null)
     for (const { cell, side } of exitsOn(cx.ends, shown))
       out[cell] |= (cx.play.primary as number) << (EDGE_VALUE_BITS * side);
+}
+
+/** The ground round the board, where a square is off it, and the grid line of
+ * each square on it above and to the left, which this tile owns: past a square
+ * on the board the outline is drawn as past the grid's own rim. */
+export function paintOff({ dr, tile, at, lay }: TileFrame, off: Uint8Array): void {
+  const [x, y] = at;
+  const c = y * lay.f.boardW + x;
+  dr.drawRect(tile, COL_BACKGROUND);
+  const above = y > 0 && off[c - lay.f.boardW] !== 1;
+  const before = x > 0 && off[c - 1] !== 1;
+  const corner = x > 0 && y > 0 && off[c - lay.f.boardW - 1] !== 1;
+  if (above) dr.drawRect({ ...tile, h: 1 }, COL_GRID);
+  if (before) dr.drawRect({ ...tile, w: 1 }, COL_GRID);
+  if (corner && !above && !before) dr.drawRect({ ...tile, w: 1, h: 1 }, COL_GRID);
 }
 
 /** The bits of square `(x, y)`'s edge word for the half-grid `cursor`: the

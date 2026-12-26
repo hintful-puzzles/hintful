@@ -356,7 +356,8 @@ function keyWordAt(
     side < 0 ? partOf(cx.module, state, i) : [i, i + DIRS[side][0] + DIRS[side][1] * w];
   return (
     k |
-    (flashTone(flash, around, whole, w, ds.dark?.[i] === 1 ? null : i) << TONE_SHIFT)
+    (flashTone(flash, around, whole, w, (ds.dark ?? ds.off)?.[i] === 1 ? null : i) <<
+      TONE_SHIFT)
   );
 }
 

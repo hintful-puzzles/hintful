@@ -10,6 +10,7 @@ import { clueAt, type GridSpace } from "../../solve/describe-runtime.ts";
 import { wallGroups } from "../../solve/described-rules.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
+import { offSquares } from "../off-squares.ts";
 import { listOf, spaceOf } from "../space.ts";
 import { letterSlot, wallOf } from "./state.ts";
 
@@ -27,15 +28,22 @@ export const WAYS = PENTOMINO_LYINGS.reduce<
 /** How far off the grid, in squares, a piece is still held over it. */
 const REACH = 0.75;
 
-/** The squares way `way` of `shape` covers on a `w` by `h` grid with its
- * middle as near `at`, in squares from the grid's corner, as it fits; `null`
- * where `at` is off the grid. */
+/** How far from the pointer, in squares, a piece goes to fit the outline of a
+ * board that is no whole grid. It is drawn where it would lie, and by touch it is
+ * held clear of the finger, so it may go some way. */
+const NUDGE = 2.5;
+
+/** The squares way `way` of `shape` covers on board `b` with its middle as near
+ * `at`, in squares from the grid's corner, as it fits; `null` where `at` is off
+ * the grid, or the squares off the board leave it no room near there. */
 export function placedAt(
-  { w, h }: { readonly w: number; readonly h: number },
+  module: FillModule,
+  b: FillBoard,
   shape: number,
   way: number,
   at: Point,
 ): number[] | null {
+  const { w, h } = b;
   if (at.x < -REACH || at.y < -REACH || at.x > w + REACH || at.y > h + REACH)
     return null;
   const cells = WAYS[shape][way];
@@ -43,9 +51,22 @@ export function placedAt(
   const high = 1 + Math.max(...cells.map(([, y]) => y));
   const start = (middle: number, size: number, room: number): number =>
     Math.max(0, Math.min(room - size, Math.round(middle - size / 2)));
-  const x0 = start(at.x, wide, w);
-  const y0 = start(at.y, high, h);
-  return cells.map(([x, y]) => (y0 + y) * w + x0 + x);
+  const from = { x: start(at.x, wide, w), y: start(at.y, high, h) };
+  const on = (x0: number, y0: number): number[] =>
+    cells.map(([x, y]) => (y0 + y) * w + x0 + x);
+  const off = offSquares(module, b);
+  if (off === null) return on(from.x, from.y);
+  let best: number[] | null = null;
+  let least = NUDGE;
+  for (let y0 = Math.max(0, from.y - 3); y0 <= Math.min(h - high, from.y + 3); y0++)
+    for (let x0 = Math.max(0, from.x - 3); x0 <= Math.min(w - wide, from.x + 3); x0++) {
+      const G = on(x0, y0);
+      const away = Math.hypot(x0 + wide / 2 - at.x, y0 + high / 2 - at.y);
+      if (away >= least || G.some((c) => off[c] === 1)) continue;
+      best = G;
+      least = away;
+    }
+  return best;
 }
 
 /** A board's walls and penciled letters as a gesture is changing them. */
@@ -96,7 +117,7 @@ function loosen(d: Draft, G: readonly number[]): void {
   const inside = new Set(G);
   for (const e of d.sp.edges) {
     const [a, z] = [d.sp.edgeEnds[2 * e], d.sp.edgeEnds[2 * e + 1]];
-    if (inside.has(a) === inside.has(z)) continue;
+    if (inside.has(a) === inside.has(z) || d.b.fixed[e] !== 0) continue;
     if (pieces[inside.has(a) ? z : a] === null) d.values[e] = 0;
   }
 }
@@ -185,7 +206,10 @@ export function letterEdit(
   const given = listOf(b.dealt, module.play?.shapes ?? "");
   const givenAt = (c: number): number => clueAt(given, c) + 1;
   const rubs = d.letters[first] === v;
-  const written = path.filter((c) => givenAt(c) === 0 && pieces[c] === null);
+  const off = offSquares(module, b);
+  const written = path.filter(
+    (c) => givenAt(c) === 0 && pieces[c] === null && off?.[c] !== 1,
+  );
   for (const c of written)
     if (!rubs) d.letters[c] = v;
     else if (d.letters[c] === v) d.letters[c] = 0;

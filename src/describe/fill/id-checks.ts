@@ -718,6 +718,7 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
   // `codes` too.
   codes: STREAM,
   digits: STREAM,
+  capitals: STREAM,
 };
 
 const KEYS = Object.keys(SEGMENTS) as SegmentKey[];
@@ -775,6 +776,10 @@ export function outlineOf(
     );
   if (rim !== undefined && json.variations?.[rim] === undefined)
     throw new CompileError(`space outline: rim ${rim}, which is no variation`);
+  if (shape === "dealt" && json.answer.value.sort !== "edge")
+    throw new CompileError(
+      "space outline: dealt, on an answer in the squares, which no wall leaves out",
+    );
   return {
     off,
     shape: typeof shape === "string" ? shape : shapesBy(json, shape.by),

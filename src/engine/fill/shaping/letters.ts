@@ -42,7 +42,7 @@ export function packShaped(
   letters.forEach((v, c) => {
     into.add(c, v);
   });
-  const held = heldSquares(b, ui);
+  const held = heldSquares(module, b, ui);
   if (held === null) return;
   const over = (x: number, y: number): boolean =>
     x >= 0 && x < b.w && held.includes(y * b.w + x);

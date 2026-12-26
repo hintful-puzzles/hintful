@@ -22,7 +22,7 @@ import type { CellLayout } from "./cell-text.ts";
 import { paintAim } from "./layers/aims.ts";
 import { paintBreach } from "./layers/breaches.ts";
 import { paintDot } from "./layers/dots.ts";
-import { paintEdgeCursor, paintEdgeValues } from "./layers/edge-values.ts";
+import { paintEdgeCursor, paintEdgeValues, paintOff } from "./layers/edge-values.ts";
 import { emptyIn, paintEmpty } from "./layers/empty.ts";
 import { paintFeatures } from "./layers/features.ts";
 import { paintJoints } from "./layers/joints.ts";
@@ -164,6 +164,22 @@ function drawTile(pass: TilePass, cell: TileCell): void {
       ? { x: tx + 1, y: ty + 1, w: ts - 1, h: ts - 1 }
       : tile,
   );
+}
+
+/** The tile of a square off the board: the ground, and the cursor where it
+ * rests on the square's rim. */
+function drawOffTile(
+  { cx, lay, dr, ts }: TilePass,
+  { at, t }: Pick<TileCell, "at" | "t">,
+  off: Uint8Array,
+): void {
+  const none = { struck: 0, ringed: 0, chain: 0, lattice: false };
+  const frame = tileFrameOf(cx, lay, { dr, ts, at, t, pieceOf: () => null }, none);
+  dr.clip(frame.tile);
+  paintOff(frame, off);
+  paintCursors(cx, frame, false);
+  dr.unclip();
+  dr.drawUpdate(frame.tile);
 }
 
 /** What cell `at`'s layers paint from: its words `t`, its place on the canvas
@@ -372,6 +388,10 @@ export function paintTiles(
       const i = y * w + x;
       const t = tiles[i];
       if (t === null || !repaint[i]) continue;
+      if (ds.off?.[i] === 1) {
+        drawOffTile(pass, { at: [x, y, h], t }, ds.off);
+        continue;
+      }
       drawTile(pass, {
         at: [x, y, h],
         t,

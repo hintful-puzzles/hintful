@@ -20,6 +20,7 @@ import {
   LEFT_DRAG,
   LEFT_RELEASE,
 } from "../input/pointer.ts";
+import { easeOut } from "../render/easing.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { opened } from "../testing/dealt.ts";
 import {
@@ -31,7 +32,7 @@ import {
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { positionParts } from "./game.ts";
 import type { PositionUi } from "./input.ts";
-import { STRING_SECONDS } from "./strings-draw.ts";
+import { STRING_SECONDS, strungSeconds } from "./strings-draw.ts";
 import { slotMiddle, stringDrop, tubeAt } from "./tubes-layout.ts";
 
 const game = positionParts("hanging", hanging);
@@ -256,18 +257,80 @@ describe("a board of strings, drawn", () => {
     expect(places(back)).toEqual(places(out));
   });
 
-  it("shrinks away the beads of a string finished, which is then tied to nothing", () => {
-    const { moved, done: whole } = STRING_SECONDS;
-    expect(game.animLength(aside, done, 1, game.newUi(done))).toBe(whole);
+  it("moves a run let go of by a drag from there, and an undo to its slot", () => {
+    const { ui, at } = play();
+    at(0, 2, LEFT_BUTTON);
+    at(2, 1, LEFT_DRAG);
+    const move = at(2, 1, LEFT_RELEASE);
+    expect(move).toEqual(hang(cell(0, 2), cell(2, 0)));
+    game.changedState?.(ui, made, aside);
+    expect(ui.dropped).toEqual(middle(2, 1));
+    const first = places(drawn(aside, { prev: made, time: 1e-6, ui })).at(-1);
+    expect(first?.x).toBeCloseTo(middle(2, 1).x, 0);
+    expect(first?.y).toBeCloseTo(middle(2, 1).y, 0);
+    game.changedState?.(ui, aside, made);
+    expect(ui.dropped).toBeNull();
+  });
+
+  it("gathers a finished string's beads into its square one by one, then ties it to nothing", () => {
+    const { moved, full, gathered } = STRING_SECONDS;
+    const whole = moved + full + 3 * gathered;
+    expect(game.animLength(aside, done, 1, game.newUi(done))).toBeCloseTo(whole);
+    /** The beads of the string `seconds` into the move by the player's clock,
+     * which the midend eases. */
+    const at = (seconds: number, back = false) =>
+      drawn(back ? aside : done, {
+        prev: back ? done : aside,
+        time: easeOut(seconds / whole) * whole,
+        dir: back ? -1 : 1,
+      });
+    const own = (ops: readonly DrawOp[]) => beads(ops).filter(({ v }) => v === 1);
     const size = Math.max(...beads(drawn(made)).map(({ r }) => r));
-    const during = drawn(done, { prev: aside, time: (moved + whole) / 2 });
-    const small = beads(during).filter(({ r }) => r < size);
-    expect(small.map(({ x, y, v }) => ({ x, y, v }))).toEqual(
-      [0, 1, 2].map((y) => ({ ...middle(0, y), v: 1 })),
+    // The full string is seen before any bead goes.
+    expect(own(at(moved + full / 2))).toEqual(
+      [0, 1, 2].map((y) => ({ ...middle(0, y), v: 1, r: size })),
     );
-    expect(ties(during)).toEqual([1, 2, 0]);
+    // Half a bead in: each half a slot up, the first going into the square.
+    const half = own(at(moved + full + gathered / 2));
+    expect(half.map(({ y }) => y)).toEqual(
+      [0, 1, 2].map((y) => expect.closeTo(middle(0, y).y - TS / 2, 0)),
+    );
+    expect(half[0].r).toBeLessThan(size);
+    expect(half[1].r).toBe(size);
+    // Then two are left, then one, and the square is still theirs.
+    expect(own(at(moved + full + 1.5 * gathered))).toHaveLength(2);
+    const last = at(moved + full + 2.5 * gathered);
+    expect(own(last)).toHaveLength(1);
+    expect(ties(last)).toEqual([1, 2, 0]);
+    // An undo gives them back the same way.
+    expect(places(at(0.5 * gathered, true))).toEqual(places(last));
     expect(ties(drawn(done))).toEqual([0, 2, 0]);
     expect(places(drawn(done)).every(({ v }) => v === 2)).toBe(true);
+  });
+
+  it("gathers them on their own string where the other is left empty too", () => {
+    // The last color's beads, two on the free string and one on its own.
+    const last = game.newState(game.decodeParams(PARAMS), DESC);
+    const at = (strings: number[][]): State => ({
+      ...last,
+      position: {
+        ...last.position,
+        bead: Int32Array.from(
+          { length: 9 },
+          (_, i) => strings[i % W][Math.floor(i / W)] ?? 0,
+        ),
+      },
+    });
+    const { moved, full } = STRING_SECONDS;
+    const whole = strungSeconds(3, true);
+    const time = easeOut((moved + full / 2) / whole) * whole;
+    for (const [mine, free] of [
+      [[2], [2, 2]],
+      [[2, 2], [2]],
+    ]) {
+      const ops = drawn(at([[], [], []]), { prev: at([[], mine, free]), time });
+      expect(places(ops)).toEqual([0, 1, 2].map((y) => ({ ...middle(1, y), v: 2 })));
+    }
   });
 
   it("shows a Solve's line at once", () => {

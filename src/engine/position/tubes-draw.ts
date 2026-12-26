@@ -31,10 +31,10 @@ import type { PositionUi } from "./input.ts";
 import type { PositionDrawState } from "./render.ts";
 import {
   drawString,
-  STRING_SECONDS,
   stringRun,
   strungBetween,
   strungFlight,
+  strungSeconds,
 } from "./strings-draw.ts";
 import {
   COL_INSIDE,
@@ -317,9 +317,10 @@ function movedFlight(
   ts: number,
   was: ArrayLike<number>,
   values: ArrayLike<number>,
+  strung: Parameters<typeof strungFlight>[4],
   animTime: number,
 ): InFlight | null {
-  if (b.hangs === true) return strungFlight(b, ts, was, values, animTime);
+  if (b.hangs === true) return strungFlight(b, ts, was, values, strung, animTime);
   const pour = pourBetween(was, values, b);
   return pour === null ? null : pourFlight(b, ts, was, values, pour, animTime);
 }
@@ -334,8 +335,8 @@ export function tubesMoveTime(
   const b = tubeBoard(draw, board);
   if (b.hangs !== true) return POUR_SECONDS;
   const { layer } = draw.tubes;
-  const strung = strungBetween(was[layer], now[layer], b);
-  return strung === null ? 0 : STRING_SECONDS[strung.done ? "done" : "moved"];
+  const strung = strungBetween(was[layer], now[layer], b, null);
+  return strung === null ? 0 : strungSeconds(b.h, strung.done);
 }
 
 /** The run lifted from `source`, hanging from `pointer` as it stood in its
@@ -404,6 +405,33 @@ function stringLooks(
   });
 }
 
+/** What flies this frame: a pour or a run under way, or a run dragged by the
+ * pointer; `null` where nothing does. */
+function flyingNow<P extends Layers, B, M>(
+  draw: TubesDraw,
+  b: TubeBoard,
+  ts: number,
+  { prev, state, ui, animTime }: Frame<PositionState<P, B>, PositionUi, M>,
+  source: ReturnType<typeof pickedUp>,
+  own: readonly number[] | null,
+): InFlight | null {
+  const { layer } = draw.tubes;
+  const values = state.position[layer];
+  const moved =
+    prev === null || animTime <= 0
+      ? null
+      : movedFlight(
+          b,
+          ts,
+          prev.position[layer],
+          values,
+          { own, dropped: ui.dropped ?? null },
+          animTime,
+        );
+  if (moved !== null || source === null || source.out === null) return moved;
+  return dragFlight(b, ts, values, source, source.out);
+}
+
 /** Paint the board `draw` describes. */
 export function redrawTubes<P extends Layers, B, M>(
   draw: TubesDraw,
@@ -412,7 +440,7 @@ export function redrawTubes<P extends Layers, B, M>(
   ds: PositionDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M>,
 ): void {
-  const { prev, state, ui, animTime, flash, hint } = frame;
+  const { state, ui, flash, hint } = frame;
   const state_ = ds as TubesDrawState;
   const b = tubeBoard(draw, state.board);
   const { w, h } = b;
@@ -421,13 +449,8 @@ export function redrawTubes<P extends Layers, B, M>(
   const values = state.position[draw.tubes.layer];
 
   const source = pickedUp(b, ts, ui);
-  // What flies this frame: a pour under way, or a run dragged by the pointer.
-  const was = prev === null ? null : prev.position[draw.tubes.layer];
-  const flying =
-    (was !== null && animTime > 0 ? movedFlight(b, ts, was, values, animTime) : null) ??
-    (source !== null && source.out !== null
-      ? dragFlight(b, ts, values, source, source.out)
-      : null);
+  const own = ownColors?.(state) ?? null;
+  const flying = flyingNow(draw, b, ts, frame, source, own);
   const flight = flying?.flight ?? null;
   const shown: ArrayLike<number> = flying?.shown ?? values;
 
@@ -442,7 +465,7 @@ export function redrawTubes<P extends Layers, B, M>(
   const ringed = new Set(marks.of("ring", CELL).map((p) => p.y * w + p.x));
   const striped = new Set(marks.of("stripes", CELL).map((p) => p.y * w + p.x));
   const cursor = ui.cursor;
-  const strungAs = stringLooks(b, ownColors?.(state) ?? null, values, flying, ui);
+  const strungAs = stringLooks(b, own, values, flying, ui);
 
   for (let t = 0; t < w; t++) {
     const { col, row } = tubeAt(b, ts, t);

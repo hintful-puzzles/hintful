@@ -6,6 +6,7 @@
 import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
 import { settingOf } from "../../game-id/settings/settings.ts";
+import { isUnder } from "../../game-id/settings/under.ts";
 import type { MendJudge } from "../../generate/mend-division.ts";
 import {
   type GridSpace,
@@ -30,7 +31,7 @@ const MEND_SEARCH_BUDGET = 24;
 /** What the board's params ask of a division of it. */
 export const divisionAsked = (cx: DealContext): DivisionAsked => ({
   setting: (id) => settingOf(cx.deal, cx.p, id),
-  variations: cx.variations,
+  under: (u) => isUnder(cx.deal, cx.p, cx.variations, u),
 });
 
 /** The partitions divided apart from the answer, by name, where the deal

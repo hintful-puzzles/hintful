@@ -19,6 +19,7 @@ export function bareDrawState(tileSize: number, tiles: TileCache): FillDrawState
     tileSize,
     parts: null,
     dark: null,
+    off: null,
     labeled: { shown: false },
     tiles,
     breaches: [],

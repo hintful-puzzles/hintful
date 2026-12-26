@@ -71,6 +71,10 @@ Built as proposed, with these choices of ours:
 - **Any bead is picked up**, with somewhere to go or not (the owner, 2026-12-26: one that
   stayed down read as a fault). Ball Sort's tubes and Pegs' pegs the same: the engine reads
   what a carry takes off its move's source alone.
+- **A finished string's beads run up it into their square**, one after another (the owner,
+  2026-12-26, liking the game and asking that they not vanish at once). They shrank in place
+  before, on the eased clock every move has, whose later parts pass unseen: a move of several
+  parts takes the plain clock (`render/easing.ts`' `uneased`).
 
 ## Risks
 

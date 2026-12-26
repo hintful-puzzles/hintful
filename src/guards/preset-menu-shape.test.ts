@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { difficultyChoiceItem, withTier } from "../engine/contract/difficulty.ts";
 import type { ParamConfigItem } from "../engine/contract/game.ts";
 import { isFixedField } from "../engine/game-id/fixed-field.ts";
+import { setByRuleset } from "../engine/game-id/only.ts";
 import { presetMenu, type TitledPresetMenu } from "../engine/game-id/param-label.ts";
 import { paramsError } from "../engine/game-id/params.ts";
 import { rulesetField } from "../engine/game-id/ruleset.ts";
@@ -177,7 +178,12 @@ describe("a rule modifier has one line of the menu", () => {
       if (item.type !== "boolean" || item.modifier?.when === undefined) continue;
       modifiers++;
       const { when, words } = item.modifier;
-      const lines = leaves.filter((l) => item.get(l.params) === when);
+      // Where the ruleset sets it, it is no choice of the player's to show.
+      const lines = leaves.filter(
+        (l) =>
+          item.get(l.params) === when &&
+          setByRuleset(g.paramConfig, item, l.params) === null,
+      );
       expect(
         lines.map((l) => l.title),
         `${id}: "${words}" is on ${lines.length} lines`,

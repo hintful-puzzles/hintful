@@ -4,6 +4,7 @@ import { newCursor } from "../../input/pointer.ts";
 import { aimedKind } from "../game-id.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
+import { firstMiddle } from "../off-squares.ts";
 import { type FillDrawState, type FillRender, fillRender } from "../render.ts";
 import { type FillInput, fillInput } from "./buttons.ts";
 import { buttonGesture } from "./gesture.ts";
@@ -26,12 +27,13 @@ export const buttons: FillMode = {
     return {
       render,
       inputs: { targetVerbs: input.targetVerbs, interpretMove: input.interpretMove },
-      start(ui) {
+      start(ui, b) {
         if (module.answerSort !== "edge") return;
         // On the edges the cursor is on the half grid (`edge-target.ts`), and
         // starts in the first square's middle; a drag is the target verbs'
         // sweep, so no drag of buttons is kept.
-        ui.cursor = newCursor(1, 1);
+        const { x, y } = firstMiddle(module, b);
+        ui.cursor = newCursor(x, y);
         withoutDrag(ui);
         if (play.claims !== undefined) ui.claim = null;
         if (aimedKind(module) !== null) ui.aim = null;

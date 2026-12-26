@@ -28,6 +28,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { putOnByRuleset } from "../engine/game-id/only.ts";
 import {
   REGISTERED_GAME_COUNT,
   REGISTERED_GAMES,
@@ -61,7 +62,10 @@ describe("encodeParams and decodeParams are mutual inverses", () => {
   for (const [id, game, cases] of CORPUS) {
     it(id, () => {
       for (const c of cases) {
-        const full = game.encodeParams(c.params, true);
+        // A checkbox the ruleset has always on is read on whether or not the
+        // string says so, so a case with it off is of no board.
+        const said = putOnByRuleset(game.paramConfig, structuredClone(c.params));
+        const full = game.encodeParams(said, true);
         const reencoded = game.encodeParams(game.decodeParams(full), true);
         // Compared through the encoding rather than by deep-equaling the two
         // params records: a record may legitimately carry fields the codec does

@@ -14,16 +14,20 @@ sizes:
   # At least five squares each way; a board's area is a multiple of five.
   w: { min: 5 }
   h: { min: 5 }
+  # Which board is dealt: 0 the whole grid, 1 a grid cut to a jagged edge.
+  cut: { min: 0, max: 1 }
 space:
-  grid: { w: "w", h: "h" }
+  grid: { w: "w", h: "h", outline: { off: hole, shape: dealt } }
   edges: true
   units: []
 answer:
   # The edge between two squares side by side: 1 a wall, 2 none.
   value:
     sort: edge
-    domain: "range(1, 2)"
+    domain: "{v in range(1, 2) where v = 1 or (on(end1(c)) and on(end2(c)))}"
 define:
+  # Whether square c is on the board, and not cut off it.
+  on(c): "clue(hole, c) = none"
   # The edges known to have no wall.
   joined: "{e in edges where value(e) = 2}"
   # Whether a wall already stands between a square of A and one of B.
@@ -32,18 +36,23 @@ define:
   letterOf(S): "min(x in S where clue(letter, x) != none of clue(letter, x))"
   # The places shape n can lie over the squares S, one of them c, on the bare
   # board.
-  lyings(c, S, n): "{p in pentominoes(c, n) where S subset cells(p)}"
+  lyings(c, S, n): "{p in pentominoes(c, n) where S subset cells(p) and (forall q in cells(p): on(q))}"
 shape:
   # A wall stands between two squares side by side exactly where they are in
   # different regions.
   - "forall O = joined, e in edges: value(e) = 1 iff end2(e) not in through(end1(e), O)"
   # Every region holds five squares.
-  - "forall O = joined, c in cells: |through(c, O)| = 5"
+  - "forall O = joined, c in cells where on(c): |through(c, O)| = 5"
   # No two regions of one shape share a side.
   - >-
-    forall O = joined, e in edges where value(e) = 1:
+    forall O = joined, e in edges where value(e) = 1 and on(end1(e)) and on(end2(e)):
     pentomino(through(end1(e), O)) != pentomino(through(end2(e), O))
 clues:
+  # A square cut off the board, a wall all round it.
+  hole:
+    at: cell
+    value: "range(0, 0)"
+    means: "forall y in adj4(at): value(edge(at, y)) = 1"
   # The shape of the region a square is in.
   letter:
     at: cell
@@ -65,8 +74,8 @@ play:
   shapes: letter
   # A group the walls close off is one region where it holds no more than
   # five squares.
-  closed: "|G| <= 5"
-  boards: [5x5, 5x6, 6x10]
+  closed: "|G| <= 5 and on(nth(G, 0))"
+  boards: [5x5, 5x6, 6x10, 6x10j]
   bounds:
     area: { max: 200 }
   hintMarks:
@@ -78,9 +87,22 @@ deal:
   answer: the grid divided at random into pentominoes, no two of one shape side by side
   letter: every square's shape, stripped while the ladder still finds the one answer
   tier: one of the tiers
-  sample: { walls: { pentominoes: apart, once: Each once } }
+  sample: { walls: { pentominoes: apart, once: Each once, cut: Jagged } }
   hide: letter
 settings:
+  cut:
+    kind: choice
+    gives: size
+    choices:
+      - name: Rectangle
+        code: ""
+        rule: The whole grid is divided.
+      - name: Jagged
+        code: j
+        rule: The board is cut to a jagged edge, on which each shape is once at most.
+        deals: [hole]
+        only: { Each once: true }
+        bounds: { area: { max: 100 } }
   Each once:
     kind: flag
     gives: variation
@@ -89,17 +111,20 @@ settings:
     name: Each shape once
     words: each once
     rule: no two regions have the same shape.
-    bounds: { area: { max: 60 } }
 variations:
   Each once:
     add:
       shape:
         # No two regions are of one shape.
         - >-
-          forall O = joined, c in cells, x in cells where x not in through(c, O):
+          forall O = joined, c in cells where on(c), x in cells where on(x) and x not in through(c, O):
           pentomino(through(c, O)) != pentomino(through(x, O))
-# A letter a shown one, a lowercase letter a run of squares without one.
+# The squares cut off a jagged board, as runs of capitals between runs of
+# lowercase ones, up to a comma; then a letter a shown one, a lowercase letter a
+# run of squares without one.
 id:
+  - capitals: hole
+    after: ","
   - digits: letter
     lastRun: false
 tiers: [Easy]
@@ -160,7 +185,7 @@ techniques:
   - kind: region.grow
     as: lastWay
     tier: Easy
-    with: { size: "5" }
+    with: { size: "5", among: " and on(c)" }
   # A group that fits in no pentomino of its letter with a second group
   # joined on is apart from it.
   - id: notItsShape

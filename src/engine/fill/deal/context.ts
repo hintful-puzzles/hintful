@@ -9,7 +9,11 @@ import { dealOn, isFlag, variationsOf } from "../../game-id/settings/flag.ts";
 import { isOn } from "../../game-id/settings/settings.ts";
 import type { layWords } from "../../generate/word-list/lay.ts";
 import type { RandomState } from "../../random/index.ts";
-import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
+import {
+  offByParams,
+  offOutline,
+  outlineOn,
+} from "../../solve/describe-runtime/outline.ts";
 import type { GridSpace, Partition } from "../../solve/describe-runtime.ts";
 import { clueList, tilingSpace } from "../../solve/describe-runtime.ts";
 import {
@@ -172,7 +176,7 @@ export function givenBy(
 ): Given {
   let given: Record<string, unknown> = { ...givenOf(deal, p) };
   const { outline } = deal;
-  if (outline !== undefined) {
+  if (outline !== undefined && offByParams(outline) !== null) {
     const on = outlineOn(outline, sizesOf(p), variationsOf(p));
     const off = offOutline(on, sp.w, sp.h);
     given[outline.off] = clueList(

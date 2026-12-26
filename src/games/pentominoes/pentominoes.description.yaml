@@ -10,22 +10,32 @@ catalog:
   family: regions
 help:
   rules: |-
-    Draw walls to divide the grid into regions of five squares, joined side
-    by side. Each has one of twelve shapes, called by letters:
+    Draw walls to divide the board into regions of five squares, joined side
+    by side. Each has one of twelve shapes:
 
     {{pentominoes}}
 
-    Turned or mirrored, a shape is still the same.
+    Turned or mirrored, a shape is the same.
 
     * A square with a letter is in a region of that shape.
-    * Two regions of the same shape never share a side. They may touch at a
-      corner.
+    * Two regions of the same shape never share a side.
 
-    A region can hold several letters, or none.
+    Two kinds of board:
+
+    {{rulesets}}
 
     One setting adds a rule:
 
     {{modifiers}}
+  sections:
+    - heading: Letters and corners
+      body: |-
+        A region can hold several letters, or none. Two regions of the same shape
+        may touch at a corner, but for a board that has each shape once.
+
+        On a {{choice:ruleset:1}} board the edge is the first clue: few shapes
+        fit its nooks, and the squares past a narrow part must be filled by
+        fives.
   controls: |-
     The twelve shapes are keys beside the board or under it.
 
@@ -41,7 +51,8 @@ help:
       or right-click, or press and hold, to lay the shape there.
 
     With each shape used once, the key of a shape that a finished region has
-    is faint.
+    is faint. On a {{choice:ruleset:1}} board a shape held near the edge goes to
+    the nearest place it fits.
 
     **Borders**, the last key, puts the shape back, and then you draw walls one
     at a time. {{controls}}
@@ -77,6 +88,11 @@ help:
       saying so. Two regions with the same letter that have grown to touch
       are one region too, and a region can't grow to where it would share a
       side with another of its shape.
+    * **Squares behind a region.** On a {{choice:ruleset:1}} board, where one
+      region alone joins some squares to the rest of the board, count them.
+      Fewer than five can't make a whole region, so they are all in that one.
+      Exactly five, ten or fifteen make whole regions, so none of them is. With
+      any other number, some are.
     * **Few ways to lie.** On a Normal board, count the ways a region with a
       letter can still lie, past the walls, the other letters and the regions
       round it. A square that every way covers is in the region, and one that
@@ -101,16 +117,20 @@ sizes:
   # At least five squares each way; a board's area is a multiple of five.
   w: { min: 5 }
   h: { min: 5 }
+  # Which board is dealt: 0 the whole grid, 1 a grid cut to a jagged edge.
+  cut: { min: 0, max: 1 }
 space:
-  grid: { w: "w", h: "h" }
+  grid: { w: "w", h: "h", outline: { off: hole, shape: dealt } }
   edges: true
   units: []
 answer:
   # The edge between two squares side by side: 1 a wall, 2 none.
   value:
     sort: edge
-    domain: "range(1, 2)"
+    domain: "{v in range(1, 2) where v = 1 or (on(end1(c)) and on(end2(c)))}"
 define:
+  # Whether square c is on the board, and not cut off it.
+  on(c): "clue(hole, c) = none"
   # The edges marked as no wall, which the rules read.
   open: "{e in edges where value(e) = 2}"
   # Whether edge e lies between two squares of one letter.
@@ -135,7 +155,7 @@ define:
   shapeAt(c): "pentomino(through(c, joined))"
   # The places shape n can lie over the squares S, one of them c, on the bare
   # board.
-  lyings(c, S, n): "{p in pentominoes(c, n) where S subset cells(p)}"
+  lyings(c, S, n): "{p in pentominoes(c, n) where S subset cells(p) and (forall q in cells(p): on(q))}"
   # Whether shape n can lie at place p past the marks: no wall inside it, no
   # joined square left out, no other letter in it, and none of its shape
   # beside it.
@@ -147,17 +167,27 @@ define:
     letterAt(y) = n or shapeAt(y) = n)
   # The ways left for the squares S, one of them c, to be of shape n.
   ways(c, S, n): "{p in lyings(c, S, n) where free(p, n)}"
+  # The squares beside the group A it may still grow into.
+  onto(A): "set(s over x in A, s in adj4(x) where s not in A and not known(edge(x, s)))"
+  # The squares joined to y, past every edge that is no wall, without the group
+  # A: where they are all A leaves there, they are behind it.
+  behind(y, A): "through(y, {e in edges where value(e) != 1 and end1(e) not in A and end2(e) not in A})"
 shape:
   # A wall stands between two squares side by side exactly where they are in
   # different regions.
   - "forall O = open, e in edges: value(e) = 1 iff end2(e) not in through(end1(e), O)"
   # Every region holds five squares.
-  - "forall O = open, c in cells: |through(c, O)| = 5"
+  - "forall O = open, c in cells where on(c): |through(c, O)| = 5"
   # No two regions of one shape share a side.
   - >-
-    forall O = open, e in edges where value(e) = 1:
+    forall O = open, e in edges where value(e) = 1 and on(end1(e)) and on(end2(e)):
     pentomino(through(end1(e), O)) != pentomino(through(end2(e), O))
 clues:
+  # A square cut off a jagged board, a wall all round it.
+  hole:
+    at: cell
+    value: "range(0, 0)"
+    means: "forall y in adj4(at): value(edge(at, y)) = 1"
   # The shape of the region a square is in.
   letter:
     at: cell
@@ -179,8 +209,8 @@ play:
   shapes: letter
   # A group the walls close off is one region where it holds no more than
   # five squares.
-  closed: "|G| <= 5"
-  boards: [5x5, 5x8, 6x10, 8x10, 10x10]
+  closed: "|G| <= 5 and on(nth(G, 0))"
+  boards: [5x5, 5x8, 6x10, 8x10, 10x10, 6x10j, 8x10j, 10x10j]
   variants: [{ board: 6x10, with: [Each once], tier: Normal }]
   bounds:
     area: { max: 200 }
@@ -192,9 +222,22 @@ deal:
   answer: the grid divided at random into pentominoes, no two of one shape side by side
   letter: every square's shape, stripped while the ladder still finds the one answer
   tier: one of the tiers
-  sample: { walls: { pentominoes: apart, once: Each once } }
+  sample: { walls: { pentominoes: apart, once: Each once, cut: Jagged } }
   hide: letter
 settings:
+  cut:
+    kind: choice
+    gives: size
+    choices:
+      - name: Rectangle
+        code: ""
+        rule: The whole grid.
+      - name: Jagged
+        code: j
+        rule: Cut to a jagged edge, each shape at most once.
+        deals: [hole]
+        only: { Each once: true }
+        bounds: { area: { max: 100 } }
   Each once:
     kind: flag
     gives: variation
@@ -203,8 +246,7 @@ settings:
     name: Each shape once
     words: each once
     rule: no two regions have the same shape, touching or not.
-    note: There are twelve shapes, so the grid can have at most 60 squares.
-    bounds: { area: { max: 60 } }
+    note: There are twelve shapes, so a Rectangle can have at most 60 squares.
 variations:
   Each once:
     add:
@@ -215,7 +257,7 @@ variations:
       shape:
         # No two regions are of one shape.
         - >-
-          forall O = open, c in cells, x in cells where x not in through(c, O):
+          forall O = open, c in cells where on(c), x in cells where on(x) and x not in through(c, O):
           pentomino(through(c, O)) != pentomino(through(x, O))
       techniques:
         # Two groups that joined would be a shape a region apart from them has.
@@ -270,8 +312,12 @@ variations:
               - look: "Both ways left for {a letter} to lie over all {stripes: the striped squares} cover {outline: the outlined {more: square | squares}}"
             move: "{ring: this edge | each ringed edge} can't be a wall"
             again: "{stripes: the same striped squares}"
-# A letter a shown one, a lowercase letter a run of squares without one.
+# The squares cut off a jagged board, as runs of capitals between runs of
+# lowercase ones, up to a comma; then a letter a shown one, a lowercase letter a
+# run of squares without one.
 id:
+  - capitals: hole
+    after: ","
   - digits: letter
     lastRun: false
 tiers: [Easy, Normal]
@@ -280,6 +326,9 @@ names:
   finished: "a region with all its squares"
   walledApart: "regions already walled apart"
   tooBig: "a region that would grow too big"
+  pocketSmall: "too few squares behind a region"
+  pocketWhole: "whole regions behind a region"
+  pocketOver: "squares left over behind a region"
   lastWay: "a region's last way to grow"
   notItsShape: "a shape its letter doesn't have"
   besideItsLike: "a region beside another of its shape"
@@ -342,7 +391,7 @@ techniques:
   - kind: region.grow
     as: lastWay
     tier: Easy
-    with: { size: "5", into: " and not unlike(A, through(s, O))" }
+    with: { size: "5", into: " and not unlike(A, through(s, O))", among: " and on(c)" }
     # What closes a lone square in can be a letter as well as a wall.
     says:
       wordings:
@@ -385,6 +434,52 @@ techniques:
       look: "Joined, {stripes: the striped squares} would be in {a letter} side by side with {outline: the outlined {letter}}"
       move: "{ring: this edge | each ringed edge} must be a wall"
       again: "{stripes: the same striped squares}"
+  # On a jagged board, the squares one group alone joins to the rest, where it
+  # can grow to others too. Its region takes as many of them as regions of five
+  # leave over: all, where they are fewer than five.
+  - id: pocketSmall
+    tier: Easy
+    for: >-
+      O = joined where cut = 1, c in cells, A = through(c, O) where on(c) and c = nth(A, 0) and |A| < 5,
+      S = onto(A), y in S, C = behind(y, A) where |C| < 5 and not (S subset C)
+    conclude: >-
+      forall x in A + C, s in adj4(x) where s in A + C: place(edge(x, s), 2)
+    says:
+      terms: { anchor: A, count: "|C|", size: "|A|" }
+      marks: { stripes: A, outline: C, reads: A + C }
+      wordings:
+        - when: "count = 1"
+          look: "{outline: the outlined square} behind {stripes: {size: this square | this region}} is too little for a region"
+        - look: "{outline: the {numeral count} outlined squares} behind {stripes: {size: this square | this region}} are too few for a region"
+      move: "{ring: this edge | each ringed edge} can't be a wall"
+      again: "{stripes: the same striped {size: square | region}}"
+  # None, where they are a multiple of five.
+  - id: pocketWhole
+    tier: Easy
+    for: >-
+      O = joined where cut = 1, c in cells, A = through(c, O) where on(c) and c = nth(A, 0) and |A| < 5,
+      S = onto(A), y in S, C = behind(y, A) where |C| mod 5 = 0 and |C| <= 15 and not (S subset C)
+    conclude: "forall x in A, s in adj4(x) where s in C: place(edge(x, s), 1)"
+    says:
+      terms: { anchor: A, count: "|C|", whole: "|C| / 5", size: "|A|" }
+      marks: { stripes: A, outline: C, reads: A + C }
+      look: "{outline: the {numeral count} outlined squares} behind {stripes: {size: this square | this region}} are exactly enough for {whole: one region | {numeral whole} regions}"
+      move: "{ring: this edge | each ringed edge} must be a wall"
+      again: "{stripes: the same striped {size: square | region}}"
+  # And some otherwise, across the one way in where there is one.
+  - id: pocketOver
+    tier: Easy
+    for: >-
+      O = joined where cut = 1, c in cells, A = through(c, O) where on(c) and c = nth(A, 0) and |A| < 5,
+      S = onto(A), y in S, C = behind(y, A) where |C| > 5 and |C| < 15 and |C| mod 5 != 0 and not (S subset C),
+      B = through(y, O) where (forall s in S: s in B or s not in C)
+    conclude: "forall x in A, s in adj4(x) where s in B: place(edge(x, s), 2)"
+    says:
+      terms: { anchor: A, count: "|C|", size: "|A|" }
+      marks: { stripes: A, outline: C, reads: A + C }
+      look: "{outline: the {numeral count} outlined squares} behind {stripes: {size: this square | this region}} don't divide into fives"
+      move: "{ring: this edge | each ringed edge} can't be a wall"
+      again: "{stripes: the same striped {size: square | region}}"
   # A lettered group with one or two ways left to lie, and few on the bare
   # board to rule out: every edge inside all of them is open.
   - id: everyWay

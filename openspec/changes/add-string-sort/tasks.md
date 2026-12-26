@@ -21,6 +21,8 @@
 - [x] 3.4 Played in the app by pointer, touch and keyboard, light and dark; the hint's
       words read against the board by a subagent
 - [x] 3.5 `npm run game -- beadwork` and `npm run test:hint-sweeps` green, pushed
+- [x] 3.6 A finished string's beads are seen gathered into its square (the owner's ask on
+      their first play, 2026-12-26), and a dropped run goes from where it was let go
 
 ## 4. Acceptance
 

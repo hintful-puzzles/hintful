@@ -148,12 +148,7 @@ export function dealtSample(
   if (sample.mend === true) checkMend(sample.walls);
   return {
     walls: {
-      division: divisionDeal(
-        sample.walls,
-        sizeSettings(settings),
-        json,
-        "deal sample walls",
-      ),
+      division: divisionDeal(sample.walls, settings, json, "deal sample walls"),
       value: Number(walls[0][0]),
       rest: Number(others[0][0]),
     },

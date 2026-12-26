@@ -107,6 +107,9 @@ export interface PositionUi {
   held?: HeldPiece | null;
   /** The piece lifted, in a game whose gesture lifts a piece to a cell. */
   lifted?: Lifted | null;
+  /** Where the pointer let go of the piece whose move made the board, in pixels,
+   * `null` where no drag did. */
+  dropped?: Point | null;
   /** Why the rules refused the piece put down last, until the next input,
    * where the board does not show it (`PositionRules.refusal`). */
   refused?: string | null;

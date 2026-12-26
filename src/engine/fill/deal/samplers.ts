@@ -14,7 +14,11 @@ import { rimWalk } from "../../generate/rim-walk.ts";
 import { directionTo, growTrail } from "../../generate/trail.ts";
 import { unlikeAreas } from "../../generate/unlike-areas.ts";
 import { randomUpto } from "../../random/index.ts";
-import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
+import {
+  offByParams,
+  offOutline,
+  outlineOn,
+} from "../../solve/describe-runtime/outline.ts";
 import { clueList } from "../../solve/describe-runtime.ts";
 import type { Clues } from "../board.ts";
 import { dividePartition } from "../divide.ts";
@@ -450,10 +454,11 @@ function outsideKept(
   return out;
 }
 
-/** The cells off the board's outline, or `null` on a board with none. */
+/** The cells the params leave off the board's outline, or `null` on a board
+ * with none. */
 function offCells(cx: DealContext): readonly number[] | null {
   const { outline } = cx.deal;
-  if (outline === undefined) return null;
+  if (outline === undefined || offByParams(outline) === null) return null;
   return offOutline(outlineOn(outline, cx.sizes, cx.variations), cx.sp.w, cx.sp.h);
 }
 

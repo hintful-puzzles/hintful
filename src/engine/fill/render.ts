@@ -28,6 +28,7 @@ import { countPressed, countRecords, countsAcross, countsLayout } from "./counts
 import { perValuesOf, topValue } from "./domain.ts";
 import { type FillParams, givenOf } from "./game-id.ts";
 import type { FillMove } from "./notes.ts";
+import { offSquares } from "./off-squares.ts";
 import { orderOf, viewedErrors, viewedMistakes, viewedStep, viewOf } from "./order.ts";
 import { tallyIn, tallyOf } from "./params/tally.ts";
 import type { FillPlay, FillUi } from "./play.ts";
@@ -133,6 +134,8 @@ export interface FillDrawState {
   } | null;
   /** The cells drawn dark for having no letter (`darkOf`). */
   readonly dark: Uint8Array | null;
+  /** The cells off the board, drawn as what lies round it (`offSquares`). */
+  readonly off: Uint8Array | null;
   /** Whether the tiles drawn number their pieces (`FillUi.labeled`). */
   readonly labeled: { shown: boolean };
   /** Per cell, what it shows and the hint's marks on it. */
@@ -561,6 +564,7 @@ function newFillDrawState(
     tileSize: metrics.tileOf(tileSize),
     parts: partsOf(cx, b),
     dark: darkOf(cx, b),
+    off: offSquares(module, b),
     labeled: { shown: false },
     tiles: new TileCache(b.w * b.h, {
       words: 7,

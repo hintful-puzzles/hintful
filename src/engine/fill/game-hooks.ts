@@ -8,6 +8,7 @@ import { CELL, SQUARE } from "../contract/hint-words.ts";
 import { HEXAGON, NO_MARKS, ONE_ROW, SQUARE_GRID } from "../contract/sections.ts";
 import { givesWidth } from "../game-id/settings/number.ts";
 import { byIndex, drawnAs, rulesCallouts } from "../hint/callouts.ts";
+import { turnsOver } from "../solve/describe-runtime/outline.ts";
 import { inHexagon } from "../solve/describe-runtime.ts";
 import type { rulesOf } from "./answer.ts";
 import type { FillBoard } from "./board.ts";
@@ -43,7 +44,8 @@ export function turningOf(
       },
     };
   if (deal.square === true) return { notApplicable: { transposeParams: SQUARE_GRID } };
-  if (typeof deal.outline?.shape === "string" && deal.outline.shape !== "square")
+  const shape = deal.outline?.shape;
+  if (typeof shape === "string" && !turnsOver(shape))
     return { notApplicable: { transposeParams: HEXAGON } };
   return { transposeParams: turnedParams(deal) };
 }

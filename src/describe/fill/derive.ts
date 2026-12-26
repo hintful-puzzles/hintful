@@ -361,12 +361,19 @@ function derivingOf(
     beside,
     once: new Out(1),
     besides: new Out(1),
-    outside: json.space.grid?.outline?.off ?? null,
+    outside: outsideOf(json),
     tally: tallyKindOf(json),
     never,
     neverValues,
     readingAnswer: new Set(),
   };
+}
+
+/** The kind the params lay on the squares off the board, `null` where there is
+ * no outline or the deal cuts it, its squares then read off the answer. */
+function outsideOf({ space: { grid } }: DescriptionJson): string | null {
+  const { outline } = grid ?? {};
+  return outline === undefined || outline.shape === "dealt" ? null : outline.off;
 }
 
 /** Derives one kind, or deals it as none, or as the params hand it in. */

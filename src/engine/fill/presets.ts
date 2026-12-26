@@ -4,6 +4,7 @@
  */
 
 import type { PresetBoards } from "../contract/game.ts";
+import { putOnByRuleset } from "../game-id/only.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import type { BornModule } from "./game.ts";
 import { type FillParams, fillParams, sizesOf, startSettings } from "./game-id.ts";
@@ -104,7 +105,7 @@ export function fillPresets(module: BornModule) {
     ]),
   );
   const menu: PresetBoards<FillParams> = {
-    boards: boards.map((b) => sized(b)),
+    boards: boards.map((b) => putOnByRuleset(params.paramConfig, sized(b))),
     ...(names.size === 0
       ? {}
       : {

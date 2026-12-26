@@ -10,6 +10,7 @@
  */
 
 import { givesWidth } from "../engine/game-id/settings/number.ts";
+import { offByParams } from "../engine/solve/describe-runtime/outline.ts";
 import { compileExpr } from "./compile-expr.ts";
 import {
   type ClueKind,
@@ -97,7 +98,6 @@ import {
   unreachedOf,
 } from "./fill/settings.ts";
 import { sightlinesOf } from "./fill/sightlines.ts";
-import { sizeSettings } from "./fill/sizes.ts";
 import { endKind, flagKind, markerKind } from "./fill/values.ts";
 
 /** The fill board's part of a game's module, in the order it is written. */
@@ -337,9 +337,7 @@ function dealPartitions(
   const merge = mergeOf(json);
   checkPartitions({ grow, divides, merge, sample }, partitions, tiers, env);
   const divided =
-    divides.length === 0
-      ? null
-      : divides.map((x) => divideOn(x, sizeSettings(settings), json));
+    divides.length === 0 ? null : divides.map((x) => divideOn(x, settings, json));
   // The kinds dealt one a part sit at the parts of one partition divided.
   const oneKind = oneKindDeal(
     json,
@@ -490,7 +488,11 @@ function dealtId(
   const written = kinds.filter(
     (k) => k !== tallyKindOf(json) && !(k in spelled) && !probed.includes(k),
   );
-  checkNamed(id, [...written, ...partitions], outline?.off ?? null);
+  checkNamed(
+    id,
+    [...written, ...partitions],
+    outline === null ? null : offByParams(outline),
+  );
   checkSegments(id, d, env, json);
   return { id, outline, probed };
 }

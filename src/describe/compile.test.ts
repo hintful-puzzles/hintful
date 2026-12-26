@@ -2576,6 +2576,35 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/play values: 1 is on an edge, and tent is no edge painter/);
   });
 
+  it("refuses an outline dealt where no wall leaves a square out, or not cut", () => {
+    const shaping = "src/engine/testing/fixtures/shaping/shaping.description.yaml";
+    type Shaping = {
+      space: { grid: { outline?: { off: string; shape: string } } };
+      deal: { sample: { walls: { cut?: string } } };
+    };
+    const edited = (edit: (j: Shaping) => void) => () =>
+      compileEdited(shaping, (j: Shaping) => {
+        edit(j);
+        return j;
+      });
+    expect(edited((j) => delete j.deal.sample.walls.cut)).toThrow(
+      /one without the other/,
+    );
+    expect(edited((j) => delete j.space.grid.outline)).toThrow(/one without the other/);
+    expect(edited((j) => (j.deal.sample.walls.cut = "Ragged"))).toThrow(
+      /no variation or ruleset/,
+    );
+    expect(() =>
+      compileEdited(
+        "src/engine/testing/fixtures/shearing/shearing.description.yaml",
+        (j: Shaping) => {
+          if (j.space.grid.outline) j.space.grid.outline.shape = "dealt";
+          return j;
+        },
+      ),
+    ).toThrow(/dealt, on an answer in the squares/);
+  });
+
   it("refuses an outline, its ID's runs and a size off the clues where they cannot stand", () => {
     const winding = "src/engine/testing/fixtures/winding/winding.description.yaml";
     type Winding = {

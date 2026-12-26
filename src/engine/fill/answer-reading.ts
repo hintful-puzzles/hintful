@@ -12,11 +12,19 @@ import type { BornModule } from "./game.ts";
 import { kindsAt, partitionOfKind, partKindsOf } from "./game-id.ts";
 import { gapClueAt, gapKindsOf } from "./gaps.ts";
 import { boardGlyphs, clueDrawn } from "./glyphs.ts";
+import { offSquares } from "./off-squares.ts";
 import { offKinds } from "./params/settings.ts";
 import { listedOf, listRecords } from "./record-list.ts";
 import { edgeTextOf } from "./text-format.ts";
 import { marginSidesOf } from "./value-margin.ts";
 import { walledParts } from "./walled.ts";
+
+/** The squares of a board whose outline is dealt as one part, and those off it as
+ * off the grid; `null` on any other. */
+function wholeBoard(module: BornModule, b: FillBoard): Int8Array | null {
+  const off = offSquares(module, b);
+  return off === null ? null : Int8Array.from(off, (o) => (o === 1 ? -1 : 0));
+}
 
 /** How the edges, and the values drawn in the margins, are read. */
 function edgeReading(module: BornModule): Partial<AnswerReading> {
@@ -40,7 +48,7 @@ function edgeReading(module: BornModule): Partial<AnswerReading> {
               module.walled?.(b.values, spaceOf(module, b), b.dealt, e) === true,
           },
         }),
-    walls: (b) => walledParts(module, b),
+    walls: (b) => walledParts(module, b) ?? wholeBoard(module, b),
   };
 }
 

@@ -22,13 +22,17 @@
  * - Into rectangles (`rectangleDivision`, upstream rect.c's), on a base grid
  *   stretched by a decimal setting: Rectangles' answer.
  * - Into pentominoes, no two of one shape side by side, or at all where the
- *   variation `once` is on (`pentominoDivision`).
+ *   variation `once` is on (`pentominoDivision`); or, where it is `cut`, with
+ *   every second one of a shape taken off the board (`cutToOnce`).
  * - Grown symmetric about centers (`symmetricDivision`, upstream galaxies.c's),
  *   each part the same turned half a turn: Galaxies' answer.
  */
 
 import { Dsf } from "../board/dsf.ts";
+import { pentominoOf } from "../board/pentominoes.ts";
 import { shuffle } from "../board/shuffle.ts";
+import type { Under } from "../game-id/settings/under.ts";
+import { cutToOnce } from "../generate/cut-division.ts";
 import { growFromSeeds, growToSize, scatterSeeds } from "../generate/divide.ts";
 import { divvyRectangle } from "../generate/divvy.ts";
 import { dominoLayout } from "../generate/laydomino.ts";
@@ -47,14 +51,16 @@ const CHANCE = 1 << 20;
 export interface DivisionAsked {
   /** The value of a setting, by its id. */
   setting(id: string): number;
-  readonly variations: readonly string[];
+  /** Whether the board has a variation on, or is of a ruleset. */
+  under(u: Under): boolean;
 }
 
-/** Each cell's part, numbered in the order the parts' first cells come;
- * `null` where a cell was left alone, which the deal draws again. `sizes`
+/** Each cell's part, numbered in the order the parts' first cells come, or
+ * `OFF_BOARD`; `null` where a cell was left alone or the board could not be
+ * cut, which the deal draws again. `sizes`
  * are the board's sizes beyond the grid's, which a list of sizes may be
  * chosen by; `asked` is the rest of what the board's params ask, which a
- * stretch and `once` read. */
+ * stretch, `once` and `cut` read. */
 export function dividePartition(
   divide: FillDivision,
   sp: GridSpace,
@@ -97,17 +103,25 @@ function rectangleParts(
   return part;
 }
 
-/** Into pentominoes, each shape once where the board has the variation `once` on. */
+/** Into pentominoes, each shape once where the board has the variation `once` on,
+ * the whole grid or what a `cut` leaves of it; `null` where it leaves none. */
 function pentominoParts(
-  { once }: Way<"pentominoes">,
+  { once, cut }: Way<"pentominoes">,
   sp: GridSpace,
   rs: RandomState,
   asked?: DivisionAsked,
-): Int32Array {
-  if (once === undefined) return pentominoDivision(sp, rs, false);
+): Int32Array | null {
+  if (once === undefined && cut === undefined) return pentominoDivision(sp, rs, false);
   if (asked === undefined)
-    throw new Error(`divide: each shape once under ${once}, and no variations read`);
-  return pentominoDivision(sp, rs, asked.variations.includes(once));
+    throw new Error("divide: pentominoes by a ruleset, and none read");
+  if (cut !== undefined && asked.under(cut))
+    return cutToOnce(
+      sp,
+      pentominoDivision(sp, rs, false),
+      (G) => pentominoOf(sp.w, G),
+      rs,
+    );
+  return pentominoDivision(sp, rs, once !== undefined && asked.under({ with: once }));
 }
 
 /** Grown symmetric about centers; `null` where the growth failed. */

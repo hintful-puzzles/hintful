@@ -158,6 +158,28 @@ function narrowings<P>(
   return out;
 }
 
+/** The one value the ruleset of `p` leaves the checkbox `item`, whose words the
+ * ruleset's name then says; `null` where it leaves both, or `item` is none. */
+export function setByRuleset<P>(
+  config: readonly ParamConfigItem<P>[],
+  item: ParamConfigItem<P>,
+  p: P,
+): boolean | null {
+  const ruleset = config.find((i) => i.kw === RULESET_KW);
+  if (item.type !== "boolean" || ruleset?.type !== "choices") return null;
+  const left = ruleset.only?.[ruleset.get(p)]?.[item.kw];
+  return typeof left === "boolean" ? left : null;
+}
+
+/** Puts on in `p` each checkbox its ruleset has always on, which params need
+ * not say. */
+export function putOnByRuleset<P>(config: readonly ParamConfigItem<P>[], p: P): P {
+  for (const item of config)
+    if (item.type === "boolean" && setByRuleset(config, item, p) === true)
+      item.set(p, true);
+  return p;
+}
+
 /** "Normal, Tricky and Hard". */
 function listed(names: readonly string[], last: string): string {
   if (names.length < 2) return names.join("");

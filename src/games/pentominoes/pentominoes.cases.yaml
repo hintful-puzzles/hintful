@@ -12,8 +12,9 @@ hint:
     - {w: 6, h: 5, diff: 0}
     - {w: 6, h: 5, diff: 1}
     - {w: 5, h: 8, diff: 1, variations: [Each once]}
+    - {w: 6, h: 10, diff: 0, sizes: {cut: 1}, variations: [Each once]}
   pins:
-    # Held on 190 of 1063 positions walked.
+    # Held on 596 of 1615 positions walked.
     grownTogether:
       id: "6x5de:WWbTNdNaLeL"
       moves:
@@ -21,19 +22,19 @@ hint:
         - {set: [9, 1]}
         - {set: [6, 2]}
         - {set: [10, 2]}
-    # Held on 1063 of 1063 positions walked.
+    # Held on 1605 of 1615 positions walked.
     finished:
       id: "6x5dn:WdNgFbN"
       moves:
         - {set: [0, 2, 3, 2, 13, 2, 16, 2]}
-    # Held on 387 of 1063 positions walked.
+    # Held on 710 of 1615 positions walked.
     walledApart:
       id: "6x5dn:dVbPZaLfLiYaL"
       moves:
         - {set: [9, 1]}
         - {set: [13, 1]}
         - {set: [6, 2, 7, 2, 8, 2, 18, 2]}
-    # Held on 155 of 1063 positions walked.
+    # Held on 202 of 1615 positions walked.
     tooBig:
       id: "6x5de:cYYaZbYaLeLdLL"
       moves:
@@ -63,19 +64,19 @@ hint:
         - {set: [16, 2]}
         - {set: [26, 1, 27, 1, 24, 1]}
         - {set: [29, 2]}
-    # Held on 1017 of 1063 positions walked.
+    # Held on 1557 of 1615 positions walked.
     lastWay:
       id: "6x5dn:aZsFaVeT"
       moves:
         - {set: [43, 1]}
-    # Held on 647 of 1063 positions walked.
+    # Held on 1046 of 1615 positions walked.
     notItsShape:
       id: "6x5dn:aLdVgNiP"
       moves:
         - {set: [12, 2, 23, 2]}
         - {set: [34, 1]}
         - {set: [44, 2]}
-    # Held on 81 of 1063 positions walked.
+    # Held on 259 of 1615 positions walked.
     besideItsLike:
       id: "6x5de:UUUeUcYYbZdLZZ"
       moves:
@@ -113,9 +114,59 @@ hint:
         - {set: [47, 2]}
         - {set: [40, 1]}
         - {set: [46, 2]}
-    # Held on 457 of 1063 positions walked.
+    # Held on 21 of 1615 positions walked.
+    pocketSmall:
+      id: "6x10jode:bAeAdBdCcCgAaAcDaBaAcAf,eUcUXqWz"
+      moves:
+        - {set: [56, 2]}
+        - {set: [89, 2]}
+        - {set: [99, 2]}
+        - {set: [100, 2]}
+        - {set: [103, 2]}
+        - {set: [42, 1]}
+    # Held on 241 of 1615 positions walked.
+    pocketWhole:
+      id: "6x10jode:eBcCcCbBaAcAaAcAaCaAaBkE,bTfTjNlNz"
+      moves:
+        - {set: [0, 2]}
+        - {set: [6, 2]}
+        - {set: [43, 2]}
+        - {set: [54, 2]}
+        - {set: [65, 2]}
+        - {set: [76, 2]}
+        - {set: [87, 1, 85, 1]}
+        - {set: [96, 2]}
+        - {set: [89, 2]}
+        - {set: [88, 2]}
+        - {set: [90, 2]}
+    # Held on 159 of 1615 positions walked.
+    pocketOver:
+      id: "6x10jode:dDaDbAaBbAbAbAeAcAeBdBdE,zFgLfVjV"
+      moves:
+        - {set: [0, 2]}
+        - {set: [2, 2]}
+        - {set: [4, 2]}
+        - {set: [5, 2]}
+        - {set: [16, 1]}
+        - {set: [31, 2]}
+        - {set: [89, 2]}
+        - {set: [78, 2]}
+        - {set: [67, 2]}
+        - {set: [56, 2]}
+        - {set: [55, 1]}
+        - {set: [38, 1]}
+        - {set: [25, 2, 35, 2, 24, 2, 27, 2]}
+        - {set: [36, 2]}
+        - {set: [46, 1, 47, 1]}
+        - {set: [49, 2]}
+        - {set: [57, 2]}
+        - {set: [60, 2]}
+        - {set: [70, 2]}
+        - {set: [72, 1, 73, 1]}
+        - {set: [65, 1]}
+    # Held on 457 of 1615 positions walked.
     everyWay: "6x5dn:aLdVgNiP"
-    # Held on 195 of 1063 positions walked.
+    # Held on 195 of 1615 positions walked.
     noWay:
       id: "6x5dn:aUhZVYeLLL"
       moves:
@@ -127,7 +178,7 @@ hint:
         - {set: [36, 1]}
         - {set: [27, 1]}
         - {set: [38, 1]}
-    # Held on 157 of 1063 positions walked.
+    # Held on 285 of 1615 positions walked.
     shapeTaken:
       id: "5x8odn:WjNaTfLaFbLaFaPbP"
       moves:
@@ -147,9 +198,9 @@ hint:
         - {set: [66, 2]}
         - {set: [65, 2]}
         - {set: [64, 2]}
-    # Held on 24 of 1063 positions walked.
+    # Held on 397 of 1615 positions walked.
     notWithBoth: "5x8odn:gTTaFfFcYgIYgV"
-    # Held on 85 of 1063 positions walked.
+    # Held on 85 of 1615 positions walked.
     everyWayOverAll:
       id: "5x8odn:WjNaTfLaFbLaFaPbP"
       moves:
@@ -166,7 +217,7 @@ hint:
         - {set: [45, 1]}
 
 tiers:
-  dealt: [5x5de, 5x5dn, 7x5dn, 5x6de, 10x10dn, 5x5ode, 6x10odn]
+  dealt: [5x5de, 5x5dn, 7x5dn, 5x6de, 10x10dn, 5x5ode, 6x10odn, 5x8jode, 6x10jodn, 10x10jodn]
 
 ids:
   # A letter a letter shown, a lowercase one a run of squares without one, the
@@ -181,6 +232,17 @@ ids:
   - {id: "5x5:FdLkW", opens: 5x5dn}
   - {id: "5x5de:FdLkW", opens: 5x5dn}
   - {id: "5x5dn:UkFbFaTaTYaYY", opens: 5x5dn}
+  # A jagged board: runs of squares off it in capitals, between runs of those on
+  # it, up to a comma, and then the letters.
+  - id: "6x10jodn:bDbAqAdCcAeBbCcBbC,gZfZnFoP"
+    opens: 6x10jodn
+    holds:
+      dealt.hole.at: [2, 3, 4, 5, 8, 26, 31, 32, 33, 37, 43, 44, 47, 48, 49, 53, 54, 57, 58, 59]
+      dealt.letter.at: [7, 14, 29, 45]
+    writesBack: true
+  # More squares off the board than it has, and no comma after them.
+  - {id: "5x5jode:zB,F", refused: DESC_TOO_LONG}
+  - {id: "5x5jode:zF", refused: "/./"}
   # A letter that names no pentomino, a digit, and more squares than the board.
   - {id: "5x5:A", refused: "/\"A\"/"}
   - {id: "5x5:3", refused: "/\"3\"/"}
@@ -194,6 +256,11 @@ params:
   - {read: "6x10odn", full: "6x10odn", brief: "6x10o"}
   - {read: "5x12o", refused: false}
   - {read: "5x13o", refused: "/60/"}
+  # A jagged board has each shape once whether or not its params say so, and no
+  # more than a hundred squares to be cut from.
+  - {read: "8x10jodn", full: "8x10jodn", brief: "8x10jo"}
+  - {read: "8x10jdn", full: "8x10jodn", brief: "8x10jo"}
+  - {read: "10x11jo", refused: "/100/"}
   - {read: "5x13", refused: false}
   - {read: "4x5", refused: "/at least 5/"}
   - {read: "6x6", refused: "The number of squares, 36, must be a multiple of 5."}

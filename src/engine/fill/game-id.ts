@@ -4,9 +4,10 @@
  * `desc.ts`'s.
  */
 
+import { PENTOMINO_LETTERS } from "../board/pentominoes.ts";
 import { DIFFICULTY_KW, difficultyItem, noSuchTier } from "../contract/difficulty.ts";
 import type { ParamConfigItem } from "../contract/game.ts";
-import { offeredChoices } from "../game-id/only.ts";
+import { offeredChoices, putOnByRuleset } from "../game-id/only.ts";
 import {
   dimensionParamConfig,
   parseConfigInt,
@@ -48,12 +49,13 @@ import {
   tierAliasSegment,
   tierFlagSegment,
 } from "../game-id/settings/tiers.ts";
-import type { Under } from "../game-id/settings/under.ts";
+import { isUnder, type Under } from "../game-id/settings/under.ts";
 import type { Symmetry } from "../generate/symmetry.ts";
 import {
   type Outline,
   outlineOn,
   outlineRefusal,
+  turnsOver,
 } from "../solve/describe-runtime/outline.ts";
 import {
   type ClueList,
@@ -379,13 +381,19 @@ export type FillDivide = FillDivision & {
  * setting's value less its least; the board tiled by parts of `equal`
  * cells, a number, a size the params give, or `w`, the board's width, with
  * `trees` none holding a ring; tiled by `dominoes`, a square left alone
- * where the area is odd; into `pentominoes`, no two alike side by side; or
+ * where the area is odd; into `pentominoes`, no two alike side by side,
+ * or at all with the variation `once` on, or by taking every second one of a
+ * shape off the board where it is `cut`; or
  * into `rectangles`, on a base grid stretched by the decimal setting
  * `stretch`. */
 export type FillDivision =
   | { readonly dominoes: true }
   | { readonly symmetric: true }
-  | { readonly pentominoes: "apart"; readonly once?: string }
+  | {
+      readonly pentominoes: "apart";
+      readonly once?: string;
+      readonly cut?: Under;
+    }
   | { readonly rectangles: true; readonly stretch?: string }
   | { readonly pairs: number; readonly most: number }
   | {
@@ -600,7 +608,7 @@ export function fillParams(
     paramConfig,
     encodeParams: codec.encodeParams,
     decodeParams(s) {
-      const p = codec.decodeParams(s);
+      const p = putOnByRuleset(paramConfig, codec.decodeParams(s));
       if (p.diff === UNNAMED) p.diff = unnamed(p);
       return p;
     },
@@ -716,6 +724,19 @@ interface BoardHolds {
   ): boolean;
 }
 
+/** The squares that the twelve pentominoes cover, each once. */
+const MOST_ONCE = 5 * PENTOMINO_LETTERS.length;
+
+/** Whether board `p` is the whole grid in pieces of each shape once. */
+const wholeOnce = (
+  { once, cut }: Extract<FillDivision, { pentominoes: unknown }>,
+  deal: FillDeal,
+  p: FillParams,
+): boolean =>
+  once !== undefined &&
+  variationsOf(p).includes(once) &&
+  (cut === undefined || !isUnder(deal, p, variationsOf(p), cut));
+
 /** A sample that cannot make the board: the pieces fit where they can be
  * laid on it, taken upright, and parts of one size tile it where that size
  * divides its area. */
@@ -745,6 +766,13 @@ function sampleRefusal(deal: FillDeal, p: FillParams): string | null {
     (p.w * p.h) % 5 !== 0
   )
     return `The number of squares, ${p.w * p.h}, must be a multiple of 5.`;
+  if (
+    "walls" in sample &&
+    "pentominoes" in sample.walls.division &&
+    p.w * p.h > MOST_ONCE &&
+    wholeOnce(sample.walls.division, deal, p)
+  )
+    return `With each shape once, the grid can have at most ${MOST_ONCE} squares.`;
   return null;
 }
 
@@ -803,5 +831,5 @@ export function turnedParams(deal: FillDeal): (p: FillParams) => FillParams | nu
   const { outline } = deal;
   if (outline === undefined) return turn;
   return (p) =>
-    outlineOn(outline, sizesOf(p), variationsOf(p)).shape === "square" ? turn(p) : null;
+    turnsOver(outlineOn(outline, sizesOf(p), variationsOf(p)).shape) ? turn(p) : null;
 }

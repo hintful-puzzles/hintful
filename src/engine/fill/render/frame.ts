@@ -23,29 +23,10 @@ export function drawFrame(
   state: FillBoard,
   { pictured, lattice }: { readonly pictured: boolean; readonly lattice: boolean },
 ): void {
-  const { coord, cellX } = lay;
+  const { coord } = lay;
   const ts = ds.tileSize;
   const { w, h } = state;
-  // A walled board's frame is a wall: each cell paints its own top and
-  // left, so this is the bottom and right of the last row and column. A
-  // hexagon's edge is each of its cells' own, and so is a gapped board's.
-  if (cx.hexagon || cx.gapped) {
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++)
-        if (lay.m.drawn(state, x, y))
-          dr.drawRect(
-            { x: cellX(x, y, h, ts), y: coord(y, ts), w: ts + 1, h: ts + 1 },
-            COL_GRID,
-          );
-  } else
-    dr.drawRect(
-      { x: coord(0, ts), y: coord(0, ts), w: w * ts + 1, h: h * ts + 1 },
-      lattice
-        ? COL_CELL
-        : ds.parts === null && cx.module.walled === undefined
-          ? COL_GRID
-          : cx.pal.COL_WALL,
-    );
+  drawGrid(cx, lay, dr, ds, state, lattice);
   // Each exit's letter, in the margin the line leaves into.
   if (cx.ends !== null)
     exitsOn(cx.ends, state).forEach(({ cell, side }, k) => {
@@ -87,4 +68,35 @@ export function drawFrame(
           cx.glyphOf(state)(v),
         );
     }
+}
+
+/** The ground the tiles leave showing as grid lines, or as the frame. */
+function drawGrid(
+  cx: FillSetup,
+  { coord, cellX, m }: CellLayout,
+  dr: GameDrawing,
+  { tileSize: ts, parts, off }: FillDrawState,
+  state: FillBoard,
+  lattice: boolean,
+): void {
+  const { w, h } = state;
+  // A walled board's frame is a wall: each cell paints its own top and
+  // left, so this is the bottom and right of the last row and column. A
+  // hexagon's edge is each of its cells' own, and so is a gapped board's and
+  // that of one whose outline is dealt.
+  if (cx.hexagon || cx.gapped || off !== null) {
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++)
+        if (m.drawn(state, x, y) && off?.[y * w + x] !== 1)
+          dr.drawRect(
+            { x: cellX(x, y, h, ts), y: coord(y, ts), w: ts + 1, h: ts + 1 },
+            COL_GRID,
+          );
+    return;
+  }
+  const plain = parts === null && cx.module.walled === undefined;
+  dr.drawRect(
+    { x: coord(0, ts), y: coord(0, ts), w: w * ts + 1, h: h * ts + 1 },
+    lattice ? COL_CELL : plain ? COL_GRID : cx.pal.COL_WALL,
+  );
 }

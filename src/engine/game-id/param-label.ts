@@ -17,7 +17,7 @@
  * The order of the slots is a convention every game shares: a player reading
  * the Type menu of one game has learned where the tier is in all of them. The
  * words are each game's, and a field whose words are `null` is left out, which
- * is how a default goes unsaid.
+ * is how a default goes unsaid, and so is a checkbox the ruleset sets.
  *
  * The preset menu gives each ruleset a section headed by its name, and a line
  * inside one leaves that name off: "7x7 Easy" under "Seismic".
@@ -29,6 +29,7 @@ import type {
   PresetBoards,
   PresetMenu,
 } from "../contract/game.ts";
+import { setByRuleset } from "./only.ts";
 import { presetGrid } from "./preset-grid.ts";
 import { rulesetField } from "./ruleset.ts";
 
@@ -73,7 +74,8 @@ function describeSlots<P>(
     tail: [],
   };
   for (const item of game.paramConfig) {
-    const words = wordsOf(item, p);
+    const words =
+      setByRuleset(game.paramConfig, item, p) !== null ? null : wordsOf(item, p);
     if (item.label && words) slots[item.label.slot].push(words);
   }
   const body = [...slots.size, ...slots.kind, ...slots.tier].join(" ");

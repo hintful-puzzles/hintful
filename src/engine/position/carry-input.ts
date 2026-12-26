@@ -149,6 +149,8 @@ function columnPoint<P extends Layers, M, B>(
 /** A lifted piece's moves are the replaced board's, and a refusal was of
  * it: both go. The cursor is only a place on the grid, so it stays. */
 function letGo(ui: PositionUi): void {
+  // Where a drag let go of the piece, from which its move is shown.
+  ui.dropped = ui.lifted?.dragged === true ? ui.lifted.pointer : null;
   ui.lifted = null;
   ui.traced = null;
   ui.refused = null;

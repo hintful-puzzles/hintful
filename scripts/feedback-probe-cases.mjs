@@ -1979,8 +1979,14 @@ export const MODULES = [
       {
         within: "runForward",
         why: "a string that keeps its beads though full of one color is drawn as finished",
-        find: "const done = after.length === 0 && whole;",
-        replace: "const done = whole;",
+        find: "after.length === 0 && whole",
+        replace: "whole",
+      },
+      {
+        within: "runForward",
+        why: "the last color is gathered on whichever string comes first",
+        find: "(own?.[to] ?? landed[0]) === landed[0]",
+        replace: "landed.length > 0",
       },
       {
         within: "strungFlight",
@@ -8482,7 +8488,7 @@ export const MODULES = [
       {
         within: "turnedParams",
         why: "a hexagon is turned on its side",
-        find: 'outlineOn(outline, sizesOf(p), variationsOf(p)).shape === "square"',
+        find: "turnsOver(outlineOn(outline, sizesOf(p), variationsOf(p)).shape)",
         replace: "outlineOn(outline, sizesOf(p), variationsOf(p)).rim !== null",
       },
     ],

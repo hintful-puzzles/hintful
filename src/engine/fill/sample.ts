@@ -13,6 +13,7 @@
 
 import { shuffle } from "../board/shuffle.ts";
 import type { Under } from "../game-id/settings/under.ts";
+import { OFF_BOARD } from "../generate/cut-division.ts";
 import type { Symmetry } from "../generate/symmetry.ts";
 import { type RandomState, randomBits, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
@@ -88,7 +89,7 @@ export interface WallsSample {
 }
 
 /** The walls of `parts`, each cell's part, as `sample` paints them on `sp`'s
- * edges. */
+ * edges: a cell off the board is walled all round. */
 export function wallsOf(
   sample: WallsSample,
   sp: GridSpace,
@@ -96,8 +97,10 @@ export function wallsOf(
 ): Int16Array {
   const { value, rest } = sample.walls;
   const g = new Int16Array(sp.edges.length);
-  for (const e of sp.edges)
-    g[e] = parts[sp.edgeEnds[2 * e]] === parts[sp.edgeEnds[2 * e + 1]] ? rest : value;
+  for (const e of sp.edges) {
+    const part = parts[sp.edgeEnds[2 * e]];
+    g[e] = part !== OFF_BOARD && part === parts[sp.edgeEnds[2 * e + 1]] ? rest : value;
+  }
   return g;
 }
 

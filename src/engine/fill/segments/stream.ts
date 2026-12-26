@@ -17,7 +17,11 @@ import {
 import { isDigit } from "../../game-id/decimal.ts";
 import { c2nUpper, n2cUpper } from "../../game-id/desc-alphabet.ts";
 import type { DescReader } from "../../game-id/desc-reader.ts";
-import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
+import {
+  offByParams,
+  offOutline,
+  outlineOn,
+} from "../../solve/describe-runtime/outline.ts";
 import {
   type ClueList,
   clueList,
@@ -222,8 +226,8 @@ function placeOf(deal: FillDeal, seg: StreamSegment): Universe {
 /** The kind the board's outline holds off it, where `id` names it nowhere:
  * no stream writes or reads its cells. `null` elsewhere. */
 function unwrittenKind(deal: FillDeal): string | null {
-  const off = deal.outline?.off;
-  if (off === undefined) return null;
+  const off = offByParams(deal.outline);
+  if (off === null) return null;
   return deal.id.some((s) => "capitals" in s && s.capitals === off) ? null : off;
 }
 

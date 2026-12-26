@@ -66,6 +66,7 @@ import { applyEdit, type Edit } from "../edit.ts";
 import { aimedKind } from "../game-id.ts";
 import { holdsLine } from "../line-room.ts";
 import { pickArm } from "../number-picks.ts";
+import { overGround } from "../off-squares.ts";
 import { type FillPlay, type FillUi, newFillUi, putOutSpot } from "../play.ts";
 import { CHECK_SAYS, probeInput } from "../probe-input.ts";
 import { type Click, clickOf } from "../square-click.ts";
@@ -313,7 +314,7 @@ function buttonsCx<D extends Tiled>(
     module,
     play,
     origin,
-    geometry: boardGeometry<D>(play, { onEdges, squared, sheared }, origin, gap),
+    geometry: boardGeometry<D>(module, play, { onEdges, squared }, origin, gap),
     axes,
     onEdges,
     squares,
@@ -351,17 +352,18 @@ function buttonsCx<D extends Tiled>(
  * squares where they are marked); else its squares, or a sheared board's
  * hexagon. */
 function boardGeometry<D extends Tiled>(
+  module: FillModule,
   play: ButtonPlay,
   shape: {
     readonly onEdges: boolean;
     readonly squared: ReturnType<typeof squaresAndEdges<FillBoard, D>> | null;
-    readonly sheared: boolean;
   },
   origin: (tileSize: number, board: FillBoard) => number,
   gap: (tileSize: number) => number,
 ): Geometry<D> {
-  if (shape.onEdges) return shape.squared ?? edgeGeometry<FillBoard, D>(origin);
-  return !shape.sheared
+  if (shape.onEdges)
+    return shape.squared ?? overGround(module, edgeGeometry<FillBoard, D>(origin));
+  return module.deal?.outline?.shape !== "sheared"
     ? squareGrid<FillBoard, D>({
         size: (b) => b,
         border: origin,

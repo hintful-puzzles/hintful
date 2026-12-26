@@ -41,6 +41,7 @@ import {
   SampledBoards,
   sizeLabel,
   sizings,
+  sizingsRead,
   type Verdict,
   type World,
   worldsOf,
@@ -131,11 +132,15 @@ async function checkAll(
     let tried = false;
     // Each world at each assignment of the sizes the order leaves free.
     const boards = worlds.flatMap(({ where, d }) =>
-      sizings(d, order).map((sizes) => ({
-        where: [where, ...[...sizes].map(([n, v]) => sizeLabel(order, n, v))].join(" "),
-        d,
-        sizes,
-      })),
+      sizingsRead(d, order, [d.techniques.find((x) => x.id === id), plants]).map(
+        (sizes) => ({
+          where: [where, ...[...sizes].map(([n, v]) => sizeLabel(order, n, v))].join(
+            " ",
+          ),
+          d,
+          sizes,
+        }),
+      ),
     );
     for (const { where, d, sizes } of boards) {
       // A technique a modifier adds is checked where the modifier is on.

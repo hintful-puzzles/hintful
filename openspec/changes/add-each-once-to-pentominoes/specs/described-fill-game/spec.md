@@ -5,8 +5,8 @@
 A deal's `sample.walls` MAY divide the board into `pentominoes`, no two of one shape,
 turned or mirrored, side by side. The params SHALL then refuse, of a board to be
 dealt, an area that is no multiple of five. It MAY name a variation (`once`) with which
-no two pieces are of one shape, side by side or not; that variation's own bounds keep the
-area to the sixty squares twelve shapes cover.
+no two pieces are of one shape, side by side or not; with it on, the params SHALL refuse
+more than the sixty squares twelve shapes cover.
 
 #### Scenario: The shaping fixture's deal
 

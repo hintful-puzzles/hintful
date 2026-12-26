@@ -7,6 +7,7 @@ import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
 import { variationsOf } from "../../game-id/settings/flag.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
+import { offByParams } from "../../solve/describe-runtime/outline.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
 import { newBoard } from "../board.ts";
@@ -96,7 +97,7 @@ function blankOf(on: BuildBoard, sample: BuiltSample, draw: number, divided: Gro
   // Laid first, the build reads the shown kinds the domain reads (Light Up's
   // walls, Undead's mirrors), each other kind derived from the first cells
   // alone being no answer's (Undead's sightlines over a board of mirrors).
-  const apart = [deal.latin?.kind, deal.outline?.off];
+  const apart = [deal.latin?.kind, offByParams(deal.outline)];
   const hidden = first === undefined ? [] : hiddenKinds(deal, p, variationsOf(p));
   const read = (k: string): boolean =>
     first === undefined

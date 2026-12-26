@@ -49,8 +49,9 @@ import { walls } from "./segments/walls.ts";
 import { letterRuns, repeated } from "./segments/words.ts";
 
 /** Every segment kind, by the key an `id:` entry of it holds. The stream is
- * read by either of its two, since an entry of it may hold its own kind, its
- * codes, or both; they come last, as a `parts` entry holds `codes` too, and
+ * read by any of its three, since an entry of it may hold its own kind, its
+ * codes, or its capitals alone; they come last, as a `parts` entry holds
+ * `codes` too, and
  * a kind is read by the first of these keys its entry holds. */
 const SEGMENT_KINDS = {
   bands,
@@ -74,6 +75,7 @@ const SEGMENT_KINDS = {
   walls,
   codes: stream,
   digits: stream,
+  capitals: stream,
 } as const;
 
 type Kinds = typeof SEGMENT_KINDS;

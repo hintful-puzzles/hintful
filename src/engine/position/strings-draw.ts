@@ -2,13 +2,15 @@
  * A board of tubes that hang: strings of beads, each tied at the top to a
  * square of its color, or to a plain one, its other end free. A run is a bead
  * and every bead under it, so it moves as it hangs, whole, over the board; and
- * where it finishes its string, the beads of that string then shrink away.
+ * where it finishes its string, the beads of that string then run up it into the
+ * square of their color, one after another.
  */
 
 import { COL_BACKGROUND, COL_CURSOR } from "../color/roles.ts";
 import type { GameDrawing } from "../contract/game.ts";
-import type { Rect } from "../contract/types.ts";
+import type { Point, Rect } from "../contract/types.ts";
 import { drawRectCorners } from "../render/draw.ts";
+import { easeOut, uneased } from "../render/easing.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawPiece } from "../render/piece.ts";
 import { drawSymbol } from "../render/symbols.ts";
@@ -31,9 +33,16 @@ import {
   tubeAt,
 } from "./tubes-layout.ts";
 
-/** How long a run is on its way, and a move that finishes a string takes in
- * all, in seconds. */
-export const STRING_SECONDS = { moved: 0.2, done: 0.5 } as const;
+/** In seconds: how long a run is on its way; and where it finished its string,
+ * how long the full string is then seen, and how long its square takes to
+ * gather each bead. */
+export const STRING_SECONDS = { moved: 0.2, full: 0.12, gathered: 0.11 } as const;
+
+/** How long a move of a run takes to show on strings of `h` beads. */
+export const strungSeconds = (h: number, done: boolean): number => {
+  const { moved, full, gathered } = STRING_SECONDS;
+  return done ? moved + full + h * gathered : moved;
+};
 
 /** How many beads hang from row `from` of string `t` down. */
 export const stringRun = (
@@ -106,15 +115,21 @@ interface Strung {
   readonly back: boolean;
 }
 
+/** The color each string is tied to, 0 for none, where the board says. */
+type Ties = readonly number[] | null;
+
 /** The slots of string `t`, from the top. */
 const stringOf = (values: ArrayLike<number>, b: TubeBoard, t: number): number[] =>
   Array.from({ length: beadsOn(values, b, t) }, (_, y) => values[y * b.w + t]);
 
-/** The move of a run that made `now` of `was`, played forward. */
+/** The move of a run that made `now` of `was`, played forward. One that finished
+ * a string is to a string tied to its color, by `own`: with both strings empty
+ * after it, the beads alone could have gone either way. */
 function runForward(
   was: ArrayLike<number>,
   now: ArrayLike<number>,
   b: TubeBoard,
+  own: Ties,
 ): Omit<Strung, "back"> | null {
   const changed = Array.from({ length: b.w }, (_, t) => t).filter(
     (t) => String(stringOf(was, b, t)) !== String(stringOf(now, b, t)),
@@ -131,7 +146,7 @@ function runForward(
     const landed = [...stringOf(was, b, to), ...beads];
     const after = stringOf(now, b, to);
     const whole = landed.length === b.h && landed.every((v) => v === landed[0]);
-    const done = after.length === 0 && whole;
+    const done = after.length === 0 && whole && (own?.[to] ?? landed[0]) === landed[0];
     if (done || String(after) === String(landed))
       return {
         from: left.length * b.w + from,
@@ -149,48 +164,69 @@ export function strungBetween(
   was: ArrayLike<number>,
   now: ArrayLike<number>,
   b: TubeBoard,
+  own: Ties,
 ): Strung | null {
-  const made = runForward(was, now, b);
+  const made = runForward(was, now, b, own);
   if (made !== null) return { ...made, back: false };
-  const undone = runForward(now, was, b);
+  const undone = runForward(now, was, b, own);
   return undone === null ? null : { ...undone, back: true };
 }
 
+/** The beads of string `t`, full of `color`, with `up` slots of them gathered:
+ * each that much higher, and shrinking as it goes into the square the string is
+ * tied to. */
+const gathering = (
+  b: TubeBoard,
+  ts: number,
+  t: number,
+  color: number,
+  up: number,
+): InFlight["flight"] =>
+  Array.from({ length: b.h }, (_, y) => y - up).flatMap((y) => {
+    if (y <= -1) return [];
+    const { x, y: top } = slotRect(b, ts, t);
+    return [{ color, at: { x, y: top + y * ts }, grown: Math.min(1, 1 + y) }];
+  });
+
 /** What is out of its slot `animTime` into the move from `was` to `now`: the
- * run on its way, straight from slot to slot; then, where it finished its
- * string, that string's beads as they shrink. An undo's is the same, played
- * back. */
+ * run on its way, straight from its slot, or from under the pointer that let go
+ * of it there (`dropped`), to where it hangs; then, where it finished its
+ * string, that string's beads as they are gathered. An undo's is the same,
+ * played back. */
 export function strungFlight(
   b: TubeBoard,
   ts: number,
   was: ArrayLike<number>,
   now: ArrayLike<number>,
+  { own, dropped }: { readonly own: Ties; readonly dropped: Point | null },
   animTime: number,
 ): InFlight | null {
-  const strung = strungBetween(was, now, b);
+  const strung = strungBetween(was, now, b, own);
   if (strung === null) return null;
   const { from, to, beads, done, back } = strung;
-  const { moved, done: whole } = STRING_SECONDS;
-  const time = back ? (done ? whole : moved) - animTime : animTime;
+  const { moved, full, gathered } = STRING_SECONDS;
+  const whole = strungSeconds(b.h, done);
+  // The parts of a finishing move play on the plain clock, the run's eased as it
+  // is alone.
+  const clock = done ? uneased(animTime / whole) * whole : animTime;
+  const time = back ? whole - clock : clock;
   const shown = Array.from(back ? now : was);
   beads.forEach((_, k) => {
     shown[from + k * b.w] = 0;
   });
-  const away = Math.min(1, Math.max(0, time / moved));
-  if (done && away === 1) {
+  const way = Math.min(1, Math.max(0, time / moved));
+  const away = done && !back ? easeOut(way) : way;
+  if (done && way === 1) {
     const t = to % b.w;
-    const grown = Math.max(0, 1 - (time - moved) / (whole - moved));
     for (let y = 0; y < b.h; y++) shown[y * b.w + t] = 0;
-    return {
-      shown,
-      flight: Array.from({ length: b.h }, (_, y) => ({
-        color: beads[0],
-        at: slotRect(b, ts, y * b.w + t),
-        grown,
-      })),
-    };
+    const up = Math.max(0, time - moved - full) / gathered;
+    return { shown, flight: gathering(b, ts, t, beads[0], up) };
   }
-  const a = slotRect(b, ts, from);
+  const half = Math.floor(ts / 2);
+  const a =
+    dropped === null || back
+      ? slotRect(b, ts, from)
+      : { x: dropped.x - half, y: dropped.y - half };
   const z = slotRect(b, ts, to);
   const x = a.x + (z.x - a.x) * away;
   const y = a.y + (z.y - a.y) * away;

@@ -35,7 +35,7 @@
       }
     },
     "outlineShape": {
-      "enum": ["square", "sheared", "hexagonal"]
+      "enum": ["square", "sheared", "hexagonal", "dealt"]
     },
     "boardList": {
       "type": "array",
@@ -175,7 +175,12 @@
             "once": {
               "type": "string",
               "minLength": 1,
-              "description": "The variation, by its flag, with which no two on the board are of one shape, side by side or not. Its flag bounds the area to the sixty squares the twelve cover."
+              "description": "The variation, by its flag, with which no two on the board are of one shape, side by side or not. The params refuse, with it on, more than the sixty squares the twelve cover, but on a board `cut`."
+            },
+            "cut": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The variation or ruleset under which every second piece of a shape is taken off, what is left joined, reaching all four sides and closed round no hole (`engine/generate/cut-division.ts`). The space's outline is then `dealt`."
             }
           }
         },
@@ -916,7 +921,7 @@
                   "description": "The variation that rings the board, whatever its shape, with cells off it."
                 }
               },
-              "description": "Which cells of the stored grid the board is played on. `w` and `h` of the params give the store: `square` is every cell of `w` by `h`; `sheared` a hexagon `w` cells wide and `h` high, each row half a cell right of the one below, stored as upstream's unreleased bricks.c does in a grid half its height wider, its two corners off the board; `hexagonal` a large hexagon whose middle row is `w` long, stored `w` by `h`, two corners trimmed. A board whose outline is `sheared` whatever its settings is drawn sheared, the pointer and the arrows read it so, and the numpad's 7, 9, 1 and 3 step along its diagonals."
+              "description": "Which cells of the stored grid the board is played on. `w` and `h` of the params give the store: `square` is every cell of `w` by `h`; `sheared` a hexagon `w` cells wide and `h` high, each row half a cell right of the one below, stored as upstream's unreleased bricks.c does in a grid half its height wider, its two corners off the board; `hexagonal` a large hexagon whose middle row is `w` long, stored `w` by `h`, two corners trimmed; `dealt` the cells the deal leaves on the board, on an answer on the edges: the off kind is then a clue as any other, derived by what it means and written where `id` names it. A board whose outline is `sheared` whatever its settings is drawn sheared, the pointer and the arrows read it so, and the numpad's 7, 9, 1 and 3 step along its diagonals."
             }
           }
         },
@@ -4586,7 +4591,11 @@
               },
               {
                 "type": "object",
-                "anyOf": [{ "required": ["digits"] }, { "required": ["codes"] }],
+                "anyOf": [
+                  { "required": ["digits"] },
+                  { "required": ["codes"] },
+                  { "required": ["capitals"] }
+                ],
                 "additionalProperties": false,
                 "description": "The run-letter stream (`engine/fill/segments/stream.ts`): a clue an element, between runs of 1 to 26 elements without one written `a`-`z`, the last run written too. `digits` names the kind written as its number, a digit (upstream Mosaic's), and `codes` each other kind's code. A number is one digit unless the stream has `apart` or no kind of its own: with `apart`, `apart` comes between two numbers with no run between them (Range's `_`).",
                 "properties": {

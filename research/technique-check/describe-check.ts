@@ -435,6 +435,37 @@ function tilingOf(order: number, i: number): GridSpace {
   return sp;
 }
 
+/** Of the boards `sizings` gives, one for each way the sizes that `d`'s rules or
+ * `stated` (the technique and its plants) name can stand: a size that neither
+ * names makes boards alike in all that is asked (Pentominoes' `cut`, which three
+ * of its techniques read). A size the board itself is built by is always read. */
+export function sizingsRead(
+  d: Description,
+  order: number,
+  stated: unknown,
+): Map<string, number>[] {
+  const all = sizings(d, order);
+  if (d.json.space.tiling !== undefined) return all;
+  const { answer, define, shape, rules, clues, marks, space } = d.json;
+  const said = JSON.stringify([
+    answer,
+    define,
+    shape,
+    rules,
+    clues,
+    marks,
+    space,
+    stated,
+  ]);
+  const read = new Set(said.match(/\w+/g));
+  const kept = new Map<string, Map<string, number>>();
+  for (const sizes of all) {
+    const key = JSON.stringify([...sizes].filter(([n]) => read.has(n)));
+    if (!kept.has(key)) kept.set(key, sizes);
+  }
+  return [...kept.values()];
+}
+
 /** How a size of a board reads in a result line: a tiling by its type and
  * size, any other as `name=value`. */
 export function sizeLabel(order: number, name: string, v: number): string {
@@ -3710,16 +3741,24 @@ function relationWorld(board: Board, rel: NonNullable<Board["relation"]>): Bx[] 
   return out;
 }
 
+const onEdges = (d: Description): boolean => d.json.answer.value.sort === "edge";
+
+/** Whether a domain holds more than one value. An edge whose own holds one is
+ * placed as the board is dealt (`fill/board.ts`' `fixed`): a wall round a square
+ * off the board. */
+const severalOf = (mem: readonly Bx[]): Bx =>
+  or(...mem.flatMap((g, n) => mem.slice(n + 1).map((o) => and(g, o))));
+
 /** The rules, the answer's domain, and marks consistent with the answer. */
 function worldOf(d: Description, board: Board): Bx[] {
   const ctx: Ctx = { board, d, mode: "rule", concluding: false, supposed: [] };
   const out: Bx[] = [...board.clueDomain];
   board.ans.forEach((a, c) => {
-    const dom = { mem: domainAt(d, ctx, c) };
-    out.push(or(...dom.mem.map((g, n) => and(g, a.eq(n)))));
+    const mem = domainAt(d, ctx, c);
+    out.push(or(...mem.map((g, n) => and(g, a.eq(n)))));
     // A mark is of a value of the domain, which may be fewer than the order.
     board.cand[c].forEach((g, n) => {
-      if (n > 0) out.push(implies(g, dom.mem[n] ?? false));
+      if (n > 0) out.push(implies(g, mem[n] ?? false));
     });
     // Consistent marks: the answer is never struck, and a placed cell holds
     // just it.
@@ -3730,6 +3769,7 @@ function worldOf(d: Description, board: Board): Bx[] {
         and(...board.cand[c].map((g, n) => (n === 0 ? true : iff(g, a.eq(n))))),
       ),
     );
+    out.push(or(!onEdges(d), board.known[c], severalOf(mem)));
   });
   // A consistent mark on an edge or an angle holds what its `of` reads of
   // the answer, and only values its notation names.
@@ -3740,9 +3780,7 @@ function worldOf(d: Description, board: Board): Bx[] {
     mark.cand.forEach((cands, e) => {
       const means = edgeMeaning(ctx, e);
       out.push(or(...cands.map((g, n) => and(g, cmp("=", means, n)))));
-      cands.forEach((g, n) => {
-        out.push(implies(g, dom.mem[n] ?? false));
-      });
+      out.push(...cands.map((g, n) => implies(g, dom.mem[n] ?? false)));
     });
   }
   if (board.relation !== null) out.push(...relationWorld(board, board.relation));
@@ -3759,7 +3797,7 @@ function worldOf(d: Description, board: Board): Bx[] {
       });
     });
   }
-  for (const [, holds] of truths(d, board)) out.push(holds);
+  out.push(...truths(d, board).map(([, holds]) => holds));
   return out;
 }
 

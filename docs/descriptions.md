@@ -328,6 +328,12 @@ function it does not have, naming it. What a description author acts on:
   that a square is on the ring, since the ID writes none elsewhere off the
   board. The kind they become is one whose meaning holds of the off squares
   alone, or the deal derives it on every square it happens to hold of.
+- **An outline the deal cuts is `shape: dealt`**, on a board of borders alone
+  (Pentominoes' Jagged): `off` is then a clue whose meaning is a wall on every
+  side of its square, and the domain gives an edge at one the wall's value, so
+  those walls stand from the start. A square off the board is a group of one to
+  `through`: a rule over the regions, `closed`, and a technique over groups that
+  no undecided edge has let it into (`region.grow`'s `among`) leave it out.
 - **A board turns on its side where this board's outline is a `square`**,
   so one game whose shape is a setting's turns its rectangles and not its
   hexagons. A setting written as a letter and a code takes no letter of its

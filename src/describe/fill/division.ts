@@ -7,9 +7,9 @@
 import type { FillDivision } from "../../engine/fill/game-id.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { DescriptionJson, DivisionJson } from "../description.ts";
-
-/** The sizes the settings give (`sizes.ts`' `sizeSettings`). */
-export type SizeSettings = readonly { id: string; from: number; values: number }[];
+import type { SettingOut } from "./settings.ts";
+import { sizeSettings } from "./sizes.ts";
+import { underOf } from "./under.ts";
 
 /**
  * A division as the deal reads it (`FillDivision`), `where` naming it in a
@@ -21,7 +21,7 @@ export type SizeSettings = readonly { id: string; from: number; values: number }
  */
 export function divisionDeal(
   division: DivisionJson,
-  settings: SizeSettings,
+  settings: readonly SettingOut[],
   json: DescriptionJson,
   where: string,
 ): FillDivision {
@@ -37,7 +37,8 @@ export function divisionDeal(
     return { seeds: division.seeds };
   }
   if ("dominoes" in division) return { dominoes: true };
-  if ("pentominoes" in division) return pentominoesDeal(division, json, where);
+  if ("pentominoes" in division)
+    return pentominoesDeal(division, settings, json, where);
   if ("symmetric" in division) return { symmetric: true };
   if ("rectangles" in division) {
     const { stretch } = division;
@@ -54,7 +55,7 @@ export function divisionDeal(
       throw new CompileError(`${where}: several lists of sizes, and no by`);
     return { sizes };
   }
-  const s = settings.find((x) => x.id === by);
+  const s = sizeSettings(settings).find((x) => x.id === by);
   if (s === undefined)
     throw new CompileError(`${where}: ${by} is no size the params give`);
   if (sizes.length !== s.values)
@@ -62,17 +63,26 @@ export function divisionDeal(
   return { sizes, by: { size: by, min: s.from } };
 }
 
-/** A division into pentominoes, the variation it names a flag's. */
+/** A division into pentominoes, the variation it names a flag's, and cut only
+ * where the board's outline is the deal's. */
 function pentominoesDeal(
-  { pentominoes, once }: Extract<DivisionJson, { pentominoes: unknown }>,
+  { pentominoes, once, cut }: Extract<DivisionJson, { pentominoes: unknown }>,
+  settings: readonly SettingOut[],
   json: DescriptionJson,
   where: string,
 ): FillDivision {
-  if (once === undefined) return { pentominoes };
-  const s = json.settings?.[once];
-  if (s?.kind !== "flag" || s.gives !== "variation")
+  const s = once === undefined ? undefined : json.settings?.[once];
+  if (once !== undefined && (s?.kind !== "flag" || s.gives !== "variation"))
     throw new CompileError(
       `${where}: once under ${once}, which is no variation's flag`,
     );
-  return { pentominoes, once };
+  if ((cut !== undefined) !== (json.space.grid?.outline?.shape === "dealt"))
+    throw new CompileError(
+      `${where}: a division cut and an outline dealt, one without the other`,
+    );
+  return {
+    pentominoes,
+    ...(once === undefined ? {} : { once }),
+    ...(cut === undefined ? {} : { cut: underOf(json, settings, cut, `${where} cut`) }),
+  };
 }

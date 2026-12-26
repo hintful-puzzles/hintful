@@ -16,9 +16,10 @@ import type {
   SettingJson,
 } from "../description.ts";
 import { equalTrees, isName, states } from "../expr.ts";
-import { divisionDeal, type SizeSettings } from "./division.ts";
+import { divisionDeal } from "./division.ts";
 import { sizesFunction } from "./emit.ts";
 import { sampledValue } from "./sample.ts";
+import type { SettingOut } from "./settings.ts";
 
 /** The partitions the board deals, by name: a partition among the units
  * the board deals (Solo's jigsaw blocks) first, then the rest. */
@@ -94,7 +95,7 @@ export function checkPartitions(
  * only where it is on. */
 export function divideOn(
   x: DivideJson,
-  settings: SizeSettings,
+  settings: readonly SettingOut[],
   json: DescriptionJson,
 ): FillDivide {
   const by = dealtBy(json, x.partition);
