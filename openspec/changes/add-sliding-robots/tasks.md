@@ -1,17 +1,17 @@
 ## Next
 
-1.1: the prototype. design.md § "Questions for the prototype" says what it must answer,
-and nothing is built before it does.
+2.1: the prototype said a clear yes (design.md § "The prototype, what it says").
 
 ## 1. Prototype, before anything is built
 
-- [ ] 1.1 Look for prior art in dealing it, and credit what is taken
-- [ ] 1.2 A solver, and boards dealt by the length of their shortest line, two to four
+- [x] 1.1 Look for prior art in dealing it, and credit what is taken
+- [x] 1.2 A solver, and boards dealt by the length of their shortest line, two to four
       robots: how long a deal takes, and how many need a second robot
-- [ ] 1.3 On 50 dealt boards, how many steps of the shortest line can be given a reason
+- [x] 1.3 On 50 dealt boards, how many steps of the shortest line can be given a reason
       worked back from the target
-- [ ] 1.4 Show the owner what was measured where the answer is not a clear yes, and
-      stop there. Remove the prototype
+- [x] 1.4 Nothing to ask the owner: the answer is a clear yes
+- [ ] 1.5 Remove `research/sliding-robots/` once the engine deals the game, and credit
+      the paper in the code that uses it, `CREDITS.md` and About
 
 ## 2. The engine, on a fixture first
 
