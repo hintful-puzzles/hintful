@@ -60,6 +60,36 @@ the median, then the 95th of 100.
 - **The checker's sampled boards deal their regions as constants**, or no question on a
   board of 800 possible regions was asked in the time.
 
+## The shapes to see and place
+
+The owner, 2026-12-26, while playing: "For Fourfold, I want to see and place the shapes,
+like in Pentominoes". So, as there: the shapes are keys beside the board or under it, a key
+is dragged onto the board, tapped to pick its shape and again to turn it, and a finished
+piece wears its shape's color, which also shows two like pieces side by side at a glance.
+
+What was read of the engine, 2026-12-26, and what follows from it:
+
+- **Reuse Pentominoes' keys and gestures** (`src/engine/fill/shaping/`): `input.ts`, `ui.ts`,
+  the key's drag as the right button, the turning, the held preview. They are tied to
+  pentominoes by `PENTOMINO_LETTERS`, `WAYS` and `PIECE` in `input.ts` and `lay.ts`, and
+  `src/describe/fill/play.ts` refuses `play.shapes` on anything else. The set of shapes
+  becomes what a board gives; `src/engine/board/tetrominoes.ts` has the four.
+- **What laying does is each board's own.** There it builds walls and pencils letters; here
+  it shades four squares and takes up the region's earlier piece, in one edit and one Undo.
+  The square's marks are the only state, so no save or ID changes.
+- **Proposed, to be tried in the app**: a shape held over the board goes to the nearest
+  place where it lies in one region, as on a Jagged board near its edge, since a piece
+  over a heavy line is never an answer; with a shape picked, a tap on a finished piece
+  takes it up and any other tap lays the shape; the last key goes back to shading squares
+  one at a time. Laying a shape says nothing of whether it is right.
+- **The letter keys clash**: S shades a square and X crosses one out now, and L, I, T and S
+  are the shapes' letters. Changing what S does is the player's to notice: say so in the
+  help and tell the owner.
+- **Colors**: a shape's color must stand apart from the mistake's red and the clear mark in
+  both schemes, and a piece not yet of four squares keeps the shaded color. The body drawn
+  by `play.pieces` stays.
+- The preference that crosses out what a piece rules out applies to a laid piece too.
+
 ## For the owner
 
 - Does it play apart from Norinori, or feel like it with a longer rule?

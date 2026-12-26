@@ -1,6 +1,7 @@
 ## Next
 
-4.1: waits on the owner, who plays it. design.md § "For the owner" has the questions.
+3.6, the owner's ask while playing, before anything else (design.md § "The shapes to see
+and place"). They are playing the game now and may say more of it.
 
 ## 1. Prototype, before anything is built
 
@@ -27,6 +28,10 @@
 - [x] 3.4 Played in the app by pointer, touch and keyboard, light and dark; the
       hint's words read against the board by a subagent
 - [x] 3.5 `npm run game -- fourfold` and `npm run test:hint-sweeps` green, pushed
+- [ ] 3.6 The four shapes are keys, dragged onto the board or picked and turned, and a
+      finished piece wears its shape's color: the engine on the `quartering` fixture first
+- [ ] 3.7 Its help, spec deltas and hint legend; Pentominoes unmoved; played by pointer,
+      touch and keyboard, light and dark; `npm run game -- fourfold`, sweeps, pushed
 
 ## 4. Acceptance
 
