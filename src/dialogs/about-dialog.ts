@@ -39,6 +39,7 @@ const twistedTangleLink =
 const norinoriLink = "https://github.com/sen-ltd/norinori";
 const litsLink = "https://github.com/sen-ltd/lits";
 const foglemanLink = "https://www.michaelfogleman.com/rush/";
+const ricochetLink = "https://github.com/fogleman/Ricochet";
 const yajilinLink = "https://www.nikoli.co.jp/en/puzzles/yajilin/";
 const joshMermelLink = "https://github.com/JoshMermel/yajilin";
 const pentominousLink = "https://www.gmpuzzles.com/blog/pentominous-rules-info/";
@@ -314,7 +315,12 @@ export function credits() {
         whose way of growing regions round finished pieces deals Fourfold’s</li>
       <li>${offsiteLink(foglemanLink, html`<span translate="no">Michael Fogleman</span>`)},
         whose idea of starting a board as far from its finish as its blocks
-        can get deals Slide’s Lengthwise boards</li>
+        can get deals Slide’s Lengthwise boards, and whose
+        ${offsiteLink(ricochetLink, html`<span translate="no">Ricochet</span>`)}
+        steers its search as Backstop’s hint does</li>
+      <li><span translate="no">Alex Randolph</span>, whose board game
+        <span translate="no">Ricochet Robots</span> has the puzzle this app’s
+        Backstop is</li>
       <li>${offsiteLink(goarrowsLink, html`<span translate="no">goarrows</span>`)},
         whose note that a clear way out stays clear is how Thrums is solved</li>
       <li><span translate="no">Grant Fikes</span>, who created

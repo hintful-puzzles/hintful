@@ -68,6 +68,24 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragOk hiddenShown last linkArmed path pressed sequence washedMarks",
   },
   {
+    "drawState": "tileSize tiles",
+    "id": "backstop",
+    "members": [
+      "deal.finishesByDeduction",
+      "flashLength",
+      "hint",
+      "hint.play.gesture",
+      "input.ignoresSecondaryButton",
+      "input.keysActAt",
+      "mistakes.noSolution",
+      "notApplicable",
+      "statusbarText",
+      "textFormat",
+      "transposeParams",
+    ],
+    "ui": "aim mover",
+  },
+  {
     "drawState": "flying tileSize tiles tubes",
     "id": "ballsort",
     "members": [

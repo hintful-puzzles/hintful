@@ -1,0 +1,245 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: backstop
+catalog:
+  name: Backstop
+  aliases: [Sliding Robots]
+  description: Puck-sliding puzzle
+  objective: Slide the pucks against walls and each other until the marked one stops on its target.
+  collection: own
+  family: moves
+  similar: Ricochet Robots, Inertia
+help:
+  rules: |-
+    Slide the pucks until the marked one, the yellow one with the same symbol
+    as the target, stops on the target. Passing over it does not count.
+
+    A puck goes straight on, up, down, left or right, until a wall or another
+    puck stops it. You can slide any puck, as often as you like.
+
+    The marked puck can't get there by itself. Another puck has to stand where
+    it will stop it, or get out of its way.
+  controls: |-
+    One puck is picked at a time, and wears a ring. Tap another to pick it.
+
+    Drag from a puck the way you want it to go. An arrow shows where it would
+    stop, and letting go slides it. Let go on the puck to call it off. You can
+    also tap the board to the side of the picked puck you want it to go.
+
+    With the keyboard, the arrow keys slide the picked puck, and Enter or Space
+    picks the next one. The digits 8, 6, 2 and 4 slide it as the arrow keys do.
+  sections:
+    - heading: Counting moves
+      body: |-
+        The status bar shows how many slides you have made and the fewest that
+        solve the board. Any way that gets the marked puck to its target solves
+        it, however many slides it takes.
+
+        Except for the order you make the slides in, there is only one way to
+        solve a board in the fewest.
+  hints: |-
+    **Hint** shows the next slide rather than making it. It finds the fewest
+    slides that solve the board from where the pucks are now, and works back
+    from the target to say what each one is for.
+
+    {{hint-marks}}
+
+    To solve a board yourself, start from the target. Look at the squares next
+    to it and ask where another puck would have to stand for the marked one to
+    stop there. Then ask how a puck could get to that square, and what would
+    have to stop it.
+
+    Every slide the hint shows does one of three things. It takes the marked
+    puck to the target, puts a puck where it will stop another, or gets a puck
+    out of another's way. A puck may need a few slides to get there, and the
+    hint says where it is going, and whether other pucks move first. It calls
+    the pucks by their colors: yellow, violet, teal and magenta.
+
+    Once in a while the pucks end up where the target can never be reached. The
+    hint says so then, and **Check & save** won't save such a position.
+  origins: |-
+    This is the puzzle of the board game *Ricochet Robots* (*Rasende Roboter*,
+    1999) by Alex Randolph, played alone. None of its boards are used.
+  callouts:
+    - for: "c in cells where goal(c) = 1"
+      marks: { outline: { target: "{c}" } }
+      says: "{outline target: the target} is where the marked puck has to stop"
+produces: position
+sizes:
+  w: { min: 5, max: 12 }
+  h: { min: 5, max: 12 }
+  pucks: { min: 2, max: 4 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # Each puck's number on its square, the marked one's 1, and 0 on the rest.
+  puck: { domain: "range(0, pucks)" }
+  # 1 where a wall is on the right of a square, and 2 more where one is below.
+  wall: { domain: "range(0, 3)" }
+  goal: { domain: "range(0, 1)", once: "1" }
+freedom: { kind: transition }
+define:
+  # A wall is between c and its neighbor d.
+  walled(c, d): >-
+    (x(d) > x(c) and (wall(c) = 1 or wall(c) = 3))
+    or (x(d) < x(c) and (wall(d) = 1 or wall(d) = 3))
+    or (y(d) > y(c) and wall(c) >= 2) or (y(d) < y(c) and wall(d) >= 2)
+  # A puck on c cannot go on to its neighbor d.
+  shut(c, d): "puck(d) != 0 or walled(c, d)"
+  halts(R, c): "index(c, R) + 1 = |R| or shut(c, nth(R, index(c, R) + 1))"
+  # Where the puck on b comes to rest, sent through its neighbor n.
+  end(b, n): "first(set(c over R = ray(b, n), c in R where halts(R, c)))"
+moves:
+  slide:
+    for: "b in cells where puck(b) != 0, n in adj4(b) where not shut(b, n)"
+    set:
+      - for: "c = b"
+        puck: "0"
+      - for: "c = end(b, n)"
+        puck: "puck(b)"
+finish:
+  - "exists c in cells: goal(c) = 1 and puck(c) = 1"
+phrases:
+  slide: "slide {ring puck: the ringed {puck} puck} {way} to {ring square: the ringed square}"
+steps:
+  # A step offers the next slide of the fewest that solve the board, and says
+  # what the slides of its puck are for.
+  # `later` where other pucks are sent before this one goes on.
+  # It ends on the target.
+  home:
+    ring: [puck, square]
+    terms: { puck: number, way: &way [up, right, down, left] }
+    move: "{slide}"
+    effect: "that puts it on the target"
+  homeward:
+    ring: [puck, square]
+    terms: { puck: number, way: *way, later: flag }
+    wordings:
+      - when: later
+        move: "{slide}"
+        effect: "later it goes on to the target"
+      - move: "{slide}"
+        effect: "it is on its way to the target"
+  # Another puck's slide comes to a stop against it.
+  stops:
+    ring: [puck, square]
+    terms: { puck: number, way: *way, later: flag, color: number }
+    marks: { outline: [stop] }
+    move: "{slide}"
+    effect: "that will {if later: later stop | stop} {color} on {outline stop: the outlined square}"
+  # On the target, which needs no mark to be found.
+  stopsHome:
+    ring: [puck, square]
+    terms: { puck: number, way: *way, later: flag, color: number }
+    move: "{slide}"
+    effect: "that will {if later: later stop | stop} {color} on the target"
+  # Its slides go on, to where it will stop that one.
+  toStop:
+    ring: [puck, square]
+    terms: { puck: number, way: *way, later: flag, color: number }
+    marks: { outline: [rest] }
+    wordings:
+      - when: later
+        move: "{slide}"
+        effect: "later it goes on to {outline rest: the outlined square}, to stop {color}"
+      - move: "{slide}"
+        effect: "it is on its way to {outline rest: the outlined square}, to stop {color}"
+  # It stands where another puck has to pass or stop.
+  clears:
+    ring: [puck, square]
+    terms: { puck: number, way: *way, color: number }
+    move: "{slide}"
+    effect: "that gets it out of the way of {color}"
+  toClear:
+    ring: [puck, square]
+    terms: { puck: number, way: *way, later: flag, color: number }
+    wordings:
+      - when: later
+        move: "{slide}"
+        effect: "later it gets out of the way of {color}"
+      - move: "{slide}"
+        effect: "it is getting out of the way of {color}"
+settings:
+  pucks:
+    kind: number
+    gives: size
+    letter: p
+    kw: pucks
+    name: Pucks
+    doc: How many pucks are on the board, the marked one included.
+    min: 2
+    max: 4
+    default: 3
+    words: "{n} pucks"
+  # The deal's times with the fewest slides at 8, in ms, the median and the
+  # worst of 10 to 20: 5x5 with 2 pucks 6 and 22, with 4 82 and 307; 12x12 with
+  # 2 pucks 30 and 90, with 3 70 and 394, with 4 508 and 1,351.
+  moves:
+    kind: number
+    letter: m
+    kw: moves
+    name: Fewest moves
+    doc: How many slides it takes to solve the board in the fewest. More make a harder puzzle.
+    min: 2
+    max: 8
+    default: 5
+    words: "{n} moves"
+    brief: true
+id:
+  - { spots: puck }
+  - { at: goal, before: "," }
+  - { values: wall, digits: true, before: "," }
+  - { number: par, before: ",", optional: true }
+deal:
+  start: >-
+    corners of wall laid at random, no two touching, and a stub of wall out
+    from each side; the pucks on random squares; and the target a square the
+    marked puck reaches in just as many slides as asked, never alone, and in
+    one way but for the order of the slides
+  movers: { slides: moves, corner: 14, walk: 3 }
+play:
+  gestures:
+    slide: { aim: b, toward: n, among: puck }
+  draw:
+    - { movers: puck, walls: wall, goal: goal }
+  boards: [6x6p2m3, 6x7p2m4, 7x7p3m4, 7x8p3m5, 8x8p3m6, 8x9p4m6, 8x9p4m7, 9x10p4m7, 10x10p4m8]
+  noMistakes: Any slide can be a step on the way to the target, and the hint says where it can no longer be reached.
+  hintMarks:
+    ring: "the slide to make: the puck, and the square it will stop on."
+    outline: "the square where another puck will stop against this one, or the square this one has to reach to stop it."
+hint:
+  # The most positions listed after 10 slides at random, four times on each of
+  # 150, 100 and 50 boards: 560,000 at 9x10 with 4 pucks and 7 slides, 776,000 at
+  # 10x10 with 8, 731,000 at 12x12 with 8. The slowest search took 0.75 s.
+  planner: { brings: slide, budget: 1500000 }
+  say:
+    - step: home
+      when: "role = goal and slides = 1"
+      ring: &ring { puck: "{b}", square: "{lands}" }
+      terms: { puck: "puck(b)", way: way }
+    - step: homeward
+      when: "role = goal"
+      ring: *ring
+      terms: { puck: "puck(b)", way: way, later: later }
+    - step: stopsHome
+      when: "role = stop and slides = 1 and goal(there) = 1"
+      ring: *ring
+      terms: { puck: "puck(b)", way: way, later: later, color: "puck(helps)" }
+    - step: stops
+      when: "role = stop and slides = 1"
+      ring: *ring
+      marks: { outline: { stop: "{there}" } }
+      terms: { puck: "puck(b)", way: way, later: later, color: "puck(helps)" }
+    - step: toStop
+      when: "role = stop"
+      ring: *ring
+      marks: { outline: { rest: "{rests}" } }
+      terms: { puck: "puck(b)", way: way, later: later, color: "puck(helps)" }
+    - step: clears
+      when: "slides = 1"
+      ring: *ring
+      terms: { puck: "puck(b)", way: way, color: "puck(helps)" }
+    - step: toClear
+      ring: *ring
+      terms: { puck: "puck(b)", way: way, later: later, color: "puck(helps)" }

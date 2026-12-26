@@ -7,11 +7,13 @@
 
 import { coord, fromCoord } from "../board/geometry.ts";
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
-import type { Point } from "../contract/types.ts";
+import type { Point, Size } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
 import { OCTANTS, octantOf } from "../input/octants.ts";
 import {
   beginDrag,
+  CURSOR_SELECT,
+  CURSOR_SELECT2,
   cursorDelta,
   isMouseDown,
   isMouseDrag,
@@ -30,12 +32,18 @@ import type { PositionUi } from "./input.ts";
 import { border } from "./render.ts";
 
 /** The move `aims`, which sends the token on its binder `aim`, a cell, to
- * its binder `toward`, a neighbor of it among the eight. Its other binders
- * are none. */
+ * its binder `toward`, a neighbor of it among the eight, or among the four
+ * beside it. Its other binders are none. */
 export interface AimingMove {
   readonly aims: string;
   readonly aim: string;
   readonly toward: string;
+  /** Whether it goes only up, right, down and left. */
+  readonly four?: true;
+  /** The layer whose values from 1 are each a token on one cell, where there
+   * are several: a press on one picks it, Enter and Space the next, and what
+   * is sent is the one picked, which stays picked. */
+  readonly among?: string;
 }
 
 /** An aim whose keys alone make it, beside a tap that has the press, and
@@ -73,14 +81,29 @@ function aimedMoves<
     .filter((m) => m.move === by.aims);
 }
 
+/** The cell of the token picked, in a game that picks one of several. */
+const pickedOn = <P extends Layers, B>(
+  among: string,
+  s: PositionState<P, B>,
+  ui: PositionUi,
+): number => s.position[among].indexOf(ui.mover ?? 1);
+
+/** The octant an offset is aimed along: of the four, the one its longer side
+ * lies along. */
+function wayOf(four: boolean, dx: number, dy: number): number {
+  if (!four) return octantOf(dx, dy);
+  return Math.abs(dx) > Math.abs(dy) ? octantOf(dx, 0) : octantOf(0, dy);
+}
+
 /** The cell the position gives `aim`, the same in each move, or `null` where
- * the token has no move. */
+ * the token has no move; or the cell of the token picked. */
 function tokenOf<
   P extends Layers,
   M extends { readonly move: string },
   B,
   D extends string,
->(cx: Aimer<P, M, B, D>, s: PositionState<P, B>): number | null {
+>(cx: Aimer<P, M, B, D>, s: PositionState<P, B>, ui: PositionUi): number | null {
+  if (cx.by.among !== undefined) return pickedOn(cx.by.among, s, ui);
   const moves = aimedMoves(cx, s);
   return moves.length === 0 ? null : cellOf(moves[0], cx.by.aim);
 }
@@ -107,16 +130,23 @@ function sending<
   M extends { readonly move: string },
   B,
   D extends string,
->(cx: Aimer<P, M, B, D>, s: PositionState<P, B>, octant: number): M | null {
-  const { toward, otherwise } = cx.by;
-  const token = tokenOf(cx, s) ?? (otherwise === undefined ? null : drawnOf(cx, s));
+>(
+  cx: Aimer<P, M, B, D>,
+  s: PositionState<P, B>,
+  ui: PositionUi,
+  octant: number,
+): M | null {
+  const { aim, toward, otherwise } = cx.by;
+  const token = actedOn(cx, s, ui);
   if (token === null) return null;
   const { x, y } = squareAt(token, s.board);
   const step = OCTANTS[octant];
   const [nx, ny] = [x + step.x, y + step.y];
   if (nx < 0 || ny < 0 || nx >= s.board.w || ny >= s.board.h) return null;
   const to = ny * s.board.w + nx;
-  const own = aimedMoves(cx, s).find((m) => cellOf(m, toward) === to);
+  const own = aimedMoves(cx, s).find(
+    (m) => cellOf(m, aim) === token && cellOf(m, toward) === to,
+  );
   if (own !== undefined || otherwise === undefined) return own ?? null;
   return (
     cx
@@ -129,6 +159,65 @@ function sending<
           cellOf(m, otherwise.toward) === to,
       ) ?? null
   );
+}
+
+/** The token a press or a key acts on: the one that has a move, or where a key
+ * has another move to make, the one drawn. */
+const actedOn = <
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  cx: Aimer<P, M, B, D>,
+  s: PositionState<P, B>,
+  ui: PositionUi,
+): number | null =>
+  tokenOf(cx, s, ui) ?? (cx.by.otherwise === undefined ? null : drawnOf(cx, s));
+
+/** Whether `button` at square `x`, `y` picks one of the tokens of `layer`: Enter
+ * and Space the next, and a press the one it is on, which it then drags. */
+function picks(
+  layer: ArrayLike<number>,
+  { w, h }: Size,
+  ui: PositionUi,
+  { x, y }: Point,
+  button: number,
+): boolean {
+  if (button === CURSOR_SELECT || button === CURSOR_SELECT2) {
+    const most = Math.max(...Array.from(layer));
+    ui.mover = ((ui.mover ?? 1) % most) + 1;
+    return true;
+  }
+  if (button !== LEFT_BUTTON || x < 0 || y < 0 || x >= w || y >= h) return false;
+  if (layer[y * w + x] > 0) ui.mover = layer[y * w + x];
+  return false;
+}
+
+/** The octant the pointer at `p` aims the token at `at`: -1 while on the token,
+ * and where the rules allow no move that way. */
+function aimedAt<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  cx: Aimer<P, M, B, D>,
+  s: PositionState<P, B>,
+  ui: PositionUi,
+  tileSize: number,
+  p: Point,
+): number {
+  const token = actedOn(cx, s, ui);
+  if (token === null) return -1;
+  const at = squareAt(token, s.board);
+  const inset = border(tileSize);
+  const dx = p.x - (coord(at.x, tileSize, inset) + tileSize / 2);
+  const dy = p.y - (coord(at.y, tileSize, inset) + tileSize / 2);
+  // Half a tile: the token itself, and a little forgiveness around it.
+  if (Math.hypot(dx, dy) < tileSize / 2) return -1;
+  const octant = wayOf(cx.by.four === true, dx, dy);
+  return sending(cx, s, ui, octant) === null ? -1 : octant;
 }
 
 /** The octant a key names, or `null`. */
@@ -146,7 +235,7 @@ export function aimInput<
   B,
   D extends string,
 >(
-  { aims, aim, toward, otherwise }: KeyedMove,
+  by: KeyedMove,
   rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
   /** The once layer of the token the board draws, where its square is known
    * with no move to read it from: a lost board has none, and the keys that
@@ -154,18 +243,16 @@ export function aimInput<
   tokenLayer: string | null = null,
 ) {
   type State = PositionState<P, B>;
-  const cx: Aimer<P, M, B, D> = {
-    by: { aims, aim, toward, otherwise },
-    rulesOf,
-    tokenLayer,
-  };
+  const cx: Aimer<P, M, B, D> = { by, rulesOf, tokenLayer };
+  const { among, four = false } = by;
 
   return {
-    newUi: (): PositionUi => ({ aim: null }),
+    newUi: (): PositionUi =>
+      among === undefined ? { aim: null } : { aim: null, mover: 1 },
 
     /** The token's middle, which a key acts at. */
-    keysActAt(s: State, _ui: PositionUi, { tileSize }: { readonly tileSize: number }) {
-      const token = tokenOf(cx, s) ?? drawnOf(cx, s);
+    keysActAt(s: State, ui: PositionUi, { tileSize }: { readonly tileSize: number }) {
+      const token = tokenOf(cx, s, ui) ?? drawnOf(cx, s);
       if (token === null) return null;
       const { x, y } = squareAt(token, s.board);
       const inset = border(tileSize);
@@ -188,7 +275,9 @@ export function aimInput<
         x: fromCoord(p.x, tileSize, inset),
         y: fromCoord(p.y, tileSize, inset),
       };
-      const token = tokenOf(cx, s) ?? (otherwise === undefined ? null : drawnOf(cx, s));
+      if (among !== undefined && picks(s.position[among], s.board, ui, cell, button))
+        return UI_UPDATE;
+      const token = actedOn(cx, s, ui);
       if (token === null) {
         // No move: nothing to aim, and an aim that was is put away.
         if (liveDrag(ui.aim) === null) return null;
@@ -196,28 +285,17 @@ export function aimInput<
         return UI_UPDATE;
       }
       const at = squareAt(token, s.board);
-      /** The octant the pointer is aimed at: none while on the token, and
-       * none where the rules allow no move that way. */
-      const aimed = (): number => {
-        const dx = p.x - (coord(at.x, tileSize, inset) + tileSize / 2);
-        const dy = p.y - (coord(at.y, tileSize, inset) + tileSize / 2);
-        // Half a tile: the token itself, and a little forgiveness around it.
-        if (Math.hypot(dx, dy) < tileSize / 2) return -1;
-        const octant = octantOf(dx, dy);
-        return sending(cx, s, octant) === null ? -1 : octant;
-      };
-
       if (button === LEFT_BUTTON) {
         if (cell.x === at.x && cell.y === at.y) {
           ui.aim = beginDrag({ octant: -1 }, p, button);
           return UI_UPDATE;
         }
         ui.aim = null; // Away from the token: the octant of the press.
-        return sending(cx, s, octantOf(cell.x - at.x, cell.y - at.y));
+        return sending(cx, s, ui, wayOf(four, cell.x - at.x, cell.y - at.y));
       }
       const held = liveDrag(ui.aim);
       if (button === LEFT_DRAG && held !== null) {
-        const now = aimed();
+        const now = aimedAt(cx, s, ui, tileSize, p);
         if (now === held.of.octant) return null;
         held.of.octant = now;
         return UI_UPDATE;
@@ -227,10 +305,10 @@ export function aimInput<
         ui.aim = null;
         // Let go on the token, or aimed at a wall: called off, but the arrow
         // comes off the token, so this repaints.
-        return was < 0 ? UI_UPDATE : (sending(cx, s, was) ?? UI_UPDATE);
+        return was < 0 ? UI_UPDATE : (sending(cx, s, ui, was) ?? UI_UPDATE);
       }
       const octant = keyOctant(button);
-      return octant === null ? null : sending(cx, s, octant);
+      return octant === null ? null : sending(cx, s, ui, octant);
     },
   };
 }

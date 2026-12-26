@@ -1,0 +1,127 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: movers that slide until a wall or another stops them,
+# for the tests of an aim that picks one `among` several, of the drawing of
+# `movers`, of a deal of them, of an ID's `spots` and of the planner `brings`. It
+# is Backstop's board, with a hint of one sentence for each thing a slide is for.
+game: stopping
+help:
+  rules: Bring the marked puck to rest on the target.
+  controls: Tap a puck to pick it, and slide it with an arrow key or a drag.
+produces: position
+sizes:
+  w: { min: 5, max: 12 }
+  h: { min: 5, max: 12 }
+  pucks: { min: 2, max: 4 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # Each puck's number on its square, the marked one's 1, and 0 on the rest.
+  puck: { domain: "range(0, pucks)" }
+  # 1 where a wall is on the right of a square, and 2 more where one is below.
+  wall: { domain: "range(0, 3)" }
+  goal: { domain: "range(0, 1)", once: "1" }
+freedom: { kind: transition }
+define:
+  # A wall is between c and its neighbor d.
+  walled(c, d): >-
+    (x(d) > x(c) and (wall(c) = 1 or wall(c) = 3))
+    or (x(d) < x(c) and (wall(d) = 1 or wall(d) = 3))
+    or (y(d) > y(c) and wall(c) >= 2) or (y(d) < y(c) and wall(d) >= 2)
+  # A puck on c cannot go on to its neighbor d.
+  shut(c, d): "puck(d) != 0 or walled(c, d)"
+  halts(R, c): "index(c, R) + 1 = |R| or shut(c, nth(R, index(c, R) + 1))"
+  # Where the puck on b comes to rest, sent through its neighbor n.
+  end(b, n): "first(set(c over R = ray(b, n), c in R where halts(R, c)))"
+moves:
+  slide:
+    for: "b in cells where puck(b) != 0, n in adj4(b) where not shut(b, n)"
+    set:
+      - for: "c = b"
+        puck: "0"
+      - for: "c = end(b, n)"
+        puck: "puck(b)"
+finish:
+  - "exists c in cells: goal(c) = 1 and puck(c) = 1"
+phrases:
+  slide: "slide {ring puck: the ringed puck} {way} to {ring square: the ringed square}"
+steps:
+  # It goes to the goal, `more` slides on.
+  home:
+    ring: [puck, square]
+    terms: { way: &way [up, right, down, left] }
+    move: "{slide}"
+    effect: "it is on its way to the target"
+  # It goes to where another comes to a stop against it.
+  stops:
+    ring: [puck, square]
+    terms: { way: *way, color: number }
+    marks: { outline: [stop] }
+    move: "{slide}"
+    effect: "it is on its way to stop {color} on {outline stop: the outlined square}"
+  # It gets out of another's way.
+  clears:
+    ring: [puck, square]
+    terms: { way: *way, color: number }
+    move: "{slide}"
+    effect: "it is getting out of the way of {color}"
+settings:
+  pucks:
+    kind: number
+    gives: size
+    letter: p
+    kw: pucks
+    name: Pucks
+    doc: How many pucks are on the board, the marked one included.
+    min: 2
+    max: 4
+    default: 3
+    words: "{n} pucks"
+  moves:
+    kind: number
+    letter: m
+    kw: moves
+    name: Fewest moves
+    doc: How many slides it takes to solve the board in the fewest. More make a harder puzzle.
+    min: 2
+    max: 8
+    default: 5
+    words: "{n} moves"
+id:
+  - { spots: puck }
+  - { at: goal, before: "," }
+  - { values: wall, digits: true, before: "," }
+  - { number: par, before: ",", optional: true }
+deal:
+  start: >-
+    corners of wall laid at random, no two touching, and a stub of wall out
+    from each side; the pucks on random squares; and the target a square the
+    marked puck reaches in just as many slides as asked, never alone, and in
+    one way but for the order of the slides
+  movers: { slides: moves, corner: 14, walk: 3 }
+play:
+  gestures:
+    slide: { aim: b, toward: n, among: puck }
+  draw:
+    - { movers: puck, walls: wall, goal: goal }
+  boards: [6x6p2m3, 7x7p3m4]
+  noMistakes: Any slide can be a step on the way to the target.
+  hintMarks:
+    ring: "the slide to make: the puck, and the square it will stop on."
+    outline: "the square where another puck will stop against this one."
+hint:
+  planner: { brings: slide, budget: 400000 }
+  say:
+    - step: home
+      when: "role = goal"
+      ring: &ring { puck: "{b}", square: "{lands}" }
+      terms: { way: way }
+    - step: stops
+      when: "role = stop"
+      ring: *ring
+      marks: { outline: { stop: "{there}" } }
+      terms: { way: way, color: "puck(helps)" }
+    - step: clears
+      ring: *ring
+      terms: { way: way, color: "puck(helps)" }

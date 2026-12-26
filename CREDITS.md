@@ -112,6 +112,15 @@ code that uses it and listed here.
   generator of [JoshMermel/yajilin](https://github.com/JoshMermel/yajilin) (MIT)
   does, whose board also shades by a click and draws by a drag. The ideas only.
   In `src/engine/fill/deal/gaps.ts`.
+- **Backstop** is the puzzle of the board game Ricochet Robots, by Alex
+  Randolph. The rules only; no board of its is used. Its hint's search is
+  steered by the moves the marked piece would need if it could stop anywhere,
+  as [fogleman/Ricochet](https://github.com/fogleman/Ricochet), a solver of the
+  board game, is. That the other pieces' help forms a tree on nearly every
+  board, which is why a line can be told backward from its target, was found by
+  Hula, Adamczyk and Janota ("Fast Heuristic for Ricochet Robots", ICAART
+  2023). The ideas only. In `src/engine/position/movers-search.ts` and
+  `src/engine/position/movers-deal.ts`.
 
 ## This project
 

@@ -2593,6 +2593,12 @@ moves never listed).
   press on the token, dragged out and let go, the one the arrow drawn on the
   token (`ui.aim`) points to. Letting go on the token, or aimed at a wall,
   calls the swipe off. No key names `does`: the controls are the help page's.
+  **`toward` in `adj4` is a token of four ways**, sent by a press the way its
+  offset is longer. **`among` is for several tokens** (the `stopping` fixture):
+  the layer whose values from 1 are each a token on one cell, `aim` being
+  `b in cells where L(b) != 0`. A press on a token picks it and drags it, Enter
+  and Space pick the next, and the one picked is what a key or a press beside
+  sends, so it is known by its value (`ui.mover`) and stays picked as it moves.
   A hint's gesture is that drag, from the token to the neighbor.
   **On a board of `space.tiles` the aim crosses a side of the token's tile**
   ([`side-aim-input.ts`](../src/engine/position/side-aim-input.ts), the
@@ -2697,6 +2703,21 @@ moves never listed).
   each path of that chain still waits for, and its last step is the press's
   line (fact `joined`); each step is planned afresh from the marks before it,
   so asked again part way the plan is the rest of the same one.
+- **Pieces that slide until a wall or another piece stops them are `movers`**
+  (the `stopping` fixture; the game is Backstop). `play.draw`'s `movers`, `walls`
+  and `goal` ([`movers-draw.ts`](../src/engine/position/movers-draw.ts)) name
+  three layers: the movers' values, which an ID writes as `spots` (the cell of
+  each value in turn), the walls, 1 on a square's right and 2 below it, and the
+  one cell the marked mover, value 1, is bound for. `deal.movers`
+  ([`movers-deal.ts`](../src/engine/position/movers-deal.ts)) lays the walls and
+  picks a goal as many slides off as a setting says, one that can be worked back
+  from. `hint.planner.brings`
+  ([`brings.ts`](../src/engine/position/planners/brings.ts)) finds the fewest
+  slides on squares of its own and plays each as the compiled move, so a rule
+  that stopped a piece otherwise would throw. Its facts are read back from the
+  goal: on a shortest line every slide ends on the goal, stops a later one, frees
+  a later one's way, or goes on to a slide that does. A sentence says no count of
+  the slides to go, which the hint's own step counter shows.
 - **How paths look is a key of their `draw`** (`stitched`), and each look is
   an art in [`path-art.ts`](../src/engine/position/path-art.ts): a game that
   needs another adds an art there. `lost` names the layer that marks the path

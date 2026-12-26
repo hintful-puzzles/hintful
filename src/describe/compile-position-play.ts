@@ -282,12 +282,31 @@ function checkTap(
     );
 }
 
+/** Whether `b` is `g in cells where L(g) != 0`, any of the tokens of the layer
+ * `among` that a press picks from. */
+const isPicked = (b: Binder, among?: string): boolean =>
+  among !== undefined &&
+  b.kind === "in" &&
+  isName(b.of, "cells") &&
+  b.where !== null &&
+  equalTrees(b.where, parse(`${among}(${b.name}) != 0`));
+
+/** The neighbors of the cell `aim` that binder `to` ranges over, the eight, or
+ * the four beside it, or `null` where it ranges over neither. */
+function neighborsAimed(aim: string, to?: Binder): 4 | 8 | null {
+  if (to?.kind !== "in" || to.of.k !== "call") return null;
+  const { fn, args } = to.of;
+  if (args.length !== 1 || !isName(args[0], aim)) return null;
+  return fn === "adj8" ? 8 : fn === "adj4" ? 4 : null;
+}
+
 /** Refuses an aim whose binders are not its move's whole binding: a token's
- * cell, which the position gives, and a neighbor of it among the eight, or
- * on a `tiled` board a way across a side of its tile. */
+ * cell, which the position gives, or a press picks from several, and a neighbor
+ * of it among the eight or the four beside it, or on a `tiled` board a way
+ * across a side of its tile. */
 function checkAim(
   where: string,
-  { aim, toward }: AimJson,
+  { aim, toward, among }: AimJson,
   binders: readonly Binder[],
   sorts: ReadonlyMap<string, Sort>,
   positions: readonly PlanningJson[],
@@ -299,10 +318,15 @@ function checkAim(
     token === undefined ||
     sort?.k !== "elem" ||
     sort.e !== "cell" ||
-    !positions.every(({ position }) => positionGives(token, position))
+    !(
+      isPicked(token, among) ||
+      positions.every(({ position }) => positionGives(token, position))
+    )
   )
     throw new CompileError(
-      `${where}: the aim gives ${aim}, no cell the position gives`,
+      among === undefined
+        ? `${where}: the aim gives ${aim}, no cell the position gives`
+        : `${where}: the aim picks ${aim}, not one of the cells where ${among} is not 0`,
     );
   if (tiled) {
     // A way across a side, numbered as a roll table reads it.
@@ -315,18 +339,10 @@ function checkAim(
       throw new CompileError(
         `${where}: the aim goes toward ${toward}, not a side of ${aim}'s tile in {0, 1, 2, 3}`,
       );
-  } else {
-    const beside =
-      to?.kind === "in" &&
-      to.of.k === "call" &&
-      to.of.fn === "adj8" &&
-      to.of.args[0].k === "name" &&
-      to.of.args[0].name === aim;
-    if (!beside)
-      throw new CompileError(
-        `${where}: the aim goes toward ${toward}, not a neighbor of ${aim} among the eight`,
-      );
-  }
+  } else if (neighborsAimed(aim, to) === null)
+    throw new CompileError(
+      `${where}: the aim goes toward ${toward}, not a neighbor of ${aim} among the eight, or the four beside it`,
+    );
   for (const b of binders)
     if (b !== token && b !== to)
       throw new CompileError(`${where}: the aim does not give ${b.name}`);
@@ -685,6 +701,16 @@ function liftingOf(
   };
 }
 
+/** An aim of `move` as the engine plays it, one of `four` ways where its
+ * neighbor is among the four beside it. */
+function aimingOf(move: string, gesture: AimJson, moves: readonly MoveBinders[]) {
+  const to = moves
+    .find((m) => m.name === move)
+    ?.binders.find((b) => b.name === gesture.toward);
+  const four = neighborsAimed(gesture.aim, to) === 4;
+  return { aims: move, ...gesture, ...(four ? { four: true as const } : {}) };
+}
+
 export function gestureOf(
   gestures: PositionPlayJson["gestures"],
   applied: PlanningJson,
@@ -737,7 +763,7 @@ export function gestureOf(
     };
   }
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
-  if ("aim" in gesture) return { aims: move, ...gesture };
+  if ("aim" in gesture) return aimingOf(move, gesture, moves);
   if ("carry" in gesture) return liftingOf(move, gesture, moves);
   if ("line" in gesture) return { slides: move, ...gesture };
   if ("block" in gesture) return { move, ...gesture };
@@ -923,12 +949,13 @@ export function markedOn({ play }: PlanningJson): {
 type DrawJson = NonNullable<PositionPlayJson["draw"]>[number];
 
 /** The sort a step's marks name a piece of a board by, where `d` draws pieces
- * that are no squares of a grid and carry no stripes, or `null`. A step's
+ * that are no squares of a grid, or movers, and carry no stripes, or `null`. A step's
  * sorts on a board of points name sets of points, and two places of their
  * own. */
 function listedSort(d: DrawJson): string | null {
   if ("points" in d) return "point";
   if ("sticks" in d) return "stick";
+  if ("movers" in d) return d.movers;
   if ("cards" in d || "tiling" in d) return d.sort;
   return null;
 }
@@ -1118,6 +1145,26 @@ export const hungBy = ({ play }: Pick<PlanningJson, "play">): string | null =>
     "tubes" in d && d.hangs !== undefined ? [d.hangs] : [],
   )[0] ?? null;
 
+/** Movers on squares with walls between some, drawn alone: refused unless the ID
+ * writes the movers' `spots`, the walls are its free values 0 to 3,
+ * and the goal is one cell. */
+export function drawnMovers(draw: Drawn, applied: PlanningJson) {
+  const [drawn] = draw.flatMap((d) => ("movers" in d ? [d] : []));
+  if (drawn === undefined) return null;
+  drawnAlone(draw, "movers are");
+  const { movers: layer, walls, goal } = drawn;
+  if (!(applied.id ?? []).some((s) => "spots" in s && s.spots === layer))
+    throw new CompileError(
+      `play draw: movers ${layer}, no layer the id writes one of each value of`,
+    );
+  if (!paintsEachValue(applied, walls, 4))
+    throw new CompileError(`play draw: ${walls} is no layer of walls, 0 to 3 a cell`);
+  const held = Object.hasOwn(applied.position, goal) ? applied.position[goal] : null;
+  if (held === null || !isBit(held) || !states(held.once ?? null, "1"))
+    throw new CompileError(`play draw: ${goal} is a goal, and not 1 once`);
+  return { movers: { layer, walls, goal } };
+}
+
 /** What a grid of slots or holes draws alone, tubes or hooked ropes, or
  * `null` where `draw` is neither. */
 function drawnContainer(draw: Drawn, applied: PlanningJson) {
@@ -1177,7 +1224,7 @@ function drawOf(draw: Drawn, applied: PlanningJson) {
       throw new CompileError("play draw: a tiling is drawn alone, with its solid");
     return drawnTiling(tiling, solid ?? null, applied);
   }
-  const container = drawnContainer(draw, applied);
+  const container = drawnContainer(draw, applied) ?? drawnMovers(draw, applied);
   if (container !== null) return container;
   return drawnPair(draw, applied);
 }
@@ -1363,18 +1410,19 @@ function drawnPair(draw: Drawn, { position, space }: PlanningJson) {
 }
 
 /** Whether a planning game's deal reads setting `id`: the limit it carves to, how
- * many moves it shuffles by, the share of barriers, the moves its limit adds, a
+ * many moves it shuffles by or its movers' goal takes, the share of barriers, the moves its limit adds, a
  * deck's count, or how many ropes have a fixed end. */
 function readByDeal(deal: PlanningJson["deal"]): (id: string) => boolean {
   const limits = piecesStarts(deal).map(
     (s) => ("carve" in s ? s.carve : s.scatter).limit,
   );
-  const { shuffle, network, limit, cards, ropes } = deal ?? {};
+  const { shuffle, network, limit, cards, ropes, movers } = deal ?? {};
   return (id) =>
     limits.includes(id) ||
     shuffle?.times === id ||
     network?.barriers === id ||
     limit?.extra === id ||
+    movers?.slides === id ||
     ropes?.fixes?.by === id ||
     (cards?.decks ?? []).some((d) => d.count === id);
 }
@@ -1622,7 +1670,37 @@ function containerBounds(
 ) {
   if ("tubes" in s) return [tubesBounds(s, json.position, written)];
   if ("ropes" in s) return ropesBounds(s, json, written);
+  if ("spots" in s) return [spotsBounds(s, json, written)];
   return null;
+}
+
+/** The values a `spots` segment writes, each once, of a layer of a grid whose
+ * domain is `range(0, n)` of what the board is read with. */
+function spotsBounds(
+  { spots }: Extract<PositionSegmentJson, { spots: string }>,
+  { position, space }: Pick<PlanningJson, "position" | "space">,
+  written: readonly string[],
+) {
+  const where = `id: spots of ${spots}`;
+  if (space.grid === undefined) throw new CompileError(`${where}, on no grid`);
+  const layer = Object.hasOwn(position, spots) ? position[spots] : null;
+  const domain = layer?.domain;
+  if (
+    layer === null ||
+    layer.over !== undefined ||
+    domain?.k !== "call" ||
+    domain.fn !== "range" ||
+    domain.args.length !== 2 ||
+    !equalTrees(domain.args[0], parse("0"))
+  )
+    throw new CompileError(`${where}, no layer of range(0, n) a cell`);
+  const [least, most] = domain.args;
+  for (const size of written)
+    if (names(most, size))
+      throw new CompileError(
+        `${where}, whose domain reads ${size}, which the id writes`,
+      );
+  return { layer: spots, least, most, domainLeast: least };
 }
 
 /** The layers a board of hooked ropes has, as its segment or its drawing names
@@ -1840,6 +1918,7 @@ function writtenBy(
   if ("values" in s)
     return s.mark === undefined ? [s.values] : [s.values, s.mark.layer];
   if ("tubes" in s) return [s.tubes];
+  if ("spots" in s) return [s.spots];
   if ("ropes" in s) return ropeLayers(s);
   if ("table" in s) return [...s.table];
   if ("at" in s) return [s.at];
@@ -2035,7 +2114,7 @@ function checkSegment(
     if (s.mark !== undefined) checkMark(s, s.mark, applied);
     return;
   }
-  if ("tubes" in s || "ropes" in s) {
+  if ("tubes" in s || "ropes" in s || "spots" in s) {
     containerBounds(s, applied, sizesWritten(id));
     return;
   }
@@ -2539,6 +2618,12 @@ function checkGestureShown(
   if (tubed !== byColumn)
     throw new CompileError(
       "play draw: tubes are carried by column (`target: col`), and a column is carried only between tubes",
+    );
+  const [drawn] = draw.flatMap((d) => ("movers" in d ? [d.movers] : []));
+  const among = "aims" in gesture ? gesture.among : undefined;
+  if (among !== drawn)
+    throw new CompileError(
+      "play draw: an aim picks one of the movers drawn, and movers are aimed by one that picks them",
     );
   if (wrap && (!("tap" in gesture) || gesture.arrows !== undefined))
     throw new CompileError("play wrap: the cursor of a tap, and the arrows move none");

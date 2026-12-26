@@ -139,6 +139,9 @@ export interface PositionUi {
    * aimed along while the pointer is held, in a game whose token is aimed:
    * -1 while it is held on the token and no way is aimed, `null` otherwise. */
   aim?: GridDrag<{ octant: number }> | null;
+  /** The mover picked, by its value, which the arrow keys and a press send, in
+   * a game whose aim picks one of several. */
+  mover?: number;
   /** The cell pressed and the cells it selected, in a game whose press
    * selects first, until a move or the other button lets them go. */
   selected?: Selected | null;

@@ -20,6 +20,7 @@ import { paths } from "./segments/paths.ts";
 import { pieces } from "./segments/pieces.ts";
 import { ropes } from "./segments/ropes.ts";
 import type { Decoding, Encoding, ValueBounds } from "./segments/segment.ts";
+import { spots } from "./segments/spots.ts";
 import { sticks } from "./segments/sticks.ts";
 import { table } from "./segments/table.ts";
 import { tubes } from "./segments/tubes.ts";
@@ -38,6 +39,7 @@ const SEGMENT_KINDS = {
   table,
   tubes,
   at,
+  spots,
   list,
   network,
   pieces,

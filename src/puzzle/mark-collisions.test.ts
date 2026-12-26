@@ -25,6 +25,7 @@ import {
   MOST_ROPES,
   COL_SYMBOL as ROPE_SYMBOL,
 } from "../engine/position/hooked-ropes/draw.ts";
+import { COL_RIM } from "../engine/position/movers-draw.ts";
 import { POINTS_COL_LINE, POINTS_COL_OUTLINE } from "../engine/position/points-draw.ts";
 import { COL_SYMBOL } from "../engine/position/tubes-balls.ts";
 import { FIXTURE_GAMES } from "../engine/testing/fixture-games.ts";
@@ -81,6 +82,13 @@ const family = (first: number, n: number): number[] =>
 const BALL_SYMBOLS: Declared = {
   among: family(COL_SYMBOL + 2, 4),
   why: "two colors' symbols, each on a ball or a string's tie of its own color, a square apart from a diamond by its corners and a plus from a cross by its angle",
+};
+
+/** The marked mover's symbol, on it and on its goal. */
+const GOAL_SYMBOL: Declared = {
+  among: [COL_SYMBOL],
+  against: [COL_RIM],
+  why: "one symbol, on the marked mover and in the frame of the square it is bound for, which it says is its own",
 };
 
 /** A rope's symbol, in the corners of its sockets' plates and on its pegs, and
@@ -155,6 +163,7 @@ const FLEECE_IN_ITS_RIM: Declared = {
 };
 
 const DECLARED: Record<string, Declared[]> = {
+  backstop: [GOAL_SYMBOL],
   ballsort: [BALL_SYMBOLS],
   boats: [countBesideWaves(boats.play)],
   galaxies: [
@@ -196,6 +205,7 @@ const DECLARED: Record<string, Declared[]> = {
   numbering: [numberOnAPiece(numbering.play)],
   matching: [numberOnAPiece(matching.play, true)],
   hanging: [BALL_SYMBOLS],
+  stopping: [GOAL_SYMBOL],
   reaching: [BALL_SYMBOLS],
   tallying: [countBesideWaves(tallying.play)],
   tubing: [BALL_SYMBOLS],

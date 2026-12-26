@@ -1619,6 +1619,8 @@ draws a sliding line on its way and the arrows, whatever is on the squares,
 `points-draw.ts` points at coordinates joined by the lines of a relation, the
 crossed ones found by its own pass (`points/`), moved by `points-input.ts`,
 `cells-draw.ts` kinds of square by painter with a token on them,
+`movers-draw.ts` several movers on squares with walls between some (`movers.ts` their geometry and what each slide of a line is for, `movers-search.ts` the fewest slides, `movers-deal.ts` their deal), planned by `planners/brings.ts`,
+`crossing.ts` holds what a piece on its way across squares shows and the run a drag aims, for both of those,
 `tours.ts` plans a token that slides until stopped: its tour, and its hint's leg to the nearest cell it can gather,
 `pushes.ts` plans a token that walks and pushes pieces onto goals: a search over pushes from both ends, and its hint's push or run with what it settled of the piece's other pushes,
 `sprinkle.ts` deals counts of squares shuffled over a board, a token and a value on the squares the rules allow,

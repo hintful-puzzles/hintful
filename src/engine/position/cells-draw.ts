@@ -32,7 +32,7 @@ import { CELL, JOURNEY, type Journey, stepMarks } from "../contract/hint-words.t
 import type { Color, Point, Rect, Size } from "../contract/types.ts";
 import { octantOf } from "../input/octants.ts";
 import { liveDrag } from "../input/pointer.ts";
-import { drawRectOutline, glyphFont } from "../render/draw.ts";
+import { glyphFont } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
 import { connect, type Outline, spot } from "../render/path-arrow.ts";
@@ -43,6 +43,15 @@ import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
+import {
+  crossingTime,
+  type DrawnRun,
+  drawRun,
+  lineOf,
+  overlapKey,
+  overlapOn,
+  type Path,
+} from "./crossing.ts";
 import type { PositionUi } from "./input.ts";
 import { border, type PositionDrawState } from "./render.ts";
 
@@ -210,14 +219,8 @@ interface Passing {
   readonly piece: Sprite | null;
   /** Where the traveling token's middle is from this square's, in pixels. */
   readonly travel: Point | null;
-  /** The run a drag aims across this square, if it does: the arrow from
-   * the piece it drags to the middle of the square it ends on, and whether
-   * this is that square, which shows an outline where the piece will be. */
-  readonly run: {
-    readonly from: Outline;
-    readonly to: Point;
-    readonly ends: boolean;
-  } | null;
+  /** The run a drag aims across this square, if it does. */
+  readonly run: DrawnRun | null;
 }
 
 function drawCell(
@@ -282,21 +285,9 @@ function drawCell(
     );
   else if (travel !== null)
     drawToken(dr, ts, { x: x + travel.x, y: y + travel.y }, false, -1);
-  if (run !== null) {
-    // Three nested squares, a line that reads, where the piece will stand:
-    // a run of one square has an arrow too short to see under a finger.
-    const landing = (k: number) =>
-      squareRound(run.to.x, run.to.y, Math.floor((ts * 2) / 7) + k);
-    connect(dr, ts, run.from, { rect: landing(2) }, COL_AIM);
-    if (run.ends) for (let k = 0; k < 3; k++) drawRectOutline(dr, landing(k), COL_AIM);
-  }
+  if (run !== null) drawRun(dr, ts, run, COL_AIM);
   dr.unclip();
   dr.drawUpdate({ x, y, w: ts, h: ts });
-}
-
-/** The pixels `r` out from `(cx, cy)` on every side, as a box. */
-function squareRound(cx: number, cy: number, r: number): Rect {
-  return { x: cx - r, y: cy - r, w: 2 * r + 1, h: 2 * r + 1 };
 }
 
 /** The box a barrel is drawn in round `middle`: a square where the token is
@@ -463,19 +454,11 @@ function drawArrow(
   else dr.drawPolygon(shape, color, COL_OUTLINE);
 }
 
-/** Seconds a token takes to cross one square, before the root of the
- * distance: a long slide is faster per square than a short one. */
-const SQUARE_TIME = 0.1;
-
 /** The square of a once layer's token, or -1. */
 function tokenAt(token: ArrayLike<number>): number {
   for (let c = 0; c < token.length; c++) if (token[c] !== 0) return c;
   return -1;
 }
-
-/** The squares a token is on from one square to another, in order, both
- * ends included. */
-type Path = readonly number[];
 
 /** A token's way from one position shown to the next: its squares, and the
  * piece it pushes, which goes `steps` squares from square `from` to `onto`
@@ -503,19 +486,6 @@ export type TravelOf = (
 export type RulesOn = (
   board: PositionBoard<unknown>,
 ) => PositionRules<Layers, { readonly move: string }>;
-
-/** The squares along the line from `from` to `to` where it is a ray, else
- * the two ends. */
-function lineOf(w: number, from: number, to: number): Path {
-  const dx = (to % w) - (from % w);
-  const dy = Math.floor(to / w) - Math.floor(from / w);
-  const n = Math.max(Math.abs(dx), Math.abs(dy));
-  if (dx !== 0 && dy !== 0 && Math.abs(dx) !== Math.abs(dy)) return [from, to];
-  return Array.from(
-    { length: n + 1 },
-    (_, k) => from + k * (Math.sign(dy) * w + Math.sign(dx)),
-  );
-}
 
 /** The fewest moves `move` that take the token of layer `token` from `from`
  * to `to` in `p`, each played with the token alone moved, so what else
@@ -666,7 +636,7 @@ export function cellsMoveTime(
 
 /** How long the token takes along `travel`. */
 const timeOf = (travel: Travel | null): number =>
-  travel === null ? 0 : Math.sqrt(travel.path.length - 1) * SQUARE_TIME;
+  travel === null ? 0 : crossingTime(travel.path.length - 1);
 
 /** A mixed-radix code of what a square's layers paint, for its tile's key:
  * each layer's value, and a letter of 27 (none, then A to Z). */
@@ -844,21 +814,6 @@ function tokenFlags(lost: boolean, aim: number, hinted: number): number {
     ((aim + 1) << AIM_SHIFT) |
     (hinted >= 0 && aim === hinted ? HINTED : 0)
   );
-}
-
-/** Where `p`, a traveling token or the piece it pushes, is from square
- * (`x`, `y`) in pixels, while it overlaps that square; `null` when it does
- * not. */
-function overlapOn(p: Point | null, x: number, y: number, ts: number): Point | null {
-  if (p === null) return null;
-  return Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1
-    ? { x: Math.round((p.x - x) * ts), y: Math.round((p.y - y) * ts) }
-    : null;
-}
-
-/** An overlap's part of a tile's key, 0 for none. */
-function overlapKey(p: Point | null, ts: number): number {
-  return p === null ? 0 : ((p.x + ts) << 12) | (p.y + ts) | (1 << 24);
 }
 
 /** The run a drag aims, from the square it drags to the one it ends on. */

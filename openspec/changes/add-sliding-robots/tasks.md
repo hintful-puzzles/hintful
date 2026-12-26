@@ -1,6 +1,6 @@
 ## Next
 
-2.1: the prototype said a clear yes (design.md § "The prototype, what it says").
+4.1: the owner plays it. What they are asked is in design.md § "For the owner".
 
 ## 1. Prototype, before anything is built
 
@@ -10,22 +10,22 @@
 - [x] 1.3 On 50 dealt boards, how many steps of the shortest line can be given a reason
       worked back from the target
 - [x] 1.4 Nothing to ask the owner: the answer is a clear yes
-- [ ] 1.5 Remove `research/sliding-robots/` once the engine deals the game, and credit
+- [x] 1.5 Remove `research/sliding-robots/` once the engine deals the game, and credit
       the paper in the code that uses it, `CREDITS.md` and About
 
 ## 2. The engine, on a fixture first
 
-- [ ] 2.1 Each capability design.md § "What the engine lacks" still names, compiled,
+- [x] 2.1 Each capability design.md § "What the engine lacks" still names, compiled,
       on a fixture, with its spec delta. Remove `skip_specs`
 
 ## 3. The game
 
-- [ ] 3.1 The description: rules, ID, params, and the menu from measured deal times
-- [ ] 3.2 The hint: worked back from the target, the stop a robot needs and who can be it
-- [ ] 3.3 Its name and art, the help page, spec, icons and first save
-- [ ] 3.4 Played in the app by pointer, touch and keyboard, light and dark; the
+- [x] 3.1 The description: rules, ID, params, and the menu from measured deal times
+- [x] 3.2 The hint: worked back from the target, the stop a robot needs and who can be it
+- [x] 3.3 Its name and art, the help page, spec, icons and first save
+- [x] 3.4 Played in the app by pointer, touch and keyboard, light and dark; the
       hint's words read against the board by a subagent
-- [ ] 3.5 `npm run game -- <id>` and `npm run test:hint-sweeps` green, pushed
+- [x] 3.5 `npm run game -- backstop` and `npm run test:hint-sweeps` green, pushed
 
 ## 4. Acceptance
 

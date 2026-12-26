@@ -95,6 +95,8 @@ import {
 import { joinedSize } from "./joined-draw.ts";
 import { onlyAxis } from "./journey.ts";
 import { lookOf, type PositionDraw } from "./look.ts";
+import { wallsOf } from "./movers.ts";
+import { dealtMovers } from "./movers-deal.ts";
 import type { Across, PoweredNetwork } from "./network.ts";
 import { wiredKind } from "./network-draw.ts";
 import {
@@ -252,6 +254,7 @@ type DealtStart<P extends Layers, M, B> =
   | RandomStart
   | Backward
   | Tubes
+  | Movers
   | Ropes
   | Shapes
   | Sprinkle<P, B>
@@ -260,6 +263,18 @@ type DealtStart<P extends Layers, M, B> =
   | Graph
   | Pile
   | RulesetStarts;
+
+/** A start of movers, dealt as `movers-deal.ts` says: their layers; the number
+ * setting that says how many slides the goal takes; how many squares there are
+ * to a corner of wall; and the most slides a mover makes to one purpose. */
+interface Movers {
+  readonly movers: string;
+  readonly walls: string;
+  readonly goal: string;
+  readonly slides: string;
+  readonly corner: number;
+  readonly walk: number;
+}
 
 /** How the deal makes the start under each value of the size `by`, the
  * ruleset's, from `from` up. */
@@ -1314,6 +1329,7 @@ function laidOut<
     | Cards
     | { backward: unknown }
     | { tubes: unknown }
+    | Movers
     | { tangle: unknown }
   >,
 ): Started<P> {
@@ -1363,6 +1379,41 @@ function ropesDealt<
   return ropesStart(start, asked, rng) as P;
 }
 
+/** Movers put down among walls, and the goal, whose fewest slides are the
+ * board's par. */
+function moversDealt<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(d: Dealing<P, M, B, D>, start: Movers): Started<P> {
+  const { module, p, rng } = d;
+  const { w, h } = p;
+  const slides = settingOf(module.play, p, start.slides);
+  const { floor, at, goal } = dealtMovers(
+    {
+      w,
+      h,
+      movers: mostOf(d, start.movers, "dealt as movers"),
+      slides,
+      corners: Math.round((w * h) / start.corner),
+      walk: start.walk,
+    },
+    rng,
+  );
+  const on = (cells: readonly number[]): Int32Array => {
+    const layer = new Int32Array(w * h);
+    for (const [i, c] of cells.entries()) layer[c] = i + 1;
+    return layer;
+  };
+  const position = {
+    [start.movers]: on(at),
+    [start.walls]: wallsOf(floor),
+    [start.goal]: on([goal]),
+  } as unknown as P;
+  return { position, par: slides };
+}
+
 /** The position `start` deals, a start that is no graph. */
 function startedBy<
   P extends Layers,
@@ -1384,6 +1435,7 @@ function startedBy<
     const most = mostOf(d, start.tubes, "dealt in tubes");
     return { position: sortedTubes(d, rules, start.tubes, most), par: null };
   }
+  if ("movers" in start) return moversDealt(d, start);
   if ("tangle" in start) {
     const ropes = mostOf(d, start.ropes, "dealt as ropes") / 2;
     return { position: ropesDealt(d, start, ropes), par: null };

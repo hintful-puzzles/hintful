@@ -8,6 +8,7 @@ import pouringYaml from "../engine/testing/fixtures/pouring/pouring.description.
 import pushingYaml from "../engine/testing/fixtures/pushing/pushing.description.yaml?raw";
 import ropingYaml from "../engine/testing/fixtures/roping/roping.description.yaml?raw";
 import seatingYaml from "../engine/testing/fixtures/seating/seating.description.yaml?raw";
+import stoppingYaml from "../engine/testing/fixtures/stopping/stopping.description.yaml?raw";
 import summingYaml from "../engine/testing/fixtures/summing/summing.description.yaml?raw";
 import tubingYaml from "../engine/testing/fixtures/tubing/tubing.description.yaml?raw";
 import tumblingYaml from "../engine/testing/fixtures/tumbling/tumbling.description.yaml?raw";
@@ -1045,6 +1046,75 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
     });
 
+    describe("movers, picked and brought to a goal", () => {
+      const stopping = loadDescriptionFile(
+        stoppingYaml,
+        "stopping.description.yaml",
+      ) as Planning;
+      const { play, position, id = [] } = stopping;
+      const moved = (over: object): Planning => ({ ...stopping, ...over }) as Planning;
+      const played = (over: object): Planning => moved({ play: { ...play, ...over } });
+      const aim = (over: object): Planning =>
+        played({ gestures: { slide: { ...play?.gestures["slide"], ...over } } });
+
+      it("are told to the engine by the layers the board draws", () => {
+        const code = compile(stopping);
+        expect(code).toContain(
+          '"brings":"slide","budget":400000,"from":"b","to":"n","movers":"puck","walls":"wall","goal":"goal"',
+        );
+        expect(code).toContain('"among":"puck","four":true');
+        expect(code).toContain("puck: [0, cl.pucks]");
+      });
+
+      it.each<[string, Planning, string]>([
+        [
+          "an aim that picks by no layer of the movers",
+          aim({ among: "goal" }),
+          "the aim picks b, not one of the cells where goal is not 0",
+        ],
+        [
+          "an aim that picks none, though the movers are several",
+          aim({ among: undefined }),
+          "the aim gives b, no cell the position gives",
+        ],
+        [
+          "movers the id does not write as spots",
+          moved({ id: [{ values: "puck", before: "" }, ...id.slice(1)] }),
+          "movers puck, no layer the id writes one of each value of",
+        ],
+        [
+          "walls of other than four values",
+          moved({
+            position: { ...position, wall: { domain: "range(0, 4)" } },
+          }),
+          "wall is no layer of walls, 0 to 3 a cell",
+        ],
+        [
+          "a goal that is not one cell",
+          moved({ position: { ...position, goal: { domain: "range(0, 1)" } } }),
+          "goal",
+        ],
+        [
+          "spots of a layer whose domain is not from 0",
+          moved({
+            position: { ...position, puck: { domain: "range(1, pucks)" } },
+          }),
+          "spots of puck, no layer of range(0, n) a cell",
+        ],
+        [
+          "a deal by a number that is a size",
+          moved({
+            deal: { movers: { slides: "pucks", corner: 14, walk: 3 } },
+            settings: { pucks: stopping.settings?.["pucks"] },
+            play: { ...play, boards: ["6x6p2"] },
+          }),
+          "pucks is no number only the deal reads",
+        ],
+      ])("refuses %s", (_, json, message) => {
+        expect(() => compile(json)).toThrow(message);
+      });
+    });
+
     describe("the words of a dead end", () => {
       const gliding = loadDescriptionFile(
         glidingYaml,
@@ -1348,8 +1418,8 @@ describe("the position compiler refuses an ill-formed move", () => {
         "go: the aim gives a, no cell the position gives",
       ],
       [
-        "an aim toward a neighbor of four",
-        aimed("a in cells where ball(a) = 1, b in adj4(a)"),
+        "an aim toward a square that is no neighbor",
+        aimed("a in cells where ball(a) = 1, b in cells"),
         "go: the aim goes toward b, not a neighbor of a among the eight",
       ],
       [
@@ -2651,7 +2721,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a start both scrambled and arranged",
         { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
-        "scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards, as a graph, as a pile or as ropes, one of them",
+        "scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards, as a graph, as a pile, as ropes or as movers, one of them",
       ],
       [
         "a scramble by no move",
@@ -4387,7 +4457,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         [
           "a start beside another",
           { ...fall, deal: { ...fall.deal, random: "tile" } },
-          "shaped, dealt as cards, as a graph, as a pile or as ropes, one of them",
+          "shaped, dealt as cards, as a graph, as a pile, as ropes or as movers, one of them",
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json as Planning)).toThrow(message);

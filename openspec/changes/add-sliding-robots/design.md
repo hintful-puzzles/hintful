@@ -1,6 +1,7 @@
 ## Context
 
-The prototype says a clear yes (below), and the game is being built. What is said of
+The prototype said a clear yes (below), and the game is built: **Backstop**, whose robots
+are pucks. What is said of
 the code was read or inferred on 2026-12-25: re-check it. The board game's name and art are its publisher's, and neither is used.
 
 ## What it can share
@@ -35,10 +36,9 @@ with a fixture.
 
 ## The prototype, what it says
 
-2026-12-26, in `research/sliding-robots/`, 50 boards a row, each with a line of the length
+2026-12-26, in a prototype since removed (`git show 0fc3610b6:research/sliding-robots/`), 50 boards a row, each with a line of the length
 asked, one way to do it (order aside), a marked robot that cannot get there alone, and no
-robot that walks more than 3 slides to one purpose. `npm run scratch --
-research/sliding-robots/measure.ts 8 3 6 50 1 3` prints a row, and a board with its line.
+robot that walks more than 3 slides to one purpose.
 
 | Board, robots, moves | Deal in ms, median, 95th | Steps at their purpose, 1 slide from it, 2 | Blind play done in 50 moves |
 | --- | --- | --- | --- |
@@ -67,6 +67,17 @@ research/sliding-robots/measure.ts 8 3 6 50 1 3` prints a row, and a board with 
 
 - **The robots are one layer**, 0 for none and 1 for the marked one, so a move is a robot's
   square and a neighbor, as Inertia's is, and not one move a robot.
+- **What is searched is squares and walls, not the compiled move**, which would be too
+  slow: `brings` plays each slide it plans as the compiled move and throws where one
+  stops elsewhere. The search is A* by the slides the marked one would need if it could
+  stop anywhere. From positions 10 blind moves in, the worst took 24 ms at 8x8 with 3
+  pucks, 55 ms with 4, and 300 ms at 10x10 with 4, so every board stays on the menu.
+- **A line's slides are put in the order that changes puck least**, so a hint follows one
+  puck as far as it can.
+- **A sentence says where a puck is bound and no count of slides**, which the hint's step
+  counter shows. Where other pucks move first it says "later".
+- **The target is a square frame**, whose corners show when a puck stands on it: a ring
+  was all but hidden.
 - **`aim` gains the picking**, not a new gesture beside it: a press on a robot picks it, and
   it stays picked after it moves, since a robot often goes on. A press elsewhere, an arrow
   or a drag sends the picked one. Enter picks the next robot, so no cursor is needed. The
@@ -76,6 +87,19 @@ research/sliding-robots/measure.ts 8 3 6 50 1 3` prints a row, and a board with 
 - **The menu is by length**, short first, since size alone says little.
 - **Walls are right-angled pairs, no two touching, and stubs on the edge**, about one pair
   to 14 squares, as on the board game's boards.
+
+## For the owner
+
+Built as proposed, with these choices of ours:
+
+- **The name, Backstop**, and pucks for robots. Sliding Robots finds it
+  in the catalog's search.
+- **A tap on the board sends the picked puck** toward the tap, as Inertia's ball goes. Is
+  that handy, or does a missed tap on a puck send another one by surprise?
+- **Where a puck would stop is shown only while it is dragged.** Should the picked puck
+  always show its four stops, as faint dots? It would spare tracing and give some away.
+- **The fewest moves are shown from the start**, `Moves: 0 (min 5)`. The menu names them.
+- **The menu** goes from 6x6 with 2 pucks and 3 moves to 10x10 with 4 pucks and 8.
 
 ## Risks
 

@@ -8,6 +8,7 @@ import { cellsText } from "./cells-draw.ts";
 import type { RopesDraw } from "./hooked-ropes/draw.ts";
 import { taskOf } from "./hooked-ropes/layers.ts";
 import type { PositionDraw } from "./look.ts";
+import { moversText } from "./movers-draw.ts";
 import { pathLetter } from "./paths.ts";
 import type { PiecesDraw } from "./pieces.ts";
 import { membersOf } from "./render.ts";
@@ -59,15 +60,12 @@ export function positionText<P extends Layers, B>(
     });
   }
   if ("pieces" in draw) return piecesText(draw, w, h, position);
-  if ("colors" in draw) {
-    const values = position[draw.colors.layer];
-    return gridText(w, h, (x, y) => String(values[y * w + x]));
-  }
-  if ("discs" in draw) {
-    const values = position[draw.discs.layer];
+  if ("colors" in draw || "discs" in draw) {
+    const values = position["colors" in draw ? draw.colors.layer : draw.discs.layer];
     return gridText(w, h, (x, y) => String(values[y * w + x]));
   }
   if ("cells" in draw) return cellsText(draw, w, h, position, lost);
+  if ("movers" in draw) return moversText(draw, w, h, position);
   if ("ropes" in draw) return ropesText(draw, w, h, position);
   if ("tubes" in draw) return tubesText(draw, w, h, position);
   if ("paths" in draw) {

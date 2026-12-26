@@ -232,11 +232,11 @@ function speaker<S, E, R extends string>(
     voice.sentence(step as never, place(s, step, said) as never);
 }
 
-/** How a board says a value: by the name of its color, on a board of colors or
- * of tubes. */
+/** How a board says a value: by the name of its color, on a board of colors,
+ * of tubes or of movers. */
 function valueWord(draw: PositionDraw): Voice<unknown>["value"] {
   if ("colors" in draw) return colorWordOf(draw);
-  if ("tubes" in draw) return (v) => FREE_NAMES[v - 1];
+  if ("tubes" in draw || "movers" in draw) return (v) => FREE_NAMES[v - 1];
   return String;
 }
 

@@ -1998,6 +1998,78 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/movers-search.ts",
+    cases: [
+      {
+        within: "add",
+        why: "a position come to by fewer slides keeps the longer way",
+        find: "if (i >= 0 && this.made[i] <= made) return -1;",
+        replace: "if (i >= 0) return -1;",
+      },
+      {
+        within: "floorTo",
+        why: "the floor under what is left is no floor, and a longer line passes for the shortest",
+        find: "far[n] = far[c] + 1;",
+        replace: "far[n] = far[c] + 3;",
+      },
+      {
+        within: "slidesToEach",
+        why: "a square another mover stops on is taken for one the marked one reaches",
+        find: "&& mover === 0 &&",
+        replace: "&&",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/movers.ts",
+    cases: [
+      {
+        within: "purposesOf",
+        why: "a slide that stops another is said to be on its way",
+        find: "if (stopped >= 0) return",
+        replace: "if (stopped > 99) return",
+      },
+      {
+        within: "byWalks",
+        why: "slides are made in any order, whether or not each still goes as it did",
+        find: "if (slideTo(floor, now, s.from, s.way) !== s.to) return;",
+        replace: "",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/movers-deal.ts",
+    cases: [
+      {
+        within: "canBeWorkedBack",
+        why: "a goal the marked mover reaches alone is dealt",
+        find: "if (comesAlone(floor, at, goal)) return false;",
+        replace: "",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/planners/brings.ts",
+    cases: [
+      {
+        within: "played",
+        why: "a compiled move that stops elsewhere passes unseen",
+        find: "!== `${before[i + 1]}`",
+        replace: "=== null",
+      },
+      {
+        within: "toldOf",
+        why: "a walk another mover breaks into is told as going straight on",
+        find: ": slides[slides.length - 1] >= slides.length,",
+        replace: ": false,",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/planners/mends.ts",
     cases: [
       {
@@ -2077,17 +2149,18 @@ export const MODULES = [
 
   {
     module: "src/engine/position/aim-input.ts",
+    testedVia: "src/engine/position/game.ts",
     cases: [
       {
         within: "aimInput",
         why: "letting go on the token sends it where the drag last pointed, not calls it off",
-        find: "return was < 0 ? UI_UPDATE : (sending(cx, s, was) ?? UI_UPDATE);",
-        replace: "return sending(cx, s, was < 0 ? 2 : was) ?? UI_UPDATE;",
+        find: "return was < 0 ? UI_UPDATE : (sending(cx, s, ui, was) ?? UI_UPDATE);",
+        replace: "return sending(cx, s, ui, was < 0 ? 2 : was) ?? UI_UPDATE;",
       },
       {
-        within: "aimInput",
+        within: "aimedAt",
         why: "a drag toward a wall is aimed at it, so letting go makes no move but the arrow shows",
-        find: "return sending(cx, s, octant) === null ? -1 : octant;",
+        find: "return sending(cx, s, ui, octant) === null ? -1 : octant;",
         replace: "return octant;",
       },
       {
@@ -2105,8 +2178,20 @@ export const MODULES = [
       {
         within: "sending",
         why: "a man boxed in by crates has no step, so no key finds him to push",
-        find: "const token = tokenOf(cx, s) ?? (otherwise === undefined ? null : drawnOf(cx, s));",
-        replace: "const token = tokenOf(cx, s);",
+        find: "const token = actedOn(cx, s, ui);",
+        replace: "const token = tokenOf(cx, s, ui);",
+      },
+      {
+        within: "wayOf",
+        why: "a press far along a row and a little below it sends a token of four ways down",
+        find: "Math.abs(dx) > Math.abs(dy) ?",
+        replace: "Math.abs(dx) < Math.abs(dy) ?",
+      },
+      {
+        within: "picks",
+        why: "Enter past the last token picks none",
+        find: "((ui.mover ?? 1) % most) + 1",
+        replace: "(ui.mover ?? 1) + 1",
       },
       {
         within: "keysBeside",

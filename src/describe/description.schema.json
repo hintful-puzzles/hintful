@@ -1571,6 +1571,7 @@
                   { "required": ["values"] },
                   { "required": ["tubes"] },
                   { "required": ["ropes"] },
+                  { "required": ["spots"] },
                   { "required": ["table"] },
                   { "required": ["network"] },
                   { "required": ["pieces"] },
@@ -1630,7 +1631,8 @@
                     "starts",
                     "graph",
                     "pile",
-                    "ropes"
+                    "ropes",
+                    "movers"
                   ]
                 }
               }
@@ -1646,6 +1648,7 @@
                       "list",
                       "values",
                       "tubes",
+                      "spots",
                       "table",
                       "network",
                       "pieces",
@@ -2253,12 +2256,15 @@
                     "type": "object",
                     "required": ["aim", "toward"],
                     "additionalProperties": false,
-                    "description": "A token sent one way by the keys and a press (`engine/position/aim-input.ts`): `aim` is the binder that is the token's cell, which the position gives, and `toward` its neighbor (`in adj8`); a press on the token dragged out aims it too. On a board of `space.tiles`, `toward` is `in {0, 1, 2, 3}`, the side of the token's tile left, right, up or down that the move crosses (`engine/position/side-aim-input.ts`): a key crosses the side that lies its way, a press the side whose sector it falls in.",
+                    "description": "A token sent one way by the keys and a press (`engine/position/aim-input.ts`): `aim` is the binder that is the token's cell, which the position gives, and `toward` its neighbor (`in adj8`, or `in adj4` for a token that goes only up, right, down and left, where a press sends it the way its longer side lies along); a press on the token dragged out aims it too. `among` is for several tokens: the layer whose values from 1 are each a token on one cell, with `aim` bound `in cells where L(b) != 0`, `L` that layer; a press on a token picks it, Enter and Space pick the next, the first is picked to begin with, and what is sent is the one picked, which stays so. On a board of `space.tiles`, `toward` is `in {0, 1, 2, 3}`, the side of the token's tile left, right, up or down that the move crosses (`engine/position/side-aim-input.ts`): a key crosses the side that lies its way, a press the side whose sector it falls in.",
                     "properties": {
                       "aim": {
                         "type": "string"
                       },
                       "toward": {
+                        "type": "string"
+                      },
+                      "among": {
                         "type": "string"
                       }
                     }
@@ -2320,7 +2326,7 @@
             },
             "draw": {
               "type": "array",
-              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, the `network` alone, `pieces` alone, `paths` alone, `colors` alone, `discs` alone, `tubes` alone, `points` alone, or `cells` with the `mover` that stands on them.",
+              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, the `network` alone, `pieces` alone, `paths` alone, `colors` alone, `discs` alone, `tubes` alone, `points` alone, `movers` alone, or `cells` with the `mover` that stands on them.",
               "minItems": 1,
               "items": {
                 "oneOf": [
@@ -2570,6 +2576,23 @@
                       "pushes": {
                         "type": "string",
                         "description": "The sort of a step's mark that is a whole push, named by two cells, the piece's and the square it is pushed onto, in pairs: a ring round both squares, stripes across them, or, outlined, an arrow from the one to the other (the pushes a step sets against its own). With it, a step of the board may stripe."
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["movers", "walls", "goal"],
+                    "additionalProperties": false,
+                    "description": "Pieces on squares with walls between some (`engine/position/movers-draw.ts`), aimed by a gesture that picks one `among` them: `movers` is the layer the ID writes as `spots`, each a disc of its own color with that color's symbol, 1 the marked one; `walls` a layer of 0 to 3 the ID writes, 1 where a wall is on the right of a square and 2 more where one is below it, drawn thick on the line between, as the board's edge is; `goal` a layer that is 1 once, a square frame of the marked one's color round its symbol. The one picked is ringed. One that is dragged shows an arrow to the square it would stop on. A move takes it across each square on its way, in 0.1 s times the root of the squares crossed. A step's marks are on cells, a ring and an outline. A step's number said as `{term}` is the color's name.",
+                    "properties": {
+                      "movers": {
+                        "type": "string"
+                      },
+                      "walls": {
+                        "type": "string"
+                      },
+                      "goal": {
+                        "type": "string"
                       }
                     }
                   },
@@ -4320,6 +4343,20 @@
               },
               {
                 "type": "object",
+                "required": ["spots"],
+                "additionalProperties": false,
+                "description": "The one cell of each value of a layer of a planning game's position, from 1 to the most of its domain `range(0, n)`, in that order: its column, a comma and its row, with commas between them. Each value is on one cell and every other cell holds 0, which the ID's reader holds a board to. `before` is written before them. Any game of a few pieces told apart, each on a square.",
+                "properties": {
+                  "spots": {
+                    "type": "string"
+                  },
+                  "before": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
                 "required": ["at"],
                 "additionalProperties": false,
                 "description": "The cell where a layer of a planning game's position, of 0 and 1 a cell and 1 `once`, is 1: its column, a comma and its row, or on a list board its index. `before` is written before it.",
@@ -4964,6 +5001,17 @@
                   "type": "integer",
                   "minimum": 1
                 }
+              }
+            },
+            "movers": {
+              "type": "object",
+              "description": "A planning game's start of movers among walls (`engine/position/movers-deal.ts`), on a board that draws `movers`: right-angled pairs of walls, one to so many squares as `corner` says and no two touching, and a stub of wall out from each side; the movers on squares at random; and the goal a square the marked one comes to rest on in as many slides as the number setting `slides` says and no fewer, which is the board's par. Kept only where the marked one cannot come there alone, there is one way there but for the order of the slides, and no mover makes more than `walk` slides to one purpose. Any game of pieces that slide until something stops them.",
+              "required": ["slides", "corner", "walk"],
+              "additionalProperties": false,
+              "properties": {
+                "slides": { "type": "string" },
+                "corner": { "type": "integer", "minimum": 1 },
+                "walk": { "type": "integer", "minimum": 1 }
               }
             },
             "tubes": {
@@ -6795,6 +6843,16 @@
                     "astray": { "type": "string" },
                     "budget": { "type": "integer", "minimum": 1 },
                     "rivals": { "type": "integer", "minimum": 1 }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "`brings: M`: on a board that draws `movers`, the game's one move `M` is an `aim` that picks one, which goes straight on until a wall or another stops it, and the board is finished where the marked one rests on the goal. The planner finds the fewest slides that finish it, listing at most `budget` positions, past which the hint says the position is out of its reach, and proves a position lost where the search ends. It searches on squares and walls of its own, plays each slide it plans as the compiled move, and throws where one does not stop where planned. The line's slides are put in the order that changes mover least. Its facts are read back from the goal, of the walk a slide is of, the slides that mover makes to one purpose: `left`, how many slides the line has; `slides`, how many the walk has left, this one included; `way`, `up`, `right`, `down` or `left`; `lands`, the cell this one ends on; `role`, what the walk is for, `goal` (it ends there), `stop` (another mover comes to a stop against it) or `clear` (it gets out of another's way); `rests`, the cell the walk ends on; `helps`, where the mover it is for stands now, its own cell where that is the goal's; `there`, where that one's slide then ends; `later`, whether another mover is sent before the walk ends, or where this slide ends it, whether another slide comes before the one it is for; and `continues`. Any game of pieces that slide until something stops them, one of them bound for a square.",
+                  "required": ["brings", "budget"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "brings": { "type": "string" },
+                    "budget": { "type": "integer", "minimum": 1 }
                   }
                 },
                 {

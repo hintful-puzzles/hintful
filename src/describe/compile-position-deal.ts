@@ -759,6 +759,33 @@ function tubesBlock(applied: PlanningApplied, layer: string): string[] {
   ];
 }
 
+/** `start` of movers among walls. Refused unless the board draws movers whose
+ * layers are all the position's, and `slides` is a number only the deal reads. */
+function moversBlock(
+  applied: PlanningApplied,
+  { slides, corner, walk }: NonNullable<DealJson["movers"]>,
+  settings: readonly SettingOut[],
+): string[] {
+  const { position, play } = applied.json;
+  const where = "deal movers";
+  const [drawn] = (play?.draw ?? []).flatMap((d) => ("movers" in d ? [d] : []));
+  if (drawn === undefined) throw new CompileError(`${where}: and the board draws none`);
+  const { movers, walls, goal } = drawn;
+  for (const name of Object.keys(position))
+    if (![movers, walls, goal].includes(name))
+      throw new CompileError(`${where}: ${name}, which nothing makes`);
+  const s = settings.find((x) => x.id === slides);
+  if (s?.kind !== "number" || s.gives !== undefined)
+    throw new CompileError(`${where}: ${slides} is no number only the deal reads`);
+  const start = { movers, walls, goal, slides, corner, walk };
+  return [
+    "/** The start the engine deals: movers among walls, and a goal the marked one",
+    " * takes so many slides to. */",
+    `export const start = ${JSON.stringify(start)} as const;`,
+    "",
+  ];
+}
+
 /** `start` of hooked ropes, tangled by random moves. Refused unless the ID
  * writes `layer` as the pegs of its `ropes`, whose layers are all the
  * position's, and ends are fixed by a choice of the deal's, a share a choice,
@@ -928,7 +955,7 @@ function pileBlock(
 }
 
 /** `start` that reads nothing of the description but its own fields and the
- * board's layers: unplayed, built backward, in tubes or of ropes; `null`
+ * board's layers: unplayed, built backward, in tubes, of ropes or of movers; `null`
  * where `deal` states none of them. */
 function ownStartBlock(
   applied: PlanningApplied,
@@ -939,6 +966,7 @@ function ownStartBlock(
   if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);
   if (deal.tubes !== undefined) return tubesBlock(applied, deal.tubes);
   if (deal.ropes !== undefined) return ropesBlock(applied, deal.ropes, settings);
+  if (deal.movers !== undefined) return moversBlock(applied, deal.movers, settings);
   return null;
 }
 
@@ -966,6 +994,7 @@ function statesStart(deal: PlanningApplied["json"]["deal"]): boolean {
     deal?.backward,
     deal?.tubes,
     deal?.ropes,
+    deal?.movers,
     deal?.shapes,
     deal?.cards,
     deal?.graph,
@@ -974,7 +1003,7 @@ function statesStart(deal: PlanningApplied["json"]["deal"]): boolean {
   const stated = starts.filter((s) => s !== undefined).length;
   if (stated > 1)
     throw new CompileError(
-      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards, as a graph, as a pile or as ropes, one of them",
+      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards, as a graph, as a pile, as ropes or as movers, one of them",
     );
   if (deal?.limit !== undefined && deal.random === undefined)
     throw new CompileError("deal limit: and no start dealt at random");

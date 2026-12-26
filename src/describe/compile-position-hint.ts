@@ -8,6 +8,7 @@
 import { adjectiveDefect, unboundDefect } from "../engine/contract/wording-rules.ts";
 import { calloutPieces } from "../engine/hint/stated-clauses.ts";
 import { BUTTON } from "../engine/position/pick-input.ts";
+import type { BringsMove } from "../engine/position/planners/brings.ts";
 import {
   COORDINATE_SORTS,
   PLANNER_FACTS,
@@ -18,6 +19,7 @@ import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { bareOf, body, bound, ofGrid, param } from "./compile-position-code.ts";
 import {
   carryingOf,
+  drawnMovers,
   isArranged,
   isBit,
   type MoveBinders,
@@ -181,6 +183,7 @@ type ClearsJson = Extract<PlannerJson, { clears: string }>;
 type FinishesJson = Extract<PlannerJson, { finishes: string }>;
 type ReachesJson = Extract<PlannerJson, { reaches: string }>;
 type MendsJson = Extract<PlannerJson, { mends: string }>;
+type BringsJson = Extract<PlannerJson, { brings: string }>;
 type ToursJson = Extract<PlannerJson, { tours: string }>;
 type PushesJson = Extract<PlannerJson, { pushes: string }>;
 type FoldsJson = Extract<PlannerJson, { folds: string }>;
@@ -606,6 +609,35 @@ function toured(
     refuse(`${strands} is no dead-end claim`);
   const { aim, toward } = gesture as { aim: string; toward: string };
   return { from: aim, to: toward, token: mover.mover, layer: cells.cells };
+}
+
+/**
+ * What the planner `brings` reads beside its budget: the binders of the aim that
+ * makes its move, and the layers of the movers, the walls and the goal, which the
+ * board draws. Refused unless the move is the game's one, the board draws movers,
+ * and a position is lost by no move.
+ */
+function broughtTo(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  { brings }: BringsJson,
+): Pick<BringsMove, "from" | "to" | "movers" | "walls" | "goal"> {
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `hint planner: ${why}, and brings plans the one move of a game on a grid that aims one of the movers it draws`,
+    );
+  };
+  const { play, lose } = applied.json;
+  if (moves.length !== 1) refuse(`the game has moves beside ${brings}`);
+  if ((lose ?? []).length > 0) refuse("a lost position has no moves");
+  const gestures = play?.gestures ?? {};
+  const gesture = Object.hasOwn(gestures, brings) ? gestures[brings] : undefined;
+  if (gesture === undefined || !("aim" in gesture))
+    return refuse(`no aim makes ${brings}`);
+  const drawn = drawnMovers(play?.draw ?? [], applied.json);
+  if (drawn === null) return refuse("the board draws no movers");
+  const { layer: movers, walls, goal } = drawn.movers;
+  return { from: gesture.aim, to: gesture.toward, movers, walls, goal };
 }
 
 /**
@@ -1254,13 +1286,19 @@ export function positionHintBlock(
   ];
 }
 
+type OnBoardJson = ReachesJson | MendsJson | ToursJson | BringsJson;
+
+/** Whether `planner` is told what `boardTold` reads, and nothing more. */
+const readsBoard = (planner: PlannerJson): planner is OnBoardJson =>
+  ["reaches", "mends", "tours", "brings"].some((kind) => kind in planner);
+
 /** What a planner of the game's one move on a board drawn its own way reads
  * of the board beside its budget: the tubes it reaches, the ropes it unhooks,
- * or the token it tours. */
+ * the token it tours or the movers it brings. */
 function boardTold(
   applied: PlanningApplied,
   moves: readonly MoveBinders[],
-  planner: ReachesJson | MendsJson | UnhooksJson | ToursJson,
+  planner: OnBoardJson | UnhooksJson,
   env: Env,
 ): object {
   if ("mends" in planner && env.defs.get(planner.astray)?.params.length !== 1)
@@ -1270,6 +1308,7 @@ function boardTold(
   if ("reaches" in planner || "mends" in planner)
     return reachedTubes(applied, moves, planner);
   if ("unhooks" in planner) return unhookedRopes(applied, moves, planner);
+  if ("brings" in planner) return broughtTo(applied, moves, planner);
   return toured(applied, moves, planner);
 }
 
@@ -1362,7 +1401,7 @@ function plannerFields(c: {
         ...finishedJumps(applied, moves, planner, env, applied.deadEnds),
       },
     };
-  else if ("reaches" in planner || "mends" in planner || "tours" in planner)
+  else if (readsBoard(planner))
     return { told: { ...planner, ...boardTold(applied, moves, planner, env) } };
   else if ("pushes" in planner)
     return { told: { ...planner, ...pushedBy(applied, move, planner) } };

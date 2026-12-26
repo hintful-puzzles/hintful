@@ -57,6 +57,23 @@ bump:settings.ends  full=6x7mOEde  brief=6x7mO
 bump:settings.symmetrical  full=6x7mOdeS  brief=6x7mO"
 `;
 
+exports[`encoded params are byte-stable > backstop 1`] = `
+"default  full=6x6p2m3
+preset:6x7, 2 pucks, 4 moves  full=6x7p2m4
+preset:7x7, 3 pucks, 4 moves  full=7x7p3m4
+preset:7x8, 3 pucks  full=7x8p3m5
+preset:8x8, 3 pucks, 6 moves  full=8x8p3m6
+preset:8x9, 4 pucks, 6 moves  full=8x9p4m6
+preset:8x9, 4 pucks, 7 moves  full=8x9p4m7
+preset:9x10, 4 pucks, 7 moves  full=9x10p4m7
+preset:10x10, 4 pucks, 8 moves  full=10x10p4m8
+bump:w  full=7x6p2m3
+bump:h  full=6x7p2m3
+bump:diff  full=6x6p2m3
+bump:sizes.pucks  full=6x6p3m3
+bump:settings.moves  full=6x6p2m4"
+`;
+
 exports[`encoded params are byte-stable > ballsort 1`] = `
 "default  full=7h4e2
 preset:4 colors  full=4h4e2

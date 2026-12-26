@@ -3,7 +3,7 @@
  * turn), a network (`network-draw.ts`), pieces
  * (`pieces.ts`), paths (`path-draw.ts`), colors (`colors-draw.ts`), discs
  * (`discs-draw.ts`), tubes (`tubes-draw.ts`), cells (`cells-draw.ts`),
- * cards (`cards-draw.ts`), a tiling (`tiling-draw.ts`), points
+ * movers (`movers-draw.ts`), cards (`cards-draw.ts`), a tiling (`tiling-draw.ts`), points
  * (`points-draw.ts`), a pile of sticks (`sticks-draw.ts`) or hooked ropes
  * (`hooked-ropes/draw.ts`). */
 
@@ -60,6 +60,13 @@ import { SETTLE_TIME } from "./hooked-ropes/picture.ts";
 import type { PositionUi } from "./input.ts";
 import { joinedColors, newJoinedDrawState, redrawJoined } from "./joined-draw.ts";
 import { SLIDE_TIME, type SlidingLines } from "./line-draw.ts";
+import {
+  type MoversDraw,
+  moversColors,
+  moversMoveTime,
+  newMoversDrawState,
+  redrawMovers,
+} from "./movers-draw.ts";
 import type { PoweredNetwork } from "./network.ts";
 import { type NetworkDraw, networkColors, redrawNetwork } from "./network-draw.ts";
 import { pathsColors } from "./path-art.ts";
@@ -138,6 +145,7 @@ export type PositionDraw =
   | DiscsDraw
   | TubesDraw
   | CellsDraw
+  | MoversDraw
   | CardsDraw
   | TilingDraw
   | PointsDraw
@@ -304,6 +312,17 @@ const tubesLook = (draw: TubesDraw, ownColors: OwnColors | null): PositionLook =
   redraw: (dr, ds, frame) => redrawTubes(draw, ownColors, dr, ds, frame),
 });
 
+const moversLook = (draw: MoversDraw): PositionLook => ({
+  // The mover crosses each square on its way.
+  moveTime: (board, was, now) => moversMoveTime(draw, board, was, now),
+  colors: moversColors,
+  newDrawState: newMoversDrawState,
+  redraw: (dr, ds, frame) => redrawMovers(draw, dr, ds, frame),
+});
+
+const piecesOnLook = (draw: MoversDraw | RopesDraw): PositionLook =>
+  "movers" in draw ? moversLook(draw) : ropesLook(draw);
+
 function cellsLook(
   draw: CellsDraw,
   rulesOn: RulesOn | null,
@@ -378,7 +397,7 @@ function drawnLook(
       redraw: (dr, ds, frame) => redrawDiscs(draw, dr, ds, frame),
     };
   if ("cells" in draw) return cellsLook(draw, rulesOn, lost);
-  if ("ropes" in draw) return ropesLook(draw);
+  if ("movers" in draw || "ropes" in draw) return piecesOnLook(draw);
   if ("tubes" in draw) return tubesLook(draw, ownColors);
   if ("cards" in draw)
     return {

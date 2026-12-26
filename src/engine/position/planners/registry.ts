@@ -3,6 +3,7 @@
 import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
 import type { PlannerName } from "../planners.ts";
+import { type BringsMove, bringsPlanner } from "./brings.ts";
 import { type ClearsMove, clearsPlanner } from "./clears.ts";
 import { type FinishesMove, finishesPlanner } from "./finishes.ts";
 import { type FoldsMove, foldsPlanner } from "./folds.ts";
@@ -35,6 +36,7 @@ export interface PlannerMoves {
   readonly finishes: FinishesMove;
   readonly reaches: ReachesMove;
   readonly mends: MendsMove;
+  readonly brings: BringsMove;
   readonly tours: ToursMove;
   readonly pushes: PushesMove;
   readonly folds: FoldsMove;
@@ -55,6 +57,7 @@ const PLANNERS: { readonly [K in PlannerName]: Builder<PlannerMoves[K]> } = {
   finishes: finishesPlanner,
   reaches: reachesPlanner,
   mends: mendsPlanner,
+  brings: bringsPlanner,
   tours: toursPlanner,
   pushes: pushesPlanner,
   folds: foldsPlanner,

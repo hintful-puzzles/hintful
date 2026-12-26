@@ -179,6 +179,29 @@ export const PLANNER_FACTS = {
     verdict: ["unsettled", "none", "every", "only", "onlyThese", "alsoThese"],
     relation: "relation",
   },
+  /** A slide of one of several movers, on a shortest line that brings the marked
+   * one to its goal (`brings.ts`), told by the walk it is of, the slides that
+   * mover makes to one purpose: the slides the line has; those the walk has
+   * left, this one included; the way it goes; the cell it lands on; what the
+   * walk is for (`role`): it ends on the `goal`, where another mover comes to a
+   * `stop` against it, or out of another's way (`clear`); the cell the walk
+   * ends on; the cell where the mover it is for stands now (its own, bound for
+   * the goal); the cell that one's slide then lands on; whether another slide
+   * comes first (`later`), before the walk ends, or where this one ends it,
+   * before the slide it is for; and whether it goes on with the
+   * slide before it. */
+  brings: {
+    left: "number",
+    slides: "number",
+    way: ["up", "right", "down", "left"],
+    lands: "cell",
+    role: ["goal", "stop", "clear"],
+    rests: "cell",
+    helps: "cell",
+    there: "cell",
+    later: "flag",
+    continues: "flag",
+  },
   /** A slide of a token that goes on until the rules stop it, on the leg the
    * tour (`tours.ts`) goes to the nearest cell it can collect by, told by: the
    * way it is sent, and the way another slide from the same square would
