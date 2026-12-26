@@ -111,6 +111,12 @@ Played on a phone, 10x10 Normal:
   of 320 boards dealt before, 6x5 to 10x10, stopped short. With it all 320 finish, the same
   boards are dealt, and a 10x10 Easy board takes 160 steps for 170.
 
+- "One region can't be both the striped P and the outlined U" restates a rule too, and is
+  **removed**, of letters side by side and of regions grown to touch (played again on
+  2026-12-26). The techniques read two letters as apart, and a region that has its five
+  squares is walled off in one step. The same 220 boards are dealt, 6x5 to 10x10, and all
+  finish; a 10x10 Normal board takes 98 steps for 146.
+
 ### The way to play, proposed
 
 The answer stays the walls, so IDs, the solver and the hint's steps stay as they are. What
@@ -153,6 +159,9 @@ board (keys and board take their presses apart today), and a letter penciled on 
 whose answer is its edges.
 
 ## For the owner
+
+**Answered on 2026-12-26**: the new way to play is right, turning by a tap with it. No more
+rulesets were asked for, so tasks.md § 4 was left unbuilt.
 
 - **Is it worth more rulesets?** Section 4's order, or another.
 - **The tiers**: Normal shows about a third fewer letters than Easy and asks the player to

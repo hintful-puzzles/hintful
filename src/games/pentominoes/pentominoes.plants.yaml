@@ -15,11 +15,11 @@ techniques:
     for: >-
       O = joined, e in edges where not known(e), A = through(end1(e), O), b =
       end2(e) where b not in A, B = through(b, O) where |A| + |B| >= 5
-  # A letter and none read as different letters.
-  lettersDiffer:
+  # Four squares read as a whole region.
+  finished:
     for: >-
-      O = joined, e in edges where not known(e), A = through(end1(e), O), b =
-      end2(e) where b not in A, B = through(b, O) where letterOf(A) != letterOf(B)
+      O = joined, c in cells, A = through(c, O) where c = nth(A, 0) and |A| >= 4
+      and (exists x in A, y in adj4(x): y not in A and not known(edge(x, y)))
   # A second group joined on in one place alone read as fitting nowhere.
   notItsShape:
     for: >-

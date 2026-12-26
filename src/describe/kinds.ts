@@ -697,7 +697,8 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   // Where every such edge leads into one other group, it joins that group:
   // every edge between them is open. With no edge to grow across, or past
   // `size`, the marks are inconsistent. A lone square with one way out is
-  // named as the game names a square (`lone`). Its counts are said as
+  // named as the game names a square (`lone`). `into` adds what else the board
+  // shows of a square `s` the group `A` can grow into (" and …"). Its counts are said as
   // numerals: a game's values may be said as letters (Separate's).
   "region.grow": {
     params: ["size"],
@@ -707,9 +708,10 @@ export const KINDS: Readonly<Record<string, Kind>> = {
       wallNoun: "wall",
       wallNouns: "walls",
       lone: "this square",
+      into: "",
     },
     technique: {
-      for: "O = joined, c in cells, A = through(c, O) where c = nth(A, 0) and |A| != $size, S = set(s over x in A, s in adj4(x) where s not in A and not known(edge(x, s)))",
+      for: "O = joined, c in cells, A = through(c, O) where c = nth(A, 0) and |A| != $size, S = set(s over x in A, s in adj4(x) where s not in A and not known(edge(x, s))$into)",
       conclude:
         "|A| < $size and |S| > 0 and (forall B = through(nth(S, 0), O): (forall s in S: s in B) implies forall x in A, y in adj4(x) where y in B: place(edge(x, y), $gap))",
       says: {

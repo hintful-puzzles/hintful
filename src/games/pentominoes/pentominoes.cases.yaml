@@ -12,7 +12,7 @@ hint:
     - {w: 6, h: 5, diff: 0}
     - {w: 6, h: 5, diff: 1}
   pins:
-    # Held on 230 of 910 positions walked.
+    # Held on 153 of 642 positions walked.
     grownTogether:
       id: "6x5de:WWbTNdNaLeL"
       moves:
@@ -20,33 +20,61 @@ hint:
         - {set: [9, 1]}
         - {set: [6, 2]}
         - {set: [10, 2]}
-    # Held on 769 of 910 positions walked.
+    # Held on 642 of 642 positions walked.
+    finished:
+      id: "6x5dn:WdNgFbN"
+      moves:
+        - {set: [0, 2, 3, 2, 13, 2, 16, 2]}
+    # Held on 238 of 642 positions walked.
     walledApart:
       id: "6x5dn:dVbPZaLfLiYaL"
       moves:
         - {set: [9, 1]}
         - {set: [13, 1]}
         - {set: [6, 2, 7, 2, 8, 2, 18, 2]}
-    # Held on 908 of 910 positions walked.
+    # Held on 88 of 642 positions walked.
     tooBig:
-      id: "6x5dn:WdNgFbN"
+      id: "6x5de:cYYaZbYaLeLdLL"
       moves:
-        - {set: [0, 2, 3, 2, 13, 2, 16, 2]}
-    # Held on 176 of 910 positions walked.
-    lettersDiffer: "6x5dn:aZsFaVeT"
-    # Held on 855 of 910 positions walked.
+        - {set: [9, 1, 17, 1]}
+        - {set: [18, 1]}
+        - {set: [15, 1]}
+        - {set: [19, 1]}
+        - {set: [20, 2]}
+        - {set: [30, 1, 31, 1]}
+        - {set: [28, 2]}
+        - {set: [42, 1]}
+        - {set: [39, 1]}
+        - {set: [43, 1]}
+        - {set: [10, 2]}
+        - {set: [8, 1]}
+        - {set: [4, 2]}
+        - {set: [5, 1]}
+        - {set: [2, 2]}
+        - {set: [3, 1, 0, 1]}
+        - {set: [1, 2]}
+        - {set: [48, 2]}
+        - {set: [47, 2]}
+        - {set: [12, 1]}
+        - {set: [11, 2]}
+        - {set: [14, 1]}
+        - {set: [13, 2]}
+        - {set: [16, 2]}
+        - {set: [26, 1, 27, 1, 24, 1]}
+        - {set: [29, 2]}
+    # Held on 612 of 642 positions walked.
     lastWay:
       id: "6x5dn:aZsFaVeT"
       moves:
         - {set: [43, 1]}
-    # Held on 585 of 910 positions walked.
+    # Held on 432 of 642 positions walked.
     notItsShape:
       id: "6x5dn:aLdVgNiP"
       moves:
         - {set: [12, 2, 23, 2]}
         - {set: [34, 1]}
         - {set: [44, 2]}
-    # Held on 41 of 910 positions walked.
+    # Held on 27 of 642 positions walked.
     besideItsLike:
       id: "6x5de:UUUeUcYYbZdLZZ"
       moves:
@@ -84,9 +112,9 @@ hint:
         - {set: [47, 2]}
         - {set: [40, 1]}
         - {set: [46, 2]}
-    # Held on 266 of 910 positions walked.
+    # Held on 160 of 642 positions walked.
     everyWay: "6x5dn:aLdVgNiP"
-    # Held on 161 of 910 positions walked.
+    # Held on 89 of 642 positions walked.
     noWay:
       id: "6x5dn:aUhZVYeLLL"
       moves:

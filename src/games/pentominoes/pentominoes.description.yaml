@@ -59,12 +59,13 @@ help:
 
     These are the ideas the hint teaches, from the plainest up:
 
-    * **Every region has five squares.** Two regions with more than five
-      between them have a wall between them, and a region with one way left to
-      grow grows there.
+    * **Every region has five squares.** One that has them all is walled off
+      all round, two with more than five between them have a wall between
+      them, and a region with one way left to grow grows there.
     * **A region has one shape.** Two different letters are never in one
-      region, and a square that would give a region a shape its letter does
-      not have is walled off from it.
+      region, which a hint takes as known without saying so. A square that
+      would give a region a shape its letter does not have is walled off
+      from it.
     * **Like shapes never share a side.** So two squares side by side with the
       same letter are in one region, which a hint takes as known without
       saying so. Two regions with the same letter that have grown to touch
@@ -115,6 +116,10 @@ define:
   letterOf(S): "min(x in S where clue(letter, x) != none of clue(letter, x))"
   # Whether the squares S are known to be of shape n: by a letter, or as five.
   is(S, n): "letterOf(S) = n or pentomino(S) = n"
+  # Whether the squares A and B hold two letters. They are then in two regions,
+  # which is the rule read off the board, so no step says it: the techniques read
+  # them as apart, and the walls between come as either region is finished.
+  unlike(A, B): "letterOf(A) != none and letterOf(B) != none and letterOf(A) != letterOf(B)"
   # The letter of square c's group, and the shape it is where it is five.
   letterAt(c): "letterOf(through(c, joined))"
   shapeAt(c): "pentomino(through(c, joined))"
@@ -185,9 +190,9 @@ id:
 tiers: [Easy, Normal]
 names:
   grownTogether: "two regions of one letter that touch"
+  finished: "a region with all its squares"
   walledApart: "regions already walled apart"
   tooBig: "a region that would grow too big"
-  lettersDiffer: "letters that can't share a region"
   lastWay: "a region's last way to grow"
   notItsShape: "a shape its letter doesn't have"
   besideItsLike: "a region beside another of its shape"
@@ -211,11 +216,24 @@ techniques:
       look: "{stripes: the striped {letter}} touches {outline: the outlined {letter}}, and like shapes can't share a side"
       move: "{ring: the edge between them | each edge between them} can't be a wall"
       again: "{stripes: the same striped {letter}} and {outline: the outlined {letter}}"
+  # A group of five squares is a whole region, walled off all round.
+  - id: finished
+    tier: Easy
+    for: >-
+      O = joined, c in cells, A = through(c, O) where c = nth(A, 0) and |A| = 5
+      and (exists x in A, y in adj4(x): y not in A and not known(edge(x, y)))
+    conclude: "forall x in A, y in adj4(x) where y not in A: place(edge(x, y), 1)"
+    says:
+      terms: { anchor: A, have: "|A|" }
+      marks: { stripes: A, reads: A }
+      look: "{stripes: This region} has all {numeral have} of its squares"
+      move: "{ring: this edge | each ringed edge} must be a wall"
+      again: "{stripes: the same striped region}"
   # Two groups with a wall between them already are different regions.
   - kind: region.apart
     as: walledApart
     tier: Easy
-    with: { apart: "apart(A, B)" }
+    with: { apart: "apart(A, B) and not unlike(A, B)" }
     says:
       marks: { stripes: A, outline: B, reads: A + B }
       look: "A wall already separates {stripes: the striped region} and {outline: the outlined one}"
@@ -225,27 +243,22 @@ techniques:
   - kind: region.apart
     as: tooBig
     tier: Easy
-    with: { apart: "|A| + |B| > 5" }
+    with: { apart: "|A| + |B| > 5 and not unlike(A, B)" }
     says:
       terms: { total: "|A| + |B|" }
       marks: { stripes: A, outline: B, reads: A + B }
       look: "Joining {stripes: the striped region} and {outline: the outlined one} would make {numeral total} squares"
       again: "{stripes: the same striped region} and {outline: the outlined one}"
-  # Two groups of different letters.
-  - kind: region.apart
-    as: lettersDiffer
-    tier: Easy
-    with:
-      apart: "letterOf(A) != none and letterOf(B) != none and letterOf(A) != letterOf(B)"
-    says:
-      terms: { one: "letterOf(A)", other: "letterOf(B)" }
-      marks: { stripes: A, outline: B, reads: A + B }
-      look: "One region can't be both {stripes: the striped {one}} and {outline: the outlined {other}}"
-      again: "{stripes: the same striped {one}} and {outline: the outlined {other}}"
   - kind: region.grow
     as: lastWay
     tier: Easy
-    with: { size: "5" }
+    with: { size: "5", into: " and not unlike(A, through(s, O))" }
+    # What closes a lone square in can be a letter as well as a wall.
+    says:
+      wordings:
+        - when: "have = 1 and ways = 1"
+          look: "{stripes: this square} has just one way left to grow"
+        - look: "{stripes: this region} has {numeral have} of its {numeral size} squares and {if multi: only one region left to grow into | just one way left to grow}"
   # A group that fits in no pentomino of its letter with a second group
   # joined on is apart from it.
   - id: notItsShape
@@ -253,7 +266,7 @@ techniques:
     for: >-
       O = joined, x in cells, y in adj4(x) where not known(edge(x, y)),
       A = through(x, O) where |A| < 5 and y not in A,
-      n = letterOf(A) where n != none, B = through(y, O) where |lyings(x, A + B, n)| = 0
+      n = letterOf(A) where n != none, B = through(y, O) where not unlike(A, B) and |lyings(x, A + B, n)| = 0
     conclude: "forall s in A, t in adj4(s) where t in B: place(edge(s, t), 1)"
     says:
       terms: { anchor: A, letter: n, more: "|B|" }
@@ -267,7 +280,7 @@ techniques:
     tier: Easy
     for: >-
       O = joined, e in edges where not known(e), A = through(end1(e), O),
-      b = end2(e) where b not in A, B = through(b, O), U = A + B where |U| <= 5,
+      b = end2(e) where b not in A, B = through(b, O) where not unlike(A, B), U = A + B where |U| <= 5,
       x in U, y in adj4(x) where y not in U,
       R = through(y, O) where |R| + |U| > 5,
       s = letterOf(U), t = pentomino(U)
@@ -310,7 +323,8 @@ techniques:
     for: >-
       O = joined, x in cells, y in adj4(x) where not known(edge(x, y)),
       A = through(x, O) where |A| < 5 and y not in A,
-      n = letterOf(A) where n != none, B = through(y, O) where |lyings(x, A + B, n)| <= 6
+      n = letterOf(A) where n != none, B = through(y, O) where not unlike(A, B)
+      and |lyings(x, A + B, n)| <= 6
       and |ways(x, A + B, n)| = 0
     conclude: "forall s in A, t in adj4(s) where t in B: place(edge(s, t), 1)"
     says:

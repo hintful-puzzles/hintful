@@ -72,11 +72,11 @@ as no wall, and 1 and 2 SHALL do the same at the cursor, the letters being the s
 
 ### Requirement: Hint: An Easy step counts no ways a shape can lie
 
-Each step of an Easy board SHALL follow from five squares to a region, from two
-letters, from a wall that already stands, from one way left to grow, from a shape
-its letter does not have, or from two like shapes side by side. No step SHALL only
-restate a rule: squares side by side of one letter SHALL count as one region from the
-start, and an edge inside a region SHALL not be a step.
+Each step of an Easy board SHALL follow from five squares to a region, from a wall
+that already stands, from one way left to grow, from a shape its letter does not have,
+or from two like shapes side by side. No step SHALL only restate a rule: squares side
+by side of one letter SHALL count as one region from the start and regions of two
+letters as apart, and an edge inside a region SHALL not be a step.
 
 #### Scenario: One letter on both sides of an edge
 
@@ -84,6 +84,16 @@ start, and an edge inside a region SHALL not be a step.
   not marked
 - **THEN** no step is about that edge, and a step about either square marks both as its
   region
+
+#### Scenario: Two letters side by side
+
+- **WHEN** a P and a U are side by side and neither region has five squares
+- **THEN** no step is about the edge between them
+
+#### Scenario: A region reaches five squares
+
+- **WHEN** a region has five squares and an edge round it is not marked
+- **THEN** one step walls off every such edge
 
 #### Scenario: Two regions of one letter grow to touch
 

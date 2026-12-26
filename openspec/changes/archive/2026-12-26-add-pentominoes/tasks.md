@@ -1,8 +1,6 @@
 ## Next
 
-The owner plays it again (3a.8): design.md § "As built, 2026-12-26" lists what was decided
-for them to judge, tapping a picked shape to turn it among it. Section 4 starts on their
-word that the game is worth more rulesets.
+Nothing: the owner played it twice and had it archived.
 
 ## 1. Prototype
 
@@ -41,12 +39,10 @@ word that the game is worth more rulesets.
       `value(e) = 0` for an edge not marked compiled, was never true (it reads as `none`; write
       `not known(e)`), and cost this change a wrong measurement
 - [x] 3a.6 Help, spec deltas; played in the app at phone and desktop sizes
-- [ ] 3a.8 The owner plays it again
+- [x] 3a.8 The owner plays it again: the way to play stands
+- [x] 3a.9 No hint says that two letters are two regions
 
-## 4. More rulesets and settings, each played before the next
+## 4. More rulesets and settings
 
-- [ ] 4.1 Each once
-- [ ] 4.2 Marks on a border: alike, and not alike
-- [ ] 4.3 One of each symbol
-- [ ] 4.4 Walls counted, a choice of shapes, and walls given: those the owner wants
-- [ ] 4.5 Archive on the owner's word
+Not built: marks on a border, one of each symbol, each shape once, walls counted, a choice
+of shapes. The owner archived the change without them.

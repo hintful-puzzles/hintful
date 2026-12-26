@@ -1,2 +1,2 @@
-5x5 Easy #0: 29 steps, solved, 581ec72b054badf9 [grownTogether:1 lastWay:10 lettersDiffer:1 notItsShape:8 tooBig:5 walledApart:4]
-5x5 Normal #0: 33 steps, solved, e055cb6a764cb79a [everyWay:2 lastWay:13 noWay:1 notItsShape:3 tooBig:12 walledApart:2]
+5x5 Easy #0: 25 steps, solved, 3206cd4f17ca45f9 [finished:3 grownTogether:1 lastWay:10 notItsShape:8 walledApart:3]
+5x5 Normal #0: 20 steps, solved, 8bf05cdf90a08891 [everyWay:2 finished:4 grownTogether:1 lastWay:10 noWay:1 notItsShape:2]
