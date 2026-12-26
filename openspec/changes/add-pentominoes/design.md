@@ -61,7 +61,8 @@ finishes, so "letters left" is what that ladder needs.
 
 - a wall between two groups already walled apart, of more than five squares together, or
   of different letters;
-- no wall between two groups of one letter that touch: two alike side by side are one piece;
+- no wall between two groups of one letter that touch: two alike side by side are one piece
+  (since 2026-12-26 taken as known, and no step, of two letters side by side);
 - a group with one way left to grow grows there;
 - a square that would give a piece a shape its letter does not have is walled off;
 - a square that would bring a piece beside another of its shape, and with it be more than
@@ -101,11 +102,16 @@ Played on a phone, 10x10 Normal:
   button, in a panel that shrinks the board to half the width.
 - Drawing borders alone feels unnatural. Dragging the shapes onto the board would be the
   most natural, and marking a square as part of a pentomino would be useful too.
-- A modifier that forbids two copies of one pentomino from touching. **To be settled**:
-  ruleset 1 forbids it already, at a side and not at a corner. So either the modifier
-  forbids corners as well, or the rule we have becomes the modifier and is off without it.
+- A modifier that forbids two copies of one pentomino from touching. **Settled: none.**
+  Ruleset 1 forbids it already, at a side, and that stays always on.
+- The hint's step "Apart, the striped L and the outlined one would be like shapes side by
+  side" only restates that rule. **Removed** of two letters side by side: they count as one
+  region from the start. The step that an edge inside a region is no wall went with it.
+  Kept, in other words, of two regions of one letter that have *grown* to touch: without it 55
+  of 320 boards dealt before, 6x5 to 10x10, stopped short. With it all 320 finish, the same
+  boards are dealt, and a 10x10 Easy board takes 160 steps for 170.
 
-### Proposed, not yet agreed
+### The way to play, proposed
 
 The answer stays the walls, so IDs, the solver and the hint's steps stay as they are. What
 changes is how a player makes them.
@@ -121,9 +127,8 @@ changes is how a player makes them.
   ways too.
 - **With a shape picked, a tap or a drag on squares pencils its letter there.** With none
   picked the board is as it is now, borders by tap.
-- **Whether five penciled squares can close into a piece by themselves rests on the rule to
-  be settled**: where like shapes may touch, two groups of one letter side by side do not
-  say where the border is.
+- **Five penciled squares that make the letter's shape can close into a piece by
+  themselves**: like shapes never share a side, so its border is known.
 
 To build, for any game: a picture on a key, a drag that begins on a key and ends on the
 board (keys and board take their presses apart today), and a letter penciled on a board

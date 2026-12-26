@@ -12,47 +12,41 @@ hint:
     - {w: 6, h: 5, diff: 0}
     - {w: 6, h: 5, diff: 1}
   pins:
-    # Held on 277 of 957 positions walked.
-    sameLetter: "6x5de:aUUeUZNNNNbNeN"
-    # Held on 814 of 957 positions walked.
+    # Held on 230 of 910 positions walked.
+    grownTogether:
+      id: "6x5de:WWbTNdNaLeL"
+      moves:
+        - {set: [8, 1]}
+        - {set: [9, 1]}
+        - {set: [6, 2]}
+        - {set: [10, 2]}
+    # Held on 769 of 910 positions walked.
     walledApart:
       id: "6x5dn:dVbPZaLfLiYaL"
       moves:
         - {set: [9, 1]}
         - {set: [13, 1]}
         - {set: [6, 2, 7, 2, 8, 2, 18, 2]}
-    # Held on 955 of 957 positions walked.
+    # Held on 908 of 910 positions walked.
     tooBig:
       id: "6x5dn:WdNgFbN"
       moves:
         - {set: [0, 2, 3, 2, 13, 2, 16, 2]}
-    # Held on 216 of 957 positions walked.
+    # Held on 176 of 910 positions walked.
     lettersDiffer: "6x5dn:aZsFaVeT"
-    # Three sides of a square of four joined by the player, which the hint's own
-    # play never leaves; kept by hand.
-    inside:
-      id: "5x5de:eUfZdZZcPL"
-      moves:
-        - {set: [27, 2, 28, 2, 30, 2]}
-        - {set: [23, 2]}
-        - {set: [31, 2]}
-        - {set: [29, 1]}
-        - {set: [32, 1]}
-        - {set: [34, 1]}
-        - {set: [38, 1]}
-    # Held on 902 of 957 positions walked.
+    # Held on 855 of 910 positions walked.
     lastWay:
       id: "6x5dn:aZsFaVeT"
       moves:
         - {set: [43, 1]}
-    # Held on 629 of 957 positions walked.
+    # Held on 585 of 910 positions walked.
     notItsShape:
       id: "6x5dn:aLdVgNiP"
       moves:
         - {set: [12, 2, 23, 2]}
         - {set: [34, 1]}
         - {set: [44, 2]}
-    # Held on 53 of 957 positions walked.
+    # Held on 41 of 910 positions walked.
     besideItsLike:
       id: "6x5de:UUUeUcYYbZdLZZ"
       moves:
@@ -90,9 +84,9 @@ hint:
         - {set: [47, 2]}
         - {set: [40, 1]}
         - {set: [46, 2]}
-    # Held on 275 of 957 positions walked.
+    # Held on 266 of 910 positions walked.
     everyWay: "6x5dn:aLdVgNiP"
-    # Held on 168 of 957 positions walked.
+    # Held on 161 of 910 positions walked.
     noWay:
       id: "6x5dn:aUhZVYeLLL"
       moves:

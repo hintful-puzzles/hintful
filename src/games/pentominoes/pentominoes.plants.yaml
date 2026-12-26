@@ -5,7 +5,7 @@
 
 techniques:
   # Two groups side by side of different letters read as one region.
-  sameLetter:
+  grownTogether:
     for: >-
       O = joined, e in edges where not known(e), a = end1(e), b = end2(e),
       A = through(a, O) where b not in A, n = letterOf(A) where n != none,
@@ -20,11 +20,6 @@ techniques:
     for: >-
       O = joined, e in edges where not known(e), A = through(end1(e), O), b =
       end2(e) where b not in A, B = through(b, O) where letterOf(A) != letterOf(B)
-  # Two squares in different groups read as one region.
-  inside:
-    for: >-
-      O = joined, e in edges where value(e) != 2 and end2(e) not in
-      through(end1(e), O)
   # A second group joined on in one place alone read as fitting nowhere.
   notItsShape:
     for: >-

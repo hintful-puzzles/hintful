@@ -67,13 +67,22 @@ wall, with no departure from the engine's input on edges.
 
 Each step of an Easy board SHALL follow from five squares to a region, from two
 letters, from a wall that already stands, from one way left to grow, from a shape
-its letter does not have, or from two like shapes side by side.
+its letter does not have, or from two like shapes side by side. No step SHALL only
+restate a rule: squares side by side of one letter SHALL count as one region from the
+start, and an edge inside a region SHALL not be a step.
 
 #### Scenario: One letter on both sides of an edge
 
-- **WHEN** two squares side by side hold the same letter
-- **THEN** a step says that apart they would be like shapes side by side, so no wall
-  is between them
+- **WHEN** two squares side by side hold the same letter and the edge between them is
+  not marked
+- **THEN** no step is about that edge, and a step about either square marks both as its
+  region
+
+#### Scenario: Two regions of one letter grow to touch
+
+- **WHEN** two regions with the same letter share a side at a square with no letter
+- **THEN** a step says that they touch and like shapes can't share a side, so no wall is
+  between them
 
 ### Requirement: Hint: A Normal step counts at most two ways, with few to rule out
 

@@ -709,7 +709,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
       lone: "this square",
     },
     technique: {
-      for: "O = joined, c in cells, A = through(c, O) where c = nth(A, 0) and |A| != $size, S = set(s over x in A, s in adj4(x) where not known(edge(x, s)))",
+      for: "O = joined, c in cells, A = through(c, O) where c = nth(A, 0) and |A| != $size, S = set(s over x in A, s in adj4(x) where s not in A and not known(edge(x, s)))",
       conclude:
         "|A| < $size and |S| > 0 and (forall B = through(nth(S, 0), O): (forall s in S: s in B) implies forall x in A, y in adj4(x) where y in B: place(edge(x, y), $gap))",
       says: {

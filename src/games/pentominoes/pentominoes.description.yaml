@@ -34,8 +34,9 @@ help:
     pick one there to highlight the squares with its letter.
   hints: |-
     **Hint** explains the next step rather than simply making it. A region, in
-    a hint's sentence, is a group of squares your own "no wall" marks already
-    join, so a single square counts as one too.
+    a hint's sentence, is a group of squares already known to belong together:
+    your own "no wall" marks join them, or they hold the same letter side by
+    side. A single square counts as one too.
 
     {{hint-marks}}
 
@@ -48,8 +49,10 @@ help:
       region, and a square that would give a region a shape its letter does
       not have is walled off from it.
     * **Like shapes never share a side.** So two squares side by side with the
-      same letter are in one region, and a region can't grow to where it would
-      share a side with another of its shape.
+      same letter are in one region, which a hint takes as known without
+      saying so. Two regions with the same letter that have grown to touch
+      are one region too, and a region can't grow to where it would share a
+      side with another of its shape.
     * **Few ways to lie.** On a Normal board, count the ways a region with a
       letter can still lie, past the walls, the other letters and the regions
       round it. A square that every way covers is in the region, and one that
@@ -80,8 +83,15 @@ answer:
     sort: edge
     domain: "range(1, 2)"
 define:
-  # The edges known to have no wall.
-  joined: "{e in edges where value(e) = 2}"
+  # The edges marked as no wall, which the rules read.
+  open: "{e in edges where value(e) = 2}"
+  # Whether edge e lies between two squares of one letter.
+  sameLetter(e): >-
+    clue(letter, end1(e)) != none and clue(letter, end1(e)) = clue(letter, end2(e))
+  # The edges known to have no wall, marked or not, which the techniques read:
+  # two squares side by side of one letter are in one region, since like shapes
+  # share no side. That is the rule read off the board, so no step says it.
+  joined: "{e in edges where value(e) = 2 or (not known(e) and sameLetter(e))}"
   # Whether a wall already stands between a square of A and one of B.
   apart(A, B): "exists x in A, y in adj4(x) where y in B: value(edge(x, y)) = 1"
   # The letter the squares S hold, none where they hold none.
@@ -108,12 +118,12 @@ define:
 shape:
   # A wall stands between two squares side by side exactly where they are in
   # different regions.
-  - "forall O = joined, e in edges: value(e) = 1 iff end2(e) not in through(end1(e), O)"
+  - "forall O = open, e in edges: value(e) = 1 iff end2(e) not in through(end1(e), O)"
   # Every region holds five squares.
-  - "forall O = joined, c in cells: |through(c, O)| = 5"
+  - "forall O = open, c in cells: |through(c, O)| = 5"
   # No two regions of one shape share a side.
   - >-
-    forall O = joined, e in edges where value(e) = 1:
+    forall O = open, e in edges where value(e) = 1:
     pentomino(through(end1(e), O)) != pentomino(through(end2(e), O))
 clues:
   # The shape of the region a square is in.
@@ -121,7 +131,7 @@ clues:
     at: cell
     value: "range(0, 11)"
     letters: FILNPTUVWXYZ
-    means: "pentomino(through(at, joined)) = v"
+    means: "pentomino(through(at, open)) = v"
 freedom: { kind: fill }
 play:
   values:
@@ -157,20 +167,21 @@ id:
     lastRun: false
 tiers: [Easy, Normal]
 names:
-  sameLetter: "one letter on both sides of an edge"
+  grownTogether: "two regions of one letter that touch"
   walledApart: "regions already walled apart"
   tooBig: "a region that would grow too big"
   lettersDiffer: "letters that can't share a region"
-  inside: "a region already joined"
   lastWay: "a region's last way to grow"
   notItsShape: "a shape its letter doesn't have"
   besideItsLike: "a region beside another of its shape"
   everyWay: "every way a region can lie"
   noWay: "a square no way to lie covers"
 techniques:
-  # Two groups of one letter side by side are one region, since like shapes
-  # share no side: every edge between them is open.
-  - id: sameLetter
+  # Two groups that have grown to touch, each with the same letter, are one
+  # region, since like shapes share no side. Two letters side by side are
+  # joined from the start (`joined`), so at least one square at each edge
+  # between the groups is blank.
+  - id: grownTogether
     tier: Easy
     for: >-
       O = joined, e in edges where not known(e), a = end1(e), b = end2(e),
@@ -180,9 +191,9 @@ techniques:
     says:
       terms: { anchor: A, letter: n }
       marks: { stripes: A, outline: B, reads: A + B }
-      look: "Apart, {stripes: the striped {letter}} and {outline: the outlined one} would be like shapes side by side"
+      look: "{stripes: the striped {letter}} touches {outline: the outlined {letter}}, and like shapes can't share a side"
       move: "{ring: the edge between them | each edge between them} can't be a wall"
-      again: "{stripes: the same striped {letter}} and {outline: the outlined one}"
+      again: "{stripes: the same striped {letter}} and {outline: the outlined {letter}}"
   # Two groups with a wall between them already are different regions.
   - kind: region.apart
     as: walledApart
@@ -214,21 +225,6 @@ techniques:
       marks: { stripes: A, outline: B, reads: A + B }
       look: "One region can't be both {stripes: the striped {one}} and {outline: the outlined {other}}"
       again: "{stripes: the same striped {one}} and {outline: the outlined {other}}"
-  # Two squares side by side that the open edges already join.
-  - id: inside
-    tier: Easy
-    for: >-
-      O = joined, e in edges where value(e) != 2
-      and end2(e) in through(end1(e), O)
-    conclude: "place(e, 2)"
-    says:
-      terms: { anchor: "through(end1(e), O)" }
-      marks: { stripes: "through(end1(e), O)", reads: "through(end1(e), O)" }
-      look: >-
-        {stripes: this region} already holds the squares either side of
-        {ring: this edge}
-      move: "it can't be a wall"
-      again: "{stripes: the same striped region}"
   - kind: region.grow
     as: lastWay
     tier: Easy
