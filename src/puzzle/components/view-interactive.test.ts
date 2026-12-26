@@ -111,6 +111,25 @@ describe("wantsKeyEvent copy handling", () => {
   });
 });
 
+describe("a key pressed with Ctrl held", () => {
+  it("reaches the game as an arrow, and never as a letter", async () => {
+    const view = makeView();
+    const processKey = vi.fn(async (_button: number) => true);
+    Object.defineProperty(view, "puzzle", { value: { processKey } });
+    for (const init of [
+      { key: "z", ctrlKey: true },
+      { key: "Z", ctrlKey: true, shiftKey: true },
+      { key: "ArrowUp", ctrlKey: true },
+      { key: "z" },
+    ])
+      await view.handleKeyEvent(new KeyboardEvent("keydown", init));
+    expect(processKey.mock.calls.map(([button]) => button)).toEqual([
+      PuzzleButton.CURSOR_UP | PuzzleButton.MOD_CTRL,
+      "z".charCodeAt(0),
+    ]);
+  });
+});
+
 // --- press/release delivery -------------------------------------------------
 
 /** The private pointer handlers, reached without going through Lit's render. */

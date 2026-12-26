@@ -74,19 +74,29 @@ function darkTints(module: FillModule, b: FillBoard): Uint32Array | null {
   return dark === null ? null : Uint32Array.from(dark, (d) => (d ? TINT_DARK : 0));
 }
 
-/** Per square of board `b`, the tint word of its shape where it lies in a
- * finished region, else 0. */
-function shapesOf(module: FillModule, b: FillBoard): Uint32Array | null {
+/** The finished regions of board `b`, each its shape and its squares; `null`
+ * on a board that finishes none. */
+export function finishedShapes(
+  module: FillModule,
+  b: FillBoard,
+): { shape: number; cells: readonly number[] }[] | null {
   const finished = finishedOf(module, b);
   const wall = module.play?.primary;
   if (finished === null || wall === undefined) return null;
-  const out = new Uint32Array(finished.length);
   const groups = wallGroups(ruledValues(module, b), spaceOf(module, b), wall);
-  for (const G of groups.cells.values()) {
-    if (finished[G[0]] !== 1) continue;
-    const word = TINT_SHAPED | (pentominoOf(b.w, G) << TINT_SHAPE_SHIFT);
-    for (const c of G) out[c] = word;
-  }
+  return [...groups.cells.values()]
+    .filter((G) => finished[G[0]] === 1)
+    .map((cells) => ({ shape: pentominoOf(b.w, cells), cells }));
+}
+
+/** Per square of board `b`, the tint word of its shape where it lies in a
+ * finished region, else 0. */
+function shapesOf(module: FillModule, b: FillBoard): Uint32Array | null {
+  const shapes = finishedShapes(module, b);
+  if (shapes === null) return null;
+  const out = new Uint32Array(spaceOf(module, b).cells.length);
+  for (const { shape, cells } of shapes)
+    for (const c of cells) out[c] = TINT_SHAPED | (shape << TINT_SHAPE_SHIFT);
   return out;
 }
 

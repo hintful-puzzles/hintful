@@ -3,7 +3,8 @@
 # A fixture, not a game: Pentominoes' rules, walls dividing the board into
 # pentominoes no two alike side by side, with the few techniques that finish a
 # board. For the fill engine's tests of a division into pentominoes
-# (`walls.pentominoes`), of a clue whose letters are an alphabet (`letters`)
+# (`walls.pentominoes`), each shape once where a variation says so (its
+# `once`), of a clue whose letters are an alphabet (`letters`)
 # written in a stream, and of a finished region in its shape's color with the
 # panel of the twelve (`play.shapes`), and for the terms `pentomino(S)` and
 # `pentominoes(c, n)`, on a description that names no game.
@@ -77,8 +78,26 @@ deal:
   answer: the grid divided at random into pentominoes, no two of one shape side by side
   letter: every square's shape, stripped while the ladder still finds the one answer
   tier: one of the tiers
-  sample: { walls: { pentominoes: apart } }
+  sample: { walls: { pentominoes: apart, once: Each once } }
   hide: letter
+settings:
+  Each once:
+    kind: flag
+    gives: variation
+    letter: o
+    kw: each-shape-once
+    name: Each shape once
+    words: each once
+    rule: no two regions have the same shape.
+    bounds: { area: { max: 60 } }
+variations:
+  Each once:
+    add:
+      shape:
+        # No two regions are of one shape.
+        - >-
+          forall O = joined, c in cells, x in cells where x not in through(c, O):
+          pentomino(through(c, O)) != pentomino(through(x, O))
 # A letter a shown one, a lowercase letter a run of squares without one.
 id:
   - digits: letter

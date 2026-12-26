@@ -13,7 +13,7 @@ import {
   squares as squaresOf,
 } from "../../solve/describe-runtime.ts";
 import { type Clues, spaceOf } from "../board.ts";
-import { dividePartition } from "../divide.ts";
+import { type DivisionAsked, dividePartition } from "../divide.ts";
 import { dividesOn, type FillDeal } from "../game-id.ts";
 import { growPartition } from "../grow.ts";
 import { squareSpace } from "../parts/parts.ts";
@@ -27,6 +27,12 @@ import type { DealContext, Grown } from "./context.ts";
  * have one answer the ladder does not reach (Norinori's, 2026-11-16). */
 const MEND_SEARCH_BUDGET = 24;
 
+/** What the board's params ask of a division of it. */
+export const divisionAsked = (cx: DealContext): DivisionAsked => ({
+  setting: (id) => settingOf(cx.deal, cx.p, id),
+  variations: cx.variations,
+});
+
 /** The partitions divided apart from the answer, by name, where the deal
  * divides any; `null` where this draw left a cell alone. */
 export function divided(cx: DealContext): Grown | null {
@@ -36,9 +42,7 @@ export function divided(cx: DealContext): Grown | null {
     // A board of parts divides its squares, not its cells, which the parts
     // are.
     const on = divide.partition === squares ? squareSpace(cx.p) : cx.sp;
-    const parts = dividePartition(divide, on, cx.sizes, cx.rs, (id) =>
-      settingOf(cx.deal, cx.p, id),
-    );
+    const parts = dividePartition(divide, on, cx.sizes, cx.rs, divisionAsked(cx));
     if (parts === null) return drawRejected("fill: the division left a cell alone");
     const p = partitionOf(parts);
     out[divide.partition] = divide.partition === squares ? squaresOf(p, on.w, on.h) : p;

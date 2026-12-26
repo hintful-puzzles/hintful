@@ -17,6 +17,7 @@ import {
   MarkOutlines,
 } from "../../render/hint-mark.ts";
 import { topFace } from "../../render/raised.ts";
+import { wallHalf } from "../../render/region-walls.ts";
 import { NOTHING_TO_CLEAR, type RingClear, textBox } from "../../render/ring.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { ClueKind } from "../board.ts";
@@ -412,6 +413,38 @@ function markRungLinks(
   }
 }
 
+/** Square `(x, y)`'s box within the walls drawn on its edges: an outline runs
+ * beside a wall and not over it, since the wall may be what the step reasons
+ * from. */
+function insideWalls(
+  { module, rimWall }: FillSetup,
+  shown: FillBoard,
+  { x, y }: MarkCell,
+  box: Rect,
+): Rect {
+  const { w, h } = shown;
+  const sp = spaceOf(module, shown);
+  const g = 1 + wallHalf(box.w);
+  /** What the wall toward `(dx, dy)` takes of the box. */
+  const taken = (dx: number, dy: number): number => {
+    const [nx, ny] = [x + dx, y + dy];
+    const off = nx < 0 || ny < 0 || nx >= w || ny >= h;
+    return off || shown.values[sp.edgeOf(y * w + x, ny * w + nx)] === rimWall ? g : 0;
+  };
+  const [top, right, bottom, left] = [
+    taken(0, -1),
+    taken(1, 0),
+    taken(0, 1),
+    taken(-1, 0),
+  ];
+  return {
+    x: box.x + left,
+    y: box.y + top,
+    w: box.w - left - right,
+    h: box.h - top - bottom,
+  };
+}
+
 /** How a step's marks `marks` are drawn over the cells: its rings round
  * `targets`, those of one rectangle of `regions` joined. */
 function hintMarkStyle(
@@ -435,14 +468,24 @@ function hintMarkStyle(
   const joinTargets = (a: MarkCell, b: MarkCell) =>
     regionOf.get(a.y * w + a.x) !== undefined &&
     regionOf.get(a.y * w + a.x) === regionOf.get(b.y * w + b.x);
+  const cellBand = (x: number, y: number) =>
+    lay.markBand(ds.tileSize, [x, y, h], wallsAt(ds, state, x, y));
   return {
     band: (x, y) => {
-      const band = lay.markBand(ds.tileSize, [x, y, h], wallsAt(ds, state, x, y));
+      const band = cellBand(x, y);
       const v = shown.values[y * w + x];
       return lay.f.threeD && v !== 0 && ringedAt.has(y * w + x)
         ? { ...band, box: topFace(band.box, v, lay.f.top) }
         : band;
     },
+    ...(cx.rimWall === 0
+      ? {}
+      : {
+          outlineBand: (x, y) => {
+            const band = cellBand(x, y);
+            return { ...band, box: insideWalls(cx, shown, { x, y }, band.box) };
+          },
+        }),
     // A ring keeps its cell's number inside it and its neighbors' outside;
     // the line clues lie past any ring's reach.
     text: (x, y) => cellText(cx, lay, state, ds, [x, y], pictured),

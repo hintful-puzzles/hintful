@@ -10,19 +10,22 @@ catalog:
   family: regions
 help:
   rules: |-
-    Draw lines along the grid edges to divide the grid into regions of five
-    squares each, joined side by side. There are twelve shapes a region can
-    be, each called by a letter:
+    Draw walls to divide the grid into regions of five squares, joined side
+    by side. Each has one of twelve shapes, called by letters:
 
     {{pentominoes}}
 
-    A shape may be turned or mirrored, and is still the same shape.
+    Turned or mirrored, a shape is still the same.
 
     * A square with a letter is in a region of that shape.
     * Two regions of the same shape never share a side. They may touch at a
       corner.
 
-    A region can hold several letters, all the same, or none.
+    A region can hold several letters, or none.
+
+    One setting adds a rule:
+
+    {{modifiers}}
   controls: |-
     The twelve shapes are keys beside the board or under it.
 
@@ -36,6 +39,9 @@ help:
       as no wall.
     * With a shape picked, tap a region of five squares to take its walls down,
       or right-click, or press and hold, to lay the shape there.
+
+    With each shape used once, the key of a shape that a finished region has
+    is faint.
 
     **Borders**, the last key, puts the shape back, and then you draw walls one
     at a time. {{controls}}
@@ -75,6 +81,10 @@ help:
       letter can still lie, past the walls, the other letters and the regions
       round it. A square that every way covers is in the region, and one that
       no way covers is not.
+    * **Each shape once**, when that setting is on. All the squares with one
+      letter are then in one region, however far apart, which a hint takes as
+      known. It counts the ways a shape can lie over all of them, and walls
+      off a square that would complete a shape another region has.
   origins: |-
     This puzzle is known as Pentominous. Grant Fikes created it in 2013, and
     it first appeared at Grandmaster Puzzles, which has
@@ -170,7 +180,8 @@ play:
   # A group the walls close off is one region where it holds no more than
   # five squares.
   closed: "|G| <= 5"
-  boards: [5x5, 5x6, 5x8, 6x10, 8x10, 10x10]
+  boards: [5x5, 5x8, 6x10, 8x10, 10x10]
+  variants: [{ board: 6x10, with: [Each once], tier: Normal }]
   bounds:
     area: { max: 200 }
   hintMarks:
@@ -181,8 +192,84 @@ deal:
   answer: the grid divided at random into pentominoes, no two of one shape side by side
   letter: every square's shape, stripped while the ladder still finds the one answer
   tier: one of the tiers
-  sample: { walls: { pentominoes: apart } }
+  sample: { walls: { pentominoes: apart, once: Each once } }
   hide: letter
+settings:
+  Each once:
+    kind: flag
+    gives: variation
+    letter: o
+    kw: each-shape-once
+    name: Each shape once
+    words: each once
+    rule: no two regions have the same shape, touching or not.
+    note: There are twelve shapes, so the grid can have at most 60 squares.
+    bounds: { area: { max: 60 } }
+variations:
+  Each once:
+    add:
+      define:
+        # The squares known to be in shape n's one region: those with its
+        # letter, wherever they are, and the squares joined to them.
+        lettered(n): "set(y over x in cells where clue(letter, x) = n, y in through(x, joined))"
+      shape:
+        # No two regions are of one shape.
+        - >-
+          forall O = open, c in cells, x in cells where x not in through(c, O):
+          pentomino(through(c, O)) != pentomino(through(x, O))
+      techniques:
+        # Two groups that joined would be a shape a region apart from them has.
+        - id: shapeTaken
+          tier: Easy
+          for: >-
+            O = joined, e in edges where not known(e), A = through(end1(e), O),
+            b = end2(e) where b not in A, B = through(b, O) where not unlike(A, B),
+            U = A + B where |U| = 5, t = pentomino(U),
+            R = set(z over y in cells where y not in U and (letterAt(y) = t or shapeAt(y) = t), z in through(y, O))
+            where |R| > 0
+          conclude: "forall v in A, z in adj4(v) where z in B: place(edge(v, z), 1)"
+          says:
+            terms: { anchor: A, letter: t }
+            marks: { stripes: U, outline: R, reads: U + R }
+            look: "With {outline: the outlined {letter}} on the board, {stripes: the striped squares} can't join into another"
+            move: "{ring: this edge | each ringed edge} must be a wall"
+            again: "{stripes: the same striped squares}"
+        # Groups of one letter that together fit in no pentomino of it with a
+        # further group joined on are apart from that group.
+        - id: notWithBoth
+          tier: Easy
+          for: >-
+            O = joined, x in cells, y in adj4(x) where not known(edge(x, y)),
+            n = letterAt(x) where n != none, A = lettered(n)
+            where |A| < 5 and |through(x, O)| < |A| and y not in A,
+            B = through(y, O) where not unlike(A, B) and |lyings(x, A + B, n)| = 0
+          conclude: "forall s in A, t in adj4(s) where t in B: place(edge(s, t), 1)"
+          says:
+            terms: { anchor: A, letter: n, more: "|B|" }
+            marks: { stripes: A, outline: B, reads: A + B }
+            look: "No {letter} holds all {stripes: the striped squares} with {outline: the outlined {more: square | squares}}"
+            move: "{ring: the edge between them | every edge between them} must be a wall"
+            again: "{stripes: the same striped squares} and {outline: the outlined {more: square | squares}}"
+        # Groups of one letter with one or two ways left to lie over them all.
+        - id: everyWayOverAll
+          tier: Normal
+          for: >-
+            O = joined, c in cells, n = letterAt(c) where n != none, A = lettered(n)
+            where c = nth(A, 0) and |A| < 5 and |through(c, O)| < |A| and |lyings(c, A, n)| <= 8,
+            W = ways(c, A, n) where |W| >= 1 and |W| <= 2,
+            S = {x in cells(nth(W, 0)) where x not in A and (forall p in W: x in cells(p))}
+            where |S| > 0
+          conclude: >-
+            forall e in inner(nth(W, 0)) where (forall p in W: e in inner(p)): place(e, 2)
+          says:
+            terms: { anchor: A, letter: n, left: "|W|", more: "|S|" }
+            marks: { stripes: A, outline: S, reads: A }
+            wordings:
+              - when: "left = 1"
+                look: "The one way left for {a letter} to lie over all {stripes: the striped squares} covers {outline: the outlined {more: square | squares}}"
+              - look: "Both ways left for {a letter} to lie over all {stripes: the striped squares} cover {outline: the outlined {more: square | squares}}"
+            move: "{ring: this edge | each ringed edge} can't be a wall"
+            again: "{stripes: the same striped squares}"
 # A letter a shown one, a lowercase letter a run of squares without one.
 id:
   - digits: letter
@@ -198,6 +285,9 @@ names:
   besideItsLike: "a region beside another of its shape"
   everyWay: "every way a region can lie"
   noWay: "a square no way to lie covers"
+  shapeTaken: "a shape already taken"
+  notWithBoth: "a shape over all of its letters"
+  everyWayOverAll: "every way to lie over all of its letters"
 techniques:
   # Two groups that have grown to touch, each with the same letter, are one
   # region, since like shapes share no side. Two letters side by side are

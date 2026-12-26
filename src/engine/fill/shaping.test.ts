@@ -9,10 +9,11 @@ import { describe, expect, it } from "vitest";
 import * as shaping from "../../generated/engine/testing/fixtures/shaping/shaping.compiled.ts";
 import { PENTOMINO_LETTERS, pentominoOf } from "../board/pentominoes.ts";
 import { SHAPE_FILLS } from "../color/colors.ts";
-import { GOAL_WASH } from "../color/palette.ts";
+import { GOAL_WASH, INK } from "../color/palette.ts";
+import { COL_HINT_OUTLINE } from "../color/roles.ts";
 import { DESC_OUT_OF_RANGE, descValue, validateDesc } from "../contract/desc-error.ts";
 import { UI_UPDATE } from "../contract/game.ts";
-import type { Color, KeyLabel, Point } from "../contract/types.ts";
+import type { Color, KeyLabel, Point, Rect } from "../contract/types.ts";
 import {
   CURSOR_DOWN,
   CURSOR_RIGHT,
@@ -94,6 +95,32 @@ describe("a deal of pentominoes", () => {
         expect(pentominoOf(w, region)).toBe(held.letter.v[k]);
       });
     }
+  });
+
+  it("has each shape once with the variation on, and only then", () => {
+    /** How many boards of twelve regions have twelve shapes. */
+    const allOnce = (variations: readonly string[]): number => {
+      const q = { ...p, w: 6, h: 10, variations };
+      const on = paramSpaceOf(shaping, q);
+      return ["a", "b", "c", "d"].filter((seed) => {
+        const dealt = dealFill(shaping, shaping.deal, q, randomNew(seed));
+        const from = game.newState(q, dealt.desc);
+        const solved = game.solve(from, from, dealt.aux);
+        if (!solved.ok) throw new Error(`${seed}: the board does not solve`);
+        const { values } = game.executeMove(from, solved.move);
+        const { cells } = wallGroups(values, on, shaping.play.primary);
+        return new Set([...cells.values()].map((r) => pentominoOf(6, r))).size === 12;
+      }).length;
+    };
+    expect(allOnce(["Each once"])).toBe(4);
+    expect(allOnce([])).toBe(0);
+  });
+
+  it("is refused with each shape once past the squares the twelve cover", () => {
+    const once = { ...p, variations: ["Each once"] };
+    expect(game.validateParams({ ...once, w: 5, h: 12 }, true)).toBeNull();
+    expect(game.validateParams({ ...once, w: 5, h: 13 }, true)).toMatch(/60/);
+    expect(game.validateParams({ ...p, w: 5, h: 13 }, true)).toBeNull();
   });
 
   it("is refused on a board five does not divide", () => {
@@ -222,6 +249,23 @@ describe("the shapes in the player's hand", () => {
     expect(JSON.stringify(status()[L].cells)).toBe(ways[0]);
     g.key(ESCAPE);
     expect(picked()).toEqual([BORDERS_KEY]);
+  });
+
+  it("are faint once used, on a board that has each once, and there alone", () => {
+    const faint = (variations: readonly string[]) => {
+      const on = { ...p, variations };
+      const dealt = dealFill(shaping, shaping.deal, on, randomNew("used"));
+      const from = game.newState(on, dealt.desc);
+      const solved = game.solve(from, from, dealt.aux);
+      if (!solved.ok) throw new Error("the board does not solve");
+      const count = (b: typeof from): number =>
+        (game.input?.keyStatus?.(b, game.newUi(b)) ?? []).filter(
+          (s) => s.look === "faint" && s.spoken === "used",
+        ).length;
+      return [count(from), count(game.executeMove(from, solved.move))];
+    };
+    expect(faint(["Each once"])).toEqual([0, 5]);
+    expect(faint([])).toEqual([0, 0]);
   });
 
   it("are laid by the right button, dragged from off the board", () => {
@@ -386,5 +430,42 @@ describe("a term saying whether a step decides several edges", () => {
     }
     expect(looks.get(true)).toEqual(new Set(["only one region left"]));
     expect(looks.get(false)).toEqual(new Set(["just one way left"]));
+  });
+});
+
+describe("the outline of a region a step reasons from", () => {
+  it("runs beside a wall and never over it", () => {
+    const overlap = (a: Rect, b: Rect): boolean =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    let beside = 0;
+    for (let s = 0; s < 4; s++) {
+      const dealt = dealFill(shaping, shaping.deal, p, randomNew(`${s}`));
+      const moves: ReturnType<typeof solvedMove>[] = [];
+      for (let at = game.newState(p, dealt.desc); game.status(at) !== "solved"; ) {
+        const frame = { game, id: `5x5:${dealt.desc}`, moves };
+        const { recording, hint, palette } = renderScenario({
+          ...frame,
+          showHint: true,
+        });
+        if (hint === undefined) throw new Error(`seed ${s}: no hint`);
+        const lines = recording.ops.flatMap((o) =>
+          o.op === "rect" && o.color === COL_HINT_OUTLINE ? [o] : [],
+        );
+        // This square's half of a wall, along a side of its tile.
+        const walls = recording.ops.flatMap((o) =>
+          o.op === "rect" &&
+          palette[o.color] === INK &&
+          Math.max(o.w, o.h) > 4 * Math.min(o.w, o.h)
+            ? [o]
+            : [],
+        );
+        expect(walls.length).toBeGreaterThan(0);
+        expect(lines.filter((l) => walls.some((o) => overlap(l, o)))).toEqual([]);
+        beside += lines.length;
+        moves.push(hint.move);
+        at = game.executeMove(at, hint.move);
+      }
+    }
+    expect(beside).toBeGreaterThan(20);
   });
 });

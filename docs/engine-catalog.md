@@ -1714,7 +1714,7 @@ holds. Exemplar: `fill/divide.ts` (`sample.walls`' `symmetric`, the
 ### `pentomino-division.ts` — a grid divided into pentominoes
 
 `pentominoDivision` divides a grid into pentominoes, no two of one shape side by
-side, laying the tightest square's piece first and backing out of a dead end.
+side, or at all where a variation says so (`once`), laying the tightest square's piece first and backing out of a dead end.
 Exemplar: `fill/divide.ts` (`sample.walls`' `pentominoes`, the `shaping` fixture).
 
 ### `gapped-loop.ts` — one loop that leaves a share of the squares out

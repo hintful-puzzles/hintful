@@ -16,7 +16,8 @@ export type SizeSettings = readonly { id: string; from: number; values: number }
  * refusal: one by drawn sizes with `by` holds the setting's least, and one
  * list a value of it; one into equal parts names a number, `w` or a size;
  * one grown from seeds, a size; one into rectangles stretched, a decimal
- * setting; one grown symmetric or into pentominoes, nothing.
+ * setting; one into pentominoes, the variation that has each shape once, where
+ * it has one; one grown symmetric, nothing.
  */
 export function divisionDeal(
   division: DivisionJson,
@@ -36,7 +37,7 @@ export function divisionDeal(
     return { seeds: division.seeds };
   }
   if ("dominoes" in division) return { dominoes: true };
-  if ("pentominoes" in division) return { pentominoes: division.pentominoes };
+  if ("pentominoes" in division) return pentominoesDeal(division, json, where);
   if ("symmetric" in division) return { symmetric: true };
   if ("rectangles" in division) {
     const { stretch } = division;
@@ -59,4 +60,19 @@ export function divisionDeal(
   if (sizes.length !== s.values)
     throw new CompileError(`${where}: not one list of sizes a value of ${by}`);
   return { sizes, by: { size: by, min: s.from } };
+}
+
+/** A division into pentominoes, the variation it names a flag's. */
+function pentominoesDeal(
+  { pentominoes, once }: Extract<DivisionJson, { pentominoes: unknown }>,
+  json: DescriptionJson,
+  where: string,
+): FillDivision {
+  if (once === undefined) return { pentominoes };
+  const s = json.settings?.[once];
+  if (s?.kind !== "flag" || s.gives !== "variation")
+    throw new CompileError(
+      `${where}: once under ${once}, which is no variation's flag`,
+    );
+  return { pentominoes, once };
 }

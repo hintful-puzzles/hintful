@@ -171,6 +171,11 @@
             "pentominoes": {
               "const": "apart",
               "description": "Into pentominoes, no two of one shape, turned or mirrored, side by side (`engine/generate/pentomino-division.ts`). The board's area is a multiple of five."
+            },
+            "once": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The variation, by its flag, with which no two on the board are of one shape, side by side or not. Its flag bounds the area to the sixty squares the twelve cover."
             }
           }
         },

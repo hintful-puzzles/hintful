@@ -4,10 +4,11 @@ import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import { pentominoDivision } from "./pentomino-division.ts";
 
-/** A division drawn on a `w` by `h` board, and each part's cells. */
-function drawn(w: number, h: number, seed: string) {
+/** A division drawn on a `w` by `h` board, each shape `once` or not, and each
+ * part's cells. */
+function drawn(w: number, h: number, seed: string, once = false) {
   const sp = describedSpace([], w, h);
-  const part = pentominoDivision(sp, randomNew(seed));
+  const part = pentominoDivision(sp, randomNew(seed), once);
   const cells = new Map<number, number[]>();
   for (const c of sp.cells) cells.set(part[c], [...(cells.get(part[c]) ?? []), c]);
   const shape = new Map([...cells].map(([id, own]) => [id, pentominoOf(w, own)]));
@@ -41,9 +42,21 @@ describe("a division into pentominoes", () => {
     }
   });
 
+  it("lays each shape once where asked, on no more squares than the twelve cover", () => {
+    for (const [w, h] of [
+      [5, 5],
+      [6, 10],
+      [5, 12],
+    ])
+      for (let s = 0; s < 6; s++) {
+        const { cells, shape } = drawn(w, h, `o${s}`, true);
+        expect(cells.size).toBe((w * h) / 5);
+        expect(new Set(shape).size).toBe(cells.size);
+      }
+    expect(() => drawn(5, 13, "x", true)).toThrow(/each once/);
+  });
+
   it("refuses a board five does not divide", () => {
-    expect(() => pentominoDivision(describedSpace([], 6, 6), randomNew("x"))).toThrow(
-      /cannot tile/,
-    );
+    expect(() => drawn(6, 6, "x")).toThrow(/cannot tile/);
   });
 });

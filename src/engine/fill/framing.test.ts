@@ -126,7 +126,7 @@ describe("an answer divided into rectangles, a number in each", () => {
           sp,
           {},
           randomNew(`stretch-${s}`),
-          () => e,
+          { setting: () => e, variations: [] },
         ) as Int32Array;
         const sizes = new Map<number, number>();
         for (const c of sp.cells) sizes.set(part[c], (sizes.get(part[c]) ?? 0) + 1);

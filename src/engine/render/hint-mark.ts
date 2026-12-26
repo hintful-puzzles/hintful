@@ -140,6 +140,9 @@ export interface HintMarkStyle {
   words: StepMarks;
   /** Where cell `(x, y)`'s band sits. */
   band(x: number, y: number): MarkBand;
+  /** Where its outline runs, where that is not its whole band: beside a wall
+   * drawn on the cell, which a ring has to cross for the room it needs. */
+  outlineBand?(x: number, y: number): MarkBand;
   /**
    * The text cell `(x, y)` shows this frame, for a ring to keep clear of: what
    * a ring on the cell encloses (its value and its notes), and what it may
@@ -484,7 +487,7 @@ export class HintMarks {
     for (const c of evidence)
       drawMarkSides(
         dr,
-        style.band(c.x, c.y),
+        style.outlineBand?.(c.x, c.y) ?? style.band(c.x, c.y),
         outlines.evidenceSides(c.x, c.y),
         style.evidenceColor,
       );

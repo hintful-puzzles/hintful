@@ -2,9 +2,11 @@
  * also writes the shapes' letters and lays the shapes themselves. */
 
 import { key } from "../../input/hint-gesture.ts";
+import type { FillBoard } from "../board.ts";
 import { buttons } from "../buttons/mode.ts";
 import type { FillMode, ModeBoard, ModeContext } from "../mode.ts";
 import { hasModeKey } from "../mode-keys.ts";
+import { finishedShapes } from "../render/layers/tints.ts";
 import {
   BORDERS_KEY,
   shapeKey,
@@ -13,6 +15,20 @@ import {
   shapingInput,
 } from "./input.ts";
 import { newShapingUi, shapingUi } from "./ui.ts";
+
+/** The shapes board `b` has no more of: where each is on it once, those of its
+ * finished regions. */
+function usedShapes({ module }: ModeContext, b: FillBoard): ReadonlySet<number> {
+  const { sample } = module.deal;
+  const division = sample !== null && "walls" in sample ? sample.walls.division : null;
+  const once =
+    division !== null && "pentominoes" in division ? division.once : undefined;
+  return new Set(
+    once !== undefined && b.variations.includes(once)
+      ? finishedShapes(module, b)?.map(({ shape }) => shape)
+      : [],
+  );
+}
 
 export const shaping: FillMode = {
   name: "shaping",
@@ -29,7 +45,7 @@ export const shaping: FillMode = {
         interpretMove: shapingInput(cx.module, render.origin, inputs.interpretMove),
         input: {
           requestKeys: () => shapeKeys(tintSwatch),
-          keyStatus: (_b, ui) => shapeStatus(ui),
+          keyStatus: (b, ui) => shapeStatus(ui, usedShapes(cx, b)),
         },
       },
       start(ui, b) {

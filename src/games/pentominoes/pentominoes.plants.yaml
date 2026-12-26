@@ -46,3 +46,21 @@ techniques:
       A = through(x, O) where |A| < 5 and y not in A,
       n = letterOf(A) where n != none, B = through(y, O) where |lyings(x, A + B, n)| <= 6
       and |ways(x, A + B, n)| <= 1
+  # A region of another letter read as having the shape.
+  shapeTaken:
+    for: >-
+      O = joined, e in edges where not known(e), A = through(end1(e), O),
+      b = end2(e) where b not in A, B = through(b, O) where not unlike(A, B),
+      U = A + B where |U| = 5, t = pentomino(U),
+      R = set(z over y in cells where y not in U and letterAt(y) != none and letterAt(y) != t, z in through(y, O))
+      where |R| > 0
+  # A further group joined on in one place alone read as fitting nowhere.
+  notWithBoth:
+    for: >-
+      O = joined, x in cells, y in adj4(x) where not known(edge(x, y)),
+      n = letterAt(x) where n != none, A = lettered(n)
+      where |A| < 5 and |through(x, O)| < |A| and y not in A,
+      B = through(y, O) where not unlike(A, B) and |lyings(x, A + B, n)| <= 1
+  # The first way of several read as the only one.
+  everyWayOverAll:
+    conclude: "forall e in inner(nth(W, 0)): place(e, 2)"

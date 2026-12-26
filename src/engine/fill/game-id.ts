@@ -385,7 +385,7 @@ export type FillDivide = FillDivision & {
 export type FillDivision =
   | { readonly dominoes: true }
   | { readonly symmetric: true }
-  | { readonly pentominoes: "apart" }
+  | { readonly pentominoes: "apart"; readonly once?: string }
   | { readonly rectangles: true; readonly stretch?: string }
   | { readonly pairs: number; readonly most: number }
   | {

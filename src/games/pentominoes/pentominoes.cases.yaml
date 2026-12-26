@@ -11,8 +11,9 @@ hint:
   params:
     - {w: 6, h: 5, diff: 0}
     - {w: 6, h: 5, diff: 1}
+    - {w: 5, h: 8, diff: 1, variations: [Each once]}
   pins:
-    # Held on 153 of 642 positions walked.
+    # Held on 190 of 1063 positions walked.
     grownTogether:
       id: "6x5de:WWbTNdNaLeL"
       moves:
@@ -20,19 +21,19 @@ hint:
         - {set: [9, 1]}
         - {set: [6, 2]}
         - {set: [10, 2]}
-    # Held on 642 of 642 positions walked.
+    # Held on 1063 of 1063 positions walked.
     finished:
       id: "6x5dn:WdNgFbN"
       moves:
         - {set: [0, 2, 3, 2, 13, 2, 16, 2]}
-    # Held on 238 of 642 positions walked.
+    # Held on 387 of 1063 positions walked.
     walledApart:
       id: "6x5dn:dVbPZaLfLiYaL"
       moves:
         - {set: [9, 1]}
         - {set: [13, 1]}
         - {set: [6, 2, 7, 2, 8, 2, 18, 2]}
-    # Held on 88 of 642 positions walked.
+    # Held on 155 of 1063 positions walked.
     tooBig:
       id: "6x5de:cYYaZbYaLeLdLL"
       moves:
@@ -62,19 +63,19 @@ hint:
         - {set: [16, 2]}
         - {set: [26, 1, 27, 1, 24, 1]}
         - {set: [29, 2]}
-    # Held on 612 of 642 positions walked.
+    # Held on 1017 of 1063 positions walked.
     lastWay:
       id: "6x5dn:aZsFaVeT"
       moves:
         - {set: [43, 1]}
-    # Held on 432 of 642 positions walked.
+    # Held on 647 of 1063 positions walked.
     notItsShape:
       id: "6x5dn:aLdVgNiP"
       moves:
         - {set: [12, 2, 23, 2]}
         - {set: [34, 1]}
         - {set: [44, 2]}
-    # Held on 27 of 642 positions walked.
+    # Held on 81 of 1063 positions walked.
     besideItsLike:
       id: "6x5de:UUUeUcYYbZdLZZ"
       moves:
@@ -112,9 +113,9 @@ hint:
         - {set: [47, 2]}
         - {set: [40, 1]}
         - {set: [46, 2]}
-    # Held on 160 of 642 positions walked.
+    # Held on 457 of 1063 positions walked.
     everyWay: "6x5dn:aLdVgNiP"
-    # Held on 89 of 642 positions walked.
+    # Held on 195 of 1063 positions walked.
     noWay:
       id: "6x5dn:aUhZVYeLLL"
       moves:
@@ -126,9 +127,46 @@ hint:
         - {set: [36, 1]}
         - {set: [27, 1]}
         - {set: [38, 1]}
+    # Held on 157 of 1063 positions walked.
+    shapeTaken:
+      id: "5x8odn:WjNaTfLaFbLaFaPbP"
+      moves:
+        - {set: [44, 1]}
+        - {set: [59, 1]}
+        - {set: [56, 1]}
+        - {set: [58, 2]}
+        - {set: [61, 1]}
+        - {set: [0, 2, 3, 2, 11, 2, 14, 2]}
+        - {set: [1, 1, 2, 1, 12, 1, 9, 1, 5, 1, 13, 1, 22, 1, 23, 1, 20, 1]}
+        - {set: [4, 2]}
+        - {set: [10, 2]}
+        - {set: [24, 1]}
+        - {set: [45, 1]}
+        - {set: [51, 2, 52, 2, 53, 2, 60, 2]}
+        - {set: [43, 1, 49, 1, 50, 1, 62, 1]}
+        - {set: [66, 2]}
+        - {set: [65, 2]}
+        - {set: [64, 2]}
+    # Held on 24 of 1063 positions walked.
+    notWithBoth: "5x8odn:gTTaFfFcYgIYgV"
+    # Held on 85 of 1063 positions walked.
+    everyWayOverAll:
+      id: "5x8odn:WjNaTfLaFbLaFaPbP"
+      moves:
+        - {set: [44, 1]}
+        - {set: [59, 1]}
+        - {set: [56, 1]}
+        - {set: [58, 2]}
+        - {set: [61, 1]}
+        - {set: [0, 2, 3, 2, 11, 2, 14, 2]}
+        - {set: [1, 1, 2, 1, 12, 1, 9, 1, 5, 1, 13, 1, 22, 1, 23, 1, 20, 1]}
+        - {set: [4, 2]}
+        - {set: [10, 2]}
+        - {set: [24, 1]}
+        - {set: [45, 1]}
 
 tiers:
-  dealt: [5x5de, 5x5dn, 7x5dn, 5x6de, 10x10dn]
+  dealt: [5x5de, 5x5dn, 7x5dn, 5x6de, 10x10dn, 5x5ode, 6x10odn]
 
 ids:
   # A letter a letter shown, a lowercase one a run of squares without one, the
@@ -153,6 +191,10 @@ params:
   - {read: "10x6", full: "10x6de", brief: "10x6"}
   - {read: "10x6dn", full: "10x6dn", brief: "10x6"}
   - {read: "5", full: "5x5de"}
+  - {read: "6x10odn", full: "6x10odn", brief: "6x10o"}
+  - {read: "5x12o", refused: false}
+  - {read: "5x13o", refused: "/60/"}
+  - {read: "5x13", refused: false}
   - {read: "4x5", refused: "/at least 5/"}
   - {read: "6x6", refused: "The number of squares, 36, must be a multiple of 5."}
   - {read: "20x15", refused: "/200/"}

@@ -113,7 +113,8 @@ with Shift arrives with `MOD_SHFT` set, a capital letter included. If the game
 declines it, the midend offers the same key again without Shift
 (`withoutShift`), so `button === 'D'` matches. A game that gives a shifted key
 its own meaning answers the first offer. Shift with an arrow is a gesture, and
-declining it is final. Ctrl and the keypad bit are not taken off.
+declining it is final. Ctrl and the keypad bit are not taken off, and a letter
+with Ctrl held is never sent.
 
 ## An upstream editor-only key is not wired
 
@@ -991,7 +992,8 @@ label where its values are drawn as pictures (Undead's).
   key's value goes through `input.keyStatus(state, ui)` instead, which the midend
   sends with every move: a key filled, given a disc behind its label, or made
   faint, each in the board's own picture of that score and with the board's
-  words for it read out. A board of rows scored by place gives it (`row-input.ts`).
+  words for it read out. A board of rows scored by place gives it (`row-input.ts`),
+  and a board of shapes that has each once, of those laid.
 - **A keypad a player already knows by its layout gives each key its `row`**
   (`KeyLabel.row`, on every key or none), and the panel draws it as a
   keyboard: a line a row, the keys sharing the width, no column fitting.

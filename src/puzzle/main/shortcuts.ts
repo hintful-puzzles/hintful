@@ -5,8 +5,8 @@
  * Two tiers:
  *
  * - **Chords, always on.** `Ctrl/Cmd` + a letter cannot collide with a game's
- *   input, because the board never sees a key with `Ctrl` held
- *   (`wantsKeyEvent` declines them).
+ *   input, because the board never sees a letter with `Ctrl` held
+ *   (`view-interactive.ts`).
  * - **Bare letters, behind a preference.** These *can* collide, and the
  *   collision is resolved by deriving it from the game rather than from a
  *   roster.

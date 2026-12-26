@@ -6,12 +6,15 @@ rest (2026-12-26). One does.
 
 ## What Changes
 
-A second ruleset, **Each once**: no two regions of the board have the same shape, anywhere
+A modifier, **Each shape once**: no two regions of the board have the same shape, anywhere
 and not only side by side. Letters as now. All squares of one letter are then in one
 region, however far apart, which is a deduction the first ruleset has none of. At most
 twelve regions, so boards of up to sixty squares, to 6x10.
 
-Today's boards, IDs and saves stay as they are, and theirs is the default ruleset.
+Today's boards, IDs and saves stay as they are: with it off nothing changes.
+
+On such a board a shape that is laid is faint on its key. And Ctrl with a letter no longer
+reaches a game: Ctrl+Z undid, and picked the Z too.
 
 ## Not built
 
@@ -27,10 +30,10 @@ Today's boards, IDs and saves stay as they are, and theirs is the default rulese
 
 ### Modified Capabilities
 
-- `pentominoes`: the ruleset. `described-fill-game`: a division with every piece of
+- `pentominoes`: the modifier, its hint and its keys. `described-fill-game`: a division with every piece of
   another shape.
 
 ## Impact
 
 `src/games/pentominoes/`, `src/engine/generate/pentomino-division.ts`, the deal's division
-by ruleset, the `shaping` fixture, the help page.
+by variation, the `shaping` fixture, the help page, `view-interactive.ts`.

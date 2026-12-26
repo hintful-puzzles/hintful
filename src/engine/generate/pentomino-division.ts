@@ -1,6 +1,6 @@
 /**
  * A rectangle divided at random into pentominoes, no two of one shape side by
- * side.
+ * side, or no two of one shape at all.
  *
  * Laid a piece at a time on the free cell the fewest pieces can cover, backed
  * out of where a cell has none or the free cells fall into a group whose size
@@ -10,7 +10,7 @@
  * again.
  */
 
-import { PENTOMINO_LYINGS } from "../board/pentominoes.ts";
+import { PENTOMINO_LETTERS, PENTOMINO_LYINGS } from "../board/pentominoes.ts";
 import type { Lying } from "../board/polyominoes.ts";
 import { shuffle } from "../board/shuffle.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
@@ -82,13 +82,17 @@ interface Laying {
   readonly over: readonly (readonly Laid[])[];
   readonly shape: Int8Array;
   readonly rs: RandomState;
+  /** Where each shape is laid once at most, whether it is laid. */
+  readonly used: Uint8Array | null;
 }
 
 /** The pieces that can cover the free cell the fewest can, a tie broken at
  * random; none where a cell has no piece, `null` on a full board. */
-function tightest({ sp, over, shape, rs }: Laying): Laid[] | null {
+function tightest({ sp, over, shape, rs, used }: Laying): Laid[] | null {
   const free = (p: Laid): boolean =>
-    p.cells.every((x) => shape[x] < 0) && p.beside.every((x) => shape[x] !== p.shape);
+    used?.[p.shape] !== 1 &&
+    p.cells.every((x) => shape[x] < 0) &&
+    p.beside.every((x) => shape[x] !== p.shape);
   let best: Laid[] | null = null;
   let ties = 0;
   for (const c of sp.cells) {
@@ -103,16 +107,21 @@ function tightest({ sp, over, shape, rs }: Laying): Laid[] | null {
 }
 
 /** Each cell's piece, numbered in the order they were laid. The board's area
- * is a multiple of five. */
+ * is a multiple of five and, with each shape laid `once`, no more than the
+ * twelve cover. */
 export function pentominoDivision(
   sp: Pick<GridSpace, "w" | "h" | "cells" | "adj4">,
   rs: RandomState,
+  once: boolean,
 ): Int32Array {
   const n = sp.cells.length;
   if (n !== sp.w * sp.h || n % 5 !== 0)
     throw new Error("divide: pentominoes on a board they cannot tile");
+  if (once && n > 5 * PENTOMINO_LETTERS.length)
+    throw new Error("divide: more pentominoes than there are shapes, each once");
   const shape = new Int8Array(n);
-  const at: Laying = { sp, over: laidOver(sp), shape, rs };
+  const used = once ? new Uint8Array(PENTOMINO_LETTERS.length) : null;
+  const at: Laying = { sp, over: laidOver(sp), shape, rs, used };
   const part = new Int32Array(n);
   let left = 0;
   const lay = (id: number): boolean => {
@@ -125,8 +134,10 @@ export function pentominoDivision(
         shape[c] = p.shape;
         part[c] = id;
       }
+      if (used !== null) used[p.shape] = 1;
       if (lay(id + 1)) return true;
       for (const c of p.cells) shape[c] = -1;
+      if (used !== null) used[p.shape] = 0;
     }
     return false;
   };
@@ -135,6 +146,7 @@ export function pentominoDivision(
     attempt();
     left = BUDGET;
     shape.fill(-1);
+    used?.fill(0);
     if (lay(0)) return part;
   }
 }

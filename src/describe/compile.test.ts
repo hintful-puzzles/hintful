@@ -2733,6 +2733,11 @@ describe("what the fill board reads of a description", () => {
       }),
     ).toThrow(/deal sample walls: seeds of n, which is no size/);
     expect(() =>
+      edited((j) => {
+        j.deal.sample = { walls: { pentominoes: "apart", once: "k" } };
+      }),
+    ).toThrow(/deal sample walls: once under k, which is no variation's flag/);
+    expect(() =>
       compileTents((j: { deal: { sample: unknown } }) => {
         j.deal.sample = { walls: { equal: 3 } };
         return j;

@@ -861,6 +861,8 @@ function it does not have, naming it. What a description author acts on:
   `cells(p)`, `inner(p)` and `rim(p)`, and `pentomino(S)` says which one the cells
   `S` are. Name a square the loop bound for `c`, never `nth(S, 0)` of a set the marks
   decide: the checker asks that of every square at once, and outgrew its heap.
+  `sample.walls`' `pentominoes: apart` deals no two alike side by side, and its
+  `once` names the variation that deals no two alike at all.
 - **So is the place a tetromino can lie** (Fourfold's): `tetrominoes_in(S)` is the
   places within the squares `S`, `cells(p)` one's squares, and `tetromino(x)` the
   number of the shape a place, or a set of squares, is (`ILOST`), -1 for none. Read
@@ -2469,6 +2471,10 @@ most of the heap stops as one past its deadline does. A plant gets a tenth
 of the budget for its whole proof, then sampled boards to the deadline, and
 **a plant not caught within the budget fails the run**: a check that cannot
 catch the planted defect in the time cannot vouch for the technique either.
+The budget is wall clock, so on a machine busy with a test suite a plant is
+missed that is caught in seconds alone: run the check by itself.
+A modifier's own techniques are part of every fingerprint of its game, so settle
+their formulas before the check.
 A held verdict is evidence, not proof; a technique whose held verdict a
 wrong hint later contradicts is the first place to look. A line asked on
 sampled boards says `held`, not `sound`, and a technique's record line says

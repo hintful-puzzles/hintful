@@ -74,6 +74,29 @@ interface SafariGestureEvent extends UIEvent {
   readonly clientY: number;
 }
 
+/** The modifier bits of a key that types `button`. */
+function keyModifiers(event: KeyboardEvent, button: number): number {
+  let mods = 0;
+  if (event.shiftKey) {
+    mods |= PuzzleButton.MOD_SHFT;
+  }
+  if (hasCtrlKey(event)) {
+    mods |= PuzzleButton.MOD_CTRL;
+  }
+  // The bit says a digit came from the number pad, which some games read as
+  // a direction. With Num Lock off the pad sends arrows, and its Enter is
+  // Enter: those are the keys they name, and a game comparing a button
+  // against `CURSOR_UP` must find one.
+  if (
+    event instanceof KeyboardEvent &&
+    event.location === 3 /* DOM_KEY_LOCATION_NUMPAD */ &&
+    digitOf(button) !== null
+  ) {
+    mods |= PuzzleButton.MOD_NUM_KEYPAD;
+  }
+  return mods;
+}
+
 /**
  * The `<puzzle-view-interactive>` component subclasses `<puzzle-view>`
  * to add handling for mouse and keyboard events directed at the puzzle.
@@ -260,31 +283,18 @@ export class PuzzleViewInteractive extends PuzzleView {
       return;
     }
 
+    // A letter with Ctrl held is a command of the app's or the browser's, and
+    // never the letter: Ctrl+Z is no Z. Arrows and digits with it are a game's.
+    if (hasCtrlKey(event) && /^[a-z]$/i.test(event.key)) {
+      return;
+    }
+
     const button = this.eventKeyToPuzzleKey(event.key);
     if (button === null) {
       return;
     }
 
-    let mods = 0;
-    if (event.shiftKey) {
-      mods |= PuzzleButton.MOD_SHFT;
-    }
-    if (hasCtrlKey(event)) {
-      mods |= PuzzleButton.MOD_CTRL;
-    }
-    // The bit says a digit came from the number pad, which some games read as
-    // a direction. With Num Lock off the pad sends arrows, and its Enter is
-    // Enter: those are the keys they name, and a game comparing a button
-    // against `CURSOR_UP` must find one.
-    if (
-      event instanceof KeyboardEvent &&
-      event.location === 3 /* DOM_KEY_LOCATION_NUMPAD */ &&
-      digitOf(button) !== null
-    ) {
-      mods |= PuzzleButton.MOD_NUM_KEYPAD;
-    }
-
-    const consumed = await this.puzzle.processKey(button | mods);
+    const consumed = await this.puzzle.processKey(button | keyModifiers(event, button));
     if (!consumed) {
       // The key was not claimed: the game had no use for it. This is the
       // signal the app's bare-letter shortcuts act on, rather than a per-game

@@ -47,7 +47,7 @@ import type { DealContext, Grown } from "./context.ts";
 import { firstLaid } from "./first-laid.ts";
 import { keepingAll } from "./keeping.ts";
 import { mendedWalls } from "./mend-walls.ts";
-import { divided } from "./partition.ts";
+import { divided, divisionAsked } from "./partition.ts";
 import { layDraw } from "./paths.ts";
 import { tetrominoRegions } from "./tetrominoes.ts";
 import { fullAnswer } from "./thinned.ts";
@@ -330,9 +330,8 @@ const SAMPLERS: {
     return { g, grown: null, own };
   },
   walls(sample, cx) {
-    const parts = dividePartition(sample.walls.division, cx.sp, cx.sizes, cx.rs, (id) =>
-      settingOf(cx.deal, cx.p, id),
-    );
+    const { division } = sample.walls;
+    const parts = dividePartition(division, cx.sp, cx.sizes, cx.rs, divisionAsked(cx));
     if (parts === null) return answer(null);
     return answer(
       sample.mend === true

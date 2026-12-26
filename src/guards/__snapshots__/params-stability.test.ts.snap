@@ -705,8 +705,6 @@ bump:diff  full=7x7cross  brief=7x7"
 exports[`encoded params are byte-stable > pentominoes 1`] = `
 "default  full=5x5de  brief=5x5
 preset:5x5 Normal  full=5x5dn  brief=5x5
-preset:5x6 Easy  full=5x6de  brief=5x6
-preset:5x6 Normal  full=5x6dn  brief=5x6
 preset:5x8 Easy  full=5x8de  brief=5x8
 preset:5x8 Normal  full=5x8dn  brief=5x8
 preset:6x10 Easy  full=6x10de  brief=6x10
@@ -715,7 +713,9 @@ preset:8x10 Easy  full=8x10de  brief=8x10
 preset:8x10 Normal  full=8x10dn  brief=8x10
 preset:10x10 Easy  full=10x10de  brief=10x10
 preset:10x10 Normal  full=10x10dn  brief=10x10
-bump:w  full=6x5de  brief=6x5"
+preset:6x10 Normal, each once  full=6x10odn  brief=6x10o
+bump:w  full=6x5de  brief=6x5
+bump:h  full=5x6de  brief=5x6"
 `;
 
 exports[`encoded params are byte-stable > range 1`] = `

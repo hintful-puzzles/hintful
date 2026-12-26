@@ -21,8 +21,8 @@
  *   parts as a size says: Map's regions.
  * - Into rectangles (`rectangleDivision`, upstream rect.c's), on a base grid
  *   stretched by a decimal setting: Rectangles' answer.
- * - Into pentominoes, no two of one shape side by side
- *   (`pentominoDivision`).
+ * - Into pentominoes, no two of one shape side by side, or at all where the
+ *   variation `once` is on (`pentominoDivision`).
  * - Grown symmetric about centers (`symmetricDivision`, upstream galaxies.c's),
  *   each part the same turned half a turn: Galaxies' answer.
  */
@@ -43,22 +43,29 @@ import type { FillDivision } from "./game-id.ts";
 /** The resolution the odds of a pair are drawn at. */
 const CHANCE = 1 << 20;
 
+/** What a board's params ask of its division beyond its sizes. */
+export interface DivisionAsked {
+  /** The value of a setting, by its id. */
+  setting(id: string): number;
+  readonly variations: readonly string[];
+}
+
 /** Each cell's part, numbered in the order the parts' first cells come;
  * `null` where a cell was left alone, which the deal draws again. `sizes`
  * are the board's sizes beyond the grid's, which a list of sizes may be
- * chosen by; `setting` reads a setting of the board by its id, which a
- * stretch names. */
+ * chosen by; `asked` is the rest of what the board's params ask, which a
+ * stretch and `once` read. */
 export function dividePartition(
   divide: FillDivision,
   sp: GridSpace,
   sizes: Readonly<Record<string, number>>,
   rs: RandomState,
-  setting?: (id: string) => number,
+  asked?: DivisionAsked,
 ): Int32Array | null {
-  if ("rectangles" in divide) return rectangleParts(divide, sp, rs, setting);
+  if ("rectangles" in divide) return rectangleParts(divide, sp, rs, asked);
   if ("symmetric" in divide) return symmetricParts(sp, rs);
   if ("dominoes" in divide) return dominoParts(sp, rs);
-  if ("pentominoes" in divide) return pentominoDivision(sp, rs);
+  if ("pentominoes" in divide) return pentominoParts(divide, sp, rs, asked);
   if ("equal" in divide) return equalParts(divide, sp, sizes, rs);
   if ("seeds" in divide) return seedParts(divide, sp, sizes, rs);
   if ("sizes" in divide) return sizeParts(divide, sp, sizes, rs);
@@ -72,15 +79,15 @@ function rectangleParts(
   divide: Way<"rectangles">,
   sp: GridSpace,
   rs: RandomState,
-  setting?: (id: string) => number,
+  asked?: DivisionAsked,
 ): Int32Array {
   const n = sp.cells.length;
   if (n !== sp.w * sp.h)
     throw new Error("divide: rectangles laid on a board with holes");
   const { stretch } = divide;
-  if (stretch !== undefined && setting === undefined)
+  if (stretch !== undefined && asked === undefined)
     throw new Error(`divide: stretched by ${stretch}, and no setting read`);
-  const by = stretch === undefined || setting === undefined ? 0 : setting(stretch);
+  const by = stretch === undefined || asked === undefined ? 0 : asked.setting(stretch);
   const corners = rectangleDivision(sp.w, sp.h, by, rs);
   // Each rectangle is named by its top-left square, its first in reading
   // order.
@@ -88,6 +95,19 @@ function rectangleParts(
   let parts = 0;
   for (const c of sp.cells) part[c] = corners[c] === c ? parts++ : part[corners[c]];
   return part;
+}
+
+/** Into pentominoes, each shape once where the board has the variation `once` on. */
+function pentominoParts(
+  { once }: Way<"pentominoes">,
+  sp: GridSpace,
+  rs: RandomState,
+  asked?: DivisionAsked,
+): Int32Array {
+  if (once === undefined) return pentominoDivision(sp, rs, false);
+  if (asked === undefined)
+    throw new Error(`divide: each shape once under ${once}, and no variations read`);
+  return pentominoDivision(sp, rs, asked.variations.includes(once));
 }
 
 /** Grown symmetric about centers; `null` where the growth failed. */

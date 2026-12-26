@@ -5159,6 +5159,12 @@ export const MODULES = [
         find: "p.beside.every((x) => shape[x] !== p.shape)",
         replace: "p.beside.length > 0",
       },
+      {
+        within: "tightest",
+        why: "a shape is laid twice where each is laid once",
+        find: "used?.[p.shape] !== 1",
+        replace: "used?.[p.shape] !== 2",
+      },
     ],
   },
 
@@ -5760,7 +5766,7 @@ export const MODULES = [
       {
         within: "rectangleParts",
         why: "a division into rectangles is stretched by nothing, whatever its setting",
-        find: "const by = stretch === undefined || setting === undefined ? 0 : setting(stretch);",
+        find: "const by = stretch === undefined || asked === undefined ? 0 : asked.setting(stretch);",
         replace: "const by = 0;",
       },
       {

@@ -47,11 +47,16 @@ export const shapeKeys = (swatchOf: (shape: number) => number): KeyLabel[] => [
   { label: "Borders", button: BORDERS_KEY },
 ];
 
-/** Which key is picked, and the way each shape now lies. */
-export function shapeStatus(ui: FillUi): KeyStatus[] {
+/** Which key is picked, the way each shape now lies, and which shapes are
+ * `used`: on a board that has each once, those of its finished regions. */
+export function shapeStatus(ui: FillUi, used: ReadonlySet<number>): KeyStatus[] {
   const { picked, ways } = shapingUi.of(ui);
   const look = (of: number): Pick<KeyStatus, "look" | "spoken"> =>
-    of === picked ? { look: "picked", spoken: "picked" } : { look: "plain" };
+    of === picked
+      ? { look: "picked", spoken: "picked" }
+      : used.has(of)
+        ? { look: "faint", spoken: "used" }
+        : { look: "plain" };
   return [
     ...ways.map(
       (way, shape) =>

@@ -7,5 +7,8 @@
   "notItsShape": "No V holds the striped region with the outlined square, so the edge between them must be a wall.",
   "besideItsLike": "Joined, the striped squares would be in an L side by side with the outlined L, so this edge must be a wall.",
   "everyWay": "Both ways left for this striped V to lie cover the outlined squares, so each ringed edge can't be a wall.",
-  "noWay": "No way left for this striped Y to lie covers the outlined square, so the edge between them must be a wall."
+  "noWay": "No way left for this striped Y to lie covers the outlined square, so the edge between them must be a wall.",
+  "shapeTaken": "With the outlined L on the board, the striped squares can't join into another, so this edge must be a wall.",
+  "notWithBoth": "No F holds all the striped squares with the outlined square, so the edge between them must be a wall.",
+  "everyWayOverAll": "The one way left for a P to lie over all the striped squares covers the outlined squares, so each ringed edge can't be a wall."
 }
