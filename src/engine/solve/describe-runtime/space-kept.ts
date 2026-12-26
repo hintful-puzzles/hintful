@@ -9,7 +9,7 @@
  * where two spaces or two marks read in turn would undo each other's.
  */
 
-import type { PentominoPlaces } from "./pentominoes.ts";
+import type { Places } from "./places.ts";
 
 /** Elements a walk has reached, by the number of the walk that reached them. */
 export interface WalkMarks {
@@ -47,8 +47,9 @@ export interface SpaceKept {
   readonly rectCells: (readonly number[])[];
   readonly rectInner: (readonly number[])[];
   readonly rectRim: (readonly number[])[];
-  /** The places a pentomino can lie (`pentominoes.ts`). */
-  pentominoes: PentominoPlaces | null;
+  /** The places a pentomino and a tetromino can lie (`places.ts`). */
+  pentominoes: Places | null;
+  tetrominoes: Places | null;
   readonly cellWalk: WalkMarks;
   readonly pointWalk: WalkMarks;
   /** The edges one walk across edges may cross, clear between walks. */
@@ -65,6 +66,7 @@ export function spaceKept(): SpaceKept {
     rectInner: [],
     rectRim: [],
     pentominoes: null,
+    tetrominoes: null,
     cellWalk: { reached: new Int32Array(0), walk: 0 },
     pointWalk: { reached: new Int32Array(0), walk: 0 },
     crossable: null,

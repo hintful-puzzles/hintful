@@ -1,0 +1,10 @@
+{
+  "fullRegion": "This region already has its four shaded squares, so each ringed square must be clear.",
+  "square": "This square would make a 2×2 with these three shaded squares, so it must be clear.",
+  "everyWay": "This region's piece always takes in these squares, however it lies, so those squares must be shaded.",
+  "noRoom": "This region's piece can't reach these squares from the outlined squares, so those squares must be clear.",
+  "noWay": "With this square shaded, this region's piece would make a 2×2 at the outlined squares, so it must be clear.",
+  "link": "With this square clear, this region's piece would be cut off from other shaded squares, so it must be shaded.",
+  "ahead": "With this square and the outlined squares shaded, this region's piece would make a 2×2 or touch its own shape, so it must be clear.",
+  "beside": "With this square clear, its piece is the outlined squares and leaves this region's no room, so it must be shaded."
+}

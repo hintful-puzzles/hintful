@@ -56,6 +56,7 @@ export function sampledValue(sample: SampleJson | null): number {
   if ("picture" in sample) return sample.picture.value;
   if ("pinned" in sample) return sample.pinned.value;
   if ("spans" in sample) return 0;
+  if ("tetrominoes" in sample) return sample.tetrominoes.value;
   if ("thinned" in sample) return sample.thinned.value;
   if ("pieces" in sample) return sample.pieces.value;
   if ("walk" in sample) return sample.walk.value;
@@ -318,6 +319,15 @@ function checkShape(site: SampleSite, sample: SampleJson): void {
   if ("words" in sample) checkWords(site, sample);
   if ("paths" in sample) checkPaths(site, sample);
   if ("spans" in sample) checkSpans(site, sample);
+  if (
+    "tetrominoes" in sample &&
+    (json.deal?.grow?.holds !== 4 ||
+      json.deal?.grow?.closed !== undefined ||
+      json.space.grid === undefined)
+  )
+    throw new CompileError(
+      "deal sample tetrominoes: a grid whose deal grows a partition that holds 4, none closed",
+    );
   if ("thinned" in sample) {
     if (json.space.edges !== "king")
       throw new CompileError("deal sample thinned: an answer on a king's space");

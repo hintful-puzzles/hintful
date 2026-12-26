@@ -84,6 +84,9 @@ import {
   slash,
   step,
   straight,
+  tetrominoCells,
+  tetrominoesIn,
+  tetrominoShape,
   tilingSpace,
   traceBeam,
   within,
@@ -297,7 +300,7 @@ const BOARD_CLUES = 2;
  * up to {@link REGION_CELLS} cells, each a part or not. */
 interface PartitionSym {
   parts: number[][];
-  present: B[];
+  present: readonly Bx[];
 }
 
 export interface Board {
@@ -461,8 +464,28 @@ export async function regionCells(
   order: number,
   sizes: ReadonlyMap<string, number> = new Map(),
 ): Promise<number> {
+  if (inTetrominoes(d)) return TETROMINO_REGION.most;
   const base = REGION_CELLS[order] ?? 2;
   return (await hasAnswer(d, order, sizes, base)) ? base : base + 1;
+}
+
+/** The cells a region round a tetromino is checked with: the piece's four, up
+ * to all but another's on the least board that has an answer, four by three. */
+const TETROMINO_REGION = { least: 4, most: 8 };
+
+/** Whether every group the cells outside `part` fall into, side by side, has
+ * room for a region of `least` cells: where one has not, no partition holds
+ * the part. */
+function leavesRoom(sp: GridSpace, part: readonly number[], least: number): boolean {
+  const left = new Set(sp.cells.filter((c) => !part.includes(c)));
+  for (const c of left) {
+    left.delete(c);
+    const group = [c];
+    for (const x of group)
+      for (const y of sp.adj4[x]) if (left.delete(y)) group.push(y);
+    if (group.length < least) return false;
+  }
+  return true;
 }
 
 /** Every connected set of up to `most` cells of the grid, each in reading
@@ -542,6 +565,33 @@ const tiledSpace = (
     ? laidOf(order, more.get(LAID_SIZE) ?? 0)
     : tilingOf(order, more.get(TILING_SIZE) ?? 0);
 
+/** The shape of the one of `places` that holds exactly the cells of `S`, -1
+ * where none does. */
+function shapeOfSet(
+  sp: GridSpace,
+  S: V,
+  fn: string,
+  places: readonly { readonly shape: number; readonly cells: readonly number[] }[],
+): V {
+  if (S.k === "vset" && S.mem.every((g) => g === false)) return { k: "num", v: -1 };
+  if (S.k !== "eset") throw new TypeError(`${fn}: not a set`);
+  const mem = sp.cells.map((c) => inEset(c, S));
+  const held = new Map<number, Bx[]>();
+  for (const { shape, cells } of places)
+    held.set(shape, [
+      ...(held.get(shape) ?? []),
+      and(...mem.map((g, c) => (cells.includes(c) ? g : not(g)))),
+    ]);
+  let v: Nx = -1;
+  for (const [shape, ways] of held) v = ite(or(...ways), shape, v);
+  return { k: "num", v };
+}
+
+/** Whether a deal grows its regions round tetrominoes, whose least board with
+ * an answer is four wide and three high. */
+const inTetrominoes = (d: Description): boolean =>
+  "tetrominoes" in (d.json.deal?.sample ?? {});
+
 /** Whether the answer is a division into pentominoes, which tile no square of a
  * checked order: its board is five wide and the order high. */
 function inPentominoes(d: Description): boolean {
@@ -570,7 +620,7 @@ function spaceOf(
   // the order.
   const side = (s: Expr): number =>
     s.k === "num" ? s.v : oneRow(d, nameOf(s) ?? "") ? 1 : order;
-  const wide = inPentominoes(d) ? 5 : side(space.grid.w);
+  const wide = inPentominoes(d) ? 5 : inTetrominoes(d) ? 4 : side(space.grid.w);
   if (unit === null)
     return {
       sp: describedSpace(
@@ -904,7 +954,12 @@ function dealPartitions(d: Description, board: Board): void {
     if (d.json.space.units.includes(name)) continue;
     if (!isName(how, "dealt"))
       throw new Error(`partition ${name}: only a dealt one is checked`);
-    const parts = connectedRegions(board.sp, board.regionCells);
+    const { least } = TETROMINO_REGION;
+    const parts = connectedRegions(board.sp, board.regionCells).filter(
+      (part) =>
+        !inTetrominoes(d) ||
+        (part.length >= least && leavesRoom(board.sp, part, least)),
+    );
     const present = parts.map((_, i) => Z3.Bool.const(`${name}_${i}_${boardCount}`));
     board.regions.set(name, { parts, present });
     for (const c of board.sp.cells) {
@@ -1548,7 +1603,7 @@ function nameValue(name: string, env: Env, ctx: Ctx): V {
     return {
       k: "eset",
       sort: `region ${name}`,
-      mem: part.present.map((g, i) => [i, g] as const),
+      mem: part.present.flatMap((g, i) => (g === false ? [] : [[i, g] as const])),
     };
   const def = ctx.d.defs.get(name);
   if (def !== undefined && def.params.length === 0)
@@ -2662,7 +2717,9 @@ function declaredTerm(fn: string, vs: readonly V[], ctx: Ctx): V | null {
     return lift(vs[0], fn, (c) => {
       if (c < 0) return NONE;
       const at = holding.parts.flatMap((p, i) =>
-        p.includes(c) ? [[i, holding.present[i]] as const] : [],
+        p.includes(c) && holding.present[i] !== false
+          ? [[i, holding.present[i]] as const]
+          : [],
       );
       return { k: "elem", sort: `region ${fn}`, alts: at };
     });
@@ -2824,6 +2881,8 @@ function builtinTerm(fn: BuiltinName, vs: readonly V[], ctx: Ctx): V | null {
         return lift(s, fn, (k) => allOf("cell", k < 0 ? [] : sp.centerCells[k]));
       if (s.k === "elem" && s.sort === "pentomino")
         return lift(s, fn, (p) => allOf("cell", p < 0 ? [] : pentominoCells(sp, p)));
+      if (s.k === "elem" && s.sort === "tetromino")
+        return lift(s, fn, (p) => allOf("cell", p < 0 ? [] : tetrominoCells(sp, p)));
       if (s.k === "elem" && s.sort === "rect")
         return lift(s, fn, (r) => allOf("cell", r < 0 ? [] : rectCells(sp, r)));
       return lift(vs[0], fn, (L) => allOf("cell", L < 0 ? [] : sp.lineCells[L]));
@@ -2846,22 +2905,49 @@ function builtinTerm(fn: BuiltinName, vs: readonly V[], ctx: Ctx): V | null {
                 .filter(([, g]) => g !== false),
       }));
     }
-    case "pentomino": {
-      // The shape of the one place that holds exactly the set's cells.
+    case "pentomino":
+      return shapeOfSet(
+        sp,
+        vs[0],
+        fn,
+        [...PENTOMINO_LETTERS].flatMap((_, shape) =>
+          [...new Set(sp.cells.flatMap((c) => pentominoesOver(sp, c, shape)))].map(
+            (p) => ({ shape, cells: pentominoCells(sp, p) }),
+          ),
+        ),
+      );
+    case "tetrominoes_in": {
+      // Each place on the grid, where the set holds its cells.
       const S = vs[0];
-      if (S.k === "vset" && S.mem.every((g) => g === false)) return { k: "num", v: -1 };
+      if (S.k === "vset" && S.mem.every((g) => g === false))
+        return { k: "eset", sort: "tetromino", mem: [] };
       if (S.k !== "eset") throw new TypeError(`${fn}: not a set`);
-      const mem = sp.cells.map((c) => inEset(c, S));
-      let v: Nx = -1;
-      for (let shape = 0; shape < PENTOMINO_LETTERS.length; shape++) {
-        const places = new Set(sp.cells.flatMap((c) => pentominoesOver(sp, c, shape)));
-        const held = [...places].map((p) => {
-          const own = pentominoCells(sp, p);
-          return and(...mem.map((g, c) => (own.includes(c) ? g : not(g))));
-        });
-        v = ite(or(...held), shape, v);
-      }
-      return { k: "num", v };
+      return {
+        k: "eset",
+        sort: "tetromino",
+        mem: tetrominoesIn(sp, sp.cells)
+          .map(
+            (p) => [p, and(...tetrominoCells(sp, p).map((c) => inEset(c, S)))] as const,
+          )
+          .filter(([, g]) => g !== false),
+      };
+    }
+    case "tetromino": {
+      const x = vs[0];
+      if (x.k === "elem")
+        return lift(x, fn, (p) => ({
+          k: "num",
+          v: p < 0 ? -1 : tetrominoShape(sp, p),
+        }));
+      return shapeOfSet(
+        sp,
+        x,
+        fn,
+        tetrominoesIn(sp, sp.cells).map((p) => ({
+          shape: tetrominoShape(sp, p),
+          cells: tetrominoCells(sp, p),
+        })),
+      );
     }
     case "rects": {
       // Each rectangle holding the cell where the number is its size, or 0.
@@ -3876,6 +3962,8 @@ function timeLeft(cap: number, deadline?: number): number {
 export interface Sample {
   ans: readonly number[];
   clues: ReadonlyMap<string, readonly { present: boolean | null; v: number | null }[]>;
+  /** Whether each part a dealt partition may have is dealt, by the partition. */
+  regions: ReadonlyMap<string, readonly boolean[]>;
 }
 
 /** The size of a board a description is checked on: its order, its other
@@ -3884,6 +3972,34 @@ export interface BoardSize {
   readonly order: number;
   readonly sizes?: ReadonlyMap<string, number>;
   readonly cells?: number;
+}
+
+/** The board model `m` makes of `board`. */
+function sampleOf(
+  board: Board,
+  m: ReturnType<InstanceType<typeof Z3.Solver>["model"]>,
+): Sample {
+  const int = (x: I): number => {
+    const v = m.eval(x, true);
+    return Z3.isIntVal(v) ? Number(v.value()) : 0;
+  };
+  const truth = (g: Bx): boolean =>
+    typeof g === "boolean" ? g : Z3.isTrue(m.eval(g, true));
+  return {
+    ans: board.ans.map(int),
+    clues: new Map(
+      [...board.clues].map(([kind, list]) => [
+        kind,
+        list.map((c) => ({
+          present: truth(c.present),
+          v: c.v.k !== "num" ? null : typeof c.v.v === "number" ? c.v.v : int(c.v.v),
+        })),
+      ]),
+    ),
+    regions: new Map(
+      [...board.regions].map(([name, { present }]) => [name, present.map(truth)]),
+    ),
+  };
 }
 
 /**
@@ -3919,26 +4035,9 @@ export async function sampleAnswers(
     // Only `unsat` says no answer is left; `unknown` says none was found.
     if (r === "unsat") return { samples: out, every: true };
     if (r === "unknown") break;
-    const m = solver.model();
-    const int = (x: I): number => {
-      const v = m.eval(x, true);
-      return Z3.isIntVal(v) ? Number(v.value()) : 0;
-    };
-    const ans = board.ans.map(int);
-    const clues = new Map(
-      [...board.clues].map(([kind, list]) => [
-        kind,
-        list.map((c) => ({
-          present:
-            typeof c.present === "boolean"
-              ? c.present
-              : Z3.isTrue(m.eval(c.present, true)),
-          v: c.v.k !== "num" ? null : typeof c.v.v === "number" ? c.v.v : int(c.v.v),
-        })),
-      ]),
-    );
-    out.push({ ans, clues });
-    block(ans);
+    const s = sampleOf(board, solver.model());
+    out.push(s);
+    block(s.ans);
   }
   return { samples: out, every: false };
 }
@@ -4053,7 +4152,8 @@ export function worldsOf(
   );
 }
 
-/** `board`'s answer held to `s`'s, and its clues dealt as `s`'s constants. */
+/** `board`'s answer held to `s`'s, and its clues and regions dealt as `s`'s
+ * constants. */
 function pinBoard(board: Board, s: Sample): Bx[] {
   for (const [kind, list] of board.clues) {
     const dealt = s.clues.get(kind);
@@ -4067,7 +4167,16 @@ function pinBoard(board: Board, s: Sample): Bx[] {
       })),
     );
   }
-  return board.ans.map((x, c) => cmp("=", x, s.ans[c]));
+  const held: Bx[] = [];
+  for (const [name, part] of board.regions) {
+    const present = s.regions.get(name);
+    if (present === undefined) continue;
+    part.present.forEach((g, i) => {
+      held.push(present[i] ? g : not(g));
+    });
+    board.regions.set(name, { ...part, present });
+  }
+  return [...held, ...board.ans.map((x, c) => cmp("=", x, s.ans[c]))];
 }
 
 /** Check one technique sound against `d`'s rules on an `order` board. */

@@ -36,13 +36,13 @@ import { offlinePlugins } from "./vite-plugins/offline.ts";
 import { optimizePngs } from "./vite-plugins/optimize-png.ts";
 import { withPair } from "./vite-plugins/pair.ts";
 import { withParameters } from "./vite-plugins/parameters.ts";
-import { withPentominoes } from "./vite-plugins/pentominoes.ts";
 import { releaseClosedServer } from "./vite-plugins/release-closed-server.ts";
 import {
   getGitSha,
   headersPage,
   securityHeaders,
 } from "./vite-plugins/security-headers.ts";
+import { withShapeFigures } from "./vite-plugins/shape-figures.ts";
 import { WORKER_OUTPUT } from "./vite-plugins/worker-output.ts";
 
 /**
@@ -374,7 +374,7 @@ function helpPages({ withCanonicalUrl, commonTemplateData }: Site): PageSet[] {
         withHintMarks,
         withParameters,
         withPair,
-        withPentominoes,
+        withShapeFigures,
         withNotApplicable,
         renderMarkdown({
           html: true, // allow HTML tags in markdown

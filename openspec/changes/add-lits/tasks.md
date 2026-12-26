@@ -1,7 +1,6 @@
 ## Next
 
-2.1: the engine, on a fixture. The prototype says yes (design.md § "The prototype, what
-it says"), so the game is built without asking. Start from design.md § "Decisions".
+4.1: waits on the owner, who plays it. design.md § "For the owner" has the questions.
 
 ## 1. Prototype, before anything is built
 
@@ -11,22 +10,23 @@ it says"), so the game is built without asking. Start from design.md § "Decisio
 - [x] 1.3 How many finish by techniques that try nothing, and what is left where they do
       not
 - [x] 1.4 Nothing to ask the owner: the answer is a clear yes
-- [ ] 1.5 Remove `research/four-in-each/` once the engine deals the game, and credit
+- [x] 1.5 Remove `research/four-in-each/` once the engine deals the game, and credit
       sen-ltd/lits in the dealer, `CREDITS.md` and About
 
 ## 2. The engine, on a fixture first
 
-- [ ] 2.1 Each capability design.md § "What the engine lacks" still names, compiled,
-      on a fixture, with its spec delta. Remove `skip_specs`
+- [x] 2.1 Tetrominoes laid with a region grown round each, their places and shapes in a
+      formula, on the `quartering` fixture, with their spec deltas
+- [x] 2.2 A part's piece drawn as one body (`play.pieces`)
 
 ## 3. The game
 
-- [ ] 3.1 The description: rules, ID, params, and the menu from measured deal times
-- [ ] 3.2 The hint: squares every place left covers, or none does, and never a trial
-- [ ] 3.3 Its name and art, the help page, spec, icons and first save
-- [ ] 3.4 Played in the app by pointer, touch and keyboard, light and dark; the
+- [x] 3.1 The description: rules, ID, params, and the menu from measured deal times
+- [x] 3.2 The hint: squares every way left covers, or none does, and never a trial
+- [x] 3.3 Its name and art, the help page, spec, icons and first save
+- [x] 3.4 Played in the app by pointer, touch and keyboard, light and dark; the
       hint's words read against the board by a subagent
-- [ ] 3.5 `npm run game -- <id>` and `npm run test:hint-sweeps` green, pushed
+- [x] 3.5 `npm run game -- fourfold` and `npm run test:hint-sweeps` green, pushed
 
 ## 4. Acceptance
 

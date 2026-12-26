@@ -10,7 +10,8 @@
  * again.
  */
 
-import { type Lying, PENTOMINO_LYINGS } from "../board/pentominoes.ts";
+import { PENTOMINO_LYINGS } from "../board/pentominoes.ts";
+import type { Lying } from "../board/polyominoes.ts";
 import { shuffle } from "../board/shuffle.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";

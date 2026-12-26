@@ -1,0 +1,328 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: fourfold
+catalog:
+  name: Fourfold
+  aliases: [LITS]
+  description: Four-square shapes puzzle
+  objective: >-
+    Shade a piece of four squares in every region, all the pieces joined, no
+    two of one shape side by side.
+  collection: own
+  family: shading
+help:
+  rules: |-
+    You have a grid of squares divided into regions by heavy lines. In every region, shade four squares joined side by side: the region's piece. A piece has one of four shapes, turned or mirrored any way:
+
+    {{tetrominoes}}
+
+    * All the shaded squares are joined side by side in one group.
+    * No 2×2 of squares is all shaded.
+    * Two pieces of the same shape never share a side. They may touch at a corner.
+  controls: |-
+    {{controls}}
+
+    You need not mark anything clear to finish: the puzzle is solved as soon as the shaded squares are all in place. Squares that break a rule turn red.
+
+    A region's fourth shaded square rules out the rest of the region, and three shaded squares of a 2×2 rule out the last. {{rules-out}}
+  origins: |-
+    This puzzle is known as LITS, after the letters its four shapes look like. It first appeared in Nikoli's magazine in 2004, under the name Nuruomino.
+  hints: |-
+    **Hint** explains the next step rather than simply making it. Each step decides one or more squares from the regions and from the squares you have already marked, so it carries on from wherever you are.
+
+    {{hint-marks}}
+
+    A hint speaks of the ways a region's piece can lie: every four joined squares of the region that take in its shaded squares and leave out its clear ones, make no 2×2, and touch no piece of their own shape. A step leaves at most four of them to look at. Its steps, easiest first:
+
+    - A region with its four shaded squares has the rest clear, and so has the last square of a 2×2 with three shaded.
+    - A square that every way takes in is shaded.
+    - On Normal boards, a square that no way takes in is clear. So is one that, shaded, would leave a region beside it no way to lie. A square without which a region's piece could not be joined to the other shaded squares is shaded.
+    - On Tricky boards, one way for a region's piece to lie may leave the region beside it none. A square only that way takes in is clear, and one that every other way takes in is shaded.
+
+    If a square you marked is wrong, the hint asks you to fix the highlighted mistakes first.
+  callouts:
+    - for: "r in region where |cells(r)| > 4"
+      marks: { outline: { piece: "on(cells(r))" }, stripes: { region: "cells(r)" } }
+      says: "{stripes region: a region} holds one piece: {outline piece: four shaded squares} joined side by side"
+produces: shading
+sizes:
+  w: { min: 5, max: 20 }
+  h: { min: 5, max: 20 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  # The regions are a dealt partition rather than units: a region holds one
+  # piece, not every value once.
+  regions: { region: dealt }
+  units: []
+answer:
+  # 1 is a shaded square, 2 a clear one.
+  value: { sort: cell, domain: "range(1, 2)" }
+define:
+  # The shaded squares of S.
+  on(S): "{c in S where value(c) = 1}"
+  # The shaded squares the squares S still need, as a region of them.
+  need(S): "4 - |on(S)|"
+  # The squares of S that are not decided yet.
+  open(S): "{c in S where not known(c)}"
+  # The squares of region r that may be shaded.
+  room(r): "{c in cells(r) where value(c) != 2}"
+  # The shape of the finished piece at the shaded square c, -1 where its
+  # region has not its four.
+  pieceAt(c): "tetromino(on(cells(region(c))))"
+  # The shaded squares off place p that make a 2x2 with it.
+  squareOf(p): >-
+    set(d over c in cells(p), k in corners(c) where (forall e in cells(k): e in cells(p) or value(e) = 1),
+    d in cells(k) where d not in cells(p))
+  # Whether a piece at place p would make a 2x2.
+  closes(p): "exists c in cells(p), k in corners(c): forall d in cells(k): d in cells(p) or value(d) = 1"
+  # Whether a piece of region r at place p would be beside one of its shape.
+  alike(p, r): >-
+    exists c in cells(p), d in adj4(c) where region(d) != r and value(d) = 1:
+    pieceAt(d) = tetromino(p)
+  # The pieces of place p's shape beside it.
+  alikeOf(p, r): >-
+    set(e over c in cells(p), d in adj4(c) where region(d) != r and value(d) = 1 and pieceAt(d) = tetromino(p),
+    e in on(cells(region(d))))
+  # Whether a piece of region r at place p could be joined to another.
+  joins(p, r): "exists c in cells(p), d in adj4(c): region(d) != r and value(d) != 2"
+  # Whether region r's piece can lie at place p past the marks.
+  free(p, r): "joins(p, r) and not alike(p, r) and not closes(p)"
+  # Why no piece of region r lies at any of the places M, none of them free: 1
+  # where one would make a 2x2, 2 where one would touch a piece of its shape
+  # and 4 where one would be cut off, added up.
+  why(M, r): >-
+    some(count(p in M where closes(p)))
+    + 2 * some(count(p in M where not closes(p) and alike(p, r)))
+    + 4 * some(count(p in M where not closes(p) and not alike(p, r)))
+  some(n): "min(v in {1, n} of v)"
+  # The shaded squares that rule them out. A place that is itself a 2x2 (the
+  # tetromino numbered 2) needs none.
+  by(M, r): >-
+    set(d over p in M where tetromino(p) != 2, d in squareOf(p))
+    + set(d over p in M where not closes(p), d in alikeOf(p, r))
+  # The regions beside region r.
+  near(r): "{g in region where g != r and (exists y in cells(g), d in adj4(y): region(d) = r)}"
+  # The places within region r that hold its shaded squares and no clear one.
+  lyings(r): "{p in tetrominoes_in(room(r)) where on(cells(r)) subset cells(p)}"
+  # The ways left for region r's piece to lie.
+  ways(r): "{p in lyings(r) where free(p, r)}"
+  # The squares joined to a through squares not clear, x taken as clear.
+  group(a, x): "through(a, {e in edges where value(end1(e)) != 2 and value(end2(e)) != 2 and end1(e) != x and end2(e) != x})"
+shape:
+  # A region holds one piece of four squares.
+  - "forall r in region: count(c in cells(r) where value(c) = 1) = 4"
+  - "forall r in region: connected(on(cells(r)))"
+  - "connected(on(cells))"
+  - "forall k in corners: exists c in cells(k): value(c) != 1"
+  - >-
+    forall c in cells where value(c) = 1: forall d in adj4(c)
+    where value(d) = 1 and region(d) != region(c): pieceAt(c) != pieceAt(d)
+implied:
+  # Two finished pieces of one shape side by side, told by their own squares
+  # alone, so the rest of their regions may still be open.
+  like: >-
+    forall r in region, p in tetrominoes_in(cells(r)) where (forall c in cells(p): value(c) = 1):
+    forall g in near(r), q in tetrominoes_in(cells(g))
+    where tetromino(q) = tetromino(p) and (exists c in cells(p), d in adj4(c): d in cells(q)):
+    exists d in cells(q): value(d) != 1
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: shade it, key: S, glyph: "###", paint: domino }
+    2: { does: cross it out, key: X, glyph: " x ", paint: cross }
+  primary: 1
+  secondary: 2
+  # The answer is the shaded squares alone: an open square is clear.
+  blank: 2
+  # A click goes round empty, the button's mark and the other one.
+  click: cycle
+  # A region's shaded squares are one piece, so its shape is seen at a glance.
+  pieces: region
+  boards: [6x6, 6x8, 8x10, 10x10]
+  hintMarks:
+    ring: the squares the step decides. The sentence says what they must be.
+    stripes: the region whose piece the step is about.
+    outline: >-
+      what else it reasons from: shaded squares that rule a way out, or a way
+      for a piece to lie.
+deal:
+  answer: >-
+    pieces of four squares at random, all joined, none covering a 2×2 or
+    beside another of its shape
+  region: >-
+    a region grown round each piece, then mended until the board finishes at
+    the tier, and the part left undecided dealt again
+  tier: one of the tiers, the board finished at it and not at the tier below
+  sample: { tetrominoes: { value: 1 }, rest: 2 }
+  grow: { partition: region, holds: 4, smallest: 4 }
+# The regions as the walls between them.
+id:
+  - walls: region
+tierLetters: ent
+tiers: [Easy, Normal, Tricky]
+# What a shaded square rules out at a glance: the rest of a region it gives
+# its fourth, and the last square of a 2x2.
+rulesOut:
+  name: Cross out the squares a piece rules out
+  placing: 1
+  techniques: [fullRegion, square]
+kindWords:
+  rest: 2
+  unit: this region
+  has: its four {shaded} squares
+  restWord: "must be {unshaded}"
+  items: "{shaded} {n: square | squares}"
+names:
+  fullRegion: "a full region"
+  square: "the last square of a 2×2"
+  everyWay: "a square every way takes in"
+  noRoom: "a square a piece can't reach"
+  noWay: "a square no way takes in"
+  link: "a square that joins the pieces"
+  ahead: "a square that leaves a region no way"
+  beside: "a way that leaves a region none"
+techniques:
+  # A region that has its four shaded squares holds no more. One with more
+  # makes the marks inconsistent.
+  - kind: count.met
+    as: fullRegion
+    tier: Easy
+    with:
+      group: "r in region"
+      set: "cells(r)"
+  # An open square whose 2x2 is otherwise shaded.
+  - id: square
+    tier: Easy
+    for: >-
+      c in cells where not known(c), k in corners(c)
+      where (forall d in cells(k) where d != c: value(d) = 1)
+    conclude: "place(c, 2)"
+    says:
+      marks: { outline: "cells(k) - {c}" }
+      look: "{ring} would make a 2×2 with {outline: these three {shaded} squares}"
+      move: "it must be {unshaded}"
+  # A region whose every way left takes in a square, the region with the
+  # fewest first, and before any of them those that rule out few others. One
+  # with no way left makes the marks inconsistent.
+  - id: everyWay
+    tier: Easy
+    for: >-
+      many in range(0, 1), n in range(0, 4), r in region where need(cells(r)) > 0, W = ways(r) where |W| = n,
+      S = {c in cells(r) where not known(c) and (forall p in W: c in cells(p))}
+      where |S| > 0, M = {p in lyings(r) where not (S subset cells(p))} where |M| <= 6 or many = 1
+    conclude: "n > 0 and forall c in S: place(c, 1)"
+    says:
+      # The ways that miss a square it decides, and what rules them out.
+      terms: { why: "why(M, r)" }
+      marks:
+        stripes: "cells(r)"
+        outline: "by(M, r)"
+        reads: "cells(r) + set(d over c in cells(r), d in adj8(c))"
+      move: "it must take in {ring}"
+      wordings:
+        - when: "|M| = 0"
+          look: "{stripes: this region}'s piece always takes in {ring}, however it lies"
+          move: "{ring: that square | those squares} must be {shaded}"
+        - when: "|outline| > 0 and why >= 4 and why < 7"
+          look: "Given {outline}, {stripes: this region}'s piece can't {or why: make a 2×2 | touch its own shape | be cut off}"
+        - when: "|outline| > 0 and why < 4"
+          look: "{stripes: this region}'s piece can't {or why: make a 2×2 | touch its own shape} at {outline}"
+        - look: "{stripes: this region}'s piece can't {or why: make a 2×2 | touch its own shape | be cut off}"
+  # A square that no four joined squares of its region take in with the
+  # region's shaded ones.
+  - id: noRoom
+    tier: Normal
+    for: >-
+      r in region where need(cells(r)) > 0, W = lyings(r),
+      S = {c in cells(r) where not known(c) and not (exists p in W: c in cells(p))}
+      where |S| > 0
+    conclude: "forall c in S: place(c, 2)"
+    says:
+      marks: { stripes: "cells(r)", outline: "on(cells(r))", reads: "cells(r)" }
+      move: "{ring: that square | those squares} must be {unshaded}"
+      wordings:
+        - when: "|outline| > 0"
+          look: "{stripes: this region}'s piece can't reach {ring} from {outline}"
+        - look: "{stripes: this region}'s piece has no room to take in {ring}"
+  # A square whose few ways are each ruled out by a rule.
+  - id: noWay
+    tier: Normal
+    for: >-
+      r in region where need(cells(r)) > 0, L = lyings(r),
+      c in cells(r) where not known(c), D = {p in L where c in cells(p)}
+      where |D| >= 1 and |D| <= 3 and not (exists p in D: free(p, r))
+    conclude: "place(c, 2)"
+    says:
+      terms: { why: "why(D, r)" }
+      marks:
+        stripes: "cells(r)"
+        outline: "by(D, r)"
+        reads: "cells(r) + set(d over x in cells(r), d in adj8(x))"
+      move: "it must be {unshaded}"
+      wordings:
+        - when: "|outline| > 0 and why < 4"
+          look: "With {ring} {shaded}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape} at {outline}"
+        - look: "With {ring} {shaded}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape | be cut off}"
+  # A square without which some region's piece would be cut off from the
+  # squares already shaded, or would have no way to lie at all.
+  - id: link
+    tier: Normal
+    for: >-
+      a = first(on(cells)) where a != none, x in cuts({c in cells where value(c) != 2}) where not known(x),
+      T = group(a, x), r in region where not (exists p in ways(r): cells(p) subset T)
+    conclude: "place(x, 1)"
+    says:
+      marks: { stripes: "cells(r)", reads: "T + cells(r) + {x}" }
+      move: "it must be {shaded}"
+      wordings:
+        - when: "exists p in ways(r): x not in cells(p)"
+          look: "With {ring} {unshaded}, {stripes: this region}'s piece would be cut off from other {shaded} squares"
+        - look: "Every way left for {stripes: this region}'s piece takes in {ring}"
+  # A square that, shaded, would leave a region beside its own no way to lie.
+  - id: ahead
+    tier: Normal
+    for: >-
+      x in cells where not known(x), g in near(region(x)) where need(cells(g)) > 0,
+      W = ways(g) where |W| <= 4 and (with place(x, 1): |ways(g)| = 0)
+    conclude: "place(x, 2)"
+    says:
+      terms: { why: "with place(x, 1): why(W, g)" }
+      marks:
+        stripes: "cells(g)"
+        outline: "(with place(x, 1): by(W, g)) - {x}"
+        reads: "cells(g) + set(d over y in cells(g), d in adj8(y)) + cells(region(x))"
+      move: "it must be {unshaded}"
+      wordings:
+        - when: "|outline| > 0"
+          look: "With {ring} and {outline} {shaded}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape}"
+        - look: "With {ring} {shaded}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape}"
+  # A way for one region's piece that would leave a region beside it none,
+  # and a square that decides it: one only that way takes in, or one every
+  # other way does.
+  - id: beside
+    tier: Tricky
+    for: >-
+      r in region where need(cells(r)) > 0, W = ways(r) where |W| > 1 and |W| <= 4,
+      p in W, g in near(r)
+      where need(cells(g)) > 0, G = ways(g)
+      where |G| <= 4 and (with place(cells(p), 1): |ways(g)| = 0),
+      c in cells(r) where not known(c)
+      and ((c in cells(p) and not (exists q in W where q != p: c in cells(q)))
+      or (c not in cells(p) and (forall q in W where q != p: c in cells(q))))
+    conclude: "(c in cells(p) and place(c, 2)) or (c not in cells(p) and place(c, 1))"
+    says:
+      terms: { only: "c in cells(p)", why: "with place(cells(p), 1): why(G, g)" }
+      marks: { stripes: "cells(g)", outline: "cells(p) - {c}", reads: "cells(r) + cells(g) + set(d over y in cells(r) + cells(g), d in adj8(y))" }
+      wordings:
+        - when: "only and why = 3"
+          look: "With {ring} {shaded}, its piece needs {outline} and leaves {stripes: this region}'s no room"
+          move: "it must be {unshaded}"
+        - when: "why = 3"
+          look: "With {ring} {unshaded}, its piece is {outline} and leaves {stripes: this region}'s no room"
+          move: "it must be {shaded}"
+        - when: "only"
+          look: "With {ring} {shaded}, its piece needs {outline} and makes {stripes: this region}'s {fit: piece {or why: a 2×2 | touch its own shape} | {or why: a 2×2 | touch its own shape}}"
+          move: "it must be {unshaded}"
+        - look: "With {ring} {unshaded}, its piece is {outline} and makes {stripes: this region}'s {fit: piece {or why: a 2×2 | touch its own shape} | {or why: a 2×2 | touch its own shape}}"
+          move: "it must be {shaded}"

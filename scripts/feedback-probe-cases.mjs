@@ -5078,13 +5078,43 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/board/pentominoes.ts",
+    module: "src/engine/board/polyominoes.ts",
     cases: [
       {
-        within: "PENTOMINO_LYINGS",
+        within: "polyominoes",
         why: "a shape is never mirrored",
         find: "i === 3 ? [-x, y] : [-y, x]",
         replace: "[-y, x]",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/deal/tetromino-regions.ts",
+    cases: [
+      {
+        within: "layOnce",
+        why: "two pieces of one shape are laid side by side",
+        find: "tetrominoShape(sp, pieces[owner[c]]) === shape",
+        replace: "tetrominoShape(sp, pieces[owner[c]]) === -1",
+      },
+      {
+        within: "layOnce",
+        why: "pieces side by side cover a two by two",
+        find: "!closesSquare(sp, cells, held)",
+        replace: "cells.length > 0",
+      },
+      {
+        within: "layOnce",
+        why: "a piece is laid on a region that was kept",
+        find: "!held(c) && kept.region[c] === -1",
+        replace: "!held(c)",
+      },
+      {
+        within: "layTetrominoes",
+        why: "a kept region's squares are given back",
+        find: "const region = kept.region.slice();",
+        replace: "const region = kept.region.map(() => -1);",
       },
     ],
   },

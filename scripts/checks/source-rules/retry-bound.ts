@@ -60,6 +60,12 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/fill/answer.ts › clearMistakes": [
     "empties a cell not yet emptied each pass, or ends",
   ],
+  "engine/fill/deal/tetromino-regions.ts › growTetrominoRegions": [
+    "gives a cell with no region one each pass",
+  ],
+  "engine/fill/deal/tetromino-regions.ts › layOnce": [
+    "lays a piece each pass, whose place then no longer fits, or ends",
+  ],
   "engine/generate/divide.ts › growFromSeeds": ["a region takes a free cell each pass"],
   "engine/generate/divide.ts › growToSize": [
     "claims a free cell each pass",

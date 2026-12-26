@@ -46,6 +46,10 @@ const cells: Builtin = {
         env.used.add("pentominoCells");
         return of(`pentominoCells(sp, ${x.code})`);
       }
+      if (s.e === "tetromino") {
+        env.used.add("tetrominoCells");
+        return of(`tetrominoCells(sp, ${x.code})`);
+      }
       if (s.e === "point") return of(`sp.pointCells[${x.code}]`);
       if (s.e === "rect") {
         env.used.add("rectCells");
@@ -281,6 +285,42 @@ export const GEOMETRY_BUILTINS = {
         throw new CompileError(`${fn}(${show(S.sort)}): S is a set of cells`);
       env.used.add("pentomino");
       return { code: `pentomino(sp, ${S.code})`, sort: NUM };
+    },
+  },
+  // The places on the grid a tetromino can lie within a set of cells, and
+  // which tetromino a place is of or four cells are.
+  tetrominoes_in: {
+    arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: false,
+    cost: { walks: true, nests: false, code: { over: "board", as: ["tetrominoesIn"] } },
+    footprint: "whole",
+    compile: ([S], { fn, env }) => {
+      if (!isSetOf(S.sort, "cell"))
+        throw new CompileError(`${fn}(${show(S.sort)}): S is a set of cells`);
+      env.used.add("tetrominoesIn");
+      return { code: `tetrominoesIn(sp, ${S.code})`, sort: setOf(elem("tetromino")) };
+    },
+  },
+  tetromino: {
+    arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: true,
+    cost: null,
+    footprint: "whole",
+    compile: ([x], { fn, env }) => {
+      const place = x.sort.k === "elem" && x.sort.e === "tetromino";
+      if (!place && !isSetOf(x.sort, "cell"))
+        throw new CompileError(`${fn}(${show(x.sort)}): a place, or a set of cells`);
+      const f = place ? "tetrominoShape" : "tetromino";
+      env.used.add(f);
+      return { code: `${f}(sp, ${x.code})`, sort: NUM };
     },
   },
   width: ofRect,

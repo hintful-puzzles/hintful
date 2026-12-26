@@ -37,6 +37,7 @@ const leafletLink = "https://leafletjs.com/";
 const twistedTangleLink =
   "https://rollic.helpshift.com/hc/en/11-twisted-tangle/faq/559-what-are-the-obstacles";
 const norinoriLink = "https://github.com/sen-ltd/norinori";
+const litsLink = "https://github.com/sen-ltd/lits";
 const foglemanLink = "https://www.michaelfogleman.com/rush/";
 const yajilinLink = "https://www.nikoli.co.jp/en/puzzles/yajilin/";
 const joshMermelLink = "https://github.com/JoshMermel/yajilin";
@@ -308,7 +309,9 @@ export function credits() {
         <span translate="no">Plug Em All</span>, whose plugs go to sockets of
         their own as its Plugs mode's do</li>
       <li>${offsiteLink(norinoriLink, html`<span translate="no">sen-ltd/norinori</span>`)},
-        whose way of packing dominoes deals this app's Norinori boards</li>
+        whose way of packing dominoes deals this app's Norinori boards, and
+        ${offsiteLink(litsLink, html`<span translate="no">sen-ltd/lits</span>`)},
+        whose way of growing regions round finished pieces deals Fourfold’s</li>
       <li>${offsiteLink(foglemanLink, html`<span translate="no">Michael Fogleman</span>`)},
         whose idea of starting a board as far from its finish as its blocks
         can get deals Slide’s Lengthwise boards</li>

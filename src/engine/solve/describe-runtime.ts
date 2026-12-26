@@ -130,14 +130,18 @@ export {
   type Witness,
   witnessAll,
 } from "./describe-runtime/marks.ts";
+export { placedMarks } from "./describe-runtime/placed.ts";
 export {
   pentomino,
   pentominoCells,
   pentominoesOver,
   pentominoInner,
   pentominoRim,
-} from "./describe-runtime/pentominoes.ts";
-export { placedMarks } from "./describe-runtime/placed.ts";
+  tetromino,
+  tetrominoCells,
+  tetrominoesIn,
+  tetrominoShape,
+} from "./describe-runtime/places.ts";
 export {
   connected,
   cutCells,

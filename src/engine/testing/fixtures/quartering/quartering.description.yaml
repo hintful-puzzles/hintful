@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: four shaded squares joined in one piece in every
+# region, all of them joined, no two by two of them, and no two pieces of one
+# shape side by side. For the fill engine's tests of a deal of tetrominoes, a
+# region grown round each (`sample.tetrominoes`), and for the terms
+# `tetrominoes_in(S)` and `tetromino(x)`, on a description that names no game.
+game: quartering
+produces: shading
+sizes:
+  w: { min: 5, max: 16 }
+  h: { min: 5, max: 16 }
+space:
+  grid: { w: "w", h: "h" }
+  regions: { region: dealt }
+  units: []
+answer:
+  value: { sort: cell, domain: "range(1, 2)" }
+define:
+  # The shaded squares of S.
+  on(S): "{c in S where value(c) = 1}"
+  # The squares of region r that may be shaded.
+  room(r): "{c in cells(r) where value(c) != 2}"
+  # The shape of the finished piece at the shaded square c, -1 where its
+  # region has not its four.
+  pieceAt(c): "tetromino(on(cells(region(c))))"
+  # Whether a piece at place p would cover a two by two.
+  closes(p): "exists c in cells(p), k in corners(c): forall d in cells(k): d in cells(p) or value(d) = 1"
+  # Whether region r's piece can lie at place p past the marks.
+  free(p, r): >-
+    (exists c in cells(p), d in adj4(c): region(d) != r and value(d) != 2)
+    and not (exists c in cells(p), d in adj4(c) where region(d) != r and value(d) = 1:
+    pieceAt(d) = tetromino(p))
+    and not closes(p)
+  # The regions beside region r.
+  near(r): "{g in region where g != r and (exists y in cells(g), d in adj4(y): region(d) = r)}"
+  # The places within region r that hold its shaded squares and no clear one.
+  lyings(r): "{p in tetrominoes_in(room(r)) where on(cells(r)) subset cells(p)}"
+  # The ways left for region r's piece to lie.
+  ways(r): "{p in lyings(r) where free(p, r)}"
+shape:
+  - "forall r in region: tetromino(on(cells(r))) != -1"
+  - "connected(on(cells))"
+  - "forall k in corners: exists c in cells(k): value(c) != 1"
+  - >-
+    forall c in cells where value(c) = 1: forall d in adj4(c)
+    where value(d) = 1 and region(d) != region(c): pieceAt(c) != pieceAt(d)
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: shade it, key: S, glyph: "###", paint: domino }
+    2: { does: cross it out, key: X, glyph: " x ", paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  pieces: region
+  boards: [6x6]
+  hintMarks:
+    ring: the squares the step decides.
+    stripes: the region the step is about.
+    outline: the shaded squares the step reasons from.
+deal:
+  answer: tetrominoes at random, all joined, no two of one shape side by side
+  region: a region grown round each piece, mended until the board finishes at the tier
+  tier: one of the tiers, the board finished at it and not at the tier below
+  sample: { tetrominoes: { value: 1 }, rest: 2 }
+  grow: { partition: region, holds: 4, smallest: 4 }
+id:
+  - walls: region
+tiers: [Easy, Normal]
+names:
+  fullRegion: "a region with its four shaded squares"
+  square: "a square that would finish a two by two"
+  everyWay: "every way a piece can lie"
+  ahead: "a square that would leave a region no way"
+techniques:
+  - id: fullRegion
+    tier: Easy
+    for: "r in region where |on(cells(r))| >= 4, O = {c in cells(r) where not known(c)} where |O| > 0"
+    conclude: "forall c in O: place(c, 2)"
+    says:
+      marks: { stripes: "cells(r)" }
+      look: "{stripes: this region} has its four shaded squares"
+      move: "{ring} must be crossed out"
+  - id: square
+    tier: Easy
+    for: "c in cells where not known(c), k in corners(c) where (forall d in cells(k) where d != c: value(d) = 1)"
+    conclude: "place(c, 2)"
+    says:
+      marks: { outline: "cells(k) - {c}" }
+      look: "{ring} would finish a two by two with {outline: these three shaded squares}"
+      move: "it must be crossed out"
+  - id: everyWay
+    tier: Easy
+    for: >-
+      n in range(0, 4), r in region where |on(cells(r))| < 4, W = ways(r) where |W| = n,
+      S = {c in cells(r) where not known(c) and (forall p in W: c in cells(p))}
+      where |S| > 0
+    conclude: "|W| > 0 and forall c in S: place(c, 1)"
+    says:
+      marks: { stripes: "cells(r)" }
+      look: "Every way {stripes: this region}'s four can lie covers {ring}"
+      move: "it must be shaded | they must be shaded"
+  # A square that shaded would leave a region beside it no way to lie.
+  - id: ahead
+    tier: Normal
+    for: >-
+      x in cells where not known(x),
+      g in near(region(x))
+      where |on(cells(g))| < 4 and |ways(g)| <= 4 and (with place(x, 1): |ways(g)| = 0)
+    conclude: "place(x, 2)"
+    says:
+      marks: { stripes: "cells(g)" }
+      look: "With {ring} shaded, {stripes: this region}'s four have no way to lie"
+      move: "it must be crossed out"

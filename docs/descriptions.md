@@ -855,6 +855,11 @@ function it does not have, naming it. What a description author acts on:
   `cells(p)`, `inner(p)` and `rim(p)`, and `pentomino(S)` says which one the cells
   `S` are. Name a square the loop bound for `c`, never `nth(S, 0)` of a set the marks
   decide: the checker asks that of every square at once, and outgrew its heap.
+- **So is the place a tetromino can lie** (Fourfold's): `tetrominoes_in(S)` is the
+  places within the squares `S`, `cells(p)` one's squares, and `tetromino(x)` the
+  number of the shape a place, or a set of squares, is (`ILOST`), -1 for none. Read
+  the ways left off the marked squares, `S` those not clear, and no place has to be
+  remembered as ruled out.
 - **A mark on the edges that means something of the answer** names it in
   `of` (Slant's `vee`, `of: "meeting(at)"`, where two squares side by side
   meet in a v). It is a set of values per edge, each at first; a technique
@@ -2450,8 +2455,8 @@ samples (`sampleAnswers`), each answer and its clues fixed and every
 position of the marks on it, a batch at a time with fresh boards drawn,
 until `SAMPLED` of the budget. A technique on which no defect turned up is
 recorded as holding: `heldVerdict`, its fingerprint marked `held`, which the
-gate takes as checked. **The clues are dealt as constants on a sampled
-board**, so a set the clues decide is built of its members alone: Dominosa's
+gate takes as checked. **The clues and the regions are dealt as constants on a sampled
+board**, so a set they decide is built of its members alone: Dominosa's
 subsets of the squares showing a number were 2^30 unknowns at order 4, and
 the query ran the JavaScript heap out while being built. A query that holds
 most of the heap stops as one past its deadline does. A plant gets a tenth

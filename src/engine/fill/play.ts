@@ -377,6 +377,9 @@ export interface FillPlay {
    * (`render/layers/tints.ts`), and a reference aid shows the twelve
    * (`shape-panel.ts`). */
   readonly shapes?: string;
+  /** The dealt partition whose parts hold a piece each, its squares side by
+   * side drawn as one body (`render/layers/piece.ts`). */
+  readonly pieces?: string;
   /** The clue kind at a cell each clue of which has a color of its own,
    * worn by its square and by the finished region holding it
    * (`render/layers/tints.ts`). */

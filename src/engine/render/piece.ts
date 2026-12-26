@@ -158,15 +158,21 @@ export function drawPiecePart(
 ): void {
   const pad = inset(cell);
   const reach = style.reach ?? cell;
-  const x0 = joined & JOIN_LEFT ? reach.x : cell.x + pad;
-  const y0 = joined & JOIN_UP ? reach.y : cell.y + pad;
-  const x1 = joined & JOIN_RIGHT ? reach.x + reach.w : cell.x + cell.w - pad;
-  const y1 = joined & JOIN_DOWN ? reach.y + reach.h : cell.y + cell.h - pad;
+  // The piece's own edges, and how far it goes on each side.
+  const left = cell.x + pad;
+  const top = cell.y + pad;
+  const right = cell.x + cell.w - pad;
+  const bottom = cell.y + cell.h - pad;
+  const x0 = joined & JOIN_LEFT ? reach.x : left;
+  const y0 = joined & JOIN_UP ? reach.y : top;
+  const x1 = joined & JOIN_RIGHT ? reach.x + reach.w : right;
+  const y1 = joined & JOIN_DOWN ? reach.y + reach.h : bottom;
   const half = cell.w / 2 - pad;
   const corner = style.ends === "round" ? half : half * 0.32;
   const steps = Math.min(12, Math.max(4, Math.ceil(corner / 2)));
   // Bottom right, bottom left, top left, top right, as `roundedSquare`; a
-  // corner is rounded where neither of the two sides that meet there joins.
+  // corner is rounded where neither of the two sides that meet there joins, and
+  // cut back to the piece's own edges where both do, the inside of a bend.
   const corners: readonly (readonly [number, number, number])[] = [
     [x1, y1, JOIN_RIGHT | JOIN_DOWN],
     [x0, y1, JOIN_LEFT | JOIN_DOWN],
@@ -175,6 +181,18 @@ export function drawPiecePart(
   ];
   const points: Point[] = [];
   corners.forEach(([px, py, sides], quarter) => {
+    if ((joined & sides) === sides) {
+      const x = px === x1 ? right : left;
+      const y = py === y1 ? bottom : top;
+      const bend = [
+        { x: px, y },
+        { x, y },
+        { x, y: py },
+      ];
+      // Each quarter is walked clockwise, so the sides take turns to come first.
+      points.push(...(quarter % 2 === 0 ? bend : bend.reverse()));
+      return;
+    }
     if (joined & sides || corner < 0.5) {
       points.push({ x: px, y: py });
       return;
@@ -188,31 +206,30 @@ export function drawPiecePart(
   });
   dr.drawPolygon(points, color, color);
 
-  if (style.divider === null) return;
-  // Half the line on each side of the meeting, so the two cells' halves make
-  // one line; it stops short of the piece's long sides, as a domino's does.
+  if (style.divider !== null)
+    drawDividers(dr, cell, joined, style.divider, { x0, y0, x1, y1 });
+}
+
+/** The line across each side in `joined`, where two cells' parts meet: at the
+ * ends `to` the part goes to on `cell`. Half the line is on each side of the
+ * meeting, so the two cells' halves make one line; it stops short of the
+ * piece's long sides, as a domino's does. */
+function drawDividers(
+  dr: GameDrawing,
+  cell: Rect,
+  joined: number,
+  color: number,
+  to: Readonly<Record<"x0" | "y0" | "x1" | "y1", number>>,
+): void {
+  const pad = inset(cell);
   const t = Math.max(1, Math.round(cell.w / 64));
-  const across = Math.round(pad * 1.5);
-  if (joined & JOIN_RIGHT)
-    dr.drawRect(
-      { x: x1 - t, y: y0 + across, w: t, h: y1 - y0 - 2 * across },
-      style.divider,
-    );
-  if (joined & JOIN_LEFT)
-    dr.drawRect(
-      { x: x0, y: y0 + across, w: t, h: y1 - y0 - 2 * across },
-      style.divider,
-    );
-  if (joined & JOIN_DOWN)
-    dr.drawRect(
-      { x: x0 + across, y: y1 - t, w: x1 - x0 - 2 * across, h: t },
-      style.divider,
-    );
-  if (joined & JOIN_UP)
-    dr.drawRect(
-      { x: x0 + across, y: y0, w: x1 - x0 - 2 * across, h: t },
-      style.divider,
-    );
+  const inside = pad + Math.round(pad * 1.5);
+  const long = { y: cell.y + inside, w: t, h: cell.h - 2 * inside };
+  const wide = { x: cell.x + inside, w: cell.w - 2 * inside, h: t };
+  if (joined & JOIN_RIGHT) dr.drawRect({ x: to.x1 - t, ...long }, color);
+  if (joined & JOIN_LEFT) dr.drawRect({ x: to.x0, ...long }, color);
+  if (joined & JOIN_DOWN) dr.drawRect({ y: to.y1 - t, ...wide }, color);
+  if (joined & JOIN_UP) dr.drawRect({ y: to.y0, ...wide }, color);
 }
 
 /** How far a whole piece on `cell` reaches from its middle. */

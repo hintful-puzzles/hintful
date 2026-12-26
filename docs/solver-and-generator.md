@@ -1241,6 +1241,10 @@ states what it wants:
   `growPartition` in [`fill/grow.ts`](../src/engine/fill/grow.ts), whose
   hand-written forerunners together took a 10x10 deal from over a minute to under a second
   (2026-11-16).
+- **Where a mend gives up, keep the regions the ladder decided and lay the rest
+  again**, if the draw can lay beside regions already there. A mend may then give up
+  early and search for no second answer: Fourfold's 10x10 deals halved twice so.
+  Exemplar: [`fill/deal/tetrominoes.ts`](../src/engine/fill/deal/tetrominoes.ts).
 - **Moving a division onto a walk here keeps its boards only if the draws
   and their order are kept**, and a move that changes them is a divergence
   like any other (§ "Divergence and what it costs").

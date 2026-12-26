@@ -6,6 +6,7 @@
 import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
 import { settingOf } from "../../game-id/settings/settings.ts";
+import type { MendJudge } from "../../generate/mend-division.ts";
 import {
   type GridSpace,
   type Partition,
@@ -112,48 +113,61 @@ function compacted(part: Int32Array): Int32Array {
   });
 }
 
+/** The judge of the partition `parts`, which a mend changes in place, grown
+ * round answer `g` for tier `tier`. */
+export function partsJudge(
+  cx: DealContext,
+  { partition, value }: { readonly partition: string; readonly value: number },
+  g: Int16Array,
+  tier: number,
+  parts: Int32Array,
+): MendJudge<Int16Array> {
+  const { module, sp, given, board, finishes } = cx;
+  const clues = (): Clues =>
+    module.deriveClues(g, sp, { [partition]: partitionOf(parts) }, given);
+  return {
+    deduce() {
+      const got = solveBoard(module, board(clues()), tier);
+      const open = sp.cells.filter((c) => got.values[c] === 0);
+      return { open, position: got.values };
+    },
+    others: (position) =>
+      (
+        searchedPositions(
+          module,
+          board(clues()),
+          {
+            start: position,
+            cap: tier,
+            budget: MEND_SEARCH_BUDGET,
+            last: (c) => g[c],
+          },
+          2,
+        ) ?? []
+      )
+        .map((values) => sp.cells.filter((c) => values[c] === value))
+        .filter((cells) => cells.some((c) => g[c] !== value)),
+    tooEasy: tier === 0 ? null : () => finishes(clues(), tier - 1),
+  };
+}
+
 /** The partitions dealt round answer `g` for tier `tier`, by name: divided,
  * or the one grown and mended for that tier; `null` where this draw dealt
  * none. */
 export function grownRound(cx: DealContext, g: Int16Array, tier: number): Grown | null {
-  const { module, deal, sp, given, board, finishes } = cx;
+  const { module, deal, sp } = cx;
   const { grow, divide } = deal;
   if (divide !== undefined) return divided(cx);
   if (deal.merge !== undefined) return merged(cx, g);
   if (grow === undefined) return {};
   if (module.growBy === undefined)
     throw new Error("deal: a grown partition with no growBy");
-  const withParts = (parts: Int32Array): Clues =>
-    module.deriveClues(g, sp, { [grow.partition]: partitionOf(parts) }, given);
   const parts = growPartition(
     { ...grow, ...module.growBy(sp, cx.sizes) },
     sp,
     g,
     tier,
-    (parts) => ({
-      deduce() {
-        const got = solveBoard(module, board(withParts(parts)), tier);
-        const open = sp.cells.filter((c) => got.values[c] === 0);
-        return { open, position: got.values };
-      },
-      others: (position) =>
-        (
-          searchedPositions(
-            module,
-            board(withParts(parts)),
-            {
-              start: position,
-              cap: tier,
-              budget: MEND_SEARCH_BUDGET,
-              last: (c) => g[c],
-            },
-            2,
-          ) ?? []
-        )
-          .map((values) => sp.cells.filter((c) => values[c] === grow.value))
-          .filter((cells) => cells.some((c) => g[c] !== grow.value)),
-      tooEasy: tier === 0 ? null : () => finishes(withParts(parts), tier - 1),
-    }),
+    (parts) => partsJudge(cx, grow, g, tier, parts),
     cx,
   );
   return parts === null ? null : { [grow.partition]: partitionOf(parts) };

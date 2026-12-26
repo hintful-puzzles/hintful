@@ -1,0 +1,44 @@
+# A defect planted in each of the techniques the description states, which the
+# soundness checks under research/technique-check must find unsound.
+
+techniques:
+  # Two shaded squares of the other three read as enough.
+  square:
+    for: "c in cells where not known(c), k in corners(c) where count(d in cells(k) where value(d) = 1) >= 2"
+  # A square one way covers read as covered by all.
+  everyWay:
+    for: >-
+      n in range(0, 4), r in region where need(cells(r)) > 0, W = ways(r) where |W| = n,
+      S = {c in cells(r) where not known(c) and (exists p in W: c in cells(p))}
+      where |S| > 0
+  # A square some way misses read as covered by none.
+  noRoom:
+    for: >-
+      r in region where need(cells(r)) > 0, W = lyings(r),
+      S = {c in cells(r) where not known(c) and not (forall p in W: c in cells(p))}
+      where |S| > 0
+  # A square with one way left read as having none.
+  noWay:
+    for: >-
+      r in region where need(cells(r)) > 0, L = lyings(r),
+      c in cells(r) where not known(c), D = {p in L where c in cells(p)}
+      where |D| <= 3 and not (forall p in D: free(p, r))
+  # Any square that parts the open ones read as needed.
+  link:
+    for: >-
+      a = first(on(cells)) where a != none, x in cuts({c in cells where value(c) != 2}) where not known(x),
+      T = group(a, x), r in region where (exists p in ways(r): not (cells(p) subset T))
+  # A region left one way read as left none.
+  ahead:
+    for: >-
+      x in cells where not known(x), g in near(region(x))
+      where need(cells(g)) > 0 and |ways(g)| <= 4 and (with place(x, 1): |ways(g)| <= 1)
+  # A region left one way read as left none.
+  beside:
+    for: >-
+      r in region where need(cells(r)) > 0, W = ways(r) where |W| > 1 and |W| <= 4,
+      p in W, g in near(r)
+      where need(cells(g)) > 0 and |ways(g)| <= 4 and (with place(cells(p), 1): |ways(g)| <= 1),
+      c in cells(r) where not known(c)
+      and ((c in cells(p) and not (exists q in W where q != p: c in cells(q)))
+      or (c not in cells(p) and (forall q in W where q != p: c in cells(q))))

@@ -49,6 +49,7 @@ import { keepingAll } from "./keeping.ts";
 import { mendedWalls } from "./mend-walls.ts";
 import { divided } from "./partition.ts";
 import { layDraw } from "./paths.ts";
+import { tetrominoRegions } from "./tetrominoes.ts";
 import { fullAnswer } from "./thinned.ts";
 import { drawTurned } from "./turned.ts";
 
@@ -90,6 +91,7 @@ type SampleKey =
   | "latin"
   | "once"
   | "paths"
+  | "tetrominoes"
   | "thinned"
   | "tour"
   | "trail"
@@ -202,6 +204,7 @@ const SAMPLERS: {
         ? sampleLoop(sample, cx.sp, cx.rs, cx.module.loopSites)
         : sampleTiledLoop(sample, cx.tiling, cx.rs),
     ),
+  tetrominoes: (sample, cx) => tetrominoRegions(sample, cx),
   thinned: (sample, cx) => answer(fullAnswer(sample, cx.sp, cx.rs)),
   paths(sample, cx) {
     const laid = layDraw(sample, cx);

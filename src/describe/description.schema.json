@@ -3665,6 +3665,10 @@
                 }
               ]
             },
+            "pieces": {
+              "type": "string",
+              "description": "The dealt partition whose parts hold a piece each, of the value a joining painter draws (`paint: domino`): its squares side by side in one part are drawn as one body, and never with those of the next part."
+            },
             "whole": {
               "type": "object",
               "description": "A part of a dealt partition played whole (upstream Magnets' tile): a value placed in one of its squares writes each of its other open squares `others`, a formula of the value `d`, and emptying one empties them.",
@@ -6014,6 +6018,29 @@
                   "additionalProperties": false,
                   "properties": {
                     "dominoes": {
+                      "type": "object",
+                      "required": ["value"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      }
+                    },
+                    "rest": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "The answer as tetrominoes of `value`, all joined, no two of one shape side by side and no two by two covered, laid densely; `rest` on every other cell. `deal.grow` then grows a part round each piece, mends the parts, and where a mend fails lays the pieces of the parts left undecided again.",
+                  "required": ["tetrominoes", "rest"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "tetrominoes": {
                       "type": "object",
                       "required": ["value"],
                       "additionalProperties": false,

@@ -48,6 +48,7 @@ export type Sample =
   | SearchSample
   | UniformSample
   | SpansSample
+  | TetrominoSample
   | WalkSample
   | WordSample
   | WordsSample
@@ -444,6 +445,15 @@ export interface LinesSample {
  * side, packed densely; `rest` on every other cell. */
 export interface DominoSample {
   readonly dominoes: { readonly value: number };
+  readonly rest: number;
+}
+
+/** Tetrominoes of `value`, all joined, no two of one shape side by side and
+ * none covering a two by two, alone or with others, each in a part of its own
+ * that the deal grows round it (`deal/tetrominoes.ts`); `rest` on every other
+ * cell. */
+export interface TetrominoSample {
+  readonly tetrominoes: { readonly value: number };
   readonly rest: number;
 }
 

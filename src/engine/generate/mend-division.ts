@@ -51,6 +51,9 @@ export interface DivisionMend<Position> {
   /** The fewest cells a region may be left with. */
   readonly smallest: number;
   readonly judge: MendJudge<Position>;
+  /** The moves it may make without a new best before it is given up,
+   * {@link STALL} where absent. */
+  readonly stall?: number;
   readonly rng: RandomState;
   /** The moves made toward a board, over every draw of one deal, which this
    * adds to. A board the easier tier finishes too walks on for as many. */
@@ -121,7 +124,7 @@ function waysToMove(
  * board that came right is worth a long walk.
  */
 export function mendDivision<Position>(m: DivisionMend<Position>): boolean {
-  const { grid, regions, judge, rng, spent } = m;
+  const { grid, regions, judge, rng, spent, stall = STALL } = m;
   const cells = grid.w * grid.h;
   const waysFrom = (from: Iterable<number>) => waysToMove(m, from);
 
@@ -176,7 +179,7 @@ export function mendDivision<Position>(m: DivisionMend<Position>): boolean {
       changed = move(ways, (next) => next.open.length === 0) !== null;
       continue;
     }
-    if (sinceFewest >= STALL) return end(`stalled, ${STALL} moves without a new best`);
+    if (sinceFewest >= stall) return end(`stalled, ${stall} moves without a new best`);
     spent.moves++;
     const resting = quiet && sinceGain < QUIET;
     if (changed && others.length === 0 && !resting) {

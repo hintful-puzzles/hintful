@@ -28,6 +28,7 @@ export type ElemSort =
   | "center"
   | "rect"
   | "pentomino"
+  | "tetromino"
   | "angle"
   | `clue ${string}`
   | `region ${string}`;

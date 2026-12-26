@@ -57,7 +57,7 @@ boards and compiler are built from.
 | – `bucket-queue.ts` — a queue by small whole priorities |
 | – `clamp.ts` — a number held to a range |
 | – `sorted-multiset.ts` — `tree234`, idiomatically |
-| – `pentominoes.ts` — the twelve pentominoes |
+| – `polyominoes.ts` — the shapes of a few squares |
 | – `shuffle.ts` — Fisher–Yates |
 | – `candidate-bits.ts` — one candidate encoding, range-checked |
 | `input/` — pointer, keyboard and keypad |
@@ -579,12 +579,14 @@ the methods' comments name the upstream calls they replace. Exemplar:
   keeps the semantics
   ([`journey-search.ts`](../src/engine/position/journey-search.ts)).
 
-### `pentominoes.ts` — the twelve pentominoes
+### `polyominoes.ts` — the shapes of a few squares
 
-Reach for it wherever a board, a picture or a deal needs the shapes of five
-squares: every way each lies, and which one five cells are. A formula reads them
-as `pentomino(S)` and `pentominoes(c, n)`. `pentomino-figure.ts` draws the twelve
-in a help page, where it writes `{{pentominoes}}`.
+Reach for it wherever a board, a picture or a deal needs the shapes of four
+squares (`tetrominoes.ts`) or five (`pentominoes.ts`): every way each lies, and
+which one some cells are. A formula reads them as `tetromino(x)` and
+`tetrominoes_in(S)`, `pentomino(S)` and `pentominoes(c, n)`. `shape-figures.ts`
+draws them in a help page, where it writes `{{tetrominoes}}` or
+`{{pentominoes}}`.
 
 ### `shuffle.ts` — Fisher–Yates
 

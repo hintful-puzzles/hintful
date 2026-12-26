@@ -3,7 +3,10 @@ import { FOUR_NAMES, FREE_NAMES, TWO, wordOf } from "../color/colors.ts";
 import { opsOfKind, RecordingDrawing } from "../testing/recording-drawing.ts";
 import {
   drawPiece,
+  drawPiecePart,
   expandPair,
+  JOIN_RIGHT,
+  JOIN_UP,
   PAIR_NAMES,
   SHADED_NAME,
   TWO_SHAPES,
@@ -34,6 +37,24 @@ function extent(ops: ReturnType<typeof draw>) {
     bottom: Math.max(...ys),
   };
 }
+
+describe("a piece that bends from one cell into two others", () => {
+  it("is cut back at the inside of the bend, and reaches the cell's edges", () => {
+    const dr = new RecordingDrawing([
+      [0, 0, 0],
+      [1, 1, 1],
+    ]);
+    drawPiecePart(dr, CELL, JOIN_UP | JOIN_RIGHT, 1, { ends: "square", divider: null });
+    const [{ points }] = opsOfKind(dr.ops, "polygon");
+    const box = extent(draw("square"));
+    const [edge, top] = [CELL.x + CELL.w, CELL.y];
+    // Up to the top edge and out to the right one, but not into their corner.
+    expect(points.some(([x, y]) => y === top && x <= box.right)).toBe(true);
+    expect(points.some(([x, y]) => x === edge && y >= box.top)).toBe(true);
+    expect(points).not.toContainEqual([edge, top]);
+    expect(points).toContainEqual([box.right, box.top]);
+  });
+});
 
 describe("a piece", () => {
   it("gives the pair's two members different shapes", () => {

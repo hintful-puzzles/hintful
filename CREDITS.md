@@ -82,6 +82,11 @@ code that uses it and listed here.
   [sen-ltd/norinori](https://github.com/sen-ltd/norinori) (MIT) places
   them, and the measurement there that density decides how often a board
   comes right. In `src/engine/fill/sample.ts`.
+- **Fourfold** is LITS, a puzzle of Nikoli's. Its boards are dealt pieces
+  first, a region grown round each where it leaves the fewest ways to lay a
+  piece, and only clear squares moved between regions after, as
+  [sen-ltd/lits](https://github.com/sen-ltd/lits) (MIT) does. In
+  `src/engine/fill/deal/tetromino-regions.ts`.
 - **Two fingers zoom and pan the board, and drop a stroke they interrupt**:
   as in [Chris Boyle's Android port](https://github.com/chrisboyle/sgtpuzzles).
   The idea only. In `src/puzzle/main/two-fingers.ts`.

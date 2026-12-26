@@ -1,9 +1,7 @@
 ## Why
 
 The owner chose it (2026-12-25) from `next-games`' candidates. Its only clues are the
-regions, as in Norinori, but the shapes matter, which no shading game here asks. It may
-give a second user to what only Norinori sets on its regions (`grow.closed`) and to
-Boats' pieces placed on a board (`deal.sample.pieces`).
+regions, as in Norinori, but the shapes matter, which no shading game here asks.
 
 ## What Changes
 
@@ -18,12 +16,13 @@ its own.
 
 ### New Capabilities
 
-- The game's own, named with it.
+- `fourfold`: the game's rules, params, IDs, deal, controls, hint and look.
 
 ### Modified Capabilities
 
-- `described-fill-game` and `description-formulas`, for what the engine gains. Their
-  deltas are written with the code.
+- `described-fill-game`: an answer dealt as tetrominoes with a region grown round each,
+  and a part's piece drawn as one body.
+- `description-formulas`: the places and the shapes of tetrominoes.
 
 ## Impact
 

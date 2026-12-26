@@ -21,7 +21,7 @@ import {
   type Val,
 } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
-import { type Expr, equalTrees, nameOf } from "../expr.ts";
+import { type Expr, equalTrees, isName, nameOf } from "../expr.ts";
 import { checkBeneath, recordHoldsOf } from "./beneath.ts";
 import { checkClosed, closedOf } from "./closed.ts";
 import { faceMarks, notedMarks } from "./edge-marks.ts";
@@ -141,10 +141,21 @@ function checkShapes(json: DescriptionJson, d: Description, p: PlayJson): void {
     throw new CompileError("play shapes: a game has one reference aid");
 }
 
+/** Refuses `play.pieces` but over a dealt partition, on a board with a value
+ * whose painter joins. */
+function checkPieces(json: DescriptionJson, p: PlayJson): void {
+  if (p.pieces === undefined) return;
+  if (!isName(json.space.regions?.[p.pieces] ?? null, "dealt"))
+    throw new CompileError(`play pieces: ${p.pieces} is no dealt partition`);
+  if (!Object.values(p.values ?? {}).some((v) => v.paint === "domino"))
+    throw new CompileError("play pieces: no value is painted a piece that joins");
+}
+
 /** Refuses a reference aid the board cannot have. */
 function checkPanels(json: DescriptionJson, d: Description, p: PlayJson): void {
   checkSets(json, p);
   checkShapes(json, d, p);
+  checkPieces(json, p);
 }
 
 /** Whether `e` is `value(at) = v`, alone or as the first of a conjunction. */

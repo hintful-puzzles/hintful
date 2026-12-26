@@ -1,0 +1,21 @@
+# A defect planted in each of the fixture's techniques, which the soundness checks
+# under research/technique-check must find unsound.
+
+techniques:
+  # A region one short of its four read as having them.
+  fullRegion:
+    for: "r in region where |on(cells(r))| >= 3, O = {c in cells(r) where not known(c)} where |O| > 0"
+  # Two shaded squares of the other three read as enough.
+  square:
+    for: "c in cells where not known(c), k in corners(c) where count(d in cells(k) where value(d) = 1) >= 2"
+  # A square one way covers read as covered by all.
+  everyWay:
+    for: >-
+      n in range(0, 4), r in region where |on(cells(r))| < 4, W = ways(r) where |W| = n,
+      S = {c in cells(r) where not known(c) and (exists p in W: c in cells(p))}
+      where |S| > 0
+  # A region left one way read as left none.
+  ahead:
+    for: >-
+      x in cells where not known(x), g in near(region(x))
+      where |on(cells(g))| < 4 and |ways(g)| <= 4 and (with place(x, 1): |ways(g)| <= 1)

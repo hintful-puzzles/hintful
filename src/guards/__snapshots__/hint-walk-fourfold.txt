@@ -1,0 +1,3 @@
+6x6 Easy #0: 11 steps, solved, 30f87f9dedf86437 [everyWay:6 fullRegion:4 square:1]
+6x6 Normal #0: 20 steps, solved, 40c4d7fbcc512801 [everyWay:11 fullRegion:2 link:1 square:6]
+6x6 Tricky #0: 18 steps, solved, 22682f1b9535c63f [beside:1 everyWay:9 fullRegion:3 noRoom:1 square:4]
