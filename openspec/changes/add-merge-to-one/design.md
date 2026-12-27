@@ -69,6 +69,30 @@ Pegs: a carry from square to square, a loss that is for good, and dealing backwa
 - A planner for this merge, smallest first, that says which reason it has.
 - Numbers drawn as pieces on such a board.
 
+## The engine's parts
+
+Built 2026-12-27 on the `doubling` fixture: `deal.split`, `hint.planner.merges` and
+`numbered` discs. The planner plays the compiled move, which was as fast as the
+prototype's own copy. Measured on boards of one way, no number past 512, "ahead" the
+merges on the hint's own line that must be looked ahead for:
+
+| | 3x3 | 4x4 | 5x5 | 6x6 |
+| --- | ---: | ---: | ---: | ---: |
+| Deals a board | 4 | 7 | 33 | 304 |
+| Time a board | 0.2 ms | 1.3 ms | 10 ms | 0.1 s |
+| Boards measured | 200 | 200 | 100 | 25 |
+| Ahead, median | 1 | 4 | 8 | 16 |
+| Ahead, range | 0 to 4 | 0 to 8 | 3 to 15 | 11 to 22 |
+
+- **A tier is one count at every size** (`ahead`), so a tier that suits 4x4 is rare at
+  5x5: 4 boards of 100 there have 4 or fewer, the median of 4x4. The menu picks a tier a size.
+- **The wrong square fails soon where it needs looking ahead**: after 1 more merge at the
+  median, 2 at 5x5, 15 at most. At 81% of such steps on 4x4 and 63% on 5x5 every other
+  merge on the way fails at sight (`sole`), so arrows and "then" can say the whole of it.
+  The rest must not claim that the arrows are the only way on.
+- **The claim `cut` names the numbers not joined to the first in reading order**, which
+  may be the larger part. Whether that reads well is for the hint to settle.
+
 ## Risks
 
 - **"Smallest first, and its only partner" may become routine**, with only the square left

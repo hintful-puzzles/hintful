@@ -1315,7 +1315,14 @@ function drawnColors(
 }
 
 function drawnDiscs(
-  { discs: layer, hole, off, sort, jumps }: Extract<DrawJson, { discs: string }>,
+  {
+    discs: layer,
+    hole,
+    off,
+    sort,
+    jumps,
+    numbered,
+  }: Extract<DrawJson, { discs: string }>,
   draw: Drawn,
   applied: PlanningJson,
 ) {
@@ -1323,6 +1330,9 @@ function drawnDiscs(
   freeFromZero(applied, layer);
   if (hole === off)
     throw new CompileError("play draw: discs have a hole that is also off the board");
+  // Off the board is never drawn, so a numbered disc's square may not become it.
+  if (numbered === true && off !== undefined)
+    throw new CompileError("play draw: numbered discs, and a value off the board");
   return {
     discs: {
       layer,
@@ -1330,6 +1340,7 @@ function drawnDiscs(
       sort,
       ...(off === undefined ? {} : { off }),
       ...(jumps === undefined ? {} : { jumps }),
+      ...(numbered === true ? { numbered } : {}),
     },
   };
 }
@@ -1597,22 +1608,28 @@ export function freeValues({ id = [], position, deal, space }: PlanningJson): {
 }
 
 /** The values a `values` segment writes of a layer of every integer: those
- * the cards its decks hold, the one statement of what a board may start
- * with. */
+ * the cards its decks hold, or up to the most a split board has: the one
+ * statement of what a board may start with. */
 function dealtBounds(
   s: Extract<PositionSegmentJson, { values: string }>,
   deal: PlanningJson["deal"],
   where: string,
 ) {
-  if (deal?.cards?.layer !== s.values)
+  const split = deal?.split?.layer === s.values ? deal.split : null;
+  if (split === null && deal?.cards?.layer !== s.values)
     throw new CompileError(`${where}, of every integer, and no deck deals it`);
   if (s.letters !== undefined || s.digits !== undefined || s.least !== undefined)
     throw new CompileError(`${where}, of every integer, written as more than numbers`);
-  const held = deal.cards.decks.flatMap((d) => d.values);
-  const [least, most] = [Math.min(...held), Math.max(...held)].map(
-    (v) => ({ k: "num", v }) as Expr,
-  );
-  return { layer: s.values, least, most, domainLeast: least };
+  // A split board may be written with squares already empty.
+  if (split !== null) return boundsOf(s.values, 0, split.most);
+  const held = (deal?.cards?.decks ?? []).flatMap((d) => d.values);
+  return boundsOf(s.values, Math.min(...held), Math.max(...held));
+}
+
+/** The bounds of `layer`'s values in an ID, where its domain has none. */
+function boundsOf(layer: string, a: number, b: number) {
+  const [least, most] = [a, b].map((v) => ({ k: "num", v }) as Expr);
+  return { layer, least, most, domainLeast: least };
 }
 
 /** Whether `layer` is a carried value a cell that 0 is a value of, so a
@@ -2409,6 +2426,19 @@ function gridSums(
   return { sum: { w, h } };
 }
 
+/** What the Custom form says of the tiers of a split deal, by the most merges
+ * each has to be looked ahead for. Refused unless there is a most for each
+ * tier but the last, each above the one before. */
+function splitDoc(names: readonly string[], ahead: readonly number[]): string {
+  if (ahead.length !== names.length - 1)
+    throw new CompileError("deal split: ahead, a most for each tier but the last");
+  if (ahead.some((n, i) => i > 0 && n <= ahead[i - 1]))
+    throw new CompileError("deal split: ahead, each tier's most above the last's");
+  const each = ahead.map((n, i) => `at most ${n} at <em>${names[i]}</em>`);
+  const more = `more at <em>${names[ahead.length]}</em>`;
+  return `<p>The tier is how many merges you have to look ahead for: ${[...each, more].join(", ")}.</p>`;
+}
+
 /** A planning game's tiers, each written in a full ID as `d` and its first
  * letter, lowercase, or `null` where it has none. Refused where two share a
  * letter, or nothing the deal aims at counts by them. */
@@ -2422,7 +2452,8 @@ export function tiersOf(json: PlanningJson): {
   const letters = names.map((t) => t[0]?.toLowerCase() ?? "").join("");
   if (!/^[a-z]+$/.test(letters) || new Set(letters).size !== names.length)
     throw new CompileError(`tiers: ${letters} is not one letter a tier`);
-  const aim = json.deal?.aim;
+  const { aim, split } = json.deal ?? {};
+  if (split !== undefined) return { names, letters, doc: splitDoc(names, split.ahead) };
   if (aim === undefined)
     throw new CompileError("tiers: and the deal aims at no count by them");
   // The Custom form says what each tier's count is.

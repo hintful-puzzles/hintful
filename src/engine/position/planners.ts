@@ -344,6 +344,30 @@ export const PLANNER_FACTS = {
     readied: "cells",
     empties: "flag",
   },
+  /** A merge of one of the smallest numbers with its equal beside it, the one
+   * whose reason is the shortest to see (`merges.ts`), told by: the merges
+   * left after it; whether one of the two numbers has no other equal beside it
+   * (`forced`), and that number (`single`, the one that leaves its square
+   * where neither has); `why` it is this merge of that number: `either` it or
+   * another can still finish, or no other can, and ending on the other square
+   * fails at `sight` or only `ahead`, after more merges, or that is
+   * `unsettled`; the dead-end claim that then holds, by its
+   * id (the description's, which the compiler adds to `none`), and the cells
+   * it names; the merges that lead there from the other square, in pairs of
+   * cells (`after`), and whether every other one on the way fails at sight
+   * (`sole`); and the relation the judging put between the look and the
+   * move. */
+  merges: {
+    left: "number",
+    forced: "flag",
+    single: "cell",
+    why: ["either", "sight", "ahead", "unsettled"],
+    springs: ["none"] as readonly string[],
+    victims: "cells",
+    after: "cells",
+    sole: "flag",
+    relation: "relation",
+  },
   /** A move tried ahead and made where its position is best by a measure,
    * which proves nothing of its rivals, so it says nothing more of it. */
   looks: {},

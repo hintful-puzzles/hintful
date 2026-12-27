@@ -2088,6 +2088,54 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/planners/merges.ts",
+    cases: [
+      {
+        within: "choices",
+        why: "any number's merges are tried in place of a smallest one's, which misses the finishes that take it later",
+        find: "if (values[c] !== least) continue;",
+        replace: "if (values[c] === 0) continue;",
+      },
+      {
+        within: "merged",
+        why: "a move that is no merge of equals passes unseen",
+        find: "now[to] !== 2 * was[to]",
+        replace: "now[to] === 0",
+      },
+      {
+        within: "refute",
+        why: "the merges shown to a dead end are not the ones that take the longest to fail",
+        find: "r.tried > longest.r.tried",
+        replace: "r.tried < longest.r.tried",
+      },
+      {
+        within: "refute",
+        why: "a way to a dead end is called the only one where others go on too",
+        find: "sole: slow <= 1 && longest.r.sole,",
+        replace: "sole: true,",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/split-deal.ts",
+    cases: [
+      {
+        within: "splitStart",
+        why: "a board of several ways is dealt",
+        find: "if (!judge.oneWay(values))",
+        replace: "if (values.length === 0)",
+      },
+      {
+        within: "splitStart",
+        why: "a board of another tier is dealt",
+        find: "splitTier(start, n) === tier",
+        replace: "splitTier(start, n) >= 0",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/planners/mends.ts",
     cases: [
       {

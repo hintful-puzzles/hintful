@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import * as doubling from "../../generated/engine/testing/fixtures/doubling/doubling.compiled.ts";
 import * as pegging from "../../generated/engine/testing/fixtures/pegging/pegging.compiled.ts";
 import { darkValue } from "../color/color-token.ts";
 import { TWO } from "../color/colors.ts";
@@ -12,6 +13,7 @@ import { HELD } from "../color/palette.ts";
 import { COL_CURSOR, COL_HINT_OUTLINE } from "../color/roles.ts";
 import {
   CELL,
+  JOURNEY,
   type MarkKind,
   mark,
   phrase,
@@ -311,5 +313,111 @@ describe("a board of discs' text", () => {
       2211122
       "
     `);
+  });
+});
+
+describe("a board of numbered discs", () => {
+  const numbers = positionParts("doubling", doubling);
+  const start = numbers.newState(
+    numbers.decodeParams("3x3de"),
+    "1,1,2,4,16,32,128,512,512",
+  );
+  const spot = (c: number): Rect => ({
+    x: B + (c % 3) * TS,
+    y: B + Math.floor(c / 3) * TS,
+    w: TS,
+    h: TS,
+  });
+  const paint = (
+    frames: readonly { state?: typeof start; lift?: Lifted; arrow?: [Point, Point] }[],
+  ): DrawOp[][] => {
+    const ds = numbers.newDrawState(start, TS);
+    return frames.map(({ state = start, lift = null, arrow }) => {
+      const ui = numbers.newUi(start);
+      ui.lifted = lift;
+      const dr = new RecordingDrawing(numbers.colors(DEFAULT_BACKGROUND));
+      const words =
+        arrow === undefined
+          ? null
+          : unshaped(
+              phrase`${mark.as("outline", JOURNEY, [{ from: arrow[0], to: arrow[1] }], "the arrow")}.`,
+              "callout",
+            );
+      numbers.redraw(dr, ds, {
+        prev: null,
+        state,
+        dir: 1,
+        ui,
+        animTime: 0,
+        flash: NO_FLASH,
+        ...(words === null
+          ? {}
+          : {
+              hint: {
+                move: { move: "merge", f: 0, t: 1 },
+                rung: "test",
+                explanation: words.text,
+                words,
+              },
+            }),
+      });
+      return dr.ops;
+    });
+  };
+  const texts = (ops: readonly DrawOp[]) => opsOfKind(ops, "text").map((o) => o.text);
+  const merged = numbers.executeMove(start, { move: "merge", f: 0, t: 1 });
+
+  it("shows each number on its disc, smaller the more digits it has", () => {
+    const [ops] = paint([{}]);
+    expect(texts(ops)).toEqual(["1", "1", "2", "4", "16", "32", "128", "512", "512"]);
+    expect(discs(ops)).toHaveLength(9);
+    const [one, two, three] = [0, 4, 6].map(
+      (c) => opsOfKind(clippedTo(ops, spot(c)), "text")[0].size,
+    );
+    expect(one).toBeGreaterThan(two);
+    expect(two).toBeGreaterThan(three);
+  });
+
+  it("repaints the two squares of a merge, the emptied one with no place to land", () => {
+    const [, ops] = paint([{}, { state: merged }]);
+    expect(texts(ops)).toEqual(["2"]);
+    expect(opsOfKind(ops, "clip")).toHaveLength(2);
+    expect(holes(ops)).toEqual([]);
+    expect(discs(clippedTo(ops, spot(0)))).toEqual([]);
+  });
+
+  it("carries the number with a dragged disc", () => {
+    const lift = {
+      from: 6,
+      dragged: true,
+      pointer: { x: 70, y: 20 },
+      again: false,
+    } as const;
+    const [, ops] = paint([{}, { lift }]);
+    expect(texts(ops)).toEqual(["128"]);
+    expect(discs(ops)).toHaveLength(1);
+  });
+
+  it("draws an arrow to the square beside across the two, and no third", () => {
+    const [, ops] = paint([
+      {},
+      {
+        arrow: [
+          { x: 1, y: 1 },
+          { x: 1, y: 2 },
+        ],
+      },
+    ]);
+    expect(opsOfKind(ops, "clip").map((o) => [o.x, o.y])).toEqual(
+      [4, 7].map((c) => [spot(c).x, spot(c).y]),
+    );
+    for (const c of [4, 7])
+      expect(clippedTo(ops, spot(c)).some((o) => paintsWith(o, COL_HINT_OUTLINE))).toBe(
+        true,
+      );
+  });
+
+  it("is written in columns, a dot where a square is empty", () => {
+    expect(numbers.textFormat(merged)).toBe("  .   2   2\n  4  16  32\n128 512 512\n");
   });
 });

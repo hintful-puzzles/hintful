@@ -2421,7 +2421,7 @@
                     "type": "object",
                     "required": ["discs", "hole", "sort"],
                     "additionalProperties": false,
-                    "description": "A layer the `id` writes, each square a flat cell inside the grid's thin line with a disc on it (`engine/position/discs-draw.ts`): a peg where the value is neither `hole` nor `off`, a small ring where it is `hole`, and no cell at all where it is `off`, so the board's shape is the squares that hold `off`. The cursor is corner brackets, and the piece a `carry` gesture has lifted wears a ring, from the keyboard as well as the pointer; a dragged piece rides the pointer, its source drawn as a hole. A step's marks are on cells: a ring or an outline on a disc or a hole, stripes on a disc. `sort` names a disc as marks do, and a step's ring may name squares by any other sort (a hole). The win flash sweeps the board's diagonal. The text format is each square's value.",
+                    "description": "A layer the `id` writes, each square a flat cell inside the grid's thin line with a disc on it (`engine/position/discs-draw.ts`): a peg where the value is neither `hole` nor `off`, a small ring where it is `hole`, and no cell at all where it is `off`, so the board's shape is the squares that hold `off`. The cursor is corner brackets, and the piece a `carry` gesture has lifted wears a ring, from the keyboard as well as the pointer; a dragged piece rides the pointer, its source drawn as a hole. A step's marks are on cells: a ring or an outline on a disc or a hole, stripes on a disc. `sort` names a disc as marks do, and a step's ring may name squares by any other sort (a hole). The win flash sweeps the board's diagonal. The text format is each square's value, in columns with a dot for an empty square where the discs are `numbered`.",
                     "properties": {
                       "discs": {
                         "type": "string"
@@ -2439,7 +2439,11 @@
                       },
                       "jumps": {
                         "type": "string",
-                        "description": "The sort of a step's mark that is a whole jump, named by two cells, the piece's and the hole's, in pairs: stripes across the jump's three squares, or, outlined, an arrow on it (the jumps a step sets against its own)."
+                        "description": "The sort of a step's mark that is a whole jump, named by two cells, the piece's and the hole's, in pairs: stripes across the jump's three squares, or, outlined, an arrow on it (the jumps a step sets against its own). A jump onto the square beside it, a merge, is across the two."
+                      },
+                      "numbered": {
+                        "const": true,
+                        "description": "Each disc shows its value, and a `hole` is no place a disc may go: a square that has been emptied for good, drawn as bare board with no ring. Such a board has no `off`."
                       }
                     }
                   },
@@ -5021,6 +5025,20 @@
               "type": "string",
               "description": "A planning game's start of balls in tubes (`engine/position/tubes-deal.ts`): this layer, which the ID writes as `tubes` and is the position's only one, has each color from 1 to its most as many balls as a tube is high, shuffled into the first tubes (the columns) from the bottom up, the other tubes empty. Dealt again while a tube holds one color. Any game of balls or discs sorted into columns."
             },
+            "split": {
+              "type": "object",
+              "description": "A planning game's start of numbers that merge in pairs back into one (`engine/position/split-deal.ts`): `layer`, the position's only one, full, made by halving one number into itself and an empty square beside it again and again, the smallest number then 1 and none past `most`, which is also the most the ID may write. Dealt again until the hint's planner `merges` finds one way to finish it, the order of the merges aside. `ahead` parts the `tiers`: the most merges a board of each tier but the last has to be looked ahead for (a fact `why` of `ahead`, or a pair found by trying the others). Any game of equal neighbors merged until one is left.",
+              "required": ["layer", "most", "ahead"],
+              "additionalProperties": false,
+              "properties": {
+                "layer": { "type": "string" },
+                "most": { "type": "integer", "minimum": 2 },
+                "ahead": {
+                  "type": "array",
+                  "items": { "type": "integer", "minimum": 0 }
+                }
+              }
+            },
             "ropes": {
               "type": "object",
               "description": "A planning game's start of hooked ropes (`engine/position/hooked-ropes/deal.ts`): the pegs `layer`, which the ID writes as `ropes` with its tangle, holds as many ropes as its domain's most halved, laid straight between holes at random at a random height order, then tangled a move of an end at a time, each leaving the board plain to read (every hook in the open, no rope over a peg), to the first board the rope board's search clears in a move of an end for each two ropes and one more, or longer. On a board that has sockets (the segment's `homes`), the ropes are tangled from the finished board instead, about half of the ends away from home, to one that takes more moves than that. `fixes` says how many ropes have an end that cannot be moved, where the segment has `fixed`: `by` a choice only the deal reads, and `shares` the share of the ropes for each of its choices. Any game of ropes or strings hooked round each other between pegs.",
@@ -6829,6 +6847,18 @@
                   "additionalProperties": false,
                   "properties": {
                     "reaches": { "type": "string" },
+                    "from": { "type": "string" },
+                    "to": { "type": "string" },
+                    "budget": { "type": "integer", "minimum": 1 }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "`merges: M`: on a grid drawn as `numbered` discs, the game's one move `M` drops the number on `from` onto the equal one beside it on `to`, which becomes their sum, and leaves `from` empty for good. The smallest numbers can only merge with each other, so the planner tries the merges of one of them at a time, which misses no finish; it visits at most `budget` positions a request, past which the hint says the position is out of its reach. It plays the compiled move, and throws on one that does anything else. Its hint is the merge of the smallest numbers whose reason is the shortest to see. Its facts are `left`, how many merges are left after it; `forced`, whether one of the two numbers has no other equal beside it, and `single`, that number; `why` it is this merge of that number, one of `either` (another of its merges can still finish too), `sight` (no other can, and ending on the other square breaks a dead-end claim at once), `ahead` (it does so only after more merges) and `unsettled`; `springs`, the claim then broken, by its id, or `none`; `victims`, the cells it names; `after`, the merges that lead there from the other square, the longest to fail, in pairs of cells; `sole`, whether every other merge on that way fails at sight; and `relation`. A merge named by two cells is a mark of the sort `play.draw`'s `jumps` names. Any game of equal neighbors merged until one is left.",
+                  "required": ["merges", "from", "to", "budget"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "merges": { "type": "string" },
                     "from": { "type": "string" },
                     "to": { "type": "string" },
                     "budget": { "type": "integer", "minimum": 1 }

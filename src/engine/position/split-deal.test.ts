@@ -1,0 +1,94 @@
+/** Boards split from one number, dealt on the `doubling` fixture. What the
+ * planner proves of one is held to every order of merges in
+ * `planners/merges.test.ts`. */
+
+import { describe, expect, it } from "vitest";
+import * as doubling from "../../generated/engine/testing/fixtures/doubling/doubling.compiled.ts";
+import { descVerdict, loadDesc } from "../contract/desc-error.ts";
+import { randomNew } from "../random/index.ts";
+import { describedSpace } from "../solve/describe-runtime.ts";
+import { positionGame } from "./game.ts";
+import { merger } from "./planners/merges.ts";
+import { splitBoard, splitStart, splitTier } from "./split-deal.ts";
+
+const game = positionGame("doubling", doubling);
+const plannerOf = (w: number, h: number) =>
+  merger(
+    doubling.planner,
+    doubling.rules(describedSpace(doubling.units, w, h), {} as doubling.Dealt, []),
+  );
+
+describe("a board split from one number", () => {
+  it("is full, of powers of two from 1, and can be merged back", () => {
+    for (let n = 0; n < 60; n++) {
+      const [w, h] = n % 2 === 0 ? [3, 3] : [4, 3];
+      const number = splitBoard(w, h, randomNew(`split-${n}`));
+      expect(Math.min(...number)).toBe(1);
+      expect(number.every((v) => Number.isInteger(Math.log2(v)))).toBe(true);
+      expect(plannerOf(w, h).find({ number }).kind).toBe("found");
+    }
+  });
+});
+
+describe("the board a game deals", () => {
+  it.each(["3x3de", "3x3dn", "4x4de", "4x4dn"])(
+    "has one way to finish, at its tier, on %s",
+    (id) => {
+      const p = game.decodeParams(id);
+      const { ahead, most } = doubling.start;
+      for (let n = 0; n < 15; n++) {
+        const { desc } = game.newDesc(p, randomNew(`dealt-${id}-${n}`));
+        const { number } = game.newState(p, desc).position;
+        const planner = plannerOf(p.w, p.h);
+        expect(planner.ways({ number }, 2)).toBe(1);
+        const looked = planner.lookedAhead({ number }) as number;
+        expect(looked <= ahead[0]).toBe(p.diff === 0);
+        expect(Math.max(...number)).toBeLessThanOrEqual(most);
+      }
+    },
+  );
+
+  it("is solved at its tier and above it, and one that cannot be finished at none", () => {
+    if (!("tiers" in game.deal) || game.deal.tiers === undefined)
+      throw new Error("a split deal of tiers has them");
+    const { solveAtCap } = game.deal.tiers;
+    const p = game.decodeParams("3x3dn");
+    const { desc } = game.newDesc(p, randomNew("capped"));
+    expect([0, 1].map((cap) => solveAtCap(p, desc, cap))).toEqual([
+      "unsolved",
+      "solved",
+    ]);
+    const small = game.decodeParams("2x2de");
+    expect(solveAtCap(small, "1,2,2,4", 1)).toBe("impossible");
+    expect(descVerdict(loadDesc(game, small, "1,1,1,1"))).toBeNull();
+  });
+
+  it("is dealt again past the most, of several ways, or at another tier", () => {
+    const asked = { past: 0, ways: 0, tier: 0 };
+    const start = { split: "number", most: 8, ahead: [1] };
+    const values = splitStart(
+      start,
+      3,
+      3,
+      1,
+      {
+        oneWay: (v) => {
+          if (v.some((x) => x > start.most)) asked.past++;
+          return ++asked.ways > 3;
+        },
+        lookedAhead: () => [null, 1, 2][asked.tier++],
+      },
+      randomNew("again"),
+    );
+    expect(asked).toEqual({ past: 0, ways: 6, tier: 3 });
+    expect(Math.max(...values)).toBeLessThanOrEqual(8);
+  });
+});
+
+describe("a tier of a split deal", () => {
+  it("is the first whose most is enough, the last one's without end", () => {
+    const at = (n: number) => splitTier({ ahead: [1, 4] }, n);
+    expect([0, 1, 2, 4, 5, 90].map(at)).toEqual([0, 0, 1, 1, 2, 2]);
+    expect(splitTier({ ahead: [] }, 9)).toBe(0);
+  });
+});

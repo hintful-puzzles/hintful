@@ -1,0 +1,125 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: numbers that merge with their equals until one is
+# left, for the tests of the deal `split`, the planner `merges` and numbered
+# discs.
+game: doubling
+produces: position
+sizes:
+  w: { min: 2, max: 6 }
+  h: { min: 2, max: 6 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # The number on each square, 0 where a merge has emptied it. A sum has no
+  # bound but the numbers dealt.
+  number: { domain: "integers", checked: "{0, 1, 2, 4, 8}" }
+freedom: { kind: transition }
+define:
+  # No number is smaller than c's.
+  least(c): "number(c) != 0 and forall d in cells where number(d) != 0: number(d) >= number(c)"
+  # c holds the first number in reading order, or is joined to it through
+  # numbers side by side.
+  joined(c): >-
+    number(c) != 0 and
+    ((forall d in cells where number(d) != 0: index(d, cells) >= index(c, cells))
+    or exists b in adj4(c): joined(b))
+moves:
+  # The number on f goes onto the equal one beside it on t: their sum stands
+  # there, and f is empty for good.
+  merge:
+    for: >-
+      f in cells where number(f) != 0,
+      t in adj4(f) where number(t) = number(f)
+    set:
+      - for: "c = f"
+        number: "0"
+      - for: "c = t"
+        number: "2 * number(t)"
+finish:
+  - "count(c in cells where number(c) != 0) = 1"
+deadEnds:
+  # Nothing grows into a smallest number, so one with no equal beside it now
+  # never has one.
+  alone: >-
+    count(c in cells where number(c) != 0) > 1 and
+    exists p in cells where least(p): forall q in adj4(p): number(q) != number(p)
+  # A number moves only onto the square beside it that another stands on, so
+  # two parts with only empty squares between them never meet.
+  cut: "exists p in cells where number(p) != 0: not joined(p)"
+phrases:
+  drop: "drop {ring number: this {n}} on {ring target: the ringed {n}}"
+  victims: "{outline number: the outlined number | the outlined numbers}"
+steps:
+  last:
+    ring: [number, target]
+    terms: { n: number }
+    move: "{drop}"
+    effect: "that leaves one number"
+  either:
+    ring: [number, target]
+    terms: { n: number }
+    move: "{drop}"
+  alone:
+    ring: [number, target]
+    terms: { n: number }
+    marks: { outline: [number] }
+    look: "the other way round, {victims} would have no equal to merge with"
+    move: "{drop}"
+  cut:
+    ring: [number, target]
+    terms: { n: number }
+    marks: { outline: [number] }
+    look: "the other way round, {victims} would be cut off from the rest"
+    move: "{drop}"
+  later:
+    ring: [number, target]
+    terms: { n: number }
+    marks: { outline: [merge] }
+    look: "the other way round leads by {outline merge: the arrow | the arrows} to a dead end"
+    move: "{drop}"
+settings: {}
+# Each parted by how many merges have to be looked ahead for.
+tiers: [Easy, Normal]
+deal:
+  split: { layer: number, most: 512, ahead: [1] }
+id:
+  - { values: number }
+play:
+  gestures:
+    merge: { carry: true, from: f, to: t, does: merge it there }
+  draw:
+    - { discs: number, sort: number, hole: 0, jumps: merge, numbered: true }
+  boards: [3x3de, 3x3dn, 4x4de, 4x4dn, 5x5dn]
+  default: 4x4de
+  noMistakes: A merge cannot be a mistake.
+  hintMarks:
+    ring: the two numbers to merge.
+    outline: the numbers the other way round would strand, or, as arrows, the merges that lead there.
+hint:
+  planner: { merges: merge, from: f, to: t, budget: 20000 }
+  say:
+    - step: last
+      when: "left = 0"
+      ring: &pair { number: "{f}", target: "{t}" }
+      terms: &n { n: "number(f)" }
+    - step: alone
+      when: "why = sight and springs = alone"
+      ring: *pair
+      terms: *n
+      marks: { outline: { number: victims } }
+      relation: judged
+    - step: cut
+      when: "why = sight and springs = cut"
+      ring: *pair
+      terms: *n
+      marks: { outline: { number: victims } }
+      relation: judged
+    - step: later
+      when: "why = ahead"
+      ring: *pair
+      terms: *n
+      marks: { outline: { merge: after } }
+      relation: judged
+    - { step: either, ring: *pair, terms: *n }

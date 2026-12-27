@@ -1,0 +1,11 @@
+# A defect planted in each of the dead-end claims the description states,
+# keyed by its id: the statement with a condition loosened, which the
+# soundness checks under research/technique-check must find unsound.
+
+deadEnds:
+  # A larger number may yet meet an equal, once one beside it has grown.
+  alone: >-
+    count(c in cells where number(c) != 0) > 1 and
+    exists p in cells where number(p) != 0: forall q in adj4(p): number(q) != number(p)
+  # An empty square is taken for a number out of reach.
+  cut: "exists p in cells: not joined(p)"

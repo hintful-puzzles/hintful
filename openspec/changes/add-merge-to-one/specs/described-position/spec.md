@@ -1,0 +1,76 @@
+## ADDED Requirements
+
+### Requirement: Numbered discs show their values
+
+A planning game's discs drawn as `numbered` SHALL each show the layer's value on
+the disc, at rest, picked up and dragged. An empty square on such a board SHALL be
+drawn as bare board with no ring, since nothing may land there, and the compiler
+SHALL refuse one that also has a value off the board. The text format SHALL be the
+values in columns, a dot for an empty square.
+
+#### Scenario: A merge
+
+- **WHEN** a 1 is dropped on the 1 beside it on a drawn `doubling` board
+- **THEN** only those two squares are painted again, one a disc that reads 2 and the
+  other bare board with no ring
+
+### Requirement: The planner merges finds the ways to one number
+
+For a game whose one move sums two equal neighbors on one's square and empties the
+other for good, the planner `merges` SHALL find a line to one number, prove that there
+is none, or say neither past its `budget` of positions. It SHALL try only the merges of
+one of the smallest numbers at each position, by the compiled move, and SHALL throw
+where that move does anything else.
+
+#### Scenario: Against every merge in every order
+
+- **WHEN** the planner is asked of every position that merges reach from small boards of
+  the `doubling` fixture
+- **THEN** it finds a line just where trying every merge in every order does, and none,
+  one or several ways just where that does
+
+### Requirement: Ways to one number differ in their merges alone
+
+Where the planner `merges` counts the ways to finish a board, lines that make the same
+merges in another order SHALL be one way, and so SHALL lines that differ only in which
+of the last two numbers is dropped on the other.
+
+#### Scenario: Two numbers left
+
+- **WHEN** a board holds two equal numbers side by side and nothing else
+- **THEN** it has one way to finish
+
+### Requirement: A planned merge says why it ends on its square
+
+The planner `merges` SHALL offer the merge of the smallest numbers whose reason takes
+the fewest merges tried to see. It SHALL say whether one of the two numbers has no
+other equal beside it; whether another merge of that number can still finish; and
+where none can, the dead-end claim that ending on the other square breaks, the cells
+it names, and the merges that lead there where it does not break at once, with whether
+every other merge on that way breaks a claim at once.
+
+#### Scenario: A wrong square that shows at sight
+
+- **WHEN** the board is 1, 1, 2 over two empty squares and a 4, and the hint is asked
+- **THEN** it drops the first 1 on the second, and names the claim `alone` and the two
+  2s that the other way round would leave with no equal beside them
+
+#### Scenario: A wrong square that shows later
+
+- **WHEN** a step says the other square fails only after more merges
+- **THEN** those merges, played from the other square, are legal, and the claim it names
+  holds after the last of them and after none before
+
+### Requirement: A start may be split from one number
+
+A deal by `split` SHALL fill the board by halving one number again and again, each half
+beside the other, so that every board can be merged back. It SHALL keep a board only
+where no number is past `most`, the planner `merges` finds one way to finish it, and the
+merges to be looked ahead for on the hint's own line are as many as the tier asked for
+allows and more than the tier below does. A pasted board SHALL be graded by the same
+count.
+
+#### Scenario: A dealt board
+
+- **WHEN** a board of the `doubling` fixture is dealt at either tier
+- **THEN** it is full, has one way to finish, and is solved at its tier and not below

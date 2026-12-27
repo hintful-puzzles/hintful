@@ -182,6 +182,7 @@ type ClearsJson = Extract<PlannerJson, { clears: string }>;
 type FinishesJson = Extract<PlannerJson, { finishes: string }>;
 type ReachesJson = Extract<PlannerJson, { reaches: string }>;
 type MendsJson = Extract<PlannerJson, { mends: string }>;
+type MergesJson = Extract<PlannerJson, { merges: string }>;
 type BringsJson = Extract<PlannerJson, { brings: string }>;
 type ToursJson = Extract<PlannerJson, { tours: string }>;
 type PushesJson = Extract<PlannerJson, { pushes: string }>;
@@ -451,6 +452,39 @@ function reachedTubes(
   if (tubes === undefined) return refuse("the board is not drawn as tubes");
   const { tubes: layer, hangs } = tubes;
   return { layer, ...(hangs === undefined ? {} : { own: hangs }) };
+}
+
+/**
+ * The layer of numbers the planner `merges` reads, which the discs it is drawn
+ * as say. Refused unless the board is a grid drawn as numbered discs, 0 an
+ * empty square, the move is the game's one, `from` and `to` are its binders
+ * and no more, and the description states a dead-end claim, which is what the
+ * planner says a wrong merge springs. That the move merges two equal numbers
+ * is for the planner to check, since it plays each move it plans.
+ */
+function mergedNumbers(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  { merges, from, to }: MergesJson,
+): { layer: string } {
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `hint planner: ${why}, and merges plans the one move of a game on a grid drawn as numbered discs, that drops the number on from onto the equal one on to`,
+    );
+  };
+  const { space, play } = applied.json;
+  if (space.grid === undefined) refuse("the board is no grid");
+  if (moves.length !== 1) refuse(`the game has moves beside ${merges}`);
+  const names = moves[0].binders.map((b) => b.name);
+  if (from === to || [...names].sort().join() !== [from, to].sort().join())
+    refuse(`${merges} binds other than ${from} and ${to}`);
+  if (applied.deadEnds.length === 0) refuse("the description states no dead-end claim");
+  const discs = (play?.draw ?? []).flatMap((d) => ("discs" in d ? [d] : []))[0];
+  if (discs?.numbered !== true || discs.hole !== 0)
+    return refuse(
+      "the board is not drawn as numbered discs, a hole where a square is 0",
+    );
+  return { layer: discs.discs };
 }
 
 /**
@@ -836,6 +870,10 @@ interface Speaking {
   readonly waiting: boolean;
   /** The planner's facts that are one of several words, by name. */
   readonly wordFacts: ReadonlyMap<string, readonly string[]>;
+  /** Whether the planner gives the relation of a step's look to its move: the
+   * one its rivals' judging makes, or of a planner that has told a run, the
+   * move's place in it. */
+  readonly related: boolean;
   /** The moves of the pick the planner plans, its buttons', where it plans
    * one. */
   readonly buttons: readonly string[] | null;
@@ -866,7 +904,7 @@ function spoken(
   said.push(...toldBy(v, entry, step, where));
 
   if (entry.relation === "judged") {
-    if (!wordFacts.has("verdict"))
+    if (!speaking.related || wordFacts.has("told"))
       throw new CompileError(
         `${where} relation: judged, and the planner judges no rival`,
       );
@@ -1365,6 +1403,11 @@ const PLANNERS: {
       );
     return { told: { ...planner, ...reachedTubes(applied, moves, planner) } };
   },
+  merges: ({ applied, planner, moves }) => ({
+    told: { ...planner, ...mergedNumbers(applied, moves, planner) },
+    // The claim the wrong square springs is one of the description's, or none.
+    words: { springs: ["none", ...applied.deadEnds.map((c) => c.id)] },
+  }),
   brings: ({ applied, planner, moves }) => ({
     told: { ...planner, ...broughtTo(applied, moves, planner) },
   }),
@@ -1495,6 +1538,7 @@ function speakingOf(
     marked: markedOn(applied.json),
     waiting: plan.waiting,
     wordFacts,
+    related: facts.some(([, of]) => of === "relation"),
     buttons: plan.buttons,
     places,
     steps,

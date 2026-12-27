@@ -114,6 +114,7 @@ import { type Pile, piledStart } from "./pile-deal.ts";
 import { folder } from "./planners/folds.ts";
 import { looksLine } from "./planners/looks.ts";
 import { mender } from "./planners/mends.ts";
+import { merger } from "./planners/merges.ts";
 import { reacher } from "./planners/reaches.ts";
 import type { PointsDraw } from "./points-draw.ts";
 import { pointsInput } from "./points-input.ts";
@@ -136,6 +137,7 @@ import { type Scatter, scatteredStart } from "./scatter.ts";
 import { type Shapes, shapesStart } from "./shapes-deal.ts";
 import { sideAimInput } from "./side-aim-input.ts";
 import { allowedSlides, slideInput } from "./slide-input.ts";
+import { type Split, splitStart, splitTier } from "./split-deal.ts";
 import { type Sprinkle, sprinkled, sprinkleRoom } from "./sprinkle.ts";
 import { sticksSize } from "./sticks-draw.ts";
 import { sticksGeometry } from "./sticks-input.ts";
@@ -254,6 +256,7 @@ type DealtStart<P extends Layers, M, B> =
   | RandomStart
   | Backward
   | Tubes
+  | Split
   | Movers
   | Ropes
   | Shapes
@@ -1328,6 +1331,7 @@ function laidOut<
     | Cards
     | { backward: unknown }
     | { tubes: unknown }
+    | { split: unknown }
     | Movers
     | { tangle: unknown }
   >,
@@ -1356,6 +1360,42 @@ function laidOut<
   if ("arrange" in start)
     return { position: arranged(start, rules, sp, dealt, p.w * p.h, rng), par: null };
   return { position: playedBack(d, rules, start), par: null };
+}
+
+/** What the planner `merges` finds of a board, under the rules `rules`. */
+function mergerOf<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  { planner }: Pick<DealtPosition<P, M, B, D>, "planner">,
+  rules: PositionRules<P, M, D>,
+) {
+  if (planner === undefined || !("merges" in planner))
+    throw new Error("position: a split board, and no planner merges");
+  return merger<P, M, D>(planner, rules);
+}
+
+/** A board split from one number, of one way to finish and of its tier. */
+function splitDealt<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  { module, p, rng }: Dealing<P, M, B, D>,
+  rules: PositionRules<P, M, D>,
+  start: Split,
+): Started<P> {
+  const planner = mergerOf(module, rules);
+  const of = (values: Float64Array) => ({ [start.split]: values }) as unknown as P;
+  const judge = {
+    oneWay: (values: Float64Array) => planner.ways(of(values), 2) === 1,
+    lookedAhead: (values: Float64Array) => planner.lookedAhead(of(values)),
+  };
+  const values = splitStart(start, p.w, p.h, p.diff, judge, rng);
+  return { position: of(values), par: null };
 }
 
 /** Hooked ropes, `ropes` of them, dealt as `start` says for the board's
@@ -1434,6 +1474,7 @@ function startedBy<
     const most = mostOf(d, start.tubes, "dealt in tubes");
     return { position: sortedTubes(d, rules, start.tubes, most), par: null };
   }
+  if ("split" in start) return splitDealt(d, rules, start);
   if ("movers" in start) return moversDealt(d, start);
   if ("tangle" in start) {
     const ropes = mostOf(d, start.ropes, "dealt as ropes") / 2;
@@ -1494,6 +1535,48 @@ export function positionDeal<
   };
 }
 
+/** What a game's tiers are, or `null` where its deal aims at none: of cards
+ * dealt, the count of moves its size is made in; of a split board, how many
+ * merges have to be looked ahead for. A board is solved at a tier where that is
+ * within the tier's. */
+function tiersBy<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+  R extends string,
+>(
+  id: string,
+  module: BornPosition<P, M, B, D, R>,
+  on: ReturnType<typeof playOf<P, M, B, D>>,
+  newState: (p: BoardParams, desc: string) => PositionState<P, B>,
+): DifficultyContract<BoardParams> | null {
+  const { start, planner } = module;
+  if ("split" in start && start.ahead.length > 0)
+    return {
+      solveAtCap(p, desc, cap) {
+        const s = newState(p, desc);
+        const merges = mergerOf(module, on.rulesOf(s));
+        if (merges.find(s.position).kind === "lost") return "impossible";
+        const n = merges.lookedAhead(s.position);
+        return n !== null && splitTier(start, n) <= cap ? "solved" : "unsolved";
+      },
+    };
+  const aim = "cards" in start ? start.aim : null;
+  if (aim === null || !("folds" in planner)) return null;
+  return {
+    solveAtCap(p, desc, cap) {
+      const s = newState(p, desc);
+      const goal = planner.goal(on.spaceOf(s), s.board.dealt as never);
+      const fewest = folder(planner, s.position, on.rulesOf(s), goal).fewest();
+      const most = aim.fewest[cap];
+      if (most === undefined) throw new Error(`${id}: no tier ${cap}`);
+      if (fewest === null) return "impossible";
+      return fewest <= most ? "solved" : "unsolved";
+    },
+  };
+}
+
 /** The whole game `module` compiles. */
 export function positionGame<
   P extends Layers,
@@ -1544,24 +1627,7 @@ export function positionGame<
   const { noSolution: planProof, ...hinted } = planned;
   const solve = parts.solve ?? hinted.solve;
   if (solve === undefined) throw new Error(`${id}: nothing solves it`);
-  const { planner } = module;
-  const aim = "cards" in start ? start.aim : null;
-  /** A tier is the count its deal aims at: a board is solved at a tier where
-   * the planner makes its size within that count. */
-  const difficulty: DifficultyContract<BoardParams> | null =
-    aim === null || !("folds" in planner)
-      ? null
-      : {
-          solveAtCap(p, desc, cap) {
-            const s = parts.newState(p, desc);
-            const goal = planner.goal(on.spaceOf(s), s.board.dealt as never);
-            const fewest = folder(planner, s.position, on.rulesOf(s), goal).fewest();
-            const most = aim.fewest[cap];
-            if (most === undefined) throw new Error(`${id}: no tier ${cap}`);
-            if (fewest === null) return "impossible";
-            return fewest <= most ? "solved" : "unsolved";
-          },
-        };
+  const difficulty = tiersBy(id, module, on, parts.newState);
   return {
     ...parts,
     newDesc: positionDeal(module),

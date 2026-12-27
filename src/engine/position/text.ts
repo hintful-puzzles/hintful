@@ -60,6 +60,8 @@ export function positionText<P extends Layers, B>(
     });
   }
   if ("pieces" in draw) return piecesText(draw, w, h, position);
+  if ("discs" in draw && draw.discs.numbered === true)
+    return numbersText(position[draw.discs.layer], draw.discs.hole, w, h);
   if ("colors" in draw || "discs" in draw) {
     const values = position["colors" in draw ? draw.colors.layer : draw.discs.layer];
     return gridText(w, h, (x, y) => String(values[y * w + x]));
@@ -87,6 +89,18 @@ export function positionText<P extends Layers, B>(
     const y = (ty - inY) / PITCH;
     return marked(board, diagram, x, y, inX - 2, inY - 2) ? glyph(y * w + x) : " ";
   });
+}
+
+/** Numbers in columns, a dot where a square is empty. */
+function numbersText(
+  values: ArrayLike<number>,
+  hole: number,
+  w: number,
+  h: number,
+): string {
+  const text = Array.from(values, (v) => (v === hole ? "." : String(v)));
+  const wide = Math.max(...text.map((t) => t.length));
+  return gridText(w, h, (x, y) => text[y * w + x].padStart(wide), { across: " " });
 }
 
 /** A peg as its rope's letter, from `a`, and an empty hole a dot; where ropes

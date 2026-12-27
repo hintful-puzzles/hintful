@@ -954,8 +954,34 @@ function pileBlock(
   ];
 }
 
+/** `start` of a board split from one number. Refused unless `layer` is the
+ * position's only one, the ID writes it as free values, and the hint's planner
+ * `merges` its numbers, which finds the ways to finish a board; and unless
+ * there are tiers just where `ahead` parts them. */
+function splitBlock(
+  { json }: PlanningApplied,
+  { layer, most, ahead }: NonNullable<DealJson["split"]>,
+): string[] {
+  const where = "deal split";
+  if (Object.keys(json.position).join() !== layer)
+    throw new CompileError(`${where}: ${layer} is not the position's only layer`);
+  if (!freeValues(json).some((f) => f.layer === layer))
+    throw new CompileError(`${where}: ${layer}, no free values the id writes`);
+  if (json.hint === undefined || !("merges" in json.hint.planner))
+    throw new CompileError(
+      `${where}: kept where merges finds one way, and the hint plans by none`,
+    );
+  if (ahead.length > 0 && tiersOf(json) === null)
+    throw new CompileError(`${where}: ahead, and no tiers it parts`);
+  return [
+    "/** The start the engine deals: one number split until the board is full. */",
+    `export const start = ${JSON.stringify({ split: layer, most, ahead })} as const;`,
+    "",
+  ];
+}
+
 /** `start` that reads nothing of the description but its own fields and the
- * board's layers: unplayed, built backward, in tubes, of ropes or of movers; `null`
+ * board's layers: unplayed, built backward, in tubes, split, of ropes or of movers; `null`
  * where `deal` states none of them. */
 function ownStartBlock(
   applied: PlanningApplied,
@@ -965,6 +991,7 @@ function ownStartBlock(
   if (deal.unplay !== undefined) return unplayBlock(applied, deal.unplay);
   if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);
   if (deal.tubes !== undefined) return tubesBlock(applied, deal.tubes);
+  if (deal.split !== undefined) return splitBlock(applied, deal.split);
   if (deal.ropes !== undefined) return ropesBlock(applied, deal.ropes, settings);
   if (deal.movers !== undefined) return moversBlock(applied, deal.movers, settings);
   return null;
@@ -993,6 +1020,7 @@ function statesStart(deal: PlanningApplied["json"]["deal"]): boolean {
     deal?.random,
     deal?.backward,
     deal?.tubes,
+    deal?.split,
     deal?.ropes,
     deal?.movers,
     deal?.shapes,
@@ -1003,7 +1031,7 @@ function statesStart(deal: PlanningApplied["json"]["deal"]): boolean {
   const stated = starts.filter((s) => s !== undefined).length;
   if (stated > 1)
     throw new CompileError(
-      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards, as a graph, as a pile, as ropes or as movers, one of them",
+      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, split, shaped, dealt as cards, as a graph, as a pile, as ropes or as movers, one of them",
     );
   if (deal?.limit !== undefined && deal.random === undefined)
     throw new CompileError("deal limit: and no start dealt at random");

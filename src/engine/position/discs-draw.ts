@@ -5,11 +5,14 @@
  * small ring, a cell of the value that is `off` is no cell at all. The cursor
  * is corner brackets, a piece a `carry` gesture has lifted wears a ring, and
  * one the pointer drags rides a blitter with its source drawn as a hole.
+ * Discs may be `numbered`, and a hole is then a square gone for good, drawn as
+ * the bare board.
  */
 
-import { TWO } from "../color/colors.ts";
+import { TWO, textOn } from "../color/colors.ts";
 import { cellSurface, GRID_DARK, HELD, surfaceGrid } from "../color/palette.ts";
 import {
+  COL_BACKGROUND,
   COL_CURSOR,
   COL_HINT_OUTLINE,
   FIRST_GAME_SLOT,
@@ -18,7 +21,7 @@ import {
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { CELL, JOURNEY, type Journey, stepMarks } from "../contract/hint-words.ts";
 import type { Color, Point, Rect } from "../contract/types.ts";
-import { drawRectCorners, drawRectOutline } from "../render/draw.ts";
+import { drawRectCorners, drawRectOutline, glyphFont } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { connect, type Outline } from "../render/path-arrow.ts";
 import { drawPiece, pieceOutline, TWO_SHAPES } from "../render/piece.ts";
@@ -41,6 +44,8 @@ export interface DiscsDraw {
     readonly off?: number;
     /** The sort of a step's mark that is a jump, by two cells in pairs. */
     readonly jumps?: string;
+    /** Each disc shows its value, and a hole is no place to land. */
+    readonly numbered?: true;
   };
 }
 
@@ -66,6 +71,8 @@ const COL_HOLE = FIRST_GAME_SLOT + 2; // the ring that marks an empty hole
 const COL_PEG = FIRST_GAME_SLOT + 3;
 /** The ring round a piece that has been lifted. */
 const COL_HELD = FIRST_GAME_SLOT + 4;
+/** The number on a disc. */
+const COL_NUMBER = FIRST_GAME_SLOT + 5;
 
 /** A disc is the pair's disc: the one piece on the board, in a color no mark
  * drawn round it has spent. */
@@ -80,6 +87,7 @@ export function discsColors(background: Color): Color[] {
   out[COL_PEG] = TWO[PAIR_DISC];
   // The cursor's brackets and the held ring are one green, and the ring sits inside the brackets.
   out[COL_HELD] = HELD;
+  out[COL_NUMBER] = textOn(TWO[PAIR_DISC]);
   return out;
 }
 
@@ -88,7 +96,7 @@ export const newDiscsDrawState = (
   tileSize: number,
 ): DiscsDrawState => ({
   tileSize,
-  tiles: new TileCache(w * h, { words: 3 }),
+  tiles: new TileCache(w * h, { words: 4 }),
   drag: { background: null, at: null },
   jumps: new Array<string>(w * h).fill(""),
 });
@@ -109,29 +117,67 @@ const faceOf = ({ x, y }: Point, ts: number): Rect => ({
   h: ts - 1,
 });
 
+/** The size of a disc's number by how many digits it has, in tiles, and that
+ * of one with more. */
+const NUMBER_SIZES = [0.44, 0.38, 0.3, 0.24];
+const SMALLEST_NUMBER = 0.19;
+
 /** The radius of a hole's ring. */
 const holeRadius = (ts: number): number => Math.floor(ts / 6);
 
-/** One cell: its surface, what stands on it, and the cursor and marks. `v` is
- * the cell's value with the flags above; `ground` is the surface's slot, or
- * `-1` to draw only what stands on it, as the dragged sprite does. */
+/** What a cell shows. */
+interface Shown {
+  /** The flags above. */
+  readonly flags: number;
+  readonly isHole: boolean;
+  /** The surface's slot, or `-1` to draw only what stands on it, as the
+   * dragged sprite does. */
+  readonly ground: number;
+  readonly striped: boolean;
+  /** The number on the disc, or `null` on a board of plain ones. */
+  readonly number: number | null;
+}
+
+/** What stands on the cell whose surface is `face`: a disc with its number, or
+ * a hole. */
+function drawStanding(
+  dr: GameDrawing,
+  face: Rect,
+  middle: Point,
+  ts: number,
+  { flags, isHole, ground, number }: Shown,
+): void {
+  if (isHole && number !== null) {
+    // Emptied for good: the board shows through, with nowhere to land.
+    if (ground === COL_CELL) dr.drawRect(face, COL_BACKGROUND);
+  } else if (isHole) {
+    // A hole is a ring, and the cell inside it is the cell.
+    for (const d of [0, 1]) dr.drawCircle(middle, holeRadius(ts) - d, -1, COL_HOLE);
+  } else if (flags & LIFTED) {
+    // Lifted, the disc keeps its own color inside a held ring.
+    drawPiece(dr, face, TWO_SHAPES[PAIR_DISC], COL_HELD);
+    drawPiece(dr, face, TWO_SHAPES[PAIR_DISC], COL_PEG, 0.72);
+  } else drawPiece(dr, face, TWO_SHAPES[PAIR_DISC], COL_PEG);
+  if (number !== null && !isHole) {
+    const text = String(number);
+    dr.drawText(
+      { x: face.x + face.w / 2, y: face.y + face.h / 2 },
+      glyphFont(ts * (NUMBER_SIZES[text.length - 1] ?? SMALLEST_NUMBER)),
+      COL_NUMBER,
+      text,
+    );
+  }
+}
+
+/** One cell: its surface, what stands on it, and the cursor and marks. */
 function drawCell(
   dr: GameDrawing,
   at: { readonly x: number; readonly y: number },
   ts: number,
-  {
-    flags,
-    isHole,
-    ground,
-    striped,
-  }: {
-    readonly flags: number;
-    readonly isHole: boolean;
-    readonly ground: number;
-    readonly striped: boolean;
-  },
+  shown: Shown,
   arrows: readonly (readonly [Outline, Outline])[] = [],
 ): void {
+  const { flags, ground, striped } = shown;
   const { x, y } = at;
   const face = faceOf(at, ts);
   const half = Math.floor(ts / 2);
@@ -142,14 +188,7 @@ function drawCell(
     dr.drawRect(face, ground);
   }
   if (striped) dr.drawHatch(face, hatchPeriod(ts));
-  if (isHole) {
-    // A hole is a ring, and the cell inside it is the cell.
-    for (const d of [0, 1]) dr.drawCircle(middle, holeRadius(ts) - d, -1, COL_HOLE);
-  } else if (flags & LIFTED) {
-    // Lifted, the disc keeps its own color inside a held ring.
-    drawPiece(dr, face, TWO_SHAPES[PAIR_DISC], COL_HELD);
-    drawPiece(dr, face, TWO_SHAPES[PAIR_DISC], COL_PEG, 0.72);
-  } else drawPiece(dr, face, TWO_SHAPES[PAIR_DISC], COL_PEG);
+  drawStanding(dr, face, middle, ts, shown);
   // Out at the corners of the cell, clear of the disc.
   if (flags & CURSOR)
     drawRectCorners(dr, middle.x, middle.y, half - 2, COL_CURSOR, Math.max(2, ts >> 4));
@@ -175,12 +214,12 @@ function drawCell(
 /** A step's marks by the cells that show them, on a board `w` cells across. */
 function discMarks(named: ReturnType<typeof stepMarks>, w: number) {
   const index = (p: Point) => p.y * w + p.x;
-  // A jump spans its piece's cell, the one it takes and the hole it lands in.
-  const across = (j: { readonly from: Point; readonly to: Point }) => [
-    index(j.from),
-    (index(j.from) + index(j.to)) / 2,
-    index(j.to),
-  ];
+  // A jump spans its piece's cell, the one it takes and the hole it lands in;
+  // one onto the square beside it takes none on the way.
+  const across = ({ from, to }: { readonly from: Point; readonly to: Point }) =>
+    Math.abs(from.x - to.x) + Math.abs(from.y - to.y) === 1
+      ? [index(from), index(to)]
+      : [index(from), (index(from) + index(to)) / 2, index(to)];
   const arrowsAt = new Map<number, Journey[]>();
   for (const j of named.of("outline", JOURNEY))
     for (const c of across(j)) arrowsAt.set(c, [...(arrowsAt.get(c) ?? []), j]);
@@ -196,19 +235,32 @@ function discMarks(named: ReturnType<typeof stepMarks>, w: number) {
 }
 
 /** What a jump's arrow joins: the peg on its first cell and the hole it lands
- * in, the cell at `p` having its corner at `corner(p)`. */
+ * in, or the disc it lands on where the discs are `numbered`, the cell at `p`
+ * having its corner at `corner(p)`. */
 function jumpOutlines(
   { from, to }: Journey,
   corner: (p: Point) => Point,
   ts: number,
+  numbered: boolean,
 ): readonly [Outline, Outline] {
   const landing = corner(to);
   const half = Math.floor(ts / 2);
+  const disc = (p: Point) => pieceOutline(faceOf(corner(p), ts), TWO_SHAPES[PAIR_DISC]);
+  if (numbered) return [disc(from), disc(to)];
   return [
-    pieceOutline(faceOf(corner(from), ts), TWO_SHAPES[PAIR_DISC]),
+    disc(from),
     { disc: { at: { x: landing.x + half, y: landing.y + half }, r: holeRadius(ts) } },
   ];
 }
+
+const cursorOn = ({ cursor }: PositionUi, x: number, y: number): boolean =>
+  cursor?.visible === true && cursor.x === x && cursor.y === y;
+
+/** The grid line round a cell: a cell paints the line along its own top and
+ * left, so this closes the right and the bottom of the board, whatever its
+ * shape. */
+const drawFrame = (dr: GameDrawing, { x, y }: Point, ts: number): void =>
+  drawRectOutline(dr, { x, y, w: ts + 1, h: ts + 1 }, COL_GRID);
 
 /** Paint the board `draw` describes. */
 export function redrawDiscs<P extends Layers, B, M>(
@@ -219,7 +271,7 @@ export function redrawDiscs<P extends Layers, B, M>(
 ): void {
   const { state, ui, flash, hint } = frame;
   const { w, h } = state.board;
-  const { layer, hole, off } = draw.discs;
+  const { layer, hole, off, numbered = false } = draw.discs;
   const { drag } = ds as DiscsDrawState;
   const ts = ds.tileSize;
   const b = border(ts);
@@ -233,19 +285,14 @@ export function redrawDiscs<P extends Layers, B, M>(
     w,
   );
   const { lifted = null } = ui;
+  const numberAt = (c: number) => (numbered ? values[c] : null);
 
   eraseDragged(dr, drag, ts);
 
-  if (ds.tiles.firstFrame()) {
-    // The grid line round every cell: a cell paints the line along its own top
-    // and left, so this closes the right and the bottom of the board, whatever
-    // its shape.
-    for (let c = 0; c < w * h; c++)
-      if (values[c] !== off) {
-        const { x, y } = cellAt(c);
-        drawRectOutline(dr, { x, y, w: ts + 1, h: ts + 1 }, COL_GRID);
-      }
-  }
+  if (ds.tiles.firstFrame())
+    values.forEach((v, c) => {
+      if (v !== off) drawFrame(dr, cellAt(c), ts);
+    });
 
   const draggedFrom = lifted?.dragged === true ? lifted.from : -1;
   for (let c = 0; c < w * h; c++) {
@@ -258,9 +305,7 @@ export function redrawDiscs<P extends Layers, B, M>(
     // A piece lifted at the keyboard's cursor wears the held ring inside the
     // cursor's brackets, so the cursor is still drawn, and the keys' place found.
     const flags =
-      (ui.cursor?.visible === true && ui.cursor.x === x && ui.cursor.y === y
-        ? CURSOR
-        : 0) |
+      (cursorOn(ui, x, y) ? CURSOR : 0) |
       (held ? LIFTED : 0) |
       (ringed.has(c) ? RINGED : 0) |
       (outlined.has(c) ? OUTLINED : 0);
@@ -269,7 +314,7 @@ export function redrawDiscs<P extends Layers, B, M>(
     const arrows = arrowsAt.get(c) ?? [];
     const arrowKey = arrows.map(JOURNEY.key).join(",");
     if (
-      !ds.tiles.changed(c, key, striped.has(c) ? 1 : 0, tone) &&
+      !ds.tiles.changed(c, key, striped.has(c) ? 1 : 0, tone, numberAt(c) ?? 0) &&
       (ds as DiscsDrawState).jumps[c] === arrowKey
     )
       continue;
@@ -279,14 +324,20 @@ export function redrawDiscs<P extends Layers, B, M>(
       dr,
       cellAt(c),
       ts,
-      { flags, isHole, ground, striped: striped.has(c) },
-      arrows.map((j) => jumpOutlines(j, (p) => cellAt(p.y * w + p.x), ts)),
+      {
+        flags,
+        isHole,
+        ground,
+        striped: striped.has(c),
+        number: numberAt(c),
+      },
+      arrows.map((j) => jumpOutlines(j, (p) => cellAt(p.y * w + p.x), ts, numbered)),
     );
   }
 
   // The dragged sprite, over everything.
   if (lifted?.dragged === true && lifted.pointer !== null)
-    paintDragged(dr, drag, lifted.pointer, ts);
+    paintDragged(dr, drag, lifted.pointer, ts, numberAt(lifted.from));
 }
 
 /** Erase the sprite being dragged, if any. */
@@ -305,6 +356,7 @@ function paintDragged(
   drag: DiscDrag,
   pointer: Point,
   ts: number,
+  number: number | null,
 ): void {
   // Allocated lazily: only `redraw` has the `GameDrawing`.
   drag.background ??= dr.blitterNew({ w: ts, h: ts });
@@ -314,5 +366,11 @@ function paintDragged(
   };
   drag.at = at;
   dr.blitterSave(drag.background, at);
-  drawCell(dr, at, ts, { flags: 0, isHole: false, ground: -1, striped: false });
+  drawCell(dr, at, ts, {
+    flags: 0,
+    isHole: false,
+    ground: -1,
+    striped: false,
+    number,
+  });
 }

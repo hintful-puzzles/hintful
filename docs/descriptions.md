@@ -2765,7 +2765,11 @@ moves never listed).
   of the cursor's brackets; a dragged piece rides the pointer, its source
   drawn as a hole), the cursor and a step's marks on cells (ring, outline,
   stripes). It reproduces the hand-written Pegs op for op, and its test holds
-  it to that. Exemplar: `pegging`.
+  it to that. Exemplar: `pegging`. **`numbered` discs show their values, and a
+  `hole` is then no place to land** but a square emptied for good, drawn as
+  bare board: a ring there would promise a move that is never legal. It is not
+  `off`, which is never painted, so a square may not become it. Exemplar:
+  `doubling`.
 - **A board of pieces that jump is dealt as `deal.shapes`**
   ([`shapes-deal.ts`](../src/engine/position/shapes-deal.ts)): for each choice
   of a ruleset, either its `squares` (a formula of the cells that hold a piece,
@@ -2813,6 +2817,21 @@ moves never listed).
   leaves and the judging of its rivals; what the move itself does (finishes a
   string, clears one) is a formula in `say`. Exemplar: the `hanging` fixture;
   the game is Beadwork.
+- **Numbers that merge with their equals until one is left are planned by
+  `hint.planner.merges`** ([`merges.ts`](../src/engine/position/planners/merges.ts))
+  and dealt by `deal.split` ([`split-deal.ts`](../src/engine/position/split-deal.ts)),
+  which keeps a board only where that planner finds one way to finish it.
+  Nothing grows into a smallest number, so each must merge with another as
+  small: trying the merges of one of them at a time misses no finish, which
+  holds only while a merge makes a larger number, and a square that adds or
+  halves would break it. The dead-end claims are what the hint can say a wrong
+  merge springs, so state one for each way a player sees a board is lost, each
+  naming its cells. The tiers part boards by how many merges must be looked
+  ahead for, a count that grows with the board, so choose them a size at a
+  time. The layer is `integers`: the deal's `most` bounds what an ID holds, and
+  `checked` is the dead-end checker's window. The compiled move is the only
+  copy: measured 2026-12-27, a 5x5 board of one way takes 5.8 ms to find,
+  against 7.4 ms by a hand-written copy. Exemplar: the `doubling` fixture.
 - **A token that slides until the rules stop it is planned by
   `hint.planner.tours`** ([`tours.ts`](../src/engine/position/planners/tours.ts)): the
   move is a gesture's `aim`, and the one layer of the `cells` draw has cells of

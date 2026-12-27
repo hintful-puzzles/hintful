@@ -1,7 +1,8 @@
 ## Next
 
-2.1: the engine's parts, on a fixture. The owner said to build it (design.md § "The
-owner's word").
+3.1: the game itself, from the `doubling` fixture, which has its rules, claims, deal and a
+bare hint. design.md § "The engine's parts" says what they measured. Settle its name, its
+tiers at each size, and the hint's words, above all for `ahead`.
 
 ## 1. Prototype
 
@@ -11,9 +12,9 @@ owner's word").
 
 ## 2. The engine, on a fixture first
 
-- [ ] 2.1 The deal that splits values, and the filter for one way
-- [ ] 2.2 The planner and its reasons, and numbers drawn as pieces
-- [ ] 2.3 The spec deltas. Remove `skip_specs`
+- [x] 2.1 The deal that splits values, and the filter for one way
+- [x] 2.2 The planner and its reasons, and numbers drawn as pieces
+- [x] 2.3 The spec deltas. Remove `skip_specs`
 
 ## 3. The game
 

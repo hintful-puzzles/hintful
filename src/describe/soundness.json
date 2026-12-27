@@ -28,6 +28,8 @@
   "src/engine/testing/fixtures/dividing/dividing.description.yaml#cageCull": "17a80d92994a95d2",
   "src/engine/testing/fixtures/dividing/dividing.description.yaml#cageLast": "c77152bc6a4121fc",
   "src/engine/testing/fixtures/dividing/dividing.description.yaml#cageSets": "06bd45c2b1306b7a",
+  "src/engine/testing/fixtures/doubling/doubling.description.yaml#deadEnd:alone": "a8455e371c24de69",
+  "src/engine/testing/fixtures/doubling/doubling.description.yaml#deadEnd:cut": "5eeb2a351263eddb",
   "src/engine/testing/fixtures/emptying/emptying.description.yaml#ball": "835699dcc5bb6a60",
   "src/engine/testing/fixtures/emptying/emptying.description.yaml#emptyLine": "07e0d5b583344453",
   "src/engine/testing/fixtures/emptying/emptying.description.yaml#emptySquare": "fd16ab2d36fbb8db",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import combiningYaml from "../engine/testing/fixtures/combining/combining.description.yaml?raw";
+import doublingYaml from "../engine/testing/fixtures/doubling/doubling.description.yaml?raw";
 import fallingYaml from "../engine/testing/fixtures/falling/falling.description.yaml?raw";
 import glidingYaml from "../engine/testing/fixtures/gliding/gliding.description.yaml?raw";
 import hookingYaml from "../engine/testing/fixtures/hooking/hooking.description.yaml?raw";
@@ -2721,7 +2722,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a start both scrambled and arranged",
         { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
-        "scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards, as a graph, as a pile, as ropes or as movers, one of them",
+        "scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, split, shaped, dealt as cards, as a graph, as a pile, as ropes or as movers, one of them",
       ],
       [
         "a scramble by no move",
@@ -3918,6 +3919,76 @@ describe("the position compiler refuses an ill-formed move", () => {
           "values of every integer that no deck deals",
           { ...combining, position: loaded.position } as Planning,
           "id: values of value, of every integer, and no deck deals it",
+        ],
+      ])("refuses %s", (_, json, message) => {
+        expect(() => compile(json)).toThrow(message);
+      });
+    });
+
+    describe("numbers split by the deal and merged by a planner,", () => {
+      const doubling = loadDescriptionFile(
+        doublingYaml,
+        "doubling.description.yaml",
+      ) as Planning;
+      const hint = doubling.hint as NonNullable<Planning["hint"]>;
+      const play = doubling.play as NonNullable<Planning["play"]>;
+      const [disc] = play.draw as NonNullable<typeof play.draw>;
+      const merge = doubling.moves["merge"];
+      const over = (changed: object) => ({ ...doubling, ...changed }) as Planning;
+      const split = (changed: object) =>
+        over({ deal: { split: { ...doubling.deal?.split, ...changed } } });
+
+      it("reads the layer off the discs, the claims as words and the bounds off the deal", () => {
+        const out = compile(doubling);
+        expect(out).toContain(
+          '{"merges":"merge","from":"f","to":"t","budget":20000,"layer":"number"}',
+        );
+        expect(out).toContain('readonly springs: "none" | "alone" | "cut";');
+        expect(out).toContain('{"split":"number","most":512,"ahead":[1]}');
+        expect(out).toMatch(/number: \[0, 512\]/);
+        expect(out).toContain(
+          "The tier is how many merges you have to look ahead for: at most 1 at <em>Easy</em>, more at <em>Normal</em>.",
+        );
+      });
+
+      it.each<[string, Planning, string]>([
+        [
+          "a planner of discs with no numbers",
+          over({ play: { ...play, draw: [{ ...disc, numbered: undefined }] } }),
+          "hint planner: the board is not drawn as numbered discs",
+        ],
+        [
+          "a planner whose two binders are one",
+          over({ hint: { ...hint, planner: { ...hint.planner, to: "f" } } }),
+          "hint planner: merge binds other than f and f",
+        ],
+        [
+          "a planner of one move of two",
+          over({ moves: { merge, other: merge } }),
+          "hint planner: the game has moves beside merge",
+        ],
+        [
+          "numbered discs with a value off the board",
+          over({ play: { ...play, draw: [{ ...disc, off: 3 }] } }),
+          "play draw: numbered discs, and a value off the board",
+        ],
+        [
+          "a most for the last tier",
+          split({ ahead: [1, 2] }),
+          "deal split: ahead, a most for each tier but the last",
+        ],
+        [
+          "a tier no harder than the one below",
+          over({
+            tiers: ["Easy", "Normal", "Hard"],
+            deal: { split: { ...doubling.deal?.split, ahead: [2, 2] } },
+          }),
+          "deal split: ahead, each tier's most above the last's",
+        ],
+        [
+          "a split layer beside another",
+          over({ position: { ...doubling.position, more: { domain: "range(0, 1)" } } }),
+          "deal split: number is not the position's only layer",
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json)).toThrow(message);
