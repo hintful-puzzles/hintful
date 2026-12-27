@@ -119,12 +119,13 @@ play:
       what the step reasons from: the two cells either side of a bar, or of
       no bar at all (the one whose marks are struck, and "its neighbor"), the
       cells that already account for the numbers being crossed out, the
-      number just placed, or "the middle cell" a step weighs and the cells it
-      reads.
+      number just placed, or the cells a
+      step reads "the striped cell" against.
     stripes: >-
       the row or column the sentence names: "in this row". Or the several it
       names together, such as "these 2 columns", where one number fits only
-      the outlined cells.
+      the outlined cells. Or "the striped
+      cell", whose every value a step weighs.
 deal:
   answer: a Latin square
   given: every cell's number, then each hidden while the board still finishes

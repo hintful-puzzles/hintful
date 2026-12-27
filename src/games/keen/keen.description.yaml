@@ -150,12 +150,13 @@ play:
     outline: >-
       what the step reasons from: "this cell", whose pencil marks it crosses
       out, cells that between them already account for the numbers being
-      crossed out, the number just placed, or "the middle cell" a step weighs
-      and the cells it reads.
+      crossed out, the number just placed, or the cells a
+      step reads "the striped cell" against.
     stripes: >-
       the cage, row or column the sentence names: "this cage", "this row" or
       "this column". Or the several rows or columns it names together, such
-      as "these 2 columns", where one number fits only the outlined cells.
+      as "these 2 columns", where one number fits only the outlined cells. Or "the striped
+      cell", whose every value a step weighs.
 deal:
   answer: a Latin square
   cage: the cells in dominoes and then small cages, at random

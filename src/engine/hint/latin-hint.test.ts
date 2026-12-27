@@ -63,19 +63,32 @@ describe("narrateLatinReason and latinPremise (shared row/column-game narration)
     const set = latinPremise(
       {
         kind: "set",
-        said: { u: 0, S: [0, 1] },
+        said: { u: 0, S: [0, 1], held: [2, 3] },
         wording: 1,
         w: 3,
       },
       struck(3, 2, 3),
     );
     expect(set.premise.text).toBe(
+      "The outlined squares can only hold 2 and 3 between them",
+    );
+    // Values too many to name are left to the ones struck.
+    const many = latinPremise(
+      {
+        kind: "set",
+        said: { u: 0, S: [0, 1], held: [1, 2, 3, 4, 5] },
+        wording: 2,
+        w: 3,
+      },
+      struck(3, 2),
+    );
+    expect(many.premise.text).toBe(
       "The outlined squares already account for 2 and 3 between them",
     );
     // Where the values struck are a repeated one's copies, the cells hold
     // every copy the line still needs (the set's first wording).
     const copies = latinPremise(
-      { kind: "set", said: { u: 0, S: [0, 1] }, wording: 0, w: 3 },
+      { kind: "set", said: { u: 0, S: [0, 1], held: [3] }, wording: 0, w: 3 },
       struck(3),
     );
     expect(copies.premise.text).toBe(
@@ -85,21 +98,27 @@ describe("narrateLatinReason and latinPremise (shared row/column-game narration)
     // marks' own), `self` where the middle may be the value itself.
     const wing = (self: boolean, beside?: string) =>
       latinPremise(
-        { kind: "wing", n: 2, said: { t: 8, m: 1, x: 2, E: [0, 5], self }, w: 3 },
+        {
+          kind: "wing",
+          n: 2,
+          said: { t: 8, m: 1, x: 2, E: [0, 5], self },
+          reads: [{ x: 1, y: 0 }],
+          w: 3,
+        },
         [{ x: 2, y: 2, n: 2 }],
         { noun: "number", value: String, cell: "cell", beside },
       );
     expect(wing(false).premise.text).toBe(
-      "Whatever goes in the middle cell, another outlined cell in line with this cell must have 2",
+      "Whatever goes in the striped cell, another outlined cell in line with this cell must have 2",
     );
     expect(wing(true, "in a block with").premise.text).toBe(
-      "Whatever goes in the middle cell, it or another outlined cell in a block with this cell must have 2",
+      "Whatever goes in the striped cell, it or another outlined cell in a block with this cell must have 2",
     );
     expect(keys(wing(false).premise)).toEqual([
       "outline|cell|0,0",
-      "outline|cell|1,0",
       "outline|cell|2,1",
       "ring|cell|2,2",
+      "stripes|cell|1,0",
     ]);
     expect(() => latinPremise({ kind: "single" }, struck(3))).toThrow(
       /narrateLatinReason/,

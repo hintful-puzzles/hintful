@@ -115,7 +115,7 @@ export function renderPinnedHint<
   },
   more?: Pick<
     RenderScenario<Params, State, Move, Ui, DrawState, Mistake>,
-    "defaultBackground" | "settle"
+    "defaultBackground" | "settle" | "preferences"
   >,
 ): RenderResult<Params, State, Move, Ui, DrawState> & {
   hint: HintStep<Move>;

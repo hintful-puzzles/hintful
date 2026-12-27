@@ -362,11 +362,13 @@ techniques:
       fact:
         terms:
           max: "with place(c, a): reach(k)"
+          # Its own square may be the ringed one, which wears no outline.
+          alone: "(with place(c, a): reach(k)) = 1"
         # Leads with the clue, not with the ruled-out move: the signal a player
         # has to learn to look for here is a number running out of room, which
         # they will not spot from the square being acted on.
-        look: "{outline clue: the {value}} needs more room, and {tried} on {here} would leave it {outline: {max: 1 square | {max} squares}}"
-        again: "{tried} would leave {outline clue: the {value}} only {outline: {max: 1 square | {max} squares}}"
+        look: "{outline clue: the {value}} needs more room, and {tried} on {here} would leave it {if alone: only its own square | {outline: {max} squares}}"
+        again: "{tried} would leave {outline clue: the {value}} only {if alone: its own square | {outline: {max} squares}}"
         marks:
           outline: >-
             with place(c, a):

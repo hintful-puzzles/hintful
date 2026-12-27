@@ -979,9 +979,9 @@ own. What such a board's hint owes, learned on Map:
   games' wing is the same sentence (`wingPremise`), and strikes one cell a
   firing so that "this cell" is true whatever the game's strike axis. Its
   ends are "another outlined cell", because the cell it strikes in is outlined
-  too ([`hints-marks.md`](./hints-marks.md) § "Outline the evidence"). A
-  legend that teaches a reference by its words ("the middle cell") is what
-  lets the marks guard accept it without a role word.
+  too ([`hints-marks.md`](./hints-marks.md) § "Outline the evidence"). Its
+  middle cell is striped, "the striped cell": outlined like the ends it was
+  one of four alike, and a rectangle of cells has no middle.
 - **Name an element by its mark, never by an id the board may not show**:
   "this region", "the outlined pair", "the middle region". A color that is
   a value is said by its word (`words.be`, so "must be pink" and not "a

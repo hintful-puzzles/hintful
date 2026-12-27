@@ -293,7 +293,7 @@ export const menu = {"defaultTier":1,"tiers":[{"w":5,"h":5,"first":0,"last":3},{
 export const bounds = {"all":{},"tiers":[{"tier":2,"longer":{"min":5}},{"tier":3,"longer":{"min":5}},{"tier":4,"longer":{"min":5}}]} as const;
 
 /** What each mark of the hint means here (`Game.hint.marks`). */
-export const hintMarks = {"ring":"the cell the step fills in with a number.","strike":"the pencil marks the step crosses out.","outline":"what the step reasons from: the two cells either side of a bar, or of no bar at all (the one whose marks are struck, and \"its neighbor\"), the cells that already account for the numbers being crossed out, the number just placed, or \"the middle cell\" a step weighs and the cells it reads.","stripes":"the row or column the sentence names: \"in this row\". Or the several it names together, such as \"these 2 columns\", where one number fits only the outlined cells."} as const;
+export const hintMarks = {"ring":"the cell the step fills in with a number.","strike":"the pencil marks the step crosses out.","outline":"what the step reasons from: the two cells either side of a bar, or of no bar at all (the one whose marks are struck, and \"its neighbor\"), the cells that already account for the numbers being crossed out, the number just placed, or the cells a step reads \"the striped cell\" against.","stripes":"the row or column the sentence names: \"in this row\". Or the several it names together, such as \"these 2 columns\", where one number fits only the outlined cells. Or \"the striped cell\", whose every value a step weighs."} as const;
 
 /** How the engine deals the board and writes its game ID. */
 export const deal = {"square":true,"settings":[],"sample":{"latin":true},"hide":[{"kind":"given"}],"unusedLetters":{"a":"size"},"id":[{"records":"given","sides":"bar","both":true}],"universes":{"given":"cells","bar":"edges"},"tierLetters":"tekxr","sizes":{"w":{"min":3,"max":31}},"least":{"given":1,"bar":0}} as const;
@@ -370,8 +370,8 @@ export interface AdjacentSays {
 const adjacentFacts: number[] = [];
 let adjacentCands = new Int32Array(0);
 
-// src/games/adjacent/adjacent.description.yaml:165 techniques.adjacent.for: L in cols, a in cells(L) where known(a), b in adj4(a), e = edge(a, b)
-// src/games/adjacent/adjacent.description.yaml:165 techniques.adjacent.conclude: forall d in cand(b) where not (exists u in cand(a): fits(e, u, d)): strike(b,…
+// src/games/adjacent/adjacent.description.yaml:166 techniques.adjacent.for: L in cols, a in cells(L) where known(a), b in adj4(a), e = edge(a, b)
+// src/games/adjacent/adjacent.description.yaml:166 techniques.adjacent.conclude: forall d in cand(b) where not (exists u in cand(a): fits(e, u, d)): strike(b,…
 // src/games/adjacent/adjacent.description.yaml:85 define.fits: (clue(bar, e) = 1) = (abs(a - b) = 1)
 /** Its dearest read grows with the board as n. */
 export function adjacent(b: Marks, sp: GridSpace, cl: Dealt, fire: Fire<AdjacentBinding, AdjacentSays> | null): number {
@@ -464,8 +464,8 @@ export interface AdjacentSetSays {
 const adjacentSetFacts: number[] = [];
 let adjacentSetCands = new Int32Array(0);
 
-// src/games/adjacent/adjacent.description.yaml:185 techniques.adjacentSet.for: L in cols, a in cells(L), b in adj4(a), e = edge(a, b)
-// src/games/adjacent/adjacent.description.yaml:185 techniques.adjacentSet.conclude: forall d in cand(b) where not (exists u in cand(a): u != d and fits(e, u, …
+// src/games/adjacent/adjacent.description.yaml:186 techniques.adjacentSet.for: L in cols, a in cells(L), b in adj4(a), e = edge(a, b)
+// src/games/adjacent/adjacent.description.yaml:186 techniques.adjacentSet.conclude: forall d in cand(b) where not (exists u in cand(a): u != d and fits(e, u, …
 // src/games/adjacent/adjacent.description.yaml:85 define.fits: (clue(bar, e) = 1) = (abs(a - b) = 1)
 /** Its dearest read grows with the board as n. */
 export function adjacentSet(b: Marks, sp: GridSpace, cl: Dealt, fire: Fire<AdjacentSetBinding, AdjacentSetSays> | null): number {

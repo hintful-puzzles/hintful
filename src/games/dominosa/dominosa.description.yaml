@@ -278,7 +278,7 @@ techniques:
         hi: b
       marks: { outline: "set(z over f in P, z in {end1(f), end2(f)})" }
       look: >-
-        {outline: Every remaining spot for the outlined domino} overlaps
+        {outline: Every remaining spot for the {lo}–{hi} domino} overlaps
         {ring: this pair}
       move: "no other domino can go on it"
       again: "the same reason about {outline}"
@@ -370,8 +370,9 @@ techniques:
           hi: high(f)
       marks: { outline: T }
       look: >-
-        {outline} can only hold one set of dominoes, which uses the {lo}–{hi}
-      move: "{lo}–{hi} can't sit on {ring: the ringed spot} as well"
+        with {lo}–{hi} on {ring: the ringed spot}, {outline} would have too few
+        dominoes left between them
+      move: "{ring: that spot} can't hold it"
       again: "the same reason about {outline}"
       later: "{ring: this spot} can't hold a domino either"
   # The same where a spot left joins two squares of T, so the double a-a may

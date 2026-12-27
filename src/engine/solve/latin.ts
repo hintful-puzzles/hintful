@@ -14,9 +14,9 @@
 
 import * as compiled from "../../generated/engine/solve/latin.compiled.ts";
 import { shuffle } from "../board/shuffle.ts";
+import type { Point } from "../contract/types.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { DupReason, PlaceRung } from "./cell-marks.ts";
-import { valuesOf } from "./describe-runtime.ts";
 import {
   type Library,
   type Rung,
@@ -40,12 +40,14 @@ export type LatinReason =
 /** A wing (`wing.ts`): whichever value the middle cell `m` takes, one of the
  * ends `E`, or where `self` the middle itself, is `n`, and the struck cell `t`
  * shares a line with each. `said` is what the library's `says` states of the
- * firing, its cells numbered on a board `w` wide; the words outline the
- * middle and the ends, which are every cell it reads. */
+ * firing, its cells numbered on a board `w` wide. The words outline the ends
+ * and stripe the middle, which `reads` names too: the walk pencils in only what
+ * a step outlines or `reads`. */
 export interface LatinWingReason {
   kind: "wing";
   n: number;
   said: compiled.WingSays["terms"];
+  reads: readonly Point[];
   w: number;
 }
 
@@ -116,6 +118,7 @@ export const LATIN_RUNGS = {
       kind: "wing",
       n: terms.x,
       said: terms,
+      reads: [cellAt(m.sp.w)(terms.m)],
       w: m.sp.w,
     }),
   ),
@@ -142,7 +145,7 @@ function fishReason({ arm, terms }: compiled.FishSays, o: number): LatinReason {
           terms.lines.map((L) => L - o),
           o,
         )
-      : confinedLines("row", valuesOf(terms.lines), o);
+      : confinedLines("row", terms.lines, o);
   return { kind: "set", cells: terms.places.map(cellAt(o)), lines };
 }
 

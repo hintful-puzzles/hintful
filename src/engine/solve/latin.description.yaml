@@ -106,13 +106,16 @@ techniques:
       and (forall c in open where c not in S, d in V - T where d in cand(c): strike(c, d))
     # {struck} is the values the step's strikes remove, each named once. Where
     # one of V - T is a value the line holds more than once, the cells hold
-    # every copy of each left to place, which "between them" leaves unsaid.
+    # every copy of each left to place, which "between them" leaves unsaid. The values the cells hold are named where
+    # they are few: they are what the player counts.
     says:
-      terms: { u: u, S: S }
+      terms: { u: u, S: S, held: "V - T" }
       marks: {}
       wordings:
         - when: "|R - T| > 0"
           look: "{outline S} already account for every {struck} their line still needs"
+        - when: "|V - T| <= 4"
+          look: "{outline S} can only hold {held} between them"
         - look: "{outline S} already account for {struck} between them"
 
   # One value d: the columns lacking it that have no place for it in a set T of
@@ -190,13 +193,14 @@ techniques:
       t in peers(k0) where t != m and not known(t) and x in cand(t) and (x not in cand(m) or t in peers(m)) and (forall a in R: exists k in peers(m): not known(k) and cand(k) = {a, x} and k != t and k in peers(t)),
       E = set(first({k in peers(m) where not known(k) and cand(k) = {a, x} and k != t and k in peers(t)}) over a in R)
     conclude: "strike(t, x)"
-    # Where m can be x itself, it is one of the cells x must be in. The ends
+    # m has a mark of its own, since four outlined cells in a
+    # rectangle have no middle. Where m can be x itself, it is one of the cells x must be in. The ends
     # take no noun of their own: they are named by their mark. {alongside} is how
     # an end and t share a unit, in the game's units.
     says:
       terms: { t: t, m: m, x: x, E: E, self: "x in cand(m)" }
       marks: {}
       look: >-
-        Whatever goes in {outline m: the middle {noun}},
+        Whatever goes in {stripes m: the striped {noun}},
         {outline E: {if self: it or another | another} outlined {noun}}
         {alongside} {ring t: this {noun}} must have {x}

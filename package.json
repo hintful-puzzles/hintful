@@ -42,6 +42,8 @@
     "game-id": "node scripts/game-id.ts",
     "prehint-scan": "node scripts/describe.ts --quiet",
     "hint-scan": "node scripts/hint-scan.ts",
+    "prehint-read": "node scripts/describe.ts --quiet",
+    "hint-read": "node scripts/hint-read.ts",
     "predeal-walk": "node scripts/describe.ts --quiet",
     "deal-walk": "node scripts/deal-walk.ts",
     "compare-cost": "node scripts/compare-cost.ts",

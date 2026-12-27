@@ -7,7 +7,7 @@
   "lineWater": "This row takes no boat squares, so each ringed square must be water.",
   "isolated": "Every 1-boat is already placed, and water or the board's edge surrounds this square, so it must be water.",
   "grow": "Every 2-boat is already placed, so this unfinished boat can't stop at 2: it must continue into this square.",
-  "onlyFit": "Only the outlined run can hold the 4-boat, so every ringed square is covered wherever it sits, with its water.",
+  "onlyFit": "The 4-boat fits nowhere but the ringed run, so it must fill that, with its water.",
   "centerRoom": "This row has no room for a boat running across through this middle segment, so the square to its right must be water.",
   "tooLong": "Filling this square joins the outlined segment into a boat of 2; the largest still missing is 1, so it must be water.",
   "shortRun": "Filling this run would make a boat of 2, but every 2-boat is already placed, so its free square must be water.",

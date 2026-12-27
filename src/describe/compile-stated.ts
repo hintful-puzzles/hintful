@@ -191,6 +191,8 @@ interface SlotNames {
 }
 
 const isNum = (s?: Sort): boolean => s?.k === "num" || s?.k === "int";
+/** Several values, said by the value words as a list. */
+const isValues = (s?: Sort): boolean => s?.k === "set" && isNum(s.of);
 const isElems = (s?: Sort): boolean =>
   s !== undefined && (s.k === "elem" || (s.k === "set" && s.of.k === "elem"));
 
@@ -242,6 +244,7 @@ function checkPlain(
   )
     return;
   if (inner && STATED_INNER_WORDS.has(name)) return;
+  if (!inner && isValues(sorts.get(name))) return;
   throw new CompileError(
     `${id}: says ${at} says {${name}}, which is no number or unit term and no word of the lexicon`,
   );

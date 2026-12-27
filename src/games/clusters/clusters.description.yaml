@@ -25,7 +25,7 @@ help:
 
     {{hint-marks}}
 
-    On Normal boards a step reads two tiles' counts together, over the empty squares both touch: one tile must touch so many more of a piece, and the other allows at most so many of that piece beside it. When the first tile's other empty neighbors are only just enough to make up the difference, they all take that piece, and the second tile's other empty neighbors take the other piece. The hint outlines both tiles.
+    On Normal boards a step reads two tiles' counts together, over the empty squares both touch: one tile must touch so many more of a piece, and the other allows at most so many of that piece beside it. When the first tile's other empty neighbors are only just enough to make up the difference, they all take that piece, and the second tile's other empty neighbors take the other piece. The hint outlines both tiles and stripes the squares they share.
 
     On Unreasonable boards there may come a point where no deduction is left and the only way on is to try a piece and see whether it works. The hint says so rather than guessing for you: save your position, try it, and undo if it breaks.
 
@@ -114,6 +114,7 @@ play:
       the squares the step reasons from: the dot or square where the other
       piece would break a rule, or, on Normal boards, the two whose counts the
       step reads.
+    stripes: the empty squares both of those touch.
 deal:
   answer: >-
     a block or a disc on each square at random, a square with none of its own
@@ -143,7 +144,6 @@ phrases:
   twoName: "{twoDot: dotted {piece twoValue} | {piece twoValue}}"
   # How many of the counted piece the second tile allows.
   atMost: "{if none: none | at most {spelled most}}"
-  allowed: "{if none: no {piece v}s | at most {spelled most} {most: {piece v} | {piece v}s}}"
 names:
   broken: "a piece that can't find its match"
   refute: "the other piece breaking a rule"
@@ -248,6 +248,8 @@ techniques:
         alike: "value(a) = value(b) and dot(a) = dot(b)"
       marks: &countMarks
         outline: "{a} + {b}"
+        # The empty squares beside both, where the two counts meet.
+        stripes: "{u in open(a) where u in open(b)}"
         reads: "{a} + adj4(a) + {b} + adj4(b) + set(m over u in open(a) + open(b), m in adj4(u))"
       # Each square is a step, the firing's later squares continuing its first:
       # whether it is the first tile's own (`own`) says which piece it takes.
@@ -262,10 +264,10 @@ techniques:
         more:
           wordings: &countWords
             - when: alike
-              look: "{outline one: one outlined {oneName}} must touch {spelled least} more {least: {piece v} | {piece v}s}, {fit: and {outline two: the other outlined {twoName}} allows {allowed} beside it | and {outline two: the other outlined {piece twoValue}} {atMost} | and {outline two: the other outlined {piece twoValue}} {atMost} | {outline two: the other outlined {piece twoValue}} {atMost}}"
-            - look: "{outline one: the outlined {oneName}} must touch {spelled least} more {least: {piece v} | {piece v}s}, {fit: and {outline two: the outlined {twoName}} allows {allowed} beside it | and {outline two: the outlined {twoName}} {atMost} | and {outline two: the outlined {twoName}} {atMost} | {outline two: the outlined {twoName}} {atMost}}"
+              look: "{fit: {outline one: one outlined {oneName}} | {outline one: one outlined {piece oneValue}}} needs {spelled least} more {least: {piece v} | {piece v}s}, {fit: and {outline two: the other outlined one} | and {outline two: the other outlined one} | and {outline two: the other outlined one} | {outline two: the other outlined one}} allows {atMost} in {stripes: the striped area}"
+            - look: "{outline one: the outlined {oneName}} needs {spelled least} more {least: {piece v} | {piece v}s}, {fit: and {outline two: the outlined {twoName}} | and {outline two: the outlined {twoName}} | and {outline two: the outlined {twoName}} | {outline two: the outlined {twoName}}} allows {atMost} in {stripes: the striped area}"
           # The square is tied to the tile it is beside, never by color alone.
-          move: &countMove "{ring}, beside only {if own: {if alike: the first | {fit: the {oneName} | the {oneName} | the first}} | {if alike: the other | {fit: the {twoName} | the {twoName} | the second}}}, must {fit: hold | hold | hold | be} a {if own: {piece v} | {piece w}}"
+          move: &countMove "{fit: {ring}, beside only {if own: the first | the other}, must hold | {ring} by {if own: the first | the other} must be | {ring} must be} a {if own: {piece v} | {piece w}}"
         same:
           wordings: *countWords
           move: *countMove

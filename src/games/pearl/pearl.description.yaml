@@ -334,7 +334,7 @@ techniques:
         - when: board
           look: "{outline: this black pearl} backs onto the board's edge"
           move: "{ring: this edge | these edges} must be a line"
-        - look: "{outline: this black pearl} {fit: has its opposite edge ruled out | can't run the opposite way}"
+        - look: "{outline: this black pearl} can't run the opposite way"
           move: "{ring: this edge | these edges} must be a line"
   # A black pearl's line runs straight on through the next square: on out
   # of its far side, and off neither of its others.
@@ -379,18 +379,15 @@ techniques:
       marks:
         reads: "{c, j} + set(other(x, j) over x in round(j) where x != e and not bent(x, e))"
         outline: "{j}"
+      move: "it can't be a line"
       wordings:
         - when: blackPast
-          look: "{outline: the outlined square} holds a black pearl, which must turn"
-          move: "{ring: this black pearl's line} can't run straight through it"
+          look: "the black pearl's line on {ring: this edge} would have to run straight through {outline: the outlined square}, where a black pearl must turn"
         - when: sideLine
-          look: "{outline: the outlined square} has a line off to the side"
-          move: "{ring: this black pearl's line} can't run straight through it"
+          look: "the black pearl's line on {ring: this edge} would have to run straight through {outline: the outlined square}, which has a line off to the side"
         - when: farEdge
-          look: "{outline: the outlined square} has its far edge ruled out"
-          move: "{ring: this black pearl's line} can't run straight through it"
-        - look: "{outline: the outlined square} is at the board's edge"
-          move: "{ring: this black pearl's line} can't run straight through it"
+          look: "the black pearl's line on {ring: this edge} would have to run straight through {outline: the outlined square}, which is closed on its far side"
+        - look: "the black pearl's line on {ring: this edge} would have to run straight through {outline: the outlined square}, which is at the board's edge"
   # A white pearl whose squares along one line can neither turn into it
   # runs along the other line.
   - id: whiteCannotTurn
@@ -414,9 +411,10 @@ techniques:
       marks:
         reads: "{c, other(e, c), other(f, c)}"
         outline: "{other(e, c), other(f, c)}"
-      look: "neither {outline: outlined square} can turn into {ring: this white pearl}"
+      look: >-
+        {if across: up and down | across}, {ring: this white pearl}'s line could turn in neither {outline: outlined square}
       move: >-
-        it runs {if across: across | up and down}
+        it must run {if across: across | up and down}
   # A white pearl whose line runs straight on through the square on one
   # side turns in the square on the other, where that square could still
   # run straight: every edge there its ways of turning agree on. A black
@@ -446,12 +444,12 @@ techniques:
         multi: { supplied: several }
       marks:
         reads: "{c, other(e, c), k}"
-        outline: "{other(e, c)}"
-      look: "the white pearl runs straight through {outline: the outlined square}"
+        outline: "{c}"
+      look: "{outline: the outlined white pearl}'s line has no turn on one side"
       move: >-
         {ring: this edge | these edges} {if multi: {if line: must be lines |
         can't be lines} | {if line: must be a line | can't be a line}}
-      follows: "it turns on its other side"
+      follows: "it must turn on the other"
   # A white pearl's line runs straight through it. The ways above decide it
   # first, so it is only ever carried by a step (play.carries).
   - id: whiteRunsOn

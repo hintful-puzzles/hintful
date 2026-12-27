@@ -1,2 +1,2 @@
-7x7 Easy #0: 61 steps, solved, 03ff3af5d34c1469 [dotTile:8 enclosed:1 mirrorWall:19 onlyReach:2 separate:20 soleOwner:11]
+7x7 Easy #0: 61 steps, solved, 529f829845ca65c6 [dotTile:8 enclosed:1 mirrorWall:19 onlyReach:2 separate:20 soleOwner:11]
 7x7 Unreasonable #0: 30 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 7a5d88c64674d864 [dotTile:6 mirrorWall:14 onlyReach:2 separate:6 soleOwner:2]

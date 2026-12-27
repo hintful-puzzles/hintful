@@ -537,9 +537,14 @@ techniques:
       terms: { size: m }
       # Every run that could take a boat of that size.
       marks: { outline: "set(x over K in lines, d in cells(K) where starts(K, d) and fits(K, run(K, d), m), x in run(K, d))" }
-      # "Wherever it sits" says it goes in that run.
-      look: "only {outline: the outlined run} can hold the {size}-boat"
-      move: "{ring 1: the ringed square | every ringed square} is covered wherever it sits{has 2+then: , with {ring 2+then: its water}}"
+      # "Wherever it sits" says it goes in that run. A run with no segment
+      # yet is ringed whole, and no outline is drawn under a ring.
+      wordings:
+        - when: "ships(R) = 0"
+          look: "the {size}-boat fits nowhere but {ring 1: the ringed square | the ringed run}"
+          move: "it must fill that{has 2+then: , with {ring 2+then: its water}}"
+        - look: "only {outline: the outlined run} can hold the {size}-boat"
+          move: "{ring 1: the ringed square | every ringed square} is covered wherever it sits{has 2+then: , with {ring 2+then: its water}}"
     for: >-
       M = top, L in lines, c in cells(L) where starts(L, c), R = run(L, c),
       m = |R| where m = M and fits(L, R, m),
@@ -637,6 +642,9 @@ techniques:
       terms: { size: m, runs: r }
       marks: { outline: "set(x over K in lines, d in cells(K) where starts(K, d) and fits(K, run(K, d), m), x in run(K, d))" }
       wordings:
+        - when: "r = 1 and ships(R) = 0 and |C| = |R|"
+          look: "the {size}-boat fits nowhere but {ring 1: the ringed square | the ringed run}"
+          move: "it must fill that{has 2+then: , with {ring 2+then: its water}}"
         - when: "r = 1"
           look: "only {outline: the outlined run} can hold the {size}-boat"
           move: "{ring 1: the ringed square | every ringed square} is covered wherever it sits{has 2+then: , with {ring 2+then: its water}}"

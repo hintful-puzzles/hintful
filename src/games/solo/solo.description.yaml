@@ -144,11 +144,13 @@ play:
       out around it; the other cells of a block, row or column that between
       them already account for some numbers; the cells a killer sum is left
       to; the only cells that several rows or columns leave for one number;
-      or "the middle cell" a step weighs and the cells it reads.
+      or the cells a
+      step reads "the striped cell" against.
     stripes: >-
       the row, column, block, diagonal or killer cage the sentence names, or
       the several rows or columns it names together: "in this block", "this
-      killer cage", "these 2 columns".
+      killer cage", "these 2 columns". Or "the striped
+      cell", whose every value a step weighs.
 deal:
   blocks: cut by the sizes, or where they are one square wide connected blocks as large as a row that tile the board
   cage: the cells in dominoes and then cages of three, at random

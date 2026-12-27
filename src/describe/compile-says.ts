@@ -268,15 +268,19 @@ function readField(
   // and not at the square of the clue's index.
   if (group === "marks" && of.startsWith("clue "))
     a.site.clueMarks[name] = of.slice("clue ".length);
-  a.fields[group].push(`${name}: ${tsType(r.sort)};`);
+  // A set of values is a mask, which the words say as the values in it.
+  const values = r.sort.k === "set" && r.sort.of.k === "num" && !isArray(r.sort);
+  if (values) tenv.used.add("valuesOf");
+  const said = (code: string): string => (values ? `valuesOf(${code})` : code);
+  a.fields[group].push(`${name}: ${values ? "readonly number[]" : tsType(r.sort)};`);
   if (group === "terms") a.sorts.set(name, r.sort);
   // A set is a buffer the next binding refills.
   const code = isArray(r.sort) ? `${r.code}.slice()` : r.code;
-  if (!a.worded) return `${name}: ${code}`;
+  if (!a.worded) return `${name}: ${said(code)}`;
   const bound = `_sw_${name}`;
   body.emit(`const ${bound} = ${code};`);
   a.named.set(name, { code: bound, sort: r.sort });
-  return `${name}: ${bound}`;
+  return `${name}: ${said(bound)}`;
 }
 
 /** What the game supplies is a placeholder here, which its hook for the

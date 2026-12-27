@@ -259,10 +259,17 @@ techniques:
     conclude: "mark(c, q) and mark(opp(c, at(q)), q)"
     says:
       marks: { outline: N, stripes: "{x in cells where arrow(x) = q and x not in N}" }
-      look: >-
-        {ring mark: the ringed square | one ringed square} opens only onto
-        {outline: the outlined square | the outlined squares}, in {stripes: the striped galaxy}
-      move: "{ring mark: that square | both ringed squares} must join it"
+      wordings:
+        # The galaxy may be the outlined squares alone.
+        - when: "|stripes| = 0"
+          look: >-
+            {ring mark: the ringed square | one ringed square} opens only onto
+            {outline: the outlined square | the outlined squares}
+          move: "{ring mark: that square | both ringed squares} must be in the same galaxy"
+        - look: >-
+            {ring mark: the ringed square | one ringed square} opens only onto
+            {outline: the outlined square | the outlined squares}, in {stripes: the striped galaxy}
+          move: "{ring mark: that square | both ringed squares} must join it"
   # A square only one dot's galaxy could hold, by the dots and the finished
   # galaxies, is that dot's: the one dot a drag from it rings.
   - kind: one.cell
@@ -318,7 +325,7 @@ techniques:
         {stripes: the striped square | the striped squares} can reach
         {outline center: the outlined dot} only through
         {ring mark: the ringed square | one of the ringed squares}
-      move: "{ring mark: that square | it and its partner} must be the dot's too"
+      move: "{ring mark: that square | both ringed squares} must be the dot's too"
   # A galaxy is the same turned about its dot, so a line beside one of its
   # squares, or the grid's edge, stands beside the square opposite too.
   - id: mirrorWall

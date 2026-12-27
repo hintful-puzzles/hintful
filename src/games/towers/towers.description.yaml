@@ -143,13 +143,14 @@ play:
     outline: >-
       what the step reasons from: "this cell", whose heights it crosses out,
       the clue it counts, in its slot beside the grid, the tower just placed,
-      the cells of a set, or "the middle cell" a step weighs and the cells it
-      reads.
+      the cells of a set, or the cells a
+      step reads "the striped cell" against.
     stripes: >-
       the line the sentence names: the row or column a clue sees along,
       through the clue slots at both its ends. Or the several rows or columns
       it names together, such as "these 2 columns", where one height fits
-      only the outlined cells.
+      only the outlined cells. Or "the striped
+      cell", whose every value a step weighs.
 # Upstream towers.c's: its givens hidden first, then above Easy its clues;
 # an Easy board up to 5x5 shows no given, its square drawn again until the
 # clues alone finish it.

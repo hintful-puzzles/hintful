@@ -14,11 +14,18 @@
  * 4. not a bare pro-form ("here", "it", "these", "the rest");
  * 5. or carrying a value: a number, a letter, an operator;
  * 6. or a phrase the game's legend teaches for the role ("the dotted
- *    squares"), where the game's mark is not drawn as its role's word says;
+ *    squares"), where the game's mark is not drawn as its role's word says,
+ *    and it is no "the …" beside another reference in that role and kind that
+ *    marks other elements: a legend cannot say which of several like marks is
+ *    "the middle cell";
  * 7. or a noun phrase, opening on a determiner, that is "this" or "these"
  *    with a noun no other reference of its kind says in another role, or
  *    that names its thing by a relation to another ("its partner", "the same
  *    row", "the edge between them", "one end").
+ *
+ * A reference to nothing fails whatever its words: it names a mark the board
+ * does not show ("the striped galaxy" of a galaxy whose squares were all
+ * outlined).
  *
  * A reference built on a role's word fails beside another reference in that
  * role and kind, with the same noun, that marks other elements: the word no
@@ -148,14 +155,28 @@ export function judge(
   return "names a thing but not which mark it is: say its role's word or its value";
 }
 
-/** What is wrong with the references in `words`, one line per defect; empty
- * when every reference names a thing and its mark. */
-export function referenceDefects(words: Narration, legend: HintMarkLegend): string[] {
-  const refs = words.refs;
-  const said = new Map<number, string>();
-  for (const span of words.spansIn("light"))
-    if (span.ref !== null) said.set(span.ref, span.text.trim());
-  // A deictic noun said in two roles of one kind does not say which is which.
+const keys = (r: MarkRef) => new Set(r.elements.map((e) => r.kind.key(e)));
+
+/** Whether `text`, the words of `ref`, may rest on what the legend teaches:
+ * "the …" claims there is one, so no other of `refs` marks other elements in
+ * the same role and kind. */
+function singled(text: string, ref: MarkRef, refs: readonly MarkRef[]): boolean {
+  if (!/^the\b/i.test(text)) return true;
+  const mine = keys(ref);
+  return refs.every(
+    (r) =>
+      r.role !== ref.role ||
+      r.kind.name !== ref.kind.name ||
+      [...keys(r)].every((k) => mine.has(k)),
+  );
+}
+
+/** The roles each deictic noun is said in, by kind and noun: one said in two
+ * roles of one kind does not say which is which. */
+function deicticRoles(
+  refs: readonly MarkRef[],
+  said: ReadonlyMap<number, string>,
+): ReadonlyMap<string, ReadonlySet<string>> {
   const deictic = new Map<string, Set<string>>();
   for (const [i, ref] of refs.entries()) {
     const noun = deicticNoun(said.get(i) ?? "");
@@ -165,13 +186,25 @@ export function referenceDefects(words: Narration, legend: HintMarkLegend): stri
     roles.add(ref.role);
     deictic.set(key, roles);
   }
-  const out: string[] = [];
+  return deictic;
+}
+
+/** What is wrong with the references in `words`, one line per defect; empty
+ * when every reference names a thing and its mark. */
+export function referenceDefects(words: Narration, legend: HintMarkLegend): string[] {
+  const refs = words.refs;
+  const said = new Map<number, string>();
+  for (const span of words.spansIn("light"))
+    if (span.ref !== null) said.set(span.ref, span.text.trim());
+  const deictic = deicticRoles(refs, said);
+  const out = words.unmarked.map(
+    ({ role, text }) => `its ${role} reference "${text}" names nothing on the board`,
+  );
   // A role's word on a noun singles its mark out only while no other mark in
   // that role is said with the same noun: "an outlined cell in line with this
   // cell" does not say which outlined cell. Another noun ("the outlined tent"
   // beside "the outlined tree"), another word ("the nearer ringed square",
   // "another outlined cell") or a set the other lies in tells them apart.
-  const keys = (r: MarkRef) => new Set(r.elements.map((e) => r.kind.key(e)));
   const plainNoun = (i: number): string | null => {
     const m = new RegExp(
       `^(?:a|an|the)\\s+${roleAdjective(refs[i].role)}\\s+(\\w+)$`,
@@ -198,7 +231,9 @@ export function referenceDefects(words: Narration, legend: HintMarkLegend): stri
   }
   for (const [i, ref] of refs.entries()) {
     const text = said.get(i) ?? "";
-    const taught = (legend.roles[ref.role] ?? "").toLowerCase();
+    const taught = singled(text, ref, refs)
+      ? (legend.roles[ref.role] ?? "").toLowerCase()
+      : "";
     const why = judge(
       ref,
       text,

@@ -159,8 +159,7 @@ play:
     strike: the dots the step removes.
     outline: >-
       a region the step reasons from: a dashed line set in from its border.
-      "The outlined pair" are the two regions drawn this way, and so are
-      "the middle region" of a weighing and the regions it reads.
+      "The outlined pair" or "group" is the regions drawn this way.
 deal:
   map: regions grown from seeds scattered over the squares
   answer: a color a region, no two that border alike
@@ -259,12 +258,11 @@ techniques:
       and k != t and k in borders(t)}) over a in R)
     conclude: "strike(t, x)"
     says:
-      terms: { m: m, x: x, E: E }
+      terms: { x: x }
       marks: { outline: "{m} + E" }
-      wordings:
-        - when: "x in cand(m)"
-          look: "Whatever color {outline m: the middle region} takes, {ring} touches it or {outline E: a region} that must then be {x}"
-        - look: "Whatever color {outline m: the middle region} takes, {ring} touches {outline E: a region} that must then be {x}"
+      # Which of them m is goes unsaid: the marks are alike, and a map color
+      # takes no stripes to tell it by.
+      look: "Whatever colors {outline: the outlined group} takes, one region in it that touches {ring} must be {x}"
 steps:
   clean:
     ring: cell

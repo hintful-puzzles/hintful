@@ -65,6 +65,25 @@ describe("a reference names a thing and its mark", () => {
       expect(defects(told), told.text).toEqual([]);
   });
 
+  it("fails a reference to nothing", () => {
+    // Galaxies' enclosed, where the outlined square was the whole galaxy.
+    expect(
+      defects(phrase`${mark.the("stripes", CELL, [], "square")} is full`)[0],
+    ).toMatch(/names nothing on the board/);
+  });
+
+  it("fails a taught phrase beside another mark in its role", () => {
+    // Keen's wing, whose legend taught "the middle cell" (2026-12-27): four
+    // cells outlined alike, and the reader could not tell which it was.
+    const taught: HintMarkLegend = {
+      roles: { ...legend.roles, outline: "the cells it reads, or “the middle cell”" },
+    };
+    const middle = mark.as("outline", CELL, [a], "the middle cell");
+    expect(referenceDefects(middle, taught)).toEqual([]);
+    const beside = phrase`${middle} or ${mark.as("outline", CELL, [b], "another outlined cell")}`;
+    expect(referenceDefects(beside, taught)).toHaveLength(1);
+  });
+
   it("passes a role's word, a value, a taught phrase, a relation and the move", () => {
     for (const words of [
       mark.the("ring", CELL, [a], "one"),

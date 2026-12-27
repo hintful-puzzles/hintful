@@ -64,6 +64,7 @@ describe("a Latin ladder run on the notes", () => {
           reason: {
             kind: "wing",
             n: 1,
+            reads: [{ x: 1, y: 0 }],
             said: { t: 4, m: 1, x: 1, E: [0, 5], self: false },
             w: 4,
           },

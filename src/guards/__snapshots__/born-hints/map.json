@@ -5,5 +5,5 @@
   "regionsFull": "Every other color is beside this region, so it must be yellow.",
   "single": "Every other color has been ruled out in this region, so it can only be teal.",
   "pair": "This region touches the outlined pair, which must use both yellow and teal, so this region must be pink.",
-  "weigh": "Whatever color the middle region takes, this region touches it or a region that must then be yellow, so this region can only be teal or violet."
+  "weigh": "Whatever colors the outlined group takes, one region in it that touches this region must be yellow, so this region can only be teal or violet."
 }

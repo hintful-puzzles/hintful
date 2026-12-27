@@ -1,3 +1,3 @@
-6x6 Easy #0: 11 steps, solved, aab64d599f8aaa93 [everyWay:6 fullRegion:4 square:1]
-6x6 Normal #0: 20 steps, solved, 8c90dc8aab0992f6 [everyWay:11 fullRegion:2 link:1 square:6]
-6x6 Tricky #0: 18 steps, solved, 7243062a67fe65a2 [beside:1 everyWay:9 fullRegion:3 noRoom:1 square:4]
+6x6 Easy #0: 11 steps, solved, 2e4ab11f9361a281 [everyWay:6 fullRegion:4 square:1]
+6x6 Normal #0: 20 steps, solved, 6010423b2f18fc29 [everyWay:11 fullRegion:2 link:1 square:6]
+6x6 Tricky #0: 18 steps, solved, a6ded22d5352e583 [beside:1 everyWay:9 fullRegion:3 noRoom:1 square:4]

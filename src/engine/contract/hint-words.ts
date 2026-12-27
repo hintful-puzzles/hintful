@@ -314,6 +314,17 @@ export class Narration {
     );
   }
 
+  /** The references that name nothing, as they read: words for a mark the
+   * board does not show. A step as planned has none; one a player has part
+   * played may ({@link narrow}). */
+  get unmarked(): { readonly role: MarkRole; readonly text: string }[] {
+    return this.parts.flatMap((p) =>
+      isReference(p) && p.elements.length === 0
+        ? [{ role: p.role, text: wordsIn(p.words([]), "light").trim() }]
+        : [],
+    );
+  }
+
   /** How many facts the words lean on that the board does not show: one per
    * {@link derived} reference still naming something, or one per unit it
    * names where each unit is its own fact. */

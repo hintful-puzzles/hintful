@@ -478,9 +478,12 @@ techniques:
         # nothing else is left to outline.
         starved:
           when: "true"
-          terms: { self: "starved(c, y, H, k) = c" }
+          terms:
+            self: "starved(c, y, H, k) = c"
+            # It is broken by too many bridges, or by too few lines left.
+            spills: "needAt(starved(c, y, H, k), H, k) < 0"
           marks: { outline: "{starved(c, y, H, k)}" }
-          look: "{over: a bridge | {spelled over} bridges} on {ring: the ringed line} would leave {if self: {outline at: this {clue} itself} | {outline: the outlined island}} short of its count"
+          look: "{over: a bridge | {spelled over} bridges} on {ring: the ringed line} would {if spills: give {if self: {outline at: this {clue} itself} | {outline: the outlined island}} more bridges than its number | leave {if self: {outline at: this {clue} itself} | {outline: the outlined island}} short of its count}"
           move: "{if blocked: the line must be blocked | the line can take at most {spelled most}}"
   # An island that would fill its other lines to the most each allows, and
   # so finish a group shut off from the rest: this line takes a bridge.

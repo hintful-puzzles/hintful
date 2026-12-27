@@ -187,11 +187,13 @@ play:
       out, the three products an associativity step reads, the product that
       gives away (or rules out) the identity, a group of cells that between
       them already account for the letters being crossed out, the letter just
-      placed, or “the middle cell” a step weighs and the cells it reads.
+      placed, or the cells a
+      step reads "the striped cell" against.
     stripes: >-
       the row or column the sentence names: "in this row". Or the several it
       names together, such as "these 2 columns", where one letter fits only
-      the outlined cells.
+      the outlined cells. Or "the striped
+      cell", whose every value a step weighs.
 deal:
   answer: a group's table, from the shipped generators, its elements permuted
   given: >-

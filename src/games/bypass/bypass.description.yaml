@@ -297,7 +297,7 @@ techniques:
           move: "{ring: the ringed square | each ringed square} must be shaded"
         - look: >-
             {outline: This {clue}} needs {if placed: {n} more | {n}} shaded in
-            {stripes: the striped line}, no two side by side
+            {stripes: the striped line}, where only {n} fit with no two side by side
           move: "{ring: the ringed square | each ringed square} must be shaded"
   # A side whose squares the lines already join: crossing it would close the
   # loop with a square left out.

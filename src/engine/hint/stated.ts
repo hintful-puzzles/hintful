@@ -511,6 +511,30 @@ function termElements<E>(
   throw new Error(`stated clause: {${role} ${name}} names no element term`);
 }
 
+/** Whether a reference takes its form for several. Stripes are one line or area
+ * taken whole, unless the clause gives them words of their own. */
+const saysSeveral = (role: string, worded: boolean, keys: readonly string[]): boolean =>
+  (role !== "stripes" || worded) && new Set(keys).size > 1;
+
+/** One piece of a reference's words, said of its `live` elements. */
+function innerWords<E>(q: Piece, cx: StatedContext<E>, live: readonly E[]): Words {
+  if ("text" in q) return q.text;
+  switch (q.role) {
+    case "piece":
+      return pieceOf(q.name, cx);
+    case "spelled":
+      return spelled(q.name, cx);
+    case "shown":
+      return shownOf(q, cx);
+    case "numeral":
+      return numeral(q.name, cx);
+    case "a":
+      return article(q.name, cx);
+    default:
+      return word(q.name, cx, live);
+  }
+}
+
 function reference<E>(
   p: Extract<Piece, { role: string | null }>,
   cx: StatedContext<E>,
@@ -568,24 +592,14 @@ function reference<E>(
   const said =
     role === "ring" && cx.ringNoun !== undefined ? { ...cx, noun: cx.ringNoun } : cx;
   const say = (live: readonly E[]): Words => {
-    const many = role !== "stripes" && new Set(live.map((e) => kind.key(e))).size > 1;
-    return wordsOf(
-      ...forms[many && forms.length > 1 ? 1 : 0].map((q) =>
-        "text" in q
-          ? q.text
-          : q.role === "piece"
-            ? pieceOf(q.name, said)
-            : q.role === "spelled"
-              ? spelled(q.name, said)
-              : q.role === "shown"
-                ? shownOf(q, said)
-                : q.role === "numeral"
-                  ? numeral(q.name, said)
-                  : q.role === "a"
-                    ? article(q.name, said)
-                    : word(q.name, said, live),
-      ),
-    );
+    const several =
+      forms.length > 1 &&
+      saysSeveral(
+        role,
+        p.words !== null,
+        live.map((e) => kind.key(e)),
+      );
+    return wordsOf(...forms[several ? 1 : 0].map((q) => innerWords(q, said, live)));
   };
   const ref = mark.as(DRAWN[role], role === "stripes" ? whole(kind) : kind, els, say);
   return p.derived === undefined ? ref : derived(ref, p.derived);

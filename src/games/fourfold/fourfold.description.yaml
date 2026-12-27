@@ -247,8 +247,8 @@ techniques:
           look: "{without}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape} at {outline}"
         - when: "|outline| > 0"
           look: >-
-            {fit: Given {outline}, {stripes: this region}'s piece {without} would {or why: make a 2×2 | touch its own shape | be cut off from the rest}
-            | Given {outline}, {stripes: this region}'s piece {without} would {or why: make a 2×2 | touch its own shape | be cut off}
+            {fit: Given {outline}, {without}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape | be cut off from the rest}
+            | Given {outline}, {without}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape | be cut off}
             | {without}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape | be cut off}}
         - look: "{without}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape | be cut off from the rest}"
   # A square that no four joined squares of its region take in with the
@@ -301,9 +301,12 @@ techniques:
       T = group(a, x), r in region where not (exists p in ways(r): cells(p) subset T)
     conclude: "place(x, 1)"
     says:
-      marks: { stripes: "cells(r)", reads: "T + cells(r) + {x}" }
+      # The shaded squares the piece could no longer reach.
+      marks: { stripes: "cells(r)", outline: "{c in on(T) where region(c) != r}", reads: "T + cells(r) + {x}" }
       move: "it must be {shaded}"
       wordings:
+        - when: "|outline| > 0 and (exists p in ways(r): x not in cells(p))"
+          look: "With {ring} {unshaded}, {stripes: this region}'s piece would be cut off from {outline}"
         - when: "exists p in ways(r): x not in cells(p)"
           look: "With {ring} {unshaded}, {stripes: this region}'s piece would be cut off from other {shaded} squares"
         - look: "Every way left for {stripes: this region}'s piece takes in {ring}"
@@ -344,10 +347,10 @@ techniques:
       marks: { stripes: "cells(g)", outline: "cells(p) - {c}", reads: "cells(r) + cells(g) + set(d over y in cells(r) + cells(g), d in adj8(y))" }
       wordings:
         - when: "only and why = 3"
-          look: "With {ring} {shaded}, its own region's piece takes in {outline} too, leaving {stripes: this region}'s piece no room"
+          look: "With {ring} {shaded}, its piece takes in {outline} too, and {stripes: this region}'s would make a 2×2 or touch its own shape"
           move: "it must be {unshaded}"
         - when: "why = 3"
-          look: "With {ring} {unshaded}, its own region's piece must be {outline}, leaving {stripes: this region}'s piece no room"
+          look: "With {ring} {unshaded}, its piece must be {outline}, and {stripes: this region}'s would make a 2×2 or touch its own shape"
           move: "it must be {shaded}"
         - when: "only"
           look: "With {ring} {shaded}, its own region's piece takes in {outline} too, and {stripes: this region}'s would {or why: make a 2×2 | touch its own shape}"
@@ -355,7 +358,9 @@ techniques:
         - look: "With {ring} {unshaded}, its own region's piece must be {outline}, and {stripes: this region}'s would {or why: make a 2×2 | touch its own shape}"
           move: "it must be {shaded}"
 phrases:
-  without: "{if one: without {ring} | missing any of {ring}}"
+  # Of several squares it is the piece that misses one, never each square: some
+  # may leave no piece at all.
+  without: "{if one: without {ring} | unless it takes in all {ring}}"
   # A shape by its letter, as its key shows it.
   aShape: "{if asI: an I | {if asL: an L | {if asS: an S | a T}}}"
   outlinedShape: "{outline: the outlined {if asI: I | {if asL: L | {if asS: S | T}}}}"

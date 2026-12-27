@@ -448,7 +448,15 @@ row.
 can't touch its own shape, so it must take in this square" leaves the player to
 find the piece that would; "Without this square, this region's piece would be
 an L touching the outlined L" shows it (owner, 2026-12-27). A count or an
-only-one-left needs no supposition.
+only-one-left needs no supposition. Of several ringed squares, say only what
+holds of each: "missing any of these squares" was untrue of the ones without
+which there is no piece at all.
+
+**No check can tell whether a sentence is followed, so a new or reworded one is
+read cold before it ships**: by the `hint-read` skill
+([`.claude/skills/hint-read/`](../.claude/skills/hint-read/SKILL.md)), whose
+reader sees the board, its marks, the sentence and the help page alone.
+`npm run hint-read -- <game>` finds a board for each wording.
 
 State the premise that discriminates this move from the others. Where two
 candidate moves both satisfy the stated premise, the sentence describes the

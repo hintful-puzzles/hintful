@@ -280,7 +280,7 @@ steps:
     ring: push
     terms: { way: *way }
     marks: { outline: [goal] }
-    look: "A barrel on {outline goal: the outlined target} would wall off {ring: the ringed one}"
+    look: "A barrel on {outline goal: the outlined target} would wall off {ring: the ringed target}"
     answers: "Fill that one first"
     move: "{push}"
   # The outlined barrel cannot reach a target while this one stands where
