@@ -1,8 +1,3 @@
-## Next
-
-4.1, the games not named there as read, by the `hint-read` skill, some six at a time, small
-games two to a reader. Then 4.1b.
-
 ## 1. The instrument
 
 - [x] 1.1 For a game, a position that speaks each wording, or its name on a list of those not
@@ -30,14 +25,10 @@ games two to a reader. Then 4.1b.
 - [x] 4.1a Boats: a move and the water it brings (`{ring then}`) wear one ring, so "this square
       must hold a boat segment, with its water" points as much at a square that must be water
       (design.md § "What Boats showed"). Told apart by the engine, then Boats read again
-- [ ] 4.1 The rest read, and moved to the engine's kinds if there are any, each game's words
-      said again where a reader could not follow. Read, and again after their new words: abcd,
-      adjacent, ascent, backstop, beadwork, blackbox, boats, bricks, bridges, bypass, clusters,
-      crossing, cube, dominosa, fifteen, filling, flip, flood, fourfold, galaxies, group, guess,
-      inertia, kakurasu, keen, knots, lightup, magnets, map, pearl, salad, seismic, separate,
-      sheepfold, signpost, singles, skein, sokoban, sticks, tents
-- [ ] 4.1b Knots: "another rope" and "other ropes" mark no rope, and a reader could not find
-      them in four of its fifteen hints (design.md § "What the next thirty showed"). The planner
-      `unhooks` counts the ropes it frees, unhooks and readies; it says which, and the sentence
-      outlines their pegs
-- [ ] 4.2 `npm run test:hint-sweeps` green, the pins said again, pushed
+- [x] 4.1 The rest read, every game of the collection, each wording said again where a reader
+      could not follow, and those read again by a second reader (design.md § "What the last
+      forty showed", and § "Left as they are" for what stays)
+- [x] 4.1b Knots: the ropes a move frees, unhooks, unwinds or readies are outlined. The second
+      reader found two hooks that were not there: a rope that bends one it crosses once was
+      called hooked. The planner now means what the help does, each over the other somewhere
+- [x] 4.2 `npm run test:hint-sweeps` green, the pins said again, pushed

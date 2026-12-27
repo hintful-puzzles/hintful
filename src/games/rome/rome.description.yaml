@@ -229,7 +229,7 @@ techniques:
     says:
       terms: { d: d }
       marks: { stripes: H }
-      look: "Only one mark leads into {stripes: the striped group}, and some square must"
+      look: "Some square must point into {stripes: the striped group}, and only {ring} can"
   # A square left only the two arrows along one line cannot be pointed at
   # along that line from its own area: the neighbor's arrow would leave it
   # only the other, which points straight back.
@@ -240,7 +240,7 @@ techniques:
       forall a in adj4(c) where area(a) = area(c), d in cand(a)
       where step(a, d) = c and d in cand(c)
       and (exists e in cand(c): e != d and step(c, e) = a): strike(a, d)
-    # The ring is the square struck, `d` the way it points at its neighbor
+    # The ring is the square struck, `d` the way it would point at its neighbor
     # `c`, and `back` the way `c` would then have to point.
     says:
       shown: each
@@ -251,12 +251,12 @@ techniques:
         marks: {}
         wordings:
           - when: "d = 2"
-            look: "{outline: Its lower neighbor} in {stripes: this area} must point {back} (a loop) or {d} (two {d}s)"
+            look: "Pointing {d}, {ring} would leave {outline: its lower neighbor} in {stripes: this area} only {back} (a loop) or {d} (two {d}s)"
           - when: "d = 1"
-            look: "{outline: Its upper neighbor} in {stripes: this area} must point {back} (a loop) or {d} (two {d}s)"
+            look: "Pointing {d}, {ring} would leave {outline: its upper neighbor} in {stripes: this area} only {back} (a loop) or {d} (two {d}s)"
           - when: "d = 4"
-            look: "{outline: Its right neighbor} in {stripes: this area} must point {back} (a loop) or {d} (two {d}s)"
-          - look: "{outline: Its left neighbor} in {stripes: this area} must point {back} (a loop) or {d} (two {d}s)"
+            look: "Pointing {d}, {ring} would leave {outline: its right neighbor} in {stripes: this area} only {back} (a loop) or {d} (two {d}s)"
+          - look: "Pointing {d}, {ring} would leave {outline: its left neighbor} in {stripes: this area} only {back} (a loop) or {d} (two {d}s)"
 # Rome's candidates are ways to point, so a sentence names them by their word
 # ("up"), never by the glyph: an arrow drawn in prose is smaller than the
 # board's and says nothing more. A square at the edge can point fewer ways,

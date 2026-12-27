@@ -236,7 +236,9 @@ techniques:
       fact:
         terms: { S: "{s, opposite(s)}", L: "sight(s)", n: w }
         look: "{outline S: These facing clues} sum to one more than the grid size"
-        follows: "{derived stripes L: their line}'s tallest is pinned"
+        follows: >-
+          the tallest in {derived stripes L: their line} is as many cells from each as
+          that clue says
         move: "{ring} must be {n}"
         again: "{outline S: these facing clues} too"
   # Clue by clue, in the order dealt, two readings of the towers its line

@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import * as piping from "../../../generated/engine/testing/fixtures/piping/piping.compiled.ts";
 import * as turning from "../../../generated/engine/testing/fixtures/turning/turning.compiled.ts";
-import { stepMarks } from "../../contract/hint-words.ts";
+import { SQUARE, stepMarks } from "../../contract/hint-words.ts";
 import { seeded } from "../../testing/dealt.ts";
 import { fillGame } from "../game.ts";
 import { ASKED_WIRE } from "../marks.ts";
@@ -87,6 +87,15 @@ describe("the hint of a board of turned pieces", () => {
       b = game.executeMove(b, step.move);
     }
     throw new Error("the plan notes no side");
+  });
+
+  it("stripes the smaller side of a split, where every square but one is the other", () => {
+    // Lying across, the straight at the left of row 4 cuts off the dead end
+    // below it, whose other neighbors are all dead ends.
+    const p = { w: 5, h: 5, diff: 0, sizes: { wrap: 1 } };
+    const [step] = planOf(game.newState(p, "237d19a6497d67ea549641548"));
+    expect(step.explanation).toContain("would seal off the striped square, so");
+    expect(stepMarks(step).of("stripes", SQUARE)).toEqual([20]);
   });
 
   it("words a cross, which lies one way however it is turned", () => {

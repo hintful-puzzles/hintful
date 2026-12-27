@@ -71,9 +71,9 @@ describe("the planner unhooks", () => {
 
   it("says of no rope that it is freed, where none is taken out", () => {
     const { facts } = planned("4x4r2P", "0-3:200.225;12-15:200.180/10/0-3;12-15");
-    expect(facts).toMatchObject({ freed: 0, comesOff: false, takesOut: false });
+    expect(facts).toMatchObject({ freed: [], comesOff: false, takesOut: false });
     // The same move, where the ropes are to be taken out.
     const { facts: out } = planned("4x4r2", "0-3:200.225;12-15:200.180/10");
-    expect(out).toMatchObject({ freed: 1, unhooked: 1 });
+    expect(out).toMatchObject({ freed: [12, 15], unhooked: [12, 15] });
   });
 });

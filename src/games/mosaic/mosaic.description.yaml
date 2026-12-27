@@ -224,6 +224,7 @@ techniques:
         need: need(c)
         pair: "{c, b}"
         same: "v(k) = clue(count, b)"
+        begun: "need(c) < v(k) or need(b) < clue(count, b)"
         vertical: "y(c) != y(b)"
         first: "y(c) < y(b) or (y(c) = y(b) and x(c) < x(b))"
       marks: { reads: "block(c) + block(b)" }
@@ -236,5 +237,5 @@ techniques:
         same:
           wordings:
             - when: "same"
-              look: "{outline pair: Both {value}s} need {need} {shaded} {need: square | squares}, and the {if vertical: {if first: upper | lower} | {if first: left | right}} {value}'s all lie in the {if vertical: {if first: lower | upper} | {if first: right | left}} {value}'s block"
-            - look: "{outline clue: this {value}} and {outline other: this {otherValue}} both need {need} {shaded} {need: square | squares}, and the {value}'s all lie in the {otherValue}'s block"
+              look: "{outline pair: Both {value}s} need {need} {if begun: more {shaded} | {shaded}} {need: square | squares}, and the {if vertical: {if first: upper | lower} | {if first: left | right}} {value}'s can only go in the {if vertical: {if first: lower | upper} | {if first: right | left}} {value}'s block"
+            - look: "{outline clue: this {value}} and {outline other: this {otherValue}} both need {need} {if begun: more {shaded} | {shaded}} {need: square | squares}, and the {value}'s can only go in the {otherValue}'s block"

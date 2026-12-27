@@ -272,7 +272,7 @@ techniques:
       x in O, E = O - {x} where (with place(x, 1): not fits(E, 1))
     conclude: "place(x, 2)"
     says:
-      marks: { stripes: "cells(r)", outline: "walls(E)", reads: "cells(r) + set(d over c in O, d in adj4(c))" }
+      marks: { stripes: "cells(r)", outline: "walls(E) + {d in adj4(x) where value(d) = 1}", reads: "cells(r) + set(d over c in O, d in adj4(c))" }
       move: "{ring: this square} must be {unshaded}"
       wordings:
         - when: "|outline| > 0"

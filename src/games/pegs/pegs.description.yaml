@@ -149,14 +149,14 @@ steps:
     terms: { samePeg: flag }
     marks: { outline: [victim], stripes: [jump] }
     look: "{rival} would cut off {victim}"
-    answers: "One way to save it"
+    answers: "One way to avoid it"
     move: "{answer}"
   trapSoon:
     ring: [peg, hole]
     terms: { samePeg: flag }
     marks: { outline: [victim], stripes: [jump] }
     look: "after {rival}, any next jump cuts off {victim}"
-    answers: "One way to save it"
+    answers: "One way to avoid it"
     move: "{answer}"
   packageStart:
     ring: [peg, hole]
@@ -201,7 +201,7 @@ steps:
     terms: { samePeg: flag }
     marks: { outline: [victim], stripes: [jump] }
     look: "{rival} would strand {victim}"
-    answers: "One way to keep a peg beside it"
+    answers: "One way to avoid it"
     move: "{answer}"
   plain:
     ring: [peg, hole]

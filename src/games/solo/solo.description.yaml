@@ -318,10 +318,8 @@ variations:
           # open cells; and where those are in one cage, what that leaves
           # the rest of the cage.
           says:
-            terms: { s: s, t: t, alone: "|L| = 1" }
-            marks:
-              stripes: "cells(u)"
-              outline: "set(c over r in W, c in cells(r)) + L"
+            terms: { s: s, t: t, alone: "|L| = 1", whole: "owed(cage(first(L)))" }
+            marks: { stripes: "cells(u)", outline: L }
             wordings:
               - when: alone
                 look: >-
@@ -329,8 +327,9 @@ variations:
                   {numeral s} for its one other open cell
                 move: "{ring} must be {s}"
               - look: >-
-                  {stripes: This {unit}} leaves {numeral s} to part of a cage,
-                  so {numeral t} to the rest of it
+                  {stripes: This {unit}} leaves {numeral s} to
+                  {outline: the outlined cell | the outlined cells}, so {numeral t} of
+                  their cage's {numeral whole} to its last open cell
                 move: "{ring} must be {t}"
         # Cage by cage, the bounds of what the cage's total leaves. One
         # cage a firing.
@@ -347,8 +346,8 @@ variations:
             terms: { t: t }
             marks: { stripes: "cells(r)" }
             look: >-
-              {stripes: This cage}'s open cells make {numeral t}; the
-              others leave no room for {struckOr}
+              {stripes: This cage}'s open cells must make {numeral t},
+              never with {struckOr} in {ring}
         # The same reading of each partial cage the region rule works out,
         # unit by unit: the open cells it leaves the unit, L (i = 0), and
         # where they lie in one cage, that cage's other open cells, R
@@ -387,12 +386,12 @@ variations:
               - when: rest
                 look: >-
                   {stripes: This {unit}} leaves {numeral s} to part of a cage,
-                  so {numeral v} to {outline: the rest of it}, no room for
-                  {struckOr}
+                  so {numeral v} to {outline: the rest of it},
+                  never with {struckOr} in {ring}
               - look: >-
                   {stripes: This {unit}}'s whole cages and numbers leave
-                  {numeral v} to {outline: the outlined cells}, no room for
-                  {struckOr}
+                  {numeral v} to {outline: the outlined cells},
+                  never with {struckOr} in {ring}
         # Cage by cage, of two to four open cells, or none, which is a cage
         # filled short of its total. One cage a firing.
         - kind: sum.sets

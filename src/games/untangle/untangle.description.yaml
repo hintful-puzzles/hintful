@@ -156,7 +156,7 @@ steps:
       - when: "how = all"
         move: "it clears {outline cleared: all {before} of its crossings}"
       - when: "how = some"
-        move: "it clears {outline cleared: the outlined one | the outlined {n}}, leaving {after}"
+        move: "it clears {outline cleared: the outlined one | the outlined {n}}, ending with {after}"
       - when: "how = cuts"
         move: "it cuts its crossings from {before} to {after}{clearing}"
       - when: "how = keeps"

@@ -21,7 +21,7 @@ help:
 
     {{controls}}
 
-    You can also drag from one hub to another: with the left button to draw the line between them, or with the right button to mark it as unused.
+    You can also drag from one hub to another: with the left button to draw the line between them, or with the right button to mark it as unused. An unused dot is filled in with a solid color.
 
     A diagonal line blocks the other diagonal of the same square: while it stands, the crossing's dots show as unused and neither button changes them. A hub that already has all its lines takes no further one until you clear one of them.
 
@@ -275,8 +275,8 @@ techniques:
         - when: "brokeShort and bn = fn"
           look: >-
             Ruling {ring: this spoke | these spokes} out would fill
-            {outline filled: one outlined {fn}} and leave
-            {outline starved: the other {bn}} too few spokes
+            {outline filled: the {shown filled}} and leave
+            {outline starved: the {shown starved}} too few spokes
         - look: >-
             Ruling {ring: this spoke | these spokes} out would fill
             {outline filled: the outlined {fn}} and {broke}

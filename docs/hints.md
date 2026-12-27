@@ -452,6 +452,18 @@ only-one-left needs no supposition. Of several ringed squares, say only what
 holds of each: "missing any of these squares" was untrue of the ones without
 which there is no piece at all.
 
+**The shapes a cold reader trips on**, to look for in a new sentence:
+
+- "Has only 2 open edges" where the board shows more: say what is left *for* the
+  thing, and "needs 1 more", never a number that is not the clue's own.
+- A thing the sentence names and no mark shows, a place a piece is bound for
+  included. Where two marked things would be told apart by their marks, give them
+  two roles.
+- An area whose outline a ring breaks: stripe what holds the ringed squares, and
+  outline the other.
+- A mark that covers all but a corner of the board: mark the corner.
+- "It" with two things it could be, and a plural over one thing.
+
 **No check can tell whether a sentence is followed, so a new or reworded one is
 read cold before it ships**: by the `hint-read` skill
 ([`.claude/skills/hint-read/`](../.claude/skills/hint-read/SKILL.md)), whose

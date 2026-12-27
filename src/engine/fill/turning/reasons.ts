@@ -211,9 +211,14 @@ interface Loop {
 export type Why =
   | Clash
   | Loop
-  /** It would close `group` off from the rest of the grid: the squares its
-   * wires reach, and run on to. */
-  | { readonly kind: "sealed"; readonly group: readonly number[] }
+  /** It would split the grid in two: the squares its wires reach, and run on
+   * to, and the rest. `group` is the smaller part, which shows where the split
+   * is, and `joined` whether that is the part the square joins. */
+  | {
+      readonly kind: "sealed";
+      readonly group: readonly number[];
+      readonly joined: boolean;
+    }
   /** It leaves square `at`, beside it, no way to turn: `ways` are all of that
    * square's, each with why it cannot be once this one is turned so. A side
    * the two squares share is known there only while this one is turned so. */
@@ -381,8 +386,11 @@ function sealedBy(f: Facts, i: number, wires: number, runs: Runs): Why | null {
   for (const d of DIRECTIONS)
     if (wires & d) for (const t of runs.reach(i, d)) reached.add(t);
   if (reached.size >= f.area) return null;
-  reached.delete(i);
-  return { kind: "sealed", group: [...reached] };
+  const joined = reached.size - 1 <= f.area - reached.size;
+  const group = joined
+    ? [...reached].filter((t) => t !== i)
+    : Array.from({ length: f.area }, (_, t) => t).filter((t) => !reached.has(t));
+  return { kind: "sealed", group, joined };
 }
 
 /**

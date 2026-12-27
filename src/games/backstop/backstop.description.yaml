@@ -169,8 +169,8 @@ steps:
       - when: later
         effect: "later it gets out of the way of {color}, which heads for {outline stop: the outlined square}"
       - when: "|outlineStop| = 0"
-        effect: "it is getting out of the way of {color}"
-      - effect: "it is getting out of the way of {color}, which heads for {outline stop: the outlined square}"
+        effect: "it will then go on, out of the way of {color}"
+      - effect: "it will then go on, out of the way of {color}, which heads for {outline stop: the outlined square}"
 settings:
   pucks:
     kind: number

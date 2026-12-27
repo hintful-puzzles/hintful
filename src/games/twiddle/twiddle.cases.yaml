@@ -144,14 +144,14 @@ positions:
   - id: "3x3n2r:3,3,3,2,2,2,1,1,1"
     steps:
       - {rung: carry, says: "Working on the outlined 1: turn the ringed block clockwise to carry it toward its row."}
-      - {step: 6, rung: tuckLift, says: "Working on the outlined 1: turn the ringed block clockwise to start a tuck, lifting the striped tile: it is in place."}
+      - {step: 6, rung: tuckLift, says: "Working on the outlined 1: turn the ringed block clockwise to start a tuck, lifting the striped tile."}
     within: 11
   # A cycle, and a run's turn named by what it does.
   - id: "3x3n2o:2r6d9u8d5u3l1u4d7d"
     steps:
       - {rung: cycleFirst, says: "Working on tile 1: start a cycle: turn the ringed block clockwise."}
       - {rung: cycleSecond, says: "Working on tile 1: turn the ringed block anticlockwise, which overlaps the first block."}
-      - {rung: firstBack, says: "Working on tile 1: turn the first block (ringed) back anticlockwise: the tiles only it moved go home."}
+      - {rung: firstBack, says: "Working on tile 1: turn the first block (ringed) back anticlockwise: the tiles only it moved go back where they were."}
       - {rung: secondBack, says: "Working on tile 1: turn the second block (ringed) back clockwise to finish the cycle: it is in place."}
       - {step: 18, rung: plain, says: "Working on tile 7: turn the ringed block anticlockwise to lift the striped tiles out for now."}
     within: 20

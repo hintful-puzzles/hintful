@@ -59,21 +59,21 @@ positions:
   # and goes along its row.
   - id: "4x4:chb4h2h8v9v43h1ah7h457dv5"
     steps:
-      - {rung: working, says: "Slide this loose end right: that's where it belongs."}
-      - {rung: besideSource, says: "Slide this corner right: it belongs beside the source."}
-      - {rung: working, says: "Slide this straight up: that's where it belongs."}
-      - {rung: working, says: "Slide this T-piece left: that sets it up."}
-      - {rung: working, says: "Slide this straight down: that sets it up."}
+      - {rung: working, says: "Slide this loose end right to the outlined square: that's where it belongs."}
+      - {rung: besideSource, says: "Slide this corner right to the outlined square: it belongs beside the source."}
+      - {rung: working, says: "Slide this straight up to the outlined square: that's where it belongs."}
+      - {rung: working, says: "Slide this T-piece left: it is on its way to the outlined square."}
+      - {rung: working, says: "Slide this straight down: it is on its way to the outlined square."}
     within: 12
   - id: "4x4:1h8v9eh4v7h4v83hcvb1h3c67"
     steps:
-      - {rung: besideSource, says: "This T-piece belongs beside the source. Slide it down: that sets it up."}
-      - {step: 5, rung: next, says: "Working on this loose end: slide it left, where it belongs."}
+      - {rung: besideSource, says: "This T-piece belongs at the outlined square, beside the source. Slide it down: that sets it up."}
+      - {step: 5, rung: next, says: "Working on this loose end: slide it left to the outlined square, where it belongs."}
     within: 12
   - id: "3x3b1:26dh2vhb49cv1"
     steps:
-      - {rung: working, says: "Slide this loose end up: that sets it up."}
-      - {rung: next, says: "Working on this loose end: slide it left."}
+      - {rung: working, says: "Slide this loose end up: it is on its way to the outlined square."}
+      - {rung: next, says: "Working on this loose end: slide it left, on its way to the outlined square."}
   - id: "4x4w:83b245462cb59da5"
     within: 12
   # Where the edges meet, the first board that fits is one no slides reach.

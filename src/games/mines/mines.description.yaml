@@ -301,6 +301,7 @@ techniques:
         noneB: "nb = 0"
         noneR: "r = 0"
         one: "|R| = 1"
+        shared: "count(d in R where d in B)"
       marks: { outline: "{o, i, b}", stripes: R }
       again: >-
         {if heavy:
@@ -311,7 +312,7 @@ techniques:
           when: "(heavy and |B - R| = 0) or (not heavy and |R - B| = 0)"
           look: >-
             {before}, but {third} {if heavy:
-            allows {if noneB: none | just {numeral nb}} in {if one: that | those} | {needsB}}
+            allows {if noneB: none | just {numeral nb}} in {unringed} | {needsB}}
           move: "{mineMove}"
         same:
           when: "(heavy and |R - B| = 0) or (not heavy and |B - R| = 0)"
@@ -323,7 +324,7 @@ techniques:
           when: "|R - B| > 0 or |B - R| > 0"
           look: >-
             {before}{has 1:
-            , but {third} {if heavy: allows {if noneB: none | at most {numeral nb}} in {if one: that | those} | {needsB}}
+            , but {third} {if heavy: allows {if noneB: none | at most {numeral nb}} in {unringed} | {needsB}}
             | {if heavy: , which must include {thirdMines}
             | , and {third}, needing {numeral nb}, must touch {if noneR: none | {if oneR: it | all {numeral r} of them}}}}
           move: "{has 1: {mineMove}}{has 2: {safeMove}}"
@@ -364,7 +365,7 @@ techniques:
       marks: { outline: "{o, i, p, q}", stripes: R }
       again: >-
         {if noneS: {second} leaves no mine
-        | {s: that mine is | all {numeral s} of those are} in {rName}}
+        | the {s: mine | {numeral s} mines} {second} leaves {s: is | are} in {rName}}
       arms:
         more:
           when: "|RA| > 0 and |S - R| = 0"
@@ -466,7 +467,8 @@ phrases:
     | {outline i: the {shown i: outlined}} inside {outline o: the {shown o}}
     | {outline i: the {shown i}} inside {outline o: the {shown o}}
     | {outline i: one number} inside {outline o: another}}
-    leaves {if noneR: no mine | {numeral r} {r: mine | mines}} in {rName}
+    leaves {if noneR: no mine | {numeral r} {r: mine | mines}} in
+    {fit: {rName} | {rName} | {stripes: {if one: the striped one | the striped ones}} | {rName}}
   # A second region, of `p` beyond `q`.
   second: >-
     {fit: {outline q: the {shown q: outlined}} inside {outline p: the {shown p: outlined}}
@@ -481,6 +483,8 @@ phrases:
     {if oneB: {thirdOwn} mine | all {numeral nb} of {thirdOwn} mines}
   thirdOwn: >-
     {fit: {outline b: the {shown b: outlined}'s} | {outline b: the {shown b}'s} | {outline b: the {shown b}'s} | {outline b: a third number's}}
+  # The striped squares the number `b` touches, where the others are ringed.
+  unringed: "the unringed {shared: one | ones}"
   rName: "{stripes: {if one: the striped square | the striped squares}}"
   rMines: >-
     {if oneR: {stripes: {if one: the striped square's | the striped squares'}} mine |

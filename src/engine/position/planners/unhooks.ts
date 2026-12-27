@@ -14,10 +14,14 @@
 import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
-import { freeRopes, type HookedBoard, timesCrossed } from "../hooked-ropes/board.ts";
+import {
+  freeRopes,
+  type HookedBoard,
+  hooked,
+  timesCrossed,
+} from "../hooked-ropes/board.ts";
 import { hookedOf, type RopeLayers, taskOf } from "../hooked-ropes/layers.ts";
 import { endMoves, moveEnd } from "../hooked-ropes/moves.ts";
-import { hookedOn } from "../hooked-ropes/pull.ts";
 import { finishing, isTakeOut, played, type RopeMove } from "../hooked-ropes/search.ts";
 import type { Homes } from "../hooked-ropes/task.ts";
 import type { Builder, Planner, PlannerContext } from "./planner.ts";
@@ -40,13 +44,13 @@ export interface UnhooksMove extends RopeLayers {
 interface UnhooksFacts {
   readonly takesOut: boolean;
   readonly left: number;
-  readonly freed: number;
+  readonly freed: readonly number[];
   readonly comesOff: boolean;
   readonly home: boolean;
   readonly clears: boolean;
-  readonly unhooked: number;
-  readonly unwound: boolean;
-  readonly readied: number;
+  readonly unhooked: readonly number[];
+  readonly unwound: readonly number[];
+  readonly readied: readonly number[];
   readonly empties: boolean;
 }
 
@@ -66,36 +70,46 @@ const reachOf = (board: HookedBoard, budget: number): number =>
 const holesOf = (board: HookedBoard, r?: number): readonly number[] =>
   r === undefined ? [] : [...(board.ropes[r]?.ends ?? [])];
 
+/** The holes of every rope of `ropes` on `board`. */
+const holesOfAll = (board: HookedBoard, ropes: readonly number[]): readonly number[] =>
+  ropes.flatMap((r) => holesOf(board, r));
+
 /** What a take-out says: nothing but that it is one. */
 const TAKES_OUT: UnhooksFacts = {
   takesOut: true,
   left: 0,
-  freed: 0,
+  freed: [],
   comesOff: false,
   home: false,
   clears: false,
-  unhooked: 0,
-  unwound: false,
-  readied: 0,
+  unhooked: [],
+  unwound: [],
+  readied: [],
   empties: false,
 };
 
 /** What a move from hole `left`, of rope `a`, readies `next` for, the move
  * after it on `board`: the other ropes whose last hook on each other, or on
- * `a`, that lets go, and whether it goes to the hole left. */
+ * `a`, that lets go, by their holes, and whether it goes to the hole left. */
 function readiedFor(
   board: HookedBoard,
   a: number,
   left: number,
   next: RopeMove | null,
 ): Pick<UnhooksFacts, "readied" | "empties"> {
-  if (next === null || isTakeOut(next)) return { readied: 0, empties: false };
+  if (next === null || isTakeOut(next)) return { readied: [], empties: false };
   const laid = played(board, next);
-  const [had, has] = [hookedOn(board)[next.rope], hookedOn(laid)[next.rope]];
-  const from = board.ropes.flatMap((_, b) => (had.has(b) && !has.has(b) ? [b] : []));
+  const from = board.ropes.flatMap((r, b) =>
+    r !== null &&
+    b !== next.rope &&
+    hooked(board, next.rope, b) &&
+    !hooked(laid, next.rope, b)
+      ? [b]
+      : [],
+  );
   const readied = from.length === 0 ? [] : [next.rope, ...from].filter((r) => r !== a);
   return {
-    readied: readied.length,
+    readied: holesOfAll(board, readied),
     empties: next.to === left,
   };
 }
@@ -131,21 +145,24 @@ function factsOf(
   const others = before.ropes.flatMap((r, b) => (r !== null && b !== a ? [b] : []));
   // A pair wound round each other more than once stays hooked when one
   // turn comes out, so that is told apart from letting go.
-  const [hooks, held] = [hookedOn(before)[a], hookedOn(laid)[a]];
-  const unhooked = others.filter((b) => hooks.has(b) && !held.has(b));
+  const was = others.filter((b) => hooked(before, a, b));
+  const unhooked = was.filter((b) => !hooked(laid, a, b));
   const times = (at: HookedBoard, b: number) => timesCrossed(at, a, b);
-  const unwound = others.find(
-    (b) => hooks.has(b) && held.has(b) && times(laid, b) < times(before, b),
+  const unwound = was.find(
+    (b) => hooked(laid, a, b) && times(laid, b) < times(before, b),
   );
   return {
     takesOut: false,
     left,
-    freed: freed.filter((r) => r !== a).length,
+    freed: holesOfAll(
+      before,
+      freed.filter((r) => r !== a),
+    ),
     comesOff: freed.includes(a),
     home: homes?.[move.to] === a,
     clears: of >= 0 && of !== a,
-    unhooked: unhooked.length,
-    unwound: unwound !== undefined,
+    unhooked: holesOfAll(before, unhooked),
+    unwound: holesOf(before, unwound),
     ...readiedFor(laid, a, from, next),
   };
 }

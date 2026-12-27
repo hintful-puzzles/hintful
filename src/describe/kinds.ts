@@ -349,7 +349,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
           when: "|RA| > 0",
           // Where each lies is said inside its ring, which tells two rings
           // of one noun apart.
-          move: "{fit: {ring 1: the ringed {noun} $outsideB | each ringed {noun} $outsideB} | {ring 1: the ringed one $outsideB | each ringed one $outsideB}} $fillWord{has 2: , and {fit: {ring 2: the ringed {noun} $outsideA | each ringed {noun} $outsideA} | {ring 2: that $outsideA | each $outsideA}} $restWord}",
+          move: "{fit: {ring 1: the ringed {noun} $outsideB | each ringed {noun} $outsideB} | {ring 1: the ringed one $outsideB | each ringed one $outsideB}} $fillWord{has 2: {fit: , and {ring 2: the ringed {noun} $outsideA | each ringed {noun} $outsideA} | , {ring 2: the other ringed one | the other ringed ones}} $restWord}",
         },
         // The look has said that A's squares all lie in B's.
         same: {

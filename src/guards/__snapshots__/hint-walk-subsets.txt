@@ -1,2 +1,2 @@
-4x4 Easy, 4 letters #0: 30 steps, solved, 5cf43d75d417d689 [carryIn:4 carryOut:9 hiddenSingle:2 noShoe:7 noShoeBeside:5 smaller:3]
-4x4 Normal, 4 letters #0: 40 steps, solved, f4d82ca5446489c1 [bigger:5 carryIn:9 carryOut:4 hiddenSingle:3 noShoe:8 noShoeBeside:7 smaller:4]
+4x4 Easy, 4 letters #0: 30 steps, solved, ab7784d143276e21 [carryIn:4 carryOut:9 hiddenSingle:2 noShoe:7 noShoeBeside:5 smaller:3]
+4x4 Normal, 4 letters #0: 40 steps, solved, 542c8ba7f12a1ae9 [bigger:5 carryIn:9 carryOut:4 hiddenSingle:3 noShoe:8 noShoeBeside:7 smaller:4]

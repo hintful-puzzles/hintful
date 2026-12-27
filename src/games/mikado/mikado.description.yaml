@@ -138,8 +138,8 @@ steps:
   chainOut:
     ring: stick
     look: >-
-      nothing lies on {ring: the ringed stick}, and the marks put each stick
-      joined to it after all that lie on it
+      nothing lies on {ring: the ringed stick}, and by the marks each stick
+      joined to it waits until nothing lies on it either
     move: "pick them up"
 hint:
   planner: { follows: pick }

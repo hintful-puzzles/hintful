@@ -61,7 +61,7 @@ positions:
     moves: [{wait: 1, on: 2}]
     steps:
       - {rung: waits, says: /must wait for/}
-      - {rung: chainOut, step: 2, says: "/the marks put each stick joined to it/"}
+      - {rung: chainOut, step: 2, says: "/by the marks each stick joined to it/"}
 
 # A pull of a stick with marks takes out every stick joined to it by marks,
 # each after those it waits for, and stops where one snags.

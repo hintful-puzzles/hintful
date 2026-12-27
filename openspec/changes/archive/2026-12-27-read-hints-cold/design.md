@@ -106,6 +106,23 @@ Read on 2026-12-27, thirty games. Most sentences were followed; the faults, by s
 
 A second reader followed nearly all of them after rewording.
 
+## What the last forty showed
+
+Read on 2026-12-27, the rest of the games. The faults, by shape:
+
+- **A mark over nearly the whole board.** Net striped the part a turning would seal off, which
+  was often every square but one. It stripes the smaller part now, wherever the split is.
+- **An outline a ring breaks.** Star Battle outlined regions whose squares it ringed, and three
+  readers took the outline for the region. What holds the rings is striped.
+- **A place with no mark.** Netslide never showed where a piece belongs, nor Knots the ropes a
+  move frees; Subsets' "this square" had no mark in two sentences, and both readings were lost.
+- **A limit the board hides.** Range's "needs more than the outlined squares" never said how far
+  the number could see without the ringed one; it stripes that now, and counts it.
+- **A supposition unsaid.** Rome's `opposite`, Slant's `deadEnd` and Tracks' `looseEnd` said what
+  a neighbor would come to and not when.
+- **One tile told of another.** On Twiddle's boards of alike tiles, "it is in place" was said when
+  another tile of its number stood there. The planner now follows the tile it names.
+
 ## Left as they are
 
 - Boats' `total` and `hidden` rest on a sum over the fleet's list, and its `onlyFit` and
@@ -124,3 +141,14 @@ A second reader followed nearly all of them after rewording.
   `localDuplicate2` does not name the domino both squares would need. Both want a term or a mark.
 - Bridges' `everyNeighbor` outlines the island and its neighbors alike.
 - Sokoban's runs do not mark the target they end on, which the planner knows.
+- Path's `weighed` and Pentominoes' ways, Rubber Bands' two, Pattern's `intersection` and Towers'
+  `arrangement` rest on going through the ways left, as Norinori's and Star Battle's rooms do.
+- Rectangles' `line` names a crossing clue and the clues whose squares it would take alike.
+- Mines' `regions` has four numbers in one outline, told apart by value and place.
+- Towers' `lineFull` strikes only the shortest height where the cell must top several, so its
+  sentence proves more than the step takes.
+- Twiddle's runs, Sixteen's "(setting up)", Ball Sort's, Pegs' and Same Game's plain moves, and
+  Untangle's `rearrange` are a search's choice: they say what the move does.
+- Pentominoes' `pocketSmall` rings the edge between two like letters with the ones it proves.
+- Net's steps of several turnings lay each one's stripes over the others': a reader could not
+  tell which squares go with which way. A sentence for one turning was followed.

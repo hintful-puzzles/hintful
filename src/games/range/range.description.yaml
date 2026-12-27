@@ -143,13 +143,14 @@ play:
   hintMarks:
     ring: the square the step decides.
     outline: >-
-      what the step reasons from: the squares a number already sees, the
+      what the step reasons from: the squares a number already sees, and those
+      just past the ringed square that it would see too, the
       squares around one that shading it would cut off, or a shaded square
       beside it. The number the step counts from is outlined apart, in the
       color of the words that name it.
     stripes: >-
-      the run a number has to see along, from the number as far as the ringed
-      square.
+      the most a number could see without the ringed square, its own square
+      counted.
 deal:
   answer: squares shaded at random, none side by side, while the clear squares stay one group
   number: on every clear square, then as many hidden as the board stays at its tier
@@ -206,7 +207,13 @@ techniques:
     says:
       shown: each
       terms: { clue: k, value: n }
-      marks: { outline: "{k} + set(p over b in adj4(k), B = ray(k, b), p in B where index(p, B) < seen(B))" }
+      marks:
+        # And, where the square just past them would join it on, the clear run
+        # beyond that.
+        outline: >-
+          {k} + set(p over b in adj4(k), B = ray(k, b), p in B where index(p, B) < seen(B))
+          + {p in R where W != n and index(p, R) > s
+          and (forall r in R where index(r, R) > s and index(r, R) <= index(p, R): value(r) = 2)}
       # A number is "this 5" rather than "clue 5": it lies inside its own line
       # of sight, and that can hold a second number of the same value. At the
       # small counts "all 2 of" reads wrong, so 1 and 2 are said apart.
@@ -222,7 +229,7 @@ techniques:
             - look: "{outline clue: this {value}} already sees {outline: all {value} of its {unshaded} squares (outlined)}"
         overrun:
           when: "W != n"
-          look: "if {ring}, just past {outline: the outlined square | the outlined squares}, were {unshaded}, {outline clue: this {value}} would see more than {value}"
+          look: "if {ring} were {unshaded}, {outline clue: this {value}} would see it and {outline: the outlined square | the outlined squares}, more than {value} in all"
           move: "it must be {shaded}"
   # With every other arm of a number's view as long as it can be, the view
   # along this one must still run far enough to make up the count, so the
@@ -235,36 +242,23 @@ techniques:
       M = 1 + sum(b in adj4(k), B = ray(k, b), t = seen(B) of far(B, t, n - W + t, open(B))),
       a in adj4(k), R = ray(k, a), s = seen(R), f = far(R, s, n - W + s, open(R))
     conclude: "M >= n and (forall p in R where index(p, R) < n - M + f: place(p, 2))"
-    # The hint outlines what the number sees along its other arms, and for each
-    # square what it would see past it once the squares up to it are clear;
-    # and stripes the run from the number to that square: the run its view must
-    # take.
+    # The hint stripes the most the number could see with the ringed square
+    # shaded, itself among it: its other arms as long as they can be, and this
+    # one up to that square.
     says:
       shown: each
       terms: { clue: k, value: n }
-      marks:
-        outline: "set(p over b in adj4(k), B = ray(k, b), p in B where b != a and index(p, B) < seen(B))"
-      # The solver forces the run because the number's other directions, even
-      # at their longest, leave it short without the squares up to the target;
-      # the bare wording, whose other directions see nothing yet, says so.
       fact:
-        wordings:
-          # Something is outlined: a square the other arms see, or the clear
-          # one just past the target.
-          - when: >-
-              count(b in adj4(k) where b != a and seen(ray(k, b)) > 0) > 0
-              or (index(p, R) + 1 < |R| and value(nth(R, index(p, R) + 1)) = 2)
-            look: "{outline clue: this {value}} needs more than {outline: the outlined square | the outlined squares}"
-            follows: "it must see along {stripes: the striped run}"
-            move: "{ring: the ringed square} must be {unshaded}"
-          - look: "{outline clue: this {value}} can't see {value} without seeing along {stripes: the striped run} to {ring: the ringed square}"
-            move: "that square must be {unshaded}"
+        terms: { most: "M - f + index(p, R)", alone: "M - f + index(p, R) = 1" }
         marks:
-          outline: >-
-            {q in R where index(q, R) > index(p, R)
-            and (forall r in R where index(r, R) > index(p, R) and index(r, R) <= index(q, R):
-            value(r) = 2)}
-          stripes: "{k} + {q in R where index(q, R) < index(p, R)}"
+          stripes: >-
+            {k} + {q in R where index(q, R) < index(p, R)}
+            + set(q over b in adj4(k), B = ray(k, b), t = seen(B), q in B
+            where b != a and index(q, B) < far(B, t, n - W + t, open(B)))
+        look: >-
+          without {ring}, {outline clue: this {value}} can see at most
+          {if alone: {stripes: its own square} | {stripes: the {numeral most} striped squares}}
+        move: "it must be {unshaded}"
   # A square without which the squares not shaded would not be one group is
   # clear: shaded, it would cut some of them off from the rest.
   - kind: connect.cut

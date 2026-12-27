@@ -2,6 +2,6 @@
   "keyOut": "Slide the ringed key block into the striped space: that brings it onto the exit.",
   "keyBlock": "Slide the ringed key block into the striped space: after that it can be out in 19 moves.",
   "movesOn": "Slide the ringed block into the striped space: it moves on again later.",
-  "makesRoomForKey": "Slide the ringed block into the striped space: that makes room for the key block.",
-  "makesRoom": "Slide the ringed block into the striped space: that makes room for the outlined block."
+  "makesRoomForKey": "Slide the ringed block into the striped space: that frees space the key block needs.",
+  "makesRoom": "Slide the ringed block into the striped space: that frees space the outlined block needs."
 }

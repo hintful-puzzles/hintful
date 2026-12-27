@@ -269,8 +269,8 @@ Where the clues at the two ends of a row or column sum to one more than the
 grid size, the line climbs to its tallest tower from both ends, so a step SHALL
 place the tallest height in the cell that is as many cells from a clue as that
 clue's number. It SHALL outline both clues, stripe their line and say "These
-facing clues sum to one more than the grid size, so their line's tallest is
-pinned".
+facing clues sum to one more than the grid size, so the tallest in their line is
+as many cells from each as that clue says".
 
 #### Scenario: A 2 facing a 3 on a 4×4 board
 

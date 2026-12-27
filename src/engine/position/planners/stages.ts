@@ -101,6 +101,15 @@ function settling(settled: readonly (readonly boolean[])[]) {
   };
 }
 
+/** The move (from 1) that puts the piece served, on `ats` before the run and
+ * after each move, on the cell of its `stage` for good, or none: the later of
+ * the cell coming right (`comesRight`) and the piece's own arrival, since among
+ * pieces that read alike another may stand there first. */
+function landingOf(ats: readonly number[], stage: number, comesRight: number): number {
+  const arrives = ats.findLastIndex((c) => c !== stage) + 1;
+  return comesRight < 0 ? -1 : Math.max(comesRight, arrives);
+}
+
 /** A run of the plan's moves serving one stage, whose piece is on `at`. */
 interface Run {
   readonly stage: number;
@@ -131,7 +140,8 @@ function toldRun<P extends Layers, M extends { readonly move: string }>(
   const { goesIn, firstLift } = settling(settled);
   const ats = [first];
   for (const t of run) ats.push(cx.effects[t].src.indexOf(ats[ats.length - 1]));
-  const landsOn = run.map((_, k) => goesIn(stage) === k + 1);
+  const landed = landingOf(ats, stage, goesIn(stage));
+  const landsOn = run.map((_, k) => landed === k + 1);
   const told = linedUp(
     parts.map((part) => part(landsOn)),
     ats,

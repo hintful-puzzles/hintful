@@ -135,7 +135,7 @@ positions:
   - id: "6x7m25:w7md1ad1w2d5d1ad1w2a4w2d6d6aefewad1aefew6,4,4,23"
     steps:
       - rung: makesRoom
-        says: "Slide the ringed block into the striped space: that makes room for the outlined block."
+        says: "Slide the ringed block into the striped space: that frees space the outlined block needs."
 
 input:
   # Picked up with the keyboard and walked round a corner, as one move.

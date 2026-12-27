@@ -129,8 +129,8 @@ steps:
   chainOut:
     ring: thread
     look: >-
-      {ring: the ringed thread} has a clear way out, and the marks put each
-      thread joined to it after all in its way
+      {ring: the ringed thread} has a clear way out, and by the marks each
+      thread joined to it waits until its own way is clear
     move: "pull them"
 hint:
   planner: { follows: pull }

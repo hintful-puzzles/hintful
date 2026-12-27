@@ -88,7 +88,8 @@ help:
 
     {{hint-marks}}
 
-    Each hint rings only the move it offers, and says what the move does: it
+    Each hint rings the move it offers, outlines the pegs of any other rope it
+    helps, and says what the move does: it
     takes a free rope out; leaves no end to move, only ropes to take out, the
     top ones first; frees its own rope, other ropes or both; unhooks its rope
     from others, so they are no longer caught; unwinds it once from another,
@@ -177,9 +178,10 @@ steps:
   # holds on each of other ropes.
   plugUnhooks:
     ring: [end, hole]
+    marks: { outline: [cell] }
     terms: { n: number }
     move: "{plug}"
-    effect: "that unhooks its rope from {n: another rope | other ropes}"
+    effect: "that unhooks its rope from {outline cell: the {n: rope | ropes} on the outlined pegs}"
   # The end lands in a socket of its rope, and leaves one that is another's.
   plugClears:
     ring: [end, hole]
@@ -197,15 +199,17 @@ steps:
   # The moved rope and others are free after this move.
   offWith:
     ring: [end, hole]
+    marks: { outline: [cell] }
     terms: { n: number }
     move: "{carry}"
-    effect: "that frees its rope and {n: another rope | other ropes}"
+    effect: "that frees its rope and {outline cell: the {n: rope | ropes} on the outlined pegs}"
   # Other ropes are free after this move.
   frees:
     ring: [end, hole]
+    marks: { outline: [cell] }
     terms: { n: number }
     move: "{carry}"
-    effect: "that frees {n: another rope | other ropes}"
+    effect: "that frees {outline cell: the {n: rope | ropes} on the outlined pegs}"
   # The moved rope is free after this move.
   comesOff:
     ring: [end, hole]
@@ -214,27 +218,31 @@ steps:
   # The move lets go the last hook its rope holds on each of other ropes.
   unhooks:
     ring: [end, hole]
+    marks: { outline: [cell] }
     terms: { n: number }
     move: "{carry}"
-    effect: "that unhooks its rope from {n: another rope | other ropes}"
+    effect: "that unhooks its rope from {outline cell: the {n: rope | ropes} on the outlined pegs}"
   # The move takes one turn out of a twist its rope is wound in with another,
   # which still holds it.
   unwinds:
     ring: [end, hole]
+    marks: { outline: [cell] }
     move: "{carry}"
-    effect: "that unwinds its rope once from another, still hooked"
+    effect: "that unwinds its rope once from {outline cell: the rope on the outlined pegs}, still hooked"
   # The move empties the hole the next one needs, to unhook other ropes.
   empties:
     ring: [end, hole]
+    marks: { outline: [cell] }
     terms: { n: number }
     move: "{carry}"
-    effect: "the hole it leaves lets the next move unhook {n: another rope | other ropes}"
+    effect: "the hole it leaves lets the next move unhook {outline cell: the {n: rope | ropes} on the outlined pegs}"
   # The move brings an end to where the next one can unhook other ropes.
   readies:
     ring: [end, hole]
+    marks: { outline: [cell] }
     terms: { n: number }
     move: "{carry}"
-    effect: "the next move can then unhook {n: another rope | other ropes}"
+    effect: "the next move can then unhook {outline cell: the {n: rope | ropes} on the outlined pegs}"
   # None of those: the move alone.
   plain:
     ring: [end, hole]
@@ -295,6 +303,7 @@ play:
   noMistakes: A move is never a mistake, since any move can be undone.
   hintMarks:
     ring: "the move to make: the end to lift and the hole to drop it in, or the pegs of a free rope to take out."
+    outline: the pegs of the ropes the move frees, unhooks or unwinds, or makes ready to unhook (*the outlined pegs*).
 hint:
   planner:
     unhooks: carry
@@ -310,37 +319,44 @@ hint:
       when: "home and left = 1"
       ring: &move { end: "{c in cells where c = f}", hole: "{c in cells where c = t}" }
     - step: plugUnhooks
-      when: "home and unhooked > 0"
+      when: "home and |unhooked| > 0"
       ring: *move
-      terms: { n: unhooked }
+      marks: { outline: { cell: unhooked } }
+      terms: { n: "|unhooked| / 2" }
     - { step: plugClears, when: "home and clears", ring: *move }
     - { step: plugs, when: home, ring: *move }
     - step: last
       when: "left = 1"
       ring: *move
     - step: offWith
-      when: "freed > 0 and comesOff"
+      when: "|freed| > 0 and comesOff"
       ring: *move
-      terms: { n: freed }
+      marks: { outline: { cell: freed } }
+      terms: { n: "|freed| / 2" }
     - step: frees
-      when: "freed > 0"
+      when: "|freed| > 0"
       ring: *move
-      terms: { n: freed }
+      marks: { outline: { cell: freed } }
+      terms: { n: "|freed| / 2" }
     - { step: comesOff, when: comesOff, ring: *move }
     - step: unhooks
-      when: "unhooked > 0"
+      when: "|unhooked| > 0"
       ring: *move
-      terms: { n: unhooked }
+      marks: { outline: { cell: unhooked } }
+      terms: { n: "|unhooked| / 2" }
     - step: unwinds
-      when: unwound
+      when: "|unwound| > 0"
       ring: *move
+      marks: { outline: { cell: unwound } }
     - { step: clears, when: clears, ring: *move }
     - step: empties
-      when: "readied > 0 and empties"
+      when: "|readied| > 0 and empties"
       ring: *move
-      terms: { n: readied }
+      marks: { outline: { cell: readied } }
+      terms: { n: "|readied| / 2" }
     - step: readies
-      when: "readied > 0"
+      when: "|readied| > 0"
       ring: *move
-      terms: { n: readied }
+      marks: { outline: { cell: readied } }
+      terms: { n: "|readied| / 2" }
     - { step: plain, ring: *move }

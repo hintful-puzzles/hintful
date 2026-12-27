@@ -184,13 +184,13 @@ steps:
     ring: block
     marks: { outline: [block], stripes: [block] }
     move: &slide "slide {ring: the ringed block} into {stripes block: the striped space}"
-    effect: "that makes room for {outline block: the outlined block}"
+    effect: "that frees space {outline block: the outlined block} needs"
   # The slide leaves a square the key block's next slide needs.
   makesRoomForKey:
     ring: block
     marks: { stripes: [block] }
     move: *slide
-    effect: "that makes room for the key block"
+    effect: "that frees space the key block needs"
   # No later slide needs what this one leaves until the same block moves on
   # from where it lands: it stops part way.
   movesOn:
@@ -307,6 +307,6 @@ play:
   hintMarks:
     ring: the block to slide (*the ringed block*).
     outline: >-
-      the block the slide makes room for: its own slide, which comes later,
+      the block the slide frees space for: its own slide, which comes later,
       needs a square the ringed block is leaving (*the outlined block*).
     stripes: the squares the ringed block slides onto (*the striped space*).

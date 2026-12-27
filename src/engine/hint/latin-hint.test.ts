@@ -63,20 +63,20 @@ describe("narrateLatinReason and latinPremise (shared row/column-game narration)
     const set = latinPremise(
       {
         kind: "set",
-        said: { u: 0, S: [0, 1], held: [2, 3] },
+        said: { u: 0, S: [0, 1], held: [2, 3], size: 2 },
         wording: 1,
         w: 3,
       },
       struck(3, 2, 3),
     );
     expect(set.premise.text).toBe(
-      "The outlined squares can only hold 2 and 3 between them",
+      "The 2 outlined squares can only hold 2 and 3 between them",
     );
     // Values too many to name are left to the ones struck.
     const many = latinPremise(
       {
         kind: "set",
-        said: { u: 0, S: [0, 1], held: [1, 2, 3, 4, 5] },
+        said: { u: 0, S: [0, 1], held: [1, 2, 3, 4, 5], size: 2 },
         wording: 2,
         w: 3,
       },
@@ -88,7 +88,7 @@ describe("narrateLatinReason and latinPremise (shared row/column-game narration)
     // Where the values struck are a repeated one's copies, the cells hold
     // every copy the line still needs (the set's first wording).
     const copies = latinPremise(
-      { kind: "set", said: { u: 0, S: [0, 1], held: [3] }, wording: 0, w: 3 },
+      { kind: "set", said: { u: 0, S: [0, 1], held: [3], size: 2 }, wording: 0, w: 3 },
       struck(3),
     );
     expect(copies.premise.text).toBe(

@@ -62,7 +62,7 @@ positions:
     moves: [{wait: 1, on: 2}]
     steps:
       - {rung: waits, says: /must wait for/}
-      - {rung: chainOut, step: 2, says: "/the marks put each thread joined to it/"}
+      - {rung: chainOut, step: 2, says: "/by the marks each thread joined to it/"}
   - id: "6x5:rR1rR10d5D4rR2"
     moves: [{wait: 1, on: 2}]
     steps:

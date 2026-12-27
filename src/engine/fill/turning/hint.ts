@@ -129,12 +129,12 @@ interface Premises extends Fit {
   /** The squares some turning would leave with no way to turn. */
   readonly stranded: readonly Stranded[];
   /** Whether some turning would close a loop, and whether some would seal a
-   * group off, through or around the striped squares. */
+   * group off, through the striped squares or keeping them from the rest. */
   readonly loop: boolean;
   readonly seal: boolean;
   readonly striped: readonly number[];
-  /** Whether every striped square is a dead end, which is what closes a group
-   * off: a dead end has no other wire to lead out with. */
+  /** Whether every striped square is a dead end the square would join, which is
+   * what closes a group off: a dead end has no other wire to lead out with. */
   readonly deadEnds: boolean;
   /** Whether a striped square is the square's neighbor only across the edge of
    * a wrapping grid, which nothing on screen shows. */
@@ -390,6 +390,22 @@ function strandedBy(
   return { at: why.at, wires: f.wires[why.at], ...fit.fit(), loops };
 }
 
+/** Whether square `t` is beside square `at` across the edge of a wrapping
+ * grid. */
+function acrossEdge(f: Facts, at: number, t: number): boolean {
+  const x = at % f.w;
+  const y = Math.floor(at / f.w);
+  return (
+    f.wraps &&
+    [R, U, L, D].some((d) => {
+      const nx = x + dirX(d);
+      const ny = y + dirY(d);
+      const off = nx < 0 || ny < 0 || nx >= f.w || ny >= f.h;
+      return off && f.neighbor(at, d) === t;
+    })
+  );
+}
+
 /** The reasons `step` cites, as its sentence names them. Read before the step
  * is recorded, so each side's source is the one the board shows now. */
 function premisesOf(f: Facts, step: Step): Premises {
@@ -398,21 +414,12 @@ function premisesOf(f: Facts, step: Step): Premises {
   const trapping: number[] = [];
   let loop = false;
   let seal = false;
+  let joined = true;
   const striped = new Set<number>();
   const stripe = (t: number) => {
     if (t !== step.at) striped.add(t);
   };
-  // A square across the edge of a wrapping grid from the step's square.
-  const x = step.at % f.w;
-  const y = Math.floor(step.at / f.w);
-  const overEdge = (t: number) =>
-    f.wraps &&
-    [R, U, L, D].some((d) => {
-      const nx = x + dirX(d);
-      const ny = y + dirY(d);
-      const off = nx < 0 || ny < 0 || nx >= f.w || ny >= f.h;
-      return off && f.neighbor(step.at, d) === t;
-    });
+  const overEdge = (t: number) => acrossEdge(f, step.at, t);
   for (const { wires, why } of step.because) {
     if (why.kind === "side") {
       for (const s of why.sides) own.cite(s);
@@ -429,6 +436,7 @@ function premisesOf(f: Facts, step: Step): Premises {
       });
     } else {
       seal = true;
+      joined &&= why.joined;
       for (const t of why.group) stripe(t);
     }
   }
@@ -438,7 +446,10 @@ function premisesOf(f: Facts, step: Step): Premises {
     loop,
     seal,
     striped: [...striped],
-    deadEnds: striped.size > 0 && [...striped].every((t) => dirCount(f.wires[t]) === 1),
+    deadEnds:
+      joined &&
+      striped.size > 0 &&
+      [...striped].every((t) => dirCount(f.wires[t]) === 1),
     // A striped neighbor reached by stepping off one edge and on at the other.
     acrossEdge: [...striped].some(overEdge),
     only: trapping.length === 1 ? trapping[0] : null,

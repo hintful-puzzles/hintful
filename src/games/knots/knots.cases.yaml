@@ -56,8 +56,11 @@ hint:
     comesOff: "4x4r4:8-1:228.135;4-12:153.266;11-7:224.200;13-3:107.259:270.200:182.140/1101001"
     # Held on 112 of 742 positions walked.
     unhooks: "4x4r4:15-13:233.228;3-11:249.158;7-9:250.298;1-5:295.154:239.274/1001010"
-    # Held on 1 of 742 positions walked.
-    unwinds: "4x6r4:20-15:162.333;23-21:211.368;9-8:177.377;6-4:221.413:125.364/0110100"
+    # Two ropes wound twice round each other, which no deal holds: played to.
+    unwinds:
+      id: "4x4r4:8-13:186.188:256.290;1-3:256.193;15-5:254.147:169.231;14-11:212.279/1001101"
+      moves:
+        - {move: carry, f: 5, t: 7}
     # Held on 4 of 742 positions walked.
     clears:
       id: "4x4r4P:8-12:173.300;15-9:218.203;7-4:232.247;13-11:127.300/10101/6-8;9-11;1-7;13-15"

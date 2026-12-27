@@ -106,6 +106,12 @@ export const liesOn = ({ crossings }: HookedBoard, a: number, b: number): boolea
     (c) => !((c.a === a && c.b === b && !c.over) || (c.a === b && c.b === a && c.over)),
   );
 
+/** Whether two ropes are hooked as the player sees it and the help says it: each
+ * over the other somewhere. A rope can also hold a bend of one it crosses once
+ * (`hookedOn`, `pull.ts`), which is not that. */
+export const hooked = (board: HookedBoard, a: number, b: number): boolean =>
+  !liesOn(board, a, b) && !liesOn(board, b, a);
+
 /** The ropes that are free, which the player may take out, in order of their
  * numbers: on, and under no other anywhere. */
 export function freeRopes(board: HookedBoard): number[] {

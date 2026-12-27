@@ -204,7 +204,7 @@ play:
     stripes: >-
       the row or column the sentence calls “this row” or “this column”, striped
       through its number, or the closed block a sentence about crossings is
-      about.
+      about, or the one square a rail has to go through.
 deal:
   answer: a track walked at random from the left edge to the bottom edge, through every row and column
   count: every row's and column's track squares
@@ -323,15 +323,21 @@ techniques:
         c: c
         # Whether every side the track can't cross is the board's edge.
         bare: "not (exists y in adj4(c): shut(c, y))"
+        # Whether the board's edge shuts one beside those outlined.
+        rim: "|adj4(c)| < 4"
       marks:
         reads: "{c}"
+        stripes: "{c}"
         outline: { edge: "set(edge(c, y) over y in adj4(c) where shut(c, y))" }
       wordings:
         - when: bare
-          look: "The track can't leave the board"
-          move: "it must run through {ring: the ringed one | the ringed ones}"
-        - look: "The track can't cross {outline edge: the outlined side | the outlined sides}"
-          move: "it must run through {ring: the ringed one | the ringed ones}"
+          look: "The track in {stripes: this square} can't leave the board"
+          move: "it must run through {ring: the ringed side | the ringed sides}"
+        - when: rim
+          look: "The track in {stripes: this square} can't cross {outline edge: the outlined side | the outlined sides} or leave the board"
+          move: "it must run through {ring: the ringed side | the ringed sides}"
+        - look: "The track in {stripes: this square} can't cross {outline edge: the outlined side | the outlined sides}"
+          move: "it must run through {ring: the ringed side | the ringed sides}"
   # A row or column with all the track squares its clue allows: the rest
   # hold none. One with more is inconsistent.
   - kind: count.met
@@ -473,9 +479,9 @@ techniques:
           cell: "{c in cells(L) where drawn(c) != 2}"
           edge: "set(edge(c, y) over c in cells(L) where drawn(c) != 2, y in adj4(c) where y not in cells(L) and shut(c, y))"
       look: >-
-        {stripes: This {unit}} has 2 track squares left, and {outline cell: the
-        outlined ones} can't cross it
-      move: "the loose end must run {ring: on (ringed)}"
+        If the loose end left {stripes: this {unit}}, the last track square in it would
+        have to cross it, and {outline cell: the outlined ones} can't
+      move: "it must run {ring: on (ringed)}"
   # A row or column one track square short of its clue: a square whose
   # only way on, were it track, is into the next square along the line
   # would take two, so it holds none.
@@ -510,12 +516,13 @@ techniques:
           look: >-
             Track in {ring: this corner square} would run {if up: up | {if
             down: down | {if left: left | right}}}, but {stripes: this {unit}}
-            allows just one
+            has just one track square left
           move: "it must be empty"
         - look: >-
             With {outline edge: the outlined side | the outlined sides} blocked,
             track in {ring: this square} runs {if up: up | {if down: down | {if left: left |
-            right}}}, but {stripes: this {unit}} allows just one
+            right}}}, but {stripes: this {unit}} has just
+            one track square left
           move: "it must be empty"
   # A row or column one empty square short of its clue: the same square
   # left empty would empty the next too, so the next holds track.
@@ -538,7 +545,7 @@ techniques:
           edge: "set(edge(p, y) over y in adj4(p) where shut(p, y))"
       look: >-
         Emptying {ring: this square} empties {outline cell: the outlined one}
-        too, but {stripes: this {unit}} spares just one
+        too, but {stripes: this {unit}} can have just one more empty
       move: "it must carry track"
   # An open side whose squares no other open side joins: the track crosses
   # into the block on one side of it as often as it leaves, its ends
@@ -577,8 +584,9 @@ techniques:
           move: "{ring: this last side} must {if carries: carry track | be blocked}"
         - when: "ends = 0"
           look: >-
-            Every entry to {stripes: the striped block} needs an exit, and it has
-            {outline edge: {k} outlined {k: crossing | crossings}}
+            Every entry to {stripes: the striped block} needs an exit, and
+            {outline edge: the {k} outlined {k: crossing | crossings}}
+            {if carries: {k: has no partner | leave one without a partner} | pair up}
           move: "{ring: this last side} must {if carries: carry track | be blocked}"
         - when: "rails = 0"
           look: >-

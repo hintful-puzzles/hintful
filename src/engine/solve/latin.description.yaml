@@ -109,13 +109,13 @@ techniques:
     # every copy of each left to place, which "between them" leaves unsaid. The values the cells hold are named where
     # they are few: they are what the player counts.
     says:
-      terms: { u: u, S: S, held: "V - T" }
+      terms: { u: u, S: S, held: "V - T", size: "|S|" }
       marks: {}
       wordings:
         - when: "|R - T| > 0"
           look: "{outline S} already account for every {struck} their line still needs"
         - when: "|V - T| <= 4"
-          look: "{outline S} can only hold {held} between them"
+          look: "{outline S: the {numeral size} outlined {nouns}} can only hold {held} between them"
         - look: "{outline S} already account for {struck} between them"
 
   # One value d: the columns lacking it that have no place for it in a set T of

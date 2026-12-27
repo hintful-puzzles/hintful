@@ -445,11 +445,11 @@ request SHALL offer the moves up to and including the key block's next one.
 
 - **WHEN** a player presses Hint on a freshly dealt Slide board
 - **THEN** a step rings a block, stripes where it goes, and says what the
-  move makes room for
+  move frees space for
 
 #### Scenario: Room made is room needed
 
-- **WHEN** a step says its move makes room for the outlined block
+- **WHEN** a step says its move frees space the outlined block needs
 - **THEN** that block has a later move in the plan which cannot be made if
   this move is left out
 

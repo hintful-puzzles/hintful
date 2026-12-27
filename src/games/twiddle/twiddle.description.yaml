@@ -423,7 +423,7 @@ steps:
         aim: *aim
         move: "turn {ring:the first block (ringed)} back {dir}{done}"
       - aim: *aim
-        move: "turn {ring:the first block (ringed)} back {dir}: the tiles only it moved go home{done}"
+        move: "turn {ring:the first block (ringed)} back {dir}: the tiles only it moved go back where they were{done}"
   secondBack:
     ring: block
     terms: *fx

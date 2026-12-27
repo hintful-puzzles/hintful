@@ -512,6 +512,17 @@ or of the square it entered, and reaches the dead ends beside.
   answer, and one step turns a straight because, lying across, it would join
   the striped dead ends, one across the wrapped edge, closing all three off
 
+### Requirement: Hint: A sealing step stripes the smaller side of the split
+
+Where a way of turning a tile would split the grid in two, the step SHALL stripe
+the smaller part, the tile itself in neither, since that is where the split shows.
+
+#### Scenario: One dead end cut off
+
+- **WHEN** a hint is asked on `5x5wde:237d19a6497d67ea549641548`
+- **THEN** the step stripes the one dead end that the straight, lying across, would
+  cut off, and not the squares on its other side
+
 ### Requirement: Status bar: Net's status bar counts the squares lit
 
 While the source square holds a wire and some square that holds one is not

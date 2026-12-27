@@ -128,11 +128,11 @@ play:
   hintMarks:
     ring: the squares the step decides. The sentence says what they must be.
     stripes: >-
-      the row, column or region the step is about, or several rows or columns
-      counted together.
+      the row, column or region the step is about, or, where rows or columns are
+      counted against regions, whichever hold the ringed squares.
     outline: >-
-      what else it reasons from: a star, a region, or the squares a star would
-      block.
+      what else it reasons from: a star, the rows, columns or regions counted
+      against the striped ones, or the squares a star would block.
 deal:
   answer: >-
     the stars at random, as many to every row and column, none touching
@@ -264,19 +264,20 @@ techniques:
       mi <= n and mr >= n
       and (lines implies (forall c in open(B) where region(c) not in I: place(c, 2)))
       and (lines or mr > n or (forall r in R, c in open(cells(r)) where c not in B: place(c, 2)))
-    # The hint names the lines (striped), the regions it counts them against
-    # (outlined), and the stars they share.
+    # The hint names the lines, the regions it counts them against, and the
+    # stars they share. What holds the ringed squares is striped, since a ring
+    # breaks an outline, and the other outlined.
     says:
       # The regions the lines are counted against, and the stars: whichever
       # of the two is named first holds its stars inside the other, which
       # needs no more than those. `placed`: the first already holds some.
       terms: { dir: dir, k: "1", n: n, row: "dir = 0", multi: "n > 1" }
-      marks: { stripes: B, reads: B }
+      marks: { reads: B }
       arms:
         lines:
           when: lines
           terms: { regionCount: "|I|", placed: "|I| * stars > n" }
-          marks: { outline: "set(c over r in I, c in cells(r))" }
+          marks: { stripes: B, outline: "set(c over r in I, c in cells(r))" }
           move: "{ring} must be empty"
           wordings:
             - when: "n = 1 and regionCount = 1"
@@ -285,12 +286,12 @@ techniques:
         regions:
           when: "true"
           terms: { regionCount: "|R|", placed: "stars > n" }
-          marks: { outline: "set(c over r in R, c in cells(r))" }
+          marks: { outline: B, stripes: "set(c over r in R, c in cells(r))" }
           move: "{ring} must be empty"
           wordings:
             - when: "n = 1 and regionCount = 1"
-              look: "{stripes: this {if row: row | column}} must put its {if placed: last star | star} in {outline: the outlined region}, which needs only that one"
-            - look: "{stripes: {k: this {if row: row | column} | these {k} {if row: rows | columns}}} {k: needs | need} {if placed: {n} more | {n}} {n: star | stars}, {if multi: all in | in} {outline: {regionCount: the outlined region | the {regionCount} outlined regions}}, which {regionCount: needs | need} only {n}"
+              look: "{outline: this {if row: row | column}} must put its {if placed: last star | star} in {stripes: the striped region}, which needs only that one"
+            - look: "{outline: {k: this {if row: row | column} | these {k} {if row: rows | columns}}} {k: needs | need} {if placed: {n} more | {n}} {n: star | stars}, {if multi: all in | in} {stripes: {regionCount: the striped region | the {regionCount} striped regions}}, which {regionCount: needs | need} only {n}"
   # A row or column that would have room for too few stars without an open
   # square of its: a star is there.
   - kind: room.needed
@@ -347,16 +348,17 @@ techniques:
       mi <= n and mr >= n
       and (lines implies (forall c in open(B) where region(c) not in I: place(c, 2)))
       and (lines or mr > n or (forall r in R, c in open(cells(r)) where c not in B: place(c, 2)))
-    # The hint names the lines (striped), the regions it counts them against
-    # (outlined), and the stars they share.
+    # The hint names the lines, the regions it counts them against, and the
+    # stars they share. What holds the ringed squares is striped, since a ring
+    # breaks an outline, and the other outlined.
     says:
       terms: { dir: dir, k: k, n: n, row: "dir = 0", multi: "n > 1" }
-      marks: { stripes: B, reads: B }
+      marks: { reads: B }
       arms:
         lines:
           when: lines
           terms: { regionCount: "|I|", placed: "|I| * stars > n" }
-          marks: { outline: "set(c over r in I, c in cells(r))" }
+          marks: { stripes: B, outline: "set(c over r in I, c in cells(r))" }
           move: "{ring} must be empty"
           wordings:
             - when: "n = 1 and k = 1 and regionCount = 1"
@@ -365,12 +367,12 @@ techniques:
         regions:
           when: "true"
           terms: { regionCount: "|R|", placed: "k * stars > n" }
-          marks: { outline: "set(c over r in R, c in cells(r))" }
+          marks: { outline: B, stripes: "set(c over r in R, c in cells(r))" }
           move: "{ring} must be empty"
           wordings:
             - when: "n = 1 and k = 1 and regionCount = 1"
-              look: "{stripes: this {if row: row | column}} must put its {if placed: last star | star} in {outline: the outlined region}, which needs only that one"
-            - look: "{stripes: {k: this {if row: row | column} | these {k} {if row: rows | columns}}} {k: needs | need} {if placed: {n} more | {n}} {n: star | stars}, {if multi: all in | in} {outline: {regionCount: the outlined region | the {regionCount} outlined regions}}, which {regionCount: needs | need} only {n}"
+              look: "{outline: this {if row: row | column}} must put its {if placed: last star | star} in {stripes: the striped region}, which needs only that one"
+            - look: "{outline: {k: this {if row: row | column} | these {k} {if row: rows | columns}}} {k: needs | need} {if placed: {n} more | {n}} {n: star | stars}, {if multi: all in | in} {stripes: {regionCount: the striped region | the {regionCount} striped regions}}, which {regionCount: needs | need} only {n}"
   # A star tried in a square would also complete a row, column or region of
   # its own and rule out the rest of it, leaving another room for too few
   # stars: the square is empty.

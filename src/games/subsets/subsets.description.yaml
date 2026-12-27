@@ -188,9 +188,9 @@ techniques:
     # `common` is the set of the letters every set at the closed end has.
     says:
       terms: { common: "first({d in domain where letters(d) = K})" }
-      marks: { outline: "{b}" }
+      marks: { outline: "{b}", stripes: "{a}" }
       look: >-
-        {ring}'s set holds {outline: its neighbor}'s, whose sets all contain
+        {stripes: This square}'s set holds {outline: its neighbor}'s, whose sets all contain
         {common}
   # A letter no set the open end of a horseshoe can hold has, the set at its
   # closed end lacks too.
@@ -204,9 +204,9 @@ techniques:
     # `lacks` is the set of the letters no set at the open end has.
     says:
       terms: { lacks: "first({d in domain where letters(d) = L})" }
-      marks: { outline: "{a}" }
+      marks: { outline: "{a}", stripes: "{b}" }
       look: >-
-        {ring}'s set lies inside {outline: its neighbor}'s, whose sets have
+        {stripes: This square}'s set lies inside {outline: its neighbor}'s, whose sets have
         none of {lacks}
   # Neither of two squares side by side with no horseshoe between them holds
   # the empty set, which every set holds, or the set of every letter, which
@@ -218,9 +218,9 @@ techniques:
       forall d in cand(c) where |letters(d)| = 0 or letters(d) = alphabet:
       strike(c, d)
     says:
-      marks: { outline: "{other(e, c)}" }
+      marks: { outline: "{other(e, c)}", stripes: "{c}" }
       look: >-
-        With no horseshoe to {outline: its neighbor}, neither set lies inside
+        With no horseshoe between {stripes: this square} and {outline: its neighbor}, neither set lies inside
         the other
   # Beside a square down to one set, with no horseshoe between them, a square
   # holds no set that holds that one or lies inside it.
@@ -229,9 +229,9 @@ techniques:
     tier: Easy
     says:
       terms: { only: "first(cand(k))" }
-      marks: { outline: "{k}" }
+      marks: { outline: "{k}", stripes: "{c}" }
       look: >-
-        With no horseshoe to {outline: its neighbor}, which can only be
+        With no horseshoe between {stripes: this square} and {outline: its neighbor}, which can only be
         {only}, neither set holds the other
     with:
       group: >-
@@ -261,9 +261,9 @@ techniques:
     as: smaller
     tier: Easy
     says:
-      marks: { outline: "{b}" }
+      marks: { outline: "{b}", stripes: "{a}" }
       look: >-
-        {ring}'s set must hold a smaller one {outline: its neighbor} can
+        {stripes: This square}'s set must hold a smaller one {outline: its neighbor} can
         still hold
     with:
       group: "e in edges, a in ends(e) where opens(e, a), b = other(e, a)"
@@ -277,9 +277,9 @@ techniques:
     as: bigger
     tier: Normal
     says:
-      marks: { outline: "{a}" }
+      marks: { outline: "{a}", stripes: "{b}" }
       look: >-
-        {ring}'s set must lie inside a bigger one {outline: its neighbor} can
+        {stripes: This square}'s set must lie inside a bigger one {outline: its neighbor} can
         still hold
     with:
       group: "e in edges, a in ends(e) where opens(e, a), b = other(e, a)"

@@ -488,12 +488,12 @@ techniques:
       move: "it must take {thisRect}"
       wordings:
         - when: "|U| = 0"
-          look: "Elsewhere the {shown Q} would leave {derived each outline S: the outlined clue | the outlined clues} no room"
+          look: "Elsewhere the {shown Q} would leave {derived each outline S: the outlined clue | one of the outlined clues} no room"
         - when: "|S| = 0"
-          look: "Elsewhere the {shown Q} would leave {derived each outline U: the outlined square | the outlined squares} no cover"
+          look: "Elsewhere the {shown Q} would leave {derived each outline U: the outlined square | one of the outlined squares} no cover"
         - look: >-
-            Elsewhere the {shown Q} would leave {derived each outline S: the outlined clue | the outlined clues}
-            no room or {derived each outline U: the outlined square | the outlined squares} no cover
+            Elsewhere the {shown Q} would leave {derived each outline S: the outlined clue | one of the outlined clues}
+            no room or {derived each outline U: the outlined square | one of the outlined squares} no cover
   # Where every fit across an edge is out, for taking a square another
   # clue's core holds (T, of the clues O) or for leaving out a square only
   # its own clue reaches (M), the squares either side are in different
@@ -560,7 +560,8 @@ phrases:
   failure: "{or why: run off the board | cross a line | leave out part of the rectangle drawn round it}"
   # The clues that own the squares a crossing would take: "other" where one
   # reads as the crossing clue does, "outlined" where one shows no number,
-  # since "the wide clue" could be any wide clue.
+  # since "the wide clue" could be any wide clue. Of several, a crossing
+  # takes a square of one or another.
   owner: "{if same: other {each} | {if hidden: outlined {each} | {each}}}"
   # What a crossing would take, and what it would miss.
   # The clues that could cross the edge.
@@ -568,11 +569,13 @@ phrases:
   takes: "take {taken}"
   taken: >-
     {fit: {if several: {outline owners: another outlined clue}'s {derived stripes: striped square}
-    | {if many: {derived stripes: the striped squares} | {derived stripes: the striped square}}
-    {outline owners: the {owner}} always {if alone: covers | cover}}
+    | {if alone: {if many: {derived stripes: the striped squares} | {derived stripes: the striped square}}
+    {outline owners: the {owner}} always covers
+    | a {derived stripes: striped square} {outline owners: another outlined clue} always covers}}
     | {if several: {outline owners: another outlined clue}'s {derived stripes: striped square}
-    | {if many: {derived stripes: the striped squares} | {derived stripes: the striped square}}
-    {outline owners: the {owner}} always {if alone: covers | cover}}
+    | {if alone: {if many: {derived stripes: the striped squares} | {derived stripes: the striped square}}
+    {outline owners: the {owner}} always covers
+    | a {derived stripes: striped square} {outline owners: another outlined clue} always covers}}
     | {outline owners: another}'s {if many: {derived stripes: striped squares} | {derived stripes: striped square}}}
   misses: "miss {missed}"
   missed: >-

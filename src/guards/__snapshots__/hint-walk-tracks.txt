@@ -1,4 +1,4 @@
-8x8 Easy #0: 41 steps, solved, 359f45c7f64655ed [bothSidesLeft:19 closeLoop:2 clueExact:3 clueFull:8 oneWayIn:8 strand:1]
-8x8 Normal #0: 38 steps, solved, 696c9afa2c0c911a [bothSidesLeft:14 clueExact:2 clueFull:9 finishEarly:2 looseEnd:2 oneWayIn:3 sharedFate:6]
-10x10 Tricky #0: 76 steps, solved, afe6f8e12b7a0fc3 [bothSidesLeft:29 closeLoop:1 clueExact:8 clueFull:7 oneWayIn:14 parity:3 sharedFate:9 sharedFateEmpties:5]
-8x8 Easy, Disallow consecutive 1 clues: off #0: 41 steps, solved, 19a86884abba63be [bothSidesLeft:24 closeLoop:4 clueExact:6 clueFull:5 oneWayIn:2]
+8x8 Easy #0: 41 steps, solved, d626bcdc3a28a93c [bothSidesLeft:19 closeLoop:2 clueExact:3 clueFull:8 oneWayIn:8 strand:1]
+8x8 Normal #0: 38 steps, solved, 133ceb53cf25710d [bothSidesLeft:14 clueExact:2 clueFull:9 finishEarly:2 looseEnd:2 oneWayIn:3 sharedFate:6]
+10x10 Tricky #0: 76 steps, solved, 0fab865fd60a903f [bothSidesLeft:29 closeLoop:1 clueExact:8 clueFull:7 oneWayIn:14 parity:3 sharedFate:9 sharedFateEmpties:5]
+8x8 Easy, Disallow consecutive 1 clues: off #0: 41 steps, solved, 915d97638768460f [bothSidesLeft:24 closeLoop:4 clueExact:6 clueFull:5 oneWayIn:2]

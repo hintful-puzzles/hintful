@@ -247,5 +247,5 @@ techniques:
     says:
       terms: { horizontal: "L in rows", fill: flip(d), kept: d }
       marks: { stripes: "cells(L)", reads: "cells(L)", outline: "W" }
-      look: "The last {piece kept} in {stripes} fits only in {outline: an outlined cell} without making three {piece fill}s"
-      move: "{ring: this cell} must hold a {piece fill}"
+      look: "With the last {piece kept} of {stripes} anywhere else, {outline: the outlined cells} would hold three {piece fill}s in a row"
+      move: "{ring: the ringed cell | each ringed cell} must hold a {piece fill}"

@@ -130,22 +130,31 @@ steps:
       shape: [loose end, straight, corner, T-piece, cross]
       heading: [left, right, up, down]
       home: flag
+      stop: flag
+    marks: &place { outline: [tile] }
     wordings:
       - when: home
         aim: "{ring: this {shape}}"
-        move: "slide it {heading}, where it belongs"
-      - aim: "{ring: this {shape}}"
+        move: "slide it {heading} to {outline tile: the outlined square}, where it belongs"
+      - when: "|outlineTile| = 0"
+        aim: "{ring: this {shape}}"
         move: "slide it {heading}"
+      - when: stop
+        aim: "{ring: this {shape}}"
+        move: "slide it {heading} to {outline tile: the outlined square} (setting up)"
+      - aim: "{ring: this {shape}}"
+        move: "slide it {heading}, on its way to {outline tile: the outlined square}"
   # The tile belongs beside the source. That is itself its arrival, so the
   # arriving leg closes on it, and a leg on its way says it as its look.
   besideSource:
     ring: tile
     terms: *tile
+    marks: *place
     wordings:
       - when: home
-        move: "slide {ring: this {shape}} {heading}"
+        move: "slide {ring: this {shape}} {heading} to {outline tile: the outlined square}"
         effect: "it belongs beside the source"
-      - look: "{ring: this {shape}} belongs beside the source"
+      - look: "{ring: this {shape}} belongs at {outline tile: the outlined square}, beside the source"
         move: "slide it {heading}"
         effect: "that sets it up"
   # The piece, the way it goes and what that does, a tile on a line that
@@ -153,12 +162,21 @@ steps:
   working:
     ring: tile
     terms: *tile
+    marks: *place
     wordings:
       - when: home
-        move: "slide {ring: this {shape}} {heading}"
+        move: "slide {ring: this {shape}} {heading} to {outline tile: the outlined square}"
         effect: "that's where it belongs"
-      - move: "slide {ring: this {shape}} {heading}"
+      # Its journey brings it back to where it stands.
+      - when: "|outlineTile| = 0"
+        move: "slide {ring: this {shape}} {heading}"
         effect: "that sets it up"
+      # An unfinished plan parks it.
+      - when: stop
+        move: "slide {ring: this {shape}} {heading} to {outline tile: the outlined square}"
+        effect: "that sets it up"
+      - move: "slide {ring: this {shape}} {heading}"
+        effect: "it is on its way to {outline tile: the outlined square}"
 settings:
   wrap:
     kind: choice
@@ -217,6 +235,7 @@ play:
     move can be wrong, only longer.
   hintMarks:
     ring: "what the step decides: the piece to slide, and the arrow to click, which is filled blue. The words give the way it slides (left, right, up or down), say whether the piece then belongs there or is being set up for a later move, and name the piece by its shape: a *loose end*, a *straight*, a *corner*, a *T-piece* or a *cross*."
+    outline: the square the piece is bound for, where it is not on it already (*the outlined square*).
 hint:
   planner:
     slides: slide
@@ -235,6 +254,7 @@ hint:
     - step: next
       when: continues
       ring: "{moved}"
+      marks: { outline: { tile: "{ends} - {moved}" } }
       terms: &piece
         shape:
           loose end: "arms(moved) = 1"
@@ -253,13 +273,16 @@ hint:
             index(lands, cells(L)) = (index(moved, cells(L)) + 1) mod |cells(L)|
           up: "true"
         home: "belongs and lands = ends"
+        stop: "lands = ends"
     # A tile on a line of the source gets the plain words.
     - step: besideSource
       when: >-
         belongs and ends in adj4(source)
         and not exists M in lines: moved in cells(M) and source in cells(M)
       ring: "{moved}"
+      marks: { outline: { tile: "{ends} - {moved}" } }
       terms: *piece
     - step: working
       ring: "{moved}"
+      marks: { outline: { tile: "{ends} - {moved}" } }
       terms: *piece

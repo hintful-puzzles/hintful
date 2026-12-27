@@ -183,7 +183,7 @@ techniques:
       marks: { outline: { cell: "{c}", face: "{p}" } }
       look: >-
         all but one line left at {outline face: this peg} would bend
-        {outline cell: this line}'s band inward
+        {outline cell: this line}'s band inward or run it straight on
       move: "{ring line: these two lines} must be one band"
   # The same, where another would stay tight and lie both over and under some
   # band.
@@ -203,7 +203,7 @@ techniques:
             {x in cells where exists y in L: y != c and tight(both(c, y, E))
             and between(c, x, y, E)}
       look: >-
-        all but one line left at {outline face: this peg} would bend
-        {outline cell: this line}'s band or put it both over and under
+        all but one line left at {outline face: this peg} would leave
+        {outline cell: this line}'s band slack or both over and under
         {stripes cell: a striped line}
       move: "{ring line: these two lines} must be one band"
