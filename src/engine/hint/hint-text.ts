@@ -107,7 +107,7 @@ export function noteText(
         regions === null
           ? phrase`Nothing rules out ${indefinite(noun)} ${noun} in ${here} yet`
           : phrase`No ${noun} is in ${here}'s ${regions} yet`,
-      move: phrase`pencil in every one`,
+      move: phrase`every one must be penciled in`,
     });
   const one = values.length === 1;
   return so({

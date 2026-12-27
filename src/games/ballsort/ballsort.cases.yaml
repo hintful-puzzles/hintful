@@ -42,7 +42,7 @@ hint:
       moves:
         - {move: pour, f: 4, t: 34}
     # Held on 23 of 897 positions walked.
-    either:
+    oneOther:
       id: "4h3e1:dca,bca,bad,cbd,"
       moves:
         - {move: pour, f: 0, t: 14}

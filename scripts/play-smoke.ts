@@ -517,11 +517,19 @@ async function lookAt(w: Walk, steps: number): Promise<void> {
     // A step applied is on its way for a while.
     if (label === "Apply the hint") await page.waitForTimeout(1500);
   }
+  // The marks take the colors of the words that name them a moment after they
+  // are drawn, and before that an arrow shows in another role's color.
+  await page.waitForTimeout(700);
   await shot(w, "looked");
   if (await hint.isDisabled()) {
     r.solved = true;
     return;
   }
+  await filmOf(w, () => hint.click());
+}
+
+/** What the board shows for two seconds after `act`, a strip of frames. */
+async function filmOf({ page, o, r }: Walk, act: () => Promise<void>): Promise<void> {
   const film = await page.context().newCDPSession(page);
   const frames: string[] = [];
   film.on("Page.screencastFrame", ({ data, sessionId }) => {
@@ -529,7 +537,7 @@ async function lookAt(w: Walk, steps: number): Promise<void> {
     void film.send("Page.screencastFrameAck", { sessionId });
   });
   await film.send("Page.startScreencast", { format: "png", everyNthFrame: 1 });
-  await hint.click();
+  await act();
   await page.waitForTimeout(2000);
   await film.send("Page.stopScreencast");
   const every = Math.max(1, Math.ceil(frames.length / 12));
@@ -598,6 +606,7 @@ const WALK_PARTS = [
   lookAtKeys,
   walkHint,
   lookAt,
+  filmOf,
   pressHint,
   darkScheme,
 ];

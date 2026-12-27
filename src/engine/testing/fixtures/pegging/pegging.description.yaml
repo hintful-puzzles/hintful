@@ -90,11 +90,12 @@ steps:
     move: "{jump}"
   rivals:
     ring: [peg, hole]
-    marks: { outline: [jump] }
+    marks: { outline: [jump], stripes: [jump] }
     verdict:
       of: jump
       these: "{outline jump: the jumps with arrows}"
-      said: [only, every, onlyThese, alsoThese]
+      lost: "{stripes jump: the striped jump | the striped jumps}"
+      said: [oneOther, only, every, onlyThese, theseLose]
     move: "{jump}"
   joins:
     ring: [peg, hole]
@@ -201,7 +202,7 @@ hint:
       terms: { shape: { row: "shape = row", column: "shape = column", block: "true" } }
       marks: { stripes: { shape: pieces } }
       relation: judged
-    - { step: rivals, ring: *jump, marks: { outline: { jump: goods } } }
+    - { step: rivals, ring: *jump, marks: { outline: { jump: goods }, stripes: { jump: lost } } }
     - step: joins
       when: "stranded = joins"
       ring: *jump

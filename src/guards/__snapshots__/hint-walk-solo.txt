@@ -5,7 +5,7 @@ Standard: 3x3 Hard #0: 85 steps, solved, dd1c58436bc0c07d [dup:15 hiddenSingle:1
 Standard: 3x3 Extreme #0: 62 steps, solved, 18a5a44a3c4f3004 [dup:4 hiddenSingle:14 intersect:3 note:3 regionsFull:33 single:4 wing:1]
 Standard: 3x3 Unreasonable #0: 36 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 8891cb650673011f [hiddenSingle:10 intersect:8 note:9 regionsFull:5 set:3 setRows:1]
 Standard: 3x3 Normal, X #0: 59 steps, solved, 61bc120d2493ea8b [hiddenSingle:17 regionsFull:42]
-Standard: 3x3 Easy, Killer #0: 226 steps, solved, ca2c2a58ccc768ae [cageMinMax:70 cageSingle:18 cageSums:23 dup:40 hiddenSingle:25 note:12 regionsFull:16 single:22]
+Standard: 3x3 Easy, Killer #0: 226 steps, solved, 930e45360991908a [cageMinMax:70 cageSingle:18 cageSums:23 dup:40 hiddenSingle:25 note:12 regionsFull:16 single:22]
 Jigsaw: 9x9 Easy #0: 55 steps, solved, a72b6cbf68328c99 [hiddenSingle:15 regionsFull:40]
 Standard: 2x3 Easy, Symmetry: None #0: 27 steps, solved, b4b28c968e5a383a [hiddenSingle:5 regionsFull:22]
 Standard: 2x3 Easy, Symmetry: 4-way rotation #0: 24 steps, solved, 3dcbc0016e455e8f [regionsFull:24]

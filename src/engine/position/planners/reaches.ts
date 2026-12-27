@@ -23,7 +23,12 @@
 
 import type { Relation } from "../../contract/hint-words.ts";
 import { bestBy } from "../../hint/best-by.ts";
-import { type Allowance, judgeRivals, type Verdict } from "../../hint/rival-judging.ts";
+import {
+  type Allowance,
+  judgeRivals,
+  saidOf,
+  type Verdict,
+} from "../../hint/rival-judging.ts";
 import type { SearchOutcome } from "../../hint/search-outcome.ts";
 import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
@@ -56,9 +61,9 @@ interface ReachesFacts {
   readonly starts: boolean;
   /** No other move leaves as many moves to make. */
   readonly roomiest: boolean;
-  /** `only` where the one other move there is leads to a position that cannot
+  /** `oneOther` where the one other move there is leads to a position that cannot
    * finish, else `unsettled`. */
-  readonly verdict: "unsettled" | "only";
+  readonly verdict: "unsettled" | "oneOther";
   /** The cells that other move changes. */
   readonly rival: readonly number[];
   readonly relation: Relation | null;
@@ -372,19 +377,17 @@ function factsOf<
           return distance(r, s.board) === null ? "lost" : "finishes";
         })
       : null;
-  const either = judged !== null && judged.claim.kind === "only";
+  const said = judged === null ? null : saidOf(judged.claim);
+  const either = said?.verdict === "oneOther";
   return {
     left: line.length,
     fills: full(after[how.layer], w, h, target),
     frees,
     starts,
     roomiest,
-    verdict: either ? "only" : "unsettled",
+    verdict: either ? "oneOther" : "unsettled",
     rival: either ? changed(how, p, rivals[0].board) : [],
-    relation:
-      either && judged !== null && "relation" in judged.claim
-        ? judged.claim.relation
-        : null,
+    relation: either ? said.relation : null,
   };
 }
 

@@ -81,7 +81,7 @@ steps:
   rivals:
     ring: [run, string]
     terms: {}
-    verdict: { of: move, said: [only] }
+    verdict: { of: move, said: [oneOther, only] }
     move: "{hang}"
 settings:
   colors:

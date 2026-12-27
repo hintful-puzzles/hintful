@@ -1551,7 +1551,7 @@ export const MODULES = [
       {
         within: "settleRivals",
         why: "the rivals' judging is told",
-        find: "facts.verdict = claim.kind;",
+        find: "facts.verdict = verdict;",
         replace: 'facts.verdict = "unsettled";',
       },
       {
@@ -2379,12 +2379,6 @@ export const MODULES = [
         why: "a striped push is drawn with no stripes",
         find: 'for (const c of pushMarks("stripes").flatMap(across)) flags[c] |= STRIPED;',
         replace: "",
-      },
-      {
-        within: "markFlags",
-        why: "an outlined push's arrow is drawn on the crate's square and cut off at its edge",
-        find: "flags[index(j.to)] |= 1 << (ARRIVES_SHIFT + d);",
-        replace: "void d;",
       },
       {
         within: "travelViewOf",

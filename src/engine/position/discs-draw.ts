@@ -264,14 +264,20 @@ function discMarks(named: ReturnType<typeof stepMarks>, w: number) {
       ? [index(from), index(to)]
       : [index(from), (index(from) + index(to)) / 2, index(to)];
   const arrowsAt = new Map<number, Journey[]>();
-  for (const j of named.of("outline", JOURNEY))
+  // One striped jump is three squares in a line. Several run together where
+  // they touch, so an arrow along each tells them apart.
+  const striped = named.of("stripes", JOURNEY);
+  for (const j of [
+    ...named.of("outline", JOURNEY),
+    ...(striped.length > 1 ? striped : []),
+  ])
     for (const c of across(j)) arrowsAt.set(c, [...(arrowsAt.get(c) ?? []), j]);
   return {
     ringed: new Set(named.of("ring", CELL).map(index)),
     outlined: new Set(named.of("outline", CELL).map(index)),
     striped: new Set([
       ...named.of("stripes", CELL).map(index),
-      ...named.of("stripes", JOURNEY).flatMap(across),
+      ...striped.flatMap(across),
     ]),
     arrowsAt,
   };

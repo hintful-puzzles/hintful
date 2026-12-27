@@ -73,15 +73,15 @@ steps:
     marks: { outline: [victim], stripes: [push] }
     look: "{stripes push: the striped push} would leave {if own: it | {outline victim: the outlined crate}} stuck for good"
     move: "push {ring: this crate} {way}"
-  # The crate's other pushes were settled; those with arrows can finish.
+  # The crate's other pushes were settled; those striped lose.
   rivals:
     ring: push
     terms: { way: *way }
-    marks: { outline: [push] }
+    marks: { stripes: [push] }
     verdict:
       of: "push of {ring: this crate}"
-      these: "pushes of {ring: this crate} along {outline push: the arrows}"
-      said: [onlyThese, alsoThese]
+      lost: "{ring: this crate}'s {stripes push: striped push | striped pushes}"
+      said: [oneOther, theseLose]
     move: "push it {way}"
   # A run of pushes of one crate onto a goal.
   run:
@@ -143,7 +143,7 @@ hint:
     - step: rivals
       ring: "{o, t}"
       terms: { way: way }
-      marks: { outline: { push: goods } }
+      marks: { stripes: { push: lost } }
     - step: run
       when: "run != none"
       ring: "{o, t}"

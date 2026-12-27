@@ -33,6 +33,14 @@ sections about hooks and the plan are about that engine code.
 5. **Run the app and read each sentence against its frame.**
    How a step is drawn is [`hints-marks.md`](./hints-marks.md).
 
+**The engine says what a game would only repeat**, and refuses a description
+that words it itself: which regions a placed value may not repeat in, wherever
+a board's notes speak of them ([`hints-candidates.md`](./hints-candidates.md)
+§ "A sentence names which kinds of region"); what a search settled of the other
+moves, and which of them are marked ([`hints-search.md`](./hints-search.md)
+§ "Judge the rivals of a searched move"); and in the help, that a hint explains
+its step, and what a dead end is.
+
 ## Sections
 
 | Section | Read it when |

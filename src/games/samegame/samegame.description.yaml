@@ -37,9 +37,10 @@ help:
     The step says why it picked that group where it can show it. A square that
     is the last of its color can never be removed, so a hint warns you off a
     group whose removal would leave one, or would leave no two squares of one
-    color side by side. Where it has checked every other group, it says which of
-    them lead to a dead end, a board that can never be cleared. Otherwise it points out a square with no partner of
-    its color beside it that the removal brings one to.
+    color side by side. Where it has checked the other groups, it says which of
+    them lead to a dead end, a board that can never be cleared, or, where those
+    are most of them, which do not. Otherwise it points out a square with no
+    partner of its color beside it that the removal brings one to.
 
     **Show solution** clears the board for you.
   callouts:
@@ -125,12 +126,13 @@ steps:
     move: *remove
   rivals:
     ring: cell
-    terms: { groups: number }
-    marks: { outline: [cell] }
+    terms: { groups: number, losing: number }
+    marks: { outline: [cell], stripes: [cell] }
     verdict:
       of: group
       these: "{ring: this group} and {outline cell: {groups: the outlined group | the outlined groups}}"
-      said: [none, every, only, onlyThese, alsoThese]
+      lost: "removing {stripes cell: {losing: the striped group | the striped groups}}"
+      said: [none, every, oneOther, only, onlyThese, theseLose]
     move: *remove
   joins:
     ring: cell
@@ -199,7 +201,7 @@ play:
   hintMarks:
     ring: the group to remove, ringed with an edge that shows on a group of any color.
     outline: a square that is the last of its color, or has no square of its color beside it; or the other groups that avoid a dead end too.
-    stripes: another group whose removal would leave the board so it can never be cleared.
+    stripes: another group, or several, whose removal would leave the board so it can never be cleared.
 hint:
   planner:
     clears: remove
@@ -222,8 +224,8 @@ hint:
       marks: { stripes: { cell: "rival" } }
     - step: rivals
       ring: *group
-      terms: { groups: kept }
-      marks: { outline: { cell: goods } }
+      terms: { groups: kept, losing: losing }
+      marks: { outline: { cell: goods }, stripes: { cell: lost } }
     - step: joins
       when: "joins != s"
       ring: *group

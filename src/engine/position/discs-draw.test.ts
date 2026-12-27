@@ -265,6 +265,39 @@ describe("a board of discs", () => {
     expect(cleared.some((o) => paintsWith(o, COL_HINT_OUTLINE))).toBe(false);
   });
 
+  it("draws an arrow along each of several striped jumps, and none along one alone", () => {
+    const jump = (from: number, to: number) => ({ from: at(from), to: at(to) });
+    const arrows = (jumps: readonly { from: Point; to: Point }[]) => {
+      const words = unshaped(
+        phrase`${mark.as("stripes", JOURNEY, [...jumps], "the striped jumps")}.`,
+        "callout",
+      );
+      const dr = new RecordingDrawing(fixture.colors(DEFAULT_BACKGROUND));
+      fixture.redraw(dr, fixture.newDrawState(made, TS), {
+        prev: null,
+        state: made,
+        dir: 1,
+        ui: fixture.newUi(made),
+        animTime: 0,
+        flash: NO_FLASH,
+        hint: {
+          move: { move: "jump", f: 0, o: 0, t: 0 },
+          rung: "test",
+          explanation: words.text,
+          words,
+        },
+      });
+      const heads = opsOfKind(dr.ops, "polygon").map((o) => JSON.stringify(o.points));
+      return { heads: new Set(heads).size, hatched: opsOfKind(dr.ops, "hatch").length };
+    };
+    // Side by side, their stripes are one block of six squares.
+    expect(arrows([jump(10, HOLE)])).toEqual({ heads: 0, hatched: 3 });
+    expect(arrows([jump(10, HOLE), jump(11, HOLE + 1)])).toEqual({
+      heads: 2,
+      hatched: 6,
+    });
+  });
+
   it("outlines inside the ring where one square has both", () => {
     const [ops] = drawn([{ marks: { ring: 10, outline: 10, stripes: 17 } }]);
     const [ring] = opsOfKind(ops, "ring");

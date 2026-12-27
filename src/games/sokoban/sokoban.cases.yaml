@@ -16,31 +16,34 @@ hint:
     - {w: 10, h: 12}
   seeds: 40
   pins:
-    # The hand-written hint's pins, said the same by the description's
-    # (design § "Built in 3.4"), each with how many of the positions its scan
-    # walked held the rung: of 937 on 40 boards (2026-10-04), or of 3824 on
-    # 160 (2026-10-05).
-    # Held on 86 of 937 (a push that would jam the barrel).
+    # Held on 163 of 937 positions walked.
     trap: "10x12:w12s3twf2w3b2s5w2stsfs4w2bs2btsbsw2t2st2stbw2sb2sbs2tw2s3fs4w2bs4fsfw2t2sbus3w3tbs5w11"
-    # Held on 109 of 3824.
-    only: "10x12:w24s2tw7sbw8s3btw7stsw7sb2w4tbs3tw6s2b2w6sbt2w5futbtw11"
-    # Held on 6 of 937.
-    onlyThese: "10x12:w11s2fsfs2fw2s5fs2w2s2fsfs2fw2us2ts2btw2fs2bs4w2fbt2sbt2w2tsb2tbsbw2ts4tbsw2bs2bs4w2s3tsfs2w11"
-    # Held on 4 of 3824.
-    alsoThese: "10x12:w13tbsw6tbs3w7tbtbtw5bsbtw3tw2sus2w3bs3fs3w2s2wstswsw2tbs2bsbtw4sbtsbsw6tbstw11"
-    # Held on 8 of 937.
+    # Held on 22 of 937 positions walked.
+    oneOther:
+      id: "10x12:w15tbsw5s5w5s3bwtw4tbstsbw4s2fws2w5s2w5s2ws2w5s5btw3bsw2s4w2vbtw16"
+      moves:
+        - {move: push, s: 101, o: 102, t: 103}
+        - {move: push, s: 58, o: 48, t: 38}
+        - {move: push, s: 17, o: 16, t: 15}
+    # Held on 3 of 55798 small rooms built at random; none of 937 positions walked.
+    only: "7x7:w8s4w3s3wsw2substw2s3bsw2stwsw9"
+    # Held on 6 of 937 positions walked.
+    theseLose: "10x12:w13tbsw6tbs3w7tbtbtw5bsbtw3tw2sus2w3bs3fs3w2s2wstswsw2tbs2bsbtw4sbtsbsw6tbstw11"
+    # Held on 8 of 937 positions walked.
     fillFirst: "10x12:w11tbtbs2btw3s4btw4fws2bstw3s3fs3w2tbs4tbw2s2tsfbstw2sb2susf2w2fsts5w2s2fs4fw3fs3w14"
-    # Held on 77 of 937.
+    # Held on 77 of 937 positions walked.
     clearsWay: "10x12:w11tbtbs2btw3s4btw4fws4tw3s3tbs2w2tbs2bstbw2s2tstbstw2sb2sbsf2w2tbts5w2s2fus3fw3fs3w14"
-    # Held on 454 of 937.
+    # Held on 454 of 937 positions walked.
     onTarget: "10x12:w11s2tsfs2fw2sbs3fs2w2s2fstbufw2bs2ts2btw2ts2bsbs2w2fbt2s2t2w2ts2btbsbw2tsbs2tbsw2sbsbsbs2w2s3tsts2w11"
-    # Held on 22 of 937.
+    # Held on 22 of 937 positions walked.
     freesYou: "10x12:w12s3twt2w3b2s2bsbw2stsfs4w2bs3tsbsw2t2sftstbw2sb2ubs2tw2s3fs4w2bs4fsfw2t2s3bs2w3tbs5w11"
-    # Held on 119 of 937, a run's first push, its next and its last.
+    # Held on 119 of 937 positions walked.
     runFirst: "10x12:w11tbtbs2btw3s4btw4fws4tw3s3tbs2w2tbs2bstbw2s2tstbstw2sb2sbsf2w2tbtsbs3w2s2ts3ufw3fs3w14"
+    # Held on 25 of 937 positions walked.
     runNext: "10x12:w11tbtbs2btw3s4btw4fws4tw3s3tbs2w2tbs2bstbw2s2tstbstw2sb2sbsf2w2tbtsbs3w2s2ts3ufw3fs3w14"
+    # Held on 119 of 937 positions walked.
     runLast: "10x12:w11tbtbs2btw3s4btw4fws4tw3s3tbs2w2tbs2bstbw2s2tstbstw2sb2sbsf2w2tbtsbs3w2s2ts3ufw3fs3w14"
-    # Held on 66 of 937.
+    # Held on 66 of 937 positions walked.
     plain: "10x12:w11s2fsfs2fw2s5fs2w2s2fsfs2fw2s3fs3fw2fs2us4w2fbt2sbt2w2tsb2tbsbw2ts4tbsw2bs2bs4w2s3tsfs2w11"
 
 ids:

@@ -108,13 +108,12 @@ steps:
     terms: { n: number }
     move: "{pour}"
     effect: "that fills it"
-  # The board has two pours, and the other, striped, leads to a dead end;
-  # the rival judging's relation says "so".
+  # The board has two pours, and the other, striped, leads to a dead end.
   either:
     ring: [run, tube]
     terms: { n: number }
     marks: { stripes: [pour] }
-    look: "the only other pour, {stripes pour: the striped one}, {deadEnd}"
+    verdict: { of: pour, lost: "{stripes pour: the striped pour}", said: [oneOther] }
     move: "{pour}"
   # The next pour of the line moves the ball this one uncovers.
   frees:
@@ -210,11 +209,9 @@ hint:
       terms: &n { n: "moved(f, t)" }
     - { step: fills, when: fills, ring: *pour, terms: *n }
     - step: either
-      when: "verdict = only"
       ring: *pour
       terms: *n
       marks: { stripes: { pour: rival } }
-      relation: judged
     - step: frees
       when: frees
       ring: *pour

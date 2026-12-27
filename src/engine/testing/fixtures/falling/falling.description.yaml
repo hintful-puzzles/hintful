@@ -75,12 +75,13 @@ steps:
     move: *remove
   rivals:
     ring: cell
-    terms: { groups: number }
-    marks: { outline: [cell] }
+    terms: { groups: number, losing: number }
+    marks: { outline: [cell], stripes: [cell] }
     verdict:
       of: group
       these: "{ring: this group} and {outline cell: {groups: the outlined group | the outlined groups}}"
-      said: [none, every, only, onlyThese, alsoThese]
+      lost: "removing {stripes cell: {losing: the striped group | the striped groups}}"
+      said: [none, every, oneOther, only, onlyThese, theseLose]
     move: *remove
   joins:
     ring: cell
@@ -145,8 +146,8 @@ hint:
       marks: { stripes: { cell: "rival" } }
     - step: rivals
       ring: *group
-      terms: { groups: kept }
-      marks: { outline: { cell: goods } }
+      terms: { groups: kept, losing: losing }
+      marks: { outline: { cell: goods }, stripes: { cell: lost } }
     - step: joins
       when: "joins != s"
       ring: *group

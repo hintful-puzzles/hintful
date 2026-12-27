@@ -61,15 +61,34 @@ hint:
       moves:
         - {move: jump, f: 24, o: 23, t: 22}
     # Held on 2 of 488 positions walked.
-    only:
+    oneOther:
       id: "5x5random:OOOOPOOPPPPPHPPPOPPPPOPPO"
       moves:
         - {move: jump, f: 22, o: 17, t: 12}
+    # Held on 3 of 5766 boards of pegs strewn at random; none of 488 walked: the hint seldom comes to one.
+    only: "5x5random:HPHPPPPHOHHPHPPHHHHPHHHHH"
     # Held on 231 of 488 positions walked.
     every: "5x5random:PPOOOPPPOOPPHPPPPPOOPHPPO"
-    # Held on 120 of 488 positions walked.
-    onlyThese: "5x5random:OOPPPOOPOPOPHPPPPPOPPHPPO"
-    alsoThese: "7x7:PPHHOOOOPPHHOHOOHPHHHOHPPPPPOOPHHPPOHHPPPPOOOHOOO"
+    # Held on 5 of 488 positions walked.
+    onlyThese:
+      id: "7x7random:OPPPPPHPPHPOPPOPPPPPPOOPPPPOOOHOOOOOOPPPOOPHPPOOO"
+      moves:
+        - {move: jump, f: 45, o: 44, t: 43}
+        - {move: jump, f: 42, o: 43, t: 44}
+        - {move: jump, f: 44, o: 37, t: 30}
+        - {move: jump, f: 39, o: 38, t: 37}
+        - {move: jump, f: 23, o: 16, t: 9}
+        - {move: jump, f: 37, o: 30, t: 23}
+        - {move: jump, f: 2, o: 9, t: 16}
+        - {move: jump, f: 4, o: 3, t: 2}
+        - {move: jump, f: 20, o: 13, t: 6}
+        - {move: jump, f: 6, o: 5, t: 4}
+        - {move: jump, f: 19, o: 12, t: 5}
+        - {move: jump, f: 5, o: 4, t: 3}
+        - {move: jump, f: 7, o: 8, t: 9}
+        - {move: jump, f: 10, o: 9, t: 8}
+    # Held on 115 of 488 positions walked.
+    theseLose: "7x7:PPHHOOOOPPHHOHOOHPHHHOHPPPPPOOPHHPPOHHPPPPOOOHOOO"
     # Held on 22 of 488 positions walked.
     joins: "7x7random:OOOOOOPOOOPPOPOPPPHPHPPPHPOPOPPPPPHPPPPOOPOOOOPPP"
     # Held on 5 of 488 positions walked.

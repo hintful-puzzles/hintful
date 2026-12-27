@@ -13,6 +13,32 @@ be a step and a rung of its own.
 - **THEN** the hints say "Every other jump leads to a dead end" and "Every other group leads
   to a dead end"
 
+### Requirement: A verdict marks the moves that lose, unless those as good are fewer
+
+A step that speaks of a move's rivals SHALL mark the ones that lose and offer its move as one
+way to avoid them (`saidOf`, `src/engine/hint/rival-judging.ts`). It SHALL mark the moves as
+good instead only where every rival was settled and those, the offered move among them, are
+fewer. Where the one rival there is loses, the sentence SHALL name it as the only other move,
+marked, and conclude with "so". It SHALL never say that some rival fails without marking which.
+
+#### Scenario: Few of many jumps lose
+
+- **WHEN** ten jumps can be made in Pegs, one is proved lost and a finish is found after each
+  of the others
+- **THEN** the step stripes that one, says it would lead to a dead end, and offers its own jump
+  as one way to avoid it
+
+#### Scenario: Most groups lose
+
+- **WHEN** every other group in Same Game is settled, one keeps the board clearable and three
+  lead to a dead end
+- **THEN** the step says only this group and the outlined one avoid a dead end
+
+#### Scenario: Some rivals were not settled
+
+- **WHEN** some rivals are proved lost and others were not settled within the allowance
+- **THEN** the step stripes the lost ones and says nothing of the others
+
 ### Requirement: No planning game words a verdict on a move itself
 
 A planning game's sentence about a move of its own choosing SHALL say that it leads to a dead

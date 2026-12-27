@@ -30,14 +30,20 @@ export const ENGINE_PHRASES: Readonly<Record<string, string>> = {
   noDeadEnd: `avoids ${DEAD_END}`,
 };
 
-/** What is said of each verdict, `$of` and `$these` the game's nouns. */
+/** What is said of each verdict, `$of`, `$these` and `$lost` the game's
+ * nouns, and `$one` the rival by its noun, marked as `lost` is. */
 const LOOKS = {
   none: "there is no other $of",
   every: "every $of {noDeadEnd}",
+  oneOther: "$one {deadEnd}",
   only: "every other $of {deadEnd}",
   onlyThese: `only $these avoid ${DEAD_END}`,
-  alsoThese: `$these avoid ${DEAD_END}; some others do not`,
+  theseLose: `$lost would lead to ${DEAD_END}`,
 } as const;
+
+/** What stands between the moves that lose and the one offered, which is one
+ * of those that do not. */
+const AVOIDS = "One way to avoid it";
 
 type Said = keyof typeof LOOKS;
 
@@ -57,6 +63,7 @@ export class VerdictError extends Error {
 interface Verdict {
   readonly of: string;
   readonly these?: string;
+  readonly lost?: string;
   readonly said: readonly Said[];
 }
 
@@ -81,8 +88,34 @@ interface Hinting {
   readonly hint?: { readonly say?: readonly Entry[] };
 }
 
-/** Whether `said` marks the moves that are as good. */
-const marksThem = (said: Said): boolean => LOOKS[said].includes("$these");
+/** The one rival there is, by its noun, in the mark `lost` has: "the striped
+ * jump" is "the only other jump", marked the same. Unmarked where the game
+ * marks none. */
+function oneOther(of: string, lost?: string): string {
+  const [noun, ...rest] = of.split(" ");
+  const mark = /\{(\w+ \w+):/.exec(lost ?? "")?.[1];
+  const named = `the only other ${noun}`;
+  return [mark === undefined ? named : `{${mark}: ${named}}`, ...rest].join(" ");
+}
+
+/** The words of `said`, in the game's nouns; refusing a verdict that marks
+ * moves the game does not name. */
+function lookOf(id: string, { of, these, lost }: Verdict, said: Said): string {
+  const named = { $these: these, $lost: lost };
+  let look = LOOKS[said]
+    .replace("$one", () => oneOther(of, lost))
+    .replace("$of", () => of);
+  for (const [slot, words] of Object.entries(named)) {
+    if (!look.includes(slot)) continue;
+    if (words === undefined)
+      throw new VerdictError(
+        ["steps", id, "verdict"],
+        `says ${said}, and names no \`${slot.slice(1)}\``,
+      );
+    look = look.replace(slot, () => words);
+  }
+  return look;
+}
 
 /** `text` with every phrase it says, itself or through another, after it. */
 function withItsPhrases(
@@ -111,12 +144,13 @@ const readOf = (all: Fields, read: string): Fields =>
     ),
   );
 
-/** `of` with `marks` and `terms` as a verdict's own words read them. */
-function narrowed(of: Fields, said: Said, terms: Fields): Fields {
+/** `of` with the `marks` and `terms` that `read`, a verdict's own words, names. */
+function narrowed(of: Fields, read: string, terms: Fields): Fields {
   const { marks, terms: _t, ...rest } = of;
+  const drawn = readOf((marks ?? {}) as Fields, read);
   return {
     ...rest,
-    ...(marks !== undefined && marksThem(said) ? { marks } : {}),
+    ...(Object.keys(drawn).length === 0 ? {} : { marks: drawn }),
     ...(Object.keys(terms).length === 0 ? {} : { terms }),
   };
 }
@@ -126,19 +160,18 @@ function stepsOf(
   id: string,
   { verdict, ...step }: Step & { readonly verdict: Verdict },
   phrases: Readonly<Record<string, string>>,
-): [Said, Fields][] {
+): [Said, Fields, string][] {
   if ("look" in step || "wordings" in step)
     throw new VerdictError(["steps", id], "a verdict is its step's look");
-  const { of, these, said } = verdict;
-  return said.map((v) => {
-    if (marksThem(v) && these === undefined)
-      throw new VerdictError(
-        ["steps", id, "verdict"],
-        `says ${v}, and names no \`these\``,
-      );
-    const look = LOOKS[v].replace("$of", () => of).replace("$these", () => these ?? "");
+  return verdict.said.map((v) => {
+    const look = lookOf(id, verdict, v);
     const read = withItsPhrases(JSON.stringify([look, step]), phrases);
-    return [v, { ...narrowed(step, v, readOf(step.terms ?? {}, read)), look }];
+    const made = {
+      ...narrowed(step, read, readOf(step.terms ?? {}, read)),
+      look,
+      ...(v === "theseLose" ? { answers: AVOIDS } : {}),
+    };
+    return [v, made, read];
   });
 }
 
@@ -171,13 +204,13 @@ export function withVerdicts<T>(data: T): T {
   refuseOwnVerdicts(file);
   const phrases = file.phrases ?? {};
   const steps: Record<string, Fields> = {};
-  const expanded = new Map<string, [Said, Fields][]>();
+  const expanded = new Map<string, [Said, Fields, string][]>();
   for (const [id, step] of Object.entries(file.steps)) {
     const { verdict } = step;
-    const made: [string, Fields][] =
-      verdict === undefined ? [[id, step]] : stepsOf(id, { ...step, verdict }, phrases);
-    if (verdict !== undefined) expanded.set(id, made as [Said, Fields][]);
-    for (const [name, s] of made) {
+    const said =
+      verdict === undefined ? null : stepsOf(id, { ...step, verdict }, phrases);
+    if (said !== null) expanded.set(id, said);
+    for (const [name, s] of said ?? [[id, step] as const]) {
       if (name in steps)
         throw new VerdictError(["steps", id], `two steps are named ${name}`);
       steps[name] = s;
@@ -188,15 +221,16 @@ export function withVerdicts<T>(data: T): T {
     const made = expanded.get(entry.step);
     if (made === undefined) return [entry];
     const { when, terms } = entry;
-    return made.map(([v, step]) => ({
+    return made.map(([v, step, read]) => ({
       ...narrowed(
         entry,
-        v,
+        read,
         readOf(terms ?? {}, `{${Object.keys(step["terms"] ?? {}).join("{")}`),
       ),
       step: v,
       when: `verdict = ${v}${when === undefined ? "" : ` and (${when})`}`,
-      relation: "judged",
+      // Moves that lose are answered by one way to avoid them.
+      ...(v === "theseLose" ? {} : { relation: "judged" }),
     }));
   });
   return {

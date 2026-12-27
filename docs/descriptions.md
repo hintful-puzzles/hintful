@@ -2800,7 +2800,7 @@ moves never listed).
   moves, the roomiest on a tie, then the first by column), the proof of loss
   and a rival's judging; past the budget the hint says the position is out of
   reach. Its facts are `left`, `fills`, `frees`, `starts`, `roomiest`,
-  `verdict` (`only` where the one other move leads to a position nothing
+  `verdict` (`oneOther` where the one other move leads to a position nothing
   sorts), `rival` (the cells that move changes) and `relation`. A step's
   amounts (the balls a pour moves, the color beneath) are formulas of the
   position and the move's binders, in a `define`. The compiled move is the
@@ -3007,13 +3007,14 @@ moves never listed).
   `soon` where every reply does), then a run of three jumps that clears a line
   of three or six that clear a block of two by three (`shape`, one planned
   move a jump, `continues` after the first), then the rival judging
-  (`verdict`, `goods`, `kept`), then the pieces the definition `alone` holds
+  (`verdict`, `goods`, `kept`, `lost`), then the pieces the definition `alone` holds
   of (`stranded`: `joins`, `leaves`). Its other facts are `left`, `samePiece`,
   `victim`, `rival` and `relation`. The rival's `frozen` claim and the
   `alone` view are the compiled ones, not packed copies, since they are asked
   of a few boards a hint. A jump is two cells in a mark: `discs`' `jumps` names
   the sort, whose cells are the piece's and the hole's in pairs, drawn as
-  stripes across the three squares, or, outlined, as an arrow. Exemplar:
+  stripes across the three squares, with an arrow along each where a step
+  stripes several, or, outlined, as an arrow. Exemplar:
   `pegging`.
 - **A layer of balls in columns is drawn as `tubes`**
   ([`tubes-draw.ts`](../src/engine/position/tubes-draw.ts), the geometry in
@@ -3374,8 +3375,8 @@ moves never listed).
   first the move leaving the fewest cells of the definition `fewest`, a
   view, and is lost at a glance where a dead-end claim holds. Its facts name
   what it settled: `springs` the claim a rival springs, by the description's
-  own id, with `rival` and `victim`; `verdict` the rival judging's claim,
-  with `goods` and `kept`; `joins`; and `left`. A `say` entry's `when` may
+  own id, with `rival` and `victim`; `verdict` what is said of the rivals,
+  with `goods` and `kept`, or `lost` and `losing`; `joins`; and `left`. A `say` entry's `when` may
   compare a fact of words to one: `springs = last`. `relation: judged` says
   the relation the judging gave, "so" only where every rival was judged
   lost. Exemplar: the

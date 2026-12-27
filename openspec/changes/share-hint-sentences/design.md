@@ -39,6 +39,12 @@ five: a move *leads to a dead end* or *avoids* one. "Can still finish" was dropp
 would be a second name for the same thing. "Every" is said positively, because "One of
 them:" follows it and has nothing to point at after "No jump leads to a dead end".
 
+**The marks, changed the same day.** Three cold readers could not tell which move loses. On a
+crowded Pegs board nine arrows showed the good jumps, and the one that lost was the one with no
+arrow. A step now stripes the moves that lose, and marks the good ones only where they are
+fewer, so "some others do not" is gone. Over the walks of the pins' boards that is 46 steps
+striped to 4 with arrows in Pegs, and never arrows in Sokoban, where a barrel has four pushes.
+
 Kept apart, with why: Inertia's walls and mines, and Pair Down's stranded number, show the
 reason, which is better than the verdict; Numgame judges how short a line is, not whether
 one is left.

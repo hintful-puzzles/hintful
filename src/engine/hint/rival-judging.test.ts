@@ -3,6 +3,7 @@ import {
   type Allowance,
   claimRelation,
   judgeRivals,
+  saidOf,
   type Verdict,
 } from "./rival-judging.ts";
 
@@ -44,6 +45,28 @@ describe("judgeRivals", () => {
     expect(form(["finishes", "lost"])).toEqual(oneOf);
     expect(form(["finishes"])).toEqual(oneOf);
     expect(form(["unknown"])).toBeNull();
+  });
+
+  it("marks the fewer: the moves that lose, or those as good", () => {
+    const said = (...vs: Verdict[]) => {
+      const { verdict, goods, lost } = saidOf(judgeAll(vs).claim);
+      return [verdict, goods.length, lost.length];
+    };
+    expect(said()).toEqual(["none", 0, 0]);
+    expect(said("finishes")).toEqual(["every", 0, 0]);
+    expect(said("lost")).toEqual(["oneOther", 0, 1]);
+    expect(said("lost", "lost")).toEqual(["only", 0, 0]);
+    // The offered move is as good too, so one other makes two.
+    expect(said("finishes", "lost", "lost")).toEqual(["theseLose", 0, 2]);
+    expect(said("finishes", "lost", "lost", "lost")).toEqual(["onlyThese", 1, 0]);
+    // Nothing is said of a rival left unsettled.
+    expect(said("finishes", "lost", "lost", "lost", "unknown")).toEqual([
+      "theseLose",
+      0,
+      3,
+    ]);
+    expect(said("lost", "unknown")).toEqual(["theseLose", 0, 1]);
+    expect(said("finishes", "unknown")).toEqual(["unsettled", 0, 0]);
   });
 
   it("shares one allowance across the rivals, in order", () => {

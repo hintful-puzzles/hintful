@@ -10,7 +10,7 @@ const game = (verdict: object, over: object = {}) => ({
     rivals: {
       ring: "cell",
       terms: { n: "number", way: ["left", "right"] },
-      marks: { outline: ["jump"] },
+      marks: { outline: ["jump"], stripes: ["jump"] },
       verdict,
       move: "jump {way}",
     },
@@ -24,7 +24,7 @@ const game = (verdict: object, over: object = {}) => ({
         when: "left > 1",
         ring: "{f}",
         terms: { n: "kept", way: "way" },
-        marks: { outline: { jump: "goods" } },
+        marks: { outline: { jump: "goods" }, stripes: { jump: "lost" } },
       },
       { step: "plain", ring: "{f}" },
     ],
@@ -34,7 +34,7 @@ const game = (verdict: object, over: object = {}) => ({
 describe("a step's verdict on a move's rivals", () => {
   it("becomes a step a verdict, with the marks and terms its words read", () => {
     const made = withVerdicts(
-      game({ of: "jump", these: "{theArrows}", said: ["only", "alsoThese"] }),
+      game({ of: "jump", these: "{theArrows}", said: ["only", "onlyThese"] }),
     );
     expect(made.steps).toEqual({
       last: { ring: "cell", move: "jump", effect: "that finishes" },
@@ -44,11 +44,11 @@ describe("a step's verdict on a move's rivals", () => {
         look: "every other jump {deadEnd}",
         move: "jump {way}",
       },
-      alsoThese: {
+      onlyThese: {
         ring: "cell",
         terms: { n: "number", way: ["left", "right"] },
         marks: { outline: ["jump"] },
-        look: "{theArrows} avoid a dead end; some others do not",
+        look: "only {theArrows} avoid a dead end",
         move: "jump {way}",
       },
     });
@@ -62,8 +62,8 @@ describe("a step's verdict on a move's rivals", () => {
         relation: "judged",
       },
       {
-        step: "alsoThese",
-        when: "verdict = alsoThese and (left > 1)",
+        step: "onlyThese",
+        when: "verdict = onlyThese and (left > 1)",
         ring: "{f}",
         terms: { n: "kept", way: "way" },
         marks: { outline: { jump: "goods" } },
@@ -73,9 +73,45 @@ describe("a step's verdict on a move's rivals", () => {
     ]);
   });
 
-  it("refuses one that names no move as good where it says some are", () => {
-    expect(() => withVerdicts(game({ of: "jump", said: ["onlyThese"] }))).toThrow(
-      "says onlyThese, and names no `these`",
+  it("stripes the moves that lose, answered by one way to avoid them", () => {
+    const lost = "{stripes jump: the striped jump | the striped jumps}";
+    const made = withVerdicts(
+      game({ of: "jump over it", lost, said: ["oneOther", "theseLose"] }),
+    );
+    expect(made.steps).toMatchObject({
+      // The one rival there is wears the mark itself.
+      oneOther: {
+        marks: { stripes: ["jump"] },
+        look: "{stripes jump: the only other jump} over it {deadEnd}",
+      },
+      theseLose: {
+        marks: { stripes: ["jump"] },
+        look: `${lost} would lead to a dead end`,
+        answers: "One way to avoid it",
+      },
+    });
+    const [, one, these] = made.hint.say;
+    expect(one).toMatchObject({
+      marks: { stripes: { jump: "lost" } },
+      relation: "judged",
+    });
+    // The offered move is one of those that do not, so nothing says "so".
+    expect(these).not.toHaveProperty("relation");
+  });
+
+  it("names the one rival unmarked where the game marks none", () => {
+    const made = withVerdicts(game({ of: "jump", said: ["oneOther"] }));
+    expect(made.steps).toMatchObject({
+      oneOther: { look: "the only other jump {deadEnd}" },
+    });
+  });
+
+  it.each([
+    ["onlyThese", "these"],
+    ["theseLose", "lost"],
+  ])("refuses %s of a game that names no `%s`", (said, field) => {
+    expect(() => withVerdicts(game({ of: "jump", said: [said] }))).toThrow(
+      `says ${said}, and names no \`${field}\``,
     );
   });
 

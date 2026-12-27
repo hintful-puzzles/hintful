@@ -71,7 +71,7 @@ describe("a planner that reaches, on `reaching`", () => {
       [
         "last",
         "fills",
-        "either",
+        "oneOther",
         "frees",
         "empties",
         "roomiest",

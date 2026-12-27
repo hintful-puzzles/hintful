@@ -146,7 +146,7 @@ steps:
   rivals:
     ring: [run, string]
     terms: { n: number }
-    verdict: { of: move, said: [only] }
+    verdict: { of: move, said: [oneOther, only] }
     move: "{hang}"
   # The run was all that kept its string from its own color.
   clears:

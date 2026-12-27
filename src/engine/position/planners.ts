@@ -6,6 +6,7 @@
  */
 
 import type { Relation } from "../contract/hint-words.ts";
+import { SAID_VERDICTS } from "../hint/rival-judging.ts";
 import type { Crossing, Rational } from "../points/points.ts";
 import { INNERS, PART_KINDS } from "../solve/permutation-parts.ts";
 
@@ -109,8 +110,10 @@ export const PLANNER_FACTS = {
    * rivals: the removals after it on the line; the claim a rival springs, by
    * its id (the description's, which the compiler adds to `none`), the
    * rival's cells and the first cell the claim names on the board it leaves,
-   * where that cell stands now; the rival judging's claim, the cells of the
-   * other moves that keep the board clearable and how many they are; a cell
+   * where that cell stands now; what is said of the rivals (`saidOf`), with the
+   * cells of the other moves it marks and how many they are, those that keep
+   * the board clearable (`goods`, `kept`) or those that lose (`lost`,
+   * `losing`); a cell
    * the definition it prefers the fewest of held of that the move brings out
    * of it, else the move's own; and the relation the judging put between the
    * look and the move. */
@@ -119,9 +122,11 @@ export const PLANNER_FACTS = {
     springs: ["none"] as readonly string[],
     rival: "cells",
     victim: "cell",
-    verdict: ["unsettled", "none", "every", "only", "onlyThese", "alsoThese"],
+    verdict: SAID_VERDICTS,
     goods: "cells",
     kept: "number",
+    lost: "cells",
+    losing: "number",
     joins: "cell",
     relation: "relation",
   },
@@ -130,9 +135,9 @@ export const PLANNER_FACTS = {
    * its rivals, the other jumps from the same position: the jumps after it on
    * the line; whether a rival cuts a piece off, at once or after any reply, by
    * the claim `frozen`, with `samePiece` (the rival is that piece's own),
-   * `victim` and the `rival`'s two cells; the rival judging's claim, with the
-   * `goods` that can still finish (the move's own first, in pairs of cells) and
-   * how many they are (`kept`); a piece `stranded` that the move goes back for
+   * `victim` and the `rival`'s two cells; what is said of the rivals
+   * (`saidOf`), with the jumps it marks in pairs of cells, the `goods` that can
+   * still finish (the move's own first, `kept` of them) or those `lost`; a piece `stranded` that the move goes back for
    * or a rival would leave alone; the `shape` a run of jumps clears, its
    * `pieces` and whether the move `continues` the run; and the `relation`. */
   finishes: {
@@ -141,9 +146,10 @@ export const PLANNER_FACTS = {
     samePiece: "flag",
     victim: "cell",
     rival: "cells",
-    verdict: ["unsettled", "every", "only", "onlyThese", "alsoThese"],
+    verdict: SAID_VERDICTS.filter((v) => v !== "none"),
     goods: "cells",
     kept: "number",
+    lost: "cells",
     stranded: ["none", "joins", "leaves"],
     shape: ["none", "row", "column", "block"],
     pieces: "cells",
@@ -155,7 +161,7 @@ export const PLANNER_FACTS = {
    * whether the move fills the column it lands in; whether it frees what it
    * leaves in its source before the line adds to it; whether it starts an
    * empty column the line then fills; whether no other move leaves as many
-   * moves; the rival judging's claim, `only` where the one other move there is
+   * moves; what is said of the rivals, `oneOther` where the one other move there is
    * leads to a position that cannot finish, else `unsettled`; the cells that
    * move changes; and the relation the judging put between the look and the
    * move. */
@@ -165,7 +171,7 @@ export const PLANNER_FACTS = {
     frees: "flag",
     starts: "flag",
     roomiest: "flag",
-    verdict: ["unsettled", "only"],
+    verdict: ["unsettled", "oneOther"],
     rival: "cells",
     relation: "relation",
   },
@@ -173,14 +179,14 @@ export const PLANNER_FACTS = {
    * astray found (`mends.ts`), told by: the moves the line has; the cell
    * the next move takes from (its own where it is the last), whether that is of
    * what this one leaves in its source, and whether the next lands there;
-   * the rival judging's claim of the position's other moves; and the relation
+   * what is said of the position's other moves (`saidOf`); and the relation
    * the judging put between the look and the move. */
   mends: {
     left: "number",
     next: "cell",
     frees: "flag",
     opens: "flag",
-    verdict: ["unsettled", "none", "every", "only", "onlyThese", "alsoThese"],
+    verdict: SAID_VERDICTS,
     relation: "relation",
   },
   /** A slide of one of several movers, on a shortest line that brings the marked
@@ -232,9 +238,10 @@ export const PLANNER_FACTS = {
    * push of the same piece would leave a piece stuck for good (`trap`), and
    * `why` (in a corner, where no push brings it to a goal, or jammed), whether
    * it is that piece itself (`own`), the piece otherwise (`victim`) and that
-   * push's two cells (`rival`); the rival judging's claim of the piece's other
-   * pushes, judged only where none springs a trap, with the cells of those
-   * that can still finish in pairs, the move's own first (`goods`); an empty
+   * push's two cells (`rival`); what is said of the piece's other pushes
+   * (`saidOf`), judged only where none springs a trap, with the cells of those
+   * that lose in pairs (`lost`), never more than the pushes as good by two, a
+   * piece having four; an empty
    * goal a piece on which would wall off the one this push fills (`shuts`); a
    * piece that cannot reach a goal while this one stands where it is, and can
    * once it is pushed, where the push does not free the token (`blocked`);
@@ -250,8 +257,8 @@ export const PLANNER_FACTS = {
     own: "flag",
     victim: "cells",
     rival: "cells",
-    verdict: ["unsettled", "none", "every", "only", "onlyThese", "alsoThese"],
-    goods: "cells",
+    verdict: SAID_VERDICTS,
+    lost: "cells",
     shuts: "cells",
     blocked: "cells",
     lands: "flag",

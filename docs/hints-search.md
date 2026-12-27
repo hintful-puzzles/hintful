@@ -33,9 +33,9 @@ them.
 4. In `hint`, refuse through `searchRefusal` where the search found no line.
    Otherwise offer the plan's first move, or a short plan.
 5. Judge the move's rivals with `judgeRivals`
-   ([`engine/hint/rival-judging.ts`](../src/engine/hint/rival-judging.ts)), and say only
-   the claim it returns, with the relation it returns (§ "Judge the rivals of
-   a searched move").
+   ([`engine/hint/rival-judging.ts`](../src/engine/hint/rival-judging.ts)), and give a step's
+   `verdict` what `saidOf` returns of the claim (§ "Judge the rivals of a
+   searched move").
 6. Derive the goal a run of moves serves once, from the plan, and carry it on
    the steps (§ "Hold a stable subgoal").
 7. Solve through `solveBySearch`, from the player's position and else from
@@ -368,8 +368,11 @@ rule settles.
   sets what "only" means, and the step's `verdict` names it ("push of this
   barrel"). On a crowded board the rivals are the offered
   piece's other moves, the choice the player faces, not every move there is.
-- **The verdict's words are the engine's**: a step's `verdict` gives the noun and
-  the moves as good, and `{deadEnd}` ends a sentence with a subject of the game's
+- **The verdict's words, and which moves it marks, are the engine's**: a step's
+  `verdict` gives the noun, the moves as good and the moves that lose, and
+  `saidOf` marks the fewer. On a crowded board nearly every move is good, and
+  arrows on all of them leave the one that loses to be found by its missing one.
+  `{deadEnd}` ends a sentence with a subject of the game's
   own ([`rival-verdicts.ts`](../src/describe/rival-verdicts.ts)). Say why a rival
   fails instead wherever the board shows it, in a step before.
 - **Never draw a line of moves that loses past one more move** (owner, 2026-12-27).

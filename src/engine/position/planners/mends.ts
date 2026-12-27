@@ -15,7 +15,7 @@
  */
 
 import { BucketQueue } from "../../board/bucket-queue.ts";
-import { claimRelation, judgeRivals } from "../../hint/rival-judging.ts";
+import { judgeRivals, saidOf } from "../../hint/rival-judging.ts";
 import {
   type SearchOutcome,
   searchRefusal,
@@ -215,13 +215,14 @@ function factsOf<
     allowance.left -= listed;
     return searchVerdict(outcome);
   });
+  const { verdict, relation } = saidOf(claim);
   return {
     left: line.length,
     next: cellOf(second ?? first, how.from),
     frees: second !== undefined && column(second, how.from) === source,
     opens: second !== undefined && column(second, how.to) === source,
-    verdict: claim.kind,
-    relation: claimRelation(claim),
+    verdict,
+    relation,
   };
 }
 

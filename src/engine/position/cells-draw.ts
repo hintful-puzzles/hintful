@@ -29,13 +29,13 @@ import {
 } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { CELL, JOURNEY, type Journey, stepMarks } from "../contract/hint-words.ts";
-import type { Color, Point, Rect, Size } from "../contract/types.ts";
+import type { Color, Point, Rect } from "../contract/types.ts";
 import { octantOf } from "../input/octants.ts";
 import { liveDrag } from "../input/pointer.ts";
 import { glyphFont } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
-import { connect, type Outline, spot } from "../render/path-arrow.ts";
+import { type Outline, spot } from "../render/path-arrow.ts";
 import { drawPiece, pieceOutline } from "../render/piece.ts";
 import { drawMine } from "../render/pieces/mine.ts";
 import { NOTHING_TO_CLEAR, textBox } from "../render/ring.ts";
@@ -165,10 +165,6 @@ const TONE_SHIFT = 11;
 /** A push the hint rings, or stripes, crosses this square. */
 const RINGED = 1 << 13;
 const STRIPED = 1 << 14;
-/** The arrows of outlined pushes: from bit 15 one for each direction one
- * leaves this square along, from bit 23 one for each it arrives along. */
-const LEAVES_SHIFT = 15;
-const ARRIVES_SHIFT = 23;
 
 /** What one layer paints on a square: its value's painter, and the letter
  * written on it, 0 for none. */
@@ -184,33 +180,11 @@ interface Sprite {
   readonly at: Point;
 }
 
-/** The square `dx`, `dy` from the one being drawn: its middle, and the
- * outline of what stands on it, in pixels. */
-type Beside = (
-  dx: number,
-  dy: number,
-) => { readonly middle: Point; readonly standing: Outline };
-
-/** The outlined pushes `flags` has leaving and arriving at the square being
- * drawn: each an arrow from the piece to the middle of the square it goes
- * onto, drawn by both squares. */
-function drawPushes(dr: GameDrawing, ts: number, flags: number, beside: Beside): void {
-  const here = beside(0, 0);
-  for (let d = 0; d < DIRECTIONS.length; d++) {
-    const { x: dx, y: dy } = DIRECTIONS[d];
-    if (flags & (1 << (LEAVES_SHIFT + d)))
-      connect(dr, ts, here.standing, spot(beside(dx, dy).middle), COL_HINT_OUTLINE);
-    if (flags & (1 << (ARRIVES_SHIFT + d)))
-      connect(dr, ts, beside(-dx, -dy).standing, spot(here.middle), COL_HINT_OUTLINE);
-  }
-}
-
 /** What a square shows at rest: what stands on it, over its ground. */
 interface Resting {
   readonly paints: readonly Paint[];
   readonly flags: number;
   readonly ground: number;
-  readonly beside: Beside;
 }
 
 /** What is on its way across a square. */
@@ -227,7 +201,7 @@ function drawCell(
   dr: GameDrawing,
   at: Point,
   ts: number,
-  { paints, flags, ground, beside }: Resting,
+  { paints, flags, ground }: Resting,
   { piece, travel, run }: Passing,
 ): void {
   const { x, y } = at;
@@ -273,7 +247,6 @@ function drawCell(
   }
   if (flags & OUTLINED)
     drawMarkSides(dr, { box: face, outer: 0, inner: 2 }, MARK_ALL, COL_HINT_OUTLINE);
-  drawPushes(dr, ts, flags, beside);
   if (flags & TOKEN)
     drawToken(
       dr,
@@ -663,8 +636,7 @@ const paintsOf = (
   }));
 
 /** Each square's flags for the marks a step names: outlined, and for a
- * push ringed or striped on the piece's square and the one it goes onto,
- * with an arrow leaving the one and arriving at the other. */
+ * push ringed or striped on the piece's square and the one it goes onto. */
 function markFlags(
   draw: CellsDraw,
   named: ReturnType<typeof stepMarks>,
@@ -674,18 +646,13 @@ function markFlags(
   const index = (p: Point) => p.y * w + p.x;
   const flags = new Int32Array(w * h);
   for (const c of named.of("outline", CELL)) flags[index(c)] |= OUTLINED;
-  const pushMarks = (role: "ring" | "stripes" | "outline") =>
+  const pushMarks = (role: "ring" | "stripes") =>
     draw.cells.pushes === undefined ? [] : named.of(role, JOURNEY);
   const across = (j: Journey) => [index(j.from), index(j.to)];
   for (const c of pushMarks("ring").flatMap(across)) flags[c] |= RINGED;
   for (const c of pushMarks("stripes").flatMap(across)) flags[c] |= STRIPED;
-  for (const j of pushMarks("outline")) {
-    const d = octantOf(j.to.x - j.from.x, j.to.y - j.from.y);
-    if (Math.max(Math.abs(j.to.x - j.from.x), Math.abs(j.to.y - j.from.y)) !== 1)
-      throw new Error("cells: a push's mark is of two squares side by side");
-    flags[index(j.from)] |= 1 << (LEAVES_SHIFT + d);
-    flags[index(j.to)] |= 1 << (ARRIVES_SHIFT + d);
-  }
+  if (named.of("outline", JOURNEY).length > 0)
+    throw new Error("cells: a push is ringed or striped, never outlined");
   return flags;
 }
 
@@ -822,25 +789,18 @@ function aimedRun(ui: PositionUi, settled: boolean) {
   return settled && run !== null && run.from >= 0 ? run : null;
 }
 
-/** The squares round the one at `x`, `y` on a board of `size` whose squares
- * show `paints`, inside border `b`: each one's middle, and what stands on
- * it, which is nothing off the board. */
-function squaresOf(
+/** The square `c` of a board that shows `paints`, inside border `b`: its
+ * middle, and the outline of what stands on it, in pixels. */
+function squareAt(
   paints: readonly (readonly Paint[])[],
-  { w, h }: Size,
+  c: number,
+  w: number,
   b: number,
   ts: number,
-): (x: number, y: number) => Beside {
-  return (x, y) => (dx, dy) => {
-    const [sx, sy] = [x + dx, y + dy];
-    const half = Math.floor(ts / 2);
-    const middle = { x: b + sx * ts + half, y: b + sy * ts + half };
-    const on = sx >= 0 && sx < w && sy >= 0 && sy < h;
-    return {
-      middle,
-      standing: on ? standingOutline(paints[sy * w + sx], middle, ts) : spot(middle),
-    };
-  };
+): { readonly middle: Point; readonly standing: Outline } {
+  const half = Math.floor(ts / 2);
+  const middle = { x: b + (c % w) * ts + half, y: b + Math.floor(c / w) * ts + half };
+  return { middle, standing: standingOutline(paints[c], middle, ts) };
 }
 
 /** Paint the board `draw` describes. */
@@ -870,8 +830,7 @@ export function redrawCells<P extends Layers, B, M>(
   const settled = frame.prev === null;
   const { aim, hinted } = aimOf(frame, token);
   const run = aimedRun(ui, settled);
-  const besideOf = squaresOf(paints, { w, h }, b, ts);
-  const square = (c: number) => besideOf(c % w, Math.floor(c / w))(0, 0);
+  const square = (c: number) => squareAt(paints, c, w, b, ts);
   const runs = new Set(run === null ? [] : lineOf(w, run.from, run.onto));
   if (ds.tiles.firstFrame()) ruleGrid(dr, b, ts, w, h);
 
@@ -906,7 +865,6 @@ export function redrawCells<P extends Layers, B, M>(
       paints: paints[c],
       flags,
       ground: tone ? winSlot(tone) : COL_FLOOR,
-      beside: besideOf(x, y),
     };
     drawCell(dr, { x: b + x * ts, y: b + y * ts }, ts, resting, {
       piece: pushed && piece && { paints: piece.paints, at: pushed },

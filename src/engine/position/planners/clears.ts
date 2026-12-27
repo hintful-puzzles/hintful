@@ -19,7 +19,12 @@
 
 import type { Relation } from "../../contract/hint-words.ts";
 import { type Plan, searchFinish } from "../../hint/finish-search.ts";
-import { judgeRivals, type Verdict } from "../../hint/rival-judging.ts";
+import {
+  judgeRivals,
+  type SaidOfRivals,
+  saidOf,
+  type Verdict,
+} from "../../hint/rival-judging.ts";
 import {
   type SearchOutcome,
   searchRefusal,
@@ -121,9 +126,12 @@ interface ClearsFacts {
   readonly springs: string;
   readonly rival: readonly number[];
   readonly victim: number;
-  readonly verdict: "unsettled" | "none" | "every" | "only" | "onlyThese" | "alsoThese";
+  readonly verdict: SaidOfRivals<unknown>["verdict"];
   readonly goods: readonly number[];
   readonly kept: number;
+  /** The other groups that lose, where the verdict names them, and how many. */
+  readonly lost: readonly number[];
+  readonly losing: number;
   readonly joins: number;
   /** The relation the rival judging put between the look and the move, none
    * where it claimed nothing of the rivals. */
@@ -193,6 +201,16 @@ function joinedBy<P extends Layers, D extends string>(
   return joined.sort((a, b) => near(a) - near(b) || a - b)[0];
 }
 
+/** What judging the rival groups settled, as the facts hold it. */
+const rivalFacts = ({ verdict, goods, lost, relation }: SaidOfRivals<Group>) => ({
+  verdict,
+  goods: goods.flat(),
+  kept: goods.length,
+  lost: lost.flat(),
+  losing: lost.length,
+  relation,
+});
+
 /** What the planner says of `line`'s first move: how many follow it, and,
  * where more than it is left, its rivals. */
 function firstMoveFacts<P extends Layers, D extends string>(
@@ -210,6 +228,8 @@ function firstMoveFacts<P extends Layers, D extends string>(
     verdict: "unsettled",
     goods: [],
     kept: 0,
+    lost: [],
+    losing: 0,
     joins: g[0],
     relation: null,
   };
@@ -237,15 +257,8 @@ function firstMoveFacts<P extends Layers, D extends string>(
   const { claim } = judgeRivals(rivals, how.rivals.allowance, (r, allowance) =>
     ctx.judge(removal(values, sp.w, sp.h, r), allowance, how.rivals.proof),
   );
-  const goods = "goods" in claim ? claim.goods : [];
-  const settled = {
-    ...plain,
-    verdict: claim.kind,
-    goods: goods.flat(),
-    kept: goods.length,
-    relation: "relation" in claim ? claim.relation : null,
-  };
-  return claim.kind === "unsettled"
+  const settled = { ...plain, ...rivalFacts(saidOf(claim)) };
+  return settled.verdict === "unsettled"
     ? { ...settled, joins: joinedBy(ctx, values, g) ?? g[0] }
     : settled;
 }

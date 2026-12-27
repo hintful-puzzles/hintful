@@ -101,8 +101,9 @@ describe("a line by what is astray", () => {
         const allLost = others.every((m) => isLost(rules.play(p, m)));
         const { verdict, left } = on().factsOf(p, outcome.line);
         expect(left).toBe(outcome.line.length);
-        expect(verdict === "only").toBe(others.length > 0 && allLost);
-        if (verdict === "only") only++;
+        const none = verdict === "only" || verdict === "oneOther";
+        expect(none).toBe(others.length > 0 && allLost);
+        if (none) only++;
         p = rules.play(p, first);
       }
     }

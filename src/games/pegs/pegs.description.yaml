@@ -56,10 +56,12 @@ help:
     jump at a time.
 
     When the search has checked the other jumps, the hint says what it found.
-    It draws an arrow on each jump that avoids a dead end, the suggested one
-    among them, and when it checked every jump it says that only those do.
-    When every jump does, which is usual early in a game, it says
-    that too. In the middle of a game on the larger boards there are often too
+    It marks whichever are fewer. Mostly those are the jumps that lead to a
+    dead end, which it stripes, with an arrow along each when there are
+    several, and it shows one way to avoid them. Where
+    only a few jumps avoid one, it draws an arrow on each of those instead,
+    the suggested one among them. When every jump does, which is usual early
+    in a game, it says that too. In the middle of a game on the larger boards there are often too
     many ways to go for the search to check every jump quickly, and then the
     hint makes no claim about the jumps it did not settle. It turns to stranded
     pegs instead: a stranded peg the suggested jump goes back for, or another
@@ -164,11 +166,12 @@ steps:
     move: "{jump}"
   rivals:
     ring: [peg, hole]
-    marks: { outline: [jump] }
+    marks: { outline: [jump], stripes: [jump] }
     verdict:
       of: jump
       these: "{outline jump: the jumps with arrows}"
-      said: [only, every, onlyThese, alsoThese]
+      lost: "{stripes jump: the striped jump | the striped jumps}"
+      said: [oneOther, only, every, onlyThese, theseLose]
     move: "{jump}"
   joins:
     ring: [peg, hole]
@@ -218,7 +221,7 @@ play:
   hintMarks:
     ring: "the jump to make: the peg that jumps, and the hole it lands in."
     outline: "a peg that is already cut off for good, when there is no hint to give; a peg that is stranded, with no peg beside it, or that another jump would strand or cut off for good (*the outlined peg*); or, as arrows, the jumps that avoid a dead end, the ringed one among them (*the jumps with arrows*)."
-    stripes: "another jump that would strand a peg or cut it off (*the striped jump*), or the pegs a short run of jumps clears while every other peg ends where it began (*the striped row*, *column* or *block*)."
+    stripes: "another jump that would strand a peg, cut it off or lead to a dead end (*the striped jump*), or several such jumps, each with an arrow along it (*the striped jumps*); or the pegs a short run of jumps clears while every other peg ends where it began (*the striped row*, *column* or *block*)."
 deal:
   shapes:
     by: type
@@ -280,7 +283,7 @@ hint:
       terms: { shape: { row: "shape = row", column: "shape = column", block: "true" } }
       marks: { stripes: { shape: pieces } }
       relation: judged
-    - { step: rivals, ring: *jump, marks: { outline: { jump: goods } } }
+    - { step: rivals, ring: *jump, marks: { outline: { jump: goods }, stripes: { jump: lost } } }
     - step: joins
       when: "stranded = joins"
       ring: *jump

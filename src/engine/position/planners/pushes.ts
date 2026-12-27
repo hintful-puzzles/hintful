@@ -51,7 +51,13 @@
  */
 
 import type { Relation } from "../../contract/hint-words.ts";
-import { type Allowance, judgeRivals, type Verdict } from "../../hint/rival-judging.ts";
+import {
+  type Allowance,
+  judgeRivals,
+  type SaidOfRivals,
+  saidOf,
+  type Verdict,
+} from "../../hint/rival-judging.ts";
 import {
   type SearchOutcome,
   searchRefusal,
@@ -114,8 +120,8 @@ interface PushesFacts {
   readonly own: boolean;
   readonly victim: readonly number[];
   readonly rival: readonly number[];
-  readonly verdict: "unsettled" | "none" | "every" | "only" | "onlyThese" | "alsoThese";
-  readonly goods: readonly number[];
+  readonly verdict: SaidOfRivals<unknown>["verdict"];
+  readonly lost: readonly number[];
   readonly shuts: readonly number[];
   readonly blocked: readonly number[];
   readonly lands: boolean;
@@ -1161,7 +1167,7 @@ const quiet = (m: Push): Settling => ({
   victim: [],
   rival: [],
   verdict: "unsettled",
-  goods: [],
+  lost: [],
   shuts: [],
   blocked: [],
   lands: false,
@@ -1269,10 +1275,10 @@ function settleRivals(ctx: Planning, m: Push, judged: Judged, facts: Settling): 
   const { claim } = judgeRivals(rivals, how.rivals.allowance, (r, allowance) =>
     judgeRival(ctx, judged, r, allowance),
   );
-  facts.verdict = claim.kind;
-  if (claim.kind !== "unsettled") facts.relation = claim.relation;
-  if (claim.kind === "onlyThese" || claim.kind === "alsoThese")
-    facts.goods = [m, ...claim.goods].flatMap((p) => cellsOf(board, p));
+  const { verdict, lost, relation } = saidOf(claim);
+  facts.verdict = verdict;
+  facts.relation = relation;
+  facts.lost = lost.flatMap((p) => cellsOf(board, p));
 }
 
 /** Everything said of the push `m`: its rivals, where it lands, and what it
@@ -1299,9 +1305,9 @@ function factsOf(ctx: Planning, m: Push, judged: Judged): Settling {
 /** Whether a push's facts say something of it, so that no run is told. */
 const telling = (facts: PushesFacts): boolean =>
   facts.trap ||
+  facts.verdict === "oneOther" ||
   facts.verdict === "only" ||
-  facts.verdict === "onlyThese" ||
-  facts.verdict === "alsoThese" ||
+  facts.verdict === "theseLose" ||
   facts.shuts.length > 0 ||
   facts.blocked.length > 0 ||
   facts.lands ||

@@ -23,11 +23,20 @@ hint:
       id: "3h4e1:ccaa,bbac,cabb,"
       moves:
         - {move: hang, f: 9, t: 3}
-    # Held on 11 of 834 positions walked.
+    # Held on 10 of 834 positions walked.
+    oneOther:
+      id: "5h4e1:daeb,baee,cbcc,bacd,dead,"
+      moves:
+        - {move: hang, f: 22, t: 5}
+    # Held on 1 of 834 positions walked.
     only:
       id: "5h4e1:daeb,baee,cbcc,bacd,dead,"
       moves:
         - {move: hang, f: 22, t: 5}
+        - {move: hang, f: 4, t: 11}
+        - {move: hang, f: 13, t: 4}
+        - {move: hang, f: 12, t: 16}
+        - {move: hang, f: 7, t: 12}
     # Held on 180 of 834 positions walked.
     clears: "3h4e1:ccaa,bbac,cabb,"
     # Held on 81 of 834 positions walked.

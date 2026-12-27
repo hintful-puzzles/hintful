@@ -24,7 +24,13 @@ import {
   type FinishSearch,
   searchFinish,
 } from "../../hint/finish-search.ts";
-import { type Allowance, judgeRivals, type Verdict } from "../../hint/rival-judging.ts";
+import {
+  type Allowance,
+  judgeRivals,
+  type SaidOfRivals,
+  saidOf,
+  type Verdict,
+} from "../../hint/rival-judging.ts";
 import {
   type SearchOutcome,
   searchRefusal,
@@ -86,10 +92,13 @@ interface FinishesFacts {
   readonly victim: number;
   /** The rival: its piece's cell and its hole's. */
   readonly rival: readonly number[];
-  readonly verdict: "unsettled" | "every" | "only" | "onlyThese" | "alsoThese";
-  /** The jumps that can still finish, the move's own first. */
+  readonly verdict: Exclude<SaidOfRivals<unknown>["verdict"], "none">;
+  /** The jumps that can still finish, the move's own first, where those are
+   * what the verdict names. */
   readonly goods: readonly number[];
   readonly kept: number;
+  /** The rivals that lose, where the verdict names them. */
+  readonly lost: readonly number[];
   /** The piece this move goes back for (`joins`) or that a rival would strand
    * (`leaves`), else `none`. */
   readonly stranded: "none" | "joins" | "leaves";
@@ -537,6 +546,7 @@ const plainFacts = (j: Jump, left: number): FinishesFacts => ({
   verdict: "unsettled",
   goods: [],
   kept: 0,
+  lost: [],
   stranded: "none",
   shape: "none",
   pieces: [],
@@ -623,14 +633,15 @@ function judgedFacts<
   const { claim } = judgeRivals(rivals, how.rivals.allowance, (r, allowance) =>
     judgeValues(board, jumped(t, p, r)[how.layer], allowance, how.rivals.proof),
   );
-  if (claim.kind === "unsettled" || claim.kind === "none") return null;
-  const goods = "goods" in claim ? claim.goods : [];
+  const { verdict, goods, lost, relation } = saidOf(claim);
+  if (verdict === "unsettled" || verdict === "none") return null;
   return {
     ...plain,
-    verdict: claim.kind,
-    goods: "goods" in claim ? [...pair(j), ...goods.flatMap(pair)] : [],
+    verdict,
+    goods: goods.length === 0 ? [] : [j, ...goods].flatMap(pair),
     kept: goods.length + 1,
-    relation: claim.relation,
+    lost: lost.flatMap(pair),
+    relation,
   };
 }
 

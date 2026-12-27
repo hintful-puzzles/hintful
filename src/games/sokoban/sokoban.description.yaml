@@ -50,9 +50,8 @@ help:
     stripes that push and shows one that keeps the barrel free.
 
     Otherwise, when the search has checked the barrel's other pushes, the
-    hint says what it found: it draws an arrow on each push of the barrel
-    that avoids a dead end, the suggested one among them, and says when every
-    other one leads to one.
+    hint says what it found: it stripes the pushes of the barrel that lead
+    to a dead end, or, when every other push does, says so instead.
 
     Most of the skill in Sokoban is the order the barrels go home in, so
     that is what the hint says next, where it applies:
@@ -249,11 +248,11 @@ steps:
   rivals:
     ring: push
     terms: { way: *way }
-    marks: { outline: [push] }
+    marks: { stripes: [push] }
     verdict:
       of: "push of {ring: this barrel}"
-      these: "pushes of {ring: this barrel} along {outline push: the arrows}"
-      said: [only, onlyThese, alsoThese]
+      lost: "{ring: this barrel}'s {stripes push: striped push | striped pushes}"
+      said: [oneOther, only, theseLose]
     move: "push it {way}"
   # A barrel on the outlined target would shut off the one this push fills:
   # no barrel could be pushed onto it from any square. Every target has to
@@ -337,12 +336,11 @@ play:
     outline: >-
       a barrel stuck for good, which can never reach a target or never move
       again, or one the ringed barrel keeps
-      from reaching a target (*the outlined barrel*); a target to leave empty
-      until the ringed one is filled (*the outlined target*); or, as arrows
-      from the ringed barrel, its pushes that avoid a dead end (*the arrows*).
+      from reaching a target (*the outlined barrel*); or a target to leave empty
+      until the ringed one is filled (*the outlined target*).
     stripes: >-
       another way to push the ringed barrel that would leave a barrel stuck for
-      good (*the striped push*).
+      good, or lead to a dead end (*the striped push*).
   noMistakes: >-
     Sokoban has no single answer to check your pushes against, so Check & save
     asks what the hint asks: whether a barrel is already stuck for good.
@@ -366,7 +364,7 @@ hint:
     - step: rivals
       ring: "{o, t}"
       terms: { way: way }
-      marks: { outline: { push: goods } }
+      marks: { stripes: { push: lost } }
     - step: fillFirst
       when: "|shuts| > 0"
       ring: "{o, t}"

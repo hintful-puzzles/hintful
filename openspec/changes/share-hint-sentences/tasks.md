@@ -1,6 +1,6 @@
 ## Next
 
-3.3, the rivals that fail marked: the look at a crowded Pegs board first.
+Nothing but the hint sweeps, the commit and the archive.
 
 ## 1. The survey
 
@@ -28,9 +28,9 @@
       Magnets and Rome keep theirs, their reach being no list of regions
 - [x] 3.2 The help's first sentence on the hint, which 68 of 78 pages wrote afresh, written
       by the page's renderer on all 78, and refused in a page
-- [ ] 3.3 The rivals that fail marked. All three cold readers could not tell which move
-      loses, and "some others" named none. The planners know the lost ones: give them as a
-      fact and stripe them, looking first at a crowded Pegs board, where arrows already lie
-      over one another. Where there is one rival, say "the only other jump", as Ball Sort does
-- [ ] 3.4 `docs/hints.md` and `docs/hints-search.md`: a rule the engine now keeps comes out,
+- [x] 3.3 The rivals that fail marked (`saidOf`): striped, unless the moves as good are fewer;
+      "the only other jump" where there is one. Several striped jumps get an arrow each
+- [x] 3.5 Pegs, Same Game and Sokoban read cold again: each reader could say which moves
+      lose, and none found a sentence untrue. Two help pages said again
+- [x] 3.4 `docs/hints.md` and `docs/hints-search.md`: a rule the engine now keeps comes out,
       and what a new game no longer decides is said once

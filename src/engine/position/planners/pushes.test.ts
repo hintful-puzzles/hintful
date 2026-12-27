@@ -103,7 +103,7 @@ function board(rng: RandomState, w: number, h: number, crates: number, pits = fa
 /** Where a walk that follows the hint says each rung the walks above did
  * not meet, found by a scan of 600 boards: the board, and the step. */
 const PINS = {
-  onlyThese: {
+  theseLose: {
     size: [8, 7],
     desc: "wwwwwwwwwubssstwwsbtbstwwssssswwwsswssswwsssssswwwwwwwww",
     step: 3,
@@ -180,7 +180,7 @@ describe("a planner of pushes, on `pushing`", () => {
       boards++;
     }
     expect(boards).toBe(40);
-    expect([...rungs.keys()].sort()).toEqual(["plain", "run", "trap"]);
+    expect([...rungs.keys()].sort()).toEqual(["oneOther", "plain", "run", "trap"]);
   });
 
   it("says the rarer rungs where a walk that follows it meets them", () => {
