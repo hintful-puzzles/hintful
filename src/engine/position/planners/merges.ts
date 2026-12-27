@@ -35,6 +35,7 @@ import {
 } from "../../hint/search-outcome.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
+import type { LookedAhead } from "../split-deal.ts";
 import { type Builder, cellOf, type Planner, type PlannerContext } from "./planner.ts";
 
 /** The move `merges` plans, the game's one; the binders that are the square a
@@ -58,7 +59,7 @@ interface MergesFacts {
   readonly springs: string;
   readonly victims: readonly number[];
   readonly after: readonly number[];
-  readonly sole: boolean;
+  readonly chain: number;
   readonly relation: Relation | null;
 }
 
@@ -69,8 +70,6 @@ interface Refutation<M> {
   readonly tried: number;
   /** Of those, the ones that take the longest to fail. */
   readonly line: readonly M[];
-  /** Whether every other merge tried along `line` fails at sight. */
-  readonly sole: boolean;
 }
 
 /** What the planner works from: the move it plans, the board's compiled rules
@@ -173,28 +172,25 @@ function refute<M extends { readonly move: string }, D extends string>(
   p: Layers,
   known: Map<string, Refutation<M> | null> = new Map(),
 ): Refutation<M> | null {
-  if (t.rules.deadEnd(p) !== null) return { tried: 0, line: [], sole: true };
+  if (t.rules.deadEnd(p) !== null) return { tried: 0, line: [] };
   const key = keyOf(p, t.how.layer);
   const had = known.get(key);
   if (had !== undefined) return had;
   const settle = (): Refutation<M> | null => {
     let tried = 0;
-    let slow = 0;
     let longest: { readonly m: M; readonly r: Refutation<M> } | null = null;
     for (const m of choices(t, p)) {
       if (--t.allowance.left < 0) return null;
       const r = refute(t, merged(t, p, m), known);
       if (r === null) return null;
       tried += 1 + r.tried;
-      if (r.tried > 0) slow++;
       if (longest === null || r.tried > longest.r.tried) longest = { m, r };
     }
     return longest === null
-      ? { tried, line: [], sole: true }
+      ? { tried, line: [] }
       : {
           tried,
           line: [longest.m, ...longest.r.line],
-          sole: slow <= 1 && longest.r.sole,
         };
   };
   const found = settle();
@@ -235,7 +231,7 @@ function reasoned<M extends { readonly move: string }, D extends string>(
     springs: "none",
     victims: [],
     after: [],
-    sole: true,
+    chain: 0,
     relation: claimRelation(claim),
   };
   if (claim.kind !== "only")
@@ -256,12 +252,47 @@ function reasoned<M extends { readonly move: string }, D extends string>(
   return { move: m, facts: { ...plain, ...why }, tried: tried + others };
 }
 
+/** Where `line` leads from `p`, or null where a merge of it is not of two equal
+ * numbers. */
+function played<M extends { readonly move: string }, D extends string>(
+  t: Merging<M, D>,
+  p: Layers,
+  line: readonly M[],
+): Layers | null {
+  let end = p;
+  for (const m of line) {
+    const values = end[t.how.layer];
+    const [from, to] = [cellOf(m, t.how.from), cellOf(m, t.how.to)];
+    if (values[from] === 0 || values[from] !== values[to]) return null;
+    end = merged(t, end, m);
+  }
+  return end;
+}
+
+/** `line` without the merges its dead end comes without, and that end. The
+ * search takes the smallest numbers first wherever they are, and one far from
+ * where the board is lost has no part in why. */
+function needed<M extends { readonly move: string }, D extends string>(
+  t: Merging<M, D>,
+  p: Layers,
+  line: readonly M[],
+): { readonly line: readonly M[]; readonly end: Layers } {
+  for (const m of line) {
+    const less = line.filter((o) => o !== m);
+    const end = played(t, p, less);
+    if (end !== null && t.rules.deadEnd(end) !== null) return needed(t, p, less);
+  }
+  const end = played(t, p, line);
+  if (end === null) throw new Error("position: a line of merges that is not one");
+  return { line, end };
+}
+
 /** How the lost position `p`, which the other square leaves, is seen to fail,
  * and how many merges are tried to see it. */
 function failing<M extends { readonly move: string }, D extends string>(
   t: Merging<M, D>,
   p: Layers,
-): Pick<MergesFacts, "why" | "springs" | "victims" | "after" | "sole"> & {
+): Pick<MergesFacts, "why" | "springs" | "victims" | "after" | "chain"> & {
   readonly tried: number;
 } {
   const { how, rules } = t;
@@ -272,18 +303,17 @@ function failing<M extends { readonly move: string }, D extends string>(
       springs: "none",
       victims: [],
       after: [],
-      sole: true,
+      chain: 0,
       tried: Number.POSITIVE_INFINITY,
     };
-  let end = p;
-  for (const next of r.line) end = merged(t, end, next);
+  const { line, end } = needed(t, p, r.line);
   const sprung = rules.deadEnd(end);
   return {
     why: r.tried === 0 ? "sight" : "ahead",
     springs: sprung ?? "none",
     victims: sprung === null ? [] : rules.witnesses(sprung, end),
-    after: r.line.flatMap((o) => [cellOf(o, how.from), cellOf(o, how.to)]),
-    sole: r.sole,
+    after: line.flatMap((o) => [cellOf(o, how.from), cellOf(o, how.to)]),
+    chain: line.length,
     tried: r.tried,
   };
 }
@@ -361,18 +391,21 @@ export function merger<
     easiest: (p: P): Reasoned<M> | null => easiest(asked(), p),
     ways: (p: P, most: number): number | null => waysOf(asked(), p, most),
     /** How many merges of the hint's own line to a finish have to be looked
-     * ahead for, or null where it has no line or leaves a merge unsettled. */
-    lookedAhead(p: P): number | null {
+     * ahead for, and the longest way on to a dead end it shows for one, or null
+     * where it has no line or leaves a merge unsettled. */
+    lookedAhead(p: P): LookedAhead | null {
       let at: Layers = p;
       let n = 0;
+      let deep = 0;
       while (!own.finished(at)) {
         const t = asked();
         const step = easiest(t, at);
         if (step === null || step.facts.why === "unsettled") return null;
         if (step.tried > 0) n++;
+        deep = Math.max(deep, step.facts.chain);
         at = merged(t, at, step.move);
       }
-      return n;
+      return { ahead: n, deep };
     },
   };
 }

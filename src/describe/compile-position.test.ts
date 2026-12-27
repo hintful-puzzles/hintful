@@ -3944,10 +3944,10 @@ describe("the position compiler refuses an ill-formed move", () => {
           '{"merges":"merge","from":"f","to":"t","budget":20000,"layer":"number"}',
         );
         expect(out).toContain('readonly springs: "none" | "alone" | "cut";');
-        expect(out).toContain('{"split":"number","most":512,"ahead":[1]}');
+        expect(out).toContain('{"split":"number","most":512,"ahead":[1],"deep":[9]}');
         expect(out).toMatch(/number: \[0, 512\]/);
         expect(out).toContain(
-          "The tier is how many merges you have to look ahead for: at most 1 at <em>Easy</em>, more at <em>Normal</em>.",
+          "The tier is how many times you have to look ahead, and by how many merges: at <em>Easy</em>, at most 1, by up to 9; at <em>Normal</em>, more or further.",
         );
       });
 
@@ -3984,6 +3984,14 @@ describe("the position compiler refuses an ill-formed move", () => {
             deal: { split: { ...doubling.deal?.split, ahead: [2, 2] } },
           }),
           "deal split: ahead, each tier's most above the last's",
+        ],
+        [
+          "a tier that looks no way ahead of the one below",
+          over({
+            tiers: ["Easy", "Normal", "Hard"],
+            deal: { split: { ...doubling.deal?.split, ahead: [1, 2], deep: [2, 1] } },
+          }),
+          "deal split: deep, a most for each tier but the last, none below the last's",
         ],
         [
           "a split layer beside another",

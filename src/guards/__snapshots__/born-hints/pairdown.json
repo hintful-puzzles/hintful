@@ -1,9 +1,10 @@
 {
-  "last": "Drop the upper one of the ringed 32s on the lower: that leaves one number.",
-  "sumAlone": "The ringed 1s must merge, and dropping the left on the right makes a 2 with no 2 beside it, so drop the right on the left.",
-  "alone": "The ringed 1s must merge, and dropping the upper on the lower leaves the outlined 2 no equal, so drop the lower on the upper.",
-  "sumCut": "The ringed 2s must merge, and dropping the upper on the lower cuts off the 4 they make, so drop the lower on the upper.",
-  "cut": "The ringed 2s must merge, and dropping the right on the left cuts off the outlined number, so drop the left on the right.",
-  "later": "The ringed 1s must merge, and dropping the right on the left strands the striped numbers after the outlined arrows, so drop the left on the right.",
-  "either": "More than one merge can still finish. One of them: drop the left one of the ringed 1s on the right."
+  "last": "Merge the ringed 32s downward: that leaves one number.",
+  "sumAlone": "The ringed 1s must merge, but to the right their 2 would have only larger numbers beside it, so merge them to the left.",
+  "alone": "The ringed 1s must merge, but downward they would leave the outlined 2 with only larger numbers beside it, so merge them upward.",
+  "sumCut": "The ringed 2s must merge, but to the right their 4 would be cut off from the rest, so merge them to the left.",
+  "cut": "The ringed 4s must merge, but to the left they would cut off the outlined number, so merge them to the right.",
+  "later": "The ringed 1s must merge, but to the left all ways on get stuck (the numbered arrows would strand the striped numbers), so merge them to the right.",
+  "far": "The ringed 1s must merge, but downward all ways on get stuck, some merges later, so merge them upward.",
+  "either": "More than one merge can still finish. One of them: merge the ringed 1s to the right."
 }

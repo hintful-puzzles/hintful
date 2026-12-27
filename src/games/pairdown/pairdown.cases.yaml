@@ -27,22 +27,25 @@ hint:
         - {move: merge, f: 4, t: 3}
         - {move: merge, f: 1, t: 0}
         - {move: merge, f: 6, t: 3}
-    # Held on 205 of 792 positions walked.
+    # Held on 142 of 792 positions walked.
     sumAlone: "3x3de:16,8,8,8,2,4,16,1,1"
-    # Held on 39 of 792 positions walked.
+    # Held on 102 of 792 positions walked.
     alone: "3x3de:16,4,2,32,4,1,2,2,1"
-    # Held on 189 of 792 positions walked.
+    # Held on 257 of 792 positions walked.
     sumCut:
-      id: "4x5dt:2,32,512,256,2,16,32,128,4,8,8,4,2,4,4,4,2,1,1,2"
+      id: "4x4dn:8,4,2,2,16,2,1,1,16,4,8,4,32,16,8,4"
       moves:
-        - {move: merge, f: 17, t: 18}
-    # Held on 39 of 792 positions walked.
+        - {move: merge, f: 7, t: 6}
+    # Held on 70 of 792 positions walked.
     cut:
-      id: "3x3de:2,2,4,8,4,1,8,2,1"
+      id: "3x3de:8,16,16,8,2,4,1,1,8"
       moves:
-        - {move: merge, f: 5, t: 8}
-    # Held on 272 of 792 positions walked.
+        - {move: merge, f: 6, t: 7}
+        - {move: merge, f: 7, t: 4}
+    # Held on 164 of 792 positions walked.
     later: "3x3de:2,2,4,1,1,2,2,1,1"
+    # Held on 9 of 792 positions walked.
+    far: "5x5dh:64,128,64,32,4,32,16,64,16,4,4,8,16,32,8,2,4,2,2,1,2,4,1,1,1"
     either: "2x2de:1,1,1,1"
 
 ids:
@@ -66,7 +69,7 @@ params:
   - {read: 1x5de, refused: '/at least 2/'}
   - {read: 2x3dn, refused: '/No 2x3 puzzle is Normal/'}
   - {read: 3x3dt, refused: '/No 3x3 puzzle is Tricky/'}
-  - {read: 4x3dh, refused: '/No 4x3 puzzle is Hard/'}
+  - {read: 5x2dh, refused: '/No 5x2 puzzle is Hard/'}
 
 positions:
   # The sum stands where the number was dropped, and the other square is empty.
@@ -79,16 +82,16 @@ positions:
     moves: [{move: merge, f: 0, t: 1}, {move: merge, f: 1, t: 2}, {move: merge, f: 5, t: 2}]
     holds: {position.number: [0, 0, 8, 0, 0, 0]}
     status: solved
-  # The other way round, the two 2s stand apart.
+  # The other way, the last 2 has only the 4 beside it.
   - id: "3x2de:1,1,2,0,0,4"
     moves: [{move: merge, f: 1, t: 0}]
     status: ongoing
     undo:
-      says: "The outlined numbers have nothing left to merge with. Undo."
-      outlines: [0, 2]
+      says: "The outlined number has nothing left to merge with. Undo."
+      outlines: [2]
   # One row of numbers, parted by the square the 4 left.
   - id: "6x2de:1,1,2,4,4,4,0,0,0,0,0,0"
-    moves: [{move: merge, f: 3, t: 4}]
+    moves: [{move: merge, f: 4, t: 3}]
     undo:
-      says: "The outlined numbers are cut off from the rest, so one number can never be left. Undo."
-      outlines: [4, 5]
+      says: "The outlined number is cut off from the rest, so one number can never be left. Undo."
+      outlines: [5]

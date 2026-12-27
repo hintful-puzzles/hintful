@@ -329,18 +329,27 @@ describe("a board of numbered discs", () => {
     h: TS,
   });
   const paint = (
-    frames: readonly { state?: typeof start; lift?: Lifted; arrow?: [Point, Point] }[],
+    frames: readonly {
+      state?: typeof start;
+      lift?: Lifted;
+      arrows?: readonly [Point, Point][];
+    }[],
   ): DrawOp[][] => {
     const ds = numbers.newDrawState(start, TS);
-    return frames.map(({ state = start, lift = null, arrow }) => {
+    return frames.map(({ state = start, lift = null, arrows }) => {
       const ui = numbers.newUi(start);
       ui.lifted = lift;
       const dr = new RecordingDrawing(numbers.colors(DEFAULT_BACKGROUND));
       const words =
-        arrow === undefined
+        arrows === undefined
           ? null
           : unshaped(
-              phrase`${mark.as("outline", JOURNEY, [{ from: arrow[0], to: arrow[1] }], "the arrow")}.`,
+              phrase`${mark.as(
+                "outline",
+                JOURNEY,
+                arrows.map(([from, to]) => ({ from, to })),
+                "the arrows",
+              )}.`,
               "callout",
             );
       numbers.redraw(dr, ds, {
@@ -416,9 +425,11 @@ describe("a board of numbered discs", () => {
     const [, ops] = paint([
       {},
       {
-        arrow: [
-          { x: 1, y: 1 },
-          { x: 1, y: 2 },
+        arrows: [
+          [
+            { x: 1, y: 1 },
+            { x: 1, y: 2 },
+          ],
         ],
       },
     ]);
@@ -429,6 +440,41 @@ describe("a board of numbered discs", () => {
       expect(clippedTo(ops, spot(c)).some((o) => paintsWith(o, COL_HINT_OUTLINE))).toBe(
         true,
       );
+  });
+
+  it("numbers arrows in the order given, and one alone not at all", () => {
+    const [a, b, c] = [4, 7, 8].map((n) => ({ x: n % 3, y: Math.floor(n / 3) }));
+    const shown = (arrows: readonly [Point, Point][]) => {
+      const [, ops] = paint([{}, { arrows }]);
+      // Each is drawn in both of its squares, clipped to each.
+      return texts(clippedTo(ops, spot(7))).filter((t) => t !== "512");
+    };
+    expect(shown([[a, b]])).toEqual([]);
+    expect(
+      shown([
+        [a, b],
+        [b, c],
+      ]),
+    ).toEqual(["1", "2"]);
+    expect(
+      shown([
+        [b, c],
+        [a, b],
+      ]),
+    ).toEqual(["1", "2"]);
+    const place = (arrows: readonly [Point, Point][]) =>
+      opsOfKind(paint([{}, { arrows }])[1], "text").find((o) => o.text === "1");
+    expect(
+      place([
+        [a, b],
+        [b, c],
+      ]),
+    ).not.toEqual(
+      place([
+        [b, c],
+        [a, b],
+      ]),
+    );
   });
 
   it("is written in columns, a dot where a square is empty", () => {

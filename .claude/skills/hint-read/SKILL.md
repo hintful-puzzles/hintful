@@ -10,7 +10,7 @@ None can tell whether a player can follow it. This does, for every wording a
 game states, where a pin holds one sentence a rung.
 
 1. **Run `npm run hint-read -- <game>`.** It finds a board that speaks each
-   wording and prints two paths. `reader/` is all the reader may see; `key.md`
+   wording, and the one of those it met with the most marks, and prints two paths. `reader/` is all the reader may see; `key.md`
    says which wording each number is, and lists the ones no board was found
    for. Give a long list of those more time (`--minutes 10`) before believing it.
 2. **Send one fresh agent a game** (never a fork, which has read the

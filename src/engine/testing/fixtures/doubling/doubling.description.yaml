@@ -83,7 +83,7 @@ settings: {}
 # Each parted by how many merges have to be looked ahead for.
 tiers: [Easy, Normal]
 deal:
-  split: { layer: number, most: 512, ahead: [1] }
+  split: { layer: number, most: 512, ahead: [1], deep: [9] }
 id:
   - { values: number }
 play:

@@ -2827,11 +2827,13 @@ moves never listed).
   holds only while a merge makes a larger number, and a square that adds or
   halves would break it. The dead-end claims are what the hint can say a wrong
   merge springs, so state one for each way a player sees a board is lost, each
-  naming its cells, and of a board cut in two the smaller side (Pair Down). The tiers part boards by how many merges must be looked
-  ahead for, a count that grows with the board, so choose them a size at a
-  time (`boardTiers`), and refuse one a size has no board of
-  (`play.bounds.tiers`). The layer is `integers`: the deal's `most` bounds what an ID holds, and
-  `checked` is the dead-end checker's window. The compiled move is the only
+  naming its cells, and of a board cut in two the smaller side (Pair Down). The
+  tiers part boards by how many merges must be looked ahead for and how far,
+  which grow with the board, so choose them a size at a time (`boardTiers`),
+  and refuse one a size has no board of (`play.bounds.tiers`), shown by grading
+  every board each way it can be turned. The layer is `integers`: the deal's
+  `most` bounds what an ID holds, and `checked` is the dead-end checker's
+  window. The compiled move is the only
   copy: measured 2026-12-27, a 5x5 board of one way takes 5.8 ms to find,
   against 7.4 ms by a hand-written copy. Exemplar: the `doubling` fixture; the
   game is Pair Down.

@@ -15,8 +15,13 @@
  * of its cases' params and its menu's, under each reading of its notes. Each
  * board is played twice, by the hint's first step and by a step of the plan
  * taken at random, which meets positions the first line does not. It ends when
- * every wording has a position, when half of `HINT_READ_MS` has met no new
- * one, or when all of it is spent.
+ * every wording has a position and a quarter of `HINT_READ_MS` is spent, when
+ * half of it has met no new one, or when all of it is spent.
+ *
+ * **Each wording is drawn at its simplest and at its busiest**: the board met
+ * with the fewest moves made, and the one with the most marks. A sentence that
+ * is followed over two arrows may be lost over four, and the first board to
+ * speak a wording is nearly always a simple one.
  *
  * A step counts where the player meets it on asking: in the journey the plan
  * opens with. One met only further along the plan is kept until a better is.
@@ -129,7 +134,17 @@ interface Found {
   readonly reading: number | null;
   /** Whether the step is in the journey the plan opens with. */
   readonly opening: boolean;
+  /** How many marks its words name. */
+  readonly marks: number;
 }
+
+/** How many marks a step's words name, each once. */
+const marksOf = (step: Step): number =>
+  new Set(
+    (step.words?.refs ?? []).flatMap((r) =>
+      r.elements.map((e) => `${r.role} ${r.kind.name} ${r.kind.key(e)}`),
+    ),
+  ).size;
 
 /** How many positions a wording keeps, for one the midend does not show as
  * the scan met it. */
@@ -137,9 +152,12 @@ const KEPT = 4;
 
 class Scan {
   readonly found = new Map<string, Found[]>();
+  /** The opening position of each wording with the most marks. */
+  readonly busiest = new Map<string, Found>();
   /** What is wrong with a sentence's references, and a board that shows it. */
   readonly defects = new Map<string, string>();
-  readonly ends = Date.now() + BUDGET_MS;
+  private readonly started = Date.now();
+  readonly ends = this.started + BUDGET_MS;
   positions = 0;
   boards = 0;
   /** When a wording was last met for the first time. */
@@ -159,7 +177,11 @@ class Scan {
 
   get over(): boolean {
     const now = Date.now();
-    return this.done || now > this.ends || now - this.news > BUDGET_MS / 2;
+    return (
+      (this.done && now - this.started > BUDGET_MS / 4) ||
+      now > this.ends ||
+      now - this.news > BUDGET_MS / 2
+    );
   }
 
   private keep(name: string, at: Found): void {
@@ -171,9 +193,14 @@ class Scan {
         Number(b.opening) - Number(a.opening) || a.moves.length - b.moves.length,
     );
     this.found.set(name, next.slice(0, KEPT));
+    if (at.opening && at.marks > (this.busiest.get(name)?.marks ?? 0))
+      this.busiest.set(name, at);
   }
 
-  private tally(steps: readonly Step[], at: Omit<Found, "index" | "opening">): void {
+  private tally(
+    steps: readonly Step[],
+    at: Omit<Found, "index" | "opening" | "marks">,
+  ): void {
     this.positions++;
     let opening = true;
     for (const [index, step] of steps.entries()) {
@@ -187,7 +214,8 @@ class Scan {
       // The engine's own sentences (the candidate walk's setup) state no
       // clause: they are told by rung.
       if (names.length === 0) names.push(`engine's words: ${step.rung}`);
-      for (const name of names) this.keep(name, { ...at, index, opening });
+      for (const name of names)
+        this.keep(name, { ...at, index, opening, marks: marksOf(step) });
     }
   }
 
@@ -381,14 +409,24 @@ it.runIf(GAME !== null && OUT !== null)("finds a board for each wording", async 
   let shown = 0;
   for (const name of names) {
     const file = path.join(out, "reader", `${shown + 1}.png`);
-    const w = await drawn(
-      born,
-      { name, stated: statedAs.get(name) ?? "" },
-      scan.found.get(name) ?? [],
-      file,
-    );
+    const stated = statedAs.get(name) ?? "";
+    const positions = scan.found.get(name) ?? [];
+    const w = await drawn(born, { name, stated }, positions, file);
     if (w.said !== null) shown++;
     wordings.push(w);
+    const busiest = scan.busiest.get(name);
+    if (w.at === null || busiest === undefined) continue;
+    const simple = positions.find((f) => f.id === w.at?.id && f.index === w.at.step);
+    if (simple === undefined || busiest.marks <= simple.marks) continue;
+    const most = await drawn(
+      born,
+      { name: `${name}, at its busiest`, stated },
+      [busiest],
+      path.join(out, "reader", `${shown + 1}.png`),
+    );
+    if (most.said === null) continue;
+    shown++;
+    wordings.push(most);
   }
   const report: ReadReport = {
     game: born.id,

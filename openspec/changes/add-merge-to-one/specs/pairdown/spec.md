@@ -21,14 +21,14 @@ be finished, in the hint's words.
 
 - **WHEN** on `3x2de:1,1,2,0,0,4` the second 1 is dropped on the first
 - **THEN** nothing is said until Check & save is pressed, which refuses the board and
-  outlines the two 2s
+  outlines the 2 above the 4
 
 ### Requirement: Params: A size and a tier
 
 The params SHALL be `WxH`, 2 to 6 a side, then `d` and the first letter of the tier in
 the full form. A missing tier SHALL read as Easy. A tier that no board of a size has SHALL
 be refused there, as every board up to 2x6 and 3x4 was graded to find: Normal at 2x2 and
-2x3; Tricky at 3x3 and at a side of 2; Hard at those and 3x4.
+2x3; Tricky at those, 2x4 and 3x3; Hard at a side of 2.
 
 #### Scenario: A tier too hard for its size
 
@@ -48,8 +48,9 @@ empty one. It SHALL be refused where no merges leave one number.
 ### Requirement: Generation: One way to finish, at its tier
 
 The deal SHALL be the engine's split (`described-position`, "A start may be split from
-one number"), no number past 512. The tiers SHALL be the merges to be looked ahead for:
-at most 2 at Easy, 5 at Normal and 9 at Tricky, and more at Hard.
+one number"), no number past 512. The tiers SHALL be how often a merge has to be looked
+ahead for, and how far: at Easy at most 2 times and by one merge, at Normal 4 and by two,
+at Tricky 7 and by three, and at Hard more or further.
 
 #### Scenario: A preset is dealt
 
@@ -79,38 +80,40 @@ taps, or the cursor with Enter and an arrow key, with no departure.
 
 ### Requirement: Hint: The two that must merge, and what the other way round would break
 
-The hint SHALL ring the two smallest numbers to merge, tell them apart by their side, left
-and right or upper and lower, and say what dropping them the other way round breaks: it
-makes a number with no equal beside it, leaves another so, or cuts numbers off. It SHALL
-outline the numbers harmed other than the two, and of a cut board the smaller side.
+The hint SHALL ring the two smallest numbers to merge, say which way to merge them (to the
+right, to the left, upward or downward), and say what the other way breaks: their sum or
+another number has only larger numbers beside it, or numbers are cut off. It SHALL
+outline one number so left, or the smaller side of a board cut in two.
 
 #### Scenario: The sum has no equal
 
 - **WHEN** a hint is asked on `3x3de:16,8,8,8,2,4,16,1,1`
-- **THEN** it rings the two 1s and says that dropping the left on the right makes a 2 with
-  no 2 beside it
+- **THEN** it rings the two 1s and says that to the right their 2 would have only larger
+  numbers beside it, so they merge to the left
 
 ### Requirement: Hint: A dead end that comes later is shown by arrows
 
-Where the other way round breaks nothing at once, the hint SHALL draw merges that lead
-from it to a dead end as arrows, and stripe the numbers stranded after them. It SHALL NOT
-say that those are the only merges.
+Where the other way breaks nothing at once, the hint SHALL say that all ways on get stuck,
+draw one of them as arrows, numbered where there are several, and stripe what it strands:
+one number, or the smaller side of a board cut in two. Where that takes more than three
+merges, which is only at Hard, it SHALL draw none and say that it is some merges later.
 
 #### Scenario: Two merges on
 
 - **WHEN** a hint is asked on `3x3de:2,2,4,1,1,2,2,1,1`
-- **THEN** it outlines two arrows and says that the striped numbers are stranded after them
+- **THEN** it draws two numbered arrows and says that they would strand the striped
+  numbers
 
 ### Requirement: Hint: A lost board is refused
 
 On a board that can no longer be finished the hint SHALL ask the player to undo, with the
-numbers that have no equal or are cut off outlined where there are any yet.
+numbers that have only larger ones beside them or are cut off outlined where there are any yet.
 
 #### Scenario: A board cut in two
 
-- **WHEN** on `6x2de:1,1,2,4,4,4,0,0,0,0,0,0` the first 4 is dropped on the second, and a
+- **WHEN** on `6x2de:1,1,2,4,4,4,0,0,0,0,0,0` the second 4 is dropped on the first, and a
   hint is asked
-- **THEN** the 8 and the last 4 are outlined and said to be cut off from the rest
+- **THEN** the last 4 is outlined and said to be cut off from the rest
 
 ### Requirement: Status bar: The merges made
 

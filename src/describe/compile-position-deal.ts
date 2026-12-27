@@ -960,7 +960,7 @@ function pileBlock(
  * there are tiers just where `ahead` parts them. */
 function splitBlock(
   { json }: PlanningApplied,
-  { layer, most, ahead }: NonNullable<DealJson["split"]>,
+  { layer, most, ahead, deep }: NonNullable<DealJson["split"]>,
 ): string[] {
   const where = "deal split";
   if (Object.keys(json.position).join() !== layer)
@@ -975,7 +975,7 @@ function splitBlock(
     throw new CompileError(`${where}: ahead, and no tiers it parts`);
   return [
     "/** The start the engine deals: one number split until the board is full. */",
-    `export const start = ${JSON.stringify({ split: layer, most, ahead })} as const;`,
+    `export const start = ${JSON.stringify({ split: layer, most, ahead, deep })} as const;`,
     "",
   ];
 }

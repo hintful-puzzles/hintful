@@ -41,8 +41,8 @@ help:
         their sum should stand on, since the other is empty from then on. Two
         things go wrong:
 
-        - a smallest number is left with **no equal beside it**, so it can never
-          merge;
+        - a number is left with **only larger numbers beside it**. Numbers never
+          get smaller, so it can never have an equal there;
         - the empty squares **cut the board** into parts that can never meet.
 
         Sometimes neither happens at once, and you have to look a merge or more
@@ -52,9 +52,9 @@ help:
         every board dealt has only one way to finish.
   hints: |-
     **Hint** shows the next merge rather than making it. It takes the merge of
-    the smallest numbers that is the easiest to see, and says why their sum has
-    to stand on that square, by what goes wrong if you drop them the other way
-    round.
+    the smallest numbers that is the easiest to see, says which way to merge
+    them, and says what goes wrong the other way. To merge two numbers to the
+    right, drop the left one on the right one.
 
     {{hint-marks}}
 
@@ -62,10 +62,11 @@ help:
     because one of them has no other equal beside it. Where both have, every
     merge with those leads to a dead end, which the hint does not show.
 
-    Dropping them the other way round may fail only later. Then arrows show
-    merges that lead to the dead end, and stripes the numbers it **strands**:
-    those with no equal beside them, or cut off from the rest. Any other merges
-    on the way lead to a dead end too.
+    The other way may go wrong only later, whatever you do next. Then arrows
+    show one way on that you might try, numbered in order where it takes
+    several merges, and stripes the numbers it **strands**: one with only larger
+    numbers beside it, or those cut off from the rest. At Hard it may take more
+    than three merges to see, and the hint then shows none. Try it, and undo.
 
     When the board can no longer be finished, the hint says so. It outlines
     the numbers that are stuck, if they can be seen already, and applying it
@@ -88,8 +89,6 @@ position:
   number: { domain: "integers", checked: "{0, 1, 2, 4, 8}" }
 freedom: { kind: transition }
 define:
-  # No number is smaller than c's.
-  least(c): "number(c) != 0 and forall d in cells where number(d) != 0: number(d) >= number(c)"
   # c holds the first number in reading order, or is joined to it through
   # numbers side by side.
   joined(c): >-
@@ -111,11 +110,13 @@ moves:
 finish:
   - "count(c in cells where number(c) != 0) = 1"
 deadEnds:
-  # Nothing grows into a smallest number, so one with no equal beside it now
-  # never has one.
+  # Numbers only grow, so one with larger numbers beside it, or larger ones and
+  # empty squares, never has an equal there. One with no number beside it is cut
+  # off, below.
   alone: >-
-    count(c in cells where number(c) != 0) > 1 and
-    exists p in cells where least(p): forall q in adj4(p): number(q) != number(p)
+    exists p in cells where number(p) != 0:
+    (exists q in adj4(p): number(q) != 0) and
+    forall q in adj4(p): number(q) = 0 or number(q) > number(p)
   # A number moves only onto the square beside it that another stands on, so
   # two parts with only empty squares between them never meet.
   # It names the smaller side: the numbers joined to the first, or the rest.
@@ -124,78 +125,76 @@ deadEnds:
     (not joined(p) and 2 * count(c in cells where joined(c)) >= count(c in cells where number(c) != 0))
     or (joined(p) and 2 * count(c in cells where joined(c)) < count(c in cells where number(c) != 0))
 phrases:
-  # The two the step merges. Nearly always one of them has no other equal
-  # beside it, and where both have, the merges with those all lose the board. Each is told from the other by its side, since both show one number.
+  # Nearly always one of the two has no other equal beside it.
   pair: "{ring: the ringed {n}s} must merge"
-  # What the step advises against: the same merge, onto the other square.
-  back: "dropping the {to} on the {from}"
-  drop: "drop the {from} on the {to}"
-  dropOf: "drop the {from} one of {ring: the ringed {n}s} on the {to}"
+  # Which way the step advises against, and which it asks for. Both numbers
+  # read alike, so neither is told from the other: only the way is said.
+  back: "but {away}"
+  go: "merge them {way}"
 steps:
-  # A step offers a merge of the smallest numbers, `n` each, and says what the
-  # other square would break.
+  # A step offers a merge of the smallest numbers, `n` each, and says what
+  # merging them the other way, `away`, would break.
   last:
     ring: number
-    terms: { n: number, from: &side [left, right, upper, lower], to: *side }
-    move: "{dropOf}"
+    terms: { n: number, way: &way [to the right, to the left, upward, downward] }
+    move: "merge {ring: the ringed {n}s} {way}"
     effect: "that leaves one number"
-  # Their sum would have no equal beside it.
+  # Their sum would have only larger numbers beside it.
   sumAlone:
     ring: number
-    terms: { n: number, sum: number, from: *side, to: *side }
-    look: "{pair}, and {back} makes a {sum} with no {sum} beside it"
-    move: "{drop}"
-  # Another of the numbers would lose the one equal beside it.
+    terms: { n: number, sum: number, way: *way, away: *way }
+    look: "{pair}, {back} their {sum} would have only larger numbers beside it"
+    move: "{go}"
+  # Another of the numbers would. Where several would, one is enough.
   alone:
     ring: number
-    terms: { n: number, v: number, from: *side, to: *side }
+    terms: { n: number, v: number, way: *way, away: *way }
     marks: { outline: [number] }
-    look: "{pair}, and {back} leaves {outline number: the outlined {v} | the outlined {v}s} no equal"
-    move: "{drop}"
+    look: "{pair}, {back} they would leave {outline number: the outlined {v}} with only larger numbers beside it"
+    move: "{go}"
   sumCut:
     ring: number
-    terms: { n: number, sum: number, from: *side, to: *side }
-    look: "{pair}, and {back} cuts off the {sum} they make"
-    move: "{drop}"
+    terms: { n: number, sum: number, way: *way, away: *way }
+    look: "{pair}, {back} their {sum} would be cut off from the rest"
+    move: "{go}"
   cut:
     ring: number
-    terms: { n: number, from: *side, to: *side }
+    terms: { n: number, way: *way, away: *way }
     marks: { outline: [number] }
-    look: "{pair}, and {back} cuts off {outline number: the outlined number | the outlined numbers}"
-    move: "{drop}"
-  # The other square breaks nothing at once: the arrows are merges that lead
-  # to where the striped numbers have no equal beside them or are cut off.
+    look: "{pair}, {back} they would cut off {outline number: the outlined number | the outlined numbers}"
+    move: "{go}"
+  # Nothing breaks at once: every way on loses the board, and the arrows are one,
+  # which leads to where the striped numbers have only larger ones beside them or
+  # are cut off.
   later:
     ring: number
-    terms: { n: number, from: *side, to: *side }
+    terms: { n: number, way: *way, away: *way }
     marks: { outline: [merge], stripes: [number] }
-    look: "{pair}, and {back} strands {stripes number: the striped number | the striped numbers} after {outline merge: the outlined arrow | the outlined arrows}"
-    move: "{drop}"
+    look: "{pair}, {back} all ways on get stuck ({outline merge: the arrow | the numbered arrows} would strand {stripes number: the striped number | the striped numbers})"
+    move: "{go}"
+  # Too many merges on to follow on the board.
+  far:
+    ring: number
+    terms: { n: number, way: *way, away: *way }
+    look: "{pair}, {back} all ways on get stuck, some merges later"
+    move: "{go}"
   # A board with several ways to finish, which no deal makes.
   either:
     ring: number
-    terms: { n: number, from: *side, to: *side }
+    terms: { n: number, way: *way }
     look: "more than one merge can still finish"
-    move: "{dropOf}"
+    move: "merge {ring: the ringed {n}s} {way}"
   plain:
     ring: number
-    terms: { n: number, from: *side, to: *side }
-    move: "{dropOf}"
+    terms: { n: number, way: *way }
+    move: "merge {ring: the ringed {n}s} {way}"
 settings: {}
-# Each parted by how many merges have to be looked ahead for.
+# Each parted by how many merges have to be looked ahead for, and how far.
 tiers: [Easy, Normal, Tricky, Hard]
 deal:
-  # Of the boards of one way, a tier's share at each size, measured
-  # 2026-12-27 on 200 to 60,000 of them:
-  #         Easy  Normal  Tricky  Hard
-  #   3x3    90%     10%    none  none
-  #   3x4    61%     38%      1%  none
-  #   4x4    25%     59%     16%   rare
-  #   4x5     6%     45%     47%    2%
-  #   5x5   0.4%     13%     58%   30%
-  #   5x6   0.1%      1%     30%   68%
-  #   6x6    none seen        5%   95%
-  split: { layer: number, most: 512, ahead: [2, 5, 9] }
+  # The hint draws a dead end up to three merges on, so only at Hard is one too far
+  # to show.
+  split: { layer: number, most: 512, ahead: [2, 4, 7], deep: [1, 2, 3] }
 id:
   - { values: number }
 play:
@@ -203,7 +202,7 @@ play:
     merge: { carry: true, from: f, to: t, does: merge it there }
   draw:
     - { discs: number, sort: number, hole: 0, jumps: merge, numbered: true }
-  # Each deals in under 0.3 s, of 12 at each. A tier left out has no board at the
+  # Each deals in under 0.5 s, of 24 at each. A tier left out has no board at the
   # size, or takes longer, or is offered at the sizes beside it: a menu has 12 lines.
   boards: [3x3, 3x4, 4x4, 4x5, 5x5, 5x6, 6x6]
   boardTiers:
@@ -215,20 +214,19 @@ play:
     5x6: [Hard, Hard]
     6x6: [Hard, Hard]
   default: 4x4de
-  # Every board splitting can make was graded up to 2x6 and 3x4. The most
-  # merges to look ahead for: 0 at 2x2, 1 at 2x3, 3 at 2x4, 4 at 2x5 and 3x3, 5 at
-  # 2x6 and 6 at 3x4.
+  # Every board splitting can make was graded up to 2x6 and 3x4, each way it can
+  # be turned, and these have none of the tier.
   bounds:
     tiers:
       Normal: { none: [2x2, 2x3] }
-      Tricky: { none: [2x2, 2x3, 2x4, 2x5, 2x6, 3x3] }
-      Hard: { none: [2x2, 2x3, 2x4, 2x5, 2x6, 3x3, 3x4] }
+      Tricky: { none: [2x2, 2x3, 2x4, 3x3] }
+      Hard: { none: [2x2, 2x3, 2x4, 2x5, 2x6] }
   noMistakes: >-
     A merge is never marked as a mistake, since any merge can be undone, and
     the hint says when the board can no longer be finished.
   hintMarks:
     ring: "the two numbers to merge."
-    outline: "the numbers left with no equal or cut off, by dropping the two the other way round (*the outlined number*) or already; or, as arrows, merges that would follow (*the outlined arrows*)."
+    outline: "the numbers left with only larger ones beside them or cut off, by merging the two the other way (*the outlined number*) or already; or, as arrows, merges that could come after it (*the arrow*, *the numbered arrows*)."
     stripes: "the numbers stranded once those merges are made (*the striped number*)."
 hint:
   planner: { merges: merge, from: f, to: t, budget: 20000 }
@@ -241,41 +239,63 @@ hint:
       ring: &pair "{f, t}"
       terms:
         n: "number(f)"
-        from: &from { left: "x(f) < x(t)", right: "x(f) > x(t)", upper: "y(f) < y(t)", lower: "true" }
-        to: &to { left: "x(t) < x(f)", right: "x(t) > x(f)", upper: "y(t) < y(f)", lower: "true" }
+        way: &to { to the right: "x(t) > x(f)", to the left: "x(t) < x(f)", upward: "y(t) < y(f)", downward: "true" }
     - step: sumAlone
       when: "why = sight and springs = alone and f in victims"
       ring: *pair
-      terms: { n: "number(f)", from: *from, to: *to, sum: "2 * number(f)" }
+      terms:
+        n: "number(f)"
+        sum: "2 * number(f)"
+        way: *to
+        away: &from { to the right: "x(f) > x(t)", to the left: "x(f) < x(t)", upward: "y(f) < y(t)", downward: "true" }
       relation: judged
     - step: alone
       when: "why = sight and springs = alone"
       ring: *pair
-      terms: { n: "number(f)", from: *from, to: *to, v: "number(first(victims))" }
-      marks: { outline: { number: victims } }
+      terms: { n: "number(f)", way: *to, away: *from, v: "number(first(victims))" }
+      marks: { outline: { number: "{first(victims)}" } }
       relation: judged
     - step: sumCut
       when: "why = sight and springs = cut and victims = {f}"
       ring: *pair
-      terms: { n: "number(f)", from: *from, to: *to, sum: "2 * number(f)" }
+      terms: { n: "number(f)", way: *to, away: *from, sum: "2 * number(f)" }
       relation: judged
     - step: cut
       when: "why = sight and springs = cut"
       ring: *pair
-      terms: { n: "number(f)", from: *from, to: *to }
+      terms: { n: "number(f)", way: *to, away: *from }
       marks: { outline: { number: victims } }
       relation: judged
+    # One such number is enough to lose the board, and one that none of
+    # the merges shown moves or lands on reads as it will then.
     - step: later
+      when: "why = ahead and chain <= 3 and springs = alone and |victims - after - {f, t}| > 0"
+      ring: *pair
+      terms: { n: "number(f)", way: *to, away: *from }
+      marks: { outline: { merge: after }, stripes: { number: "{first(victims - after - {f, t})}" } }
+      relation: judged
+    - step: later
+      when: "why = ahead and chain <= 3 and springs = alone"
+      ring: *pair
+      terms: { n: "number(f)", way: *to, away: *from }
+      marks: { outline: { merge: after }, stripes: { number: "{first(victims)}" } }
+      relation: judged
+    - step: later
+      when: "why = ahead and chain <= 3"
+      ring: *pair
+      terms: { n: "number(f)", way: *to, away: *from }
+      marks: { outline: { merge: after }, stripes: { number: victims } }
+      relation: judged
+    - step: far
       when: "why = ahead"
       ring: *pair
-      terms: { n: "number(f)", from: *from, to: *to }
-      marks: { outline: { merge: after }, stripes: { number: victims } }
+      terms: { n: "number(f)", way: *to, away: *from }
       relation: judged
     - step: either
       when: "why = either"
       ring: *pair
-      terms: { n: "number(f)", from: *from, to: *to }
+      terms: { n: "number(f)", way: *to }
       relation: judged
     - step: plain
       ring: *pair
-      terms: { n: "number(f)", from: *from, to: *to }
+      terms: { n: "number(f)", way: *to }

@@ -7,26 +7,37 @@ import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 
 /** The start a deal splits: the layer `split`, no number of it past `most`.
- * A tier is how many merges have to be looked ahead for: `ahead` holds the most
- * at each tier but the last, which has no most. */
+ * A tier is how many merges have to be looked ahead for, and how far: `ahead`
+ * holds the most of them at each tier but the last, which has no most, and
+ * `deep` the most merges on from any one. */
 export interface Split {
   readonly split: string;
   readonly most: number;
   readonly ahead: readonly number[];
+  readonly deep: readonly number[];
+}
+
+/** What a board asks of a player: how many merges have to be looked ahead for,
+ * and the most merges on from one of them that its dead end lies. */
+export interface LookedAhead {
+  readonly ahead: number;
+  readonly deep: number;
 }
 
 /** What the deal asks of the planner about a board. */
 export interface SplitJudge {
   /** Whether it can be finished in one way. */
   oneWay(values: Float64Array): boolean;
-  /** How many merges have to be looked ahead for, or null where the hint
-   * leaves one unsettled. */
-  lookedAhead(values: Float64Array): number | null;
+  /** What it asks, or null where the hint leaves a merge unsettled. */
+  lookedAhead(values: Float64Array): LookedAhead | null;
 }
 
-/** The first tier whose most is no fewer than `n` merges looked ahead for. */
-export function splitTier({ ahead }: Pick<Split, "ahead">, n: number): number {
-  const tier = ahead.findIndex((most) => n <= most);
+/** The first tier that allows what a board asks. */
+export function splitTier(
+  { ahead, deep }: Pick<Split, "ahead" | "deep">,
+  asks: LookedAhead,
+): number {
+  const tier = ahead.findIndex((most, i) => asks.ahead <= most && asks.deep <= deep[i]);
   return tier < 0 ? ahead.length : tier;
 }
 

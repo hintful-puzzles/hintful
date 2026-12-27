@@ -47,8 +47,7 @@ The planner `merges` SHALL offer the merge of the smallest numbers whose reason 
 the fewest merges tried to see. It SHALL say whether one of the two numbers has no
 other equal beside it; whether another merge of that number can still finish; and
 where none can, the dead-end claim that ending on the other square breaks, the cells
-it names, and the merges that lead there where it does not break at once, with whether
-every other merge on that way breaks a claim at once.
+it names.
 
 #### Scenario: A wrong square that shows at sight
 
@@ -67,9 +66,9 @@ every other merge on that way breaks a claim at once.
 A deal by `split` SHALL fill the board by halving one number again and again, each half
 beside the other, so that every board can be merged back. It SHALL keep a board only
 where no number is past `most`, the planner `merges` finds one way to finish it, and the
-merges to be looked ahead for on the hint's own line are as many as the tier asked for
-allows and more than the tier below does. A pasted board SHALL be graded by the same
-count.
+tier asked for is the first that allows both how many merges have to be looked ahead for
+on the hint's own line (`ahead`) and the most merges shown to a dead end for one
+(`deep`). A pasted board SHALL be graded alike.
 
 #### Scenario: A dealt board
 
@@ -93,3 +92,25 @@ where the ID names the tier.
 
 - **WHEN** a full ID asks for `2x2dn` of the `doubling` fixture
 - **THEN** it is refused with "No 2x2 puzzle is Normal."
+
+### Requirement: A dead end that comes later is shown by one way to it
+
+Where the other square breaks no claim at once, the planner `merges` SHALL give merges
+that lead from it to a claim that holds: one way of those that take the longest to fail,
+without any merge the dead end comes without.
+
+#### Scenario: A way on that fails at once is passed over
+
+- **WHEN** the board of the `doubling` fixture is 1, 2, 16 over 1, 2, 4 over 2, 2, 2
+- **THEN** the way shown drops the middle 2 on the one below it, and not the 2 beside the
+  corner on the 2 that the wrong merge makes there, which is cut off at once
+
+### Requirement: Arrows on numbered discs are numbered in order
+
+On a board of numbered discs, a step's arrows SHALL lie over the line between the two
+squares, and SHALL be numbered in the order the merges come where there are several.
+
+#### Scenario: Two merges
+
+- **WHEN** a step outlines two merges
+- **THEN** the first one's arrow reads 1 and the second's 2, and a single one has no number

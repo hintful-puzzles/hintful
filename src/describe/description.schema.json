@@ -5028,13 +5028,17 @@
             },
             "split": {
               "type": "object",
-              "description": "A planning game's start of numbers that merge in pairs back into one (`engine/position/split-deal.ts`): `layer`, the position's only one, full, made by halving one number into itself and an empty square beside it again and again, the smallest number then 1 and none past `most`, which is also the most the ID may write. Dealt again until the hint's planner `merges` finds one way to finish it, the order of the merges aside. `ahead` parts the `tiers`: the most merges a board of each tier but the last has to be looked ahead for (a fact `why` of `ahead`, or a pair found by trying the others). Any game of equal neighbors merged until one is left.",
-              "required": ["layer", "most", "ahead"],
+              "description": "A planning game's start of numbers that merge in pairs back into one (`engine/position/split-deal.ts`): `layer`, the position's only one, full, made by halving one number into itself and an empty square beside it again and again, the smallest number then 1 and none past `most`, which is also the most the ID may write. Dealt again until the hint's planner `merges` finds one way to finish it, the order of the merges aside. `ahead` parts the `tiers`: the most merges a board of each tier but the last has to be looked ahead for (a fact `why` of `ahead`, or a pair found by trying the others), and `deep`, beside it, how many merges on the dead end may lie. Any game of equal neighbors merged until one is left.",
+              "required": ["layer", "most", "ahead", "deep"],
               "additionalProperties": false,
               "properties": {
                 "layer": { "type": "string" },
                 "most": { "type": "integer", "minimum": 2 },
                 "ahead": {
+                  "type": "array",
+                  "items": { "type": "integer", "minimum": 0 }
+                },
+                "deep": {
                   "type": "array",
                   "items": { "type": "integer", "minimum": 0 }
                 }

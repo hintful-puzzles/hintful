@@ -354,8 +354,8 @@ export const PLANNER_FACTS = {
    * `unsettled`; the dead-end claim that then holds, by its
    * id (the description's, which the compiler adds to `none`), and the cells
    * it names; the merges that lead there from the other square, in pairs of
-   * cells (`after`), and whether every other one on the way fails at sight
-   * (`sole`); and the relation the judging put between the look and the
+   * cells (`after`), none that it comes without, and how many they are
+   * (`chain`); and the relation the judging put between the look and the
    * move. */
   merges: {
     left: "number",
@@ -365,7 +365,7 @@ export const PLANNER_FACTS = {
     springs: ["none"] as readonly string[],
     victims: "cells",
     after: "cells",
-    sole: "flag",
+    chain: "number",
     relation: "relation",
   },
   /** A move tried ahead and made where its position is best by a measure,

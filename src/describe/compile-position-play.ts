@@ -2429,14 +2429,26 @@ function gridSums(
 /** What the Custom form says of the tiers of a split deal, by the most merges
  * each has to be looked ahead for. Refused unless there is a most for each
  * tier but the last, each above the one before. */
-function splitDoc(names: readonly string[], ahead: readonly number[]): string {
+function splitDoc(
+  names: readonly string[],
+  {
+    ahead,
+    deep,
+  }: { readonly ahead: readonly number[]; readonly deep: readonly number[] },
+): string {
   if (ahead.length !== names.length - 1)
     throw new CompileError("deal split: ahead, a most for each tier but the last");
   if (ahead.some((n, i) => i > 0 && n <= ahead[i - 1]))
     throw new CompileError("deal split: ahead, each tier's most above the last's");
-  const each = ahead.map((n, i) => `at most ${n} at <em>${names[i]}</em>`);
-  const more = `more at <em>${names[ahead.length]}</em>`;
-  return `<p>The tier is how many merges you have to look ahead for: ${[...each, more].join(", ")}.</p>`;
+  if (deep.length !== ahead.length || deep.some((n, i) => i > 0 && n < deep[i - 1]))
+    throw new CompileError(
+      "deal split: deep, a most for each tier but the last, none below the last's",
+    );
+  const each = ahead.map(
+    (n, i) =>
+      `at <em>${names[i]}</em>, at most ${n}, by ${deep[i] === 1 ? "one merge" : `up to ${deep[i]}`}`,
+  );
+  return `<p>The tier is how many times you have to look ahead, and by how many merges: ${each.join("; ")}; at <em>${names[ahead.length]}</em>, more or further.</p>`;
 }
 
 /** A planning game's tiers, each written in a full ID as `d` and its first
@@ -2453,7 +2465,7 @@ export function tiersOf(json: PlanningJson): {
   if (!/^[a-z]+$/.test(letters) || new Set(letters).size !== names.length)
     throw new CompileError(`tiers: ${letters} is not one letter a tier`);
   const { aim, split } = json.deal ?? {};
-  if (split !== undefined) return { names, letters, doc: splitDoc(names, split.ahead) };
+  if (split !== undefined) return { names, letters, doc: splitDoc(names, split) };
   if (aim === undefined)
     throw new CompileError("tiers: and the deal aims at no count by them");
   // The Custom form says what each tier's count is.

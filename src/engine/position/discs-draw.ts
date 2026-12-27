@@ -11,7 +11,14 @@
  */
 
 import { SHAPE_FILLS, TWO } from "../color/colors.ts";
-import { cellSurface, GRID_DARK, HELD, INK, surfaceGrid } from "../color/palette.ts";
+import {
+  cellSurface,
+  GRID_DARK,
+  HELD,
+  INK,
+  PAPER,
+  surfaceGrid,
+} from "../color/palette.ts";
 import {
   COL_BACKGROUND,
   COL_CURSOR,
@@ -77,6 +84,8 @@ const COL_NUMBER = FIRST_GAME_SLOT + 5;
 /** The first of the fills of numbered discs, which are the last slots: faint,
  * so that the number and a mark round the disc read first. */
 const COL_NUMBERED = FIRST_GAME_SLOT + 6;
+/** The number on an arrow. */
+const COL_ARROW_NUMBER = COL_NUMBERED + SHAPE_FILLS.length;
 
 /** The fill of the disc that shows `n`: a doubling apart is a color apart, and
  * the twelve come round again. */
@@ -102,6 +111,8 @@ export function discsColors(background: Color): Color[] {
 export function numberedDiscsColors(background: Color): Color[] {
   const out = discsColors(background);
   out[COL_NUMBER] = INK;
+  // Dark where a disc's number is light, so the two are never one mark.
+  out[COL_ARROW_NUMBER] = PAPER;
   SHAPE_FILLS.forEach((c, i) => {
     out[COL_NUMBERED + i] = c;
   });
@@ -193,7 +204,7 @@ function drawCell(
   at: { readonly x: number; readonly y: number },
   ts: number,
   shown: Shown,
-  arrows: readonly (readonly [Outline, Outline])[] = [],
+  drawArrows: () => void = () => {},
 ): void {
   const { flags, ground, striped } = shown;
   const { x, y } = at;
@@ -224,9 +235,51 @@ function drawCell(
     for (const d of [0, 1]) dr.drawCircle(middle, r - d, -1, COL_HINT_OUTLINE);
   }
   // Laid over the disc each arrow jumps.
-  for (const [a, b] of arrows) connect(dr, ts, a, b, COL_HINT_OUTLINE);
+  drawArrows();
   dr.unclip();
   dr.drawUpdate({ x, y, w: ts, h: ts });
+}
+
+/** A jump a step draws, and its place among them where they are several, which
+ * are made in that order. */
+interface Ordered {
+  readonly j: Journey;
+  readonly nth: number | null;
+}
+
+/** An arrow over the line between two numbered discs, from the one on `from`
+ * to the one on `to`, with its place in the order they merge in. */
+function drawMergeArrow(
+  dr: GameDrawing,
+  ts: number,
+  [from, to]: readonly [Point, Point],
+  nth: number | null,
+): void {
+  const half = Math.floor(ts / 2);
+  const u = { x: Math.sign(to.x - from.x), y: Math.sign(to.y - from.y) };
+  const mid = { x: (from.x + to.x) / 2 + half, y: (from.y + to.y) / 2 + half };
+  /** The point `along` the way the arrow goes and `aside` of it, in tiles. */
+  const at = (along: number, aside: number): Point => ({
+    x: Math.round(mid.x + (u.x * along - u.y * aside) * ts),
+    y: Math.round(mid.y + (u.y * along + u.x * aside) * ts),
+  });
+  if (nth === null) {
+    const arrow = [
+      at(-0.17, -0.15),
+      at(0.05, -0.15),
+      at(0.22, 0),
+      at(0.05, 0.15),
+      at(-0.17, 0.15),
+    ];
+    dr.drawPolygon(arrow, COL_HINT_OUTLINE, COL_CELL);
+    return;
+  }
+  // Its number on a disc of its own, clear of a ring that passes under it.
+  const middle = at(-0.03, 0);
+  const tip = [at(0.02, -0.15), at(0.24, 0), at(0.02, 0.15)];
+  dr.drawPolygon(tip, COL_HINT_OUTLINE, COL_CELL);
+  dr.drawCircle(middle, Math.round(ts * 0.15), COL_HINT_OUTLINE, COL_HINT_OUTLINE);
+  dr.drawText(middle, glyphFont(ts * 0.22), COL_ARROW_NUMBER, String(nth));
 }
 
 /** A step's marks by the cells that show them, on a board `w` cells across. */
@@ -238,9 +291,12 @@ function discMarks(named: ReturnType<typeof stepMarks>, w: number) {
     Math.abs(from.x - to.x) + Math.abs(from.y - to.y) === 1
       ? [index(from), index(to)]
       : [index(from), (index(from) + index(to)) / 2, index(to)];
-  const arrowsAt = new Map<number, Journey[]>();
-  for (const j of named.of("outline", JOURNEY))
-    for (const c of across(j)) arrowsAt.set(c, [...(arrowsAt.get(c) ?? []), j]);
+  const arrowsAt = new Map<number, Ordered[]>();
+  const arrows = named.of("outline", JOURNEY);
+  arrows.forEach((j, i) => {
+    const arrow = { j, nth: arrows.length > 1 ? i + 1 : null };
+    for (const c of across(j)) arrowsAt.set(c, [...(arrowsAt.get(c) ?? []), arrow]);
+  });
   return {
     ringed: new Set(named.of("ring", CELL).map(index)),
     outlined: new Set(named.of("outline", CELL).map(index)),
@@ -253,22 +309,32 @@ function discMarks(named: ReturnType<typeof stepMarks>, w: number) {
 }
 
 /** What a jump's arrow joins: the peg on its first cell and the hole it lands
- * in, or the disc it lands on where the discs are `numbered`, the cell at `p`
- * having its corner at `corner(p)`. */
+ * in, the cell at `p` having its corner at `corner(p)`. */
 function jumpOutlines(
   { from, to }: Journey,
   corner: (p: Point) => Point,
   ts: number,
-  numbered: boolean,
 ): readonly [Outline, Outline] {
   const landing = corner(to);
   const half = Math.floor(ts / 2);
-  const disc = (p: Point) => pieceOutline(faceOf(corner(p), ts), TWO_SHAPES[PAIR_DISC]);
-  if (numbered) return [disc(from), disc(to)];
   return [
-    disc(from),
+    pieceOutline(faceOf(corner(from), ts), TWO_SHAPES[PAIR_DISC]),
     { disc: { at: { x: landing.x + half, y: landing.y + half }, r: holeRadius(ts) } },
   ];
+}
+
+/** The arrows that cross a cell, the cell at `p` having its corner at
+ * `corner(p)`. */
+function drawArrows(
+  dr: GameDrawing,
+  ts: number,
+  arrows: readonly Ordered[],
+  corner: (p: Point) => Point,
+  numbered: boolean,
+): void {
+  for (const { j, nth } of arrows)
+    if (numbered) drawMergeArrow(dr, ts, [corner(j.from), corner(j.to)], nth);
+    else connect(dr, ts, ...jumpOutlines(j, corner, ts), COL_HINT_OUTLINE);
 }
 
 const cursorOn = ({ cursor }: PositionUi, x: number, y: number): boolean =>
@@ -330,7 +396,7 @@ export function redrawDiscs<P extends Layers, B, M>(
     const tone = flash.win(sweepStep(x, y));
     const key = (isHole ? 1 : 0) | flags;
     const arrows = arrowsAt.get(c) ?? [];
-    const arrowKey = arrows.map(JOURNEY.key).join(",");
+    const arrowKey = arrows.map(({ j, nth }) => `${JOURNEY.key(j)}#${nth}`).join(",");
     if (
       !ds.tiles.changed(c, key, striped.has(c) ? 1 : 0, tone, numberAt(c) ?? 0) &&
       (ds as DiscsDrawState).jumps[c] === arrowKey
@@ -349,7 +415,7 @@ export function redrawDiscs<P extends Layers, B, M>(
         striped: striped.has(c),
         number: numberAt(c),
       },
-      arrows.map((j) => jumpOutlines(j, (p) => cellAt(p.y * w + p.x), ts, numbered)),
+      () => drawArrows(dr, ts, arrows, (p) => cellAt(p.y * w + p.x), numbered),
     );
   }
 

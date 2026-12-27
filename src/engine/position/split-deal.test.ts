@@ -42,7 +42,7 @@ describe("the board a game deals", () => {
         const { number } = game.newState(p, desc).position;
         const planner = plannerOf(p.w, p.h);
         expect(planner.ways({ number }, 2)).toBe(1);
-        const looked = planner.lookedAhead({ number }) as number;
+        const looked = planner.lookedAhead({ number })?.ahead ?? Number.NaN;
         expect(looked <= ahead[0]).toBe(p.diff === 0);
         expect(Math.max(...number)).toBeLessThanOrEqual(most);
       }
@@ -66,7 +66,7 @@ describe("the board a game deals", () => {
 
   it("is dealt again past the most, of several ways, or at another tier", () => {
     const asked = { past: 0, ways: 0, tier: 0 };
-    const start = { split: "number", most: 8, ahead: [1] };
+    const start = { split: "number", most: 8, ahead: [1], deep: [1] };
     const values = splitStart(
       start,
       3,
@@ -77,7 +77,8 @@ describe("the board a game deals", () => {
           if (v.some((x) => x > start.most)) asked.past++;
           return ++asked.ways > 3;
         },
-        lookedAhead: () => [null, 1, 2][asked.tier++],
+        lookedAhead: () =>
+          [null, { ahead: 1, deep: 1 }, { ahead: 1, deep: 2 }][asked.tier++],
       },
       randomNew("again"),
     );
@@ -109,8 +110,12 @@ describe("a tier of a split deal", () => {
   });
 
   it("is the first whose most is enough, the last one's without end", () => {
-    const at = (n: number) => splitTier({ ahead: [1, 4] }, n);
+    const tiers = { ahead: [1, 4], deep: [1, 3] };
+    const at = (n: number) => splitTier(tiers, { ahead: n, deep: 1 });
     expect([0, 1, 2, 4, 5, 90].map(at)).toEqual([0, 0, 1, 1, 2, 2]);
-    expect(splitTier({ ahead: [] }, 9)).toBe(0);
+    // One look ahead is enough to be past a tier, where it is a far one.
+    const far = (n: number) => splitTier(tiers, { ahead: 1, deep: n });
+    expect([1, 2, 3, 4].map(far)).toEqual([0, 1, 1, 2]);
+    expect(splitTier({ ahead: [], deep: [] }, { ahead: 9, deep: 9 })).toBe(0);
   });
 });

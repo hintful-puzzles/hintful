@@ -115,35 +115,16 @@ describe("the merge it offers", () => {
     });
   });
 
-  /** Whether, of one of `next`'s two numbers, every other merge breaks a claim
-   * at once. */
-  const soleAt = (rules: Rules, p: Position, next: Move): boolean =>
-    [next.f, next.t].some((c) =>
-      rules
-        .moves(p)
-        .filter((m) => m.f === c || m.t === c)
-        .every(
-          (m) =>
-            (m.f === next.f && m.t === next.t) ||
-            rules.deadEnd(rules.play(p, m)) !== null,
-        ),
-    );
-
   /** Holds that the other square, and the merges said to follow, end where the
-   * claim holds and not before. Gives how many of those merges had another
-   * that went on too, which a `sole` way has none of. */
-  function checkRefuted(rules: Rules, p: Position, { move, facts }: Step): number {
+   * claim holds and not before. */
+  function checkRefuted(rules: Rules, p: Position, { move, facts }: Step): void {
     let end = rules.play(p, merge(move.t, move.f));
-    let branched = 0;
     const run = facts.after;
     expect(run.length > 0).toBe(facts.why === "ahead");
     for (let i = 0; i < run.length; i += 2) {
       expect(rules.deadEnd(end)).toBeNull();
       const next = merge(run[i], run[i + 1]);
       expect(rules.legal(end, next)).toBe(true);
-      const sole = soleAt(rules, end, next);
-      if (facts.sole) expect(sole).toBe(true);
-      if (!sole) branched++;
       end = rules.play(end, next);
     }
     const claim = rules.deadEnd(end);
@@ -151,7 +132,6 @@ describe("the merge it offers", () => {
     expect(claim).toBe(facts.springs);
     expect(facts.victims).toEqual(rules.witnesses(claim, end));
     expect(facts.victims.length).toBeGreaterThan(0);
-    return branched;
   }
 
   /** The hint's own line from a dealt board to its finish, a position and the
@@ -172,10 +152,49 @@ describe("the merge it offers", () => {
     }
   }
 
+  it("shows a way on that is not lost at a glance, where there is one", () => {
+    // The 2 made in the corner could take the 2 beside it and be cut off at once.
+    const step = plannerOf(3, 3).easiest(board([1, 2, 16], [1, 2, 4], [2, 2, 2]));
+    expect(step?.move).toEqual(merge(0, 3));
+    expect(step?.facts).toMatchObject({
+      why: "ahead",
+      springs: "alone",
+      after: [4, 7],
+    });
+  });
+
+  /** Where `run` leads from `p`, or null where one of it is no merge there. */
+  const after = (rules: Rules, p: Position, run: readonly Move[]): Position | null =>
+    run.reduce<Position | null>(
+      (at, m) => (at !== null && rules.legal(at, m) ? rules.play(at, m) : null),
+      p,
+    );
+
+  it("shows no merge its dead end comes without", () => {
+    let shown = 0;
+    for (let n = 0; n < 25; n++)
+      for (const [rules, p, { move, facts }] of walked("4x4dn", `needed-${n}`)) {
+        expect(facts.after).toHaveLength(2 * facts.chain);
+        const back = rules.play(p, merge(move.t, move.f));
+        const run = Array.from({ length: facts.chain }, (_, i) =>
+          merge(facts.after[2 * i], facts.after[2 * i + 1]),
+        );
+        for (const left of run) {
+          const end = after(
+            rules,
+            back,
+            run.filter((m) => m !== left),
+          );
+          expect(end === null ? null : rules.deadEnd(end)).toBeNull();
+          shown++;
+        }
+      }
+    expect(shown).toBeGreaterThan(50);
+  });
+
   it("is true of the board, whichever reason it gives", () => {
     const met = new Map<string, number>();
     let unforced = 0;
-    let branched = 0;
     const boards = [
       ...Array.from({ length: 40 }, (_, n) => (n % 2 === 0 ? "3x3de" : "3x3dn")),
       ...Array.from({ length: 25 }, (_, n) => (n % 2 === 0 ? "4x4de" : "4x4dn")),
@@ -192,7 +211,7 @@ describe("the merge it offers", () => {
         if (facts.forced) expect(own).toHaveLength(2);
         else unforced++;
         met.set(facts.why, (met.get(facts.why) ?? 0) + 1);
-        if (facts.why !== "either") branched += checkRefuted(rules, p, step);
+        if (facts.why !== "either") checkRefuted(rules, p, step);
       }
     // Every board is of one way, so only the last merge may go either way.
     expect(met.get("either")).toBe(boards.length);
@@ -200,7 +219,6 @@ describe("the merge it offers", () => {
     expect(met.get("ahead")).toBeGreaterThan(50);
     expect(met.has("unsettled")).toBe(false);
     expect(unforced).toBeGreaterThan(0);
-    expect(branched).toBeGreaterThan(0);
   });
 });
 

@@ -86,7 +86,7 @@ merges on the hint's own line that must be looked ahead for:
   5x5: 4 boards of 100 there have 4 or fewer, the median of 4x4. The menu picks a tier a size.
 - **The wrong square fails soon where it needs looking ahead**: after 1 more merge at the
   median, 2 at 5x5, 15 at most. At 81% of such steps on 4x4 and 63% on 5x5 every other
-  merge on the way fails at sight (`sole`), so arrows and "then" can say the whole of it.
+  merge on the way fails at sight, so arrows and "then" can say the whole of it.
   The rest must not claim that the arrows are the only way on.
 - **The fixture's claim `cut` names the numbers not joined to the first in reading
   order**, which may be the larger part. The game's names the smaller side.
@@ -95,13 +95,20 @@ merges on the hint's own line that must be looked ahead for:
 
 Named Pair Down (`pairdown`), 2026-12-27.
 
-- **Tiers of at most 2, 5 and 9 merges looked ahead for, and more.** Every board up to 2x6
-  and 3x4 was graded, which shows the tiers they lack; the menu leaves out a tier whose
-  deal takes over 0.3 s, and keeps to 12 lines.
+- **A tier is how often one must look ahead, and how far**: 2 times by one merge, 4 by two,
+  7 by three, and more. The count alone called a board Easy that took four merges to see
+  (the owner's playtest). The hint draws up to three, so only Hard has one it cannot show.
+- **Every board up to 2x6 and 3x4 was graded**, each way it can be turned, since the
+  planner's choice reads the board in order: that shows the tiers they lack. The menu
+  leaves out a tier whose deal takes over 0.5 s, and keeps to 12 lines.
 - **A color a number**, the owner's suggestion of 2026-12-27: finding equals on a board of
   one color was the slow part.
-- **The two numbers are told apart by their side.** "This 1" and "the ringed 1" read as
-  the same thing when both are 1s.
+- **A merge is said by its way** ("merge them to the right", the owner's words): "this 1"
+  and "the ringed 1" read as the same thing when both are 1s.
+- **A number is stuck once only larger ones are beside it**, not just the smallest number
+  on the board, since numbers only grow. A cold reader saw it where the hint drew needless
+  arrows. With the merges a dead end comes without left out, boards of 5x5 that need more
+  than three merges looked ahead went from about 37% to 13%.
 - **Where both have other equals** (3% of steps) the hint says they must merge and not
   why, and the help says what that means.
 

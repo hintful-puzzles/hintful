@@ -1279,6 +1279,12 @@ export const MODULES = [
         replace: "x: pointer.x,",
       },
       {
+        within: "discMarks",
+        why: "the merges a hint draws are not numbered in the order they come",
+        find: "nth: arrows.length > 1 ? i + 1 : null",
+        replace: "nth: null",
+      },
+      {
         within: "numberedSlot",
         why: "two numbers a doubling apart share a color",
         find: "Math.floor(Math.log2(n))",
@@ -2115,10 +2121,10 @@ export const MODULES = [
         replace: "r.tried < longest.r.tried",
       },
       {
-        within: "refute",
-        why: "a way to a dead end is called the only one where others go on too",
-        find: "sole: slow <= 1 && longest.r.sole,",
-        replace: "sole: true,",
+        within: "needed",
+        why: "merges that have no part in a dead end are shown on the way to it",
+        find: "if (end !== null && t.rules.deadEnd(end) !== null) return needed(t, p, less);",
+        replace: "",
       },
       {
         within: "build",
@@ -2143,6 +2149,12 @@ export const MODULES = [
         why: "a board of another tier is dealt",
         find: "splitTier(start, n) === tier",
         replace: "splitTier(start, n) >= 0",
+      },
+      {
+        within: "splitTier",
+        why: "a board to be looked far ahead on once is dealt as an easy one",
+        find: " && asks.deep <= deep[i]",
+        replace: "",
       },
     ],
   },
