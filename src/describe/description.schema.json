@@ -1550,7 +1550,8 @@
                   "default",
                   "hintMarks",
                   "wrap",
-                  "noTranspose"
+                  "noTranspose",
+                  "boardTiers"
                 ]
               }
             },
@@ -3764,7 +3765,7 @@
             },
             "bounds": {
               "type": "object",
-              "description": "A planning game's has no `tiers`, and an area's `max` is the most squares its Custom dialog takes. What the size alone cannot say of a board: bounds on its two sides together, `sum` (w + h), `area` (w × h), `shorter` and `longer`; and in `tiers`, by a tier's name, further bounds on a board of that tier. A board outside them is refused, a tier's as having no such tier.",
+              "description": "A planning game's area's `max` is the most squares its Custom dialog takes. What the size alone cannot say of a board: bounds on its two sides together, `sum` (w + h), `area` (w × h), `shorter` and `longer`; and in `tiers`, by a tier's name, further bounds on a board of that tier. A board outside them is refused, a tier's as having no such tier.",
               "additionalProperties": false,
               "properties": {
                 "sum": {

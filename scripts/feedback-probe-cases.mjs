@@ -1278,6 +1278,12 @@ export const MODULES = [
         find: "x: pointer.x - Math.floor(ts / 2),",
         replace: "x: pointer.x,",
       },
+      {
+        within: "numberedSlot",
+        why: "two numbers a doubling apart share a color",
+        find: "Math.floor(Math.log2(n))",
+        replace: "Math.floor(Math.log2(n) / 2)",
+      },
     ],
   },
 
@@ -2113,6 +2119,12 @@ export const MODULES = [
         why: "a way to a dead end is called the only one where others go on too",
         find: "sole: slow <= 1 && longest.r.sole,",
         replace: "sole: true,",
+      },
+      {
+        within: "build",
+        why: "a board proved lost is not said to have no solution",
+        find: '.kind !== "lost"',
+        replace: '.kind !== "found?"',
       },
     ],
   },
@@ -8812,6 +8824,7 @@ export const MODULES = [
     module: "src/engine/game-id/settings/bounds.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+      "src/generated/engine/testing/fixtures/doubling/doubling.compiled.ts",
     ],
     cases: [
       {
@@ -8819,6 +8832,12 @@ export const MODULES = [
         why: "a one-sided bound reads the sides swapped",
         find: "const n = m.of(p.w, p.h);",
         replace: "const n = m.of(p.h, p.w);",
+      },
+      {
+        within: "tierless",
+        why: "a bound on one tier holds of every tier",
+        find: "tier === p.diff && ",
+        replace: "",
       },
     ],
   },

@@ -13,7 +13,7 @@ corners do not touch. A player can get stuck.
 
 ### New Capabilities
 
-- `merge-to-one`: the game, under a name of its own.
+- `pairdown`: the game, Pair Down.
 
 ### Modified Capabilities
 

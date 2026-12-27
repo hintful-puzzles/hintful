@@ -367,10 +367,23 @@ describe("a board of numbered discs", () => {
   const texts = (ops: readonly DrawOp[]) => opsOfKind(ops, "text").map((o) => o.text);
   const merged = numbers.executeMove(start, { move: "merge", f: 0, t: 1 });
 
+  /** The colors of the filled circles, one a disc. */
+  const fills = (ops: readonly DrawOp[]) =>
+    opsOfKind(ops, "circle").flatMap((o) => (o.fill < 0 ? [] : [o.fillRgb]));
+
+  it("gives equal numbers one color, and each doubling another", () => {
+    const [ops] = paint([{}]);
+    const [one, again, ...others] = fills(ops);
+    expect(again).toBe(one);
+    expect(others.at(-1)).toBe(others.at(-2));
+    // 1, 2, 4, 16, 32, 128 and 512.
+    expect(new Set([one, ...others]).size).toBe(7);
+  });
+
   it("shows each number on its disc, smaller the more digits it has", () => {
     const [ops] = paint([{}]);
     expect(texts(ops)).toEqual(["1", "1", "2", "4", "16", "32", "128", "512", "512"]);
-    expect(discs(ops)).toHaveLength(9);
+    expect(fills(ops)).toHaveLength(9);
     const [one, two, three] = [0, 4, 6].map(
       (c) => opsOfKind(clippedTo(ops, spot(c)), "text")[0].size,
     );
@@ -383,7 +396,7 @@ describe("a board of numbered discs", () => {
     expect(texts(ops)).toEqual(["2"]);
     expect(opsOfKind(ops, "clip")).toHaveLength(2);
     expect(holes(ops)).toEqual([]);
-    expect(discs(clippedTo(ops, spot(0)))).toEqual([]);
+    expect(fills(clippedTo(ops, spot(0)))).toEqual([]);
   });
 
   it("carries the number with a dragged disc", () => {
@@ -393,9 +406,10 @@ describe("a board of numbered discs", () => {
       pointer: { x: 70, y: 20 },
       again: false,
     } as const;
-    const [, ops] = paint([{}, { lift }]);
+    const [whole, ops] = paint([{}, { lift }]);
     expect(texts(ops)).toEqual(["128"]);
-    expect(discs(ops)).toHaveLength(1);
+    // In its own color, from where nothing is left.
+    expect(fills(ops)).toEqual([fills(whole)[6]]);
   });
 
   it("draws an arrow to the square beside across the two, and no third", () => {

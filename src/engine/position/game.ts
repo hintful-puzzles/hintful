@@ -537,8 +537,17 @@ function menuOf(
           ],
     ),
   );
+  // The menu asks of a board at its easiest.
+  const spans = new Map(
+    play.boards.map((b) => [encode(paramsOf(b), true), b.tiers ?? null]),
+  );
   return {
     boards: play.boards.map(paramsOf),
+    ...(play.boards.every((b) => b.tiers === undefined)
+      ? {}
+      : {
+          tiers: (p: BoardParams) => spans.get(encode({ ...p, diff: 0 }, true)) ?? null,
+        }),
     ...(titles.size === 0
       ? {}
       : { title: (p: BoardParams) => titles.get(encode(p, true)) ?? null }),

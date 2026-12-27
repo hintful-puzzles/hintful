@@ -396,6 +396,8 @@ function build<
       if (step === null) return searchRefusal({ kind: "out-of-reach" });
       return [{ move: step.move, facts: step.facts }];
     },
+    // A board past the budget is not said to be lost.
+    canFinish: (s) => on(s).find(s.position).kind !== "lost",
     solve: (start, s) =>
       solveBySearch(
         start,

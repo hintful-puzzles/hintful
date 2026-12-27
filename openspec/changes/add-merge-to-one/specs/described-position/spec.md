@@ -3,7 +3,8 @@
 ### Requirement: Numbered discs show their values
 
 A planning game's discs drawn as `numbered` SHALL each show the layer's value on
-the disc, at rest, picked up and dragged. An empty square on such a board SHALL be
+the disc, at rest, picked up and dragged, in a color of its own: equal values SHALL share
+one, and values a doubling apart SHALL differ. An empty square on such a board SHALL be
 drawn as bare board with no ring, since nothing may land there, and the compiler
 SHALL refuse one that also has a value off the board. The text format SHALL be the
 values in columns, a dot for an empty square.
@@ -74,3 +75,21 @@ count.
 
 - **WHEN** a board of the `doubling` fixture is dealt at either tier
 - **THEN** it is full, has one way to finish, and is solved at its tier and not below
+
+### Requirement: A planning game says which tiers a size has
+
+A planning game's menu SHALL offer each board of `play.boards` at the tiers `boardTiers`
+gives it, or at every tier, and the compiler SHALL refuse a board that names a tier
+itself. `play.bounds.tiers` SHALL refuse a tier at the sizes that have no board of it,
+where the ID names the tier.
+
+#### Scenario: A menu line
+
+- **WHEN** a description of the tiers Easy and Normal offers 5x5 with `boardTiers` of
+  Normal to Normal
+- **THEN** the menu has 5x5 Normal and no 5x5 Easy
+
+#### Scenario: A size with no board of a tier
+
+- **WHEN** a full ID asks for `2x2dn` of the `doubling` fixture
+- **THEN** it is refused with "No 2x2 puzzle is Normal."

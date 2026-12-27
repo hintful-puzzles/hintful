@@ -537,6 +537,18 @@ export function menuOf(
   ];
 }
 
+/** The bounds of each tier that has any, by its index in `tiers`. One not in
+ * `tiers` is refused. */
+export const tierBounds = (
+  tiers: readonly string[],
+  byTier: NonNullable<PlayJson["bounds"]>["tiers"],
+) =>
+  Object.entries(byTier ?? {}).map(([name, b]) => {
+    const tier = tiers.indexOf(name);
+    if (tier < 0) throw new CompileError(`play bounds: ${name} is no tier`);
+    return { tier, ...b };
+  });
+
 /**
  * `bounds`, what the sizes alone cannot say of a board (`play.bounds`), a
  * tier's by its index. Nothing where the description states none; a tier
@@ -547,15 +559,7 @@ export function boundsOf(json: DescriptionJson, bounds: PlayJson["bounds"]): str
   const { tiers: byTier, dealt, ...all } = bounds;
   if (dealt !== undefined)
     throw new CompileError("play bounds: dealt, of a planning game's deal alone");
-  const tiers = json.tiers ?? [];
-  const out = {
-    all,
-    tiers: Object.entries(byTier ?? {}).map(([name, b]) => {
-      const tier = tiers.indexOf(name);
-      if (tier < 0) throw new CompileError(`play bounds: ${name} is no tier`);
-      return { tier, ...b };
-    }),
-  };
+  const out = { all, tiers: tierBounds(json.tiers ?? [], byTier) };
   return [
     "",
     "/** What the sizes alone cannot say of a board, and of a board of a tier. */",

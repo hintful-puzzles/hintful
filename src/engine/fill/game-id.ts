@@ -26,6 +26,7 @@ import {
   type BoardBounds,
   beyond,
   type SizeBounds,
+  tierless,
 } from "../game-id/settings/bounds.ts";
 import { choiceOf, leastWords } from "../game-id/settings/choice.ts";
 import { dealOn, isFlag, noBoardWith, variationsOf } from "../game-id/settings/flag.ts";
@@ -698,10 +699,8 @@ function fillRefusal(
   if (outside !== null) return `${outside}.`;
   // A tier's own bounds hold of the board a deal makes, which only a full
   // ID's tier names.
-  if (full)
-    for (const { tier, ...b } of bounds.tiers)
-      if (tier === p.diff && beyond(b, p) !== null)
-        return noSuchTier(puzzleWords(cx, p), tiers[tier]);
+  if (full && tierless(bounds.tiers, p))
+    return noSuchTier(puzzleWords(cx, p), tiers[p.diff]);
   if (full && unreachedRefusal(holds, p, { deal, tiers }, boardWords) !== null)
     return unreachedRefusal(holds, p, { deal, tiers }, boardWords);
   if (step !== undefined && (p.w % step !== 0 || p.h % step !== 0))

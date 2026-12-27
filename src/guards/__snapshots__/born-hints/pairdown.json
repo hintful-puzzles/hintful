@@ -1,0 +1,9 @@
+{
+  "last": "Drop the upper one of the ringed 32s on the lower: that leaves one number.",
+  "sumAlone": "The ringed 1s must merge, and dropping the left on the right makes a 2 with no 2 beside it, so drop the right on the left.",
+  "alone": "The ringed 1s must merge, and dropping the upper on the lower leaves the outlined 2 no equal, so drop the lower on the upper.",
+  "sumCut": "The ringed 2s must merge, and dropping the upper on the lower cuts off the 4 they make, so drop the lower on the upper.",
+  "cut": "The ringed 2s must merge, and dropping the right on the left cuts off the outlined number, so drop the left on the right.",
+  "later": "The ringed 1s must merge, and dropping the right on the left strands the striped numbers after the outlined arrows, so drop the left on the right.",
+  "either": "More than one merge can still finish. One of them: drop the left one of the ringed 1s on the right."
+}

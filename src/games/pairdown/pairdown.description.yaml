@@ -1,0 +1,281 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: pairdown
+catalog:
+  name: Pair Down
+  aliases: [Merge to One]
+  description: Number-merging puzzle
+  objective: Merge equal numbers side by side until only one is left.
+  collection: own
+  family: moves
+  similar: Sumbreak, 2048
+help:
+  rules: |-
+    Merge the numbers until only one is left.
+
+    Two equal numbers can merge when they are side by side, not at a corner.
+    Drop one on the other: their sum stands on the square you dropped it on,
+    and the square it came from is empty for good. Nothing can move onto an
+    empty square or across it.
+
+    Some boards you reach can never be finished, however you go on. If you
+    reach one, undo.
+  controls: |-
+    Drag a number onto an equal one beside it. You can also tap a number to
+    pick it up, then tap the one to drop it on. Tap a number you have picked up
+    again to put it back.
+
+    With the keyboard, the arrow keys move a cursor around the board. Press
+    Enter or Space on a number to pick it up, then an arrow key to drop it that
+    way. Press Enter or Space again instead to put it back.
+  sections:
+    - heading: Where to look
+      body: |-
+        Start from the **smallest** numbers. Merging only makes numbers larger,
+        so no new number as small as the smallest ever appears. Each of the
+        smallest has to merge with another that is beside it already, and it
+        does not matter what else you merge first.
+
+        Often one of the smallest has only one equal beside it, so those two
+        have to merge. What is left to work out is which of the two squares
+        their sum should stand on, since the other is empty from then on. Two
+        things go wrong:
+
+        - a smallest number is left with **no equal beside it**, so it can never
+          merge;
+        - the empty squares **cut the board** into parts that can never meet.
+
+        Sometimes neither happens at once, and you have to look a merge or more
+        ahead to see it coming. That is what makes a board hard.
+
+        Apart from the order you merge in, and which way the last merge goes,
+        every board dealt has only one way to finish.
+  hints: |-
+    **Hint** shows the next merge rather than making it. It takes the merge of
+    the smallest numbers that is the easiest to see, and says why their sum has
+    to stand on that square, by what goes wrong if you drop them the other way
+    round.
+
+    {{hint-marks}}
+
+    The two it rings have to merge with each other. Nearly always that is
+    because one of them has no other equal beside it. Where both have, every
+    merge with those leads to a dead end, which the hint does not show.
+
+    Dropping them the other way round may fail only later. Then arrows show
+    merges that lead to the dead end, and stripes the numbers it **strands**:
+    those with no equal beside them, or cut off from the rest. Any other merges
+    on the way lead to a dead end too.
+
+    When the board can no longer be finished, the hint says so. It outlines
+    the numbers that are stuck, if they can be seen already, and applying it
+    goes back to the last position that can still be finished. **Check & save**
+    asks the same question: it won't save a board that can't be finished.
+  callouts:
+    - for: "c in cells where number(c) != 0"
+      marks: { outline: { number: "{c}" } }
+      says: "{outline number: one number} is left, and the puzzle is solved"
+produces: position
+sizes:
+  w: { min: 2, max: 6 }
+  h: { min: 2, max: 6 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # The number on each square, 0 where a merge has emptied it. A sum has no
+  # bound but the numbers dealt.
+  number: { domain: "integers", checked: "{0, 1, 2, 4, 8}" }
+freedom: { kind: transition }
+define:
+  # No number is smaller than c's.
+  least(c): "number(c) != 0 and forall d in cells where number(d) != 0: number(d) >= number(c)"
+  # c holds the first number in reading order, or is joined to it through
+  # numbers side by side.
+  joined(c): >-
+    number(c) != 0 and
+    ((forall d in cells where number(d) != 0: index(d, cells) >= index(c, cells))
+    or exists b in adj4(c): joined(b))
+moves:
+  # The number on f goes onto the equal one beside it on t: their sum stands
+  # there, and f is empty for good.
+  merge:
+    for: >-
+      f in cells where number(f) != 0,
+      t in adj4(f) where number(t) = number(f)
+    set:
+      - for: "c = f"
+        number: "0"
+      - for: "c = t"
+        number: "2 * number(t)"
+finish:
+  - "count(c in cells where number(c) != 0) = 1"
+deadEnds:
+  # Nothing grows into a smallest number, so one with no equal beside it now
+  # never has one.
+  alone: >-
+    count(c in cells where number(c) != 0) > 1 and
+    exists p in cells where least(p): forall q in adj4(p): number(q) != number(p)
+  # A number moves only onto the square beside it that another stands on, so
+  # two parts with only empty squares between them never meet.
+  # It names the smaller side: the numbers joined to the first, or the rest.
+  cut: >-
+    exists p in cells where number(p) != 0:
+    (not joined(p) and 2 * count(c in cells where joined(c)) >= count(c in cells where number(c) != 0))
+    or (joined(p) and 2 * count(c in cells where joined(c)) < count(c in cells where number(c) != 0))
+phrases:
+  # The two the step merges. Nearly always one of them has no other equal
+  # beside it, and where both have, the merges with those all lose the board. Each is told from the other by its side, since both show one number.
+  pair: "{ring: the ringed {n}s} must merge"
+  # What the step advises against: the same merge, onto the other square.
+  back: "dropping the {to} on the {from}"
+  drop: "drop the {from} on the {to}"
+  dropOf: "drop the {from} one of {ring: the ringed {n}s} on the {to}"
+steps:
+  # A step offers a merge of the smallest numbers, `n` each, and says what the
+  # other square would break.
+  last:
+    ring: number
+    terms: { n: number, from: &side [left, right, upper, lower], to: *side }
+    move: "{dropOf}"
+    effect: "that leaves one number"
+  # Their sum would have no equal beside it.
+  sumAlone:
+    ring: number
+    terms: { n: number, sum: number, from: *side, to: *side }
+    look: "{pair}, and {back} makes a {sum} with no {sum} beside it"
+    move: "{drop}"
+  # Another of the numbers would lose the one equal beside it.
+  alone:
+    ring: number
+    terms: { n: number, v: number, from: *side, to: *side }
+    marks: { outline: [number] }
+    look: "{pair}, and {back} leaves {outline number: the outlined {v} | the outlined {v}s} no equal"
+    move: "{drop}"
+  sumCut:
+    ring: number
+    terms: { n: number, sum: number, from: *side, to: *side }
+    look: "{pair}, and {back} cuts off the {sum} they make"
+    move: "{drop}"
+  cut:
+    ring: number
+    terms: { n: number, from: *side, to: *side }
+    marks: { outline: [number] }
+    look: "{pair}, and {back} cuts off {outline number: the outlined number | the outlined numbers}"
+    move: "{drop}"
+  # The other square breaks nothing at once: the arrows are merges that lead
+  # to where the striped numbers have no equal beside them or are cut off.
+  later:
+    ring: number
+    terms: { n: number, from: *side, to: *side }
+    marks: { outline: [merge], stripes: [number] }
+    look: "{pair}, and {back} strands {stripes number: the striped number | the striped numbers} after {outline merge: the outlined arrow | the outlined arrows}"
+    move: "{drop}"
+  # A board with several ways to finish, which no deal makes.
+  either:
+    ring: number
+    terms: { n: number, from: *side, to: *side }
+    look: "more than one merge can still finish"
+    move: "{dropOf}"
+  plain:
+    ring: number
+    terms: { n: number, from: *side, to: *side }
+    move: "{dropOf}"
+settings: {}
+# Each parted by how many merges have to be looked ahead for.
+tiers: [Easy, Normal, Tricky, Hard]
+deal:
+  # Of the boards of one way, a tier's share at each size, measured
+  # 2026-12-27 on 200 to 60,000 of them:
+  #         Easy  Normal  Tricky  Hard
+  #   3x3    90%     10%    none  none
+  #   3x4    61%     38%      1%  none
+  #   4x4    25%     59%     16%   rare
+  #   4x5     6%     45%     47%    2%
+  #   5x5   0.4%     13%     58%   30%
+  #   5x6   0.1%      1%     30%   68%
+  #   6x6    none seen        5%   95%
+  split: { layer: number, most: 512, ahead: [2, 5, 9] }
+id:
+  - { values: number }
+play:
+  gestures:
+    merge: { carry: true, from: f, to: t, does: merge it there }
+  draw:
+    - { discs: number, sort: number, hole: 0, jumps: merge, numbered: true }
+  # Each deals in under 0.3 s, of 12 at each. A tier left out has no board at the
+  # size, or takes longer, or is offered at the sizes beside it: a menu has 12 lines.
+  boards: [3x3, 3x4, 4x4, 4x5, 5x5, 5x6, 6x6]
+  boardTiers:
+    3x3: [Easy, Easy]
+    3x4: [Easy, Easy]
+    4x4: [Easy, Tricky]
+    4x5: [Normal, Tricky]
+    5x5: [Normal, Hard]
+    5x6: [Hard, Hard]
+    6x6: [Hard, Hard]
+  default: 4x4de
+  # Every board splitting can make was graded up to 2x6 and 3x4. The most
+  # merges to look ahead for: 0 at 2x2, 1 at 2x3, 3 at 2x4, 4 at 2x5 and 3x3, 5 at
+  # 2x6 and 6 at 3x4.
+  bounds:
+    tiers:
+      Normal: { none: [2x2, 2x3] }
+      Tricky: { none: [2x2, 2x3, 2x4, 2x5, 2x6, 3x3] }
+      Hard: { none: [2x2, 2x3, 2x4, 2x5, 2x6, 3x3, 3x4] }
+  noMistakes: >-
+    A merge is never marked as a mistake, since any merge can be undone, and
+    the hint says when the board can no longer be finished.
+  hintMarks:
+    ring: "the two numbers to merge."
+    outline: "the numbers left with no equal or cut off, by dropping the two the other way round (*the outlined number*) or already; or, as arrows, merges that would follow (*the outlined arrows*)."
+    stripes: "the numbers stranded once those merges are made (*the striped number*)."
+hint:
+  planner: { merges: merge, from: f, to: t, budget: 20000 }
+  undo:
+    alone: "{outline number: the outlined number has | the outlined numbers have} nothing left to merge with"
+    cut: "{outline number: the outlined number is | the outlined numbers are} cut off from the rest, so one number can never be left"
+  say:
+    - step: last
+      when: "left = 0"
+      ring: &pair "{f, t}"
+      terms:
+        n: "number(f)"
+        from: &from { left: "x(f) < x(t)", right: "x(f) > x(t)", upper: "y(f) < y(t)", lower: "true" }
+        to: &to { left: "x(t) < x(f)", right: "x(t) > x(f)", upper: "y(t) < y(f)", lower: "true" }
+    - step: sumAlone
+      when: "why = sight and springs = alone and f in victims"
+      ring: *pair
+      terms: { n: "number(f)", from: *from, to: *to, sum: "2 * number(f)" }
+      relation: judged
+    - step: alone
+      when: "why = sight and springs = alone"
+      ring: *pair
+      terms: { n: "number(f)", from: *from, to: *to, v: "number(first(victims))" }
+      marks: { outline: { number: victims } }
+      relation: judged
+    - step: sumCut
+      when: "why = sight and springs = cut and victims = {f}"
+      ring: *pair
+      terms: { n: "number(f)", from: *from, to: *to, sum: "2 * number(f)" }
+      relation: judged
+    - step: cut
+      when: "why = sight and springs = cut"
+      ring: *pair
+      terms: { n: "number(f)", from: *from, to: *to }
+      marks: { outline: { number: victims } }
+      relation: judged
+    - step: later
+      when: "why = ahead"
+      ring: *pair
+      terms: { n: "number(f)", from: *from, to: *to }
+      marks: { outline: { merge: after }, stripes: { number: victims } }
+      relation: judged
+    - step: either
+      when: "why = either"
+      ring: *pair
+      terms: { n: "number(f)", from: *from, to: *to }
+      relation: judged
+    - step: plain
+      ring: *pair
+      terms: { n: "number(f)", from: *from, to: *to }

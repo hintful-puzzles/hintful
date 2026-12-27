@@ -77,6 +77,7 @@ export type PositionPlayJson = Stated<
     | "noTranspose"
     | "waits"
     | "boards"
+    | "boardTiers"
     | "bounds"
     | "default"
     | "hintMarks"

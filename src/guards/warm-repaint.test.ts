@@ -103,6 +103,12 @@ const UNREACHED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       "square, since it never places a value; the renderer reads ringed squares " +
       "for every board.",
   },
+  pairdown: {
+    "stripes|jump":
+      "Its hint stripes the numbers a dead end strands and draws the merges " +
+      "that lead there as arrows; the renderer reads striped jumps for every " +
+      "board of discs, as Pegs' hint stripes one.",
+  },
   skein: {
     "outline|wait":
       "Its hint outlines a mark to add only once the player has marked a rope " +

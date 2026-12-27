@@ -1,0 +1,94 @@
+# Pair Down's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the IDs, params and refusals, a merge and
+# where it leaves the board, the words a lost board is refused with, and a
+# position for every rung of its hint. Each expectation is worked out from the
+# rules by hand. The planner is tested on the `doubling` fixture
+# (planners/merges.test.ts), the deal in split-deal.test.ts, the discs' drawing in
+# discs-draw.test.ts, and the controls on the `lifting` fixture.
+
+hint:
+  params:
+    - {w: 3, h: 3, diff: 0}
+    - {w: 4, h: 4, diff: 1}
+    - {w: 4, h: 5, diff: 2}
+    - {w: 5, h: 5, diff: 3}
+  unreached:
+    plain: >-
+      The merge offered where the search ran out of positions before it settled the other square. It never did on 199 boards of 6x6, the largest.
+  pins:
+    # Held on 48 of 792 positions walked.
+    last:
+      id: "3x3de:16,8,8,8,2,4,16,1,1"
+      moves:
+        - {move: merge, f: 8, t: 7}
+        - {move: merge, f: 7, t: 4}
+        - {move: merge, f: 5, t: 4}
+        - {move: merge, f: 2, t: 1}
+        - {move: merge, f: 4, t: 3}
+        - {move: merge, f: 1, t: 0}
+        - {move: merge, f: 6, t: 3}
+    # Held on 205 of 792 positions walked.
+    sumAlone: "3x3de:16,8,8,8,2,4,16,1,1"
+    # Held on 39 of 792 positions walked.
+    alone: "3x3de:16,4,2,32,4,1,2,2,1"
+    # Held on 189 of 792 positions walked.
+    sumCut:
+      id: "4x5dt:2,32,512,256,2,16,32,128,4,8,8,4,2,4,4,4,2,1,1,2"
+      moves:
+        - {move: merge, f: 17, t: 18}
+    # Held on 39 of 792 positions walked.
+    cut:
+      id: "3x3de:2,2,4,8,4,1,8,2,1"
+      moves:
+        - {move: merge, f: 5, t: 8}
+    # Held on 272 of 792 positions walked.
+    later: "3x3de:2,2,4,1,1,2,2,1,1"
+    either: "2x2de:1,1,1,1"
+
+ids:
+  - id: "3x3de:1,1,2,16,8,4,32,64,128"
+    holds: {position.number: [1, 1, 2, 16, 8, 4, 32, 64, 128]}
+    writesBack: true
+  # A square may start empty.
+  - id: "3x2de:1,1,2,0,0,4"
+    holds: {position.number: [1, 1, 2, 0, 0, 4]}
+    writesBack: true
+  - {id: "2x2de:1,1,1", refused: DESC_TOO_SHORT}
+  - {id: "2x2de:1,1,1,1,1", refused: DESC_TOO_LONG}
+  # Merged as far as it goes, a 2 is left beside a 1, or two 2s at a corner.
+  - {id: "2x2de:1,1,1,0", refused: DESC_NO_SOLUTION}
+  - {id: "2x2de:2,0,0,2", refused: DESC_NO_SOLUTION}
+
+params:
+  - {read: 4x5dt, full: 4x5dt, brief: 4x5, label: "4x5 Tricky"}
+  - {read: "3", full: 3x3de}
+  - {read: 7x5de, refused: '/at most 6/'}
+  - {read: 1x5de, refused: '/at least 2/'}
+  - {read: 2x3dn, refused: '/No 2x3 puzzle is Normal/'}
+  - {read: 3x3dt, refused: '/No 3x3 puzzle is Tricky/'}
+  - {read: 4x3dh, refused: '/No 4x3 puzzle is Hard/'}
+
+positions:
+  # The sum stands where the number was dropped, and the other square is empty.
+  - id: "3x2de:1,1,2,0,0,4"
+    moves: [{move: merge, f: 0, t: 1}]
+    holds: {position.number: [0, 2, 2, 0, 0, 4]}
+    status: ongoing
+    within: 2
+  - id: "3x2de:1,1,2,0,0,4"
+    moves: [{move: merge, f: 0, t: 1}, {move: merge, f: 1, t: 2}, {move: merge, f: 5, t: 2}]
+    holds: {position.number: [0, 0, 8, 0, 0, 0]}
+    status: solved
+  # The other way round, the two 2s stand apart.
+  - id: "3x2de:1,1,2,0,0,4"
+    moves: [{move: merge, f: 1, t: 0}]
+    status: ongoing
+    undo:
+      says: "The outlined numbers have nothing left to merge with. Undo."
+      outlines: [0, 2]
+  # One row of numbers, parted by the square the 4 left.
+  - id: "6x2de:1,1,2,4,4,4,0,0,0,0,0,0"
+    moves: [{move: merge, f: 3, t: 4}]
+    undo:
+      says: "The outlined numbers are cut off from the rest, so one number can never be left. Undo."
+      outlines: [4, 5]

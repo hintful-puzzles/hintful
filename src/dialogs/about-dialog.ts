@@ -321,6 +321,9 @@ export function credits() {
       <li><span translate="no">Alex Randolph</span>, whose board game
         <span translate="no">Ricochet Robots</span> has the puzzle this app’s
         Backstop is</li>
+      <li><span translate="no">LinkedIn</span>, whose daily game
+        <span translate="no">Sumbreak</span> has the puzzle this app’s Pair Down
+        is</li>
       <li>${offsiteLink(goarrowsLink, html`<span translate="no">goarrows</span>`)},
         whose note that a clear way out stays clear is how Thrums is solved</li>
       <li><span translate="no">Grant Fikes</span>, who created

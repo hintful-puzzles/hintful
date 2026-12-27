@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as doubling from "../../../generated/engine/testing/fixtures/doubling/doubling.compiled.ts";
+import { DESC_NO_SOLUTION, descVerdict, loadDesc } from "../../contract/desc-error.ts";
 import { randomNew, randomUpto } from "../../random/index.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
 import type { PositionRules } from "../../solve/position-runtime.ts";
@@ -204,6 +205,14 @@ describe("the merge it offers", () => {
 });
 
 describe("the game it plans", () => {
+  it("does not load where only a search shows it lost", () => {
+    // No number is stuck or cut off yet, and three 1s leave one over.
+    const p = game.decodeParams("2x2de");
+    expect(rulesOf(2, 2).deadEnd(board([1, 1], [1, 0]))).toBeNull();
+    expect(descVerdict(loadDesc(game, p, "1,1,1,0"))).toBe(DESC_NO_SOLUTION);
+    expect(descVerdict(loadDesc(game, p, "1,1,1,1"))).toBeNull();
+  });
+
   it("is hinted to its end, solved, and refused where a merge has lost it", () => {
     const rungs = new Set<string>();
     let refused = 0;

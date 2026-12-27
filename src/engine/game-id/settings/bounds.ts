@@ -22,7 +22,12 @@ export interface SizeBounds {
  * the tier's index. */
 export interface BoardBounds {
   readonly all: SizeBounds;
-  readonly tiers: readonly (SizeBounds & { readonly tier: number })[];
+  readonly tiers: readonly TierBounds[];
+}
+
+/** Bounds on a board of one tier, by its index. */
+export interface TierBounds extends SizeBounds {
+  readonly tier: number;
 }
 
 /** Each bound's measure of a board, and the start of what a board below or
@@ -63,6 +68,10 @@ const MEASURES: Readonly<
 /** Whether board `p` is within `bounds`. */
 export const within = (bounds: SizeBounds, p: BoardParams): boolean =>
   beyond(bounds, p) === null;
+
+/** Whether board `p` is past a bound of its own tier's. */
+export const tierless = (tiers: readonly TierBounds[], p: BoardParams): boolean =>
+  tiers.some(({ tier, ...b }) => tier === p.diff && !within(b, p));
 
 /** What a board `p` past one of `bounds` is told, without its full stop, or
  * `null` within them. */

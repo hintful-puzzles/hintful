@@ -615,6 +615,24 @@ bump:h  full=l1dn  brief=l1
 bump:sizes.places  full=l1dn  brief=l1"
 `;
 
+exports[`encoded params are byte-stable > pairdown 1`] = `
+"default  full=4x4de  brief=4x4
+preset:3x3 Easy  full=3x3de  brief=3x3
+preset:3x4 Easy  full=3x4de  brief=3x4
+preset:4x4 Normal  full=4x4dn  brief=4x4
+preset:4x4 Tricky  full=4x4dt  brief=4x4
+preset:4x5 Normal  full=4x5dn  brief=4x5
+preset:4x5 Tricky  full=4x5dt  brief=4x5
+preset:5x5 Normal  full=5x5dn  brief=5x5
+preset:5x5 Tricky  full=5x5dt  brief=5x5
+preset:5x5 Hard  full=5x5dh  brief=5x5
+preset:5x6 Hard  full=5x6dh  brief=5x6
+preset:6x6 Hard  full=6x6dh  brief=6x6
+tier:3  full=4x4dh  brief=4x4
+bump:w  full=5x4de  brief=5x4
+bump:h  full=4x5de  brief=4x5"
+`;
+
 exports[`encoded params are byte-stable > palisade 1`] = `
 "default  full=5x5n5de  brief=5x5n5
 preset:5x5 Unreasonable, regions of size 5  full=5x5n5du  brief=5x5n5

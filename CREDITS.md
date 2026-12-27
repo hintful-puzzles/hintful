@@ -121,6 +121,8 @@ code that uses it and listed here.
   Hula, Adamczyk and Janota ("Fast Heuristic for Ricochet Robots", ICAART
   2023). The ideas only. In `src/engine/position/movers-search.ts` and
   `src/engine/position/movers-deal.ts`.
+- **Pair Down** is the puzzle of LinkedIn's daily game Sumbreak. The rules only;
+  no board of its is used. In `src/games/pairdown/pairdown.description.yaml`.
 
 ## This project
 

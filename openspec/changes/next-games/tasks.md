@@ -1,6 +1,6 @@
 ## Next
 
-`add-merge-to-one`, which the owner said to build (2026-12-27).
+`add-merge-to-one` is built, as Pair Down, and waits for the owner to play it.
 
 ## 1. Plugs
 
@@ -31,5 +31,5 @@
       (2026-12-25), filed as `add-yajilin`, `add-sliding-robots` and `add-lits`
 - [x] 3.2 The owner proposed three more, filed as `add-pentominoes`, `add-string-sort`
       and `add-merge-to-one` (2026-12-25)
-- [ ] 3.3 All of them built, or dropped. Only `add-merge-to-one` is neither: it is
-      being built.
+- [ ] 3.3 All of them built, or dropped. `add-merge-to-one` is built, and waits for
+      the owner's word.

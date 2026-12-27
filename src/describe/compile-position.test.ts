@@ -1660,9 +1660,9 @@ describe("the position compiler refuses an ill-formed move", () => {
         "zero is its default, and it may be 0",
       ],
       [
-        "a bound on a tier",
+        "a bound on a tier the game has not",
         limited({}, { bounds: { tiers: { Easy: { shorter: { max: 4 } } } } }),
-        "play bounds: of a tier, which a planning game's deal aims at",
+        "play bounds: Easy is no tier",
       ],
       [
         "journeys of a move no hold makes",
@@ -4155,6 +4155,30 @@ describe("the position compiler refuses an ill-formed move", () => {
             play: { ...combining.play, boards: ["6l1dh"] },
           } as Planning,
           "play boards: 6l1dh: h is no tier's letter",
+        ],
+        [
+          "a board of the menu that names a tier",
+          {
+            ...combining,
+            play: { ...combining.play, boards: ["6l1de"] },
+          } as Planning,
+          "play boards: 6l1de names a tier, which boardTiers gives a board",
+        ],
+        [
+          "the tiers of a board the menu has not",
+          {
+            ...combining,
+            play: { ...combining.play, boardTiers: { "5l1": ["Easy", "Easy"] } },
+          } as Planning,
+          "play boardTiers: 5l1 is not in boards",
+        ],
+        [
+          "a board offered at a tier there is not",
+          {
+            ...combining,
+            play: { ...combining.play, boardTiers: { "6l1": ["Easy", "Hard"] } },
+          } as Planning,
+          "play boardTiers: Hard is no tier",
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json)).toThrow(message);

@@ -2767,7 +2767,8 @@ moves never listed).
   stripes). It reproduces the hand-written Pegs op for op, and its test holds
   it to that. Exemplar: `pegging`. **`numbered` discs show their values, and a
   `hole` is then no place to land** but a square emptied for good, drawn as
-  bare board: a ring there would promise a move that is never legal. It is not
+  bare board: a ring there would promise a move that is never legal. Each value
+  has its color, since a player looks for equal ones. A hole is not
   `off`, which is never painted, so a square may not become it. Exemplar:
   `doubling`.
 - **A board of pieces that jump is dealt as `deal.shapes`**
@@ -2826,12 +2827,14 @@ moves never listed).
   holds only while a merge makes a larger number, and a square that adds or
   halves would break it. The dead-end claims are what the hint can say a wrong
   merge springs, so state one for each way a player sees a board is lost, each
-  naming its cells. The tiers part boards by how many merges must be looked
+  naming its cells, and of a board cut in two the smaller side (Pair Down). The tiers part boards by how many merges must be looked
   ahead for, a count that grows with the board, so choose them a size at a
-  time. The layer is `integers`: the deal's `most` bounds what an ID holds, and
+  time (`boardTiers`), and refuse one a size has no board of
+  (`play.bounds.tiers`). The layer is `integers`: the deal's `most` bounds what an ID holds, and
   `checked` is the dead-end checker's window. The compiled move is the only
   copy: measured 2026-12-27, a 5x5 board of one way takes 5.8 ms to find,
-  against 7.4 ms by a hand-written copy. Exemplar: the `doubling` fixture.
+  against 7.4 ms by a hand-written copy. Exemplar: the `doubling` fixture; the
+  game is Pair Down.
 - **A token that slides until the rules stop it is planned by
   `hint.planner.tours`** ([`tours.ts`](../src/engine/position/planners/tours.ts)): the
   move is a gesture's `aim`, and the one layer of the `cells` draw has cells of

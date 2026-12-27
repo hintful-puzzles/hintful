@@ -1,0 +1,4 @@
+3x3 Easy #0: 8 steps, solved, 26ab3fa4cee86df6 [alone:1 last:1 later:2 sumAlone:3 sumCut:1]
+4x4 Normal #0: 15 steps, solved, a47498f3e64bcaa5 [alone:1 last:1 later:3 sumAlone:8 sumCut:2]
+4x4 Tricky #0: 15 steps, solved, a523a64a09728118 [alone:2 cut:1 last:1 later:5 sumAlone:2 sumCut:4]
+5x5 Hard #0: 24 steps, solved, 1fc819706fe3bd48 [last:1 later:11 sumAlone:4 sumCut:8]

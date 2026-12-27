@@ -5,12 +5,13 @@
  * small ring, a cell of the value that is `off` is no cell at all. The cursor
  * is corner brackets, a piece a `carry` gesture has lifted wears a ring, and
  * one the pointer drags rides a blitter with its source drawn as a hole.
- * Discs may be `numbered`, and a hole is then a square gone for good, drawn as
- * the bare board.
+ * Discs may be `numbered`, each then in the color of its number, so that equal
+ * ones are found at a glance, and a hole is a square gone for good, drawn as the
+ * bare board.
  */
 
-import { TWO, textOn } from "../color/colors.ts";
-import { cellSurface, GRID_DARK, HELD, surfaceGrid } from "../color/palette.ts";
+import { SHAPE_FILLS, TWO } from "../color/colors.ts";
+import { cellSurface, GRID_DARK, HELD, INK, surfaceGrid } from "../color/palette.ts";
 import {
   COL_BACKGROUND,
   COL_CURSOR,
@@ -73,6 +74,14 @@ const COL_PEG = FIRST_GAME_SLOT + 3;
 const COL_HELD = FIRST_GAME_SLOT + 4;
 /** The number on a disc. */
 const COL_NUMBER = FIRST_GAME_SLOT + 5;
+/** The first of the fills of numbered discs, which are the last slots: faint,
+ * so that the number and a mark round the disc read first. */
+const COL_NUMBERED = FIRST_GAME_SLOT + 6;
+
+/** The fill of the disc that shows `n`: a doubling apart is a color apart, and
+ * the twelve come round again. */
+const numberedSlot = (n: number): number =>
+  COL_NUMBERED + (Math.floor(Math.log2(n)) % SHAPE_FILLS.length);
 
 /** A disc is the pair's disc: the one piece on the board, in a color no mark
  * drawn round it has spent. */
@@ -87,7 +96,15 @@ export function discsColors(background: Color): Color[] {
   out[COL_PEG] = TWO[PAIR_DISC];
   // The cursor's brackets and the held ring are one green, and the ring sits inside the brackets.
   out[COL_HELD] = HELD;
-  out[COL_NUMBER] = textOn(TWO[PAIR_DISC]);
+  return out;
+}
+
+export function numberedDiscsColors(background: Color): Color[] {
+  const out = discsColors(background);
+  out[COL_NUMBER] = INK;
+  SHAPE_FILLS.forEach((c, i) => {
+    out[COL_NUMBERED + i] = c;
+  });
   return out;
 }
 
@@ -147,6 +164,7 @@ function drawStanding(
   ts: number,
   { flags, isHole, ground, number }: Shown,
 ): void {
+  const color = number === null || isHole ? COL_PEG : numberedSlot(number);
   if (isHole && number !== null) {
     // Emptied for good: the board shows through, with nowhere to land.
     if (ground === COL_CELL) dr.drawRect(face, COL_BACKGROUND);
@@ -156,8 +174,8 @@ function drawStanding(
   } else if (flags & LIFTED) {
     // Lifted, the disc keeps its own color inside a held ring.
     drawPiece(dr, face, TWO_SHAPES[PAIR_DISC], COL_HELD);
-    drawPiece(dr, face, TWO_SHAPES[PAIR_DISC], COL_PEG, 0.72);
-  } else drawPiece(dr, face, TWO_SHAPES[PAIR_DISC], COL_PEG);
+    drawPiece(dr, face, TWO_SHAPES[PAIR_DISC], color, 0.72);
+  } else drawPiece(dr, face, TWO_SHAPES[PAIR_DISC], color);
   if (number !== null && !isHole) {
     const text = String(number);
     dr.drawText(

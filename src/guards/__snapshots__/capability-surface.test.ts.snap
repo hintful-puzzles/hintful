@@ -800,6 +800,24 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor pick",
   },
   {
+    "drawState": "drag jumps tileSize tiles",
+    "id": "pairdown",
+    "members": [
+      "changedState",
+      "deal.tiers",
+      "flashLength",
+      "hint",
+      "hint.play.gesture",
+      "input.ignoresSecondaryButton",
+      "mistakes.noSolution",
+      "notApplicable",
+      "statusbarText",
+      "textFormat",
+      "transposeParams",
+    ],
+    "ui": "cursor lifted refused returned traced",
+  },
+  {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
     "id": "palisade",
     "members": [

@@ -91,8 +91,11 @@ play:
     merge: { carry: true, from: f, to: t, does: merge it there }
   draw:
     - { discs: number, sort: number, hole: 0, jumps: merge, numbered: true }
-  boards: [3x3de, 3x3dn, 4x4de, 4x4dn, 5x5dn]
+  boards: [3x3, 4x4, 5x5]
+  boardTiers: { 5x5: [Normal, Normal] }
   default: 4x4de
+  # Too few merges for two of them to need looking ahead, on every board there is.
+  bounds: { tiers: { Normal: { none: [2x2, 2x3] } } }
   noMistakes: A merge cannot be a mistake.
   hintMarks:
     ring: the two numbers to merge.

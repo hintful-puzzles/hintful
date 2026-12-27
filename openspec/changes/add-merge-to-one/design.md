@@ -27,10 +27,8 @@ By a throwaway solver, on boards dealt full by splitting one number again and ag
 
 ## The prototype
 
-Built 2026-12-25 in `research/merge-to-one/`, and private to the owner at
-<https://claude.ai/artifact/SgSQpdcZ82oe8HSLJk8tgm>. `node research/merge-to-one/build.ts
-<out.html>` writes the page, and `npm run scratch -- research/merge-to-one/measure.ts`
-checks the solver, measures the deals and picks the twenty boards.
+Built 2026-12-25 in `research/merge-to-one/`, removed with the game's first commit, and
+private to the owner at <https://claude.ai/artifact/SgSQpdcZ82oe8HSLJk8tgm>.
 
 - **The solver holds**: it agrees with one that tries every merge in every order on 2,402
   positions of 3x3, 1,922 of them dead.
@@ -90,8 +88,22 @@ merges on the hint's own line that must be looked ahead for:
   median, 2 at 5x5, 15 at most. At 81% of such steps on 4x4 and 63% on 5x5 every other
   merge on the way fails at sight (`sole`), so arrows and "then" can say the whole of it.
   The rest must not claim that the arrows are the only way on.
-- **The claim `cut` names the numbers not joined to the first in reading order**, which
-  may be the larger part. Whether that reads well is for the hint to settle.
+- **The fixture's claim `cut` names the numbers not joined to the first in reading
+  order**, which may be the larger part. The game's names the smaller side.
+
+## The game
+
+Named Pair Down (`pairdown`), 2026-12-27.
+
+- **Tiers of at most 2, 5 and 9 merges looked ahead for, and more.** Every board up to 2x6
+  and 3x4 was graded, which shows the tiers they lack; the menu leaves out a tier whose
+  deal takes over 0.3 s, and keeps to 12 lines.
+- **A color a number**, the owner's suggestion of 2026-12-27: finding equals on a board of
+  one color was the slow part.
+- **The two numbers are told apart by their side.** "This 1" and "the ringed 1" read as
+  the same thing when both are 1s.
+- **Where both have other equals** (3% of steps) the hint says they must merge and not
+  why, and the help says what that means.
 
 ## Risks
 

@@ -70,8 +70,8 @@ export interface Planner<S, M> {
     | Extract<HintResult<PositionMove<M>>, { ok: false }>;
   /** Solve's whole line, from a planner that gives Solve one. */
   solve?(start: S, s: S): SolveResult<PositionMove<M>>;
-  /** Whether a state can be finished, from a planner that knows it without a
-   * search. */
+  /** Whether a state can be finished, from a planner that knows it at the cost
+   * of a hint. */
   canFinish?(s: S): boolean;
   /** How `made` follows the step that asks for `asked`, where that is not by
    * being the same move. */

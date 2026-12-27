@@ -1,17 +1,23 @@
 /** A planning game's params: the grid's size, then the settings its
  * description gives, each a kind any board may have, read in any order. */
 
-import { DIFFICULTY_KW, difficultyItem } from "../contract/difficulty.ts";
+import { DIFFICULTY_KW, difficultyItem, noSuchTier } from "../contract/difficulty.ts";
 import type { ParamBounds, ParamConfigItem } from "../contract/game.ts";
 import { dimensionParamConfig, parseConfigInt } from "../game-id/params.ts";
 import { choice, dims, paramsCodec, unusedLetter } from "../game-id/params-codec.ts";
-import { beyond, type SizeBounds } from "../game-id/settings/bounds.ts";
+import {
+  beyond,
+  type SizeBounds,
+  type TierBounds,
+  tierless,
+} from "../game-id/settings/bounds.ts";
 import { choiceOf, isChoice, leastWords } from "../game-id/settings/choice.ts";
 import { isNumber } from "../game-id/settings/number.ts";
 import {
   type BoardParams,
   gridSize,
   type PresetSettings,
+  puzzleWords,
   type SettingContext,
   type SettingKind,
 } from "../game-id/settings/setting.ts";
@@ -38,8 +44,12 @@ export interface PositionPreset extends PresetSettings {
   readonly variations?: readonly string[];
   /** What the menu calls it after its size, where its settings do not. */
   readonly named?: string;
-  /** Its tier's index, where the game has tiers and it is not the first. */
+  /** The default board's tier's index, where the game has tiers and it is not
+   * the first. */
   readonly diff?: number;
+  /** The first and last tier the menu offers it at, where that is not every
+   * one. */
+  readonly tiers?: readonly [first: number, last: number];
 }
 
 /** What the params are made from. */
@@ -76,6 +86,9 @@ export interface PositionParams {
     /** What the Custom form says of the tiers. */
     readonly doc: string;
   };
+  /** What a board of a tier is held to, where the deal has none of it at some
+   * sizes. */
+  readonly tierBounds?: readonly TierBounds[];
 }
 
 /** A board whose cells are a list, not a grid's (Numgame's places): the size
@@ -441,7 +454,11 @@ function paramsRefusal(sh: Shape, p: BoardParams, full: boolean): string | null 
   const outside =
     (play.bounds === undefined ? null : beyond(play.bounds, p)) ??
     (full && play.dealt !== undefined ? beyond(play.dealt, p) : null);
-  return outside === null ? null : `${outside}.`;
+  if (outside !== null) return `${outside}.`;
+  // Only a full ID names a tier.
+  if (full && sh.tiers !== null && tierless(play.tierBounds ?? [], p))
+    return noSuchTier(puzzleWords(cx, p), sh.tiers.names[p.diff]);
+  return null;
 }
 
 export function positionParams(play: PositionParams, room: DealRoom | null = null) {

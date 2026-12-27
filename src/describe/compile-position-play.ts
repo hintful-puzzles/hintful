@@ -48,7 +48,7 @@ import {
   states,
 } from "./expr.ts";
 import { Letters } from "./fill/letters.ts";
-import { sizeOf, sumTerms } from "./fill/menu.ts";
+import { sizeOf, sumTerms, tierBounds } from "./fill/menu.ts";
 import { numberOut } from "./fill/number-setting.ts";
 import {
   choiceOut,
@@ -2703,7 +2703,8 @@ function shownGesture(
   return gesture;
 }
 
-/** The menu's boards and the default board, each at its tier. */
+/** The menu's boards, each with the tiers it is offered at where `boardTiers`
+ * says, and the default board at its tier. */
 function boardFields(
   json: PlanningJson,
   boards: NonNullable<NonNullable<PlanningJson["play"]>["boards"]>,
@@ -2716,10 +2717,23 @@ function boardFields(
     const { board, diff } = boardTier(b, tiers);
     return { ...sized(board), ...(diff === 0 ? {} : { diff }) };
   };
+  const spans = json.play?.boardTiers ?? {};
+  for (const b of Object.keys(spans))
+    if (!offered.some(({ board }) => board === b))
+      throw new CompileError(`play boardTiers: ${b} is not in boards`);
+  const spanOf = (b: string) => {
+    const span = spans[b]?.map((name) => {
+      const tier = tiers?.names.indexOf(name) ?? -1;
+      if (tier < 0) throw new CompileError(`play boardTiers: ${name} is no tier`);
+      return tier;
+    });
+    return span === undefined ? {} : { tiers: span };
+  };
   return {
     boards: offered
       .map(({ board, named }) => ({
-        ...boardOf(board),
+        ...sized(board),
+        ...spanOf(board),
         ...(named === null ? {} : { named }),
       }))
       // Lists by name are offered smallest first, and those of one size in
@@ -2727,6 +2741,25 @@ function boardFields(
       .sort((a, b) => (Array.isArray(boards) ? 0 : a.w * a.h - b.w * b.h)),
     default: boardOf(byDefault ?? offered[0]?.board ?? ""),
   };
+}
+
+/** Refuses a menu whose boards name tiers, or that has not the default. */
+function checkMenu(
+  offered: ReturnType<typeof offeredBoards>,
+  byDefault: string | null,
+  tiers: ReturnType<typeof tiersOf>,
+): void {
+  for (const { board } of offered)
+    if (boardTier(board, tiers).board !== board)
+      throw new CompileError(
+        `play boards: ${board} names a tier, which boardTiers gives a board`,
+      );
+  // The default names its tier, a board of the menu does not.
+  if (
+    byDefault !== null &&
+    !offered.some(({ board }) => board === boardTier(byDefault, tiers).board)
+  )
+    throw new CompileError(`play default: ${byDefault} is not in boards`);
 }
 
 /** `play`, what the engine builds the game from, or nothing where the
@@ -2743,10 +2776,6 @@ export function positionPlayBlock(
   checkGestures(json, applied, play.gestures, moves);
   const size = playSize(json, settings);
   const { tiers: byTier, dealt, ...bounds } = play.bounds ?? {};
-  if (byTier !== undefined)
-    throw new CompileError(
-      "play bounds: of a tier, which a planning game's deal aims at",
-    );
   const {
     boards,
     default: byDefault,
@@ -2768,13 +2797,8 @@ export function positionPlayBlock(
   const offered = offeredBoards(boards);
   checkMistakes(json, applied, waits !== undefined, noMistakes !== undefined);
   const tiers = tiersOf(json);
-  // The default may be a board of the menu at another tier.
-  const untiered = (b: string) => boardTier(b, tiers).board;
-  if (
-    byDefault !== undefined &&
-    !offered.some(({ board }) => untiered(board) === untiered(byDefault))
-  )
-    throw new CompileError(`play default: ${byDefault} is not in boards`);
+  const tierless = tierBounds(json.tiers ?? [], byTier);
+  checkMenu(offered, byDefault ?? null, tiers);
   const id = segmentsOf(json, applied, turning);
   const shuffles = json.deal?.shuffle?.times;
   checkStatusBar(json, applied, id, draw, play);
@@ -2810,6 +2834,7 @@ export function positionPlayBlock(
     places,
     ...(unused.length === 0 ? {} : { unused }),
     ...(tiers === null ? {} : { tiers }),
+    ...(tierless.length === 0 ? {} : { tierBounds: tierless }),
     id,
     ...(rolls === null ? {} : { rolls }),
     hintMarks: play.hintMarks,

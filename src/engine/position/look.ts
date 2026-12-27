@@ -47,6 +47,7 @@ import {
   type DiscsDraw,
   discsColors,
   newDiscsDrawState,
+  numberedDiscsColors,
   redrawDiscs,
 } from "./discs-draw.ts";
 import {
@@ -392,7 +393,7 @@ function drawnLook(
     return {
       // A piece is on its way by the hand that drags it, or not at all.
       moveTime: () => 0,
-      colors: discsColors,
+      colors: draw.discs.numbered === true ? numberedDiscsColors : discsColors,
       newDrawState: newDiscsDrawState,
       redraw: (dr, ds, frame) => redrawDiscs(draw, dr, ds, frame),
     };

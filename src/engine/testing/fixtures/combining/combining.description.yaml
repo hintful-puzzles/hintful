@@ -145,7 +145,7 @@ play:
         divide: { sign: "÷", keys: "/" }
   draw:
     - { cards: value, sort: number, row: 3, target: target }
-  boards: ["6l1de", "6l2de"]
+  boards: ["6l1", "6l2"]
   default: "6l1dn"
   noMistakes: Any combination that still leaves the target within reach is fine.
   hintMarks:
