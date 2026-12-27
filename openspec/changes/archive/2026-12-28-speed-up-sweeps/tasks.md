@@ -1,7 +1,3 @@
-## Next
-
-3.1.
-
 ## 1. Measure
 
 - [x] 1.1 Where a run goes, by part: load, transform, listing cases, tests, for the hint
@@ -17,7 +13,3 @@
 - [x] 2.3 The hint sweeps narrowed to the games a change reaches
 - [x] 2.4 The same tests run before and after, by name, and the times in `docs/testing.md`
 - [x] 2.5 The slow tier's hint-walk pins, which nothing ran: retired
-
-## 3. Finish
-
-- [ ] 3.1 Gate and CI green on the push

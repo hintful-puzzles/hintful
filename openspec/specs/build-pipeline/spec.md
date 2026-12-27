@@ -1032,7 +1032,8 @@ beside `GATE_PRECOMMIT=1`, so it inherits that toggle's backstop. The name
 filter that skips the cases and the helpers that narrow the assertions spanning
 a sweep SHALL both be derived from it, so they cannot disagree about which
 games ran. It SHALL have a value for no game at all, distinct from unset,
-which is every game's.
+which is every game's. It SHALL list the engine's fixtures, together, where
+their cases run.
 
 #### Scenario: The scope is set without the role toggle
 
@@ -1043,6 +1044,12 @@ which is every game's.
 
 - **WHEN** the per-commit hook runs for a commit that stages no game's file
 - **THEN** every case titled for a game is skipped, and reported as skipped
+
+#### Scenario: A run about one game
+
+- **WHEN** a commit stages one game's files alone, or a verdict on it is asked
+- **THEN** the cases titled for a fixture are skipped with the other games'
+- **BECAUSE** nothing in a game's own files can turn a fixture's case red
 
 ### Requirement: An assertion that reads across a sweep is narrowed with the sweep
 
@@ -1078,7 +1085,8 @@ The per-commit hook SHALL run per-game work for the games whose directories
 hold a staged path, and for each game whose code reaches one, and for no
 other: the cases titled `<id>: …` in the cross-game guards. A staged test
 file SHALL run with every game's cases, and every selected test not titled
-for a game SHALL run. When no game reaches a staged path the hook SHALL NOT
+for a game SHALL run, a fixture's cases among them where a staged path is code
+outside the games. When no game reaches a staged path the hook SHALL NOT
 narrow.
 
 #### Scenario: A commit touches a module every guard reads itself
@@ -1815,3 +1823,20 @@ and on any doubt about the reach it SHALL run it. CI does not run it.
 
 - **WHEN** every path a push changes lies in one game's directory
 - **THEN** the hook does not run the offline smoke
+
+### Requirement: The hint sweeps run over the games a change reaches
+
+`npm run test:hint-sweeps` SHALL walk the hints of the games whose code
+reaches a path changed since the last push, committed or not, and SHALL name
+them. Where a sweep reads a changed path that no game does, it SHALL walk
+every game. It SHALL take games by name, and every game on asking.
+
+#### Scenario: A planner changes
+
+- **WHEN** the only changed path is a planner of the position board
+- **THEN** the sweeps walk the games built on that board and no fill game
+
+#### Scenario: The midend changes
+
+- **WHEN** a changed path is the midend, which no game reads
+- **THEN** the sweeps walk every game
