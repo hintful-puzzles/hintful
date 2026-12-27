@@ -43,7 +43,7 @@ help:
 
     More information: https://www.nikoli.co.jp/en/puzzles/nansuke/
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons from the digits you have entered and from your pencil marks, which it reads as the only digits a square can still take. So it carries on from wherever you are, as long as none of them is wrong; if one is, it asks you to fix the highlighted mistakes first. A square with no marks counts as holding every digit, and the hint pencils marks in only when a step needs them.
+    It reasons from the digits you have entered and from your pencil marks, which it reads as the only digits a square can still take. So it carries on from wherever you are, as long as none of them is wrong; if one is, it asks you to fix the highlighted mistakes first. A square with no marks counts as holding every digit, and the hint pencils marks in only when a step needs them.
 
     {{hint-marks}}
 
@@ -337,27 +337,3 @@ techniques:
     tier: Easy
     for: "k in clues(numbers)"
     conclude: "count(L in lines, c in cells(L) where head(L, c) and reads(k, run(L, c))) < 2"
-# The walk's own steps: a digit rules nothing out elsewhere, so a note is
-# what a square's runs leave it.
-steps:
-  clean:
-    ring: cell
-    move: "nothing, since a digit rules out no other square"
-  note:
-    ring: cell
-    terms: { unruled: flag, vs: values }
-    wordings:
-      - when: unruled
-        look: "Nothing rules out a digit in {ring} yet"
-        move: "pencil in every one"
-      - look: "Only {vs} {vs: is | are} still possible in {ring}"
-        move: "pencil {vs: it | them} in"
-  regionsFull:
-    ring: cell
-    terms: { n: number }
-    look: "Every other digit is ruled out in {ring}"
-    move: "it can only be {n}"
-  cull:
-    ring: cell
-    terms: { n: number }
-    move: "no other square"

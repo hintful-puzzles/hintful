@@ -55,14 +55,13 @@ help:
     each region's number in it, and **Display style for stipple marks**
     draws the dots large.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reads
-    dots the same way Check does: what a blank region can be comes from its
-    dots, or from every color its neighbors don't show when it has none. It
-    places dots itself only when a step needs them, so a map you have never
-    dotted stays undotted until then. If you would rather the hint start
-    from a fully dotted map, set **Hints pencil in** to **Every candidate
-    first** in the preferences: it then begins by pressing **Fill all pencil
-    marks** twice, just as you would.
+    It reads dots the same way Check does: what a blank region can be comes
+    from its dots, or from every color its neighbors don't show when it has
+    none. It places dots itself only when a step needs them, so a map you
+    have never dotted stays undotted until then. If you would rather the
+    hint start from a fully dotted map, set **Hints pencil in** to **Every
+    candidate first** in the preferences: it then begins by pressing **Fill
+    all pencil marks** twice, just as you would.
 
     {{hint-marks}}
 

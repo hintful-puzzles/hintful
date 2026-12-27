@@ -1,8 +1,8 @@
 {
-  "clean": "Now clear the easy ones: cross out any element already standing in its cell's row or column.",
-  "note": "Only c, e, g and h aren't already standing in this cell's row or column, so pencil them in.",
-  "dup": "The c just placed can't repeat in its row and column, so the c must go from the other cells.",
-  "regionsFull": "This cell's row and column already hold every other element, so it can only be c.",
+  "clean": "Now clear the easy ones: cross out any element already in its cell's row or column.",
+  "note": "Only c, e, g and h aren't already in this cell's row or column, so pencil them in.",
+  "dup": "The c just placed can't repeat in its row or column, so the c must go from the other cells.",
+  "regionsFull": "Every other element is already in this cell's row or column, so it can only be c.",
   "single": "Every other element has been ruled out in this cell, so it can only be b.",
   "hiddenSingle": "No other cell in this column can be d, so this cell must be d.",
   "set": "The 2 outlined cells can only hold a and c between them, so the a must go.",

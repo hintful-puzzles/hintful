@@ -1,7 +1,7 @@
 {
   "populate": "Start by penciling every candidate number into each empty cell.",
-  "clean": "Now clear the easy ones: cross out any number already standing in its cell's row or column.",
-  "dup": "The 3 just placed can't repeat in its row and column, so the 3 must go from the other cells.",
+  "clean": "Now clear the easy ones: cross out any number already in its cell's row or column.",
+  "dup": "The 3 just placed can't repeat in its row or column, so the 3 must go from the other cells.",
   "single": "Every other number has been ruled out in this cell, so it can only be 3.",
   "hiddenSingle": "No other cell in this column can be 1, so this cell must be 1.",
   "set": "These 3 columns fit 5 only in the outlined cells, taking all 3 rows' 5, so the 5s must go.",

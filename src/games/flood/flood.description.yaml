@@ -17,8 +17,8 @@ help:
   controls: |-
     {{controls}}
   hints: |-
-    **Hint** names the next color to fill with — *"Fill with orange: it joins
-    the ringed squares to your region"*.
+    It names the next color to fill with — *"Fill with orange: it joins the
+    ringed squares to your region"*.
 
     {{hint-marks}}
 

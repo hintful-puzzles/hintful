@@ -67,10 +67,9 @@ help:
     rule. Neither that nor laying a shape says that it is right: **Check &
     save** does, of your penciled letters too.
   hints: |-
-    **Hint** explains the next step rather than simply making it. A region, in
-    a hint's sentence, is a group of squares already known to belong together:
-    your own "no wall" marks join them, or they hold the same letter side by
-    side. A single square counts as one too.
+    A region, in a hint's sentence, is a group of squares already known to
+    belong together: your own "no wall" marks join them, or they hold the same
+    letter side by side. A single square counts as one too.
 
     {{hint-marks}}
 

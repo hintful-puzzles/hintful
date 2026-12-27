@@ -37,7 +37,7 @@ help:
   origins: |-
     This puzzle type was invented by Inaba Naoki under the name *サブセットリンク*, released as a [Java Applet](http://inabapuzzle.com/honkaku/subset.html) with a puzzle generator.
   hints: |-
-    **Hint** explains the next step rather than simply making it, a square at a time. It reasons only from the horseshoes, the placed sets and your own letters and rule-outs, so it carries on from wherever you are, as long as none of those is wrong. If one is, whether or not it breaks a rule yet, it asks you to fix the highlighted mistakes first.
+    It decides a square at a time, and reasons only from the horseshoes, the placed sets and your own letters and rule-outs, so it carries on from wherever you are, as long as none of those is wrong. If one is, whether or not it breaks a rule yet, it asks you to fix the highlighted mistakes first.
 
     In its words, a letter that *must be present* is added to the square's set (left-click its position, or Enter), and one that *must be crossed out* is ruled out (right-click, or Space). Where no letter says it, the step names the sets that must go, written by their letters, as {A,C}, and you rule them out in the tally.
 

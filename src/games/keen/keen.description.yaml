@@ -41,16 +41,14 @@ help:
     {{mark-all}} Once every empty square has marks, the press crosses out
     of each the numbers already placed in its row and column.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It starts
-    by filling in every cell's pencil marks (the same as pressing **Fill marks**) and
-    crossing out the numbers already standing in each row and column, then
-    works from your own marks, so it carries on from wherever you are. If a
-    number you've placed is wrong, or a cell's pencil marks have crossed
-    out its answer, it asks you to fix the highlighted mistakes first. If
-    you would rather it left a cell unmarked until a step needs it, set
-    **Hints pencil in** to **Only as needed** in the preferences: a cell
-    with no marks then counts as holding every number not already in its
-    row and column.
+    It starts by filling in every cell's pencil marks (the same as pressing **Fill
+    marks**) and crossing out the numbers already standing in each row and column,
+    then works from your own marks, so it carries on from wherever you are. If a
+    number you've placed is wrong, or a cell's pencil marks have crossed out its
+    answer, it asks you to fix the highlighted mistakes first. If you would rather it
+    left a cell unmarked until a step needs it, set **Hints pencil in** to **Only as
+    needed** in the preferences: a cell with no marks then counts as holding every
+    number not already in its row and column.
 
     {{hint-marks}}
 

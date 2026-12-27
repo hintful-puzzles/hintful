@@ -67,48 +67,6 @@ names:
   regionsFull: "every other number already placed"
   hiddenSingle: "the only square left for a number"
   set: "numbers already accounted for"
-# The walk's words for how far a placed number reaches: its row, column,
-# block and area, and with X on its diagonals.
-steps:
-  clean:
-    ring: cell
-    terms: { X: flag }
-    wordings:
-      - when: X
-        move: "any number already in its square's row, column, block, diagonal or area"
-      - move: "any number already in its square's row, column, block or area"
-  note:
-    ring: cell
-    terms: { X: flag, vs: values, unruled: flag }
-    wordings:
-      - when: unruled
-        look: "No number stands in {ring}'s row, column, block or area yet"
-        move: "pencil in every one"
-      - when: X
-        look: >-
-          Only {vs} {vs: isn't | aren't} already in {ring}'s row, column, block,
-          diagonal or area
-        move: "pencil {vs: it | them} in"
-      - look: "Only {vs} {vs: isn't | aren't} already in {ring}'s row, column, block or area"
-        move: "pencil {vs: it | them} in"
-  cull:
-    ring: cell
-    terms: { X: flag, n: number }
-    wordings:
-      - when: X
-        move: "row, column, block, diagonal or area"
-      - move: "row, column, block or area"
-  regionsFull:
-    ring: cell
-    terms: { X: flag, n: number }
-    wordings:
-      - when: X
-        look: >-
-          Every other number is already in {ring}'s row, column, block,
-          diagonal or area
-        move: "it can only be {n}"
-      - look: "Every other number is already in {ring}'s row, column, block or area"
-        move: "it can only be {n}"
 techniques:
   - { use: latin.placed, tier: Easy, rung: dup }
   # A placed number leaves the rest of its area.

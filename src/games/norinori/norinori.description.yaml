@@ -24,7 +24,7 @@ help:
   origins: |-
     Norinori is a Nikoli puzzle.
   hints: |-
-    **Hint** explains the next step rather than simply making it. Each step decides one or more squares from the regions and from the squares you have already marked, so it carries on from wherever you are.
+    Each step decides one or more squares from the regions and from the squares you have already marked, so it carries on from wherever you are.
 
     {{hint-marks}}
 

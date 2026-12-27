@@ -43,11 +43,10 @@ help:
     arrow key marks the clue at that end of the selected square's row or
     column as done.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons
-    only from the clues, the mirrors, your monsters and your pencil marks, so
-    it carries on from wherever you are, as long as none of your monsters is
-    wrong and no square's pencil marks leave out its real monster; if one
-    does, it asks you to fix the highlighted mistakes first.
+    It reasons only from the clues, the mirrors, your monsters and your
+    pencil marks, so it carries on from wherever you are, as long as none of
+    your monsters is wrong and no square's pencil marks leave out its real
+    monster; if one does, it asks you to fix the highlighted mistakes first.
 
     Its steps work on pencil marks, so if some empty square has none, its
     first step pencils every monster into each empty square that has no marks
@@ -301,25 +300,3 @@ techniques:
         - when: "b < 0"
           look: "{stripes: This sightline}'s {outline s: {numeral a}} leaves no room for a {struckOr} in {ring}"
         - look: "{stripes: This sightline}'s {outline s: {numeral a}} and {outline t: {numeral b}} leave no room for a {struckOr} in {ring}"
-steps:
-  clean:
-    ring: cell
-    move: "nothing, since a monster rules out no other square"
-  note:
-    ring: cell
-    terms: { unruled: flag, vs: values }
-    wordings:
-      - when: unruled
-        look: "Nothing rules out a monster in {ring} yet"
-        move: "pencil in every one"
-      - look: "Only {vs} {vs: is | are} still possible in {ring}"
-        move: "pencil {vs: it | them} in"
-  regionsFull:
-    ring: cell
-    terms: { n: number }
-    look: "Every other monster is ruled out in {ring}"
-    move: "it can only be {a n}"
-  cull:
-    ring: cell
-    terms: { n: number }
-    move: "no other square"

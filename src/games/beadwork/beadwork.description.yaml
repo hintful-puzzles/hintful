@@ -43,8 +43,8 @@ help:
         Some positions can never be finished however you go on. If you reach
         one, undo.
   hints: |-
-    **Hint** shows the next move rather than making it. It looks for a way to
-    finish the board in the fewest moves and shows you the first of them.
+    It looks for a way to finish the board in the fewest moves and shows you
+    the first of them.
 
     {{hint-marks}}
 

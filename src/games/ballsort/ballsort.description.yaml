@@ -34,10 +34,9 @@ help:
     the cursor to the tube to pour into, and press Enter or Space again; press
     Enter or Space on the tube they came from to put them back.
   hints: |-
-    **Hint** shows the next pour rather than making it. No pour in Ball Sort
-    is forced by logic, so the hint looks through every position the tubes
-    can reach from here and shows you the first pour of a way to sort them
-    in the fewest pours.
+    No pour in Ball Sort is forced by logic, so the hint looks through every
+    position the tubes can reach from here and shows you the first pour of a
+    way to sort them in the fewest pours.
 
     {{hint-marks}}
 

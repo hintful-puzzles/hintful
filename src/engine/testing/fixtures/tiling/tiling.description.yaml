@@ -59,28 +59,6 @@ names:
   pair: "the other end of a domino"
   full: "a line with all its 1s"
   room: "a line with just enough room for its 1s"
-steps:
-  clean:
-    ring: cell
-    move: "any number its domino's other end already holds"
-  note:
-    ring: cell
-    terms: { vs: values, unruled: flag }
-    wordings:
-      - when: unruled
-        look: "Nothing rules out a number in {ring} yet"
-        move: "pencil in every one"
-      - look: "Only {vs} {vs: isn't | aren't} ruled out of {ring}"
-        move: "pencil {vs: it | them} in"
-  cull:
-    ring: cell
-    terms: { n: number }
-    move: "domino's other end"
-  regionsFull:
-    ring: cell
-    terms: { n: number }
-    look: "Its domino's other end already rules out the other number in {ring}"
-    move: "it can only be {n}"
 techniques:
   # The other end of a placed domino holds the other number.
   - id: pair

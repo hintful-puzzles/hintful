@@ -97,10 +97,9 @@ help:
         a rule, such as a dot with three lines or a closed loop that is not the
         only one.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons
-    from the lines you have drawn, the edges you have ruled out and your notes,
-    so it carries on from wherever you are, as long as none of them is wrong; if
-    one is, it asks you to fix the highlighted mistakes first.
+    It reasons from the lines you have drawn, the edges you have ruled out and
+    your notes, so it carries on from wherever you are, as long as none of them
+    is wrong; if one is, it asks you to fix the highlighted mistakes first.
 
     {{hint-marks}}
 

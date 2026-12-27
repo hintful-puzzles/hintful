@@ -1145,13 +1145,37 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/steps cull: term n is a number/);
   });
 
-  it("builds a board's blocks and a variation's units, and words the walk over them", () => {
+  it("names a variation's partition where the variation strikes from it", () => {
+    for (const [game, file, parts] of [
+      ["solo", "src/games/solo/solo", '[{"name":"cage","variation":"Killer"}]'],
+      [
+        "dividing",
+        "src/engine/testing/fixtures/dividing/dividing",
+        '[{"name":"cage","variation":"Cages"}]',
+      ],
+    ]) {
+      const source = `${file}.description.yaml`;
+      const json = sources.get(source);
+      if (json === undefined || !isFormal(json)) throw new Error(`no ${game}`);
+      expect(
+        compileGame(
+          json,
+          [...sources.values()].filter(isLibrary),
+          source,
+          "../../engine/describe-runtime.ts",
+          "./step-voice.ts",
+        ),
+      ).toContain(`export const sharedParts = ${parts} as const;`);
+    }
+  });
+
+  it("builds a board's blocks and a variation's units, whose reach the walk says itself", () => {
     const source = "src/engine/testing/fixtures/boxing/boxing.description.yaml";
     const boxing = sources.get(source);
     if (boxing === undefined || !isFormal(boxing)) throw new Error("no boxing");
     type Json = {
       space: { regions: Record<string, string> };
-      steps: Record<string, { terms: Record<string, string> }>;
+      steps?: Record<string, { terms: Record<string, string> }>;
     };
     const compileBoxing = (over: (j: Json) => void) => {
       const j = structuredClone(boxing) as unknown as Json;
@@ -1186,31 +1210,26 @@ describe("what the fill board reads of a description", () => {
         j.space.regions["lane"] = "blocks(2, 2)";
       }),
     ).toThrow(/lane: a partition by formula is one among the units/);
-    // The blocks reach past a row and a column, so the walk's steps are the
-    // description's, a modifier a flag by its name.
+    // Its blocks are a unit and its areas what a technique strikes a placed
+    // number from, so the walk names both, and words of the game's own are
+    // refused.
+    expect(code).toContain('export const sharedParts = [{"name":"area"}] as const;');
     expect(() =>
       compileBoxing((j) => {
-        delete j.steps["clean"];
+        const cull = { ring: "cell", terms: { n: "number" }, move: "row or area" };
+        j.steps = { cull };
       }),
-    ).toThrow(/steps: clean is unworded/);
-    expect(() =>
-      compileBoxing((j) => {
-        j.steps["cull"].terms["Y"] = "flag";
-      }),
-    ).toThrow(/steps cull: the walk supplies no term Y \(n, X\)/);
-    expect(() =>
-      compileBoxing((j) => {
-        j.steps["cull"].terms["X"] = "number";
-      }),
-    ).toThrow(/steps cull: term X is a flag/);
+    ).toThrow(/steps cull: the walk says it by the regions/);
     // The walk says its singles in the Latin library's words, so a step of
     // that name worded here would never be seen.
     expect(() =>
       compileBoxing((j) => {
-        j.steps["single"] = Object.assign(
-          { terms: { d: "number" } },
-          { ring: "cell", move: "it can only be {d}" },
-        );
+        const single = {
+          ring: "cell",
+          terms: { d: "number" },
+          move: "it can only be {d}",
+        };
+        j.steps = { single };
       }),
     ).toThrow(/steps single: the walk reads no step of that name/);
   });

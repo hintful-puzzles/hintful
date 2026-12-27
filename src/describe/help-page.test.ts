@@ -4,7 +4,7 @@ import { TOUCH_PLACEHOLDER } from "../engine/input/touch-help.ts";
 import { parseClause } from "../language/clause-notation.ts";
 import type { HelpJson } from "./description.ts";
 import { parse, parseBinders } from "./expr.ts";
-import { gameHelpPage, groupMarkdown, renderHelpPage } from "./help-page.ts";
+import { gameHelpPage, groupMarkdown, HINT_HELP, renderHelpPage } from "./help-page.ts";
 import { gameDescriptions } from "./help-pages.ts";
 import { DEAD_END_HELP } from "./rival-verdicts.ts";
 
@@ -49,7 +49,7 @@ describe("a help page rendered from its description", () => {
         "## Where the puzzle comes from",
         "Invented by someone.",
         "## Hints",
-        "Hint words.",
+        `${HINT_HELP} Hint words.`,
         "## Test parameters",
         "Before.",
         PARAMETERS_PLACEHOLDER,
@@ -115,6 +115,13 @@ describe("a help page rendered from its description", () => {
     const bad = { ...help, hints: `Hints. ${PARAMETERS_PLACEHOLDER}` };
     expect(() => renderHelpPage(bad, facts, "t.yaml")).toThrow(
       /^t\.yaml: help\.hints writes \{\{parameters\}\}/,
+    );
+  });
+
+  it("refuses a page that says for itself that a hint explains its step", () => {
+    const own = "**Hint** shows the next slide rather than\nsimply making it.";
+    expect(() => renderHelpPage({ ...help, hints: own }, facts, "t.yaml")).toThrow(
+      /^t\.yaml: help\.hints says a hint explains/,
     );
   });
 

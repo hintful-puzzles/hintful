@@ -53,9 +53,9 @@ help:
         breaks a rule: it bends inward, crosses itself, has three lines at a peg, or
         lies both over and under another.
   hints: |-
-    **Hint** finds two lines that must be one band and says why. It carries on
-    from the lines you have painted, as long as none of them is wrong; if one
-    is, it asks you to fix the highlighted mistakes first.
+    It finds two lines that must be one band and says why. It carries on from
+    the lines you have painted, as long as none of them is wrong; if one is,
+    it asks you to fix the highlighted mistakes first.
 
     {{hint-marks}}
 

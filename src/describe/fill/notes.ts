@@ -15,7 +15,8 @@ import { CompileError, type Env } from "../compile-sorts.ts";
 import { clauseOf } from "../compile-stated.ts";
 import { concludes } from "../compile-technique.ts";
 import { type Description, type DescriptionJson, noteMarkOf } from "../description.ts";
-import type { parse } from "../expr.ts";
+import { conjuncts, type Expr, names, type parse } from "../expr.ts";
+import { probesRows } from "./row-score.ts";
 
 /** The kinds whose moves the walk of notes makes itself: a placement's strikes
  * from its peers, and the singles. Their techniques need no words. */
@@ -195,27 +196,107 @@ function distinctPartsOf(json: DescriptionJson, env: Env): string[] {
   return [...parts];
 }
 
+const isName = (e: Expr, name: string): boolean => e.k === "name" && e.name === name;
+
+/** The partition `e` reads the part of `c` in, `area(c)`; `null` where it is
+ * none of the dealt `regions`. */
+const partOf = (e: Expr, c: string, env: Env): string | null =>
+  e.k === "call" && e.args.length === 1 && isName(e.args[0], c) && env.regions.has(e.fn)
+    ? e.fn
+    : null;
+
+/** The partition whose parts the placing technique `t` strikes a placed value
+ * from, and from nowhere else: its peers are `p in cells where area(p) =
+ * area(c)`, or `p in cells(area(c))`. `null` where they are any others. */
+function sharedPartOf(t: Technique, env: Env): string | null {
+  const [group] = t.binders;
+  const peer = t.binders[t.binders.length - 1];
+  if (t.kind !== "peer.placed" || peer.kind !== "in" || group.kind !== "in")
+    return null;
+  const [c, p] = [group.name, peer.name];
+  const parts: string[] = [];
+  if (peer.of.k === "call" && peer.of.fn === "cells" && peer.of.args.length === 1) {
+    const part = partOf(peer.of.args[0], c, env);
+    if (part === null) return null;
+    parts.push(part);
+  } else if (!isName(peer.of, "cells")) return null;
+  for (const e of peer.where === null ? [] : conjuncts(peer.where)) {
+    if (e.k === "bin" && e.op === "!=" && isName(e.a, p) && isName(e.b, c)) continue;
+    const part = e.k === "bin" && e.op === "=" ? partOf(e.a, p, env) : null;
+    if (part === null || e.k !== "bin" || partOf(e.b, c, env) !== part) return null;
+    parts.push(part);
+  }
+  return parts.length === 1 ? parts[0] : null;
+}
+
+/** A partition whose parts a placed value is struck from, with the variation
+ * that adds the technique striking it. */
+interface SharedPart {
+  readonly name: string;
+  readonly variation?: string;
+}
+
+/** The partitions whose parts the board's placing techniques strike a placed
+ * value from, each with the variation that adds the technique, and why the
+ * walk cannot say how far a placed value reaches by naming its regions, or
+ * `null` where it can. */
+function placedReach(
+  json: DescriptionJson,
+  d: Description,
+  env: Env,
+  distinctParts: readonly string[],
+): { sharedParts: SharedPart[]; unsaid: string | null } {
+  const sharedParts: SharedPart[] = [];
+  let unsaid: string | null = distinctParts.includes(WHOLE_BOARD)
+    ? "the whole board holds a value once"
+    : null;
+  for (const t of d.techniques) {
+    if (t.on !== "place" || t.id === "latin.placed") continue;
+    const name = sharedPartOf(t, env);
+    if (name === null) {
+      unsaid ??= `${t.id} strikes a placed value from cells that are no region`;
+      continue;
+    }
+    const by = Object.entries(json.variations ?? {}).find(([, v]) =>
+      v.add?.techniques?.some((x) => !("use" in x) && x.id === t.id),
+    );
+    sharedParts.push({ name, ...(by === undefined ? {} : { variation: by[0] }) });
+  }
+  // "Every other arrow" would claim a square's area holds one it never could.
+  const domain = json.answer?.value?.domain;
+  const reaches =
+    d.json.space.units.length + distinctParts.length + sharedParts.length > 0;
+  if (reaches && domain !== undefined && names(domain, "c"))
+    unsaid ??= "what a cell may hold differs from cell to cell";
+  return { sharedParts, unsaid };
+}
+
 /**
  * Holds a board of notes to the regions its walk reads: its units (rows,
  * columns, diagonals and the partition among them) and the parts of
- * partitions its rules hold distinct. Where a placed value rules itself out
- * of more than a row and a column, or of none (a board with no unit, whose
- * placements reach as far as its techniques strike, ABCD's neighbors), the
+ * partitions its rules hold distinct. The walk names the regions a placed
+ * value may not repeat in itself; where its reach is no list of regions
+ * (ABCD's neighbors), `unsaid` says why, and the
  * description words the walk's steps that say how far (`WALK_STEPS`), each
  * over the terms the walk supplies and the board's sizes; and where a unit
  * holds a value more than once, the step its cull says (`REPEAT_STEPS`).
  * Notes dealt full leave no cell unnoted, so their walk has no step about one.
+ * Returns the partitions the walk names beside the units.
  */
 export function checkWalkSteps(
   json: DescriptionJson,
   d: Description,
-  distinctParts: readonly string[],
-  dealtFull: boolean,
-): void {
+  env: Env,
+  {
+    distinctParts,
+    fullNotes,
+  }: { readonly distinctParts: readonly string[]; readonly fullNotes: boolean },
+): readonly SharedPart[] {
+  const { sharedParts, unsaid } = placedReach(json, d, env, distinctParts);
+  // Notes beside rows are dealt full too, and see no value placed, so their
+  // walk has no step about an unnoted cell or a note to clean.
+  const dealtFull = fullNotes || probesRows(json);
   const walkSteps = walkStepsOf(dealtFull);
-  // Every variation's units, as the compiled module lists them.
-  const { units } = d.json.space;
-  const lines = units.every((u) => u === "rows" || u === "cols" || u === "lines");
   const sizes = Object.keys(json.sizes ?? {}).filter((s) => s !== "w" && s !== "h");
   // A variation the player switches on is a flag by its name: Solo's X adds
   // the diagonals to how far a placed value reaches.
@@ -230,17 +311,33 @@ export function checkWalkSteps(
     for (const [id, supplied] of Object.entries(table))
       checkWalkStep(d, id, supplied, why, marks, { sizes, flags });
   };
-  if (units.length === 0 || !lines || distinctParts.length > 0)
-    check(walkSteps, "the notes' reach is no row and column", []);
+  if (unsaid !== null) check(walkSteps, unsaid, []);
+  else
+    for (const id of Object.keys(WALK_STEPS))
+      if (d.steps.some((s) => s.id === id))
+        throw new CompileError(
+          `steps ${id}: the walk says it by the regions a placed value may not repeat in`,
+        );
   if (json.answer?.value?.repeat !== undefined)
     check(REPEAT_STEPS, "a unit holds a value more than once", ["outline"]);
   // Optional: worded only where a part's hidden single needs its own reason.
   if (distinctParts.length > 0 && d.steps.some((s) => s.id === "hiddenSingle"))
     check(PART_STEPS, "a part is worded", ["stripes"]);
+  refuseUnspokenSteps(d, walkSteps, distinctParts.length > 0, dealtFull);
+  return unsaid === null ? sharedParts : [];
+}
+
+/** Refuses a step the walk never speaks: it reads the `walkSteps`, a repeated
+ * value's cull, and in a board of `parts` a part's hidden single. */
+function refuseUnspokenSteps(
+  d: Description,
+  walkSteps: Readonly<Record<string, unknown>>,
+  parts: boolean,
+  dealtFull: boolean,
+): void {
   // The walk speaks every other step in the engine's words (its singles are
   // the Latin library's), so a step worded under another name is words the
-  // player never sees. A variation may add the reach that reads WALK_STEPS
-  // (`dividing`'s cages), so those stay allowed on any board.
+  // player never sees.
   const spokenBy = new Set(
     d.steps.flatMap((s) => s.terms.flatMap((t) => clauseOf(t.kind) ?? [])),
   );
@@ -248,11 +345,11 @@ export function checkWalkSteps(
     if (
       !Object.hasOwn(walkSteps, s.id) &&
       !Object.hasOwn(REPEAT_STEPS, s.id) &&
-      !(distinctParts.length > 0 && Object.hasOwn(PART_STEPS, s.id)) &&
+      !(parts && Object.hasOwn(PART_STEPS, s.id)) &&
       !spokenBy.has(s.id)
     )
       throw new CompileError(
-        `steps ${s.id}: the walk reads no step of that name${dealtFull && Object.hasOwn(WALK_STEPS, s.id) ? " where the notes are full" : ""}, and speaks it in the engine's words (it reads ${[...Object.keys(walkSteps), ...Object.keys(REPEAT_STEPS), ...(distinctParts.length > 0 ? Object.keys(PART_STEPS) : [])].join(", ")})`,
+        `steps ${s.id}: the walk reads no step of that name${dealtFull && Object.hasOwn(WALK_STEPS, s.id) ? " where the notes are full" : ""}, and speaks it in the engine's words (it reads ${[...Object.keys(walkSteps), ...Object.keys(REPEAT_STEPS), ...(parts ? Object.keys(PART_STEPS) : [])].join(", ")})`,
       );
 }
 

@@ -55,7 +55,7 @@ describe("narrateLatinReason and latinPremise (shared row/column-game narration)
     const struck = (...ns: number[]) => ns.map((n) => ({ x: 2, y: 2, n }));
     const dup = latinPremise({ kind: "dup", n: 1, px: 0, py: 2 }, struck(1));
     expect(dup.premise.text).toBe(
-      "The 1 just placed can't repeat in its row and column",
+      "The 1 just placed can't repeat in its row or column",
     );
     // The value just placed is outlined: it is what the cull reasons from.
     expect(keys(dup.premise)).toEqual(["outline|cell|0,2"]);

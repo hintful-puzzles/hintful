@@ -90,10 +90,9 @@ help:
     and played by many as *Flow Free*. Simon Tatham wrote a generator for it but
     never a game; this one fills every square, as Flow Free does.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons only
-    from the numbers, the walls and the lines and crosses you have drawn, so it
-    carries on from wherever you are, as long as none of those is wrong; if one
-    is, it asks you to fix the highlighted mistakes first.
+    It reasons only from the numbers, the walls and the lines and crosses you
+    have drawn, so it carries on from wherever you are, as long as none of those
+    is wrong; if one is, it asks you to fix the highlighted mistakes first.
 
     {{hint-marks}}
 

@@ -41,9 +41,8 @@ help:
         The numbered squares sit on a lighter square. They are always clear, and
         cannot be changed.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons
-    only from the numbers, your shaded squares and your crosses, so it
-    carries on from wherever you are, as long as none of those is wrong; if
+    It reasons only from the numbers, your shaded squares and your crosses, so
+    it carries on from wherever you are, as long as none of those is wrong; if
     one is, it asks you to fix the highlighted mistakes first. When a sentence
     says a square "must be clear" it means you can mark it with a cross.
 

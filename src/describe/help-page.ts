@@ -50,6 +50,14 @@ export function groupMarkdown(
   return `The Type menu offers ${name} in more than one mode:\n\n${lines.join("\n")}`;
 }
 
+/** What every page's Hints open with: that a hint teaches, whatever the game.
+ * What the hint reads and how it chooses are the game's to say after it. */
+export const HINT_HELP =
+  "**Hint** explains the next step rather than simply making it.";
+
+/** The same said by a page itself, which the renderer refuses. */
+const OWN_HINT_HELP = /rather\s+than\s+(?:simply\s+)?(?:making|drawing|moving)\s+it\b/;
+
 const groupSection = ({ group }: PageFacts): string[] =>
   group === null ? [] : ["## Game modes", group];
 
@@ -58,6 +66,19 @@ const groupSection = ({ group }: PageFacts): string[] =>
 export function calloutText(says: Clause): string {
   const words = printClause(says).replace(/\{\w+ \w+:\s*([^{}]*?)\s*\}/g, "$1");
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
+}
+
+function hintsSection(
+  { hints }: HelpJson,
+  where: string,
+  prose: (text: string, field: string) => string,
+): string[] {
+  if (hints === undefined) return [];
+  if (OWN_HINT_HELP.test(hints))
+    throw new DescriptionError(
+      `${where}: help.hints says a hint explains rather than makes the step, which opens every page's Hints`,
+    );
+  return ["## Hints", `${HINT_HELP} ${prose(hints, "hints")}`];
 }
 
 function parametersSection(
@@ -123,7 +144,7 @@ export function renderHelpPage(
         : "## Where the puzzle comes from",
       prose(help.origins, "origins"),
     );
-  if (help.hints !== undefined) parts.push("## Hints", prose(help.hints, "hints"));
+  parts.push(...hintsSection(help, where, prose));
   parts.push(...parametersSection(help, facts, prose));
   return `${parts.join("\n\n")}\n`;
 }

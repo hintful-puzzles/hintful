@@ -40,7 +40,6 @@ import {
   checkValues,
   glyphCluesOf,
 } from "./placed-values.ts";
-import { probedKinds } from "./probed-kinds.ts";
 import { checkReasoning } from "./reasoning.ts";
 import { recordSitesOf } from "./records.ts";
 import { checkSequence } from "./sequence.ts";
@@ -573,10 +572,9 @@ export function playOf(
   const { notes, fullNotes, distinctParts } = notesOf(json, d, env);
   // Features want notes kept full before the walk's steps are asked for.
   checkFeatures(p.numbers, fullNotes);
-  // Notes beside rows are dealt full too, and see no value placed, so their
-  // walk has no step about an unnoted cell or a note to clean.
-  const rows = probedKinds(json).some((k) => json.clues?.[k].probed?.row !== undefined);
-  if (notes) checkWalkSteps(json, d, distinctParts, fullNotes || rows);
+  const sharedParts = notes
+    ? checkWalkSteps(json, d, env, { distinctParts, fullNotes })
+    : [];
   checkSigns(p, d, env);
   checkGaps(p, d, env);
   checkDone(d, env, p);
@@ -618,7 +616,7 @@ export function playOf(
     "/** How the player fills the board: the engine's `FillPlay`. */",
     `export const play = ${moduleJson(play)} as const;`,
     ...margins,
-    ...namedListLines({ glyphClues, partRules, distinctParts }),
+    ...namedListLines({ glyphClues, partRules, distinctParts, sharedParts }),
     ...menuLinesOf(json, p, env),
   ];
 }
@@ -636,8 +634,14 @@ function namedListLines({
   glyphClues,
   partRules,
   distinctParts,
-}: Readonly<Record<"glyphClues" | "partRules" | "distinctParts", readonly string[]>>) {
-  const listed = (name: string, list: readonly string[], doc: readonly string[]) =>
+  sharedParts,
+}: Readonly<
+  Record<
+    "glyphClues" | "partRules" | "distinctParts" | "sharedParts",
+    readonly unknown[]
+  >
+>) {
+  const listed = (name: string, list: readonly unknown[], doc: readonly string[]) =>
     list.length === 0
       ? []
       : ["", ...doc, `export const ${name} = ${JSON.stringify(list)} as const;`];
@@ -651,6 +655,10 @@ function namedListLines({
     ...listed("distinctParts", distinctParts, [
       "/** The dealt partitions whose parts hold no value twice, which the walk",
       " * of the notes reads a value's places in. */",
+    ]),
+    ...listed("sharedParts", sharedParts, [
+      "/** The dealt partitions whose parts a placed value is struck from, which",
+      " * the walk of the notes names beside the units. */",
     ]),
   ];
 }

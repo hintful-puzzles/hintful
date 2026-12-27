@@ -35,9 +35,8 @@ help:
     exactly halfway along an edge, or in the very center, where the grid
     has one.
   hints: |-
-    **Hint** shows the next turn rather than simply making it. Nothing in
-    Twiddle is forced by logic, so the hint plans a way to finish from wherever
-    you are and says what each turn is for.
+    Nothing in Twiddle is forced by logic, so the hint plans a way to finish
+    from wherever you are and says what each turn is for.
 
     {{hint-marks}}
 

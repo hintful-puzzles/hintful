@@ -19,9 +19,8 @@ help:
     A tile anywhere in the hole's row or column can be clicked: it slides
     along with every tile between it and the hole.
   hints: |-
-    **Hint** shows the next slide rather than simply making it. Nothing in
-    Fifteen is forced by logic, so the hint plans a way to finish from
-    wherever you are and tells you what each slide is for.
+    Nothing in Fifteen is forced by logic, so the hint plans a way to
+    finish from wherever you are and tells you what each slide is for.
 
     {{hint-marks}}
 

@@ -29,10 +29,10 @@ help:
   origins: |-
     The inventor of this puzzle type is unknown.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons
-    only from the numbers, your lines and the dots you have marked as unused,
-    so it carries on from wherever you are, as long as none of those is
-    wrong; if one is, it asks you to fix the highlighted mistakes first.
+    It reasons only from the numbers, your lines and the dots you have marked
+    as unused, so it carries on from wherever you are, as long as none of
+    those is wrong; if one is, it asks you to fix the highlighted mistakes
+    first.
 
     {{hint-marks}}
 

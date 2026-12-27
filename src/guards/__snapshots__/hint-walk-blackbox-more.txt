@@ -1,5 +1,5 @@
 5x5, 3 balls #1: 33 steps, solved, 26ce13d49f1e98f0 [check:1 probe:7 ray:25]
-5x5, 3 balls #2: 35 steps, solved, f934ed847869602a [check:1 probe:18 ray:14 search:2]
+5x5, 3 balls #2: 35 steps, solved, 7dd3988d24c33735 [check:1 probe:18 ray:14 search:2]
 5x5, 3 balls #3: 36 steps, solved, 5ba87d0820099ade [check:1 probe:10 ray:25]
 6x8, 3-6 balls #1: 66 steps, solved, f8180be56b0e713b [check:1 probe:17 ray:48]
 6x8, 3-6 balls #2: 63 steps, solved, 46b0813176679af3 [check:1 probe:14 ray:48]

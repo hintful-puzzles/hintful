@@ -28,9 +28,8 @@ help:
     cursor into one of those two ways, so the plain arrow keys slide until
     you press it again.
   hints: |-
-    **Hint** shows the next move rather than simply making it. Nothing in
-    Sixteen is forced by logic, so the hint searches for a way to finish
-    from where you are and tells you what each move is for.
+    Nothing in Sixteen is forced by logic, so the hint searches for a way
+    to finish from where you are and tells you what each move is for.
 
     {{hint-marks}}
 

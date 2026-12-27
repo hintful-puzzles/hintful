@@ -31,7 +31,7 @@ help:
 
     More information: https://www.janko.at/Raetsel/Abc-Kombi/index.htm
   hints: |-
-    **Hint** explains the next step rather than simply making it. It starts by filling in every cell's pencil marks (the same as pressing **Fill marks**), then works from your own marks, so as long as none of them has crossed out a cell's answer it carries on from wherever you are. If you would rather it leave a cell unmarked until a step needs it, set **Hints pencil in** to **Only as needed** in the preferences: a cell with no marks then counts as holding every letter not already beside it.
+    It starts by filling in every cell's pencil marks (the same as pressing **Fill marks**), then works from your own marks, so as long as none of them has crossed out a cell's answer it carries on from wherever you are. If you would rather it leave a cell unmarked until a step needs it, set **Hints pencil in** to **Only as needed** in the preferences: a cell with no marks then counts as holding every letter not already beside it.
 
     {{hint-marks}}
 

@@ -80,11 +80,10 @@ help:
     own socket, such as *Plug Em All*, and fixed ends after the pins of Rollic's
     *Twisted Tangle*.
   hints: |-
-    **Hint** shows the next move rather than making it. No move in Knots is
-    forced by logic, so the hint looks for a short way to finish the board
-    from here and shows you its first move. The way it finds is short,
-    but not always the shortest. Where a rope is free to take out, the hint
-    takes it out first.
+    No move in Knots is forced by logic, so the hint looks for a short way
+    to finish the board from here and shows you its first move. The way it
+    finds is short, but not always the shortest. Where a rope is free to
+    take out, the hint takes it out first.
 
     {{hint-marks}}
 

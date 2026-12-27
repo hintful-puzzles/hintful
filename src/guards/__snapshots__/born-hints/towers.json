@@ -1,7 +1,7 @@
 {
   "populate": "Start by penciling every candidate height into each empty cell.",
-  "clean": "Now clear the easy ones: cross out any height already standing in its cell's row or column.",
-  "dup": "The 1 just placed can't repeat in its row and column, so the 1 must go from the other cells.",
+  "clean": "Now clear the easy ones: cross out any height already in its cell's row or column.",
+  "dup": "The 1 just placed can't repeat in its row or column, so the 1 must go from the other cells.",
   "single": "Every other height has been ruled out in this cell, so it can only be 4.",
   "hiddenSingle": "No other cell in this column can be 5, so this cell must be 5.",
   "set": "The 2 outlined cells can only hold 1 and 2 between them, so 1 and 2 must go.",

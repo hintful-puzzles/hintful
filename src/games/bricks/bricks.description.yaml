@@ -27,7 +27,7 @@ help:
   origins: |-
     This genre was invented by [Nikoli](https://www.nikoli.co.jp/) under the name *Tawamurenga*.
   hints: |-
-    **Hint** explains the next step rather than simply making it. Each step decides one cell: either it must be shaded, or it must *stay clear*, which means making it clear (right-click, or Space). The hint reasons from the numbers and your own shaded and clear cells, so it carries on from wherever you are.
+    Each step decides one cell: either it must be shaded, or it must *stay clear*, which means making it clear (right-click, or Space). The hint reasons from the numbers and your own shaded and clear cells, so it carries on from wherever you are.
 
     {{hint-marks}}
 

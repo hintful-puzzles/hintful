@@ -27,7 +27,7 @@ help:
 
     The reference panel lists every domino in the set, marking the ones you have placed and flagging any placed twice. Pick one to highlight where on the board it could still go.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons from the dominoes you have placed and the lines you have drawn, so it carries on from wherever you are, as long as none of them is wrong; if one is, it asks you to fix the highlighted mistakes first. A *spot*, in its words, is a pair of neighboring squares a domino could cover.
+    It reasons from the dominoes you have placed and the lines you have drawn, so it carries on from wherever you are, as long as none of them is wrong; if one is, it asks you to fix the highlighted mistakes first. A *spot*, in its words, is a pair of neighboring squares a domino could cover.
 
     {{hint-marks}}
 

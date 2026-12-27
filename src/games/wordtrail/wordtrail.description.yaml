@@ -67,10 +67,9 @@ help:
     Pick a word to light the squares of each trail that still spells it;
     a press on the board puts them out.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons
-    only from the lines and crosses you have drawn, so it carries on from
-    wherever you are, as long as none of those is wrong; if one is, it asks
-    you to fix the highlighted mistakes first.
+    It reasons only from the lines and crosses you have drawn, so it carries
+    on from wherever you are, as long as none of those is wrong; if one is,
+    it asks you to fix the highlighted mistakes first.
 
     {{hint-marks}}
 

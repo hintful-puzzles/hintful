@@ -53,11 +53,10 @@ help:
         A note or a lock that turns out to be wrong shows in red when you check the
         board.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons
-    only from your locks, your notes and the walls: a square you have turned
-    but not locked counts as unknown, however it is turned. So lock a square
-    once you are sure of it, and the hint carries on from there. If a lock or a
-    note is wrong, it asks you to fix the highlighted mistakes first.
+    It reasons only from your locks, your notes and the walls: a square you
+    have turned but not locked counts as unknown, however it is turned. So lock
+    a square once you are sure of it, and the hint carries on from there. If a
+    lock or a note is wrong, it asks you to fix the highlighted mistakes first.
 
     Each step either **notes a side** or **turns a square and locks it**. The
     hint calls a square with one wire a **dead end**, two in a line a

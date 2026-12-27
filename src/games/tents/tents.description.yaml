@@ -39,11 +39,11 @@ help:
         Links are notes for you: the puzzle is solved by the tents alone. A link
         that no correct matching could contain is shown as a mistake.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons
-    only from your tents, your grass, the numbers and the links, so it
-    carries on from wherever you are, as long as none of those is wrong; if
-    one is, it asks you to fix the highlighted mistakes first. An *open*
-    square, in its words, is one still empty: neither a tent nor grass.
+    It reasons only from your tents, your grass, the numbers and the links,
+    so it carries on from wherever you are, as long as none of those is
+    wrong; if one is, it asks you to fix the highlighted mistakes first. An
+    *open* square, in its words, is one still empty: neither a tent nor
+    grass.
 
     {{hint-marks}}
 

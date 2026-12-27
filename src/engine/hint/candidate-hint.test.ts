@@ -858,14 +858,14 @@ describe("the shared setup narration", () => {
     expect(fill).toContain("into each empty square");
     expect(fill).not.toContain("cell");
 
-    const clean = cleanObviousText("letter", "standing", "row or column")([]).text;
+    const clean = cleanObviousText("letter", "row or column")([]).text;
     expect(clean).toContain("its square's");
     expect(clean).not.toContain("cell");
-    expect(clean).toContain("already standing in its square's row or column");
+    expect(clean).toContain("already in its square's row or column");
 
     expect(populateText("number", "cell")).toContain("into each empty cell");
     expect(
-      cleanObviousText("number", "placed", "row, column or block", "cell")([]).text,
+      cleanObviousText("number", "row, column or block", "cell")([]).text,
     ).toContain("its cell's row, column or block");
   });
 });

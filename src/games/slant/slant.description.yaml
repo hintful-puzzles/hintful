@@ -52,8 +52,8 @@ help:
 
         A mark that turns out to be wrong shows in red when you check the board.
   hints: |-
-    The hint carries on from the diagonals you have drawn and your marks, as long
-    as none of them is wrong. When a step needs to know that two squares slant the
+    It carries on from the diagonals you have drawn and your marks, as long as
+    none of them is wrong. When a step needs to know that two squares slant the
     same way, it puts the mark down first, as a step of its own that says why.
 
     {{hint-marks}}

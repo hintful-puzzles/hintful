@@ -1470,7 +1470,7 @@
         },
         "hints": {
           "$ref": "#/$defs/prose",
-          "description": "Under `## Hints`: what the hint's marks mean here, and its words for them. Present exactly when the game has a hint."
+          "description": "Under `## Hints`, after the engine's sentence that a hint explains its step: what this hint reads, what its marks mean here, and its words for them. Present exactly when the game has a hint."
         },
         "callouts": {
           "type": "array",

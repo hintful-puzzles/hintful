@@ -21,8 +21,7 @@ help:
         of whatever its square holds, and fades once its 3×3 square is fully
         decided and agrees with it.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It
-    reasons only from the numbers and the squares you have already made
+    It reasons only from the numbers and the squares you have already made
     shaded or clear, so it carries on from wherever you are, as long as
     none of them is wrong; if one is, it asks you to fix the highlighted
     mistakes first. A number's *squares*, in its words, are its block: the

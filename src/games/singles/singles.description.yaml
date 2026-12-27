@@ -33,10 +33,10 @@ help:
     them; it is the same setting as the **Show numbers on shaded
     squares** preference.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons
-    only from the numbers and your own shaded squares and circles, so it
-    carries on from wherever you are, as long as none of those is wrong; if
-    one is, it asks you to fix the highlighted mistakes first.
+    It reasons only from the numbers and your own shaded squares and
+    circles, so it carries on from wherever you are, as long as none of
+    those is wrong; if one is, it asks you to fix the highlighted mistakes
+    first.
 
     In its words, a *clear* square is one that stays unshaded. When a step
     says a square must be clear, record that with a circle (right-click);

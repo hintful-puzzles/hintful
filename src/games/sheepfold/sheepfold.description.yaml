@@ -70,10 +70,9 @@ help:
 
         The puzzle is finished once the fence is. You need not mark any cell.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons from
-    your lines, the edges you have ruled out and the cells you have marked, so it
-    carries on from wherever you are, as long as none of them is wrong; if one is,
-    it asks you to fix the highlighted mistakes first.
+    It reasons from your lines, the edges you have ruled out and the cells you
+    have marked, so it carries on from wherever you are, as long as none of them
+    is wrong; if one is, it asks you to fix the highlighted mistakes first.
 
     {{hint-marks}}
 

@@ -34,10 +34,9 @@ help:
 
     More information: https://www.janko.at/Raetsel/Tateboo-Yokoboo/index.htm
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons
-    only from the numbers and the lines you have placed, so it carries on from
-    wherever you are, as long as none of your lines is wrong; if one is, it
-    asks you to fix the highlighted mistakes first.
+    It reasons only from the numbers and the lines you have placed, so it
+    carries on from wherever you are, as long as none of your lines is wrong;
+    if one is, it asks you to fix the highlighted mistakes first.
 
     {{hint-marks}}
 

@@ -22,10 +22,9 @@ help:
     empty, and a right-click goes round the other way. You can also press 1 for
     a {{pair:0}}, and 0 or 2 for a {{pair:1}}.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons
-    only from the squares already filled, so it carries on from wherever you
-    are, as long as none of them is wrong; if one is, it asks you to fix the
-    highlighted mistakes first.
+    It reasons only from the squares already filled, so it carries on from
+    wherever you are, as long as none of them is wrong; if one is, it asks
+    you to fix the highlighted mistakes first.
 
     {{hint-marks}}
 

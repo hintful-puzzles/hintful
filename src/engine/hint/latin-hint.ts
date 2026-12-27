@@ -90,8 +90,9 @@ export function hiddenSingleLine(
  * plus the generic `dup` / `set` eliminations from `LatinReason`. */
 export type GenericLatinReason =
   | SingleReason
-  /** A single in a cell whose units, named, hold every other value. */
-  | { kind: "regionsFull"; regions: readonly string[] }
+  /** A single in a cell whose `regions` ("row, column or block") hold every
+   * other value. */
+  | { kind: "regionsFull"; regions: string }
   /** A value with one home left in a unit the game names, a block or a
    * diagonal as well as a line. */
   | { kind: "hiddenSingle"; n: number; unit: { name: string; cells: readonly Point[] } }

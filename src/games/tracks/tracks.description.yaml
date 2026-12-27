@@ -34,9 +34,9 @@ help:
     no track shows a cross, the same "ruled out" mark the other puzzles use, and
     an edge the track can't cross shows a smaller one.
   hints: |-
-    **Hint** explains the next step rather than simply making it, and because
-    Tracks decides two different kinds of thing — whole squares, and the
-    individual sides between them — the mark tells you which one it means.
+    Because Tracks decides two different kinds of thing — whole squares, and
+    the individual sides between them — the mark tells you which one it
+    means.
 
     {{hint-marks}}
 

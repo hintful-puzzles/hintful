@@ -27,11 +27,10 @@ help:
     all remaining squares are isolated. The cursor wraps round at the
     edges of the grid.
   hints: |-
-    **Hint** shows a group to remove next, one that still leaves a board that can
-    be cleared. It searches for a way to clear the board from wherever you are,
-    so it carries on from your own moves too. It is about clearing the board,
-    not about the score: the group it picks is not always the one that scores
-    the most.
+    Each step removes a group that still leaves a board that can be cleared. It
+    searches for a way to clear the board from wherever you are, so it carries on
+    from your own moves too. It is about clearing the board, not about the score:
+    the group it picks is not always the one that scores the most.
 
     {{hint-marks}}
 

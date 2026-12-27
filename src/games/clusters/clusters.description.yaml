@@ -21,7 +21,7 @@ help:
   origins: |-
     This puzzle type was invented by Inaba Naoki under the name *クラスター*, or literally *Kurasuta*, which Google Translate names 'Cluster'. The original puzzles are available here: http://www.inabapuzzle.com/honkaku/kura.html
   hints: |-
-    **Hint** explains the next step rather than simply making it. Each step decides the piece in one square, by showing that the other piece would break a rule. It reasons from the dots and the squares you have filled, so it carries on from wherever you are.
+    Each step decides the piece in one square, by showing that the other piece would break a rule. It reasons from the dots and the squares you have filled, so it carries on from wherever you are.
 
     {{hint-marks}}
 

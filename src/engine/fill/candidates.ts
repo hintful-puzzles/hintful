@@ -73,9 +73,11 @@ import {
   noteWords,
   partWords,
   placeWords,
+  regionsSaid,
   singleReason,
   strikeWords,
   vocabOf,
+  type WalkRegions,
   walkWords,
 } from "./candidate-words.ts";
 import { pressTrack } from "./cycles.ts";
@@ -120,6 +122,12 @@ export interface CandidateFillModule extends LadderedFillModule {
   readonly STEPS?: StepTable<Readonly<Record<string, UntypedStep>>>;
   /** The dealt partitions whose parts hold no value twice. */
   readonly distinctParts?: readonly string[];
+  /** The dealt partitions whose parts a technique run on placing strikes a
+   * placed value from, each with the variation that adds it where one does. */
+  readonly sharedParts?: readonly {
+    readonly name: string;
+    readonly variation?: string;
+  }[];
   /** The kinds drawn off the grid, where a step that names one of their
    * clues marks it: at slots, and at lines one a value. */
   readonly slotClues?: readonly ClueKind[];
@@ -131,12 +139,6 @@ interface UntypedStep extends StepType {
   readonly terms: never;
   readonly marks: never;
 }
-
-/** Whether a placed value on a board of `units` rules itself out of its row
- * and column alone, which the walk says in its own words; elsewhere the
- * description words how far (`WALK_STEPS`). */
-const rowsAndCols = (units: readonly string[]): boolean =>
-  units.length > 0 && units.every((u) => u === "rows" || u === "cols" || u === "lines");
 
 /** The kinds of rule whose firings are the walk's own singles. */
 const WALKS: ReadonlySet<string> = new Set(["one.cell", "one.place"]);
@@ -284,13 +286,6 @@ function candidateCx(
   )
     ? (steps ?? {})
     : null;
-  if (
-    walkSteps === null &&
-    (!rowsAndCols(module.units) || (module.distinctParts?.length ?? 0) > 0)
-  )
-    throw new Error(
-      "a board of notes in more than rows and columns words the walk's steps (`WALK_STEPS`)",
-    );
   const kindsOf = (id: string): string[] => {
     const arms = (module.SAYS_KINDS ?? [])
       .filter((k) => k.startsWith(`${id}.`))
@@ -556,6 +551,7 @@ function notesLadder(
 export interface WalkVoice {
   readonly vocab: LatinVocab;
   readonly words: ReturnType<typeof walkWords>;
+  readonly regions: WalkRegions;
   readonly last: ReturnType<typeof lastWords>;
   readonly partSingle: ReturnType<typeof partWords>;
   /** The partitions whose parts hold no value twice. */
@@ -576,6 +572,20 @@ const conclusionsOf = (
     ...(module.WORDS?.note === undefined ? {} : { note: module.WORDS.note }),
   });
 
+/** The {@link WalkVoice} of `board`, each cell in its `regions`. */
+const voiceOf = (
+  cx: CandidateCx,
+  board: FillBoard,
+  regions: readonly (readonly FillRegion[])[],
+): WalkVoice => ({
+  vocab: vocabOf(cx.module, board),
+  words: walkWords(cx, board),
+  regions: regionsSaid(cx.module, board, regions),
+  last: lastWords(cx.module, board),
+  partSingle: partWords(cx.module, board),
+  parts: new Set(cx.module.distinctParts ?? []),
+});
+
 /** The steps of the candidate walk of `board`. */
 function candidateSteps(
   cx: CandidateCx,
@@ -593,13 +603,7 @@ function candidateSteps(
   const empty = emptyOf(module, sp, board.dealt);
   const out: HintStep<FillMove, CandidateFillHint, PlanRung<Reason>>[] = [];
   const regions = regionsOf(module, board, sp);
-  const voice: WalkVoice = {
-    vocab: vocabOf(module, board),
-    words: walkWords(cx, board),
-    last: lastWords(module, board),
-    partSingle: partWords(module, board),
-    parts: new Set(module.distinctParts ?? []),
-  };
+  const voice = voiceOf(cx, board, regions);
   runCandidatePlan<Reason, FillRegion>({
     w,
     steps: out,

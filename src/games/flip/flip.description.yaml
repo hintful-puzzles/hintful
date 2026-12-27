@@ -23,7 +23,7 @@ help:
   hints: |-
     Pressing a square twice undoes it, and the order of presses never
     matters, so an answer is simply a set of squares to press once each.
-    **Hint** takes the answer with the fewest presses and works through it
+    The hint takes the answer with the fewest presses and works through it
     left to right along the top row, then along the next row down. A square
     it has gone past is never pressed again.
 

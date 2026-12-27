@@ -33,8 +33,8 @@ help:
     ball on a square that holds none and a crossed square that holds a ball. A
     game ID whose lasers allow more than one answer won't open.
   hints: |-
-    **Hint** reads only what your lasers have shown, never the hidden balls,
-    so it tells you nothing you could not work out yourself.
+    It reads only what your lasers have shown, never the hidden balls, so it
+    tells you nothing you could not work out yourself.
 
     {{hint-marks}}
 

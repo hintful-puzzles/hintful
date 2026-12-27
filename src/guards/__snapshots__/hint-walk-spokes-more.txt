@@ -4,6 +4,6 @@
 4x4 Normal #1: 13 steps, solved, 2e0306c42e9c6238 [lineBreaks:3 saturation:7 spareBreaks:1 twoOnes:2]
 4x4 Normal #2: 13 steps, solved, 54cff8b980b81dd7 [saturation:8 spareBreaks:1 twoOnes:4]
 4x4 Normal #3: 17 steps, solved, b77187923616aac2 [lineBreaks:3 saturation:9 spareBreaks:4 twoOnes:1]
-4x4 Unreasonable #1: 10 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 8d14358d80c4a8f1 [lineBreaks:2 saturation:2 spareBreaks:6]
+4x4 Unreasonable #1: 10 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 19f350a7ddd70651 [lineBreaks:2 saturation:2 spareBreaks:6]
 4x4 Unreasonable #2: 25 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 92a8582fa24d9731 [lineBreaks:8 saturation:6 spareBreaks:7 twoOnes:4]
 4x4 Unreasonable #3: 10 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 02928e8572046f45 [lineBreaks:3 saturation:3 spareBreaks:2 twoOnes:2]

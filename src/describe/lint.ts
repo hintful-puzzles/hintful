@@ -110,7 +110,7 @@ const LONGEST: Prints = {
     struckOr: "1, 2 or 3",
     struckA: "a 1, a 2 and a 3",
     tally: "2",
-    regions: "row and column",
+    regions: "row or column",
     shaded: SHADED_NAME,
     unshaded: UNSHADED_NAME,
     each: "1, 2 and 3",

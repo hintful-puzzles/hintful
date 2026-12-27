@@ -59,8 +59,8 @@ help:
         judges your guesses, since a guess that isn't the answer is how you
         learn more.
   hints: |-
-    **Hint** first points out anything the scored rows prove that your answer
-    row does not show yet, and crosses those colors out of their squares, as
+    It first points out anything the scored rows prove that your answer row
+    does not show yet, and crosses those colors out of their squares, as
     marks you could have made yourself.
 
     {{hint-marks}}

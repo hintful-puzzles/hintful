@@ -1,6 +1,6 @@
 ## Next
 
-3.1, the four sentences about notes, said by the engine.
+3.3, the rivals that fail marked: the look at a crowded Pegs board first.
 
 ## 1. The survey
 
@@ -23,11 +23,11 @@
 
 ## 3. The rest
 
-- [ ] 3.1 The four sentences about notes (`clean`, `note`, `cull`, `regionsFull`) written by
-      the engine from the places a value may not repeat in, so Solo stops stating each four
-      times. Eight games. Seismic's reach and Magnets' poles may not fit: say so if not
-- [ ] 3.2 The help's first sentence on the hint, which 68 of 78 pages write afresh, written
-      by the page's renderer where it says no more than that
+- [x] 3.1 The four sentences about notes (`clean`, `note`, `cull`, `regionsFull`) said by the
+      engine from the board's regions. Solo, Crossing and Undead word none; ABCD, Map, Seismic,
+      Magnets and Rome keep theirs, their reach being no list of regions
+- [x] 3.2 The help's first sentence on the hint, which 68 of 78 pages wrote afresh, written
+      by the page's renderer on all 78, and refused in a page
 - [ ] 3.3 The rivals that fail marked. All three cold readers could not tell which move
       loses, and "some others" named none. The planners know the lost ones: give them as a
       fact and stripe them, looking first at a crowded Pegs board, where arrows already lie

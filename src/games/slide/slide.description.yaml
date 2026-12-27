@@ -47,10 +47,10 @@ help:
         and 6 tall. Its solution length limit should be at least 3: it may
         find no puzzle with a lower one.
   hints: |-
-    **Hint** shows the next move rather than making it. No move in Slide is
-    forced: every move leaves a board that can still be finished, only in more
-    moves or fewer. So the hint finds a shortest way to get the key block out
-    and shows it to you a few moves at a time, each one with what it is for.
+    No move in Slide is forced: every move leaves a board that can still be
+    finished, only in more moves or fewer. So the hint finds a shortest way to
+    get the key block out and shows it to you a few moves at a time, each one
+    with what it is for.
 
     {{hint-marks}}
 

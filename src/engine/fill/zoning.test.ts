@@ -14,7 +14,7 @@ import type { CandidateReading } from "../hint/candidate-hint.ts";
 import { randomNew } from "../random/index.ts";
 import { seeded } from "../testing/dealt.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
-import { type CandidateFillHint, candidateFill } from "./candidates.ts";
+import type { CandidateFillHint } from "./candidates.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
 import type { FillHint } from "./hint.ts";
@@ -253,17 +253,6 @@ describe("the walk of a board's notes in areas", () => {
         ),
       );
     }
-  });
-
-  it("is refused on a board in parts whose description words none of its steps", () => {
-    const b = blank(0);
-    expect(() =>
-      candidateFill(
-        { ...zoning, STEPS: undefined },
-        () => 0,
-        () => game.newUi(b),
-      ),
-    ).toThrow(/words the walk's steps/);
   });
 });
 

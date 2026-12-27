@@ -41,10 +41,9 @@ help:
         On harder levels, there are fewer barriers, which makes it harder
         rather than easier!
   hints: |-
-    **Hint** shows the next slide rather than simply making it. Nothing in
-    Netslide is forced by logic, so the hint searches for a way to finish
-    from where you are, one slide at a time, and tells you what each slide
-    is for.
+    Nothing in Netslide is forced by logic, so the hint searches for a way
+    to finish from where you are, one slide at a time, and tells you what
+    each slide is for.
 
     {{hint-marks}}
 

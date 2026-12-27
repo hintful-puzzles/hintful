@@ -31,11 +31,10 @@ help:
     left and 6 right, and 7, 9, 1 and 3 step diagonally. A diagonal step
     only walks, and only past a corner with room to go round it.
   hints: |-
-    **Hint** shows the next push rather than making it. No push in Sokoban
-    is forced by logic, so the hint searches for a line of pushes that gets
-    every barrel onto a target and shows you one push from it: the barrel
-    rings, and so does the square it goes into. Played by the hint, the
-    push walks you round to the barrel first.
+    No push in Sokoban is forced by logic, so the hint searches for a line
+    of pushes that gets every barrel onto a target and shows you one push
+    from it: the barrel rings, and so does the square it goes into. Played
+    by the hint, the push walks you round to the barrel first.
 
     {{hint-marks}}
 

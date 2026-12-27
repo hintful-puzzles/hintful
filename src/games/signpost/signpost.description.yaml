@@ -30,10 +30,10 @@ help:
     to the square under the cursor, and Shift+X breaks up its whole chain
     as a right-drag off the grid does.
   hints: |-
-    **Hint** explains the next link rather than simply making it, and says
-    why no other link will do. It works from the links you have already made,
-    so it carries on from wherever you are; if one of them is wrong, it asks
-    you to fix the highlighted mistakes first.
+    Each step makes one link and says why no other will do. The hint works
+    from the links you have already made, so it carries on from wherever you
+    are; if one of them is wrong, it asks you to fix the highlighted mistakes
+    first.
 
     {{hint-marks}}
 

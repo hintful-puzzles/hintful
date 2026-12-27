@@ -1,6 +1,6 @@
-7x7 Easy #1: 61 steps, solved, 7e737fc70a5f31bd [dotTile:6 enclosed:2 mirrorWall:16 onlyReach:1 separate:25 soleOwner:11]
+7x7 Easy #1: 61 steps, solved, cc7692809ab6e65e [dotTile:6 enclosed:2 mirrorWall:16 onlyReach:1 separate:25 soleOwner:11]
 7x7 Easy #2: 67 steps, solved, 3cd34f7917954913 [dotTile:8 enclosed:1 mirrorWall:17 onlyReach:3 separate:31 soleOwner:7]
 7x7 Easy #3: 61 steps, solved, 81854b6cb479da18 [dotTile:5 enclosed:2 mirrorWall:15 onlyReach:1 separate:28 soleOwner:10]
-7x7 Unreasonable #1: 53 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., bc80f6b8dd99643a [dotTile:8 enclosed:1 mirrorWall:20 onlyReach:2 separate:18 soleOwner:4]
+7x7 Unreasonable #1: 53 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., b9ed1191d5b449a5 [dotTile:8 enclosed:1 mirrorWall:20 onlyReach:2 separate:18 soleOwner:4]
 7x7 Unreasonable #2: 47 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., a9b2cfbde6566d71 [dotTile:5 enclosed:2 mirrorWall:16 onlyReach:4 separate:14 soleOwner:6]
 7x7 Unreasonable #3: 59 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 98a304d97535a07d [dotTile:9 mirrorWall:21 onlyReach:1 separate:20 soleOwner:8]

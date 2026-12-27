@@ -2,7 +2,7 @@
  * What a candidate fill's hint says of a step (`candidates.ts`): the board's words for its cells and values, why a value is placed or struck, what a note holds, and the words of a walk's last firing and a part.
  */
 
-import { CELL, type Narration, type Sentence } from "../contract/hint-words.ts";
+import { CELL, joinOr, type Narration, type Sentence } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import { variationFlags } from "../game-id/settings/settings.ts";
 import type { Mark } from "../hint/candidate-hint.ts";
@@ -19,7 +19,9 @@ import {
 import { singleReasonOf } from "../hint/latin-hint.ts";
 import { type StepTable, type StepType, stepVoice } from "../hint/step-voice.ts";
 import type { DupReason } from "../solve/cell-marks.ts";
+import type { Partition } from "../solve/describe-runtime.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
+import type { FillRegion } from "./candidate-regions.ts";
 import type {
   CandidateCx,
   CandidateFillModule,
@@ -84,7 +86,7 @@ export function singleReason(
 /** What a placing step of the walk says. */
 export function placeWords(
   cx: CandidateCx,
-  { partSingle, parts, words, vocab }: WalkVoice,
+  { partSingle, parts, words, vocab, regions }: WalkVoice,
   w: number,
   {
     m,
@@ -104,7 +106,14 @@ export function placeWords(
       words:
         words !== null && reason.kind === "regionsFull"
           ? words.regionsFull(m)
-          : narrateLatinReason(reason, m, w, vocab),
+          : narrateLatinReason(
+              reason.kind === "regionsFull"
+                ? { ...reason, regions: eitherOf(regions.at(m)) }
+                : reason,
+              m,
+              w,
+              vocab,
+            ),
     };
   }
   if (reason.say === undefined)
@@ -116,7 +125,7 @@ export function placeWords(
  * presses it makes. */
 export function strikeWords(
   { module, isOwn }: CandidateCx,
-  { vocab, last, words }: WalkVoice,
+  { vocab, last, words, regions }: WalkVoice,
   board: {
     readonly w: number;
     readonly pencil: Int32Array;
@@ -135,9 +144,10 @@ export function strikeWords(
       const where = `from the other ${vocab.cell}s`;
       if (reason.kind === "dup" && last !== null && reason.n === board.repeat?.value)
         return { premise: last(reason, marks), where };
-      return words !== null && reason.kind === "dup"
-        ? { premise: placedRulesOut(reason, vocab.value, words.cull(reason.n)), where }
-        : latinPremise(reason, marks, vocab);
+      if (reason.kind !== "dup") return latinPremise(reason, marks, vocab);
+      const reach =
+        words?.cull(reason.n) ?? eitherOf(regions.at({ x: reason.px, y: reason.py }));
+      return { premise: placedRulesOut(reason, vocab.value, reach), where };
     }
     if (reason.premise === undefined)
       throw new Error(`${reason.kind} places, and strikes nothing`);
@@ -150,27 +160,76 @@ export function strikeWords(
 }
 
 /** What the walk's steps about the notes themselves say. */
-export function noteWords({ vocab, words }: WalkVoice): PlanOf["notes"] {
+export function noteWords({ vocab, words, regions }: WalkVoice): PlanOf["notes"] {
   return {
     populate: populateText(vocab.noun, vocab.cell),
     cleanObvious:
       words?.clean ??
-      cleanObviousText(vocab.noun, "standing", "row or column", vocab.cell),
+      ((marks) =>
+        cleanObviousText(vocab.noun, eitherOf(regions.board), vocab.cell)(marks)),
     note: (at, values, every) =>
       words !== null
         ? words.note(at, values, every)
         : noteText(at, values.map(vocab.value), every, {
             noun: vocab.noun,
-            placedVerb: "standing",
-            regions: "row or column",
+            regions: regions.board.length === 0 ? null : eitherOf(regions.at(at)),
             cell: vocab.cell,
           }),
   };
 }
 
+/** The kinds of region a placed value may not repeat in, by the names the
+ * board's units and parts have. */
+export interface WalkRegions {
+  /** Those of the cell at `at`: no diagonal where it is on none. */
+  at(at: Point): readonly string[];
+  /** Those of any cell. */
+  readonly board: readonly string[];
+}
+
+const LINES = { row: "row", col: "column" } as const;
+
+/** `names` as a sentence says them: "row, column or block". */
+function eitherOf(names: readonly string[]): string {
+  if (names.length === 0)
+    throw new Error("a placed value rules out no other cell, and a step says it does");
+  return joinOr(names);
+}
+
+/** The {@link WalkRegions} of `board`: its rows and columns, then its other
+ * units and the parts its rules hold distinct (`regions`, a cell's each),
+ * then the parts its placing techniques strike a placed value from
+ * (`sharedParts`), a part of one cell forbidding nothing. */
+export function regionsSaid(
+  module: CandidateFillModule,
+  board: FillBoard,
+  regions: readonly (readonly FillRegion[])[],
+): WalkRegions {
+  const shared = (module.sharedParts ?? [])
+    .filter(({ variation: v }) => v === undefined || board.variations.includes(v))
+    .map(({ name }) => ({ name, part: board.dealt[name] as Partition }));
+  const cells = regions.map((of, c) => {
+    const lines = (["row", "col"] as const)
+      .filter((line) => of.some((r) => r.line === line))
+      .map((line) => LINES[line]);
+    const others = of.flatMap((r) => (r.line === undefined ? [r.name] : []));
+    const parts = shared
+      .filter(({ part }) => part.cells[part.of[c]].length > 1)
+      .map(({ name }) => name);
+    // A cell on both diagonals says "diagonal" once.
+    return [...new Set([...lines, ...others, ...parts])];
+  });
+  // A cell with the most regions gives their order.
+  const longestFirst = [...cells].sort((a, b) => b.length - a.length);
+  return {
+    at: ({ x, y }) => cells[y * board.w + x],
+    board: [...new Set(longestFirst.flat())],
+  };
+}
+
 /** The walk's words the description states for `board`, each told the
  * board's sizes beside its own terms; `null` where it states none, and the
- * walk says a row and a column. */
+ * walk names the regions a placed value may not repeat in. */
 export function walkWords(
   { module, walkSteps, dealtFull }: CandidateCx,
   board: FillBoard,

@@ -55,12 +55,11 @@ help:
         A stick that can come off now still can later, and it does not
         matter which of those you pick first.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It goes on
-    from your marks: it takes a stick you have marked as waited for, and
-    follows what that one waits for, a mark at a time, to a stick that can
-    come off. Before a pick that takes other sticks with it, it marks what
-    each of them still waits for, so none snags. With no marks, it shows you
-    a stick that can come off now.
+    It goes on from your marks: it takes a stick you have marked as waited
+    for, and follows what that one waits for, a mark at a time, to a stick
+    that can come off. Before a pick that takes other sticks with it, it
+    marks what each of them still waits for, so none snags. With no marks,
+    it shows you a stick that can come off now.
 
     {{hint-marks}}
 

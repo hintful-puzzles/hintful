@@ -136,27 +136,3 @@ techniques:
     with:
       square: "true"
       move: "(known(c) or place(c, first(U)))"
-# A placed monster rules none out of another square, so the walk's steps
-# name no neighbors.
-steps:
-  clean:
-    ring: cell
-    move: "nothing, since a monster rules out no other square"
-  note:
-    ring: cell
-    terms: { unruled: flag, vs: values }
-    wordings:
-      - when: unruled
-        look: "Nothing rules out a monster in {ring} yet"
-        move: "pencil in every one"
-      - look: "Only {vs} {vs: is | are} still possible in {ring}"
-        move: "pencil {vs: it | them} in"
-  regionsFull:
-    ring: cell
-    terms: { n: number }
-    look: "Every other monster is ruled out in {ring}"
-    move: "it can only be {n}"
-  cull:
-    ring: cell
-    terms: { n: number }
-    move: "no other square"

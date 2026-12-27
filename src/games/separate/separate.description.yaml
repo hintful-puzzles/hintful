@@ -27,9 +27,9 @@ help:
     Use the Type menu to change the size of the grid and how many different
     letters it uses.
   hints: |-
-    **Hint** explains the next step rather than simply making it. A region, in a
-    hint's sentence, is a group of squares your own "no wall" marks already join.
-    A square they join to nothing is reasoned about in the same way.
+    A region, in a hint's sentence, is a group of squares your own "no wall"
+    marks already join. A square they join to nothing is reasoned about in the
+    same way.
 
     {{hint-marks}}
 

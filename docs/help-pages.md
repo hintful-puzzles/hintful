@@ -96,7 +96,10 @@ game has a `hint()`.
   A part only a variation's boards have says so (`on: Killer`, Solo's cage).
   `src/engine/hint/callouts.ts` says which games wire anything;
   `src/guards/play-out.test.ts` holds the rest.
-- **The Hints section is checked for presence, not content.** It says what
+- **The Hints section goes on from the engine's first sentence**, that a hint
+  explains its step (`HINT_HELP`), so write what this hint reads and how it
+  chooses: "It reasons only from the numbers…". What a dead end is, the
+  engine says too. The section is checked for presence, not content. It says what
   the hint's marks mean in that game, which are the player's own notation,
   and the words its sentences use for them
   ([`hints.md`](./hints.md) § "The help teaches the marks").

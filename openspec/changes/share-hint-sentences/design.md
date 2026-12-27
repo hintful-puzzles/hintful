@@ -77,10 +77,12 @@ has its two stars". A library's kind already takes the nouns, and a game that st
 sentence itself mostly has a reason beside it. The two repeats where a game decides nothing are:
 
 - **The four sentences about notes.** Each says "already in its row, column or block", and
-  only the list of places differs. Eight games state them. Solo writes each four times over,
-  for its two variations. The engine could write all four from the places.
-- **The help's first sentence on the hint.** 68 of 78 pages say afresh that it shows the
-  move rather than making it.
+  only the list of places differs. Eight games stated them, and Solo each four times over,
+  for its two variations. The engine reads the places off the board's units and placing
+  rules, so no game states them. It already had the sentences for a row and a column, in
+  slightly other words ("already standing in"); one wording now serves both.
+- **The help's first sentence on the hint.** 68 of 78 pages said afresh that it shows the
+  move rather than making it. The renderer now opens all 78 with one sentence.
 
 **The last move is left to the games**: "that clears the board" and "that leaves one number"
 name the goal, which is worth hearing.

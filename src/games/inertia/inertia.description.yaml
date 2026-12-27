@@ -30,10 +30,9 @@ help:
     digit keys work like the numeric keypad even without one: 8 is up, 9
     up and right, 6 right, and so on round.
   hints: |-
-    **Hint** shows the next slide rather than simply making it. Nothing in
-    Inertia is forced by logic, so the hint goes for the gem the fewest
-    slides away that the ball can take without leaving any other gem out of
-    reach, and tells you what each slide does on the way.
+    Nothing in Inertia is forced by logic, so the hint goes for the gem the
+    fewest slides away that the ball can take without leaving any other gem
+    out of reach, and tells you what each slide does on the way.
 
     {{hint-marks}}
 

@@ -25,7 +25,7 @@ help:
   origins: |-
     This is the numbers round of the British television quiz *Countdown*, where the six numbers are drawn from cards: two each of 1 to 10, and one each of 25, 50, 75 and 100.
   hints: |-
-    **Hint** gives you one combination and no more: how few operations you can still finish in from the numbers you have now, how many different combinations start a way that short, and one of them, starting with the work on the biggest number. "You can finish in 5 more operations, starting 4 ways. One of them: 100 + 3 = 103." Where only one combination starts a way that short, the hint says so. The rest of the way is yours to find, and the next hint picks up from wherever you are.
+    It gives you one combination and no more: how few operations you can still finish in from the numbers you have now, how many different combinations start a way that short, and one of them, starting with the work on the biggest number. "You can finish in 5 more operations, starting 4 ways. One of them: 100 + 3 = 103." Where only one combination starts a way that short, the hint says so. The rest of the way is yours to find, and the next hint picks up from wherever you are.
 
     {{hint-marks}}
 

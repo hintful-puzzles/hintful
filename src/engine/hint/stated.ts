@@ -444,7 +444,7 @@ function word<E>(name: string, cx: StatedContext<E>, els: readonly E[] | null): 
         throw new Error("stated clause: {struckOr} needs the step's strikes");
       return joinWords([...new Set(cx.struck)].sort((a, b) => a - b).map(value), "or");
     case "regions":
-      return cx.regions ?? "row and column";
+      return cx.regions ?? "row or column";
     case "tally":
       if (cx.tally === undefined)
         throw new Error("stated clause: {tally} needs the step's line count");

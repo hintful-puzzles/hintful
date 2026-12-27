@@ -67,28 +67,6 @@ names:
   pair: "the other end of a domino"
   single: "the only value left in a square"
   regionsFull: "every other value ruled out"
-steps:
-  clean:
-    ring: cell
-    move: "any value its domino's other end rules out"
-  note:
-    ring: cell
-    terms: { vs: values, unruled: flag }
-    wordings:
-      - when: unruled
-        look: "Nothing rules a value out of {ring} yet"
-        move: "pencil in every one"
-      - look: "Only {vs} {vs: is | are} left for {ring}"
-        move: "pencil {vs: it | them} in"
-  cull:
-    ring: cell
-    terms: { n: number }
-    move: "its domino's other end"
-  regionsFull:
-    ring: cell
-    terms: { n: number }
-    look: "Every other value is ruled out of {ring}"
-    move: "it can only be {n}"
 techniques:
   # The other end of a placed domino holds what makes the two sum to 4.
   - id: pair

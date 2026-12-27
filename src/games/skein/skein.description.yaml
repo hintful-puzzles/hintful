@@ -61,13 +61,13 @@ help:
         A rope that can come off now still can later, and it does not
         matter which of those you pick first.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It goes on
-    from your marks: it takes a rope you have marked as waited for, and
-    follows what that one waits for, a mark at a time, to a rope that can
-    come off. Before a pick that takes other ropes with it, it marks what
-    each of them still waits for, so none snags. With no marks, it shows you
-    a rope that can come off now, and outlines the dots that show each rope
-    across it lies below it, through a chain of ropes where it takes one.
+    It goes on from your marks: it takes a rope you have marked as waited
+    for, and follows what that one waits for, a mark at a time, to a rope
+    that can come off. Before a pick that takes other ropes with it, it
+    marks what each of them still waits for, so none snags. With no marks,
+    it shows you a rope that can come off now, and outlines the dots that
+    show each rope across it lies below it, through a chain of ropes where
+    it takes one.
 
     {{hint-marks}}
 

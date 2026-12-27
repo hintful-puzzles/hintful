@@ -119,9 +119,7 @@ What the game shares with every other, so writes no copy of:
   candidate game's words**, grid or not: the Latin library's `steps`
   (`single`, `regionsFull`, `hiddenSingle`), spoken through
   `narrateLatinReason`, or through its `voice` where the game's marks are not
-  squares (Map's regions, whose color values are `ColorWord`s, said whole). A
-  game that supplies the other values as `struck` with `named` has them
-  named ("its neighbors already hold pink, teal and violet"). The shared `dup` arm picks "a"/"an" by
+  squares (Map's regions, whose color values are `ColorWord`s, said whole). The shared `dup` arm picks "a"/"an" by
   the rendered value; check a letter value `a` after "There's already…",
   which reads as the article.
 - **Use the shared narrator when the only difference is the vocabulary, and
@@ -201,11 +199,7 @@ whole board as a part (`WHOLE_BOARD`, `distinctPartsOf`), where a value
 with one cell left is a hidden single in the words the description gives
 a part's (`steps.hiddenSingle`). A born board may have no
 unit at all (ABCD's, whose lines count rather than forbid a repeat): its
-reach is then its techniques' alone, it has no hidden single, and its
-description words the walk's steps (`WALK_STEPS`), as the `counting`
-fixture does. Those are the only steps it words: the walk says its singles
-and its opening in the engine's words, and the compiler refuses a step of
-another name no clause speaks. Where no placement narrows anything (no
+reach is then its techniques' alone, and it has no hidden single. Where no placement narrows anything (no
 unit, and no technique run on placing: Undead's), the game offers no
 auto-pencil preference, which would remove nothing.
 
@@ -229,10 +223,19 @@ citation repeats names, not regions".
   one kind of region says "this area" and carries no name; a row/column
   game has a constant phrase.
 
-Exemplar: the walk's `steps:` in
-[`solo.description.yaml`](../src/games/solo/solo.description.yaml), a
-wording for each set of the modifiers that add a region (X's diagonals,
-Killer's cages).
+**A described game writes none of this.** The walk names each cell's
+regions (`regionsSaid`): its units, the parts a rule holds distinct, and
+the parts a `peer.placed` technique strikes a placed value from (Solo's
+cages, under Killer). It says in them what a value just placed rules out,
+what the opening clean crosses out, and what a cell with no notes can still
+hold, or that nothing rules a value out where a placement reaches no cell
+(Undead's). A game that words one of those itself is refused as it compiles.
+
+**It words all four (`WALK_STEPS`) only where the reach is no list of
+regions**, or a list would say something false, and the compiler says which:
+ABCD's and Map's neighbors, Seismic's cells within a number's reach,
+Magnets' poles, which leave neutral free, and Rome's arrows, as "every other
+arrow" would claim a square's area holds one that points off the board.
 
 ## A strike's words are a premise
 

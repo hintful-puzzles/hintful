@@ -29,7 +29,7 @@ help:
 
     More information: http://www.janko.at/Raetsel/Nikoli/Roma.htm
   hints: |-
-    **Hint** explains the next step rather than simply making it. It works from your arrows and your pencil marks, so as long as no arrow is wrong and no square's marks have crossed out its answer, it carries on from wherever you are; otherwise it asks you to fix the highlighted mistakes first. A square with no marks counts as holding every arrow its area hasn't used yet that doesn't point off the board, and the hint pencils marks in only when a step needs them. If you would rather it start from a fully marked grid, set **Hints pencil in** to **Every candidate first** in the preferences: it then begins by pressing Mark all twice, just as you would.
+    It works from your arrows and your pencil marks, so as long as no arrow is wrong and no square's marks have crossed out its answer, it carries on from wherever you are; otherwise it asks you to fix the highlighted mistakes first. A square with no marks counts as holding every arrow its area hasn't used yet that doesn't point off the board, and the hint pencils marks in only when a step needs them. If you would rather it start from a fully marked grid, set **Hints pencil in** to **Every candidate first** in the preferences: it then begins by pressing Mark all twice, just as you would.
 
     {{hint-marks}}
 

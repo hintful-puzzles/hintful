@@ -38,9 +38,8 @@ help:
         Except for the order you make the slides in, there is only one way to
         solve a board in the fewest.
   hints: |-
-    **Hint** shows the next slide rather than making it. It finds the fewest
-    slides that solve the board from where the pucks are now, and works back
-    from the target to say what each one is for.
+    It finds the fewest slides that solve the board from where the pucks are
+    now, and works back from the target to say what each one is for.
 
     {{hint-marks}}
 

@@ -71,10 +71,9 @@ help:
         Beale's 12dicts call ordinary: no plurals, no past tenses and
         nothing offensive.
   hints: |-
-    **Next hint** suggests a word to guess in the ringed squares, reading
-    only your scored guesses, and tells you how many common words still fit
-    every score, which are the words the dictionary's **Fits** shows, and the most that
-    could be left after it.
+    It suggests a word to guess in the ringed squares, reading only your scored
+    guesses, and tells you how many common words still fit every score, which are the
+    words the dictionary's **Fits** shows, and the most that could be left after it.
 
     {{hint-marks}}
 

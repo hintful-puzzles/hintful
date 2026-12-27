@@ -45,11 +45,10 @@ help:
     marks the number at that end of the selected square's row or column as
     done.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons
-    only from the numbers, your tiles and your pencil marks, so it carries on
-    from wherever you are, as long as none of your tiles is wrong and no
-    square's pencil marks leave out its real value; if one does, it asks you
-    to fix the highlighted mistakes first.
+    It reasons only from the numbers, your tiles and your pencil marks, so it
+    carries on from wherever you are, as long as none of your tiles is wrong
+    and no square's pencil marks leave out its real value; if one does, it
+    asks you to fix the highlighted mistakes first.
 
     {{hint-marks}}
 

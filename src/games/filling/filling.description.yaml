@@ -24,7 +24,7 @@ help:
 
     To play with a keyboard, use the arrow keys to move the cursor and type a number to write it in the square under the cursor. Press Space to add the square under the cursor to a selection (or take it out again), or press Enter and then move the cursor to select every square it passes over; typing a number then fills the whole selection. Escape clears the selection.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons from the numbers given and the numbers you have written, so it carries on from wherever you are, as long as none of them is wrong; if one is, it asks you to fix the highlighted mistakes first.
+    It reasons from the numbers given and the numbers you have written, so it carries on from wherever you are, as long as none of them is wrong; if one is, it asks you to fix the highlighted mistakes first.
 
     {{hint-marks}}
 

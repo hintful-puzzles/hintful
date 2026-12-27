@@ -41,11 +41,11 @@ help:
     square, Enter or Space starts the drag, the arrow keys steer it, and
     Enter or Space again finishes it.
   hints: |-
-    **Hint** explains the next step rather than simply making it. Most of
-    what it says is about the arrows. The square opposite the dot, which the
-    hint calls its *partner*, gets its arrow at the same time, as always, so
-    a step about one square rings both. The squares, dots and lines it
-    reasons from are outlined, so you can see the reason as well as read it.
+    Most of what it says is about the arrows. The square opposite the dot,
+    which the hint calls its *partner*, gets its arrow at the same time, as
+    always, so a step about one square rings both. The squares, dots and
+    lines it reasons from are outlined, so you can see the reason as well as
+    read it.
 
     {{hint-marks}}
 

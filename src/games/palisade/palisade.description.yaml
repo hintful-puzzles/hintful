@@ -21,12 +21,11 @@ help:
     The cursor moves by half a square, so it rests on the edges between
     squares as well as on the squares themselves.
   hints: |-
-    **Hint** explains the next step rather than simply making it, and it
-    always says *why*: every sentence names the fact that forces the move,
-    not just the move. It reasons only from the numbers, the region size and
-    the edges you have decided, your walls and your "no wall" marks, so it
-    carries on from wherever you are, as long as none of them is wrong; if
-    one is, it asks you to fix the highlighted mistakes first.
+    Every sentence names the fact that forces the move. The hint reasons
+    only from the numbers, the region size and the edges you have decided,
+    your walls and your "no wall" marks, so it carries on from wherever you
+    are, as long as none of them is wrong; if one is, it asks you to fix the
+    highlighted mistakes first.
 
     {{hint-marks}}
 

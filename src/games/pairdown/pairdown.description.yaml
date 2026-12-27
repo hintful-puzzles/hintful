@@ -51,10 +51,9 @@ help:
         Apart from the order you merge in, and which way the last merge goes,
         every board dealt has only one way to finish.
   hints: |-
-    **Hint** shows the next merge rather than making it. It takes the merge of
-    the smallest numbers that is the easiest to see, says which way to merge
-    them, and says what goes wrong the other way. To merge two numbers to the
-    right, drop the left one on the right one.
+    It takes the merge of the smallest numbers that is the easiest to see,
+    says which way to merge them, and says what goes wrong the other way. To
+    merge two numbers to the right, drop the left one on the right one.
 
     {{hint-marks}}
 

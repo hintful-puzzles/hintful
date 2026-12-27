@@ -24,13 +24,12 @@ help:
     When you have mastered the cube, use the Type menu to select other
     regular solids!
   hints: |-
-    **Hint** shows the next roll rather than making it. No roll in Cube is
-    forced, so the hint plans a line of rolls that gathers every
-    painted square onto the solid, and shows it one roll at a time. Each
-    run of rolls ends by picking a square up, and the rolls on the way say
-    which square that is. On the cube and the tetrahedron the line is a
-    shortest one; on the octahedron and the icosahedron it is a good one,
-    not always the shortest.
+    No roll in Cube is forced, so the hint plans a line of rolls that
+    gathers every painted square onto the solid, and shows it one roll at
+    a time. Each run of rolls ends by picking a square up, and the rolls
+    on the way say which square that is. On the cube and the tetrahedron
+    the line is a shortest one; on the octahedron and the icosahedron it
+    is a good one, not always the shortest.
 
     {{hint-marks}}
 

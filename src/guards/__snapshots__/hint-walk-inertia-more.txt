@@ -1,3 +1,3 @@
-8x10 #1: 28 steps, solved, 0ab06c3b83888f89 [collect:14 forced:2 positioning:12]
-8x10 #2: 38 steps, solved, 90a38de53503fe41 [collect:15 forced:1 positioning:22]
-8x10 #3: 21 steps, solved, d2e530c1a715706b [collect:11 positioning:10]
+8x10 #1: 28 steps, solved, 7ea63d9fc5c59c09 [collect:14 forced:2 positioning:12]
+8x10 #2: 38 steps, solved, 390e8b795821f611 [collect:15 forced:1 positioning:22]
+8x10 #3: 21 steps, solved, 292a862d8a4ce2db [collect:11 positioning:10]

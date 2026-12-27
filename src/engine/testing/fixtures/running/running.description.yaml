@@ -127,25 +127,3 @@ techniques:
       terms: { K: K }
       marks: { stripes: "R" }
       look: "{outline K: no number} that still fits {stripes: this run} puts {struckOr} in {ring}"
-steps:
-  clean:
-    ring: cell
-    move: "nothing, since a digit rules out no other square"
-  note:
-    ring: cell
-    terms: { unruled: flag, vs: values }
-    wordings:
-      - when: unruled
-        look: "Nothing rules out a digit in {ring} yet"
-        move: "pencil in every one"
-      - look: "Only {vs} {vs: is | are} still possible in {ring}"
-        move: "pencil {vs: it | them} in"
-  regionsFull:
-    ring: cell
-    terms: { n: number }
-    look: "Every other digit is ruled out in {ring}"
-    move: "it can only be {n}"
-  cull:
-    ring: cell
-    terms: { n: number }
-    move: "no other square"

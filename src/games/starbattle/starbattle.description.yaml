@@ -25,7 +25,7 @@ help:
   origins: |-
     Star Battle was invented by Hans Eendebak for the 2003 World Puzzle Championship.
   hints: |-
-    **Hint** explains the next step rather than simply making it. Each step decides one or more squares from the regions and from the stars and crosses you have already placed, so it carries on from wherever you are.
+    Each step decides one or more squares from the regions and from the stars and crosses you have already placed, so it carries on from wherever you are.
 
     {{hint-marks}}
 

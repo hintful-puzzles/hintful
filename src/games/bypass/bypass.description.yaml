@@ -50,10 +50,9 @@ help:
     line to it. The marks are for you: the board is solved once the loop is
     drawn, whether or not every other square is shaded.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons
-    only from the arrows, your marks and your lines, so it carries on from
-    wherever you are, as long as none of those is wrong; if one is, it asks you
-    to fix the highlighted mistakes first.
+    It reasons only from the arrows, your marks and your lines, so it carries
+    on from wherever you are, as long as none of those is wrong; if one is, it
+    asks you to fix the highlighted mistakes first.
 
     {{hint-marks}}
 

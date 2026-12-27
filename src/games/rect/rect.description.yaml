@@ -40,11 +40,10 @@ help:
     rectangles share among them, and become plain lines once it is the size
     and shape the clue asks for.
   hints: |-
-    **Hint** explains the next rectangle rather than simply drawing it, and
-    says why no other will do. It reads only what is on the board: the
-    clues and the lines you have drawn, so it carries on from wherever you
-    are; if one of your lines is wrong, it asks you to fix the highlighted
-    mistakes first.
+    Each step draws one rectangle and says why no other will do. The hint
+    reads only what is on the board: the clues and the lines you have
+    drawn, so it carries on from wherever you are; if one of your lines is
+    wrong, it asks you to fix the highlighted mistakes first.
 
     {{hint-marks}}
 

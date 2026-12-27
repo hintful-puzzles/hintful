@@ -154,20 +154,26 @@ describe("the walk of a board's notes over its units", () => {
     expect(named.get("diagonal")).toBeGreaterThan(0);
   });
 
-  it("says how far a placed number reaches, with the diagonals where X is on", () => {
+  it("names the regions a placed number may not repeat in, a diagonal where the cell is on one", () => {
+    const culls = new Set<boolean>();
     for (const [x, words] of [
-      [false, "row, column, block or area"],
-      [true, "row, column, block, diagonal or area"],
+      [false, "row, column, box or area"],
+      [true, "row, column, box, diagonal or area"],
     ] as const) {
       const steps = plan(dealt(x, 0, "w"), "populate");
       const clean = steps.find((s) => s.rung === "clean");
       expect(clean?.explanation).toBe(
         `Now clear the easy ones: cross out any number already in its square's ${words}.`,
       );
-      const dup = steps.find((s) => s.rung === "dup");
-      expect(dup?.explanation).toMatch(
-        new RegExp(`^The \\d just placed can't repeat in its ${words}`),
-      );
+      for (const s of steps.filter((s) => s.rung === "dup")) {
+        const [{ x: px, y: py }] = (s.highlights as CandidateFillHint).area;
+        const onOne = x && (px === py || px + py === 3);
+        culls.add(onOne);
+        expect(s.explanation).toContain(
+          `can't repeat in its row, column, box${onOne ? ", diagonal" : ""} or area`,
+        );
+      }
     }
+    expect(culls).toEqual(new Set([false, true]));
   });
 });

@@ -19,7 +19,6 @@ import type { ColorWord } from "../contract/color-word.ts";
 import {
   CELL,
   indefinite,
-  joinWith,
   joinWords,
   mapWord,
   mark,
@@ -57,28 +56,24 @@ export function populateText(noun: string, cell = "square"): string {
   return `Start by penciling every candidate ${noun} into each empty ${cell}.`;
 }
 
-/** Narration for the obvious-cleanup step, parameterized by the game's noun,
- * its placement verb ("standing", "placed"), its region phrase ("row or
- * column", "row, column or block") — and what it calls a board position, which
- * defaults to "square" and is "cell" where the game's genre says so (see {@link populateText}: the two
- * setup strings and the generic narration arms must agree, or one game's hints
- * read in two vocabularies). */
+/** Narration for the obvious-cleanup step, by the game's noun, the `regions` a
+ * value may not repeat in ("row or column", "row, column or block") and what
+ * it calls a board position (see {@link populateText}: the setup strings and
+ * the generic narration arms must agree, or one game's hints read in two
+ * vocabularies). */
 export function cleanObviousText(
   noun: string,
-  placedVerb: string,
   regions: string,
   cell = "square",
 ): (marks: readonly Note[]) => Sentence {
   // Says nothing about the "fill all pencil marks" button doing this same
   // cleanup: help/features.md says so once (docs/hints.md § "Rules belong
-  // in the help"). The notes it names are the ones it strikes. A game whose
-  // values are only "in" a region, never placed or standing, gives no verb.
-  const already = placedVerb === "" ? "already" : `already ${placedVerb}`;
-  return cleanStruckText(`any ${noun} ${already} in its ${cell}'s ${regions}`);
+  // in the help"). The notes it names are the ones it strikes.
+  return cleanStruckText(`any ${noun} already in its ${cell}'s ${regions}`);
 }
 
 /** The obvious-cleanup step of {@link cleanObviousText}, with what it crosses
- * out named whole: a game whose reach is more than a row and a column words it
+ * out named whole: a game whose reach is no list of regions words it
  * (`zoning`: "any number already in its square's area or in a square beside
  * it"). */
 export function cleanStruckText(struck: string): (marks: readonly Note[]) => Sentence {
@@ -96,23 +91,30 @@ export function cleanStruckText(struck: string): (marks: readonly Note[]) => Sen
  * rendered; the words are those of {@link cleanObviousText}, which states the
  * same rule for a board that has every note. `every` says the regions rule
  * nothing out yet, where "only" would list every value as if it were a finding.
+ * `regions` is `null` on a board where a placed value rules out no other cell.
  */
 export function noteText(
   at: Point,
   values: readonly (string | ColorWord)[],
   every: boolean,
-  vocab: { noun: string; placedVerb: string; regions: string; cell?: string },
+  vocab: { noun: string; regions: string | null; cell?: string },
 ): Sentence {
-  const { noun, placedVerb, regions } = vocab;
+  const { noun, regions } = vocab;
   const here = thisCell(at, vocab.cell);
   if (every)
     return so({
-      look: phrase`No ${noun} is ${placedVerb} in ${here}'s ${regions} yet`,
-      move: phrase`every one must be penciled in`,
+      look:
+        regions === null
+          ? phrase`Nothing rules out ${indefinite(noun)} ${noun} in ${here} yet`
+          : phrase`No ${noun} is in ${here}'s ${regions} yet`,
+      move: phrase`pencil in every one`,
     });
   const one = values.length === 1;
   return so({
-    look: phrase`Only ${joinWords(values)} ${one ? "isn't" : "aren't"} already ${placedVerb} in ${here}'s ${regions}`,
+    look:
+      regions === null
+        ? phrase`Only ${joinWords(values)} ${one ? "is" : "are"} still possible in ${here}`
+        : phrase`Only ${joinWords(values)} ${one ? "isn't" : "aren't"} already in ${here}'s ${regions}`,
     move: phrase`pencil ${one ? "it" : "them"} in`,
   });
 }
@@ -354,8 +356,8 @@ export function narrateLatinReason(
     case "regionsFull":
       return latinVoice<Point>({
         ...words,
-        ...("regions" in reason ? { regions: joinWith([...reason.regions]) } : {}),
-      }).sentence("regionsFull", { ring, terms: { ...terms, named: false } });
+        ...("regions" in reason ? { regions: reason.regions } : {}),
+      }).sentence("regionsFull", { ring, terms });
     case "hiddenSingle": {
       const unit =
         "unit" in reason

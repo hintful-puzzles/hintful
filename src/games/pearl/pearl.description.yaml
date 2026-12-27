@@ -46,10 +46,10 @@ help:
     The **Puzzle appearance** preference draws the squares' centers as dots
     on a grid, in place of the squares themselves.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons
-    only from the lines you have drawn, the edges you have crossed out and the
-    pearls, so it carries on from wherever you are, as long as none of those is
-    wrong; if one is, it asks you to fix the highlighted mistakes first.
+    It reasons only from the lines you have drawn, the edges you have crossed
+    out and the pearls, so it carries on from wherever you are, as long as none
+    of those is wrong; if one is, it asks you to fix the highlighted mistakes
+    first.
 
     {{hint-marks}}
 

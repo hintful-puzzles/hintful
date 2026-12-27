@@ -24,9 +24,8 @@ help:
     it leaves and enters, or Ctrl to mark those squares clear even where
     they are shaded.
   hints: |-
-    **Hint** explains the next step rather than simply making it. Each step
-    works along one row or column at a time, from its numbers and the
-    squares you have already marked shaded or clear, so it carries on
+    Each step works along one row or column at a time, from its numbers and
+    the squares you have already marked shaded or clear, so it carries on
     from wherever you are, as long as none of those is wrong; if one is, it
     asks you to fix the highlighted mistakes first.
 

@@ -35,6 +35,22 @@ in the engine's words, and no description SHALL have to say it.
 - **WHEN** a planning game's step comes to say the verdict on a move's rivals
 - **THEN** its help page says what a dead end is, with nothing added to its help
 
+### Requirement: Every help page says that a hint explains its step
+
+The help page of every game with a hint SHALL open its Hints with one sentence of the
+engine's, that the hint explains the next step rather than making it, and the game's own
+words SHALL go on from it. A page that says so itself SHALL be refused.
+
+#### Scenario: A new game's page
+
+- **WHEN** a game's `help.hints` begins with what its hint reasons from
+- **THEN** its page's Hints open with the engine's sentence and go on with the game's
+
+#### Scenario: A page says it again
+
+- **WHEN** `help.hints` says the hint shows the next move rather than making it
+- **THEN** the page is refused, and the message names the game
+
 ### Requirement: No line of moves that loses is given past one more move
 
 A planner SHALL have no fact by which it could give a description a losing line of more

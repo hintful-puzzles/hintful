@@ -40,16 +40,14 @@ help:
     or more, M is the letter for 22, so there only the button fills the
     marks.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It works
-    from your own numbers and pencil marks, so it carries on from wherever
-    you are; if a number you've entered is wrong, or a cell's pencil marks
-    have crossed out its answer, it asks you to fix the highlighted
-    mistakes first. It pencils in only as it needs to: a cell with no marks
-    counts as holding every number its row, column and block (and, in X
-    mode, diagonal, and in Killer mode, cage) don't already hold, and the
-    hint writes a cell's marks only when its next step crosses one out or
-    reasons from them. Much of a puzzle then needs no marks at all. If you
-    would rather it filled in every cell's marks first (the same as
+    It works from your own numbers and pencil marks, so it carries on from wherever
+    you are; if a number you've entered is wrong, or a cell's pencil marks have
+    crossed out its answer, it asks you to fix the highlighted mistakes first. It
+    pencils in only as it needs to: a cell with no marks counts as holding every
+    number its row, column and block (and, in X mode, diagonal, and in Killer mode,
+    cage) don't already hold, and the hint writes a cell's marks only when its next
+    step crosses one out or reasons from them. Much of a puzzle then needs no marks
+    at all. If you would rather it filled in every cell's marks first (the same as
     pressing **Fill marks**), set **Hints pencil in** to **Every candidate first** in
     the preferences.
 
@@ -463,68 +461,6 @@ names:
   cageSingle: "a cage's last cell"
   cageMinMax: "the limits of a cage's total"
   cageSums: "the sums that fit a cage"
-# The walk's words for how far a placed number reaches: its row, column and
-# block, with X on its diagonals, and with Killer on its cage.
-steps:
-  clean:
-    ring: cell
-    terms: { X: flag, Killer: flag }
-    wordings:
-      - when: "X and Killer"
-        move: "any number already in its cell's row, column, block, diagonal or cage"
-      - when: X
-        move: "any number already in its cell's row, column, block or diagonal"
-      - when: Killer
-        move: "any number already in its cell's row, column, block or cage"
-      - move: "any number already in its cell's row, column or block"
-  note:
-    ring: cell
-    terms: { X: flag, Killer: flag, vs: values, unruled: flag }
-    wordings:
-      - when: unruled
-        look: "No number in {ring}'s row, column or block rules one out yet"
-        move: "pencil in every one"
-      - when: "X and Killer"
-        look: >-
-          Only {vs} {vs: isn't | aren't} already in {ring}'s row, column,
-          block, diagonal or cage
-        move: "pencil {vs: it | them} in"
-      - when: X
-        look: "Only {vs} {vs: isn't | aren't} already in {ring}'s row, column, block or diagonal"
-        move: "pencil {vs: it | them} in"
-      - when: Killer
-        look: "Only {vs} {vs: isn't | aren't} already in {ring}'s row, column, block or cage"
-        move: "pencil {vs: it | them} in"
-      - look: "Only {vs} {vs: isn't | aren't} already in {ring}'s row, column or block"
-        move: "pencil {vs: it | them} in"
-  cull:
-    ring: cell
-    terms: { X: flag, Killer: flag, n: number }
-    wordings:
-      - when: "X and Killer"
-        move: "row, column, block, diagonal or cage"
-      - when: X
-        move: "row, column, block or diagonal"
-      - when: Killer
-        move: "row, column, block or cage"
-      - move: "row, column or block"
-  regionsFull:
-    ring: cell
-    terms: { X: flag, Killer: flag, n: number }
-    wordings:
-      - when: "X and Killer"
-        look: >-
-          Every other number is already in {ring}'s row, column, block,
-          diagonal or cage
-        move: "it can only be {n}"
-      - when: X
-        look: "Every other number is already in {ring}'s row, column, block or diagonal"
-        move: "it can only be {n}"
-      - when: Killer
-        look: "Every other number is already in {ring}'s row, column, block or cage"
-        move: "it can only be {n}"
-      - look: "Every other number is already in {ring}'s row, column or block"
-        move: "it can only be {n}"
 techniques:
   - { use: latin.placed, tier: Easy, rung: dup }
   # A value with one place left in a block goes there.

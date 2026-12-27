@@ -31,7 +31,7 @@ help:
 
     More information: https://www.janko.at/Raetsel/Battleships/index.htm
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons from the numbers, the given segments and the boat segments and water you have placed, so it carries on from wherever you are, as long as none of them is wrong; if one is, it asks you to fix the highlighted mistakes first.
+    It reasons from the numbers, the given segments and the boat segments and water you have placed, so it carries on from wherever you are, as long as none of them is wrong; if one is, it asks you to fix the highlighted mistakes first.
 
     {{hint-marks}}
 
