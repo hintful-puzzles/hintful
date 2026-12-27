@@ -1279,12 +1279,6 @@ export const MODULES = [
         replace: "x: pointer.x,",
       },
       {
-        within: "discMarks",
-        why: "the merges a hint draws are not numbered in the order they come",
-        find: "nth: arrows.length > 1 ? i + 1 : null",
-        replace: "nth: null",
-      },
-      {
         within: "numberedSlot",
         why: "two numbers a doubling apart share a color",
         find: "Math.floor(Math.log2(n))",

@@ -4,7 +4,7 @@
   "alone": "The ringed 1s must merge, but downward they would leave the outlined 2 with only larger numbers beside it, so merge them upward.",
   "sumCut": "The ringed 2s must merge, but to the right their 4 would be cut off from the rest, so merge them to the left.",
   "cut": "The ringed 4s must merge, but to the left they would cut off the outlined number, so merge them to the right.",
-  "later": "The ringed 1s must merge, but to the left all ways on get stuck (the numbered arrows would strand the striped numbers), so merge them to the right.",
+  "later": "The ringed 1s must merge, but upward all ways on get stuck (the arrow would strand the striped number), so merge them downward.",
   "far": "The ringed 1s must merge, but downward all ways on get stuck, some merges later, so merge them upward.",
   "either": "More than one merge can still finish. One of them: merge the ringed 1s to the right."
 }

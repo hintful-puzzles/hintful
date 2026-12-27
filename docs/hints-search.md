@@ -368,6 +368,11 @@ rule settles.
   sets what "only" means, and the sentence says it ("No other push of this
   barrel can still finish"). On a crowded board the rivals are the offered
   piece's other moves, the choice the player faces, not every move there is.
+- **Never draw a line of moves that loses past one more move** (owner, 2026-12-27).
+  Say that every way on gets stuck, and let the player play it out and undo: a
+  longer line is one way among all that fail, so it proves nothing, and it is
+  replayed in the head. Look first for a reason that shows at once: a stronger
+  dead-end claim spared Pair Down many of its looks ahead.
 - **Give a rival's search the budget its question needs, and stop when it is
   answered.** A budget below what the thing being proved costs is a miss that
   still pays in full; where any shorter line would do, stop at the first.

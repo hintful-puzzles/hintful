@@ -442,41 +442,6 @@ describe("a board of numbered discs", () => {
       );
   });
 
-  it("numbers arrows in the order given, and one alone not at all", () => {
-    const [a, b, c] = [4, 7, 8].map((n) => ({ x: n % 3, y: Math.floor(n / 3) }));
-    const shown = (arrows: readonly [Point, Point][]) => {
-      const [, ops] = paint([{}, { arrows }]);
-      // Each is drawn in both of its squares, clipped to each.
-      return texts(clippedTo(ops, spot(7))).filter((t) => t !== "512");
-    };
-    expect(shown([[a, b]])).toEqual([]);
-    expect(
-      shown([
-        [a, b],
-        [b, c],
-      ]),
-    ).toEqual(["1", "2"]);
-    expect(
-      shown([
-        [b, c],
-        [a, b],
-      ]),
-    ).toEqual(["1", "2"]);
-    const place = (arrows: readonly [Point, Point][]) =>
-      opsOfKind(paint([{}, { arrows }])[1], "text").find((o) => o.text === "1");
-    expect(
-      place([
-        [a, b],
-        [b, c],
-      ]),
-    ).not.toEqual(
-      place([
-        [b, c],
-        [a, b],
-      ]),
-    );
-  });
-
   it("is written in columns, a dot where a square is empty", () => {
     expect(numbers.textFormat(merged)).toBe("  .   2   2\n  4  16  32\n128 512 512\n");
   });

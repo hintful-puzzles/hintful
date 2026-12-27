@@ -62,11 +62,11 @@ help:
     because one of them has no other equal beside it. Where both have, every
     merge with those leads to a dead end, which the hint does not show.
 
-    The other way may go wrong only later, whatever you do next. Then arrows
-    show one way on that you might try, numbered in order where it takes
-    several merges, and stripes the numbers it **strands**: one with only larger
-    numbers beside it, or those cut off from the rest. At Hard it may take more
-    than three merges to see, and the hint then shows none. Try it, and undo.
+    The other way may go wrong only later, whatever you do next. If it takes one
+    more merge to see, an arrow shows a merge you might try, and stripes the
+    numbers it **strands**: one with only larger numbers beside it, or those cut
+    off from the rest. If it takes more, the hint only says so. You can play it
+    out to see, and undo.
 
     When the board can no longer be finished, the hint says so. It outlines
     the numbers that are stuck, if they can be seen already, and applying it
@@ -163,16 +163,16 @@ steps:
     marks: { outline: [number] }
     look: "{pair}, {back} they would cut off {outline number: the outlined number | the outlined numbers}"
     move: "{go}"
-  # Nothing breaks at once: every way on loses the board, and the arrows are one,
-  # which leads to where the striped numbers have only larger ones beside them or
-  # are cut off.
+  # Nothing breaks at once: every way on loses the board, and the arrow is one,
+  # which leaves the striped numbers with only larger ones beside them or cut off.
   later:
     ring: number
     terms: { n: number, way: *way, away: *way }
     marks: { outline: [merge], stripes: [number] }
-    look: "{pair}, {back} all ways on get stuck ({outline merge: the arrow | the numbered arrows} would strand {stripes number: the striped number | the striped numbers})"
+    look: "{pair}, {back} all ways on get stuck ({outline merge: the arrow} would strand {stripes number: the striped number | the striped numbers})"
     move: "{go}"
-  # Too many merges on to follow on the board.
+  # More than one merge on, which is said and not drawn: no game draws a line of
+  # moves that loses.
   far:
     ring: number
     terms: { n: number, way: *way, away: *way }
@@ -192,8 +192,8 @@ settings: {}
 # Each parted by how many merges have to be looked ahead for, and how far.
 tiers: [Easy, Normal, Tricky, Hard]
 deal:
-  # The hint draws a dead end up to three merges on, so only at Hard is one too far
-  # to show.
+  # The hint draws a dead end one merge on, which is as far as Easy goes, and says
+  # that a farther one is there.
   split: { layer: number, most: 512, ahead: [2, 4, 7], deep: [1, 2, 3] }
 id:
   - { values: number }
@@ -226,8 +226,8 @@ play:
     the hint says when the board can no longer be finished.
   hintMarks:
     ring: "the two numbers to merge."
-    outline: "the numbers left with only larger ones beside them or cut off, by merging the two the other way (*the outlined number*) or already; or, as arrows, merges that could come after it (*the arrow*, *the numbered arrows*)."
-    stripes: "the numbers stranded once those merges are made (*the striped number*)."
+    outline: "the numbers left with only larger ones beside them or cut off, by merging the two the other way (*the outlined number*) or already; or, as arrows, a merge that could come after it (*the arrow*)."
+    stripes: "the numbers stranded once that merge is made (*the striped number*)."
 hint:
   planner: { merges: merge, from: f, to: t, budget: 20000 }
   undo:
@@ -266,22 +266,22 @@ hint:
       terms: { n: "number(f)", way: *to, away: *from }
       marks: { outline: { number: victims } }
       relation: judged
-    # One such number is enough to lose the board, and one that none of
-    # the merges shown moves or lands on reads as it will then.
+    # One such number is enough to lose the board, and one that neither the
+    # wrong merge nor the one shown moves or lands on reads as it will then.
     - step: later
-      when: "why = ahead and chain <= 3 and springs = alone and |victims - after - {f, t}| > 0"
+      when: "why = ahead and chain = 1 and springs = alone and |victims - after - {f, t}| > 0"
       ring: *pair
       terms: { n: "number(f)", way: *to, away: *from }
       marks: { outline: { merge: after }, stripes: { number: "{first(victims - after - {f, t})}" } }
       relation: judged
     - step: later
-      when: "why = ahead and chain <= 3 and springs = alone"
+      when: "why = ahead and chain = 1 and springs = alone"
       ring: *pair
       terms: { n: "number(f)", way: *to, away: *from }
       marks: { outline: { merge: after }, stripes: { number: "{first(victims)}" } }
       relation: judged
     - step: later
-      when: "why = ahead and chain <= 3"
+      when: "why = ahead and chain = 1"
       ring: *pair
       terms: { n: "number(f)", way: *to, away: *from }
       marks: { outline: { merge: after }, stripes: { number: victims } }

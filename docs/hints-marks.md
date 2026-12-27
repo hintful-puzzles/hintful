@@ -1,7 +1,7 @@
 # Hint marks
 
 How a hint step is shown on the board: the ring, the outline and the stripes,
-the colors they take, what counts as evidence, how a chain is numbered, and
+the colors they take, what counts as evidence, and
 the notation a game gives its player so that a step rests only on marks the
 player can make. It also holds two things that are not about drawing: how a
 firing is grouped into a step or a journey of legs (§ "Group one firing into

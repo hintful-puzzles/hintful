@@ -1,4 +1,4 @@
 3x3 Easy #0: 8 steps, solved, 61ecea6f3d079811 [alone:3 last:1 later:1 sumAlone:2 sumCut:1]
 4x4 Normal #0: 15 steps, solved, 66f4f1ef7fe2c8c5 [alone:3 cut:1 last:1 later:3 sumAlone:3 sumCut:4]
-4x4 Tricky #0: 15 steps, solved, 4e1b7bbd057c7bfd [alone:1 cut:4 last:1 later:2 sumAlone:3 sumCut:4]
-5x5 Hard #0: 24 steps, solved, 9075b6bfc8388415 [cut:3 far:1 last:1 later:8 sumAlone:4 sumCut:7]
+4x4 Tricky #0: 15 steps, solved, 3756aef88e9d7c7e [alone:1 cut:4 far:1 last:1 later:1 sumAlone:3 sumCut:4]
+5x5 Hard #0: 24 steps, solved, 7170b199ccb6225b [cut:3 far:3 last:1 later:6 sumAlone:4 sumCut:7]

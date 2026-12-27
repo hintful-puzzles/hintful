@@ -97,7 +97,12 @@ Named Pair Down (`pairdown`), 2026-12-27.
 
 - **A tier is how often one must look ahead, and how far**: 2 times by one merge, 4 by two,
   7 by three, and more. The count alone called a board Easy that took four merges to see
-  (the owner's playtest). The hint draws up to three, so only Hard has one it cannot show.
+  (the owner's playtest).
+- **One merge on is drawn, and more only said** (the owner, 2026-12-27). Up to three were
+  drawn as numbered arrows in a8ec44629. No other game draws a line that loses, chains lost
+  their numbers in every game on 2026-10-26, and the arrows showed one way where the
+  sentence says all. It leaves 2% to 8% of hints above Easy with no reason drawn.
+- **Dealt boards keep one way to finish** (the owner, 2026-12-27).
 - **Every board up to 2x6 and 3x4 was graded**, each way it can be turned, since the
   planner's choice reads the board in order: that shows the tiers they lack. The menu
   leaves out a tier whose deal takes over 0.5 s, and keeps to 12 lines.

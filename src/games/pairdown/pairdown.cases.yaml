@@ -42,9 +42,9 @@ hint:
       moves:
         - {move: merge, f: 6, t: 7}
         - {move: merge, f: 7, t: 4}
-    # Held on 164 of 792 positions walked.
-    later: "3x3de:2,2,4,1,1,2,2,1,1"
-    # Held on 9 of 792 positions walked.
+    # Held on 134 of 792 positions walked.
+    later: "4x5dt:2,2,1,2,4,4,1,2,4,16,1,1,8,8,4,2,32,16,16,2"
+    # Held on 39 of 792 positions walked.
     far: "5x5dh:64,128,64,32,4,32,16,64,16,4,4,8,16,32,8,2,4,2,2,1,2,4,1,1,1"
     either: "2x2de:1,1,1,1"
 

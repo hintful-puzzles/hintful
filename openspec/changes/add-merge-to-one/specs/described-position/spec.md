@@ -104,13 +104,3 @@ without any merge the dead end comes without.
 - **WHEN** the board of the `doubling` fixture is 1, 2, 16 over 1, 2, 4 over 2, 2, 2
 - **THEN** the way shown drops the middle 2 on the one below it, and not the 2 beside the
   corner on the 2 that the wrong merge makes there, which is cut off at once
-
-### Requirement: Arrows on numbered discs are numbered in order
-
-On a board of numbered discs, a step's arrows SHALL lie over the line between the two
-squares, and SHALL be numbered in the order the merges come where there are several.
-
-#### Scenario: Two merges
-
-- **WHEN** a step outlines two merges
-- **THEN** the first one's arrow reads 1 and the second's 2, and a single one has no number

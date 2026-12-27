@@ -91,18 +91,18 @@ outline one number so left, or the smaller side of a board cut in two.
 - **THEN** it rings the two 1s and says that to the right their 2 would have only larger
   numbers beside it, so they merge to the left
 
-### Requirement: Hint: A dead end that comes later is shown by arrows
+### Requirement: Hint: A dead end one merge on is drawn, and a farther one said
 
-Where the other way breaks nothing at once, the hint SHALL say that all ways on get stuck,
-draw one of them as arrows, numbered where there are several, and stripe what it strands:
-one number, or the smaller side of a board cut in two. Where that takes more than three
-merges, which is only at Hard, it SHALL draw none and say that it is some merges later.
+Where the other way breaks nothing at once, the hint SHALL say that all ways on get stuck.
+Where a dead end is one more merge on, it SHALL draw that merge as an arrow and stripe what
+it strands: one number, or the smaller side of a board cut in two. Where it is farther, the
+hint SHALL draw none and say that it is some merges later.
 
 #### Scenario: Two merges on
 
-- **WHEN** a hint is asked on `3x3de:2,2,4,1,1,2,2,1,1`
-- **THEN** it draws two numbered arrows and says that they would strand the striped
-  numbers
+- **WHEN** a hint is asked on `3x3dn:1,1,32,1,2,16,1,2,8`
+- **THEN** it says that to the left all ways on get stuck, some merges later, and draws no
+  arrow
 
 ### Requirement: Hint: A lost board is refused
 
