@@ -621,8 +621,8 @@ cell, since that leg rests on what the cell can still be.
 ### Requirement: A note-less single is placed in its own words
 
 Under the implicit reading a note-less cell whose regions leave one value SHALL
-be placed as a single in its own words ("its row and column already hold every
-other number"), not as a cell whose notes collapsed.
+be placed as a single in its own words ("every other number is already in its
+row or column"), not as a cell whose notes collapsed.
 
 #### Scenario: A cell with no notes is not said to have had them ruled out
 

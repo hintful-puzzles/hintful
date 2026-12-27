@@ -1,6 +1,6 @@
 ## Next
 
-1.1. The owner wants `share-hint-sentences` first.
+1.1.
 
 ## 1. Measure
 

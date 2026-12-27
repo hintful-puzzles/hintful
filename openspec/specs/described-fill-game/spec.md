@@ -994,14 +994,16 @@ write no hint code.
 - **THEN** the hint places it there, naming the part by the partition's name
   and striping it, and a placed value's cull, auto-pencil and Mark-all's
   clean strike it from what the description's techniques run on placing
-  strike, in the words the description states for that reach
+  strike
 
 #### Scenario: A board in areas whose walk is unworded is refused
 
-- **WHEN** a born game with notes reads its values' places in a partition's
-  parts, and its description words not every one of the walk's `clean`,
-  `note`, `cull` and `regionsFull`
-- **THEN** the description does not compile
+- **WHEN** a placed value is ruled out of cells that are no region of the
+  board's (a neighbor, a cell within reach), or what a cell may hold differs
+  from cell to cell, and the description words not every one of the walk's
+  `clean`, `note`, `cull` and `regionsFull`
+- **THEN** the description does not compile, and the message says which of
+  the two it is
 
 ### Requirement: A born game's values may be a number line
 
@@ -1380,14 +1382,13 @@ any other formula SHALL be refused.
 - **WHEN** a value is placed with auto-pencil on, on a board in blocks with
   areas a rule holds distinct
 - **THEN** it is struck from the notes of its row, column, block and area,
-  and of its diagonal only where the diagonals' modifier is on; and the
-  walk's words for that reach are the description's, chosen by the
-  modifier as a flag by its name
+  and of its diagonal only where the diagonals' modifier is on, and the
+  walk names those regions
 
 #### Scenario: A board with no unit
 
 - **WHEN** a born board with notes has no unit and no partition a rule
-  holds distinct, and its description words the walk's steps
+  holds distinct
 - **THEN** the walk strikes a placed value from the notes its placing
   techniques strike it from, finds no hidden single, and finishes a board
   the ladder finishes
@@ -6337,3 +6338,30 @@ lay the shape. No value's key SHALL be a shape's letter, or B.
 
 - **WHEN** the I is picked and a finished piece is tapped
 - **THEN** its four squares are empty
+
+### Requirement: The walk names the regions a placed value may not repeat in
+
+Where what a placed value rules out is a list of the board's regions, the walk SHALL word its
+clean, its notes, its cull and a cell whose regions hold every other value in the engine's
+words, reading the regions off the units, the parts a rule holds distinct and the partitions
+a placing technique strikes from. Of one cell it SHALL name only the regions that cell is in.
+A description that words one of these itself SHALL be refused.
+
+#### Scenario: A cell on no diagonal
+
+- **WHEN** a Solo board with X on has a cell with no notes that is on neither diagonal, and
+  its row, column and block leave it one number
+- **THEN** the hint says every other number is already in its row, column or block, and
+  names no diagonal
+
+#### Scenario: Nothing rules a value out
+
+- **WHEN** a board's placed values rule nothing out of any other cell, and a step pencils in
+  a cell with no notes
+- **THEN** the hint says nothing rules a value out of it yet, or which are still possible
+
+#### Scenario: A game words the clean itself
+
+- **WHEN** a board's regions are its rows, columns and blocks, and its description words
+  the walk's `clean`
+- **THEN** the description does not compile
