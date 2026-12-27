@@ -50,11 +50,11 @@ afterEach(() => {
 
 import type { CheckVerdict } from "../engine/contract/types.ts";
 import { type CommandPuzzle, commandList } from "../puzzle/main/command-list.ts";
-import { CHECK_OUT_OF_REACH, justSaved } from "../puzzle/main/quick-save-actions.ts";
+import { CHECK_FOUND, justSaved } from "../puzzle/main/quick-save-actions.ts";
 import { noteDialogShown } from "../utils/open-dialogs.ts";
 import { PuzzleScreen } from "./puzzle-screen.ts";
 
-const SOUND: CheckVerdict = { kind: "sound", mistakesChecked: true };
+const SOUND: CheckVerdict = { kind: "solvable" };
 const mistakes = (count: number): CheckVerdict => ({ kind: "mistakes", count });
 
 interface CommandHost {
@@ -133,7 +133,7 @@ describe("puzzle-screen: Check-&-Save command", () => {
       // The words under the board say what the check found, every time (owner,
       // 2026-12-27), and are a live region, so nothing is announced beside them.
       expect(showCheckMessage).toHaveBeenCalledWith(
-        expect.stringMatching(/^Saved\. No mistakes/),
+        "The board is solvable. Saved.",
         false,
       );
       expect(announce).not.toHaveBeenCalled();
@@ -188,14 +188,14 @@ describe("puzzle-screen: Check-&-Save command", () => {
     // saves; but "Saved." alone would hide that the check could not tell.
     const { host, showCheckMessage } = makeScreen({
       canCheck: true,
-      verdict: { kind: "out-of-reach" },
+      verdict: { kind: "unsettled" },
     });
     await host.commandMap["check-and-save"].call(host);
     expect(quickSave).toHaveBeenCalledOnce();
     expect(justSaved("galaxies")).toBe(true);
     expect(showAlert).not.toHaveBeenCalled();
     expect(showCheckMessage).toHaveBeenCalledWith(
-      `Saved. ${CHECK_OUT_OF_REACH}`,
+      `${CHECK_FOUND.unsettled} Saved.`,
       false,
     );
     // The words area is a live region; a second announcement would say it twice.
@@ -205,37 +205,12 @@ describe("puzzle-screen: Check-&-Save command", () => {
   it("leaves a judged last move's verdict to say the rest", async () => {
     const { host, showCheckMessage } = makeScreen({
       canCheck: true,
-      verdict: { kind: "sound", mistakesChecked: true, judged: true },
+      verdict: { kind: "solvable", judged: true },
     });
     await host.commandMap["check-and-save"].call(host);
     expect(quickSave).toHaveBeenCalledOnce();
     expect(showCheckMessage).not.toHaveBeenCalled();
     expect(announce).not.toHaveBeenCalled();
-  });
-
-  it("claims no mistakes only where findMistakes ran", async () => {
-    const { host, showCheckMessage } = makeScreen({
-      canCheck: true,
-      verdict: { kind: "sound", mistakesChecked: false },
-    });
-    await host.commandMap["check-and-save"].call(host);
-    expect(quickSave).toHaveBeenCalledOnce();
-    expect(showCheckMessage).toHaveBeenCalledWith(
-      expect.stringMatching(/^Saved\. Nothing wrong found/),
-      false,
-    );
-  });
-
-  it("says a position can be finished only where a search found that it can", async () => {
-    const { host, showCheckMessage } = makeScreen({
-      canCheck: true,
-      verdict: { kind: "sound", mistakesChecked: false, finishable: true },
-    });
-    await host.commandMap["check-and-save"].call(host);
-    expect(showCheckMessage).toHaveBeenCalledWith(
-      "Saved. Nothing wrong: this position can still be finished.",
-      false,
-    );
   });
 
   it("on a game that cannot check, Check-&-Save is a plain quick-save", async () => {
@@ -328,12 +303,12 @@ describe("puzzle-screen: Check without saving", () => {
     await clean.host.commandMap["check-only"].call(clean.host);
     expect(quickSave).not.toHaveBeenCalled();
     expect(clean.showCheckMessage).toHaveBeenCalledWith(
-      expect.stringMatching(/^No mistakes/),
+      "The board is solvable.",
       false,
     );
     const judged = makeScreen({
       canCheck: true,
-      verdict: { kind: "sound", mistakesChecked: true, judged: true },
+      verdict: { kind: "solvable", judged: true },
     });
     await judged.host.commandMap["check-only"].call(judged.host);
     expect(judged.showCheckMessage).not.toHaveBeenCalled();
@@ -345,9 +320,9 @@ describe("puzzle-screen: Check without saving", () => {
     const dead = makeScreen({ canCheck: true, verdict: { kind: "dead-end", reason } });
     await dead.host.commandMap["check-only"].call(dead.host);
     expect(dead.showCheckMessage).toHaveBeenCalledWith(`Dead end: ${reason}`, true);
-    const far = makeScreen({ canCheck: true, verdict: { kind: "out-of-reach" } });
+    const far = makeScreen({ canCheck: true, verdict: { kind: "unsettled" } });
     await far.host.commandMap["check-only"].call(far.host);
-    expect(far.showCheckMessage).toHaveBeenCalledWith(CHECK_OUT_OF_REACH, false);
+    expect(far.showCheckMessage).toHaveBeenCalledWith(CHECK_FOUND.unsettled, false);
     expect(quickSave).not.toHaveBeenCalled();
     expect(showAlert).not.toHaveBeenCalled();
     expect(showToast).not.toHaveBeenCalled();

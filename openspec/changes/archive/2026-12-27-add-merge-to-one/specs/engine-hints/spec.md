@@ -1,21 +1,21 @@
 ## ADDED Requirements
 
-### Requirement: A hint that finds the finish says so to the check
+### Requirement: The check says a board is solvable wherever anything shows it
 
-Where every plan of a game's hint is the start of a line its search found to the finish,
-the hint SHALL declare it (`GameHint.finds`), and `check()` SHALL report a position it plans
-for as one that can be finished. No other sound verdict SHALL claim it.
+`check()` SHALL report a board with nothing wrong as solvable where its marks were compared
+with its one answer; where the game's hint, which declares that each of its plans starts a
+line found to the finish (`GameHint.finds`), plans for it; or where Solve, asked there, goes
+on from it to a solved board. Else it SHALL report the board unsettled.
 
 #### Scenario: A position in the middle of a game
 
-- **WHEN** Check & save is pressed on a position of Pair Down that can be finished, on
-  `4x4dn`
-- **THEN** it says "Saved. Nothing wrong: this position can still be finished."
+- **WHEN** `check()` runs on any hinting game's board, as dealt or some way along its hint
+- **THEN** the verdict is solvable
 
-#### Scenario: Solve bears it out
+#### Scenario: Solve only knows the deal
 
-- **WHEN** such a hint has a plan for a position
-- **THEN** Solve, asked there, goes on from that position to a solved board
+- **WHEN** a hint cannot say and Solve answers from the board as dealt (`fromDeal`)
+- **THEN** the verdict is unsettled
 
 ## MODIFIED Requirements
 
@@ -41,9 +41,8 @@ use distinct ones.
 The `Midend` SHALL offer `check()`, the one check behind Check & save and Check
 without saving. It SHALL ask `findMistakes` first, displaying any mistakes. On
 a board with none, it SHALL ask the game's `hint` for its verdict, showing no
-hint, and report a refusal `isDeadEnd` calls a dead end with its sentence. A search past its reach (`SEARCH_OUT_OF_REACH`) SHALL
-be reported apart, since it settles nothing. Every other answer SHALL be
-reported sound, saying whether `findMistakes` ran.
+hint, and report a refusal `isDeadEnd` calls a dead end with its sentence. Any other board SHALL be reported solvable or unsettled
+("The check says a board is solvable wherever anything shows it").
 
 #### Scenario: A dead end findMistakes cannot see
 
@@ -53,10 +52,10 @@ reported sound, saying whether `findMistakes` ran.
 
 #### Scenario: Past the search's reach
 
-- **WHEN** the hint refuses with `SEARCH_OUT_OF_REACH`
-- **THEN** the verdict says the check could not settle the position
+- **WHEN** the hint refuses with `SEARCH_OUT_OF_REACH`, and Solve finds no way on
+- **THEN** the verdict is unsettled
 
 #### Scenario: A sound board shows no hint
 
 - **WHEN** `check()` runs on a board the hint has a plan for
-- **THEN** the verdict is sound and no hint step is displayed
+- **THEN** no hint step is displayed

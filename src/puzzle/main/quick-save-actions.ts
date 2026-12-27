@@ -7,7 +7,6 @@
 import { signal } from "@lit-labs/signals";
 import { showAlert } from "../../dialogs/alert-dialog.ts";
 import { announce, showToast } from "../../dialogs/toast.ts";
-import type { CheckVerdict } from "../../engine/contract/types.ts";
 import { savedGames } from "../../store/saved-games.ts";
 import type { Puzzle } from "./puzzle.ts";
 
@@ -35,22 +34,12 @@ function flashSaved(puzzleId: string): void {
   }, SAVED_FLASH_MS);
 }
 
-/** What the check says beside a save it could not settle: the hint's search
- * ran past its reach, which establishes nothing, so the save goes ahead. */
-export const CHECK_OUT_OF_REACH =
-  "This position is further ahead than the check can search, so it couldn't tell whether it can still be finished.";
-
 /** What a check that found nothing wrong says, where it has no verdict on the
- * last move: a note added, or a game that judges no move. */
-export const foundNothing = ({
-  mistakesChecked,
-  finishable,
-}: Extract<CheckVerdict, { kind: "sound" }>): string =>
-  mistakesChecked
-    ? "No mistakes: nothing on the board is wrong so far."
-    : finishable === true
-      ? "Nothing wrong: this position can still be finished."
-      : "Nothing wrong found: nothing the check can see stops this position being finished.";
+ * last move (owner, 2026-12-27: the good news, and first). */
+export const CHECK_FOUND = {
+  solvable: "The board is solvable.",
+  unsettled: "The board is valid, but the check couldn't tell whether it is solvable.",
+} as const;
 
 /** "3 mistakes found", "1 mistake found". */
 export function mistakesFound(n: number): string {
@@ -103,10 +92,7 @@ export async function checkAndSave(puzzle: Puzzle): Promise<void> {
   // A judged move's verdict is under the board already, and says the rest.
   if (verdict === null) announce("Saved.");
   else if (!verdict.judged)
-    puzzle.showCheckMessage(
-      `Saved. ${verdict.kind === "sound" ? foundNothing(verdict) : CHECK_OUT_OF_REACH}`,
-      false,
-    );
+    puzzle.showCheckMessage(`${CHECK_FOUND[verdict.kind]} Saved.`, false);
 }
 
 /** Restore the quick-save slot for `puzzle`, confirming success with a

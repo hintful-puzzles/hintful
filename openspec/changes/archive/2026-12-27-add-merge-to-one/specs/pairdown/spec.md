@@ -15,7 +15,7 @@ nothing to land on it or cross it. The board SHALL be solved when one number is 
 
 Pair Down SHALL mark no mistakes, and SHALL NOT say that a merge has lost the board until
 Hint or Check & save is asked. Check & save SHALL then refuse a board that can no longer
-be finished, in the hint's words, and SHALL say of any other that it still can be.
+be finished, in the hint's words, and SHALL say of any other that it is solvable.
 
 #### Scenario: A merge that loses the board
 

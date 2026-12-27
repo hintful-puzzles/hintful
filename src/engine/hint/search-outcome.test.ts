@@ -58,7 +58,7 @@ describe("Solve by search", () => {
   it("falls back on the dealt board, lost or past the search", () => {
     for (const player of [lost, past]) {
       const { asked, result } = solve({ player, dealt: found("c") });
-      expect(result).toEqual({ ok: true, move: "dealt:c" });
+      expect(result).toEqual({ ok: true, move: "dealt:c", fromDeal: true });
       expect(asked).toEqual(["player", "dealt"]);
     }
   });

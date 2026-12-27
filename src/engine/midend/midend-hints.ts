@@ -5,6 +5,7 @@ import {
   type HintResult,
   type HintStep,
   hasHint,
+  type SolveResult,
 } from "../contract/game.ts";
 import {
   ALREADY_SOLVED,
@@ -24,6 +25,8 @@ import type { CheckVerdict, GameStatus } from "../contract/types.ts";
 export interface HintHost<Params, State, Move, Ui> {
   state(): State;
   ui(): Ui;
+  /** The game's own Solve from `state`, or null where it has none. */
+  solve(state: State): SolveResult<Move> | null;
   /** The game's own plan for `state`. */
   plan(state: State): HintResult<Move>;
   params(): Params;
@@ -39,6 +42,8 @@ export interface HintHost<Params, State, Move, Ui> {
   requestRedraw(): void;
   emitStatusBar(): void;
 }
+
+const UNSETTLED: CheckVerdict = { kind: "unsettled" };
 
 /**
  * What the player is being told about the board: the stored hint plan and
@@ -330,23 +335,36 @@ export class HintSession<Params, State, Move, Ui, DrawState> {
    * leads on from, are not asked about, since the answer is already known.
    */
   checkBoard(): CheckVerdict {
-    const mistakesChecked = this.game.mistakes?.find !== undefined;
     const count = this.findMistakes();
     if (count > 0) return { kind: "mistakes", count };
-    const sound: CheckVerdict = { kind: "sound", mistakesChecked };
-    if (!hasHint(this.game) || this.host.statusOf(this.host.state()) === "solved")
-      return sound;
+    const solvable: CheckVerdict = { kind: "solvable" };
+    if (this.host.statusOf(this.host.state()) === "solved") return solvable;
+    const compared = this.game.mistakes?.find !== undefined;
+    if (!hasHint(this.game)) return compared || this.solves() ? solvable : UNSETTLED;
+    const found = compared || this.game.hint.finds === true;
     this.refresh();
-    // The hint's plan, kept or asked for now, may start a line it found to the end.
-    const planned: CheckVerdict =
-      this.game.hint.finds === true ? { ...sound, finishable: true } : sound;
-    if (this.plan) return planned;
-    const result = this.ask();
-    if (result.ok) return planned;
-    if (result.error === SEARCH_OUT_OF_REACH) return { kind: "out-of-reach" };
-    if (!isDeadEnd(result.error)) return sound;
-    this.showDeadEnd(result);
-    return { kind: "dead-end", reason: result.error };
+    const result = this.plan ? null : this.ask();
+    if (result === null || result.ok)
+      return found || this.solves() ? solvable : UNSETTLED;
+    if (isDeadEnd(result.error)) {
+      this.showDeadEnd(result);
+      return { kind: "dead-end", reason: result.error };
+    }
+    // The hint's own search is the one Solve makes where it `finds`.
+    if (this.game.hint.finds === true) return UNSETTLED;
+    const agrees = compared && result.error !== SEARCH_OUT_OF_REACH;
+    return agrees || this.solves() ? solvable : UNSETTLED;
+  }
+
+  /** Whether Solve has a way on from the board to its end. */
+  private solves(): boolean {
+    const state = this.host.state();
+    const solved = this.host.solve(state);
+    return (
+      solved?.ok === true &&
+      solved.fromDeal !== true &&
+      this.host.statusOf(this.game.executeMove(state, solved.move)) === "solved"
+    );
   }
 
   /**

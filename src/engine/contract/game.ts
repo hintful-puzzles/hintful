@@ -54,7 +54,14 @@ export type UiUpdate = typeof UI_UPDATE;
  * cannot be mistaken for an error message. The error is one of the
  * collection's own ({@link SolveFailure}), never a game's sentence. */
 export type SolveResult<Move> =
-  { ok: true; move: Move } | { ok: false; error: SolveFailure };
+  | {
+      ok: true;
+      move: Move;
+      /** The move solves the board as dealt, not from the position asked about,
+       * where no way on was found. */
+      fromDeal?: true;
+    }
+  | { ok: false; error: SolveFailure };
 
 /** One step of a hint plan: a move plus a human-readable explanation
  * and optional visual highlights, narrated for the state the step
@@ -575,8 +582,8 @@ export interface GameHint<
    * `mistakes.find` finds anything: the midend refuses those itself. */
   plan(state: State, aux?: string, ui?: Ui): HintResult<Move, Highlights, Rung>;
   /** That a plan is always the start of a line the hint's search found to the
-   * finish, so a board it plans for can be finished: what lets Check & save say
-   * so. Absent where a plan proves no such thing. */
+   * finish, so a board it plans for can be finished, and Check & save need not
+   * ask Solve. Absent where a plan proves no such thing. */
   readonly finds?: true;
   /** Every rung a hint step of this game can be, each once: the ids its steps
    * carry in {@link HintStep.rung}. The pin harness requires a pinned position

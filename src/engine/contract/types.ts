@@ -452,14 +452,11 @@ export type GameStatus = NotifyGameStateChange["status"];
 export type CheckVerdict =
   | { kind: "mistakes"; count: number }
   | { kind: "dead-end"; reason: string }
-  | { kind: "out-of-reach"; judged?: boolean }
-  | {
-      kind: "sound";
-      mistakesChecked: boolean;
-      /** That a search found the position can be finished. */
-      finishable?: true;
-      judged?: boolean;
-    };
+  /** The board can be solved from here: its marks agree with its one answer, or
+   * a search found the way. */
+  | { kind: "solvable"; judged?: boolean }
+  /** Nothing is wrong, and nothing found whether it can be solved. */
+  | { kind: "unsettled"; judged?: boolean };
 
 export enum PuzzleButton {
   // The middle button's codes (0x0201, 0x0204, 0x0207) are left unused.

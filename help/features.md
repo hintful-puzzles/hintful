@@ -259,9 +259,7 @@ nothing on the board for your move; it only says what it found. Crosses and rule
 candidates count as moves. Adding a pencil note to a square's notes doesn't,
 since a note decides nothing, but writing the first notes into an empty square
 does: it says what the square can't be. Where there is nothing to say of
-your move, the check says that it found nothing wrong. In a puzzle of moves that
-you can get stuck in, it looks for a way to finish, and says so when it finds
-one. Its words are shown where hints appear and stay until your next move.
+your move, the check says that the board is solvable. Its words are shown where hints appear and stay until your next move.
 
 In a puzzle that can't check itself the button reads the same and simply saves —
 one name for the save in every puzzle.

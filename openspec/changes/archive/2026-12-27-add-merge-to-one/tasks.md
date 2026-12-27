@@ -1,7 +1,3 @@
-## Next
-
-4.1: the owner plays it.
-
 ## 1. Prototype
 
 - [x] 1.1 A playable page of twenty boards of one way, 3x3 to 5x5, for the owner
@@ -25,4 +21,4 @@
 
 ## 4. Acceptance
 
-- [ ] 4.1 The owner plays it. Archive on their word
+- [x] 4.1 The owner plays it. Archive on their word

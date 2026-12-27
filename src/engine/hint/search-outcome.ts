@@ -66,7 +66,10 @@ export function solveBySearch<State, Step, Move>(
   let lost = false;
   for (const s of [curr, orig]) {
     const outcome = find(s);
-    if (outcome.kind === "found") return { ok: true, move: finish(s, outcome.line) };
+    if (outcome.kind === "found") {
+      const move = finish(s, outcome.line);
+      return s === curr ? { ok: true, move } : { ok: true, move, fromDeal: true };
+    }
     lost = outcome.kind === "lost";
   }
   return { ok: false, error: lost ? NO_SOLUTION : PUZZLE_NOT_REASONABLE };

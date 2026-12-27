@@ -36,8 +36,7 @@ describe("a hint that found a line to the finish", () => {
           asked++;
           const solved = game.solve?.(start, state);
           if (solved?.ok !== true) throw new Error(`${id}: Solve has no answer here`);
-          // A Solve that starts again from the deal says so in its move.
-          expect(solved.move).not.toMatchObject({ restart: true });
+          expect(solved.fromDeal).toBeUndefined();
           expect(game.status(game.executeMove(state, solved.move))).toBe("solved");
         }
         state = game.executeMove(state, plan.steps[0].move);

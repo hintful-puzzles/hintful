@@ -474,6 +474,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return {
       state: () => this.state,
       ui: () => this.ui,
+      solve: (state) => this.game.solve?.(this.history[0], state, this.aux) ?? null,
       plan: (state) => this.game.hint.plan(state, this.aux, this.ui),
       params: () => this.boardParams,
       desc: () => this.desc,
@@ -1291,7 +1292,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * nothing wrong on it, the last move's. */
   check(): CheckVerdict {
     const verdict = this.hints.checkBoard();
-    if (verdict.kind !== "sound" && verdict.kind !== "out-of-reach") return verdict;
+    if (verdict.kind !== "solvable" && verdict.kind !== "unsettled") return verdict;
     return this.judgeLastMove() ? { ...verdict, judged: true } : verdict;
   }
 

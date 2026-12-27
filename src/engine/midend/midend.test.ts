@@ -1166,7 +1166,7 @@ describe("Midend timer", () => {
       mistakes: { find: (s) => (s.count < 0 ? ["x"] : []), clear: () => [] },
     });
     h.m.newGame();
-    expect(h.m.check()).toEqual({ kind: "sound", mistakesChecked: true });
+    expect(h.m.check()).toEqual({ kind: "solvable" });
     expect(readout(h)).toEqual({ seconds: 0, assisted: false });
     dec(h);
     expect(h.m.check()).toEqual({ kind: "mistakes", count: 1 });
@@ -2726,7 +2726,7 @@ describe("Midend mistake overlay (findMistakes lifecycle)", () => {
     const h = harness();
     h.m.newGame();
     expect(h.m.findMistakes()).toBe(0);
-    expect(h.m.check()).toEqual({ kind: "sound", mistakesChecked: false });
+    expect(h.m.check()).toEqual({ kind: "solvable" });
     // A game with neither hook cannot check at all.
     const bare = new Midend({ ...fakeGame, hint: DRAFT_HINT });
     expect(bare.getStaticProperties().canCheck).toBe(false);

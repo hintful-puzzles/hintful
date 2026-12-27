@@ -25,9 +25,8 @@ import {
 } from "../puzzle/main/layout.ts";
 import type { Puzzle } from "../puzzle/main/puzzle.ts";
 import {
-  CHECK_OUT_OF_REACH,
+  CHECK_FOUND,
   checkAndSave,
-  foundNothing,
   mistakesFound,
   quickLoadPuzzle,
 } from "../puzzle/main/quick-save-actions.ts";
@@ -945,12 +944,9 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
       case "dead-end":
         puzzle.showCheckMessage(`Dead end: ${verdict.reason}`, true);
         return;
-      case "out-of-reach":
-        if (!verdict.judged) puzzle.showCheckMessage(CHECK_OUT_OF_REACH, false);
-        return;
-      case "sound":
-        if (verdict.judged) return;
-        puzzle.showCheckMessage(foundNothing(verdict), false);
+      case "solvable":
+      case "unsettled":
+        if (!verdict.judged) puzzle.showCheckMessage(CHECK_FOUND[verdict.kind], false);
         return;
       default:
         assertNever(verdict, "check without saving");

@@ -4,13 +4,14 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { DESC_NO_SOLUTION } from "../contract/desc-error.ts";
-import { DRAFT_HINT, type HintResult } from "../contract/game.ts";
+import { DRAFT_HINT, type HintResult, type SolveResult } from "../contract/game.ts";
 import {
   CONTRADICTION_UNLOCALIZED,
   DEDUCTION_EXHAUSTED,
   FIX_MISTAKES_FIRST,
   type MarkedDeadEnd,
   markedDeadEnd,
+  PUZZLE_NOT_REASONABLE,
   SEARCH_OUT_OF_REACH,
 } from "../contract/hint-refusal.ts";
 import { CELL, mark, phrase, unshaped } from "../contract/hint-words.ts";
@@ -36,14 +37,19 @@ function plan(s: FakeState): HintResult<FakeMove> {
   return fakeGame.hint.plan(s, undefined, null);
 }
 
+const FROM_DEAL = { ok: true, move: "solve", fromDeal: true } as const;
+
 function checkedGame() {
   const hint = vi.fn(
     (s: FakeState): HintResult<FakeMove> => REFUSALS[s.count]?.() ?? plan(s),
   );
+  // Past the hint's reach, Solve only goes back to the deal, until told.
+  const solve = vi.fn((): SolveResult<FakeMove> => FROM_DEAL);
   const shown: (MarkedDeadEnd | null)[] = [];
   const game: typeof fakeGame = {
     ...fakeGame,
     hint: { ...fakeGame.hint, plan: hint },
+    solve,
     mistakes: { find: (s) => (s.count === -9 ? ["wrong"] : []), clear: () => [] },
     redraw: (_dr, ds, frame) => {
       const { deadEnd } = frame;
@@ -61,7 +67,7 @@ function checkedGame() {
     m.redraw(new RecordingDrawing(game.colors([0, 0, 0])));
     return shown[shown.length - 1] ?? null;
   };
-  return { m, hint, at, paint };
+  return { m, hint, solve, at, paint };
 }
 
 describe("the check behind Check & save", () => {
@@ -102,10 +108,22 @@ describe("the check behind Check & save", () => {
   it("settles nothing past the search's reach, and passes a board deduction ran out on", () => {
     const { m, at, paint } = checkedGame();
     at(-3);
-    expect(m.check()).toEqual({ kind: "out-of-reach" });
+    expect(m.check()).toEqual({ kind: "unsettled" });
     m.playMoves(["dec"]);
-    expect(m.check()).toEqual({ kind: "sound", mistakesChecked: true });
+    expect(m.check()).toEqual({ kind: "solvable" });
     expect(paint()).toBeNull();
+  });
+
+  it("asks Solve where the hint cannot say, and believes one that ends solved", () => {
+    const { m, at, solve } = checkedGame();
+    at(-3);
+    solve.mockReturnValue({ ok: false, error: PUZZLE_NOT_REASONABLE });
+    expect(m.check()).toEqual({ kind: "unsettled" });
+    // An answer that does not finish the board shows nothing.
+    solve.mockReturnValue({ ok: true, move: "inc" });
+    expect(m.check()).toEqual({ kind: "unsettled" });
+    solve.mockReturnValue({ ok: true, move: "solve" });
+    expect(m.check()).toEqual({ kind: "solvable" });
   });
 
   // Owner, 2026-10-04: a check that finds something saves the player the time
@@ -138,24 +156,24 @@ describe("the check behind Check & save", () => {
 
     it("not on a sound board, nor on one the hint can settle nothing about", () => {
       const { m, at } = checkedGame();
-      expect(m.check()).toEqual({ kind: "sound", mistakesChecked: true });
+      expect(m.check()).toEqual({ kind: "solvable" });
       expect(helped(m)).toBe(false);
       at(-3);
-      expect(m.check()).toEqual({ kind: "out-of-reach" });
+      expect(m.check()).toEqual({ kind: "unsettled" });
       expect(m.hint()).toBe(SEARCH_OUT_OF_REACH);
       m.playMoves(["dec"]);
-      expect(m.check()).toEqual({ kind: "sound", mistakesChecked: true });
+      expect(m.check()).toEqual({ kind: "solvable" });
       expect(helped(m)).toBe(false);
     });
   });
 
   it("shows no hint, and takes a stored plan as its answer", () => {
     const { m, hint } = checkedGame();
-    expect(m.check()).toEqual({ kind: "sound", mistakesChecked: true });
+    expect(m.check()).toEqual({ kind: "solvable" });
     expect(m.activeHintStep()).toBeNull();
     expect(m.hint()).toBeNull();
     hint.mockClear();
-    expect(m.check()).toEqual({ kind: "sound", mistakesChecked: true });
+    expect(m.check()).toEqual({ kind: "solvable" });
     expect(hint).not.toHaveBeenCalled();
   });
 
@@ -163,20 +181,18 @@ describe("the check behind Check & save", () => {
     const { m, hint } = checkedGame();
     m.playMoves(["inc", "inc", "inc"]);
     hint.mockClear();
-    expect(m.check()).toEqual({ kind: "sound", mistakesChecked: true });
+    expect(m.check()).toEqual({ kind: "solvable" });
     expect(hint).not.toHaveBeenCalled();
 
     const finder = new Midend({ ...fakeGame, hint: { ...fakeGame.hint, finds: true } });
     finder.newGameFromId("t3:g3-0");
     expect(finder.check()).toEqual({
-      kind: "sound",
-      mistakesChecked: false,
-      finishable: true,
+      kind: "solvable",
     });
 
     const bare = new Midend({ ...fakeGame, hint: DRAFT_HINT });
     bare.newGameFromId("t3:g3-0");
-    expect(bare.check()).toEqual({ kind: "sound", mistakesChecked: false });
+    expect(bare.check()).toEqual({ kind: "solvable" });
   });
 });
 
@@ -316,7 +332,7 @@ describe("the check's verdict on the last move", () => {
   it("judges the last move on a sound board, and says so where a hint is said", () => {
     const { m, said } = judgedGame();
     m.playMoves(["dec"]);
-    expect(m.check()).toEqual({ kind: "sound", mistakesChecked: false, judged: true });
+    expect(m.check()).toEqual({ kind: "solvable", judged: true });
     expect(said()?.activeHintExplanation).toBe("Correct, and forced: a count.");
     expect(said()?.activeCheck).toBe("followed");
     m.playMoves(["dec"]);
@@ -333,7 +349,7 @@ describe("the check's verdict on the last move", () => {
     expect(said()?.activeCheck).toBeUndefined();
     m.undo();
     judge.mockClear();
-    expect(m.check()).toEqual({ kind: "sound", mistakesChecked: false });
+    expect(m.check()).toEqual({ kind: "solvable" });
     expect(judge).not.toHaveBeenCalled();
     expect(said()?.activeCheck).toBeUndefined();
   });
@@ -341,7 +357,7 @@ describe("the check's verdict on the last move", () => {
   it("is not given for a move the judge finds nothing in", () => {
     const { m, said } = judgedGame();
     m.playMoves(["inc"]);
-    expect(m.check()).toEqual({ kind: "sound", mistakesChecked: false });
+    expect(m.check()).toEqual({ kind: "solvable" });
     expect(said()?.activeCheck).toBeUndefined();
   });
 });
