@@ -1009,22 +1009,6 @@ NOT read the board.
 - **THEN** the narration passes the count, and the description's wording
   chooses the word
 
-### Requirement: Hint narration SHALL be short enough to read at a glance
-
-Every hint step's narration SHALL be at most 120 characters. The check SHALL
-cover every hinting game at every tier and on every preset, since a mode a
-preset selects can speak sentences no tier reaches, and SHALL walk each board's
-plans into the middle of the game and not read only the opening plan, because
-the sentences that need room are the ones spoken once more of the board is
-decided. That much SHALL run on every commit.
-
-#### Scenario: A long sentence without a ledger entry fails
-
-- **WHEN** a hint step's narration is longer than 120 characters and no ledger
-  entry for its game lists its rung
-- **THEN** the check fails, naming the sentence, its rung and its length
-- **AND** it does so on the per-commit path, not only on push
-
 ### Requirement: The length check also walks the last preset at the hardest teachable tier
 
 The check SHALL also cover each tiered game's last preset at its hardest
@@ -1041,65 +1025,6 @@ CI on every push and in a manual `npm run gate`.
   its hardest teachable tier
 - **THEN** the check fails in CI on the push and in a manual `npm run gate`,
   and the automatic per-commit hook does not walk that corner
-
-### Requirement: A long sentence is excused only by a ledger listing of its rung
-
-A step SHALL exceed the limit only when its sentence is a description's
-wording that says why (`long:`), or a ledger entry lists its rung
-(`HintStep.rung`) for its game, with the reason. An entry SHALL name rungs by
-id and SHALL NOT match a step's sentence, so that rewording a sentence cannot
-take it out of its listing unseen. Every rung an entry lists SHALL be one its
-games declare. A long sentence SHALL still be at most 300 characters.
-
-#### Scenario: A ledgered sentence still has a ceiling
-
-- **WHEN** a ledgered sentence grows past 300 characters
-- **THEN** the check fails, ledger or not
-
-#### Scenario: A reworded sentence keeps its listing
-
-- **WHEN** a ledgered rung's sentence is reworded and stays over the limit
-- **THEN** its listing still excuses it, with no edit to the ledger
-
-#### Scenario: A listing for a rung the game does not have
-
-- **WHEN** a ledger entry lists a rung that one of its games does not declare
-- **THEN** the check fails on every commit, naming the game and the rung
-
-#### Scenario: A described wording says why beside it
-
-- **WHEN** a description's wording carries `long:` and a board speaks it over
-  the limit
-- **THEN** the check lets it through, and no ledger entry or pinned board is
-  needed
-
-### Requirement: The narration ledger is asserted both ways, per listing
-
-The ledger SHALL be asserted in both directions, per `(entry, game, rung)`
-listing: a step over the limit whose rung no listing for its game names SHALL
-fail, and a listing whose rung its game never speaks over the limit SHALL
-fail. A `long:` SHALL be held both ways by `npm run describe`: a wording past
-the limit at its shortest reading needs one, and one on wordings all within
-the limit at their longest SHALL be refused.
-
-#### Scenario: A ledger entry that no longer matches anything long fails
-
-- **WHEN** a ledgered rung's sentences are shortened under 120 characters, or
-  the rung stops being spoken
-- **THEN** the check fails until the listing is deleted
-
-#### Scenario: A game listed on a shared sentence it never speaks fails
-
-- **WHEN** a ledger entry names several games and one of them never speaks the
-  rung over the limit, while the others do
-- **THEN** the check fails naming that game and that entry, and does not pass
-  on the strength of the games that do speak it
-
-#### Scenario: A wording shortened under its long
-
-- **WHEN** a wording carrying `long:` is shortened so that no reading of it
-  passes the limit
-- **THEN** `npm run describe` fails until the `long:` is taken out
 
 ### Requirement: A Hint press in flight is dropped, and a slow one says it is thinking
 
@@ -2477,8 +2402,9 @@ square is marked for it.
 
 Where one sentence names two or more squares by the same words, each SHALL be
 named with its position among them, through `apartByPosition`: upper and
-lower, left and right where they are level, and an order from the top or the
-left for three or more. A square whose name no other in the sentence shares
+lower, left and right where they are level, its corner where they stand in two
+rows and two columns, top, middle and bottom or left to right for three or
+four, and an order from the top or the left for more. A square whose name no other in the sentence shares
 SHALL keep it bare.
 
 #### Scenario: Two numbers of one value in one row
@@ -2486,6 +2412,11 @@ SHALL keep it bare.
 - **WHEN** a step reasons from two 7s in the same row and a 4
 - **THEN** its words name "the left 7", "the right 7" and the 4 by its value
   alone
+
+#### Scenario: Three numbers of one value down the board
+
+- **WHEN** a step reasons from three 2s, no two of them level
+- **THEN** its words name "the top 2", "the middle 2" and "the bottom 2"
 
 ### Requirement: Marks a placement brings are no step's, and end the plan
 
@@ -3054,3 +2985,18 @@ this requirement (`src/engine/contract/hint-refusal.ts`).
 - **THEN** it closes on them as a firing's strike does ("the 3 must go"),
   saying where they are unless a reference it says names their squares
   alone, and "too" on a later leg
+
+### Requirement: A hint's sentence is at most three rows on a phone
+
+Every hint step's narration SHALL be at most 150 characters, which is three rows on a
+phone 360 pixels wide. The check SHALL
+cover every hinting game at every tier and on every preset, since a mode a
+preset selects can speak sentences no tier reaches, and SHALL walk each board's
+plans into the middle of the game and not read only the opening plan, because the
+sentences that need room are spoken once more of the board is decided. That much SHALL run on every commit.
+
+#### Scenario: A long sentence fails
+
+- **WHEN** a hint step's narration is longer than 150 characters
+- **THEN** the check fails, naming the sentence, its rung and its length
+- **AND** it does so on the per-commit path, not only on push

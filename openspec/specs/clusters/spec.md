@@ -215,8 +215,8 @@ allows, and which of them the square is beside.
 - **WHEN** one dotted block must touch two more blocks, another allows at most
   one beside it, and the square is beside only the first
 - **THEN** the step says "One outlined dotted block must touch two more
-  blocks, and the other outlined dotted block allows at most one block beside
-  it, so this square, beside only the first, must hold a block."
+  blocks, the other outlined block at most one, so this square, beside only
+  the first, must be a block."
 
 ### Requirement: Look: Clusters draws its two colors as the collection's two-state pair
 

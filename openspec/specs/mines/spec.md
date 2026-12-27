@@ -338,7 +338,9 @@ not proved may be a guess, and the hint SHALL NOT teach from it.
 Each step of the hint SHALL name the number or numbers it reasons from and why
 the ringed squares must be safe or must be mines: one number on its own, two
 numbers sharing squares, a number whose squares sit inside another's, or the
-count of mines left.
+count of mines left. Where a step reads four numbers and their names would
+take its sentence past the limit, it SHALL name each two as a number inside
+another, outlined.
 
 #### Scenario: A satisfied number frees its other squares
 

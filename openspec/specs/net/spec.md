@@ -454,7 +454,8 @@ In Net's hint a way of turning a tile SHALL be ruled out only by a known side
 it contradicts, a loop it would close through wires already known, a group of
 tiles it would seal off from the rest of the grid, or a tile beside it that it
 would leave no way to turn. The step's words SHALL name each reason it rests
-on.
+on, but that the known sides rule the other ways out MAY go unsaid beside
+another reason where the sentence would pass the limit with it.
 
 #### Scenario: A tile against the wall
 
@@ -475,8 +476,7 @@ the tile beside it and stripe the squares the loops run through.
 - **WHEN** the hint is followed on `5x5:81924a3be3be5731bb848cca2` to the T at
   column 2 of row 3, whose ways but two contradict locked tiles
 - **THEN** the step rings the T and says that, pointing up, down and left, it
-  would leave the outlined straight no way to fit it without closing a loop
-  through the striped squares
+  would force the outlined straight into a loop, whose squares are striped
 - **AND** the straight beside it is outlined, and the four squares the loop
   runs through are striped
 
