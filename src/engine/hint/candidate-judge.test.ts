@@ -45,7 +45,7 @@ const open = (s: Board): number => s.values.indexOf(0);
 /** What a player calls the deduction of a step of `rung`. */
 const nameOf = (rung: string): string => NAMES[rung as keyof typeof NAMES];
 
-const DIRECT = /^Your last move follows from (?!the board)/;
+const DIRECT = /^Correct, and forced: /;
 
 /** Whether a step places a value. */
 const places = (step: { move: FillMove }): boolean =>
@@ -107,19 +107,20 @@ describe("candidateJudge", () => {
     throw new Error("no board's hint walked a journey of placements");
   });
 
-  it("says a placement only a chain reaches follows a few steps on", () => {
+  it("says a placement only a chain reaches takes more than one step", () => {
     const s = fresh();
     const chained = [...s.values.keys()]
       .filter((i) => s.values[i] === 0)
       .map((i) => game.hint.judgeMove?.(s, placed(s, i)))
-      .find((v) => v?.words.text.includes("a few steps on"));
+      .find((v) => v?.words.text.includes("more than one step"));
     if (!chained) throw new Error("no placement on the board took a chain");
     expect(chained.followed).toBe(true);
     // The plan hands the judge its trace, so where the chain began is named
     // (`move-judge.test.ts`, "where a chain began").
-    const start = /^Your last move follows a few steps on, starting from (.+)\.$/.exec(
-      chained.words.text,
-    );
+    const start =
+      /^Correct, but it takes more than one step to force, starting from (.+)\.$/.exec(
+        chained.words.text,
+      );
     expect(Object.values(NAMES)).toContain(start?.[1]);
   });
 

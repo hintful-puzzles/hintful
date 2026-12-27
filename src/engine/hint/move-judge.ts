@@ -701,25 +701,27 @@ export function verdictOf(judged: Judged): MoveVerdict {
       return {
         followed: false,
         words: say(
-          "Your last move is correct, but nothing on the board forces it yet: was it a stroke of insight?",
+          "Correct, but nothing on the board forces it yet: was it a stroke of insight?",
         ),
       };
     case "shown":
       return {
         followed: true,
-        words: say("Your last move writes down what the board already shows."),
+        words: say("Correct, and the board already shows it."),
       };
     case "chained":
+      // Every correct move is chained where the ladder solves the board, a guess
+      // forty steps early among them, so the words say no "a few steps on".
       return {
         followed: true,
         words: say(
           judged.technique === null
-            ? "Your last move follows from the board, a few steps on."
-            : `Your last move follows a few steps on, starting from ${judged.technique}.`,
+            ? "Correct, but it takes more than one step to force."
+            : `Correct, but it takes more than one step to force, starting from ${judged.technique}.`,
         ),
       };
     case "direct": {
-      const lead = "Your last move follows from ";
+      const lead = "Correct, and forced: ";
       return {
         followed: true,
         words: say(`${lead}${namesOf(judged.techniques, lead)}.`),

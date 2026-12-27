@@ -1188,7 +1188,10 @@ save judges the last move"). A game gets it from its plan builder, in the part
 it spreads into `hint`; it decides nothing itself. The builder walks the ladder
 **aimed** (`ladderWalk`'s `aim`), so a firing that makes one of the move's
 facts is taken first at any tier. A move made at the walk's first step is
-direct. A later one is chained, and its chain began at the earliest firing
+direct. A later one is chained, however far on: where the ladder solves the
+board that is every other correct move, a guess forty steps early among them, so
+its words say it takes more than one step and never that it nearly followed. Its
+chain began at the earliest firing
 `FactGraph.restsOn` goes back to. A fact the walk never reaches is unforced. A
 move that makes no fact a deduction makes, such as an added note or a mark
 taken off, is not judged. The verdict is the midend's `activeCheck`: it is said
@@ -1204,8 +1207,10 @@ one the player used is likely among them; a chained one names where its chain
 began. The names are the description's `names` block, keyed by a technique's
 id or a rung it is recorded under. The compiler refuses a ladder technique
 with none, and a candidate plan's `RungNames` type refuses a rung with none.
-A name is a short lowercase noun phrase that reads after "follows from", and
-it can point at nothing on the board, so it never says "this". The words are
+A name is a short lowercase phrase that reads after "Correct, and forced:", and
+it can point at nothing on the board, so it never says "this", and says what the
+"way" or "fit" is of ("a square the piece always covers", never "a square every
+way takes in"). The words are
 `verdictOf`'s one table in `move-judge.ts`, and no builder writes its own.
 Tests: `src/engine/hint/move-judge.test.ts` (a move two techniques make names
 both), and `move-judge-games.test.ts` (no verdict says an id, and every

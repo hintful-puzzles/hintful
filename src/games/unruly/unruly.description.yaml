@@ -203,7 +203,7 @@ names:
   lastGap: "a line with one square left"
   quota: "a full quota"
   unique: "no two lines alike"
-  lastOne: "where the last one can go"
+  lastOne: "where a line's last piece can go"
 techniques:
   # Two of three squares in a row of a line hold one piece, so the third holds
   # the other.

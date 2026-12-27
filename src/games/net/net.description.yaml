@@ -328,8 +328,8 @@ names:
   loopNote: "a side fixed by avoiding loops"
   sealLock: "the only way that seals nothing off"
   sealNote: "a side fixed by sealing nothing off"
-  strandLock: "the only way that leaves none stuck"
-  strandNote: "a side fixed by leaving none stuck"
+  strandLock: "the only way that leaves no neighbor stuck"
+  strandNote: "a side fixed by leaving no neighbor stuck"
 techniques:
   # Each idea comes as a lock, where one way of turning a square is left,
   # and a note, where every way left agrees about one side. A lock comes

@@ -27,6 +27,7 @@ import type { Puzzle } from "../puzzle/main/puzzle.ts";
 import {
   CHECK_OUT_OF_REACH,
   checkAndSave,
+  foundNothing,
   mistakesFound,
   quickLoadPuzzle,
 } from "../puzzle/main/quick-save-actions.ts";
@@ -949,12 +950,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
         return;
       case "sound":
         if (verdict.judged) return;
-        puzzle.showCheckMessage(
-          verdict.mistakesChecked
-            ? "No mistakes: nothing on the board is wrong so far."
-            : "Nothing wrong found: nothing the check can see stops this position being finished.",
-          false,
-        );
+        puzzle.showCheckMessage(foundNothing(verdict.mistakesChecked), false);
         return;
       default:
         assertNever(verdict, "check without saving");

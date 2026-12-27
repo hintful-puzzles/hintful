@@ -118,8 +118,8 @@ names:
   lineMet: "a line already at its number"
   lineFull: "a line needing every open square"
   tooMuch: "a square worth more than its line needs"
-  everyWay: "a square every way uses"
-  noWay: "a square no way uses"
+  everyWay: "a square a line always needs"
+  noWay: "a square a line can never use"
 techniques:
   # A line whose shaded squares already make its number: its open squares
   # are crossed out.

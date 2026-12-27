@@ -127,15 +127,24 @@ a toast or a modal, except the toast of a save the check could not settle.
 
 ### Requirement: A save's confirmation is announced with the check's result
 
-The confirmation of a successful Check & save SHALL be announced to assistive
-technology through a polite live region, and it SHALL report the check as well
-as the save where a check ran: "No mistakes. Saved." where `findMistakes` ran.
+A successful Check & save SHALL say what the check found in the words area under
+the board, a live region, whenever a check ran: its verdict on the last move, or,
+where it has none, "Saved." and that nothing wrong was found, claiming no mistakes
+only where `findMistakes` ran. Where no check ran, "Saved." SHALL be announced.
 
 #### Scenario: A screen reader hears the check and the save
 
 - **WHEN** Check & save saves a clean board on a game that implements
   mistake-checking
-- **THEN** a screen reader is told the board had no mistakes and was saved
+- **THEN** a screen reader is told the board had no mistakes and was saved, or
+  what the check found of the last move
+
+#### Scenario: A move with nothing to judge still gets words
+
+- **WHEN** the player's last move added a pencil note, or turned a square of Net,
+  then activates Check & save on a sound board
+- **THEN** the words under the board say it was saved and nothing on it is wrong so
+  far
 
 ### Requirement: Check & save is drawn like the commands beside it
 
@@ -173,9 +182,8 @@ verdict SHALL mark nothing on the board.
 
 - **WHEN** the player places a value one of the game's deductions makes from
   the position before it, then activates Check & save
-- **THEN** the board is saved, and the words under the board say the move
-  follows from that deduction, by its name, and nothing on the board is
-  marked for it
+- **THEN** the board is saved, and the words under the board say "Correct, and
+  forced:" and that deduction's name, and nothing on the board is marked for it
 
 #### Scenario: A move two deductions make names both
 
@@ -201,7 +209,7 @@ verdict SHALL mark nothing on the board.
 - **WHEN** the player's last move marked what the marks already on the
   board decide (a Tracks side a square's two rails close), then activates
   Check & save
-- **THEN** the words say the move writes down what the board already shows
+- **THEN** the words say the move is correct and the board already shows it
 
 ### Requirement: Only a move a deduction could make is judged
 
@@ -235,15 +243,22 @@ Where Check & save judges a move that follows from the board only after
 other deductions, the verdict SHALL name the deduction the chain began with
 wherever a replay of the game's walk finds the earliest deduction the move
 cannot be made without, and SHALL NOT name a deduction the chain does not
-rest on.
+rest on. It SHALL say that the move takes more than one step to force, and not
+that it was near.
 
 #### Scenario: A chain's start is named
 
-- **WHEN** the player's last move follows from the board in a few steps,
+- **WHEN** the player's last move follows from the board in several steps,
   then activates Check & save
 - **THEN** the words name the deduction the first of those steps took
 
 #### Scenario: No start is named that the chain does not rest on
 
 - **WHEN** the walk cannot tell which deduction the chain began with
-- **THEN** the words say the move follows a few steps on, and name none
+- **THEN** the words say the move takes more than one step to force, and name none
+
+#### Scenario: A guess is not told it nearly followed
+
+- **WHEN** the player's last move is right by luck, and the game's deductions reach it
+  only at the end of the board
+- **THEN** the words say it takes more than one step to force

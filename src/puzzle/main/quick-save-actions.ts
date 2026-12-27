@@ -39,6 +39,13 @@ function flashSaved(puzzleId: string): void {
 export const CHECK_OUT_OF_REACH =
   "This position is further ahead than the check can search, so it couldn't tell whether it can still be finished.";
 
+/** What a check that found nothing wrong says, where it has no verdict on the
+ * last move: a note added, or a game that judges no move. */
+export const foundNothing = (mistakesChecked: boolean): string =>
+  mistakesChecked
+    ? "No mistakes: nothing on the board is wrong so far."
+    : "Nothing wrong found: nothing the check can see stops this position being finished.";
+
 /** "3 mistakes found", "1 mistake found". */
 export function mistakesFound(n: number): string {
   return `${n} mistake${n === 1 ? "" : "s"} found`;
@@ -55,16 +62,17 @@ export function mistakesFound(n: number): string {
  *
  * **Success is confirmed on the button itself** (owner, 2026-09-25: the save
  * "shouldn't be that special"): it reads "Saved" for a moment through
- * {@link justSaved}, and a screen reader hears the same thing. Where the check
- * judged the last move (`Game.hint.judgeMove`), its verdict is under the board.
+ * {@link justSaved}. What the check found is always said under the board
+ * (owner, 2026-12-27), where a screen reader hears it: its verdict on the last
+ * move (`Game.hint.judgeMove`), or that it found nothing wrong.
  *
  * **"Checkpoint" is the history panel's word and only its word**: this is the
  * one-slot quick-save, a different feature from the panel's numbered,
  * rewindable checkpoints (`help/features.md` §Checkpoints).
  *
- * The spoken confirmation reports the *check*, not only the save, where there
- * was one to run: a player who pressed "Check and save" asked whether the board
- * is still sound, and the answer is the part they cannot see for themselves.
+ * The words report the *check*, not only the save: a player who pressed "Check
+ * & save" asked whether the board is still sound, and the answer is the part
+ * they cannot see for themselves. A game with no check has only the save to say.
  * A save the check could not settle says so under the board (owner,
  * 2026-10-02, moved there 2026-11-18).
  */
@@ -87,15 +95,16 @@ export async function checkAndSave(puzzle: Puzzle): Promise<void> {
   await savedGames.quickSave(puzzle);
   flashSaved(puzzle.puzzleId);
   // A judged move's verdict is under the board already, and says the rest.
-  if (verdict?.kind === "out-of-reach" && !verdict.judged) {
-    puzzle.showCheckMessage(`Saved. ${CHECK_OUT_OF_REACH}`, false);
-  } else if (!(verdict?.kind === "sound" && verdict.judged)) {
-    announce(
-      verdict?.kind === "sound" && verdict.mistakesChecked
-        ? "No mistakes. Saved."
-        : "Saved.",
+  if (verdict === null) announce("Saved.");
+  else if (!verdict.judged)
+    puzzle.showCheckMessage(
+      `Saved. ${
+        verdict.kind === "sound"
+          ? foundNothing(verdict.mistakesChecked)
+          : CHECK_OUT_OF_REACH
+      }`,
+      false,
     );
-  }
 }
 
 /** Restore the quick-save slot for `puzzle`, confirming success with a

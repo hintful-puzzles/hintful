@@ -367,7 +367,7 @@ names:
   boxed: "a clue already walled in"
   reach: "a square only one clue can reach"
   overlap: "squares another clue must cover"
-  starve: "a fit that leaves no room"
+  starve: "a rectangle that would leave others no room"
   line: "a line no rectangle can cross"
 techniques:
   # A clue with one fit takes it: the line round it drawn, none inside. A

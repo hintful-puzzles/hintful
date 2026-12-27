@@ -198,8 +198,8 @@ names:
   crowdedLine: "a star that would crowd a line"
   crowdedRegion: "a star that would crowd a region"
   banded: "several lines counted together"
-  starvedLine: "a star that leaves a line short"
-  starvedRegion: "a star that leaves a region short"
+  starvedLine: "a star that would leave a line short"
+  starvedRegion: "a star that would leave a region short"
 techniques:
   # Nothing touching a star holds another. A star touching one makes the
   # marks inconsistent.

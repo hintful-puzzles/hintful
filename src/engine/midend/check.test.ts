@@ -294,7 +294,7 @@ describe("the check's verdict on the last move", () => {
       after.count === before.count - 1
         ? {
             followed: before.count === 0,
-            words: unshaped(phrase`Your last move follows from a count.`, "evident"),
+            words: unshaped(phrase`Correct, and forced: a count.`, "evident"),
           }
         : null,
     );
@@ -309,7 +309,7 @@ describe("the check's verdict on the last move", () => {
     const { m, said } = judgedGame();
     m.playMoves(["dec"]);
     expect(m.check()).toEqual({ kind: "sound", mistakesChecked: false, judged: true });
-    expect(said()?.activeHintExplanation).toBe("Your last move follows from a count.");
+    expect(said()?.activeHintExplanation).toBe("Correct, and forced: a count.");
     expect(said()?.activeCheck).toBe("followed");
     m.playMoves(["dec"]);
     m.check();

@@ -119,7 +119,7 @@ describe("puzzle-screen: Check-&-Save command", () => {
   it("saves a clean board (0 mistakes) and confirms on the button, not in a popup", async () => {
     vi.useFakeTimers();
     try {
-      const { host, check } = makeScreen({ canCheck: true });
+      const { host, check, showCheckMessage } = makeScreen({ canCheck: true });
       expect(justSaved("galaxies")).toBe(false);
       await host.commandMap["check-and-save"].call(host);
       expect(check).toHaveBeenCalledOnce();
@@ -130,9 +130,13 @@ describe("puzzle-screen: Check-&-Save command", () => {
       expect(showAlert).not.toHaveBeenCalled();
       expect(justSaved("galaxies")).toBe(true);
       expect(justSaved("lightup")).toBe(false);
-      // A screen reader hears the check as well as the save: "did the board
-      // survive?" is what the player pressed the button to find out.
-      expect(announce).toHaveBeenCalledWith("No mistakes. Saved.");
+      // The words under the board say what the check found, every time (owner,
+      // 2026-12-27), and are a live region, so nothing is announced beside them.
+      expect(showCheckMessage).toHaveBeenCalledWith(
+        expect.stringMatching(/^Saved\. No mistakes/),
+        false,
+      );
+      expect(announce).not.toHaveBeenCalled();
       const slot = () =>
         commandList({ puzzleId: "galaxies" } as CommandPuzzle, "").find(
           (entry) => entry.id === "check-and-save",
@@ -210,13 +214,16 @@ describe("puzzle-screen: Check-&-Save command", () => {
   });
 
   it("claims no mistakes only where findMistakes ran", async () => {
-    const { host } = makeScreen({
+    const { host, showCheckMessage } = makeScreen({
       canCheck: true,
       verdict: { kind: "sound", mistakesChecked: false },
     });
     await host.commandMap["check-and-save"].call(host);
     expect(quickSave).toHaveBeenCalledOnce();
-    expect(announce).toHaveBeenCalledWith("Saved.");
+    expect(showCheckMessage).toHaveBeenCalledWith(
+      expect.stringMatching(/^Saved\. Nothing wrong found/),
+      false,
+    );
   });
 
   it("on a game that cannot check, Check-&-Save is a plain quick-save", async () => {

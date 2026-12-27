@@ -51,7 +51,7 @@ const UNJUDGED: Readonly<Record<string, string>> = {
     "a thread that can come out still can later, and a mark is a note, so none is forced",
 };
 
-const DIRECT = /^Your last move follows from (?!the board)/;
+const DIRECT = /^Correct, and forced: /;
 
 describe("judgeMove", () => {
   it("asked the whole registry", () => {

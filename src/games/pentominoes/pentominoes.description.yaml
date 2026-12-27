@@ -332,11 +332,11 @@ names:
   lastWay: "a region's last way to grow"
   notItsShape: "a shape its letter doesn't have"
   besideItsLike: "a region beside another of its shape"
-  everyWay: "every way a region can lie"
-  noWay: "a square no way to lie covers"
+  everyWay: "squares a region always covers"
+  noWay: "a square a region can never cover"
   shapeTaken: "a shape already taken"
-  notWithBoth: "a shape over all of its letters"
-  everyWayOverAll: "every way to lie over all of its letters"
+  notWithBoth: "a square that can't share a shape with the letters"
+  everyWayOverAll: "squares a shape must cover to join its letters"
 techniques:
   # Two groups that have grown to touch, each with the same letter, are one
   # region, since like shapes share no side. Two letters side by side are

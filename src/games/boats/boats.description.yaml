@@ -358,9 +358,9 @@ names:
   hidden: "a hidden number read from the fleet"
   onlyRuns: "the only runs a boat fits"
   shared: "a line with little water left"
-  lastWater: "trying a line's last water"
-  lastShip: "trying a line's last boat segment"
-  centerTrial: "trying a middle segment's direction"
+  lastWater: "where a line's last water can go"
+  lastShip: "where a line's last boat segment can go"
+  centerTrial: "which way a middle segment can run"
 techniques:
   # A given square decides itself, and an end or a boat of one square the
   # squares round it: an end's boat continues away from the side it ends.

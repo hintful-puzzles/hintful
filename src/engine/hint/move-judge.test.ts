@@ -47,8 +47,8 @@ import {
 const EASY: FillParams = lightupGame.defaultParams();
 const UNREASONABLE: FillParams = { ...EASY, diff: 2 };
 
-const DIRECT = "Your last move follows from ";
-const CHAINED = "Your last move follows a few steps on, starting from ";
+const DIRECT = "Correct, and forced: ";
+const CHAINED = "Correct, but it takes more than one step to force, starting from ";
 
 type LightupState = ReturnType<typeof lightupGame.newState>;
 
@@ -77,16 +77,14 @@ describe("verdictOf", () => {
   it("names one, two and three techniques, and counts the rest", () => {
     const said = (techniques: readonly string[]): string =>
       verdictOf({ kind: "direct", techniques }).words.text;
-    expect(said(["a"])).toBe("Your last move follows from a.");
-    expect(said(["a", "b"])).toBe("Your last move follows from a, or b.");
-    expect(said(["a", "b", "c"])).toBe("Your last move follows from a, b, or c.");
-    expect(said(["a", "b", "c", "d"])).toBe(
-      "Your last move follows from a, b, or two more.",
-    );
+    expect(said(["a"])).toBe("Correct, and forced: a.");
+    expect(said(["a", "b"])).toBe("Correct, and forced: a, or b.");
+    expect(said(["a", "b", "c"])).toBe("Correct, and forced: a, b, or c.");
+    expect(said(["a", "b", "c", "d"])).toBe("Correct, and forced: a, b, or two more.");
     // Three that run past two lines on a phone are two and one more.
     const long = "a deduction with a long name of its own";
     expect(said([long, long, long])).toBe(
-      `Your last move follows from ${long}, ${long}, or one more.`,
+      `Correct, and forced: ${long}, ${long}, or one more.`,
     );
   });
 });
@@ -207,7 +205,7 @@ describe("judgeMove, where a chain began", () => {
 
   it("names a chain's start only where its replay confirms it", () => {
     // Each of a hint's moves, made alone on the board as dealt: most are a
-    // few steps on, and no Unruly technique's graph says what it read, so
+    // few steps, and no Unruly technique's graph says what it read, so
     // every earlier firing is a candidate.
     const game = unrulyGame;
     const params = game.defaultParams();

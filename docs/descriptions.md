@@ -52,8 +52,8 @@ A fill game, whose player fills in an answer:
    names the candidate walk's own deducing rungs too (`single`, and `dup`
    and `regionsFull` where a placed value reaches other cells,
    `hiddenSingle` where a unit holds every value): the walk's game refuses
-   to build without them, as a judged move would otherwise read "from the
-   board, a few steps on".
+   to build without them, as a judged move could otherwise name
+   nothing it takes.
 2. **Checks every technique it states sound** with
    `npx vitest run -c research/technique-check/vitest.config.ts describe-check`,
    which records each verdict in `src/describe/soundness.json`. The gate

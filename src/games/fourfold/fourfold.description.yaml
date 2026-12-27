@@ -185,12 +185,12 @@ kindWords:
 names:
   fullRegion: "a full region"
   square: "the last square of a 2×2"
-  everyWay: "a square every way takes in"
+  everyWay: "a square the piece always covers"
   noRoom: "a square a piece can't reach"
-  noWay: "a square no way takes in"
+  noWay: "a square the piece can never cover"
   link: "a square that joins the pieces"
-  ahead: "a square that leaves a region no way"
-  beside: "a way that leaves a region none"
+  ahead: "a square that would leave a region no fit"
+  beside: "a fit that would leave another region none"
 techniques:
   # A region that has its four shaded squares holds no more. One with more
   # makes the marks inconsistent.
