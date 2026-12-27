@@ -389,3 +389,44 @@ describe("TsWorkerPuzzle: the save it sends the page", () => {
     expect(latest()).not.toBe(dealt);
   });
 });
+
+describe("TsWorkerPuzzle — a canvas whose context the browser lost", () => {
+  // A phone's browser drops a canvas's context while the app is behind another,
+  // and hands it back blank, with its scale and origin gone.
+  it("is sized and painted from scratch when the context is restored", () => {
+    let transform = [1, 0, 0];
+    const context = {
+      scale: (x: number) => {
+        transform = [transform[0] * x, transform[1], transform[2]];
+      },
+      translate: (x: number, y: number) => {
+        transform = [transform[0], x, y];
+      },
+    };
+    const canvas = Object.assign(new EventTarget(), {
+      width: 0,
+      height: 0,
+      getContext: () => context,
+    });
+    const log: string[] = [];
+    const engine = {
+      canvasCleared: () => log.push("cleared"),
+      redraw: () => log.push(`painted at ${transform}`),
+      forceRedraw: () => {},
+      movedMarks: () => [],
+    } as unknown as EngineCore;
+    const worker = new TsWorkerPuzzle("fake", engine);
+    worker.attachCanvas(canvas as unknown as OffscreenCanvas, {
+      fontFamily: "sans",
+      fontWeight: "400",
+      fontStyle: "normal",
+    });
+    worker.setDrawingPalette(["#000000"], "light");
+    worker.resizeDrawing({ w: 100, h: 80 }, 3.5, { x: 5, y: 7 });
+    log.length = 0;
+    transform = [1, 0, 0];
+    canvas.dispatchEvent(new Event("contextrestored"));
+    expect(log).toEqual(["cleared", "painted at 4,-5,-7"]);
+    expect([canvas.width, canvas.height]).toEqual([400, 320]);
+  });
+});

@@ -222,22 +222,35 @@ techniques:
       where |S| > 0, M = {p in lyings(r) where not (S subset cells(p))} where |M| <= 6 or many = 1
     conclude: "n > 0 and forall c in S: place(c, 1)"
     says:
-      # The ways that miss a square it decides, and what rules them out.
-      terms: { why: "why(M, r)" }
+      # The ways that miss a square it decides, and what rules them out: said
+      # as what the piece would do without the square, since "it can't, so it
+      # must" left the player to find that out (the owner, 2026-12-27).
+      terms:
+        why: "why(M, r)"
+        one: "|S| = 1"
+        # The shape they all are, where they are one.
+        asI: "exists p in M: tetromino(p) = 0"
+        asL: "exists p in M: tetromino(p) = 1"
+        asS: "exists p in M: tetromino(p) = 3"
       marks:
         stripes: "cells(r)"
         outline: "by(M, r)"
         reads: "cells(r) + set(d over c in cells(r), d in adj8(c))"
-      move: "it must take in {ring}"
+      move: "{if one: it | they} must be {shaded}"
       wordings:
         - when: "|M| = 0"
           look: "{stripes: this region}'s piece always takes in {ring}, however it lies"
           move: "{ring: that square | those squares} must be {shaded}"
-        - when: "|outline| > 0 and why >= 4 and why < 7"
-          look: "Given {outline}, {stripes: this region}'s piece can't {or why: make a 2×2 | touch its own shape | be cut off}"
+        - when: "why = 2 and |outline| = 4 and (forall p in M, q in M: tetromino(p) = tetromino(q))"
+          look: "{without}, {stripes: this region}'s piece would be {aShape} touching {outlinedShape}"
         - when: "|outline| > 0 and why < 4"
-          look: "{stripes: this region}'s piece can't {or why: make a 2×2 | touch its own shape} at {outline}"
-        - look: "{stripes: this region}'s piece can't {or why: make a 2×2 | touch its own shape | be cut off}"
+          look: "{without}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape} at {outline}"
+        - when: "|outline| > 0"
+          look: >-
+            {fit: Given {outline}, {stripes: this region}'s piece {without} would {or why: make a 2×2 | touch its own shape | be cut off from the rest}
+            | Given {outline}, {stripes: this region}'s piece {without} would {or why: make a 2×2 | touch its own shape | be cut off}
+            | {without}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape | be cut off}}
+        - look: "{without}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape | be cut off from the rest}"
   # A square that no four joined squares of its region take in with the
   # region's shaded ones.
   - id: noRoom
@@ -263,16 +276,22 @@ techniques:
       where |D| >= 1 and |D| <= 3 and not (exists p in D: free(p, r))
     conclude: "place(c, 2)"
     says:
-      terms: { why: "why(D, r)" }
+      terms:
+        why: "why(D, r)"
+        asI: "exists p in D: tetromino(p) = 0"
+        asL: "exists p in D: tetromino(p) = 1"
+        asS: "exists p in D: tetromino(p) = 3"
       marks:
         stripes: "cells(r)"
         outline: "by(D, r)"
         reads: "cells(r) + set(d over x in cells(r), d in adj8(x))"
       move: "it must be {unshaded}"
       wordings:
+        - when: "why = 2 and |outline| = 4 and (forall p in D, q in D: tetromino(p) = tetromino(q))"
+          look: "With {ring} {shaded}, {stripes: this region}'s piece would be {aShape} touching {outlinedShape}"
         - when: "|outline| > 0 and why < 4"
           look: "With {ring} {shaded}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape} at {outline}"
-        - look: "With {ring} {shaded}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape | be cut off}"
+        - look: "With {ring} {shaded}, {stripes: this region}'s piece would {or why: make a 2×2 | touch its own shape | be cut off from the rest}"
   # A square without which some region's piece would be cut off from the
   # squares already shaded, or would have no way to lie at all.
   - id: link
@@ -325,13 +344,18 @@ techniques:
       marks: { stripes: "cells(g)", outline: "cells(p) - {c}", reads: "cells(r) + cells(g) + set(d over y in cells(r) + cells(g), d in adj8(y))" }
       wordings:
         - when: "only and why = 3"
-          look: "With {ring} {shaded}, its piece needs {outline} and leaves {stripes: this region}'s no room"
+          look: "With {ring} {shaded}, its own region's piece takes in {outline} too, leaving {stripes: this region}'s piece no room"
           move: "it must be {unshaded}"
         - when: "why = 3"
-          look: "With {ring} {unshaded}, its piece is {outline} and leaves {stripes: this region}'s no room"
+          look: "With {ring} {unshaded}, its own region's piece must be {outline}, leaving {stripes: this region}'s piece no room"
           move: "it must be {shaded}"
         - when: "only"
-          look: "With {ring} {shaded}, its piece needs {outline} and makes {stripes: this region}'s {fit: piece {or why: a 2×2 | touch its own shape} | {or why: a 2×2 | touch its own shape}}"
+          look: "With {ring} {shaded}, its own region's piece takes in {outline} too, and {stripes: this region}'s would {or why: make a 2×2 | touch its own shape}"
           move: "it must be {unshaded}"
-        - look: "With {ring} {unshaded}, its piece is {outline} and makes {stripes: this region}'s {fit: piece {or why: a 2×2 | touch its own shape} | {or why: a 2×2 | touch its own shape}}"
+        - look: "With {ring} {unshaded}, its own region's piece must be {outline}, and {stripes: this region}'s would {or why: make a 2×2 | touch its own shape}"
           move: "it must be {shaded}"
+phrases:
+  without: "{if one: without {ring} | missing any of {ring}}"
+  # A shape by its letter, as its key shows it.
+  aShape: "{if asI: an I | {if asL: an L | {if asS: an S | a T}}}"
+  outlinedShape: "{outline: the outlined {if asI: I | {if asL: L | {if asS: S | T}}}}"

@@ -278,7 +278,8 @@ export class PuzzleView extends SignalWatcher(LitElement) {
     // is randomly blank after the tab has been hidden/occluded or the app
     // is resuming. The offscreen canvas has the correct content, but it
     // isn't mirrored onscreen. (Although it seems Safari specific, redrawing
-    // on activation doesn't hurt in other browsers.)
+    // on activation doesn't hurt in other browsers.) A context lost
+    // meanwhile is the worker's to mend, as it is restored (`attachCanvas`).
     if (document.visibilityState === "visible") {
       await this.redraw();
     }
@@ -701,6 +702,9 @@ export class PuzzleView extends SignalWatcher(LitElement) {
       this.renderedHintMarks?.width ?? 0,
       this.puzzle?.hintRepaintIn(this.renderedColorScheme ?? "light") ?? null,
     );
+    // Its pixels are lost with its context, as the board's are.
+    if (this.colorCanvas)
+      this.colorCanvas.oncontextrestored = () => this.showHintColors();
   }
 
   /** Draw `view`, and only then have presses mapped through it. `atOnce`

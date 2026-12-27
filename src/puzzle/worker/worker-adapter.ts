@@ -414,15 +414,25 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
 
   attachCanvas(canvas: OffscreenCanvas, fontInfo: FontInfo): void {
     this.drawing = new Drawing(canvas, fontInfo);
+    // A browser may drop the canvas's context, as a phone's does behind another
+    // app, and give it back blank with its scale and origin gone, while the
+    // drawstate still says every tile is painted. So it is sized anew.
+    canvas.addEventListener("contextrestored", () => {
+      if (this.sized !== null) this.resizeDrawing(...this.sized);
+    });
   }
+  /** What the canvas was last sized to, by {@link resizeDrawing}. */
+  private sized: [size: Size, dpr: number, origin: Point] | null = null;
   deleteDrawing(): void {
     this.drawing = undefined;
   }
   detachCanvas(): void {
+    this.sized = null;
     this.drawing?.resize(1, 1, 1);
   }
   resizeDrawing({ w, h }: Size, dpr: number, origin: Point): void {
     if (!this.drawing) throw new Error("resizeDrawing: no canvas attached");
+    this.sized = [{ w, h }, dpr, origin];
     // `Drawing.resize` sets `canvas.width`/`height`, which under `{alpha:false}`
     // resets the backing store to opaque black, so every tile the game's
     // `redraw` has cached is gone. `canvasCleared` drops the drawstate, and the

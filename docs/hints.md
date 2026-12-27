@@ -444,6 +444,12 @@ row.
 
 ### The premise must single out the conclusion
 
+**Say what breaks if the move is not made, and where.** "This region's piece
+can't touch its own shape, so it must take in this square" leaves the player to
+find the piece that would; "Without this square, this region's piece would be
+an L touching the outlined L" shows it (owner, 2026-12-27). A count or an
+only-one-left needs no supposition.
+
 State the premise that discriminates this move from the others. Where two
 candidate moves both satisfy the stated premise, the sentence describes the
 wrong reason, even when the move is right: find the premise that separates

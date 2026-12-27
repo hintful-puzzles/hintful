@@ -6,5 +6,5 @@
   "noWay": "With this square shaded, this region's piece would make a 2×2 at the outlined squares, so it must be clear.",
   "link": "With this square clear, this region's piece would be cut off from other shaded squares, so it must be shaded.",
   "ahead": "With this square and the outlined squares shaded, this region's piece would make a 2×2 or touch its own shape, so it must be clear.",
-  "beside": "With this square clear, its piece is the outlined squares and leaves this region's no room, so it must be shaded."
+  "beside": "With this square clear, its own region's piece must be the outlined squares, leaving this region's piece no room, so it must be shaded."
 }
