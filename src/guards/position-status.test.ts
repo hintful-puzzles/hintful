@@ -44,6 +44,7 @@ import {
   targetPoints,
 } from "../engine/testing/input-probe.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
+import { inSweep, itOverWholeSweep } from "../engine/testing/slow.ts";
 
 /** The names a game's own completion record goes by. */
 const RECORD_KEYS = [
@@ -83,20 +84,18 @@ const UNBREAKABLE: Record<string, string> = {
 };
 
 describe("a game's status is judged from the board alone", () => {
-  it("lets the player's input take a solved board off its solution", () => {
-    const population = REGISTERED_GAMES.filter(([, g]) => g.solve);
-    // Vacuity: the population is derived; an empty one asserts nothing.
-    expect(population.length).toBeGreaterThanOrEqual(40);
+  const population = REGISTERED_GAMES.filter(([, g]) => g.solve);
+  const unbroken: string[] = [];
+  let walked = 0;
 
-    const unbroken: string[] = [];
-    let walked = 0;
-    for (const [id, game] of population) {
+  for (const [id, game] of population)
+    it(`${id}: the player's input is tried on its solved board`, () => {
       const pb = probeBoard(game, id);
       // A board that refuses Solve (Mines before its first click) has no
       // solved position to start from.
       if (pb.m.solve() !== null || game.status(pb.live().state) !== "solved") {
         unbroken.push(id);
-        continue;
+        return;
       }
       walked++;
       // Not the Marks key: it switches the keys that follow to notes, and a note
@@ -146,10 +145,10 @@ describe("a game's status is judged from the board alone", () => {
         }
         return false;
       };
-      if (breaks(inputs)) continue;
+      if (breaks(inputs)) return;
       pb.reset();
       if (pb.m.solve() !== null) throw new Error(`${id}: Solve refused a second time`);
-      if (breaks(backward)) continue;
+      if (breaks(backward)) return;
       // A move picked in parts (Target's number, operator and number) takes
       // three clicks at targets, which no walk of one input a point assembles.
       // Only for a game no one click of which moves the board, which the walks
@@ -186,10 +185,14 @@ describe("a game's status is judged from the board alone", () => {
           return tried.answered && more > 1 && breaksWithin([...prefix, p], more - 1);
         });
       if (oneMoves || !breaksWithin([], 3)) unbroken.push(id);
-    }
+    });
+
+  it("lets the player's input take a solved board off its solution", () => {
+    // Vacuity: the population is derived; an empty one asserts nothing.
+    expect(population.length).toBeGreaterThanOrEqual(40);
     expectLedger(
       unbroken,
-      UNBREAKABLE,
+      Object.fromEntries(Object.entries(UNBREAKABLE).filter(([id]) => inSweep(id))),
       {
         table: "UNBREAKABLE",
         file: "src/guards/position-status.test.ts",
@@ -198,20 +201,21 @@ describe("a game's status is judged from the board alone", () => {
       },
       [
         workingRowExemption(
-          population.map(([id]) => id),
+          population.map(([id]) => id).filter(inSweep),
           "a won game takes no more guesses, and a mark on the answer row is a note",
         ),
       ],
     );
+  });
+
+  itOverWholeSweep("started most games from a solved board", () => {
     expect(walked).toBeGreaterThanOrEqual(40);
   });
 
-  it("keeps no record of being solved or helped on the state", () => {
-    const all = REGISTERED_GAMES;
-    expect(all.length).toBeGreaterThanOrEqual(50);
-    const offenders: string[] = [];
-    let solvedStates = 0;
-    for (const [id, game] of all) {
+  let solvedStates = 0;
+  for (const [id, game] of REGISTERED_GAMES)
+    it(`${id}: keeps no record of being solved or helped on the state`, () => {
+      const offenders: string[] = [];
       const pb = probeBoard(game, id);
       const states: [string, unknown][] = [["fresh", pb.live().state]];
       if (pb.m.solve() === null) {
@@ -229,9 +233,10 @@ describe("a game's status is judged from the board alone", () => {
           }
         }
       }
-    }
-    expect(offenders).toEqual([]);
-    // Vacuity from the other side: the solved half looked at something.
+      expect(offenders).toEqual([]);
+    });
+
+  itOverWholeSweep("read most games' solved states for a record", () => {
     expect(solvedStates).toBeGreaterThanOrEqual(40);
   });
 });

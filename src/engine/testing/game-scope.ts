@@ -23,6 +23,11 @@
  * The second half above is still what makes a staged game's cases the whole of
  * that game's verdict.
  *
+ * **The fixtures that are games** (`fixture-games.ts`) are walked by the same
+ * guards, each case titled as a game's is, and are in a scope together, under
+ * {@link FIXTURES}. No game's own files can turn one red, so a run about a game
+ * skips them; a change to code outside the games runs them all.
+ *
  * **The scope travels as one variable, `GATE_GAME_SCOPE`**, which
  * `scripts/gate.sh` sets from `select-tests.ts`'s plan. Two things read it, and
  * they must agree about which games ran: `vitest.config.ts` turns it into the
@@ -40,6 +45,9 @@
  * game's. */
 const NO_GAME = "-";
 
+/** What a scope lists to run the fixtures' cases, beside the games' ids. */
+export const FIXTURES = "fixtures";
+
 /** The scope a run was given, or `null` when its sweeps are whole. An empty
  * list is a run that skips every game's cases. */
 export function scopeFromEnv(
@@ -54,7 +62,7 @@ export function scopeFromEnv(
 
 /**
  * A `vitest -t` pattern that runs every test except the cases titled for a game
- * outside `scope`.
+ * outside `scope`, or for a fixture where it does not list {@link FIXTURES}.
  *
  * Vitest matches the pattern against the test's describe titles and its own
  * title joined by single spaces, so a case's `<id>: ` can only be recognized at
@@ -65,8 +73,12 @@ export function scopeFromEnv(
 export function otherGamesFilter(
   scope: readonly string[],
   allIds: readonly string[],
+  fixtureIds: readonly string[],
 ): string | null {
-  const others = allIds.filter((id) => !scope.includes(id)).sort();
+  const others = [
+    ...allIds.filter((id) => !scope.includes(id)),
+    ...(scope.includes(FIXTURES) ? [] : fixtureIds),
+  ].sort();
   if (others.length === 0) return null;
   // An id is spliced into a regex unescaped, so refuse one that could mean
   // something there; the callers turn the throw into "no narrowing".

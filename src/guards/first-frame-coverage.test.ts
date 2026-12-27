@@ -99,7 +99,7 @@ describe("first-frame coverage", () => {
   });
 
   it.each(REGISTERED_GAMES)(
-    "%s paints its whole canvas on the first frame",
+    "%s: paints its whole canvas on the first frame",
     (_id, game) => {
       const params = game.encodeParams(game.defaultParams(), true);
       const { recording, size } = renderScenario({ game, id: `${params}#coverage` });

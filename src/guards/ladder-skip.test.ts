@@ -13,6 +13,7 @@ import { getTsGame } from "../engine/midend/registry.ts";
 import { CellMarks } from "../engine/solve/cell-marks.ts";
 import { dealt, dealtAgain } from "../engine/testing/dealt.ts";
 import { type AnyGame, gatePresets } from "../engine/testing/hint-games.ts";
+import { inSweep } from "../engine/testing/slow.ts";
 import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";
 import { parsed, resolveSpecifier, usesOf } from "../engine/testing/syntax.ts";
 
@@ -61,7 +62,8 @@ function unskipped(game: AnyGame, params: unknown): string {
  * holds most of the cost (`docs/testing.md` § "A sweep too long for one
  * worker"). */
 const CASES = ofThisShare(
-  SKIPPING.flatMap((id) => {
+  // Listing a game's boards deals some, so a scoped run lists its own games'.
+  SKIPPING.filter(inSweep).flatMap((id) => {
     const game = getTsGame(id) as AnyGame;
     return gatePresets(game).map(({ title, params }) => ({ id, game, title, params }));
   }),
@@ -74,7 +76,7 @@ describe.runIf(FIRST_SHARE || CASES.length > 0)(
     if (FIRST_SHARE)
       it("has games to compare, each with a board", () => {
         expect(SKIPPING.length).toBeGreaterThan(0);
-        for (const id of SKIPPING)
+        for (const id of SKIPPING.filter(inSweep))
           expect(gatePresets(getTsGame(id) as AnyGame).length, id).toBeGreaterThan(0);
       });
 

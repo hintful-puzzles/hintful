@@ -13,12 +13,13 @@
  * costs time and never a case.
  */
 import { describe, expect, it } from "vitest";
-import { otherGamesFilter, scopeFromEnv } from "./game-scope.ts";
+import { FIXTURES, otherGamesFilter, scopeFromEnv } from "./game-scope.ts";
 
 const ALL = ["loopy", "net", "netslide", "pearl", "solo"];
+const FIXTURE_IDS = ["banding", "piping"];
 
 function runs(scope: string[], name: string): boolean {
-  const pattern = otherGamesFilter(scope, ALL);
+  const pattern = otherGamesFilter(scope, ALL, FIXTURE_IDS);
   return pattern === null || new RegExp(pattern).test(name);
 }
 
@@ -66,11 +67,19 @@ describe("the name filter a game scope makes", () => {
     expect(runs(["net"], "a sweep netslide: case")).toBe(false);
   });
 
-  it("skips nothing when every game is in scope", () => {
-    expect(otherGamesFilter(ALL, ALL)).toBeNull();
+  it("skips a fixture's case unless the scope lists the fixtures", () => {
+    expect(runs(["pearl"], "a warm frame matches a fresh one piping: repaints")).toBe(
+      false,
+    );
+    expect(runs(["pearl", FIXTURES], "a warm frame piping: repaints")).toBe(true);
+    expect(runs([FIXTURES], "a warm frame pearl: repaints")).toBe(false);
+  });
+
+  it("skips nothing when every game and fixture is in scope", () => {
+    expect(otherGamesFilter([...ALL, FIXTURES], ALL, FIXTURE_IDS)).toBeNull();
   });
 
   it("refuses an id that would change the pattern's meaning", () => {
-    expect(() => otherGamesFilter([], ["pearl", "a|b"])).toThrow();
+    expect(() => otherGamesFilter([], ["pearl", "a|b"], [])).toThrow();
   });
 });

@@ -10,6 +10,7 @@ import { dealt } from "../engine/testing/dealt.ts";
 import { gamesUsing } from "../engine/testing/enrollment.ts";
 import { gatePresets, HINT_GAMES } from "../engine/testing/hint-games.ts";
 import { ladderContinuity } from "../engine/testing/ladder-continuity.ts";
+import { inSweep, itOverWholeSweep } from "../engine/testing/slow.ts";
 import type { UseKind } from "../engine/testing/syntax.ts";
 
 const IDS = HINT_GAMES.map(([id]) => id);
@@ -51,6 +52,8 @@ const MAX_SEEDS = 40;
  */
 const DRIVING = using("src/engine/solve/ladder-walk.ts", "ladderWalk", "call");
 const CONTINUING: readonly string[] = DRIVING.filter((id) => {
+  // Asking walks a dealt board, so a scoped run asks its own games.
+  if (!inSweep(id)) return false;
   const [{ game, state }] = corpus(id);
   return ladderContinuity(game, state).continuing > 0;
 });
@@ -64,7 +67,7 @@ const CONTINUING: readonly string[] = DRIVING.filter((id) => {
 const MAX_AVOIDABLE = 0.05;
 
 describe("ladder hint plans continue from their latest step where they can", () => {
-  it("finds the games that continue", () => {
+  itOverWholeSweep("finds the games that continue", () => {
     expect(CONTINUING).toContain("loopy");
   });
 
@@ -74,7 +77,7 @@ describe("ladder hint plans continue from their latest step where they can", () 
     const own = using("src/engine/solve/hint-frontier.ts", "HintFrontier", "new");
     expect(own.length).toBeGreaterThan(0);
     const off = using("src/engine/hint/hint-plan.ts", "deduceHintPlan", "call").filter(
-      (id) => !CONTINUING.includes(id) && !own.includes(id),
+      (id) => inSweep(id) && !CONTINUING.includes(id) && !own.includes(id),
     );
     expect(
       off,

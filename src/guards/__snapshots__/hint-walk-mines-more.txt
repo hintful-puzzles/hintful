@@ -1,3 +1,0 @@
-9x9, 10 mines #1: 22 steps, solved, 81f59b20961f054e [alone.exact:7 alone.met:10 first:1 pair.same:2 pair.split:2]
-9x9, 10 mines #2: 28 steps, solved, 8358512287be00aa [alone.exact:7 alone.met:18 first:1 pair.split:2]
-9x9, 10 mines #3: 20 steps, solved, b47cdd489658e504 [alone.exact:8 alone.met:8 first:1 pair.same:1 pair.split:2]

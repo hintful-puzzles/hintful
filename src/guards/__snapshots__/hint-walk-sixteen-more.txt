@@ -1,3 +1,0 @@
-3x3 #1: 5 steps, solved, 7100a9218c1b9d03 [home:2 next:2 settingUp:1]
-3x3 #2: 5 steps, solved, e56270865cb66c12 [home:1 next:2 settingUp:2]
-3x3 #3: 8 steps, solved, 1b28b60ce8c54bca [home:3 next:1 settingUp:4]

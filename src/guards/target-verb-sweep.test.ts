@@ -170,7 +170,7 @@ describe("a game's declared sweep is what a drag does", () => {
     expect(sweeping().length).toBeGreaterThanOrEqual(2);
   });
 
-  it.each(sweeping())("%s", (id, game) => {
+  it.each(sweeping())("%s: a drag repeats its press", (id, game) => {
     if (!game.targetVerbs) throw new Error(`${id} declares no verbs`);
     expectDragRepeatsThePress(game, id, game.targetVerbs);
   });

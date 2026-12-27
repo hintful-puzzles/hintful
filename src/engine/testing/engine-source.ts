@@ -15,7 +15,7 @@
  *
  * Dev/test-only; never imported by production code.
  */
-import { linesMatching, stripComments } from "./code-lines.ts";
+import { linesMatching } from "./code-lines.ts";
 
 const engineSource = (() => {
   // Root-anchored deliberately: a `../**/*.ts` glob from this file normalizes a
@@ -42,7 +42,5 @@ export const SCANNED_ENGINE_FILES = engineSource.size;
  * The engine counterpart to `codeLinesMatching` in `enrollment.ts`,
  * comment-stripped for the same reason. */
 export function engineCodeLinesMatching(re: RegExp): { id: string; line: string }[] {
-  return [...engineSource].flatMap(([path, text]) =>
-    linesMatching(path, stripComments(text), re),
-  );
+  return [...engineSource].flatMap(([path, text]) => linesMatching(path, text, re));
 }

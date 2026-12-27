@@ -13,5 +13,6 @@ listing the collection, not testing it.
 
 ## Impact
 
-`vitest.config.ts`, the guards' shared helpers, `scripts/game.ts`, `docs/testing.md`. No test
+`vitest.config.ts`, the guards' shared helpers, `scripts/game.ts`, `scripts/hint-sweeps.ts`,
+`docs/testing.md`. No test
 is dropped without what it would catch being named.

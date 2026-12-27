@@ -1,6 +1,0 @@
-5x5 Easy #1: 19 steps, solved, aa36dcf0553a9d24 [clue:15 loop:4]
-5x5 Easy #2: 15 steps, solved, e24a3e22bd16d206 [clue:13 loop:2]
-5x5 Easy #3: 14 steps, solved, e57c3ebe1775c36c [clue:12 loop:2]
-5x5 Normal #1: 23 steps, solved, 02fe6f1475098c58 [clue:15 line:2 pair:3 same:1 share:2]
-5x5 Normal #2: 19 steps, solved, 703aed7cdef5077a [clue:13 line:2 loop:2 pair:2]
-5x5 Normal #3: 16 steps, solved, d31ba90727dc90ef [clue:11 line:1 loop:3 pair:1]

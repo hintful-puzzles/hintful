@@ -105,19 +105,19 @@ describe("a gesture does not survive the board changing under it", () => {
     },
   );
 
-  it("a move made by a key with the pointer down is typed where the press pointed", () => {
-    // The one board change that does not end the gesture: a press selects a
-    // cell, and a digit typed with that finger still down goes into it. The
-    // same key after the release is the control, so the two must leave the
-    // same board and the same `Ui`.
-    let exercised = 0;
-    for (const { id, game } of builtGames()) {
+  let exercised = 0;
+  for (const [id, game] of REGISTERED_GAMES)
+    it(`${id}: a move made by a key with the pointer down is typed where the press pointed`, () => {
+      // The one board change that does not end the gesture: a press selects a
+      // cell, and a digit typed with that finger still down goes into it. The
+      // same key after the release is the control, so the two must leave the
+      // same board and the same `Ui`.
       const b = probeBoard(game, id);
       const keys = b.m
         .requestKeys()
         .map((k) => k.button)
         .filter((k) => k !== PENCIL_MODE_BUTTON);
-      if (keys.length === 0) continue;
+      if (keys.length === 0) return;
       const typedAfter = (p: Point, key: number, held: boolean) => {
         b.reset();
         const claimed = b.m.processInput(p.x, p.y, LEFT_BUTTON);
@@ -131,18 +131,20 @@ describe("a gesture does not survive the board changing under it", () => {
       };
       // The first point at which a key typed after a click makes a move.
       const at = probePoints(b.size).find((p) => typedAfter(p, keys[0], false).moved);
-      if (at === undefined) continue;
+      if (at === undefined) return;
       const control = typedAfter(at, keys[0], false);
       const held = typedAfter(at, keys[0], true);
       // A game that selects on the release (Group, whose press arms a drag)
       // has nothing selected for the key yet.
-      if (!held.moved) continue;
+      if (!held.moved) return;
       exercised++;
       expect(held.open, `${id}: the press outlived the key's move`).toBe(false);
       expect(held.where, `${id}: typed under the press and typed after it`).toBe(
         control.where,
       );
-    }
+    });
+
+  itOverWholeSweep("typed under a press in enough games to mean something", () => {
     expect(exercised).toBeGreaterThanOrEqual(8);
   });
 });

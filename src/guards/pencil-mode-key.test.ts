@@ -132,14 +132,12 @@ describe("every game that takes notes offers the Marks key", () => {
     });
   }
 
-  it("offers it nowhere else", () => {
-    // The other direction: a keypad key that toggles a mode the game does not
-    // have is a control that does nothing when pressed.
-    const offered = builtGames()
-      .filter((g) => renderedKeys(g.id).some((k) => k.button === PENCIL_MODE_BUTTON))
-      .map((g) => g.id);
-    expect(offered).toEqual(noteTaking.map((g) => g.id));
-  });
+  for (const { id } of builtGames().filter((g) => !noteTaking.includes(g)))
+    it(`${id}: takes no notes, and offers no Marks key`, () => {
+      // The other direction: a keypad key that toggles a mode the game does not
+      // have is a control that does nothing when pressed.
+      expect(renderedKeys(id).map((k) => k.button)).not.toContain(PENCIL_MODE_BUTTON);
+    });
 
   for (const { id, game } of noteTaking) {
     it(`${id}: the mode the app is told is the mode the Ui holds, after every input`, () => {

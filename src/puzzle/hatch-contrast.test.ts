@@ -20,6 +20,7 @@ import { gamesCallingMethod, REGISTERED_IDS } from "../engine/testing/enrollment
 import { gatePresets, HINT_GAMES } from "../engine/testing/hint-games.ts";
 import { opsOfKind, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../engine/testing/render-scenario.ts";
+import { itOverWholeSweep } from "../engine/testing/slow.ts";
 import * as magnets from "../generated/games/magnets/magnets.compiled.ts";
 import { schemeOf, schemePalettes } from "./testing/scheme-palettes.ts";
 
@@ -224,16 +225,15 @@ describe("a step that names a line or region draws it, and only then", () => {
       .filter((r) => r.role === "stripes")
       .reduce((n, r) => n + r.elements.length, 0);
 
-  it("draws a hatch exactly where a step names a line or region, over every hinting game", () => {
-    let naming = 0;
-    let silent = 0;
-    const gamesNaming = new Set<string>();
-    for (const [id, game] of HINT_GAMES) {
+  let silent = 0;
+  const gamesNaming = new Set<string>();
+
+  for (const [id, game] of HINT_GAMES)
+    it(`${id}: draws a hatch exactly where a step names a line or region`, () => {
       const palette = game.colors(DEFAULT_BACKGROUND);
       const [first] = gatePresets(game);
-      if (!first) continue;
       const midend = new Midend(game);
-      if (beginDealt(midend, game, first.params)) continue;
+      expect(beginDealt(midend, game, first.params)).toBeNull();
       midend.size({ w: 700, h: 700 });
       for (let ask = 0; ask < 6 && !midend.hint(); ask++) {
         for (let n = 0; n < 12 && midend.activeHintStep(); n++) {
@@ -248,7 +248,6 @@ describe("a step that names a line or region draws it, and only then", () => {
               drawn,
               `${id}: a step names a line or region and draws no hatch`,
             ).toBeGreaterThan(0);
-            naming++;
             gamesNaming.add(id);
           } else {
             expect(drawn, `${id}: a step names nothing and draws a hatch`).toBe(0);
@@ -257,11 +256,12 @@ describe("a step that names a line or region draws it, and only then", () => {
           midend.executeHint();
         }
       }
-    }
+    });
+
+  itOverWholeSweep("saw steps that name a line, a region and neither", () => {
     // Both halves looked at something, and games naming lines and regions are
     // both in. (Seismic and Galaxies name a region only past this walk's reach;
     // their own hint tests pin their hatch.)
-    expect(naming).toBeGreaterThan(0);
     expect(silent).toBeGreaterThan(0);
     for (const id of ["magnets", "keen", "rome", "filling", "palisade", "crossing"])
       expect([...gamesNaming], id).toContain(id);

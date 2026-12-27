@@ -112,8 +112,38 @@ export interface ImportEdge {
   readonly kind: "value" | "type" | "dynamic";
 }
 
+/** `answer` computed once per tree and `key`. A family's trees are source of
+ * every game built on it, and a guard asks by game, so without this each
+ * question walks each shared tree as often as there are games. */
+function oncePerTree<K, R>(
+  answer: (sf: ts.SourceFile, key: K) => readonly R[],
+  keyOf: (key: K) => string,
+): (sf: ts.SourceFile, key: K) => readonly R[] {
+  const known = new WeakMap<ts.SourceFile, Map<string, readonly R[]>>();
+  return (sf, key) => {
+    let answers = known.get(sf);
+    if (answers === undefined) {
+      answers = new Map();
+      known.set(sf, answers);
+    }
+    const id = keyOf(key);
+    let found = answers.get(id);
+    if (found === undefined) {
+      found = answer(sf, key);
+      answers.set(id, found);
+    }
+    return found;
+  };
+}
+
 /** Every import, re-export and literal `import()` in `sf`. */
-export function importsOf(sf: ts.SourceFile): ImportEdge[] {
+export function importsOf(sf: ts.SourceFile): readonly ImportEdge[] {
+  return edgesOnce(sf, null);
+}
+
+const edgesOnce = oncePerTree<null, ImportEdge>(findImports, () => "");
+
+function findImports(sf: ts.SourceFile): ImportEdge[] {
   const edge = (spec: string, kind: ImportEdge["kind"]): ImportEdge => ({
     spec,
     module: resolveSpecifier(sf.fileName, spec),
@@ -286,10 +316,20 @@ function use(node: Use["node"]): Use {
  * from elsewhere is not counted, and an import under another name is. A name
  * a function declares for itself shadowing the import is not told apart.
  */
-export function usesOf(sf: ts.SourceFile, ref: ExportRef): Use[] {
-  const locals = new Set<string>();
+export function usesOf(sf: ts.SourceFile, ref: ExportRef): readonly Use[] {
+  return usesOnce(sf, ref);
+}
+
+const usesOnce = oncePerTree(findUses, (ref: ExportRef) => `${ref.module} ${ref.name}`);
+
+/** The names `sf` knows `ref` by: its own, the export's in the module that
+ * declares it and each named import's; and each namespace holding it. */
+function boundNames(
+  sf: ts.SourceFile,
+  ref: ExportRef,
+): { locals: Set<string>; namespaces: Set<string> } {
+  const locals = new Set<string>(sf.fileName === ref.module ? [ref.name] : []);
   const namespaces = new Set<string>();
-  if (sf.fileName === ref.module) locals.add(ref.name);
   for (const st of sf.statements) {
     if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier))
       continue;
@@ -301,19 +341,22 @@ export function usesOf(sf: ts.SourceFile, ref: ExportRef): Use[] {
       for (const el of bindings.elements)
         if ((el.propertyName ?? el.name).text === ref.name) locals.add(el.name.text);
   }
+  return { locals, namespaces };
+}
+
+function findUses(sf: ts.SourceFile, ref: ExportRef): Use[] {
+  const { locals, namespaces } = boundNames(sf, ref);
   if (locals.size === 0 && namespaces.size === 0) return [];
   const uses: Use[] = [];
   for (const n of nodesOf(sf)) {
     if (!ts.isIdentifier(n)) continue;
+    if (n.text !== ref.name && !locals.has(n.text)) continue;
     if (ts.findAncestor(n, ts.isImportDeclaration) !== undefined) continue;
     const p = n.parent;
     // `x.name` and `{ name: … }` spell the name without referring to it.
     if (ts.isPropertyAccessExpression(p) && p.name === n) {
-      if (
-        n.text === ref.name &&
-        ts.isIdentifier(p.expression) &&
-        namespaces.has(p.expression.text)
-      )
+      const from = p.expression;
+      if (n.text === ref.name && ts.isIdentifier(from) && namespaces.has(from.text))
         uses.push(use(p));
       continue;
     }

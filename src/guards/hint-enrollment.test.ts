@@ -24,6 +24,7 @@ import { describe, expect, it } from "vitest";
 import { difficultyTiers, tierOf } from "../engine/contract/difficulty.ts";
 import { hasHint } from "../engine/contract/game.ts";
 import {
+  type AnyGame,
   REGISTERED_GAME_COUNT,
   REGISTERED_GAMES,
 } from "../engine/testing/enrollment.ts";
@@ -34,6 +35,7 @@ import {
   leafPresets,
   presetAxes,
 } from "../engine/testing/presets.ts";
+import { itOverWholeSweep } from "../engine/testing/slow.ts";
 import { SCANNED_TEST_FILES, testFilesUsing } from "../engine/testing/test-source.ts";
 
 describe("the hint-guard enrolled set is derived, and non-vacuous", () => {
@@ -265,21 +267,19 @@ describe("a cross-game sweep takes its boards from the slice", () => {
 const NO_BOARD: Record<string, string> = {};
 
 describe("every choice the Custom dialog offers is dealt", () => {
-  const rows = REGISTERED_GAMES.map(([id, game]) => ({
-    id,
-    game,
-    // What a guard is handed: `gatePresets` for a hinting game, and the same
-    // function beneath it for the rest, which `desc-error-games.test.ts` calls.
-    dealt: hasHint(game) ? gatePresets(game) : dealtBoards(game),
-  }));
+  // What a guard is handed: `gatePresets` for a hinting game, and the same
+  // function beneath it for the rest, which `desc-error-games.test.ts` calls.
+  const boardsOf = (game: AnyGame) =>
+    hasHint(game) ? gatePresets(game) : dealtBoards(game);
 
-  it("deals a board for every value of every closed set, or says why not", () => {
-    // Recomputed from `paramConfig` and the dealt boards alone, never through
-    // `unofferedValues`, so this fails when the derivation is wrong and not
-    // only when it disagrees with itself.
-    const undealt: string[] = [];
-    let examined = 0;
-    for (const { id, game, dealt } of rows) {
+  let examined = 0;
+  for (const [id, game] of REGISTERED_GAMES)
+    it(`${id}: deals a board for every value of every closed set, or says why not`, () => {
+      // Recomputed from `paramConfig` and the dealt boards alone, never through
+      // `unofferedValues`, so this fails when the derivation is wrong and not
+      // only when it disagrees with itself.
+      const undealt: string[] = [];
+      const dealt = boardsOf(game);
       for (const item of game.paramConfig) {
         if (item.type === "string") continue;
         const held = new Set(dealt.map((e) => item.get(e.params)));
@@ -295,41 +295,46 @@ describe("every choice the Custom dialog offers is dealt", () => {
           if (!held.has(value)) undealt.push(`${id}: ${item.kw} = ${words}`);
         }
       }
-    }
+      const excused = Object.keys(NO_BOARD).filter((key) => key.startsWith(`${id}: `));
+      expect(undealt.sort()).toEqual(excused.sort());
+    });
+
+  itOverWholeSweep("examined enough values to mean something", () => {
     // How many values the loop looked at, for the reason every count here has
     // one. 229 when written, floored well beneath it.
     expect(examined, "no closed-set value examined").toBeGreaterThan(150);
-    expect(undealt.sort()).toEqual(Object.keys(NO_BOARD).sort());
     for (const [key, why] of Object.entries(NO_BOARD))
       expect(why.length, `${key}'s entry states no reason`).toBeGreaterThan(80);
   });
 
-  it("writes onto a copy, and leaves every game's menu as it was", () => {
-    // A menu hands out the game's own preset objects, so a setter that reached
-    // one would change what every later test and every later deal reads. The
-    // copy is one level deep, which is enough while no setter writes through
-    // a field; this is what says so.
-    for (const [id, game] of REGISTERED_GAMES) {
+  for (const [id, game] of REGISTERED_GAMES)
+    it(`${id}: dealing writes onto a copy, and leaves its menu as it was`, () => {
+      // A menu hands out the game's own preset objects, so a setter that reached
+      // one would change what every later test and every later deal reads. The
+      // copy is one level deep, which is enough while no setter writes through
+      // a field; this is what says so.
       const menu = () =>
         leafPresets(game).map((e) => game.encodeParams(e.params, true));
       const before = menu();
       dealtBoards(game, { every: true });
       expect(menu(), `${id}: dealing changed a preset`).toEqual(before);
-    }
-  });
+    });
 
-  it("reaches the tiers and rules no menu offered", () => {
-    // **The known positive.** The case above reads every value through the
+  itOverWholeSweep("reaches the tiers and rules no menu offered", () => {
+    // **The known positive.** The cases above read every value through the
     // item's own `get`, so a `set` that wrote nothing and a `get` that read
     // nothing would agree with each other. These name boards by the params
     // they carry: each is a value no preset holds, and a menu that later gains
     // the value keeps them true.
-    const dealtFor = (id: string): Record<string, unknown>[] =>
-      (rows.find((r) => r.id === id)?.dealt ?? []).map(
-        (e) => e.params as Record<string, unknown>,
-      );
+    const games = new Map(REGISTERED_GAMES);
+    const dealtFor = (id: string): Record<string, unknown>[] => {
+      const game = games.get(id);
+      return game === undefined
+        ? []
+        : boardsOf(game).map((e) => e.params as Record<string, unknown>);
+    };
     const tierDealt = (id: string, tier: string): boolean => {
-      const game = rows.find((r) => r.id === id)?.game;
+      const game = games.get(id);
       const tiers = game ? difficultyTiers(game) : null;
       if (!game || !tiers) return false;
       return dealtFor(id).some((p) => tiers[tierOf(game, p)] === tier);

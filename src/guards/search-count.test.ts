@@ -237,13 +237,14 @@ function countSubject(subject: Subject): Tally {
 describe("a search's verdict against a count of the answers", () => {
   const tallies = new Map<string, Tally>();
 
-  it.each(SUBJECTS)("$id: its search agrees with the count", (subject) => {
-    const tally = countSubject(subject);
-    tallies.set(subject.id, tally);
-    expect(tally.wrong).toEqual([]);
-    expect(tally.unsettled, "boards too large to settle").toBe(0);
-    expect(tally.one + tally.several).toBeGreaterThan(0);
-  });
+  for (const subject of SUBJECTS)
+    it(`${subject.id}: its search agrees with the count`, () => {
+      const tally = countSubject(subject);
+      tallies.set(subject.id, tally);
+      expect(tally.wrong).toEqual([]);
+      expect(tally.unsettled, "boards too large to settle").toBe(0);
+      expect(tally.one + tally.several).toBeGreaterThan(0);
+    });
 
   // A verdict of "one" is what a broken branch order gives too, so each
   // branch must have been asked of boards with several answers.

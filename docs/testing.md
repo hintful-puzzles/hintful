@@ -249,7 +249,7 @@ midend, as the player meets it, is the cross-game guards'
 
 Run `npm run game -- <id>` while you write a game, after each concern you
 change. It takes about a minute and runs what a commit staging the game
-would, with the other games' cases skipped; its header in
+would, with the other games' cases and the fixtures' skipped; its header in
 [`scripts/game.ts`](../scripts/game.ts) lists the steps. It starts with
 `npm run fast-checks` (§ "What runs when"), so it formats every file the
 work changed, the engine's included, and its checks read the whole tree:
@@ -781,9 +781,13 @@ walk fingerprint 3, firing replay 2, the hint frontier 1, ladder continuity 1;
 all under `src/engine/`) and three a cost budget that only CI's runners can judge.
 Those sweeps are narrowed to the games a push reaches and cut to the push's
 ceiling, so the push's tests found them no sooner than CI did, at minutes a push.
-`npm run test:hint-sweeps` runs the sweeps whole (about four minutes): run it
-after a change to a hint planner, a sentence engine or a hint guard, before the
-push.
+`npm run test:hint-sweeps` runs the sweeps over the games that what you changed
+since the last push reaches, and names them (`-- --all` for every game,
+`-- keen solo` for those): run it after a change to a hint planner, a sentence
+engine or a hint guard, before the push. A planner's 22 games took 34 s, and every
+game four minutes (2026-12-28). A run just made of `npm run game` on
+the one game a change touches has walked the same cases, and the commit hook
+walks them again, so run one of them and not all three.
 
 ### Running the slow tier
 
@@ -795,9 +799,9 @@ re-runs every gate test as well, with the widened seed budgets on top. The
 deferred cases are
 `git grep -n -e 'itSlow(' -- src`.
 
-A snapshot a slow case keeps (`hint-walk-<game>-more.txt`) is run by no
-hook and no CI job, so it is written again in the change that writes its
-per-commit twin: `PUZZLES_SLOW_TESTS=1 npx vitest run <file> --update=all`.
+**A slow case keeps no snapshot.** No hook and no CI job runs it, so it goes
+stale unseen. To compare more than the default boards, write both sides afresh, at
+HEAD and in the tree (`research/hint-walk-dump/` for a hint's walks).
 
 ### Showing a refactor changed nothing
 
@@ -1117,6 +1121,10 @@ games it stages and skips the rest by title, so:
 - **Build the title with a template in a loop, never
   `describe.each(…)("$id: …")`.** Vitest renders a `$` field quoted, so the
   title comes out as `'keen': …` and is not narrowed.
+- **Deal inside the case, never while listing the cases.** A run scoped to one
+  game still lists every game's, and `gatePresets` and `dealtBoards` deal: a
+  value no preset holds is offered only once a board of it is found. Filter the list with
+  `inSweep` where the boards are the cases (`hint-resume.test.ts`'s `CASES`).
 - **An assertion over a whole sweep narrows with it.** Filter a ledger
   compared against what the cases found with `inSweep`. Put a floor no single
   game could meet in `itOverWholeSweep`. Where a touched game could fail a
@@ -1134,6 +1142,8 @@ games it stages and skips the rest by title, so:
   each game a case, and let what reads across the cases compute a game's
   answer on first asking, so it does not depend on which cases ran
   (`input-answers.test.ts`).
+- **A fixture's case is titled as a game's is**, and a run about one game skips
+  it: `game-scope.ts` lists the fixtures together.
 - **Check a new guard with `GATE_PRECOMMIT=1 GATE_GAME_SCOPE=<one game>`**;
   what fails there is what the hook would reject. If
   `node scripts/checks/select-tests.ts --verify` goes red on a heavy hint

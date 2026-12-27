@@ -47,8 +47,13 @@ import {
   RIGHT_BUTTON,
   RIGHT_RELEASE,
 } from "../engine/input/pointer.ts";
-import { type AnyGame, builtGames, enrolledIn } from "../engine/testing/enrollment.ts";
+import {
+  type AnyGame,
+  enrolledIn,
+  REGISTERED_GAMES,
+} from "../engine/testing/enrollment.ts";
 import { fingerprint, probeBoard, probePoints } from "../engine/testing/input-probe.ts";
+import { itOverWholeSweep } from "../engine/testing/slow.ts";
 
 /** The fields that make a game a member — the same derivation
  * `note-taking-cell.test.ts` makes, for the same reason. */
@@ -223,61 +228,52 @@ describe("the select-or-drag gesture answers like every other press", () => {
     expect(noteTaking.ids.length).toBeGreaterThanOrEqual(13);
   });
 
-  it("a tap on the selected cell puts the highlight away", () => {
-    const inert: string[] = [];
-    const never: string[] = [];
-    for (const { id, game } of builtGames()) {
-      if (!noteTaking.ids.includes(id)) continue;
+  const members = REGISTERED_GAMES.filter(([id]) => noteTaking.ids.includes(id));
+
+  for (const [id, game] of members)
+    it(`${id}: a tap on the selected cell puts the highlight away`, () => {
       const taps = repeatTaps(game, id);
-      if (taps.inert.length > 0)
-        inert.push(`${id}: ${taps.inert.length} inert, first at ${taps.inert[0]}`);
+      expect(
+        taps.inert,
+        "a repeat tap changed nothing — the press threw away whether the cell " +
+          "was already selected, so the tap re-selected it",
+      ).toEqual([]);
       // The power argument, and what stops a game buying its way out of the
       // rule by answering every re-press with a twitch: somewhere on the board
       // the repeat tap has to be the deselect.
-      if (taps.away === 0)
-        never.push(`${id}: ${taps.answered.length} answered otherwise, 0 deselects`);
-    }
-    expect(
-      inert,
-      "a repeat tap changed nothing — the press threw away whether the cell " +
-        "was already selected, so the tap re-selected it",
-    ).toEqual([]);
-    expect(
-      never,
-      "no repeat tap anywhere on the board puts the highlight away",
-    ).toEqual([]);
-  });
+      expect(
+        taps.away,
+        "no repeat tap anywhere on the board puts the highlight away; " +
+          `${taps.answered.length} were answered otherwise`,
+      ).toBeGreaterThan(0);
+    });
 
-  it("a sticky right tap never hides a showing highlight", () => {
-    const hidden: string[] = [];
-    const unreached: string[] = [];
-    const checked: string[] = [];
-
-    for (const { id, game } of builtGames()) {
-      if (!noteTaking.ids.includes(id)) continue;
+  let checked = 0;
+  for (const [id, game] of members)
+    it(`${id}: a sticky right tap never hides a showing highlight`, () => {
       const sweep = stickyRightTaps(game, id);
-      if (sweep === null) continue;
+      if (sweep === null) return;
+      checked++;
       const { hides, switches, carveOuts } = sweep;
       // A right tap that switches nothing selects as the left does, and rule 1
       // holds it instead.
-      if (switches > 0) hidden.push(...hides);
-      if (carveOuts === 0 && switches > 0) unreached.push(id);
-      checked.push(id);
-    }
+      if (switches === 0) return;
+      // The instrument before the finding: a sweep that never reached the branch
+      // rule 2 is about would pass over nothing and report health, so what the
+      // sweep exercised is asserted before what it concluded.
+      expect(
+        carveOuts,
+        "no sticky right tap reached the mode-switch carve-out, so the rule was " +
+          "asserted over a sweep that never exercised it",
+      ).toBeGreaterThan(0);
+      expect(
+        hides,
+        "a sticky right tap put the highlight away — the mode switch is not a " +
+          "selection, so it must leave the highlight exactly where it was",
+      ).toEqual([]);
+    });
 
-    // The instrument before the finding: a sweep that never reached the branch
-    // rule 2 is about would pass over nothing and report health, so what the
-    // sweep exercised is asserted before what it concluded.
-    expect(
-      unreached,
-      "no sticky right tap reached the mode-switch carve-out, so the rule was " +
-        "asserted over a sweep that never exercised it",
-    ).toEqual([]);
-    expect(checked.length).toBeGreaterThanOrEqual(12);
-    expect(
-      hidden,
-      "a sticky right tap put the highlight away — the mode switch is not a " +
-        "selection, so it must leave the highlight exactly where it was",
-    ).toEqual([]);
+  itOverWholeSweep("made sticky right taps in enough games to mean something", () => {
+    expect(checked).toBeGreaterThanOrEqual(12);
   });
 });

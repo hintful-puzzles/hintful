@@ -26,8 +26,8 @@ import "../../generated/games.ts";
 import { type Game, hasHint } from "../contract/game.ts";
 import type { WorkingRow } from "../fill/working-row.ts";
 import { getTsGame, registeredGameIds } from "../midend/registry.ts";
-import { randomNew } from "../random/index.ts";
-import { linesMatching, stripComments } from "./code-lines.ts";
+import { linesMatching } from "./code-lines.ts";
+import { dealt } from "./dealt.ts";
 import { ENGINE_DIRECTORIES } from "./engine-directories.ts";
 import type { KindExemption } from "./ledger.ts";
 import { preferredDrawState } from "./preferred-draw-state.ts";
@@ -47,8 +47,7 @@ export type AnyGame = Game<unknown, unknown, unknown, unknown, unknown, unknown>
 export interface BuiltGame {
   readonly id: string;
   readonly game: AnyGame;
-  /** A default-params board, from a fixed seed so a failure names the same one
-   * every run. */
+  /** The default params' shared board (`dealt.ts`). */
   readonly state: unknown;
   /** What this game's `newUi` actually returns — the thing to read a
    * capability off, rather than asking the game to announce one. */
@@ -96,8 +95,7 @@ export function builtGames(): BuiltGame[] {
   if (built) return built;
   built = REGISTERED_GAMES.map(([id, game]): BuiltGame => {
     const params = game.defaultParams();
-    const desc = game.newDesc(params, randomNew(`enrollment-${id}`)).desc;
-    const state = game.newState(params, desc);
+    const state = game.newState(params, dealt(game, params).desc);
     return {
       id,
       game,
@@ -454,17 +452,6 @@ export function gamesImporting(
   return ids.filter((id) => gameSyntax(id).some(imports));
 }
 
-/** Each game's comment-stripped sources, computed on first ask and kept. */
-const codeText = new Map<string, string[]>();
-
-function gameCode(id: string): string[] {
-  const cached = codeText.get(id);
-  if (cached) return cached;
-  const stripped = (gameSourceFiles.get(id) ?? []).map((f) => stripComments(f.text));
-  codeText.set(id, stripped);
-  return stripped;
-}
-
 /**
  * Every line of `ids`' own **code** matching `re`, tagged with the game it came
  * from: for a scan whose subject is wording, where the text is the thing under
@@ -485,6 +472,6 @@ export function codeLinesMatching(
   re: RegExp,
 ): { id: string; line: string }[] {
   return ids.flatMap((id) =>
-    gameCode(id).flatMap((code) => linesMatching(id, code, re)),
+    (gameSourceFiles.get(id) ?? []).flatMap((f) => linesMatching(id, f.text, re)),
   );
 }

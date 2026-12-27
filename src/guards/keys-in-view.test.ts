@@ -30,10 +30,11 @@ import {
   LEFT_BUTTON,
   LEFT_RELEASE,
 } from "../engine/input/pointer.ts";
-import { builtGames } from "../engine/testing/enrollment.ts";
+import { REGISTERED_GAMES } from "../engine/testing/enrollment.ts";
 import { type AnyMidend, probeBoard } from "../engine/testing/input-probe.ts";
 import { type DrawOp, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../engine/testing/render-scenario.ts";
+import { itOverWholeSweep } from "../engine/testing/slow.ts";
 
 const KEYS = [
   CURSOR_RIGHT,
@@ -116,15 +117,13 @@ function drawnOfCursor(m: AnyMidend): Rect | null {
 const overlap = (a: Rect, b: Rect): boolean =>
   a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
 
-it("says where the keys act after each key a game takes", () => {
-  const wrong = new Set<string>();
-  const unmoved: string[] = [];
-  /** Games in which a digit typed at a tapped square hid the cursor. */
-  const putAway = new Set<string>();
-  let games = 0;
-  const answers = { own: 0, drawn: 0 };
-  for (const { id, game } of builtGames()) {
-    games++;
+/** Games in which a digit typed at a tapped square hid the cursor. */
+const putAway = new Set<string>();
+const answers = { own: 0, drawn: 0 };
+
+for (const [id, game] of REGISTERED_GAMES)
+  it(`${id}: says where the keys act after each key it takes`, () => {
+    const wrong = new Set<string>();
     const b = probeBoard(game, id);
     const isShown = () =>
       (b.live().ui as { cursor?: { visible: boolean } }).cursor?.visible === true;
@@ -166,13 +165,13 @@ it("says where the keys act after each key a game takes", () => {
       putAway.add(id);
       judge(true);
     }
-    if (taken === 0) unmoved.push(id);
-  }
-  expect([...wrong]).toEqual([]);
-  expect(unmoved, "games that took no key, so were not looked at").toEqual([]);
-  expect(games).toBeGreaterThanOrEqual(60);
+    expect([...wrong]).toEqual([]);
+    expect(taken, "it took no key, so was not looked at").toBeGreaterThan(0);
+  });
+
+itOverWholeSweep("looked at both ways of answering, and at hidden cursors", () => {
+  expect(REGISTERED_GAMES.length).toBeGreaterThanOrEqual(60);
   expect(putAway.size, "games whose digit hid the cursor").toBeGreaterThanOrEqual(10);
-  // Both ways of answering were looked at.
   expect(answers.own).toBeGreaterThan(100);
   expect(answers.drawn).toBeGreaterThan(100);
 });

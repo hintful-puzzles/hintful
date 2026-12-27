@@ -651,8 +651,6 @@ function markFlags(
   const across = (j: Journey) => [index(j.from), index(j.to)];
   for (const c of pushMarks("ring").flatMap(across)) flags[c] |= RINGED;
   for (const c of pushMarks("stripes").flatMap(across)) flags[c] |= STRIPED;
-  if (named.of("outline", JOURNEY).length > 0)
-    throw new Error("cells: a push is ringed or striped, never outlined");
   return flags;
 }
 

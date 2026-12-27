@@ -1,6 +1,0 @@
-6x9 Easy #1: 41 steps, solved, 5f70f1ff6db00555 [besideShaded:16 capped.overrun:2 capped.satisfied:8 cut:2 reach:13]
-6x9 Easy #2: 41 steps, solved, 325a49027a411308 [besideShaded:14 capped.overrun:2 capped.satisfied:10 cut:2 reach:13]
-6x9 Easy #3: 44 steps, solved, 9a57000f5ee90fbf [besideShaded:10 capped.overrun:4 capped.satisfied:6 cut:2 reach:22]
-6x9 Unreasonable #1: 20 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., b12a6ef54557ca45 [besideShaded:3 capped.overrun:2 reach:15]
-6x9 Unreasonable #2: 18 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 75adc9fc7fde1b7c [besideShaded:1 capped.overrun:1 reach:16]
-6x9 Unreasonable #3: 11 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., f67efd065a4f1826 [reach:11]

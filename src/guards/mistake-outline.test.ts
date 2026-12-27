@@ -52,7 +52,7 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
   });
 
   for (const { id, game, compiled } of FILL_GAMES)
-    it(id, () => {
+    it(`${id}: its first board, one wrong entry`, () => {
       // A board of bands is entered by joining two lines, which parts them from
       // each other line at the peg: one mistake, however many pairs it writes.
       const banded = "bands" in (compiled["play"] as object);

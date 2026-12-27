@@ -13,7 +13,8 @@
  *   2. every test file that reaches the game (`gameTestFiles`), with the run
  *      scoped to the game exactly as the commit hook scopes it
  *      (`src/engine/testing/game-scope.ts`): a guard's case titled for another
- *      game is skipped, and so is a floor over the whole collection.
+ *      game or for a fixture is skipped, and so is a floor over the whole
+ *      collection.
  *
  * Every step runs whatever the one before it found, so a first run names
  * everything the game owes.
@@ -90,7 +91,7 @@ interface TestRun {
   files: number;
   passed: number;
   refusals: Refusal[];
-  /** Skipped cases titled for another game. */
+  /** Skipped cases titled for another game, or for a fixture. */
   otherGames: number;
   /** Every other skipped case: a floor over the collection, a deferred check. */
   overTheCollection: number;
@@ -160,8 +161,12 @@ function runTests(files: readonly string[]): TestRun | null {
   }
 }
 
+/** Whether `name` is a game's id, or a fixture's, which the guards walk as a
+ * game. */
 function isGame(name: string): boolean {
-  return existsSync(path.join(ROOT, "src", "games", name));
+  return ["src/games", "src/engine/testing/fixtures"].some((dir) =>
+    existsSync(path.join(ROOT, dir, name)),
+  );
 }
 
 /** The guide sections a test file cites, each once, in the order written. */
@@ -227,7 +232,7 @@ if (run === null) {
   }
   console.log("\nNot run here:");
   console.log(
-    `  - ${run.otherGames} cases of the other games, and ${run.overTheCollection} checks over the whole`,
+    `  - ${run.otherGames} cases of the other games and the fixtures, and ${run.overTheCollection} checks over the whole`,
   );
   console.log(
     "    collection or deferred to a wider run. The push runs them when a commit",

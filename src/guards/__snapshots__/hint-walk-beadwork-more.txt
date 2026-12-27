@@ -1,3 +1,0 @@
-3 colors #1: 11 steps, solved, b9f41a0f54887365 [clears:3 done:2 frees:2 home:1 last:1 opens:2]
-3 colors #2: 8 steps, solved, f5dfb8dfb906b3c9 [clears:2 done:2 gathers:1 home:1 joins:1 last:1]
-3 colors #3: 9 steps, solved, 57bbb8abe475f011 [clears:3 done:2 gathers:1 last:1 opens:2]

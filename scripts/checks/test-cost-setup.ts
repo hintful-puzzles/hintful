@@ -21,7 +21,7 @@
  * first file pays for importing the registry, about 20 seconds.
  *
  * Each case titled for a game (`<id>: …`, the title a hook narrows by) is
- * charged to that game, so that a hook can price a run narrowed to some
+ * charged to that game, and a fixture's to the fixtures, so that a hook can price a run narrowed to some
  * games' cases before it starts.
  */
 import { appendFileSync, readdirSync } from "node:fs";
@@ -31,7 +31,7 @@ import {
   openCostWindow,
   ownDealCost,
 } from "../../src/engine/testing/dealt.ts";
-import { scopeFromEnv } from "../../src/engine/testing/game-scope.ts";
+import { FIXTURES, scopeFromEnv } from "../../src/engine/testing/game-scope.ts";
 
 const log = process.env["TEST_COST_RUN"];
 const recording = log !== undefined && log !== "";
@@ -42,19 +42,25 @@ function cost(): number {
   return user + system + inheritedDealCost();
 }
 
-const GAMES = new Set(
-  recording
-    ? readdirSync("src/games", { withFileTypes: true })
-        .filter((d) => d.isDirectory())
-        .map((d) => d.name)
-    : [],
-);
+const directories = (dir: string): Set<string> =>
+  new Set(
+    recording
+      ? readdirSync(dir, { withFileTypes: true })
+          .filter((d) => d.isDirectory())
+          .map((d) => d.name)
+      : [],
+  );
+const GAMES = directories("src/games");
+const FIXTURE_IDS = directories("src/engine/testing/fixtures");
 
-/** The game a case is titled for, read as `game-scope.ts` reads it: `<id>: `
- * at the start of the full name or after a space. */
+/** What a scope lists to run the case, read as `game-scope.ts` reads its
+ * title: `<id>: ` at the start of the full name or after a space. `null` for
+ * a case every scope runs. */
 function gameOf(fullName: string): string | null {
-  for (const match of fullName.matchAll(/(?:^| )([a-z0-9-]+): /g))
+  for (const match of fullName.matchAll(/(?:^| )([a-z0-9-]+): /g)) {
     if (GAMES.has(match[1])) return match[1];
+    if (FIXTURE_IDS.has(match[1])) return FIXTURES;
+  }
   return null;
 }
 

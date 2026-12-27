@@ -1,3 +1,0 @@
-6 points #1: 2 steps, solved, ddb61afa64f6f758 [journeyFirst:1 journeyLast:1]
-6 points #2: 1 steps, solved, 5339db3fe74ebd63 [clear:1]
-6 points #3: 2 steps, solved, 467f37e42aa57154 [journeyFirst:1 journeyLast:1]

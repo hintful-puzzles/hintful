@@ -67,22 +67,28 @@ function speaks(id: string): boolean {
 }
 
 describe("hint sentences live in the description", () => {
-  it("every game whose hint speaks states its words, and no other game does", () => {
-    const speaking = HINT_GAMES.map(([id]) => id).filter(speaks);
-    // Vacuity: a glob or a registry that found nothing would pass both checks.
-    expect(speaking.length, "almost no hinting game spoke").toBeGreaterThan(25);
+  it("found the games that state words, each a hinting game", () => {
+    // Vacuity: a glob that found nothing would leave every case below asking a
+    // hint to be silent. A case holds its game to speaking where it is here.
     expect(
       STATED_GAMES.size,
       "the glob found almost no stated description",
     ).toBeGreaterThan(25);
-
+    const hinting = HINT_GAMES.map(([id]) => id);
     expect(
-      speaking.filter((id) => !STATED_GAMES.has(id)),
-      "these hints speak, but their description states no words",
-    ).toEqual([]);
-    expect(
-      [...STATED_GAMES].filter((id) => !speaking.includes(id)),
-      "these games state words, but their hint says nothing",
+      [...STATED_GAMES].filter((id) => !hinting.includes(id)),
+      "these games state words, but have no hint",
     ).toEqual([]);
   });
+
+  for (const [id] of HINT_GAMES)
+    it(`${id}: its description states words exactly where its hint speaks`, () => {
+      const stated = STATED_GAMES.has(id);
+      expect(
+        speaks(id),
+        stated
+          ? "it states words, but its hint says nothing"
+          : "its hint speaks, but its description states no words",
+      ).toBe(stated);
+    });
 });

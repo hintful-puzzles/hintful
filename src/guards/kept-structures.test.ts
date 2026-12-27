@@ -40,7 +40,7 @@ it("some games keep a structure over the marks", () => {
 });
 
 for (const [id, game] of KEEPERS) {
-  it(`${id}'s kept structures agree with fresh ones through solves and hints`, () => {
+  it(`${id}: kept structures agree with fresh ones through solves and hints`, () => {
     const caps = difficultyTiers(game)?.length ?? 0;
     setKeptCheck(true);
     try {

@@ -1,3 +1,0 @@
-6x6, 2 pucks, 3 moves #1: 3 steps, solved, 0b6ad4a9951791a9 [home:1 homeward:1 stops:1]
-6x6, 2 pucks, 3 moves #2: 3 steps, solved, 111ad940408a5316 [home:1 homeward:1 stopsHome:1]
-6x6, 2 pucks, 3 moves #3: 3 steps, solved, 9531ec164fb80254 [home:1 homeward:1 stopsHome:1]

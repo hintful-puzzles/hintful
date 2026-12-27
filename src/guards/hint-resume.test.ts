@@ -43,7 +43,7 @@ import { preferredDrawState } from "../engine/testing/preferred-draw-state.ts";
 import { type DrawOp, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../engine/testing/render-scenario.ts";
 import { sameState } from "../engine/testing/same-state.ts";
-import { itOverWholeSweep } from "../engine/testing/slow.ts";
+import { inSweep, itOverWholeSweep } from "../engine/testing/slow.ts";
 import { FIRST_SHARE, ofThisShare, shareFloor } from "../engine/testing/sweep-share.ts";
 
 /** Walk a fresh board to solved, recomputing the hint after every move.
@@ -315,7 +315,8 @@ const SHARE_GAMES = ofThisShare(HINT_GAMES);
  * share it falls to fails it.
  */
 const CASES = ofThisShare(
-  HINT_GAMES.flatMap(([name, game]) => {
+  // Listing a game's boards deals some, so a scoped run lists its own games'.
+  HINT_GAMES.filter(([name]) => inSweep(name)).flatMap(([name, game]) => {
     const presets: ({ title: string; params: unknown } | null)[] = gatePresets(game);
     return (presets.length > 0 ? presets : [null]).map((preset) => ({
       name,
@@ -385,74 +386,78 @@ function opsOf(game: AnyGame, state: unknown, step?: HintStep<unknown>): DrawOp[
  * axis, and a second board of one configuration would walk a code path the
  * first already did.
  */
-describe("a kept hint plan leaves the board alone, and its every step changes it", () => {
-  for (const [name, game] of HINT_GAMES) {
-    const boards = boardsOf(name);
-    if (boards.length === 0) continue;
-    it(`${name}: asking changes nothing, and every plan step changes the board and its frame`, () => {
-      for (const { title, params } of boards) {
-        let judged = 0;
-        const at = `${name}/${title}`;
-        const { desc, aux } = dealt(game, params);
-        let state = game.newState(params, desc);
-        // A hint computes and *displays* a plan; it must leave the state
-        // untouched, and the player applies a step by following it. (Owner-
-        // reported: a Towers hint appeared to delete a pencil note. The note was
-        // intact, a render bug drew the struck candidate invisibly, but the
-        // guarantee is worth asserting directly: `hint()` is pure on the state.)
-        const before = stateKey(state);
-        const res = game.hint.plan(state, aux);
-        expect(stateKey(state), `${at}: hint() mutated the state`).toBe(before);
-        if (!res?.ok) continue; // a refusal has no steps to check
-        let plain = frameOf(game, state);
-        res.steps.forEach((step, i) => {
-          // The frame the player sees with the step on display draws, and its
-          // rings cross none of its text. A ring meets the board's content only
-          // as the walk fills it in, so a fresh board's first steps alone
-          // passed a ring that threw on any square showing a number.
-          let shown: DrawOp[] = [];
-          expect(() => {
-            shown = opsOf(game, state, step);
-          }, `${at}: plan step ${i}'s frame does not draw: "${step.explanation}"`).not.toThrow();
-          expect(
-            ringCrossings(shown),
-            `${at}: plan step ${i}'s ring crosses text: "${step.explanation}"`,
-          ).toEqual([]);
-          const after = game.executeMove(state, step.move);
-          // The engine guarantees a displayed step is never stale. The
-          // trigger of a board of notes (auto-pencil resolving a later step)
-          // has its own end-to-end test, `engine/fill/stale-hint.test.ts`;
-          // this is the intrinsic form for every hint
-          // game: a plan whose own steps, replayed in order (the exact-follow
-          // path), include one that is already a no-op when reached.
-          expect(
-            sameState(state, after),
-            `${at}: plan step ${i} is a no-op when reached (stale step)`,
-          ).toBe(false);
-          // A state holds more than the player is shown: a step can change a
-          // count the game keeps and nothing it draws, and following it then
-          // adds an Undo step that appears to do nothing. So the frame is
-          // asked too. What a player sees is the board with no hint on it, or
-          // with the step on it: a mark shown only for the square in focus (a
-          // set Subsets has ruled out of a cell) changes no plain frame, and
-          // the step that makes it puts its square in focus, so a step is
-          // convicted only when both frames stand still.
-          const plainAfter = frameOf(game, after);
-          judged++;
-          if (plainAfter === plain) {
+// A suite with no case fails, and a scoped run may hold no board.
+describe.runIf(CASES.length > 0)(
+  "a kept hint plan leaves the board alone, and its every step changes it",
+  () => {
+    for (const [name, game] of HINT_GAMES) {
+      const boards = boardsOf(name);
+      if (boards.length === 0) continue;
+      it(`${name}: asking changes nothing, and every plan step changes the board and its frame`, () => {
+        for (const { title, params } of boards) {
+          let judged = 0;
+          const at = `${name}/${title}`;
+          const { desc, aux } = dealt(game, params);
+          let state = game.newState(params, desc);
+          // A hint computes and *displays* a plan; it must leave the state
+          // untouched, and the player applies a step by following it. (Owner-
+          // reported: a Towers hint appeared to delete a pencil note. The note was
+          // intact, a render bug drew the struck candidate invisibly, but the
+          // guarantee is worth asserting directly: `hint()` is pure on the state.)
+          const before = stateKey(state);
+          const res = game.hint.plan(state, aux);
+          expect(stateKey(state), `${at}: hint() mutated the state`).toBe(before);
+          if (!res?.ok) continue; // a refusal has no steps to check
+          let plain = frameOf(game, state);
+          res.steps.forEach((step, i) => {
+            // The frame the player sees with the step on display draws, and its
+            // rings cross none of its text. A ring meets the board's content only
+            // as the walk fills it in, so a fresh board's first steps alone
+            // passed a ring that threw on any square showing a number.
+            let shown: DrawOp[] = [];
+            expect(() => {
+              shown = opsOf(game, state, step);
+            }, `${at}: plan step ${i}'s frame does not draw: "${step.explanation}"`).not.toThrow();
             expect(
-              frameOf(game, after, step) !== JSON.stringify(shown),
-              `${at}: plan step ${i} changes nothing the board draws: "${step.explanation}"`,
-            ).toBe(true);
-          }
-          state = after;
-          plain = plainAfter;
-        });
-        framesJudged.set(at, judged);
-      }
-    });
-  }
-});
+              ringCrossings(shown),
+              `${at}: plan step ${i}'s ring crosses text: "${step.explanation}"`,
+            ).toEqual([]);
+            const after = game.executeMove(state, step.move);
+            // The engine guarantees a displayed step is never stale. The
+            // trigger of a board of notes (auto-pencil resolving a later step)
+            // has its own end-to-end test, `engine/fill/stale-hint.test.ts`;
+            // this is the intrinsic form for every hint
+            // game: a plan whose own steps, replayed in order (the exact-follow
+            // path), include one that is already a no-op when reached.
+            expect(
+              sameState(state, after),
+              `${at}: plan step ${i} is a no-op when reached (stale step)`,
+            ).toBe(false);
+            // A state holds more than the player is shown: a step can change a
+            // count the game keeps and nothing it draws, and following it then
+            // adds an Undo step that appears to do nothing. So the frame is
+            // asked too. What a player sees is the board with no hint on it, or
+            // with the step on it: a mark shown only for the square in focus (a
+            // set Subsets has ruled out of a cell) changes no plain frame, and
+            // the step that makes it puts its square in focus, so a step is
+            // convicted only when both frames stand still.
+            const plainAfter = frameOf(game, after);
+            judged++;
+            if (plainAfter === plain) {
+              expect(
+                frameOf(game, after, step) !== JSON.stringify(shown),
+                `${at}: plan step ${i} changes nothing the board draws: "${step.explanation}"`,
+              ).toBe(true);
+            }
+            state = after;
+            plain = plainAfter;
+          });
+          framesJudged.set(at, judged);
+        }
+      });
+    }
+  },
+);
 
 /** How many steps the frame sweep judged, by board whose hint had a plan: its
  * vacuity guard, asserted in "the resume walk" below. */
@@ -591,7 +596,7 @@ if (FIRST_SHARE) {
   });
 }
 
-describe("a hint can solve from any mid-game position", () => {
+describe.runIf(CASES.length > 0)("a hint can solve from any mid-game position", () => {
   for (const [name, game] of HINT_GAMES) {
     const cases = CASES.filter((c) => c.name === name);
     if (cases.length === 0) continue;
@@ -644,11 +649,13 @@ describe("the resume walk", () => {
 
   if (FIRST_SHARE)
     it("walks a board of each axis, and not one a tier", () => {
-      const walked = new Map(
-        HINT_GAMES.map(([name, game]) => [name, gatePresets(game).length]),
-      );
-      for (const [id, floor] of Object.entries(BOARDS))
-        expect(walked.get(id), `${id}'s boards`).toBeGreaterThanOrEqual(floor);
+      const games = new Map(HINT_GAMES);
+      const short = Object.entries(BOARDS).filter(([id, floor]) => {
+        const game = games.get(id);
+        if (game === undefined) throw new Error(`${id} is not a hinting game`);
+        return inSweep(id) && gatePresets(game).length < floor;
+      });
+      expect(short, "games walked on fewer boards than their axes ask").toEqual([]);
     });
 
   itOverWholeSweep("judged frames of nearly every board", () => {

@@ -73,7 +73,7 @@ describe("the win flash, in every game", () => {
     expect(solvable.length).toBeGreaterThanOrEqual(REGISTERED_GAME_COUNT - 2);
   });
 
-  describe.each(solvable)("%s", (id, game) => {
+  describe.each(solvable)("%s:", (id, game) => {
     let paint: (flash: Flash) => string;
     let settled: string;
     let frames: string[];

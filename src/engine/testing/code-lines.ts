@@ -28,14 +28,26 @@ import ts from "typescript";
  * Transpiling erases the types with the comments, so a scan for a type, a cast
  * or an `import type` reads the text as written.
  */
-export const stripComments = (text: string): string =>
-  ts.transpileModule(text, {
+function stripComments(text: string): string {
+  const hit = stripped.get(text);
+  if (hit !== undefined) return hit;
+  const code = ts.transpileModule(text, {
     compilerOptions: { removeComments: true, target: ts.ScriptTarget.ESNext },
   }).outputText;
+  stripped.set(text, code);
+  return code;
+}
 
-/** Every line of `code` matching `re`, trimmed and tagged with `id`. */
-export function linesMatching(id: string, code: string, re: RegExp) {
-  return code
+/** Each text stripped once a worker: a family's modules are source of every
+ * game built on it, so a scan by game asks for each as often as it has games. */
+const stripped = new Map<string, string>();
+
+/** Every line of `text`'s code matching `re`, trimmed and tagged with `id`.
+ * A text with no matching line as written has none in its code, and most have
+ * none, so only the others are stripped. */
+export function linesMatching(id: string, text: string, re: RegExp) {
+  if (!text.split("\n").some((line) => re.test(line))) return [];
+  return stripComments(text)
     .split("\n")
     .filter((line) => re.test(line))
     .map((line) => ({ id, line: line.trim() }));

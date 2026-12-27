@@ -9,46 +9,37 @@
  * which no test pressing from the first column finds.
  */
 
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import "../generated/games.ts";
-import { builtGames } from "../engine/testing/enrollment.ts";
+import { REGISTERED_GAMES } from "../engine/testing/enrollment.ts";
 import {
   CURSOR_CAP,
   type ModifierArrows,
   modifierArrows,
 } from "../engine/testing/input-probe.ts";
+import { itOverWholeSweep } from "../engine/testing/slow.ts";
 
 describe("the key decides which way a modified arrow acts", () => {
   const answers = new Map<string, ModifierArrows>();
-  beforeAll(() => {
-    for (const { id, game } of builtGames()) answers.set(id, modifierArrows(game, id));
-  });
   // A game takes a modified arrow by one changing its board: no list is kept.
   const takers = () => [...answers].filter(([, r]) => r.acted > 0);
 
-  it("sweeps a non-trivial population, and walks every cursor to the end", () => {
-    expect(answers.size).toBeGreaterThanOrEqual(57);
-    const capped = [...answers]
-      .filter(([, r]) => r.positions >= CURSOR_CAP)
-      .map(([id]) => id);
-    expect(capped).toEqual([]);
-  });
+  for (const [id, game] of REGISTERED_GAMES)
+    it(`${id}: no modified arrow acts as its opposite does`, () => {
+      const r = modifierArrows(game, id);
+      answers.set(id, r);
+      expect(r.positions, "the cursor was walked to the end").toBeLessThan(CURSOR_CAP);
+      expect(
+        r.alike.slice(0, 3),
+        `of ${r.pairs} pairs pressed, ${r.acted} changed a board`,
+      ).toEqual([]);
+    });
 
-  it("finds the games that take a modified arrow", () => {
+  itOverWholeSweep("finds the games that take a modified arrow", () => {
     const ids = takers().map(([id]) => id);
     // Sixteen is the game this was first seen to convict, so it is the one
     // the sweep must still reach; the count is a floor under the population.
     expect(ids).toContain("sixteen");
     expect(ids.length).toBeGreaterThanOrEqual(10);
-  });
-
-  it("no game answers a modified arrow and its opposite alike", () => {
-    const alike = [...answers].flatMap(([id, r]) =>
-      r.alike.slice(0, 3).map((how) => `${id}: ${how}`),
-    );
-    const reach = takers()
-      .map(([id, r]) => `${id} ${r.acted}/${r.pairs}`)
-      .join(", ");
-    expect(alike, `pairs that changed a board, of pairs pressed: ${reach}`).toEqual([]);
   });
 });

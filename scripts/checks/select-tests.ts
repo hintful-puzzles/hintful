@@ -9,7 +9,8 @@
  *
  * or any number of
  *
- *     scope <id>,<id>,…      the games whose cross-game cases run; `-` for none
+ *     scope <id>,<id>,…      the games whose cross-game cases run, and `fixtures`
+ *                            for the fixtures'; `-` for none
  *     whole <test file>      run this file with every game's cases
  *     narrow <test file>     run this file with only the `scope` games' cases
  *     keep <test file>       (a commit only) a file above that runs whatever it
@@ -89,6 +90,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { compiledPath, GENERATED } from "../../src/describe/sources.ts";
+import { FIXTURES } from "../../src/engine/testing/game-scope.ts";
 import {
   allTestFiles,
   commitPlan,
@@ -107,6 +109,20 @@ const SELECTABLE = ["src/", "vite-plugins/", "help/"];
 /** The `scope` of a plan that runs no game's cases. Not a game id: an id is a
  * directory name, and `src/engine/testing/game-scope.ts` reads this back. */
 const NO_GAME = "-";
+
+/** What a fixture's case can depend on, outside the games: code, and what is
+ * compiled to it. A picture, a page or a stored snapshot is none. */
+const CODE = /\.(?:[mc]?[jt]s|ya?ml|json)$/;
+
+/** The `scope` line of a plan: `ids`, and the fixtures where the change
+ * reaches code outside the games. */
+function scopeLine(ids: Iterable<string>, change: Change): string {
+  const code = change.paths.some(
+    (p) => gameOf(p) === null && CODE.test(p) && !change.prose.has(p),
+  );
+  const listed = [...[...ids].sort(), ...(code ? [FIXTURES] : [])];
+  return `scope ${listed.join(",") || NO_GAME}`;
+}
 
 /** Where the `Game` interface is declared, and the list of its optional
  * members that is read off it. */
@@ -190,13 +206,26 @@ function changeOf(since: string | null): Change {
   const listed = git(["diff", "--name-only", "--no-renames", ...range])
     .split("\n")
     .filter(Boolean);
-  const paths = withCompiled(listed);
+  return changeBetween(
+    withCompiled(listed),
+    (p) => show(`${since ?? "HEAD"}:${p}`),
+    (p) => show(since === null ? `:${p}` : `HEAD:${p}`),
+  );
+}
+
+/** The change to `paths`, telling by each one's two versions which changed in
+ * comments and spacing alone. */
+function changeBetween(
+  paths: readonly string[],
+  was: (p: string) => string | null,
+  is: (p: string) => string | null,
+): Change {
   const prose = new Set(
     paths.filter((p) => {
       if (!p.endsWith(".ts") || p.endsWith(".test.ts") || gameOf(p) !== null)
         return false;
-      const before = show(`${since ?? "HEAD"}:${p}`);
-      const after = show(since === null ? `:${p}` : `HEAD:${p}`);
+      const before = was(p);
+      const after = is(p);
       return before !== null && after !== null && sameCode(before, after);
     }),
   );
@@ -278,7 +307,7 @@ function wholePlan(change: Change, graph: Graph): string[] {
   if (cases === null) return files.map((f) => `whole ${f}`);
   const textReaders = ownTextReaders([...change.prose]);
   return [
-    `scope ${cases.scope.join(",")}`,
+    scopeLine(cases.scope, change),
     ...files.map(
       (f) => `${cases.whole.has(f) || textReaders.has(f) ? "whole" : "narrow"} ${f}`,
     ),
@@ -332,7 +361,7 @@ function commitLines(change: Change, graph: Graph): string[] {
   // that reads a staged path as text does not: the narration sweep reads
   // `game.ts` through a helper, and its walk of every game is the push's.
   return [
-    `scope ${[...mine].sort().join(",") || NO_GAME}`,
+    scopeLine(mine, change),
     ...files.map((f) => `${change.paths.includes(f) ? "whole" : "narrow"} ${f}`),
     ...keptWhateverTheCost(change, files).map((f) => `keep ${f}`),
   ];
@@ -427,6 +456,48 @@ export function gameTestFiles(id: string): string[] {
 }
 
 /**
+ * The games whose hint walks the working tree could have changed since
+ * `since`, for `scripts/hint-sweeps.ts`: those whose code reaches a changed
+ * path, or `null` for every game, where `sweeps` read a changed path that no
+ * game does (the midend, a sweep's own helper).
+ *
+ * A module a sweep and some games both read narrows to those games, which a
+ * push's plan does not do: a hint is its game's code, and CI walks the rest.
+ */
+export function gamesToSweep(
+  since: string,
+  sweeps: readonly string[],
+): string[] | null {
+  return sweepScope(workingChange(since), sweeps);
+}
+
+function sweepScope(change: Change, sweeps: readonly string[]): string[] | null {
+  const code = change.paths.filter((p) => !change.prose.has(p));
+  const scope = new Set<string>();
+  for (const p of code) {
+    const reached = commitPlan([p])?.scope ?? [];
+    for (const id of reached) scope.add(id);
+    if (
+      reached.length === 0 &&
+      sweeps.some((test) => testReads(test, reach(test, { cutAtGames: true }), p))
+    )
+      return null;
+  }
+  return [...scope].sort();
+}
+
+/** Everything the working tree changed since `since`, committed or not. */
+function workingChange(since: string): Change {
+  const listed = [
+    ...git(["diff", "--name-only", "--no-renames", since]).split("\n"),
+    ...git(["ls-files", "--others", "--exclude-standard"]).split("\n"),
+  ].filter(Boolean);
+  const onDisk = (p: string): string | null =>
+    existsSync(path.join(ROOT, p)) ? readFileSync(path.join(ROOT, p), "utf8") : null;
+  return changeBetween(withCompiled(listed), (p) => show(`${since}:${p}`), onDisk);
+}
+
+/**
  * Known positives on the real tree, each one a way this script has been, or
  * could be, blind: a walk that finds nothing reports a narrow plan and looks
  * like health. Exit 1 naming each that fails.
@@ -453,6 +524,7 @@ function verify(): void {
   verifyBornBoards(probe);
   verifyUnknownReach(probe);
   verifyVerdictAndProse(probe);
+  verifySweeps(probe);
 
   if (problems.length > 0) {
     console.error("✗ select-tests.ts missed a known coupling, or stopped narrowing:");
@@ -673,7 +745,7 @@ function verifyUnknownReach({ expect, commit, owed, keen }: Probe): void {
   );
   const config = commit(["vitest.config.ts"]);
   expect(
-    config.scope.length === 0 &&
+    config.scope.join() === FIXTURES &&
       config.narrow.includes("src/engine/midend/midend.test.ts"),
     "a commit to a path with an unknown blast radius runs every file, and no game's cases",
   );
@@ -687,6 +759,35 @@ function verifyUnknownReach({ expect, commit, owed, keen }: Probe): void {
       `a push of ${paths.join()} alone repeats nothing its commit ran`,
     );
   }
+}
+
+/** What the hint sweeps walk for a change, and that a run about a game leaves
+ * the fixtures out. */
+function verifySweeps({ expect, changed, commit, keen }: Probe): void {
+  const walks = (paths: string[]) =>
+    sweepScope(changed(paths), ["src/guards/hint-quality.test.ts"]);
+  expect(walks(keen)?.join() === "keen", "a Keen change sweeps Keen's hints alone");
+  const planner = walks(["src/engine/position/planners/finishes.ts"]);
+  expect(
+    planner?.includes("pegs") === true && !planner.includes("loopy"),
+    "a planner sweeps the position games and no fill game",
+  );
+  const shared = walks(["src/engine/solve/hint-frontier.ts"]);
+  expect(
+    shared?.includes("loopy") === true && !shared.includes("pegs"),
+    "a module a sweep reads too narrows to the games that read it",
+  );
+  expect(
+    walks(["src/engine/midend/midend.ts"]) === null &&
+      walks(["src/engine/testing/hint-binding.ts"]) === null,
+    "the midend and a sweep's own helper sweep every game",
+  );
+  expect(walks(["docs/hints.md"])?.length === 0, "a guide sweeps nothing");
+  expect(
+    !commit(keen).scope.includes(FIXTURES) &&
+      commit(["src/engine/fill/game.ts"]).scope.includes(FIXTURES),
+    "a game's commit skips the fixtures' cases, and an engine commit runs them",
+  );
 }
 
 /** One game's verdict, and a change to comments alone. */

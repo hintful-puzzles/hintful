@@ -1,3 +1,0 @@
-10x12 #1: 7 steps, solved, 62a9fbb4a80a2470 [onTarget:3 runFirst:1 runLast:1 trap:2]
-10x12 #2: 22 steps, solved, a0668eea03d29d06 [clearsWay:2 onTarget:10 oneOther:1 plain:1 runFirst:2 runLast:2 trap:4]
-10x12 #3: 12 steps, solved, 883f3ec2dcf65a1e [clearsWay:2 freesYou:1 onTarget:2 oneOther:1 trap:6]

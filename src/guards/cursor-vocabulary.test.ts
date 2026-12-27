@@ -24,12 +24,7 @@ import { partsUi } from "../engine/fill/parts/ui.ts";
 import type { FillUi } from "../engine/fill/play.ts";
 import { tilingUi } from "../engine/fill/tiling/ui.ts";
 import { CURSOR_RIGHT, newCursor } from "../engine/input/pointer.ts";
-import { randomNew } from "../engine/random/index.ts";
-import type { AnyGame } from "../engine/testing/enrollment.ts";
-import {
-  REGISTERED_GAME_COUNT,
-  REGISTERED_GAMES,
-} from "../engine/testing/enrollment.ts";
+import { builtGames, REGISTERED_GAME_COUNT } from "../engine/testing/enrollment.ts";
 import { preferredDrawState } from "../engine/testing/preferred-draw-state.ts";
 
 /** The cursor's field names, read off the engine's own constructor. */
@@ -61,23 +56,6 @@ function walkedBy(ui: Record<string, unknown>): string {
   ]);
 }
 
-/** A fresh `Ui` per game, built through the game's own `newUi`. */
-function uis(): { id: string; game: AnyGame; ui: Record<string, unknown> }[] {
-  const out: { id: string; game: AnyGame; ui: Record<string, unknown> }[] = [];
-  for (const [id, game] of REGISTERED_GAMES) {
-    const params = game.defaultParams();
-    // The board is irrelevant — only the `Ui` `newUi` builds from it is — but
-    // the seed is fixed so a failure names the same board every run.
-    const desc = game.newDesc(params, randomNew(`cursor-vocab-${id}`)).desc;
-    out.push({
-      id,
-      game,
-      ui: game.newUi(game.newState(params, desc)) as Record<string, unknown>,
-    });
-  }
-  return out;
-}
-
 describe("one keyboard-cursor vocabulary", () => {
   it("reads a plausible cursor shape from the engine", () => {
     // Vacuity: if `newCursor()` ever returns `{}` every check below passes over
@@ -86,7 +64,7 @@ describe("one keyboard-cursor vocabulary", () => {
   });
 
   it("holds every cursor under one field, named the same everywhere", () => {
-    const all = uis();
+    const all = builtGames();
     // Vacuity: how many things did we look at?
     expect(all.length).toBe(REGISTERED_GAME_COUNT);
     expect(all.length).toBeGreaterThanOrEqual(50);
@@ -113,13 +91,13 @@ describe("one keyboard-cursor vocabulary", () => {
     // across the collection.
     const stalled: string[] = [];
     let checked = 0;
-    for (const { id, game, ui } of uis()) {
+    for (const { id, game, state } of builtGames()) {
+      // Its own `Ui`: the press moves the cursor, and other guards read the
+      // shared one.
+      const ui = game.newUi(state) as Record<string, unknown>;
       const cursor = ui[CURSOR_FIELD];
       if (!isCursorShaped(cursor)) continue;
       const c = cursor as { x: number; y: number; visible: boolean };
-      const params = game.defaultParams();
-      const desc = game.newDesc(params, randomNew(`cursor-vocab-${id}`)).desc;
-      const state = game.newState(params, desc);
       const ds = preferredDrawState(game, state);
 
       const before = { ...c };

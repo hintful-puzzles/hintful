@@ -47,8 +47,8 @@ const SPREAD = [
   "src/guards/play-out.test.ts",
 ];
 
-/** How many shares of a spread file one runner walks: CI's core count, so
- * each file can take every worker. A shard of CI's suite walks shares of its
+/** How many shares of a spread file one of CI's runners walks: its core count,
+ * so each file can take every worker. A shard of CI's suite walks shares of its
  * own, numbered after the shards before it (`sharesOf`). */
 const SHARES = 4;
 
@@ -81,6 +81,11 @@ function ciShards(): number {
  * a shard holding no file names one that does not exist.
  */
 function projects(): TestProjectInlineConfiguration[] {
+  const shares = sharesOf(SHARD, AS_CI ? SHARES * CI_SHARDS : localShares());
+  // A sweep walked in one share is a file like any other, and a second project
+  // would load every game again beside the first.
+  if (SHARD === null && shares.length === 1)
+    return [{ extends: true, test: { name: "main", include: INCLUDE } }];
   let own = { include: INCLUDE, exclude: [...configDefaults.exclude, ...SPREAD] };
   if (SHARD !== null) {
     const files = ofShard(globSync(own.include, { exclude: own.exclude }), SHARD);
@@ -88,7 +93,7 @@ function projects(): TestProjectInlineConfiguration[] {
   }
   return [
     { extends: true, test: { name: "main", ...own } },
-    ...sharesOf(SHARD, AS_CI ? SHARES * CI_SHARDS : localShares()).map(
+    ...shares.map(
       (share): TestProjectInlineConfiguration => ({
         extends: true,
         test: {
@@ -103,12 +108,13 @@ function projects(): TestProjectInlineConfiguration[] {
 
 const NO_FILE = "a shard with no file";
 
-/** How many shares a run here walks. Each is a project, which loads every
- * game's code for itself, so a run scoped to one game walks it in one: in four,
- * three load it all to skip every case. */
+/** How many shares a run here walks: one a worker at most, and one a game of a
+ * scoped run. Each share is a project, whose workers load every game's code for
+ * themselves, so a share past the workers buys no wall clock and pays for
+ * another load. */
 function localShares(): number {
   const scope = scopeFromEnv(process.env);
-  return scope === null ? SHARES : Math.min(SHARES, Math.max(1, scope.length));
+  return Math.min(SHARES, maxWorkers(), Math.max(1, scope?.length ?? SHARES));
 }
 
 /**
@@ -121,10 +127,15 @@ function localShares(): number {
 function gameScopeFilter(): { testNamePattern?: string } {
   const scope = scopeFromEnv(process.env);
   if (scope === null) return {};
-  const allIds = readdirSync("src/games", { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name);
-  const pattern = otherGamesFilter(scope, allIds);
+  const directories = (dir: string) =>
+    readdirSync(dir, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name);
+  const pattern = otherGamesFilter(
+    scope,
+    directories("src/games"),
+    directories("src/engine/testing/fixtures"),
+  );
   return pattern === null ? {} : { testNamePattern: pattern };
 }
 

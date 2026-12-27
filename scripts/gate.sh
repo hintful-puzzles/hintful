@@ -730,7 +730,7 @@ narrow=$(plan_lines narrow)
 if [ "$plan" != "ALL" ]; then
   count() { [ -n "$1" ] && printf '%s\n' "$1" | wc -l | tr -d ' ' || echo 0; }
   echo "✓ running $(($(count "$whole") + $(count "$narrow"))) of $(find src vite-plugins -name '*.test.ts' | wc -l | tr -d ' ') test files."
-  if [ "$scope" = "-" ]; then
+  if [ "$scope" = "-" ] || [ "$scope" = "fixtures" ]; then
     echo "✓ $(count "$narrow") of them run no game's cross-game cases: this commit stages no game."
   elif [ -n "$narrow" ]; then
     echo "✓ $(count "$narrow") of them run only the cross-game cases of: $scope."
