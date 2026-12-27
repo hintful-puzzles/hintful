@@ -280,12 +280,6 @@ function checkSlot(ck: StatedCheck, at: string, s: ClauseSlot, names: SlotNames)
   for (const n of s.inner) plain(n, true);
 }
 
-/** A wording's clauses as `engine/hint/stated.ts` renders them, with the reason it
- * may run past the line where it has one, which the sentence carries. */
-function spokenClauses(w: Wording): StatedClauses & { long?: string } {
-  return w.long === null ? w.clauses : { ...w.clauses, long: w.long.why };
-}
-
 /** The lexicon's words only the library's wordings are given: `{tally}`,
  * the count of lines a fish names, which its narration counts. A game's own
  * technique counts with a term and says `{numeral term}`. */
@@ -349,7 +343,7 @@ export function statedTable(own: readonly Technique[]): string[] {
     const fact =
       t.says.fact === null || t.says.fact.words.length === 0
         ? null
-        : t.says.fact.words.map(spokenClauses);
+        : t.says.fact.words.map((w) => w.clauses);
     for (const v of t.says.variants) {
       if (v.words.length === 0 && fact === null) continue;
       const kind = v.name === null ? t.id : `${t.id}.${v.name}`;
@@ -357,7 +351,7 @@ export function statedTable(own: readonly Technique[]): string[] {
         .filter((x) => x.supplied === "several")
         .map((x) => x.name);
       const entry = {
-        ...(v.words.length === 0 ? {} : { step: v.words.map(spokenClauses) }),
+        ...(v.words.length === 0 ? {} : { step: v.words.map((w) => w.clauses) }),
         ...(fact === null ? {} : { fact }),
         ...(several.length === 0 ? {} : { several }),
       };
@@ -600,7 +594,7 @@ export function stepsBlock(
     "  readonly [K in keyof StepsById<unknown>]: {",
     '    readonly ring: StepsById<unknown>[K]["ring"];',
     "    readonly spoken?: readonly string[];",
-    "    readonly clauses: readonly { aim?: string; answers?: string; look?: string; follows?: string; move?: string; effect?: string; again?: string; later?: string; long?: string }[];",
+    "    readonly clauses: readonly { aim?: string; answers?: string; look?: string; follows?: string; move?: string; effect?: string; again?: string; later?: string }[];",
     "    readonly when: readonly (",
     "      | null",
     "      | ((",
@@ -618,7 +612,7 @@ export function stepsBlock(
       ...(clauseTerms(s).length === 0
         ? []
         : [`    spoken: ${JSON.stringify(clauseTerms(s))},`]),
-      `    clauses: ${moduleJson(s.words.map(spokenClauses))},`,
+      `    clauses: ${moduleJson(s.words.map((w) => w.clauses))},`,
       `    when: [${s.words.map((w) => (w.when === null ? "null" : stepWhen(s, w.when, "when"))).join(", ")}],`,
       "  },",
     ]),

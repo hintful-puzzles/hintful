@@ -186,8 +186,8 @@ breaks:
       afloat: "{x in S where value(x) = 1}"
     look: >-
       {if many: there would be more {outline afloat: boat squares (outlined)}
-      than the whole fleet has | the rest of the fleet would no longer fit
-      beside {outline afloat: these boats (outlined)}}
+      than the fleet has | the rest of the fleet
+      {fit: would no longer | wouldn't} fit beside {outline afloat: these boats (outlined)}}
   # The boat through square a is longer than T, the fleet's longest.
   overlong(a, T):
     when: "|rowPart(a)| > T or |colPart(a)| > T"
@@ -657,11 +657,6 @@ techniques:
   - id: shared
     tier: Tricky
     says:
-      long: >-
-        Where the middle of the three squares could be the boat, the step rests
-        on a second premise: that boat would fill the line crossing there.
-        Without it the sentence read as unsound to the owner (2026-10-22),
-        since a middle boat need not touch the ringed squares at a corner.
       terms:
         line: L
         number: v
@@ -676,11 +671,11 @@ techniques:
       # number is said where it comes from first.
       wordings:
         - when: "deduced and middle"
-          look: "{stripes}'s hidden number can only be {number}. {stripes: This {unit}} has {room} water left"
-          follows: "{outline: an outlined square} must be a boat, which fills its {if horizontal: column | row} if central"
+          look: "{stripes}'s hidden number must be {number}, with {room} water left"
+          follows: "{outline: an outlined square} is a boat, filling its {if horizontal: column | row} if central"
           move: "{ring: the ringed sides} are water"
         - when: "deduced"
-          look: "{stripes}'s hidden number can only be {number}. {stripes: This {unit}} has {room} water left"
+          look: "{stripes}'s hidden number must be {number}, with {room} water left"
           follows: "{outline: an outlined square} must be a boat"
           move: "{ring: the ringed squares between them} must be water"
         - when: "middle"
@@ -745,18 +740,13 @@ techniques:
   - id: centerTrial
     tier: Hard
     says:
-      long: >-
-        A trial says what it supposes, the boat through the middle segment one
-        way, then what that would break and the square it decides: the
-        supposition alone is half the line, and each thing it may break names
-        its own mark.
       terms:
         center: c
         vertical: "vert(L)"
       marks:
         outline: "{c}"
-      look: "if the boat through {outline center: this middle segment} ran {if vertical: up and down | across}, {broke}"
-      move: "{ring: the ringed square | {if vertical: the squares above and below it | the squares either side of it}} must be water"
+      look: "if {fit: the boat through {outline center: this middle segment} | {outline center: this middle segment}'s boat} ran {if vertical: up and down | across}, {broke}"
+      move: "{fit: {ring: the ringed square | {if vertical: the squares above and below it | the squares either side of it}} | {ring: the ringed square | the ringed squares}} must be water"
     for: >-
       T = longest, c in cells where clue(seg, c) = 6,
       L in {row(c), col(c)}, S = {x in adj4(c) where x in cells(L)}

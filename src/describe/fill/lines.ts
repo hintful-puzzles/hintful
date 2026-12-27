@@ -147,7 +147,11 @@ function checkCarries(d: Description, p: PlayJson): void {
   for (const [id, clause] of Object.entries(p.carries ?? {})) {
     if (!d.techniques.some((t) => t.on === null && t.id === id))
       throw new CompileError(`play carries: ${id} is no technique of the ladder`);
-    if (slotsOf(clause).some((s) => s.role !== "ring" || s.name !== null))
+    if (
+      slotsOf(clause).some(
+        (s) => s.role !== "fit" && (s.role !== "ring" || s.name !== null),
+      )
+    )
       throw new CompileError(
         `play carries ${id}: a clause names its lines as {ring: words}, and nothing else`,
       );

@@ -9,6 +9,7 @@ import type { HintStep } from "../contract/game.ts";
 import {
   CELL,
   mark,
+  NARRATION_LIMIT,
   type Narration,
   NOTE,
   phrase,
@@ -881,7 +882,7 @@ export class CandidateWalk<Reason, Reg extends CellRegion> {
     const { plan } = this;
     const x = i % plan.w;
     const y = (i / plan.w) | 0;
-    const { premise, where: _where, struck: _struck, long, rung, ...rest } = words;
+    const { premise, where: _where, struck: _struck, rung, ...rest } = words;
     let bits = this.shown[i];
     for (const m of marks) bits &= ~this.bit(m.n);
     // The view was taken before the firing, so a value an earlier fold placed
@@ -897,7 +898,6 @@ export class CandidateWalk<Reason, Reg extends CellRegion> {
       this.forced({
         look: premise,
         move,
-        ...(long === undefined ? {} : { long }),
       });
     const highlightsOf = (said: Sentence): CandidateHighlights => ({
       ...rest,
@@ -999,20 +999,27 @@ export class CandidateWalk<Reason, Reg extends CellRegion> {
     words: RungStrikeWords<Reason>,
   ): HintStep<FillMove, CandidateHighlights, PlanRung<Reason>> {
     const marks = [...struck];
-    const { premise, where, struck: noun, pressed, long, rung, ...rest } = words;
+    const { premise, where, struck: noun, pressed, rung, ...rest } = words;
     // The ending names the notes it strikes, and re-renders from them when a
     // refresh finds some already gone.
-    const { what, after } = this.plan.conclude.strike({
-      where,
-      struck: noun,
-      ...(pressed === undefined ? {} : { pressed }),
-    });
-    const struckNotes = mark.as("strike", NOTE, marks, (live) => what(valuesOf(live)));
-    const said = this.forced({
-      look: struckCellsOutlined(premise, marks),
-      move: phrase`${struckNotes} ${after}`,
-      ...(long === undefined ? {} : { long }),
-    });
+    const say = (struck?: string): Sentence => {
+      const { what, after } = this.plan.conclude.strike({
+        where,
+        ...(struck === undefined ? {} : { struck }),
+        ...(pressed === undefined ? {} : { pressed }),
+      });
+      const notes = mark.as("strike", NOTE, marks, (live) => what(valuesOf(live)));
+      return this.forced({
+        look: struckCellsOutlined(premise, marks),
+        move: phrase`${notes} ${after}`,
+      });
+    };
+    const named = say(noun);
+    // The board shows which are struck where naming each takes too much room.
+    const said =
+      named.text.length > NARRATION_LIMIT && noun === undefined
+        ? say(this.plan.conclude.several)
+        : named;
     return {
       move: { type: "pencilStrike", marks },
       rung,

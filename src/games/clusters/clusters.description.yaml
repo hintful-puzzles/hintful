@@ -142,6 +142,7 @@ phrases:
   oneName: "{oneDot: dotted {piece oneValue} | {piece oneValue}}"
   twoName: "{twoDot: dotted {piece twoValue} | {piece twoValue}}"
   # How many of the counted piece the second tile allows.
+  atMost: "{if none: none | at most {spelled most}}"
   allowed: "{if none: no {piece v}s | at most {spelled most} {most: {piece v} | {piece v}s}}"
 names:
   broken: "a piece that can't find its match"
@@ -261,15 +262,13 @@ techniques:
         more:
           wordings: &countWords
             - when: alike
-              look: "{outline one: one outlined {oneName}} must touch {spelled least} more {least: {piece v} | {piece v}s}, and {outline two: the other outlined {twoName}} allows {allowed} beside it"
-            - look: "{outline one: the outlined {oneName}} must touch {spelled least} more {least: {piece v} | {piece v}s}, and {outline two: the outlined {twoName}} allows {allowed} beside it"
+              look: "{outline one: one outlined {oneName}} must touch {spelled least} more {least: {piece v} | {piece v}s}, {fit: and {outline two: the other outlined {twoName}} allows {allowed} beside it | and {outline two: the other outlined {piece twoValue}} {atMost} | and {outline two: the other outlined {piece twoValue}} {atMost} | {outline two: the other outlined {piece twoValue}} {atMost}}"
+            - look: "{outline one: the outlined {oneName}} must touch {spelled least} more {least: {piece v} | {piece v}s}, {fit: and {outline two: the outlined {twoName}} allows {allowed} beside it | and {outline two: the outlined {twoName}} {atMost} | and {outline two: the outlined {twoName}} {atMost} | {outline two: the outlined {twoName}} {atMost}}"
           # The square is tied to the tile it is beside, never by color alone.
-          move: &countMove "{ring}, beside only {if own: {if alike: the first | the {oneName}} | {if alike: the other | the {twoName}}}, must hold a {if own: {piece v} | {piece w}}"
-          long: &countLong a count step names two tiles, each by its piece and dot, what each counts, and which of them the square is beside
+          move: &countMove "{ring}, beside only {if own: {if alike: the first | {fit: the {oneName} | the {oneName} | the first}} | {if alike: the other | {fit: the {twoName} | the {twoName} | the second}}}, must {fit: hold | hold | hold | be} a {if own: {piece v} | {piece w}}"
         same:
           wordings: *countWords
           move: *countMove
-          long: *countLong
   # countShort: a needs at least so many more of its piece, and b allows at
   # most so many of them.
   - kind: count.compare

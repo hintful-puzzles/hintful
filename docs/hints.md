@@ -529,8 +529,9 @@ every step to the limit, over a board of every mode and tier into the middle
 game. A sentence over the limit fails the commit that wrote it.
 
 **A sentence that needs more room is said another way**: it has two reasons in
-it, or names what a mark already shows. The wordings still past the limit say
-`long:`, which goes with them (openspec/changes/one-hint-length).
+it, or names what a mark already shows. No wording is excused. Where only some
+boards make it long, a `{fit: …}` gives the shorter form those boards say
+(docs/descriptions.md § "A firing's reason is built from its binding").
 
 To shorten without losing a premise:
 
@@ -703,8 +704,7 @@ way it slides, and says nothing of what cannot be done.
   makes follow from the one just asked for is not a step of its own. Fold
   such consequences in where the plan is built, to closure, name each fold in
   the sentence, and make the narration fail on a step that folds one in
-  without naming it. A fold that can follow any deduction takes one fixed
-  second sentence, listed in `LONG_NARRATIONS`. A born game names the rules
+  without naming it. A born game names the rules
   that do the folding (`play.carries`, `src/engine/hint/carried.ts`).
 
 ### The help teaches the marks

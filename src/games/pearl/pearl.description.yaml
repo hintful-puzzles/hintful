@@ -207,8 +207,8 @@ play:
   # that draws it (the owner, 2026-09-27): asked a step each, they teach
   # nothing.
   carries:
-    blackRunsOn: ", as must {ring: the next ringed edge | the next ringed edges} straight on"
-    whiteRunsOn: ", and so must {ring: the next ringed edge | the next ringed edges} through a white pearl"
+    blackRunsOn: ", as must {fit: {ring: the next ringed edge | the next ringed edges} | {ring: the next one | the next ones}} straight on"
+    whiteRunsOn: ", {fit: and so must {ring: the next ringed edge | the next ringed edges} | and {ring: the next edge | the next edges}} through a white pearl"
   stones: pearl
   lattice: { kw: appearance, name: Puzzle appearance, choices: [Traditional, Loopy-style] }
   boards: [6x6, 6x8, 8x8, 8x10, 10x10, 10x12]
@@ -334,7 +334,7 @@ techniques:
         - when: board
           look: "{outline: this black pearl} backs onto the board's edge"
           move: "{ring: this edge | these edges} must be a line"
-        - look: "{outline: this black pearl} has its opposite edge ruled out"
+        - look: "{outline: this black pearl} {fit: has its opposite edge ruled out | can't run the opposite way}"
           move: "{ring: this edge | these edges} must be a line"
   # A black pearl's line runs straight on through the next square: on out
   # of its far side, and off neither of its others.
@@ -534,8 +534,9 @@ techniques:
         - when: isWhite
           look: >-
             {if blocked: across | up and down}, {ring: this white pearl} would
-            close {outline: the outlined line} into a loop that {if pearlOff:
-            misses a pearl | leaves other lines out}
+            close {outline: the outlined line}
+            {fit: into a loop that {if pearlOff: misses a pearl | leaves other lines out}
+            | and leave {if pearlOff: a pearl | lines} out}
           move: >-
             it must run {if blocked: up and down | across}
         - look: >-

@@ -156,8 +156,6 @@ function byValue(marks: readonly Mark[]): Mark[][] {
 interface OwnReason {
   readonly kind: string;
   readonly premise?: Narration;
-  /** Why the strike's sentence runs long, as its wording says (`long:`). */
-  readonly long?: string;
   readonly say?: (later: boolean) => Sentence;
   readonly reads?: readonly Point[];
 }
@@ -521,7 +519,6 @@ function strikeLegs(o: OwnFiring, written: ArrayLike<number>): Firing<Reason> {
       reason: {
         kind,
         premise: look,
-        ...(clauses.long === undefined ? {} : { long: clauses.long }),
         ...(reads === undefined ? {} : { reads }),
       },
     };
@@ -564,6 +561,20 @@ export interface WalkVoice {
   /** The partitions whose parts hold no value twice. */
   readonly parts: ReadonlySet<string>;
 }
+
+/** What the walk's strikes and placements close on, in the game's words. */
+const conclusionsOf = (
+  module: CandidateCx["module"],
+  { value, cell, noun, article, be }: WalkVoice["vocab"],
+) =>
+  candidateConclusions({
+    value,
+    cell,
+    noun,
+    ...(article === undefined ? {} : { article }),
+    ...(be === undefined ? {} : { be }),
+    ...(module.WORDS?.note === undefined ? {} : { note: module.WORDS.note }),
+  });
 
 /** The steps of the candidate walk of `board`. */
 function candidateSteps(
@@ -615,13 +626,7 @@ function candidateSteps(
       placeWords(cx, voice, w, { m, reason, continues }),
     strikeWords: (marks, reason) =>
       strikeWords(cx, voice, { w, pencil, repeat }, { marks, reason }),
-    conclude: candidateConclusions({
-      value: voice.vocab.value,
-      cell: voice.vocab.cell,
-      ...(voice.vocab.article === undefined ? {} : { article: voice.vocab.article }),
-      ...(voice.vocab.be === undefined ? {} : { be: voice.vocab.be }),
-      ...(module.WORDS?.note === undefined ? {} : { note: module.WORDS.note }),
-    }),
+    conclude: conclusionsOf(module, voice.vocab),
     notes: noteWords(voice),
     // The description's own techniques first: it states them for its clues,
     // which a player reads before a set or a wing. One that places reading no

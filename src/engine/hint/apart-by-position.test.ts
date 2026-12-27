@@ -42,29 +42,32 @@ describe("apartByPosition", () => {
     ).toEqual(["right 7", "left 7", "2"]);
   });
 
-  it("orders three or more, from the top where no two are level", () => {
-    expect(
-      names([
-        { x: 0, y: 2, n: 1 },
-        { x: 0, y: 0, n: 1 },
-        { x: 0, y: 1, n: 1 },
-      ]),
-    ).toEqual([
-      "1 third from the top",
-      "1 first from the top",
+  const ones = (...at: [number, number][]) =>
+    names(at.map(([x, y]) => ({ x, y, n: 1 })));
+
+  it("names three or four from the top where no two are level, else from the left", () => {
+    expect(ones([0, 2], [0, 0], [0, 1])).toEqual(["bottom 1", "top 1", "middle 1"]);
+    expect(ones([3, 0], [0, 0], [1, 1])).toEqual(["right 1", "left 1", "middle 1"]);
+    expect(ones([0, 0], [1, 1], [0, 2], [1, 3])).toEqual([
+      "top 1",
+      "upper middle 1",
+      "lower middle 1",
+      "bottom 1",
+    ]);
+  });
+
+  it("names three or four in two rows and two columns by their corners", () => {
+    expect(ones([0, 0], [2, 0], [0, 1])).toEqual([
+      "upper left 1",
+      "upper right 1",
+      "lower left 1",
+    ]);
+  });
+
+  it("orders five or more", () => {
+    expect(ones([0, 0], [0, 1], [0, 2], [0, 3], [0, 4])[1]).toBe(
       "1 second from the top",
-    ]);
-    expect(
-      names([
-        { x: 3, y: 0, n: 1 },
-        { x: 0, y: 0, n: 1 },
-        { x: 1, y: 1, n: 1 },
-      ]),
-    ).toEqual([
-      "1 third from the left",
-      "1 first from the left",
-      "1 second from the left",
-    ]);
+    );
   });
 
   it("counts a thing named twice once", () => {

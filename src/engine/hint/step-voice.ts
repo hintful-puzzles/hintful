@@ -19,6 +19,7 @@ import {
 import {
   type ClausePart,
   type Clauses,
+  clauseTurns,
   type StatedContext,
   statedParts,
   statedSentence,
@@ -200,58 +201,107 @@ function ringOf<E>(sorts: StepType["ring"], said: Said<StepType, E>) {
   return { bySort, ring: Object.values(bySort).flat() };
 }
 
+/** A step's terms as its planner gives them. */
+const termsOf = <E>(said: Said<StepType, E>): Readonly<Record<string, unknown>> =>
+  (said.terms ?? {}) as Readonly<Record<string, unknown>>;
+
+/** The steps the clause terms `names` of a step speak, as `said` gives them. */
+function namedBy<Id extends string, E>(
+  names: readonly string[],
+  said: Said<StepType, E>,
+): readonly { step: Id; said: Said<StepType, E> }[] {
+  type Named = { step: Id; said: Said<StepType, E> };
+  const given = termsOf(said);
+  return names.flatMap((name) => given[name] as Named | readonly Named[]);
+}
+
+/** The wording of a step that holds, and what it is said over. */
+function wordingOf<
+  S extends { readonly [K in keyof S]: StepType },
+  K extends keyof S & string,
+  E,
+>(
+  of: { id: K; step: StepTable<S>[K]; voice: Voice<E>; fit: number },
+  said: Said<StepType, E>,
+  terms: S[K]["terms"],
+): { clauses: Clauses; cx: StatedContext<E> } {
+  const { id, step, voice, fit } = of;
+  const marks = (said.marks ?? {}) as S[K]["marks"];
+  const { bySort, ring } = ringOf<E>(step.ring, said);
+  const i = step.when.findIndex(
+    (w) => w === null || w(terms, marks, ring, bySort ?? {}),
+  );
+  if (i < 0) throw new Error(`step ${id}: no wording holds`);
+  return {
+    clauses: step.clauses[i],
+    cx: {
+      ...voiceContext(voice, typeof step.ring === "string" ? step.ring : ""),
+      ring,
+      fit,
+      ...(said.later === undefined ? {} : { later: said.later }),
+      ...strikeOf(said, voice),
+      terms: terms as Readonly<Record<string, unknown>>,
+      marks: (bySort === null
+        ? marks
+        : { ...marks, ring: bySort }) as StatedContext<E>["marks"],
+      at: () => {
+        throw new Error(`step ${id}: a step has no element terms`);
+      },
+    },
+  };
+}
+
 export function stepVoice<S extends { readonly [K in keyof S]: StepType }, E>(
   steps: StepTable<S>,
   voice: Voice<E>,
 ): StepVoice<S, E> {
+  /** The step's wording that holds, and what it is said over, with the steps
+   * its clause terms name at their form `fit`. */
   const spoken = (
     id: keyof S & string,
     said: Said<StepType, E>,
+    fit: number,
   ): { clauses: Clauses; cx: StatedContext<E> } => {
     const step = steps[id];
-    const given = (said.terms ?? {}) as Readonly<Record<string, unknown>>;
-    const terms = spokenTerms(
+    const terms = spokenTerms<keyof S & string, E>(
       step.spoken ?? null,
-      given,
-      part,
+      termsOf(said),
+      (inner, which, s) => part(inner, which, s, fit),
     ) as S[typeof id]["terms"];
-    const marks = (said.marks ?? {}) as S[typeof id]["marks"];
-    const { bySort, ring } = ringOf<E>(step.ring, said);
-    const i = step.when.findIndex(
-      (w) => w === null || w(terms, marks, ring, bySort ?? {}),
-    );
-    if (i < 0) throw new Error(`step ${id}: no wording holds`);
-    return {
-      clauses: step.clauses[i],
-      cx: {
-        ...voiceContext(voice, typeof step.ring === "string" ? step.ring : ""),
-        ring,
-        ...(said.later === undefined ? {} : { later: said.later }),
-        ...strikeOf(said, voice),
-        terms: terms as Readonly<Record<string, unknown>>,
-        marks: (bySort === null
-          ? marks
-          : { ...marks, ring: bySort }) as StatedContext<E>["marks"],
-        at: () => {
-          throw new Error(`step ${id}: a step has no element terms`);
-        },
-      },
-    };
+    return wordingOf<S, typeof id, E>({ id, step, voice, fit }, said, terms);
   };
   const part = (
     id: keyof S & string,
     which: ClausePart,
     said: Said<StepType, E>,
+    fit = 0,
   ): Narration => {
-    const { clauses, cx } = spoken(id, said);
+    const { clauses, cx } = spoken(id, said, fit);
     const words = statedParts(clauses, cx)[which];
     if (words === undefined) throw new Error(`step ${id} states no ${which}`);
     return words;
   };
+  /** The most forms of any `fit` in the steps `id`'s clause terms speak. */
+  const innerTurns = (id: keyof S & string, said: Said<StepType, E>): number =>
+    Math.max(
+      1,
+      ...namedBy<keyof S & string, E>(steps[id].spoken ?? [], said).flatMap((n) => [
+        clauseTurns(spoken(n.step, n.said, 0).clauses),
+        innerTurns(n.step, n.said),
+      ]),
+    );
   return {
     sentence: (id, said) => {
-      const { clauses, cx } = spoken(id, said as Said<StepType, E>);
-      return statedSentence(clauses, cx, said.closing ?? null, said.relation);
+      const at = (fit: number) => spoken(id, said as Said<StepType, E>, fit);
+      const { clauses, cx } = at(0);
+      const turns = innerTurns(id, said as Said<StepType, E>);
+      const inner = { turns, terms: (fit: number) => at(fit).cx.terms };
+      return statedSentence(
+        clauses,
+        { ...cx, spoken: inner },
+        said.closing ?? null,
+        said.relation,
+      );
     },
     premise: (id, said) => part(id, "look", said as Said<StepType, E>),
     part: (id, which, said) => part(id, which, said as Said<StepType, E>),

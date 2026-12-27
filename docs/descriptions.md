@@ -1773,7 +1773,7 @@ a game that places one is found by `git grep -l "kind: <kind>" src/games`.
   narrates the firing itself. A placement that states `says` owes only the
   parameters its statement and plant read: the kind's words that read one left
   out are dropped, so **the game's `says` is then every part of every arm**.
-  The kind's `long:` goes with the `move` it explained. A wording the game's
+  A wording the game's
   parameters leave `when: "false"` is dropped as the kind expands, so it may
   name marks the game lacks. The expanded placement is checked against the
   schema again.
@@ -2033,7 +2033,10 @@ it for a choice inside one deduction's sentence (a verdict's "must be a line" or
 **`{fit: longest | shorter | shortest}`** says the first form with which the whole
 sentence stays within `NARRATION_LIMIT`, else the last (Boats names the line's last
 water where there is room); a `wording` cannot do that, for its `when` reads terms
-and no length. **`{or flags: a | b | c}`** lists the forms whose bit the number term
+and no length. Its forms may hold references, and a `fit` in a step a `clause`
+term names turns with the sentence that says it (Net's trap, shorter where the
+way the tile lies is long). Drop first what a mark also
+shows, and keep the reason in every form. **`{or flags: a | b | c}`** lists the forms whose bit the number term
 `flags` has set, as alternatives, for a reason that is a set of kinds (Path's
 weighed step: what its ruled-out ways break); it may stand in a `fit`'s forms, and
 holds literal words. **A term whose elements are drawn on a kind of their own**
@@ -2254,14 +2257,10 @@ tens of seconds and hears only the forms its boards reach.
   which knows the legend.
 - **A wording past the limit at its shortest reading** (one-digit numbers,
   one-member lists, the shortest noun a game says, a spelled word at the
-  word list's shortest length) is long on every board, and needs `long:`
-  with the reason it needs the room, or a shorter form. A `long:` on
-  wordings that all fit at their longest reading (two digits, three
-  members, a spelled word at the list's longest length) is refused. Between the two, the hint walk decides
-  (docs/hints.md § "Keep the narration terse"). `long:` sits on a wording, or
-  on a part (`says`, an arm, `fact`, a step) to cover its wordings; the
-  sentence carries it (`Sentence.long`), so the walk needs no
-  exception of its own.
+  word list's shortest length) is long on every board, and is refused: say it
+  another way, or give a part a shorter `{fit: …}` form. A wording only some
+  boards make long is the hint walk's to hear (docs/hints.md § "Keep the
+  narration terse").
 - **A binder over the whole board kept near another** (`e in cells where …
   e in adj4(d)`) is warned of with the local binder that replaces it, `e in
   set(q over d in D, q in adj4(d))`. The compiler does not rewrite it: the

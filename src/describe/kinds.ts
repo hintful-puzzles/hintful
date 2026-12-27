@@ -42,7 +42,7 @@ export interface Kind {
       again?: string;
       /** What a later leg says as its move, where it differs from `move`. */
       later?: string;
-      wordings?: readonly { when?: string; long?: string; look: string }[];
+      wordings?: readonly { when?: string; look: string }[];
       arms?: Record<
         string,
         {
@@ -246,7 +246,6 @@ export const KINDS: Readonly<Record<string, Kind>> = {
         wordings: [
           {
             when: "$given",
-            long: "a group short of room beside squares it outlines names three things: the square left out, the group, and the squares that close its room",
             look: "{$mark: $unit} needs {if placed: {n} more | {n}} $items and without {ring} has room for {if none: none | only {room}}, given {outline}",
           },
           {
@@ -350,8 +349,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
           when: "|RA| > 0",
           // Where each lies is said inside its ring, which tells two rings
           // of one noun apart.
-          move: "{ring 1: the ringed {noun} $outsideB | each ringed {noun} $outsideB} $fillWord{has 2: , and {ring 2: the ringed {noun} $outsideA | each ringed {noun} $outsideA} $restWord}",
-          long: "a step that fills one count's squares and clears the other's says where each of the two lies, so the player can tell which ringed square takes which",
+          move: "{fit: {ring 1: the ringed {noun} $outsideB | each ringed {noun} $outsideB} | {ring 1: the ringed one $outsideB | each ringed one $outsideB}} $fillWord{has 2: , and {fit: {ring 2: the ringed {noun} $outsideA | each ringed {noun} $outsideA} | {ring 2: that $outsideA | each $outsideA}} $restWord}",
         },
         // The look has said that A's squares all lie in B's.
         same: {
@@ -1022,14 +1020,6 @@ function placedWords(
   placed: PlacedArgs,
 ): unknown {
   const beneath = wordsBeneath(kind, t, gameSays, placed);
-  // A `long:` explains the move it was written beside, so it goes with it.
-  const arms = (v: unknown): [string, Record<string, unknown>][] =>
-    isRecord(v) && isRecord(v["arms"])
-      ? (Object.entries(v["arms"]) as [string, Record<string, unknown>][])
-      : [];
-  const reworded = new Map(arms(gameSays));
-  for (const [name, arm] of arms(beneath))
-    if (reworded.get(name)?.["move"] !== undefined) delete arm["long"];
   return beneath === undefined ? gameSays : laidOver(beneath, gameSays ?? {});
 }
 

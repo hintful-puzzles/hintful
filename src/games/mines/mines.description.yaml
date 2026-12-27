@@ -269,9 +269,6 @@ techniques:
             {has 1: {aNeeds}; {bAllows} {if noneB: none | at most {numeral nb}} in {pairShared}
             | {aNeeds}, which leaves {bMines} in {pairShared}}
           move: "{has 1: {mineMove}}{has 2: {safeMove}}"
-          long: &bothSides >-
-            the step compares two sets of squares, and names each by the number
-            it is read from and what that number needs
   # A number, i, whose undecided squares all touch another, o: o's squares
   # beyond i's, R, hold exactly the difference, r, and read as a number of
   # their own beside a third, b, as two numbers are paired. Either may need
@@ -307,39 +304,29 @@ techniques:
       marks: { outline: "{o, i, b}", stripes: R }
       again: >-
         {if heavy:
-        {if noneB: {bAllows} none | {bMines} {if oneB: is | are}}
-        | {if noneR: {rAllows} none | {rMines} {if oneR: is | are}}}
-        in the shared squares
+        {if noneB: {third} needs no more mines | {bMines} {if oneB: is | are} in {rName}}
+        | {if noneR: {rName} {if one: holds | hold} no mine | {third} must touch {rMines}}}
       arms:
         more:
           when: "(heavy and |B - R| = 0) or (not heavy and |R - B| = 0)"
           look: >-
-            {before}{if heavy:
-            , but {if noneB: none | at most {numeral nb}} fits in {outline b: the {shown b: outlined}'s} unopened squares
-            | , while {bNeeds}, but {if noneR: none | at most {numeral r}} fits in {rName}}
+            {before}, but {third} {if heavy:
+            allows {if noneB: none | just {numeral nb}} in {if one: that | those} | {needsB}}
           move: "{mineMove}"
-          long: *bothSides
         same:
           when: "(heavy and |R - B| = 0) or (not heavy and |B - R| = 0)"
           look: >-
-            {before}{if heavy:
-            , and {if one: that square touches | those squares all touch} {outline b: the {shown b: outlined}},
-            which needs {numeral nb} too
-            | ; {outline b: the {shown b: outlined}'s} unopened squares are all among them,
-            and need {numeral r} too}
+            {before}, and {if heavy: {if oneR: that is | those are} all {third} needs
+            | {third} needs {if oneR: it | all {numeral r} of them}}
           move: "{safeMove}"
-          long: *bothSides
         split:
           when: "|R - B| > 0 or |B - R| > 0"
           look: >-
             {before}{has 1:
-            {if heavy: , and {bAllows} {if noneB: none | at most {numeral nb}} in the shared squares
-            | , while {bNeeds}; {rAllows} {if noneR: none | at most {numeral r}} in the shared squares}
-            |
-            {if heavy: , which leaves {bMines} in the shared squares
-            | , while {bNeeds}, which leaves {rMines} in the shared squares}}
+            , but {third} {if heavy: allows {if noneB: none | at most {numeral nb}} in {if one: that | those} | {needsB}}
+            | {if heavy: , which must include {thirdMines}
+            | , and {third}, needing {numeral nb}, must touch {if noneR: none | {if oneR: it | all {numeral r} of them}}}}
           move: "{has 1: {mineMove}}{has 2: {safeMove}}"
-          long: *bothSides
   # Two such regions read against each other as two numbers are: R, o's
   # squares beyond i's, holding r, and S, p's beyond q's, holding s. Where R
   # needs at least as many more as it has squares beyond S, those are mines
@@ -370,29 +357,28 @@ techniques:
         q: q
         r: r
         s: "need(p) - need(q)"
+        others: "{p, q}"
         noneR: "r = 0"
         noneS: "need(p) - need(q) = 0"
         one: "|R| = 1"
       marks: { outline: "{o, i, p, q}", stripes: R }
       again: >-
-        {if noneS: none of those are | {s: that mine is | all {numeral s} of those are}} in {rName}
+        {if noneS: {second} leaves no mine
+        | {s: that mine is | all {numeral s} of those are} in {rName}}
       arms:
         more:
           when: "|RA| > 0 and |S - R| = 0"
-          look: "{before}; {beforeOther}, and those all lie in {rName}"
+          look: "{before}{fit: , but {second} leaves | , but {second} leaves | , {second}} {if noneS: none | just {numeral s}} in the unringed ones"
           move: "{mineMove}"
-          long: *bothSides
         same:
-          look: "{before}; {beforeOther}, which take in {rName}"
-          move: "{safeMove}"
-          long: *bothSides
+          look: "{before}{fit: , and | , and | ,} {second} {if noneS: none | just {numeral s}} in {if one: that | those} and {ring 2: this square | the ringed ones}"
+          move: "{ring 2: this square | the ringed ones} must be safe"
         split:
           when: "|RA| > 0"
           look: >-
-            {before}; {beforeOther}{has 1: , which can give {rName} {if noneS: none | at most {numeral s}}
-            | , which puts {s: its mine | all {numeral s} of them} in the shared squares}
+            {before}{fit: , and | , and | ,} {second} {has 1: {if noneS: none | at most {numeral s}} in the unringed ones
+            | {if noneS: none | just {numeral s}, which must be among those}}
           move: "{has 1: {mineMove}}{has 2: {safeMove}}"
-          long: *bothSides
   # Counting the mines left: numbers whose undecided squares, X, do not
   # meet hold n mines between them, of the L the board still hides. Where n
   # is all of them, the undecided squares outside X are safe; where those
@@ -457,21 +443,7 @@ phrases:
   # safe, or each is a mine.
   safe: "{ring: this square | the ringed squares} must be safe"
   mines: "{ring: this square | each ringed one} must be a mine"
-  # The squares two numbers share: striped where both sides are numbers,
-  # else named, the stripes being a region's.
-  shared: >-
-    {if both: {stripes shared: {if sharedOne: the striped square | the striped squares}} | the shared squares}
-  # A region, the squares of number `o` beyond those of number `i`: striped
-  # where it is the one region the sentence marks, named through its two
-  # numbers otherwise.
-  regionName: >-
-    {if striped: {stripes region: {if one: the striped square | the striped squares}} |
-    {outline outer: the {o}'s} squares beyond {outline inner: the {i}'s}}
-  regionOf: >-
-    {if striped: {stripes region: {if one: the striped square's | the striped squares'}} |
-    {outline outer: the {o}'s} other squares'}
   # The squares the counted numbers' mines lie in.
-  counted: "{stripes counted: {if one: the striped square | the striped squares}}"
   countedAll: "{stripes: {if one: the striped square | the striped squares}}"
   pairShared: "{stripes: {if one: the striped square | the striped squares}}"
   # A firing that both marks and opens is a step each, `{has 1: …}{has 2: …}`.
@@ -481,27 +453,35 @@ phrases:
   aNeeds: >-
     {outline a: the {shown a: outlined}} needs
     {if moreA: {numeral ra} more | {numeral ra} {ra: mine | mines}}
-  # The number `b`, needing `nb`.
-  bNeeds: >-
-    {outline b: the {shown b: outlined}} needs
-    {if moreB: {numeral nb} more | {numeral nb} {nb: mine | mines}}
   bAllows: "{outline b: the {shown b: outlined}} allows"
   bMines: >-
     {if oneB: {outline b: the {shown b: outlined}'s} mine |
     all {numeral nb} of {outline b: the {shown b: outlined}'s} mines}
   # A region, the squares of number `o` beyond those of number `i`, holding
-  # exactly `r`: striped, `one` where it is one square.
+  # exactly `r`: `i` is inside `o`, as the help names it. The numbers are
+  # called by how they stand to each other where their names take too much
+  # room.
   before: >-
-    {outline i: the {shown i: outlined}'s} unopened squares all touch
-    {outline o: the {shown o: outlined}}, whose {stripes: others (striped)}
-    {if noneR: hold no mine | hold exactly {numeral r} {r: mine | mines}}
-  # A second region, of `p` beyond `q`, holding `s`: named, not striped.
-  beforeOther: >-
-    {outline q: the {shown q: outlined}'s} unopened squares all touch
-    {outline p: the {shown p: outlined}}, whose others
-    {if noneS: hold no mine | hold exactly {numeral s} {s: mine | mines}}
+    {fit: {outline i: the {shown i: outlined}} inside {outline o: the {shown o: outlined}}
+    | {outline i: the {shown i: outlined}} inside {outline o: the {shown o}}
+    | {outline i: the {shown i}} inside {outline o: the {shown o}}
+    | {outline i: one number} inside {outline o: another}}
+    leaves {if noneR: no mine | {numeral r} {r: mine | mines}} in {rName}
+  # A second region, of `p` beyond `q`.
+  second: >-
+    {fit: {outline q: the {shown q: outlined}} inside {outline p: the {shown p: outlined}}
+    | {outline q: the {shown q}} inside {outline p: the {shown p}}
+    | {outline q: the {shown q}} inside {outline p: the {shown p}}
+    | {outline others: a second pair}}
+  # The number `b` a region is read beside.
+  third: >-
+    {fit: {outline b: the {shown b: outlined}} | {outline b: the {shown b}} | {outline b: the {shown b}} | {outline b: a third number}}
+  needsB: "needs {if moreB: {numeral nb} more | {numeral nb}}"
+  thirdMines: >-
+    {if oneB: {thirdOwn} mine | all {numeral nb} of {thirdOwn} mines}
+  thirdOwn: >-
+    {fit: {outline b: the {shown b: outlined}'s} | {outline b: the {shown b}'s} | {outline b: the {shown b}'s} | {outline b: a third number's}}
   rName: "{stripes: {if one: the striped square | the striped squares}}"
-  rAllows: "{rName} {if one: allows | allow}"
   rMines: >-
     {if oneR: {stripes: {if one: the striped square's | the striped squares'}} mine |
     all {numeral r} of {stripes: {if one: the striped square's | the striped squares'}} mines}

@@ -536,11 +536,6 @@ techniques:
         stripes: T
         reads: "{end1(e), end2(e)} + set(at(q) over q in C) + set(at(p) over p in O) + T + M"
       move: "the edge is a line"
-      long: >-
-        it names the clues that can cross the edge and the clues whose squares a
-        crossing would take, each by its shape and number, so the player can
-        find them; where both reasons stand, each rules out a different
-        rectangle across the edge, so neither can go
       wordings:
         - when: "|M| = 0"
           look: >-
@@ -551,8 +546,11 @@ techniques:
             Only {derived outline crossers: the outlined {each}} can cross {ring: this edge},
             and {if several: each | it} would {misses}
         - look: >-
-            Only {derived outline crossers: the outlined {each}} can cross {ring: this edge},
-            and {if several: each | it} would {takes} or {misses}
+            Only {fit: {crossing} | {crossing} | {crossing}
+            | {if several: {derived outline crossers: the outlined clues} | {crossing}}} can cross {ring: this edge},
+            {fit: and {if several: each | it} would {takes} or {misses}
+            | {if several: each taking | taking} {taken} or missing {missed}
+            | {if several: each taking | taking} {taken} or missing {derived each outline M: an outlined one} only it reaches}
 # A step names a clue as the board draws it ("the 6", "the tall 4", "the ?
 # clue"): a term of its square, said `{shown …}`, or `{each}` in a reference.
 phrases:
@@ -565,10 +563,18 @@ phrases:
   # since "the wide clue" could be any wide clue.
   owner: "{if same: other {each} | {if hidden: outlined {each} | {each}}}"
   # What a crossing would take, and what it would miss.
-  takes: >-
-    take {if several: {outline owners: another outlined clue}'s {derived stripes: striped square}
+  # The clues that could cross the edge.
+  crossing: "{derived outline crossers: the outlined {each}}"
+  takes: "take {taken}"
+  taken: >-
+    {fit: {if several: {outline owners: another outlined clue}'s {derived stripes: striped square}
     | {if many: {derived stripes: the striped squares} | {derived stripes: the striped square}}
     {outline owners: the {owner}} always {if alone: covers | cover}}
-  misses: >-
-    miss {if several: {derived each outline M: an outlined square}
+    | {if several: {outline owners: another outlined clue}'s {derived stripes: striped square}
+    | {if many: {derived stripes: the striped squares} | {derived stripes: the striped square}}
+    {outline owners: the {owner}} always {if alone: covers | cover}}
+    | {outline owners: another}'s {if many: {derived stripes: striped squares} | {derived stripes: striped square}}}
+  misses: "miss {missed}"
+  missed: >-
+    {if several: {derived each outline M: an outlined square}
     | {derived each outline M: the outlined square | the outlined squares}} only it reaches

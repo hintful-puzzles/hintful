@@ -1,0 +1,3 @@
+8 ropes #1: 8 steps, solved, 3c33d516752a27a4 [comesOut:1 overDot:7]
+8 ropes #2: 8 steps, solved, da531482cb58e03a [comesOut:1 overDot:7]
+8 ropes #3: 8 steps, solved, 47e8bdac1875e6fe [comesOut:1 overDot:7]

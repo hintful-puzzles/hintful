@@ -564,9 +564,6 @@ export interface Said {
   /** The action or the forced state, as it reads mid-sentence. */
   readonly move: Narration;
   readonly relation: Relation;
-  /** Why the sentence may run past {@link NARRATION_LIMIT}: a description's
-   * wording's `long:`. */
-  readonly long?: string;
 }
 
 /**
@@ -599,20 +596,17 @@ export class Sentence extends Narration {
   private constructor(
     parts: readonly Part[],
     readonly form: Form,
-    /** Why it may run past {@link NARRATION_LIMIT}, where its description's
-     * wording says so (`long:`); `null` where it may not. */
-    readonly long: string | null,
   ) {
     super(parts);
   }
 
   protected override remade(parts: readonly Part[]): this {
-    return new Sentence(parts, this.form, this.long) as this;
+    return new Sentence(parts, this.form) as this;
   }
 
   /** @internal {@link sentence} and {@link unshaped}'s constructor. */
-  static of(words: Narration, form: Form, long: string | null = null): Sentence {
-    return new Sentence(Narration.partsOf(words), form, long);
+  static of(words: Narration, form: Form): Sentence {
+    return new Sentence(Narration.partsOf(words), form);
   }
 }
 
@@ -690,7 +684,7 @@ export function sentence(said: Said): Sentence {
     r.kind === "forced" && r.rivals
       ? { relation: r.kind, rivals: "lost" }
       : { relation: r.kind };
-  return Sentence.of(words, form, said.long ?? null);
+  return Sentence.of(words, form);
 }
 
 /** The common case: the look forces the move. "L, so M.", or with what follows

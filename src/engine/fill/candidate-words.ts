@@ -143,7 +143,6 @@ export function strikeWords(
       throw new Error(`${reason.kind} places, and strikes nothing`);
     return {
       premise: reason.premise,
-      ...(reason.long === undefined ? {} : { long: reason.long }),
       ...(reason.reads === undefined ? {} : { reads: reason.reads }),
     };
   })();

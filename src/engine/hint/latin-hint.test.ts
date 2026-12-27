@@ -123,6 +123,9 @@ describe("narrateLatinReason and latinPremise (shared row/column-game narration)
     expect(said([1, 2], { struck: "its identity marks" })).toBe(
       "[its identity marks] must go",
     );
+    expect(candidateConclusions({ value: String, noun: "set" }).several).toBe(
+      "the struck sets",
+    );
     expect(say.place(3)).toBe("must be 3");
     expect(say.keep([1, 5])).toBe("can only be 1 or 5");
   });

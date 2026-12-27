@@ -207,8 +207,8 @@ techniques:
       least: need(c)
       most: need(b)
       # Two numbers of one value are named by where they sit, as the look does.
-      outsideA: "outside the {if same: {if vertical: {if first: upper | lower} | {if first: left | right}} {value} | {value}}'s block"
-      outsideB: "outside the {if same: {if vertical: {if first: lower | upper} | {if first: right | left}} {value} | {otherValue}}'s block"
+      outsideA: "outside the {if same: {if vertical: {if first: upper | lower} | {if first: left | right}} | {value}'s block}"
+      outsideB: "outside the {if same: {if vertical: {if first: lower | upper} | {if first: right | left}} | {otherValue}'s} block"
     # The hint names both numbers, what each says, and how many shaded squares
     # the first still needs and by how many that is more than the second; it
     # reads both blocks.
@@ -231,8 +231,8 @@ techniques:
         more:
           wordings:
             - when: "same"
-              look: "{outline clue: the {if vertical: {if first: upper | lower} | {if first: left | right}} {value}} needs {by} more {shaded} {by: square | squares} than {outline other: the {if vertical: {if first: lower | upper} | {if first: right | left}} {value}}"
-            - look: "{outline clue: this {value}} needs {by} more {shaded} {by: square | squares} than {outline other: this {otherValue}}"
+              look: "{outline clue: the {if vertical: {if first: upper | lower} | {if first: left | right}} {value}} needs {by} more {shaded} {fit: {by: square | squares} than | than} {outline other: the {if vertical: {if first: lower | upper} | {if first: right | left}} {value}}"
+            - look: "{outline clue: this {value}} needs {by} more {shaded} {fit: {by: square | squares} than | than} {outline other: this {otherValue}}"
         same:
           wordings:
             - when: "same"

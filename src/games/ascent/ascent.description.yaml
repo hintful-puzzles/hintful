@@ -805,19 +805,11 @@ steps:
       # here too would name it twice.
       - when: "|outlinePlaced| = 0"
         look: >-
-          Of the missing numbers, only {all} {pointed} {ring: here (ringed)},
-          and {stripes lines: the striped lines} leave only one
-        long: >-
-          it names every missing number that could stand on the square, so the
-          player can check each is ruled out; where three or more rivals point
-          there, no form that names them all fits
+          {fit: Of the missing numbers, only | Of those missing, only | Only} {all} {pointed}
+          {ring: here (ringed)}, and {stripes lines: the striped lines} leave only one
       - look: >-
-          Of the missing numbers, only {all} {pointed} {ring: here (ringed)},
-          and {stripes lines: the striped lines} and {outline placed: outlined numbers} leave only one
-        long: >-
-          it names every missing number that could stand on the square, so the
-          player can check each is ruled out; where three or more rivals point
-          there, no form that names them all fits
+          {fit: Of the missing numbers, only | Of those missing, only | Only} {all} {pointed}
+          {ring: here (ringed)}, and {stripes lines: the striped lines} and {outline placed: outlined numbers} leave only one
   # The whole run has one route, drawn as a line: through the empty squares
   # at all, or through every striped square no other run can reach
   # (`must`). In Edges mode, `arrows` are the run's numbers' arrows where

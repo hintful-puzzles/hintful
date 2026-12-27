@@ -5,5 +5,5 @@
   "loopNote": "Pointing right, down and left, the outlined T would close a loop through the striped squares, so it must point up: note a wire across this side.",
   "sealLock": "Pointing any other way, this dead end would seal off some striped squares (one across the wrapped edge), so only one way fits: turn it.",
   "sealNote": "Pointing right, the outlined dead end would face the striped dead end, so it can never point right: note no wire across this side.",
-  "strandLock": "Pointing up, down and left, this T would leave the outlined straight no way to fit it without closing a loop through the striped squares, so only one way fits the outlined locks: turn it."
+  "strandLock": "Pointing up, down and left, this T would force the outlined straight into a loop (striped), so only one way fits the outlined locks: turn it."
 }

@@ -172,7 +172,7 @@ function lying(wires: number): Way {
 
 const verbOf = (p: Premises) =>
   p.loop && p.seal
-    ? ("close a loop through or seal off" as const)
+    ? ("loop through or seal off" as const)
     : p.loop
       ? ("close a loop through" as const)
       : ("seal off" as const);

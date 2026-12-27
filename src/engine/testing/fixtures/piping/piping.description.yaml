@@ -195,28 +195,22 @@ steps:
     look: &tileTrappedLook "{way}, {ring: this {shape}} {trap}"
     follows: *tileFollows
     move: *tileMove
-    long: &long >-
-      a turning ruled out because it would leave a square beside it no way to
-      turn is a second premise beside the known sides the others clash with,
-      named by its wires, or a way of turning the tile goes unaccounted for
   # The same, the fit ruling out the other ways: said where the conclusion
   # does its work.
   tileTrappedFit:
     ring: cell
     terms: { shape: *shape, lock: flag, across: flag, upright: flag, way: *way, trap: *trap, known: *known }
     look: *tileTrappedLook
-    follows: "{if lock: it can fit {known} only {stay} | only one way fits {known}}"
+    follows: "{fit: {if lock: it can fit {known} only {stay} | only one way fits {known}} | {if lock: it can fit {known} only {stay} | only one way fits {known}} | {if lock: it can fit {known} only {stay} | only one way fits {known}} | {if lock: it must stay {stay} | only one way fits}}"
     move: *tileMove
-    long: *long
   # Several turnings trapped, among the ways that fit: the rest fall to the
   # fit and need not be trapped at all.
   tileFitting:
     ring: cell
     terms: { shape: *shape, lock: flag, across: flag, upright: flag, trap: *trap, known: *known }
-    look: "every other way {ring: this {shape}} fits {known} {trap}"
+    look: "every other way {ring: this {shape}} {fit: fits {known} | fits {known} | fits {known} | fits} {trap}"
     follows: *tileFollows
     move: *tileMove
-    long: *long
   # A cross wires every side however it is turned, which no dealt board holds
   # and a typed one may.
   crossLock:
@@ -253,23 +247,20 @@ steps:
     look: &noteTrappedLook "{way}, {tile} {trap}"
     follows: *noteFollows
     move: *noteMove
-    long: *long
   noteTrappedFit:
     ring: side
     terms: { shape: *shape, wire: flag, d: number, way: *way, trap: *trap, known: *known }
     marks: *tileMark
     look: *noteTrappedLook
-    follows: "to fit {known}, {if wire: it must point {d} | it can never point {d}}"
+    follows: "{fit: to fit {known}, {if wire: it must point {d} | it can never point {d}} | to fit {known}, {if wire: it must point {d} | it can never point {d}} | to fit {known}, {if wire: it must point {d} | it can never point {d}} | {if wire: it must point {d} | it can never point {d}}}"
     move: *noteMove
-    long: *long
   noteFitting:
     ring: side
     terms: { shape: *shape, wire: flag, d: number, trap: *trap, known: *known }
     marks: *tileMark
-    look: "every way {tile} fits {known} {if wire: but {d} | pointing {d}} {trap}"
+    look: "every way {tile} {fit: fits {known} | fits {known} | fits {known} | fits} {if wire: but {d} | pointing {d}} {trap}"
     follows: *noteFollows
     move: *noteMove
-    long: *long
   # The known sides a turning must agree with: walls, notes and locks, and
   # first `it`, the step's tile, where a square beside it must fit it.
   fitWalls:

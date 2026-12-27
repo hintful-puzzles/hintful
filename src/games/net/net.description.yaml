@@ -411,10 +411,13 @@ phrases:
   # A striped square across the edge of a wrapping grid, which nothing on
   # screen shows.
   someStripedWrap: >-
-    {if wrap: {someStriped} {n: (across the wrapped edge) | (one across the wrapped edge)} | {someStriped}}
+    {if wrap: {fit: {someStriped} {n: (across the wrapped edge) | (one across the wrapped edge)}
+    | {someStriped} {n: (across the edge) | (one across the edge)} | {someStriped} {n: (across the edge) | (one across the edge)} | {someStriped} {n: (across the edge) | (one across the edge)} | {someStriped}} | {someStriped}}
   stripedWrap: >-
-    {if wrap: {striped} {n: (across the wrapped edge) | (one across the wrapped edge)} | {striped}}
+    {if wrap: {fit: {striped} {n: (across the wrapped edge) | (one across the wrapped edge)}
+    | {striped} {n: (across the edge) | (one across the edge)} | {striped} {n: (across the edge) | (one across the edge)} | {striped} {n: (across the edge) | (one across the edge)} | {striped}} | {striped}}
   leftSquares: "{outline left: {left: the outlined square | one of the outlined squares}}"
+  loops: "{if several: {someStriped} | {striped}}"
   square: "{outline square: {if other: the other outlined {stranded} | the outlined {stranded}}}"
   tile: "{outline tile: the outlined {shape}}"
 steps:
@@ -445,32 +448,22 @@ steps:
     look: &tileTrappedLook "{way}, {ring: this {shape}} {trap}"
     follows: *tileFollows
     move: *tileMove
-    long: &long >-
-      a turning ruled out because it would close a loop or seal a group off is
-      a second premise beside the known sides the others clash with, named by
-      its wires, or a way of turning the tile goes unaccounted for; where dead
-      ends seal the group it says they have no other wire and counts what is
-      cut off, since the bare "seal off" read as opaque in playtest
-      (2026-09-30); a wrapped grid's edge is named, as nothing on screen shows
-      it
   # The same, the fit ruling out the other ways: said where the conclusion
   # does its work.
   tileTrappedFit:
     ring: cell
     terms: { shape: *shape, lock: flag, across: flag, upright: flag, way: *way, trap: *trap, known: *known }
     look: *tileTrappedLook
-    follows: "{if lock: it can fit {known} only {stay} | only one way fits {known}}"
+    follows: "{fit: {if lock: it can fit {known} only {stay} | only one way fits {known}} | {if lock: it can fit {known} only {stay} | only one way fits {known}} | {if lock: it can fit {known} only {stay} | only one way fits {known}} | {if lock: it must stay {stay} | only one way fits}}"
     move: *tileMove
-    long: *long
   # Several turnings trapped, among the ways that fit: the rest fall to the
   # fit and need not be trapped at all.
   tileFitting:
     ring: cell
     terms: { shape: *shape, lock: flag, across: flag, upright: flag, trap: *trap, known: *known }
-    look: "every other way {ring: this {shape}} fits {known} {trap}"
+    look: "every other way {ring: this {shape}} {fit: fits {known} | fits {known} | fits {known} | fits} {trap}"
     follows: *tileFollows
     move: *tileMove
-    long: *long
   # A cross wires every side however it is turned, which no dealt board holds
   # and a typed one may.
   crossLock:
@@ -498,8 +491,8 @@ steps:
     terms: { shape: *shape, wire: flag, d: number, known: *known }
     marks: &tileMark { outline: [tile] }
     look: "{tile} must fit {known}"
-    follows: &noteFollows "{if wire: it must point {d} | it can never point {d}}"
-    move: &noteMove "note {if wire: a wire | no wire} across {ring: this side}"
+    follows: &noteFollows "{fit: {if wire: it must point {d} | it can never point {d}} | {if wire: it must point {d} | it can never point {d}} | {if wire: it must point {d} | it can never point {d}} | {if wire: it must point {d} | it can never point {d}} | {if wire: it must point {d} | it can't point {d}}}"
+    move: &noteMove "{fit: note {if wire: a wire | no wire} across {ring: this side} | note {if wire: a wire | no wire} across {ring: this side} | note {if wire: a wire | no wire} across {ring: this side} | note {if wire: a wire | no wire} across {ring: this side} | note {if wire: a wire | no wire} on {ring: this side}}"
   noteTrapped:
     ring: side
     terms: { shape: *shape, wire: flag, d: number, way: *way, trap: *trap }
@@ -507,23 +500,20 @@ steps:
     look: &noteTrappedLook "{way}, {tile} {trap}"
     follows: *noteFollows
     move: *noteMove
-    long: *long
   noteTrappedFit:
     ring: side
     terms: { shape: *shape, wire: flag, d: number, way: *way, trap: *trap, known: *known }
     marks: *tileMark
     look: *noteTrappedLook
-    follows: "to fit {known}, {if wire: it must point {d} | it can never point {d}}"
+    follows: "{fit: to fit {known}, {if wire: it must point {d} | it can never point {d}} | to fit {known}, {if wire: it must point {d} | it can never point {d}} | to fit {known}, {if wire: it must point {d} | it can never point {d}} | {if wire: it must point {d} | it can never point {d}}}"
     move: *noteMove
-    long: *long
   noteFitting:
     ring: side
     terms: { shape: *shape, wire: flag, d: number, trap: *trap, known: *known }
     marks: *tileMark
-    look: "every way {tile} fits {known} {if wire: but {d} | pointing {d}} {trap}"
+    look: "every way {tile} {fit: fits {known} | fits {known} | fits {known} | fits} {if wire: but {d} | pointing {d}} {trap}"
     follows: *noteFollows
     move: *noteMove
-    long: *long
   # The known sides a turning must agree with: walls, notes and locks, and
   # first `it`, the step's tile, where a square beside it must fit it.
   fitWalls:
@@ -577,7 +567,7 @@ steps:
   trapThrough:
     ring: cell
     terms: &trapTerms
-      verb: &verb [close a loop through or seal off, close a loop through, seal off]
+      verb: &verb [loop through or seal off, close a loop through, seal off]
       n: number
       wrap: flag
     marks: &striped { stripes: [cell] }
@@ -595,12 +585,13 @@ steps:
     terms: { verb: *verb, n: number, wrap: flag, left: number }
     marks: &leftMarks { stripes: [cell], outline: [left] }
     move: >-
-      would {verb} {someStripedWrap}, or leave {leftSquares} no way to turn without closing a loop
+      would {verb} {someStripedWrap}, or
+      {fit: leave {leftSquares} no way to turn without closing a loop | force {outline left: an outlined one} into a loop}
   trapLeave:
     ring: cell
     terms: { n: number, left: number }
     marks: *leftMarks
-    move: "would leave {leftSquares} no way to turn without closing a loop through {someStriped}"
+    move: "would {fit: leave {leftSquares} no way to turn without closing | force {leftSquares} to close} a loop through {someStriped}"
   # The one turning leaves the outlined square beside it (a `stranded`
   # piece, `other` where it is the step's own piece too) no way to fit the
   # tile and its own known sides (`known`) without closing a loop, through
@@ -616,8 +607,10 @@ steps:
       known: { clause: [fitIt, fitWalls, fitMarks, fitBoth] }
     marks: { stripes: [cell], outline: [square] }
     move: >-
-      would leave {if edge: {square} (across the wrapped edge) | {square}} no way to fit {known}
-      without closing a loop through {if several: {someStriped} | {striped}}
+      would {fit: leave {if edge: {square} (across the wrapped edge) | {square}} no way to fit {known} without closing
+      a loop through {loops} | force {if edge: {square} (across the edge) | {square}} to close a loop through {loops}
+      | force {square} into {stripes cell: a loop (striped)}
+      | force {outline square: the outlined neighbor} into {stripes cell: a loop (striped)}}
   # A dead end facing the striped one: two dead ends can never face each
   # other.
   trapFace:
@@ -625,7 +618,7 @@ steps:
     terms: { wrap: flag }
     marks: *striped
     move: >-
-      would face {if wrap: {stripes cell: the striped dead end} (across the wrapped edge) | {stripes cell: the striped dead end}}
+      would face {if wrap: {stripes cell: the striped dead end} {fit: (across the wrapped edge) | (across the edge)} | {stripes cell: the striped dead end}}
   # Joining the striped dead ends, which have no other wire to lead out
   # with, closes all `all` off from the rest.
   trapJoin:
@@ -633,5 +626,5 @@ steps:
     terms: { wrap: flag, all: number }
     marks: *striped
     move: >-
-      would join {if wrap: {stripes cell: the striped dead ends} (one across the wrapped edge) | {stripes cell: the striped dead ends}},
-      which have no other wire, closing all {spelled all} off from the rest
+      would join {if wrap: {fit: {stripes cell: the striped dead ends} (one across the wrapped edge) | {stripes cell: the striped dead ends} (one across the edge) | {stripes cell: the striped dead ends} (one across the edge) | {stripes cell: the striped dead ends} (one across the edge) | {stripes cell: the striped dead ends}} | {stripes cell: the striped dead ends}},
+      {fit: which have no other wire, closing all {spelled all} off from the rest | leaving all {spelled all} no wire to the rest | leaving all {spelled all} no wire to the rest | leaving all {spelled all} no wire to the rest | closing all {spelled all} off}

@@ -52,7 +52,7 @@ export interface Finding {
 
 /**
  * What each slot prints, at its shortest and at its longest: the samples a
- * wording's two bounds read. A word the game supplies (its noun, its units in
+ * wording's length and its words are read at. A word the game supplies (its noun, its units in
  * words) is read at the shortest a game has said and at the engine's default;
  * a number at one digit and at two; a list at one member and at three.
  */
@@ -222,27 +222,26 @@ const PARTS: readonly Part[] = [
   "later",
 ];
 
-/** Each part's shortest or longest reading, with every `fit` at `turn`. */
+/** Each part's shortest reading, with every `fit` at `turn`. */
 function readings(
   c: StatedClauses,
   turn: number,
   prints: Prints,
-  pick: (a: string, b: string) => string,
 ): Partial<Record<Part, string>> {
   const out: Partial<Record<Part, string>> = {};
   for (const part of PARTS) {
     const src = c[part];
-    if (src !== undefined) out[part] = forms(src, turn, prints).map(said).reduce(pick);
+    if (src !== undefined)
+      out[part] = forms(src, turn, prints).map(said).reduce(shorter);
   }
   return out;
 }
 
 const shorter = (a: string, b: string): string => (b.length < a.length ? b : a);
-const longer = (a: string, b: string): string => (b.length > a.length ? b : a);
 
-/** A wording's parts joined as `hint-words.ts`'s `sentence` joins them: the
- * first leg's sentence, and a later leg's where it has one. */
-function joined(n: Partial<Record<Part, string>>, closing: string): string[] {
+/** A wording's parts joined as `hint-words.ts`'s `sentence` joins its first
+ * leg's. */
+function joined(n: Partial<Record<Part, string>>, closing: string): string {
   const move = n.move ?? closing;
   const premise =
     n.look === undefined
@@ -258,115 +257,71 @@ function joined(n: Partial<Record<Part, string>>, closing: string): string[] {
   else if (premise !== null) first = `${premise}, so ${move}.`;
   else first = `${move}.`;
   // "Working on A: " or "Working on A, ": the same length either way.
-  if (n.aim !== undefined) first = `Working on ${n.aim}: ${first}`;
-  return n.again === undefined
-    ? [first]
-    : [first, `…and ${n.later ?? move}, for ${n.again}.`];
+  return n.aim === undefined ? first : `Working on ${n.aim}: ${first}`;
 }
 
 /** The most `fit` turns of any part of `c`. */
 const turnsOf = (c: StatedClauses): number =>
   Math.max(...PARTS.map((p) => fitTurns(c[p] ?? [])));
 
+/** The words a wording's game or its other steps supply, each at its
+ * shortest, by the term that prints them. */
+type Supplied = Readonly<Record<string, string>>;
+
 /**
- * A wording's two bounds. `shortest` is the shortest sentence of its first
- * leg on any board, each slot at its shortest: past the limit, the wording is
- * long wherever it is said. `longest` is the longest of either leg, each slot
- * at its longest and each choice taken independently, which a board may not
- * reach: within the limit, no board makes it long. Every `fit` takes its last
- * form, which a sentence takes where an earlier one would run over.
+ * The shortest sentence of a wording's first leg on any board, each slot at its
+ * shortest: past the limit, the wording is long wherever it is said. Every
+ * `fit` takes its last form, which a sentence takes where an earlier one would
+ * run over. Whether a board makes a shorter one long, the hint walk hears.
  */
-function bounds(
-  c: StatedClauses,
-  spoken: Spoken = NO_CLAUSES,
-): { shortest: string; longest: string } {
-  const last = turnsOf(c) - 1;
-  const short = withWords(SHORTEST, spoken.shortest);
-  const long = withWords(LONGEST, spoken.longest);
-  const [shortest] = joined(readings(c, last, short, shorter), short.closing);
-  const longest = joined(readings(c, last, long, longer), long.closing).reduce(longer);
-  return { shortest, longest };
+function shortestOf(c: StatedClauses, supplied: Supplied = {}): string {
+  const prints = withWords(SHORTEST, supplied);
+  return joined(readings(c, turnsOf(c) - 1, prints), prints.closing);
 }
-
-/** A step's `clause` terms as they print: each the shortest and the longest
- * move of the steps it may speak. */
-interface Spoken {
-  readonly shortest: Readonly<Record<string, string>>;
-  readonly longest: Readonly<Record<string, string>>;
-}
-
-const NO_CLAUSES: Spoken = { shortest: {}, longest: {} };
 
 /** A word the game supplies is one of the word list's, so it reads at the
- * list's shortest and longest lengths, and a list of them at one word and at
- * three. */
+ * list's shortest length, and a list of them at one word. */
 const SHORT_WORD = "w".repeat(WORD_LENGTHS[0] ?? 1);
-const LONG_WORD = "w".repeat(WORD_LENGTHS.at(-1) ?? 1);
-const LONG_WORDS = `${LONG_WORD}, ${LONG_WORD} and ${LONG_WORD}`;
 
-/** What the terms a wording's game supplies as words print, by name, laid
- * over `spoken`: `lists` say several words, `single` one. */
-function withSuppliedWords(spoken: Spoken, lists: readonly string[]): Spoken {
-  if (lists.length === 0) return spoken;
-  const shortest = { ...spoken.shortest };
-  const longest = { ...spoken.longest };
-  for (const name of lists) {
-    shortest[name] = SHORT_WORD;
-    longest[name] = LONG_WORDS;
-  }
-  return { shortest, longest };
-}
-
-const withWords = (p: Prints, words: Readonly<Record<string, string>>): Prints => ({
+const withWords = (p: Prints, words: Supplied): Prints => ({
   ...p,
   words: { ...p.words, ...words },
 });
 
-/** What each step's `clause` terms print, the steps they speak read with
- * their own clause terms first. */
-function spokenOf(steps: readonly Step[]): Map<string, Spoken> {
-  const out = new Map<string, Spoken>();
+/** What each step's `clause` terms print: the shortest move of the steps it
+ * may speak, those read with their own clause terms first. */
+function spokenOf(steps: readonly Step[]): Map<string, Supplied> {
+  const out = new Map<string, Supplied>();
   const byId = new Map(steps.map((s) => [s.id, s]));
-  const of = (s: Step, seen: ReadonlySet<string>): Spoken => {
+  const of = (s: Step, seen: ReadonlySet<string>): Supplied => {
     const known = out.get(s.id);
     if (known !== undefined) return known;
     if (seen.has(s.id))
       throw new Error(`step ${s.id}: its clause terms speak it again`);
-    const shortest: Record<string, string> = {};
-    const longest: Record<string, string> = {};
+    const spoken: Record<string, string> = {};
     for (const t of s.terms) {
       if (typeof t.kind !== "object" || Array.isArray(t.kind)) continue;
       const kind = t.kind as {
         clause?: readonly string[];
         clauses?: readonly string[];
       };
-      const ids = kind.clause ?? kind.clauses ?? [];
-      const moves = ids.flatMap((id) => {
+      const moves = (kind.clause ?? kind.clauses ?? []).flatMap((id) => {
         const named = byId.get(id);
         if (named === undefined) return [];
-        const inner = of(named, new Set([...seen, s.id]));
+        const prints = withWords(SHORTEST, of(named, new Set([...seen, s.id])));
         return named.words.flatMap((w) => {
           const src = w.clauses.move;
-          if (src === undefined) return [];
-          const last = turnsOf(w.clauses) - 1;
-          const read = (p: Prints, words: Readonly<Record<string, string>>) =>
-            forms(src, last, withWords(p, words)).map(said);
-          return [
-            {
-              short: read(SHORTEST, inner.shortest).reduce(shorter),
-              long: read(LONGEST, inner.longest).reduce(longer),
-            },
-          ];
+          return src === undefined
+            ? []
+            : [
+                forms(src, turnsOf(w.clauses) - 1, prints)
+                  .map(said)
+                  .reduce(shorter),
+              ];
         });
       });
-      if (moves.length === 0) continue;
-      shortest[t.name] = moves.map((m) => m.short).reduce(shorter);
-      const long = moves.map((m) => m.long).reduce(longer);
-      // A list is read at one member and at three, as a `values` term is.
-      longest[t.name] =
-        kind.clauses === undefined ? long : `${long}, ${long} and ${long}`;
+      if (moves.length > 0) spoken[t.name] = moves.reduce(shorter);
     }
-    const spoken = { shortest, longest };
     out.set(s.id, spoken);
     return spoken;
   };
@@ -446,14 +401,16 @@ function referenceDefects(items: readonly Item[], moveRing: boolean): string[] {
 /** Every wording a description states, each named by where. */
 function wordingsIn(
   file: DescriptionFile,
-): { where: string; w: Wording; moveRing?: boolean; spoken?: Spoken }[] {
-  const out: { where: string; w: Wording; moveRing?: boolean; spoken?: Spoken }[] = [];
+): { where: string; w: Wording; moveRing?: boolean; spoken?: Supplied }[] {
+  const out: { where: string; w: Wording; moveRing?: boolean; spoken?: Supplied }[] =
+    [];
   const technique = (id: string, t: StatedTechnique): void => {
     const says = techniqueOf(id, t).says;
     if (says === null) return;
     for (const v of says.variants) {
-      const lists = v.terms.filter((x) => x.spells === true).map((x) => x.name);
-      const spoken = withSuppliedWords(NO_CLAUSES, lists);
+      const spoken = Object.fromEntries(
+        v.terms.filter((x) => x.spells === true).map((x) => [x.name, SHORT_WORD]),
+      );
       for (const w of v.words) out.push({ where: id, w, spoken });
     }
     for (const w of says.fact?.words ?? []) out.push({ where: id, w });
@@ -467,7 +424,7 @@ function wordingsIn(
   const parsed = stepsOf(steps);
   const spoken = spokenOf(parsed);
   for (const s of parsed) {
-    const said = spoken.get(s.id) ?? NO_CLAUSES;
+    const said = spoken.get(s.id) ?? {};
     for (const w of s.words)
       out.push({ where: "", w, moveRing: s.ring === "move", spoken: said });
   }
@@ -475,34 +432,22 @@ function wordingsIn(
 }
 
 /** What the wordings of `file` should change: words the render would refuse,
- * a wording long on every board with no `long`, and a `long` on wordings no
- * board makes long. */
+ * and a wording past the limit on every board. */
 function wordingFindings(file: DescriptionFile): Finding[] {
   const out: Finding[] = [];
-  const needed = new Map<string, boolean>();
   const keepsIsOut = "produces" in file && file.produces === KEEPS_IS_OUT_PRODUCES;
   for (const { where: id, w, moveRing, spoken } of wordingsIn(file)) {
     const where = id === "" ? w.label : `${id} ${w.label}`;
     for (const message of wordDefects(w.clauses, moveRing === true, keepsIsOut))
       out.push({ where, error: true, message });
-    const { shortest, longest } = bounds(w.clauses, spoken);
-    const at = w.long === null ? null : id === "" ? w.long.at : `${id} ${w.long.at}`;
-    if (at !== null && !needed.has(at)) needed.set(at, false);
-    if (at !== null && longest.length > NARRATION_LIMIT) needed.set(at, true);
-    if (at === null && shortest.length > NARRATION_LIMIT)
+    const shortest = shortestOf(w.clauses, spoken);
+    if (shortest.length > NARRATION_LIMIT)
       out.push({
         where,
         error: true,
-        message: `runs to ${shortest.length} characters at its shortest, past the ${NARRATION_LIMIT} a sentence may take: shorten it, give a part a shorter {fit: …} form, or say why it needs the room with long: ("${shortest}")`,
+        message: `runs to ${shortest.length} characters at its shortest, past the ${NARRATION_LIMIT} a sentence may take: say it another way, or give a part a shorter {fit: …} form ("${shortest}")`,
       });
   }
-  for (const [at, used] of needed)
-    if (!used)
-      out.push({
-        where: at,
-        error: true,
-        message: `says long:, and every wording it covers fits ${NARRATION_LIMIT} characters: take it out`,
-      });
   return out;
 }
 

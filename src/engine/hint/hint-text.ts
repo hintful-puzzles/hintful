@@ -149,9 +149,6 @@ export interface Premise {
   premise: Narration;
   where?: string;
   struck?: string;
-  /** Why the step needs more room than a glance gives (`Sentence.long`), as
-   * the premise's stated wording says. */
-  long?: string;
   /** The strike as the presses that make it, where the board makes it so
    * (on a board of features, "A and D", which "must be present"): what is
    * pressed, of the live values, and what follows it, in place of the
@@ -178,6 +175,9 @@ export interface Premise {
 export interface Conclusions {
   /** What the game calls the cell a `place` or `keep` is said of. */
   readonly cell: string;
+  /** What several struck values are called together, where naming each would
+   * take the sentence past its limit: "the struck sets". */
+  readonly several: string;
   /** `how` is what the premise said about the struck notes. */
   strike(how: Omit<Premise, "premise">): {
     what(values: readonly number[]): Words;
@@ -222,11 +222,10 @@ export function candidateConclusions(vocab: {
   be?: string;
   note?: string;
   article?: boolean;
+  noun?: string;
 }): Conclusions {
   const v = vocab.value;
-  const cell = vocab.cell ?? "square";
-  const be = vocab.be ?? "be";
-  const { note } = vocab;
+  const { cell = "square", be = "be", noun = "number", note } = vocab;
   /** What a square is, where it holds value `n`: bare ("must be 3"), or
    * with its article where the vocabulary's values are things ("must be a
    * ghost"). */
@@ -234,6 +233,7 @@ export function candidateConclusions(vocab: {
     vocab.article === true ? mapWord(v(n), (w) => `${indefinite(w)} ${w}`) : v(n);
   return {
     cell,
+    several: `the struck ${noun}s`,
     strike: ({ where, struck, pressed }) => {
       if (pressed !== undefined) return pressed;
       const from = where?.startsWith("from ") ?? false;

@@ -68,13 +68,10 @@ export interface Clauses {
   /** What a later leg says as its move in place of `move`, where it differs
    * ("can't hold a domino either"); said with the `again` relation. */
   readonly later?: string;
-  /** Why the sentence may run past the line, which it carries
-   * (`Sentence.long`). */
-  readonly long?: string;
 }
 
 /** A part of a step's sentence a description states. */
-export type ClausePart = Exclude<keyof Clauses, "long" | "answers">;
+export type ClausePart = Exclude<keyof Clauses, "answers">;
 
 /** What a clause is rendered against: a firing's terms and marks, and the
  * game's words. */
@@ -175,6 +172,13 @@ export interface StatedContext<E, R = E> {
   /** Which form every `{fit: …}` of the sentence takes (`statedSentence`
    * tries them in turn); the first where unset. */
   readonly fit?: number;
+  /** The terms with each step they speak in place at its form `fit`, and the
+   * most forms any of those has: a step's `clause` terms, whose own `{fit}`s
+   * turn with the sentence's. */
+  readonly spoken?: {
+    readonly turns: number;
+    terms(fit: number): StatedContext<E>["terms"];
+  };
   /** What the sentence calls each element it names by what it shows
    * (`{shown …}`), by the element: set by the parts' renderer. */
   readonly names?: (e: E) => string;
@@ -640,18 +644,37 @@ export function statedSentence<E, R = E>(
   relation: Relation | null = null,
 ): Sentence {
   const cx = context as unknown as StatedContext<E>;
-  const { long: _, ...parts } = c;
   const turns = Math.max(
+    clauseTurns(c),
+    cx.spoken?.turns ?? 1,
+    ...(cx.carried ?? []).map(({ clause }) => fitForms(parseClause(clause))),
+  );
+  const at = (fit: number): Sentence =>
+    statedOnce(
+      c,
+      {
+        ...cx,
+        fit,
+        ...(cx.spoken === undefined ? {} : { terms: cx.spoken.terms(fit) }),
+      },
+      closing,
+      relation,
+    );
+  for (let fit = 0; fit < turns - 1; fit++) {
+    const said = at(fit);
+    if (said.text.length <= NARRATION_LIMIT) return said;
+  }
+  return at(turns - 1);
+}
+
+/** The most forms of any `fit` in `c`'s parts. */
+export function clauseTurns(c: Clauses): number {
+  return Math.max(
     1,
-    ...Object.values(parts).map((src) =>
+    ...Object.values(c).map((src) =>
       src === undefined ? 0 : fitForms(parseClause(src)),
     ),
   );
-  for (let fit = 0; fit < turns - 1; fit++) {
-    const said = statedOnce(c, { ...cx, fit }, closing, relation);
-    if (said.text.length <= NARRATION_LIMIT) return said;
-  }
-  return statedOnce(c, { ...cx, fit: turns - 1 }, closing, relation);
 }
 
 /** The most forms of any `fit` in `pieces`, those inside an `if` included. */
@@ -758,7 +781,6 @@ function statedOnce<E>(
     return sentence({
       move: later ?? move,
       relation: { kind: "again", basis: again },
-      ...(c.long === undefined ? {} : { long: c.long }),
     });
   // A wording that states only its move has nothing to say but the move
   // (Flood's fill that joins no square).
@@ -785,6 +807,5 @@ function statedOnce<E>(
           ? { kind: "answers", how: render(c.answers, cx).text }
           : (relation ??
             (parts.aim === undefined ? { kind: "forced" } : { kind: "serves" })),
-    ...(c.long === undefined ? {} : { long: c.long }),
   });
 }

@@ -27,6 +27,7 @@ const bits = (...ns: number[]): number => ns.reduce((m, n) => m | (1 << n), 0);
 /** Endings that say which the walk chose, and with what. */
 const conclude: Conclusions = {
   cell: "cell",
+  several: "the struck numbers",
   strike: ({ where, struck }) => ({
     what: (ns) => `struck ${struck ?? ns.join("")}`,
     after: where ?? "gone",

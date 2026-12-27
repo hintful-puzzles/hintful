@@ -244,7 +244,7 @@ export interface TurningSteps<E> {
   trapThrough: {
     ring: "cell";
     terms: {
-      verb: "close a loop through or seal off" | "close a loop through" | "seal off";
+      verb: "loop through or seal off" | "close a loop through" | "seal off";
       n: number;
       wrap: boolean;
     };
@@ -253,7 +253,7 @@ export interface TurningSteps<E> {
   trapSome: {
     ring: "cell";
     terms: {
-      verb: "close a loop through or seal off" | "close a loop through" | "seal off";
+      verb: "loop through or seal off" | "close a loop through" | "seal off";
       n: number;
       wrap: boolean;
     };
@@ -262,7 +262,7 @@ export interface TurningSteps<E> {
   trapOrLeave: {
     ring: "cell";
     terms: {
-      verb: "close a loop through or seal off" | "close a loop through" | "seal off";
+      verb: "loop through or seal off" | "close a loop through" | "seal off";
       n: number;
       wrap: boolean;
       left: number;

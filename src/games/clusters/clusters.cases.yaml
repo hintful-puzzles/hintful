@@ -193,7 +193,7 @@ wordings:
     ring: [8]
     marks: {outline: [0, 4]}
     terms: {one: 0, two: 4, oneValue: block, oneDot: 1, twoValue: block, twoDot: 1, v: block, w: disc, least: 2, most: 1, none: false, alike: true, own: true}
-    says: "One outlined dotted block must touch two more blocks, and the other outlined dotted block allows at most one block beside it, so this square, beside only the first, must hold a block."
+    says: "One outlined dotted block must touch two more blocks, the other outlined block at most one, so this square, beside only the first, must be a block."
   # Each tile named by its piece and dot, and the square the other's own.
   - technique: countShort.more
     wording: 1
@@ -201,7 +201,7 @@ wordings:
     ring: [8]
     marks: {outline: [0, 4]}
     terms: {one: 0, two: 4, oneValue: block, oneDot: 1, twoValue: disc, twoDot: 0, v: block, w: disc, least: 1, most: 1, none: false, alike: false, own: false}
-    says: "The outlined dotted block must touch one more block, and the outlined disc allows at most one block beside it, so this square, beside only the disc, must hold a disc."
+    says: "The outlined dotted block must touch one more block, and the outlined disc at most one, so this square, beside only the disc, must hold a disc."
   # A tile that allows none.
   - technique: countShort.more
     wording: 1
@@ -209,4 +209,4 @@ wordings:
     ring: [8]
     marks: {outline: [0, 4]}
     terms: {one: 0, two: 4, oneValue: block, oneDot: 1, twoValue: disc, twoDot: 0, v: block, w: disc, least: 2, most: 0, none: true, alike: false, own: true}
-    says: "The outlined dotted block must touch two more blocks, and the outlined disc allows no blocks beside it, so this square, beside only the dotted block, must hold a block."
+    says: "The outlined dotted block must touch two more blocks, and the outlined disc none, so this square, beside only the dotted block, must hold a block."

@@ -11,6 +11,8 @@ import { decidedIf, undecided } from "./violations.ts";
  * it of every arm of every cell it binds, every pass (Range's `seen`), and
  * building it each time was a quarter of a large board's deal. */
 export function ray(sp: GridSpace, c: number, n: number): readonly number[] {
+  // Off the board there is none, and its key would be another pair's.
+  if (c < 0 || n < 0) return [];
   const { rays } = sp.kept;
   const key = c * sp.cells.length + n;
   const known = rays.get(key);

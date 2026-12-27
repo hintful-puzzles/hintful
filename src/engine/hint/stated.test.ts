@@ -82,6 +82,26 @@ describe("a stated clause", () => {
     ).toContain(" bb ee,");
   });
 
+  it("marks only the references of the form a fit takes, and turns a carried clause's too", () => {
+    const said = (padding: number) =>
+      statedSentence(
+        { look: `${"x".repeat(padding)} {fit: {outline} | it}`, move: "go" },
+        cx({
+          carried: [
+            {
+              clause: ", and {fit: {ring: these squares} | {ring: this}}",
+              ring: [at(5)],
+            },
+          ],
+        }),
+      );
+    expect(said(5).text).toContain(" the outlined square, so go, and these squares.");
+    expect([...markKeys(said(5).refs)].some((k) => k.startsWith("outline"))).toBe(true);
+    const short = said(NARRATION_LIMIT - 30);
+    expect(short.text).toContain(" it, so go, and this.");
+    expect([...markKeys(short.refs)].some((k) => k.startsWith("outline"))).toBe(false);
+  });
+
   it("names the struck values each once, as all of them or as alternatives", () => {
     const say = (clause: string): string =>
       statedSentence({ look: clause, move: "go" }, cx({ struck: [3, 1, 3, 2] })).text;
@@ -617,6 +637,45 @@ describe("a step's clause term", () => {
     });
     expect(s.text).toBe("This square can't both touch the 1 above, so it must go.");
     expect([...markKeys(s.refs)].sort()).toEqual(["outline|cell|2,0", "ring|cell|1,1"]);
+  });
+});
+
+describe("a step's clause term with a fit", () => {
+  it("takes the turn of the sentence that says it", () => {
+    const steps = {
+      reason: {
+        ring: "cell",
+        clauses: [{ move: "{fit: far too long | short}" }],
+        when: [null],
+      },
+      main: {
+        ring: "cell",
+        spoken: ["why"],
+        clauses: [
+          { look: `{ring} is {why} ${"x".repeat(NARRATION_LIMIT - 32)}`, move: "go" },
+        ],
+        when: [null],
+      },
+    } as const;
+    type S = {
+      reason: {
+        ring: "cell";
+        terms: Record<string, never>;
+        marks: Record<string, never>;
+      };
+      main: {
+        ring: "cell";
+        terms: { why: StepClause<S, "reason", Point> };
+        marks: Record<string, never>;
+      };
+    };
+    const speak = stepVoice<S, Point>(steps, { kind: CELL, value: String });
+    const s = speak.sentence("main", {
+      ring: [at(5)],
+      terms: { why: { step: "reason", said: {} } },
+    });
+    expect(s.text).toContain("is short x");
+    expect(s.text.length).toBeLessThanOrEqual(NARRATION_LIMIT);
   });
 });
 

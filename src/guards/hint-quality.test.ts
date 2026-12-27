@@ -18,12 +18,10 @@
  *    themselves — e.g. Filling's "fits exactly into").
  *  - **Narration stays readable at a glance** (§ "Keep the narration terse"):
  *    a limit every step is
- *    held to, with a ledger for the few sentences that genuinely need more
- *    room, and a hard ceiling even they cannot pass. Checked across every
+ *    held to, with no exceptions. Checked across every
  *    tier and every preset, and into the middle of the game, in its own
  *    block, because the first preset's opening plan is where the long
- *    sentences never are. Each ledgered sentence is held to a board that
- *    still speaks it.
+ *    sentences never are.
  *  - **No step restates the counter** (§ "Keep the narration terse"): a leg
  *    of a journey never says which leg it is or how many there are, which
  *    the chrome shows as "Step 2 of 7". Held in the bound walk.
@@ -41,7 +39,7 @@
 import { describe, expect, it } from "vitest";
 import { FOUR_FILLS, FREE, TWO, wordOf } from "../engine/color/colors.ts";
 import type { HintStep } from "../engine/contract/game.ts";
-import { NARRATION_LIMIT, Sentence } from "../engine/contract/hint-words.ts";
+import { NARRATION_LIMIT } from "../engine/contract/hint-words.ts";
 import type { Color } from "../engine/contract/types.ts";
 import { paramsError } from "../engine/game-id/params.ts";
 import { referenceDefects } from "../engine/hint/hint-reference.ts";
@@ -63,21 +61,17 @@ import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";
  * Which of a params set's shared boards (`dealt`) a walk takes: the first.
  * Every rule here is about the words a rung speaks, so a second board of one
  * configuration walks code paths the first already walked; what a walk can
- * miss is a sentence few boards reach, and that is pinned to a board
- * ({@link LONG_NARRATIONS}' `spokenOn`) rather than sampled for.
+ * miss is a sentence few boards reach, and that is pinned to a board (a cases
+ * file's `hint.pins`) rather than sampled for.
  */
 const SEEDS = [0];
 
 /** The hinting games this share walks, each with every walk below: a check
- * that closes over a walk (the ledger's, the forms') then holds this share's
+ * that closes over a walk (the forms') then holds this share's
  * games to what this share heard. A check that walks nothing runs in the first
  * share alone. */
 const SHARE_GAMES = ofThisShare(HINT_GAMES);
 const SHARE_IDS = new Set(SHARE_GAMES.map(([id]) => id));
-
-/** The hard ceiling: what a wording that says why it needs the room (`long:`) is
- * held to instead. */
-const MAX_NARRATION_CHARS = 300;
 
 /** The shared necessity vocabulary a deductive conclusion draws from.
  *
@@ -829,10 +823,7 @@ describe("no hint leaves a chain for the player to carry, at any tier", () => {
  * usually needs more of the board decided first.
  *
  * **Deep, not shallow.** A firing that fires only deeper in the game (Light
- * Up's two discount arms) is not heard by a walk of a few plans, so its entry
- * matches nothing and reads as dead while the sentence is still being spoken.
- * A shallow walk turns a live ledger entry into a false "delete me", which is
- * the rot the check exists to stop.
+ * Up's two discount arms) is not heard by a walk of a few plans.
  *
  * **And as wide as the modes a player can pick.** Unequal's Adjacent mode,
  * Solo's Killer and X, Salad's Number Ball are each reached by a preset and by
@@ -840,15 +831,10 @@ describe("no hint leaves a chain for the player to carry, at any tier", () => {
  * board of every value of every axis, each tier among them, on the smallest
  * preset offering it. The presets between are the slow tier's, where the
  * slice is every preset.
- *
- * The walk is the forward half of the ledger: a sentence over the limit that
- * no listing excuses. Whether a listing is still spoken is decided on its
- * pinned board, never by this walk, so the walk can stay this narrow.
  */
 const LINT_ROUNDS = 30;
 
-/** Hold one step's narration to its game's rungs, the hard ceiling, and the
- * limit or a reason for passing it. */
+/** Hold one step's narration to its game's rungs and to the limit. */
 function lintStep(
   name: string,
   game: (typeof SHARE_GAMES)[number][1],
@@ -864,14 +850,8 @@ function lintStep(
   ).toContain(step.rung);
   expect(
     text.length,
-    `${name} ${where}: "${text}" is over the hard ceiling of ${MAX_NARRATION_CHARS}`,
-  ).toBeLessThanOrEqual(MAX_NARRATION_CHARS);
-  if (text.length <= NARRATION_LIMIT) return;
-  // A description's wording says why beside it (`long:`).
-  if (step.words instanceof Sentence && step.words.long !== null) return;
-  expect.fail(
-    `${name} ${where}: "${text}" (rung ${step.rung}) is ${text.length} characters, over ${NARRATION_LIMIT}. Shorten it.`,
-  );
+    `${name} ${where}: "${text}" (rung ${step.rung}) is over ${NARRATION_LIMIT} characters. Say it another way.`,
+  ).toBeLessThanOrEqual(NARRATION_LIMIT);
 }
 
 /** Lint every step of `LINT_ROUNDS` plans followed through from the board

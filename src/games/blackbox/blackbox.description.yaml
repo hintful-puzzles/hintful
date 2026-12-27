@@ -120,7 +120,7 @@ clues:
             {ring: this square} and {outline: the outlined ones} | with a ball
             on {ring: this square}} every laser goes where it went
           move: "put a ball on {ring: this square}"
-          effect: "then every laser is explained"
+          effect: "{fit: then every laser | every laser} is explained"
         check:
           move: "press {ring: the ringed button}"
           effect: "the balls you have send every laser where it went"

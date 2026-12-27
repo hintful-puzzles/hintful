@@ -66,48 +66,17 @@ describe("npm run describe holds a wording to the render's rules", () => {
 describe("npm run describe bounds a wording's length", () => {
   const long = `{outline} ${"sees a long way ".repeat(7)}`;
 
-  it("asks for long: on a wording past the limit on every board", () => {
+  it("refuses a wording past the limit on every board", () => {
     expect(messages({ look: long, move: "{ring} must go" }).join("\n")).toMatch(
       /runs to \d+ characters at its shortest/,
     );
   });
 
-  it("takes long: with its reason there", () => {
-    expect(
-      messages({
-        look: long,
-        move: "{ring} must go",
-        long: "Planted: a wording that says a long way on every board, for the check.",
-      }),
-    ).toEqual([]);
-  });
-
-  it("takes long: where only the longest form of a fit runs past", () => {
+  it("passes one that only its longest fit runs past", () => {
     expect(
       messages({
         look: `{outline} sees {fit: ${"far ".repeat(30)}| near}`,
         move: "{ring} must go",
-      }),
-    ).toEqual([]);
-  });
-
-  it("refuses long: on wordings no board makes long", () => {
-    expect(
-      messages({
-        look: "{outline} sees 2",
-        move: "{ring} must go",
-        long: "Planted: a reason for room that the wording never needs, for the check.",
-      }).join("\n"),
-    ).toMatch(/every wording it covers fits/);
-  });
-
-  it("holds a wording to the long: of the part it is said under", () => {
-    expect(
-      messages({
-        look: "{outline} sees 2",
-        move: "{ring} must go",
-        long: "Planted: a part's reason, which covers the wording below that needs it.",
-        wordings: [{ when: "true", look: long }],
       }),
     ).toEqual([]);
   });
@@ -116,13 +85,12 @@ describe("npm run describe bounds a wording's length", () => {
 describe("npm run describe reads a spelled word at the word list's lengths", () => {
   const terms = { w: { spells: "T" } } as const;
 
-  it("takes long: that only the list's longest words need", () => {
+  it("passes one that only the list's longest words run past", () => {
     expect(
       messages({
         terms,
         look: `{outline} spells {w}, ${"so ".repeat(25)}`,
         move: "{ring} must go",
-        long: "Planted: a wording that runs past the line only with long words, for the check.",
       }),
     ).toEqual([]);
   });

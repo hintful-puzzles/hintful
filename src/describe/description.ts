@@ -370,7 +370,7 @@ export type StatedClauses = Pick<StatedStep, ClauseName>;
 /** Clauses, and the wordings tried before them in order, the first whose
  * `when` holds giving the step its words; a part a wording does not state is
  * the clauses'. */
-type Worded = StatedClauses & Pick<StatedStep, "long" | "wordings">;
+type Worded = StatedClauses & Pick<StatedStep, "wordings">;
 
 export type SaidRole = keyof Schema.SaidMarks;
 
@@ -783,9 +783,6 @@ export interface Says {
 export interface Wording {
   when: Expr | null;
   clauses: StatedClauses;
-  /** The `long` that covers it: where it is stated, and why the wording needs
-   * the room; `null` where none does. */
-  long: { at: string; why: string } | null;
   /** Where it is stated, for a message. */
   label: string;
 }
@@ -946,10 +943,8 @@ function wordingsOf(
   part: Worded,
   label: string,
   base: StatedClauses | null = null,
-  baseLong: Wording["long"] = null,
 ): Wording[] {
   const own = { ...base, ...clausesOf(part) };
-  const partLong = part.long === undefined ? baseLong : { at: label, why: part.long };
   const list = part.wordings ?? [];
   const words: Wording[] = list.map((w, i) => {
     if (w.when === undefined && i < list.length - 1)
@@ -960,13 +955,12 @@ function wordingsOf(
     return {
       when: w.when ?? null,
       clauses: { ...own, ...clausesOf(w) },
-      long: w.long === undefined ? partLong : { at: here, why: w.long },
       label: here,
     };
   });
   const last = words.at(-1);
   if (last === undefined ? Object.keys(own).length > 0 : last.when !== null)
-    words.push({ when: null, clauses: own, long: partLong, label });
+    words.push({ when: null, clauses: own, label });
   return words;
 }
 
@@ -1022,12 +1016,7 @@ function variantOf(
     words:
       name === null
         ? wordingsOf(stated, label)
-        : wordingsOf(
-            own,
-            label,
-            clausesOf(stated),
-            stated.long === undefined ? null : { at: "says", why: stated.long },
-          ),
+        : wordingsOf(own, label, clausesOf(stated)),
   };
 }
 

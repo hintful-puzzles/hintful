@@ -48,9 +48,10 @@
  *   (the first form is bit 0), listed as alternatives: "a, b or c". Its forms
  *   hold literal words only, and it may stand inside a `fit`'s.
  * - `{fit: longest | shorter | shortest}`: the first form with which the whole
- *   sentence fits `NARRATION_LIMIT`, else the last; its forms hold literal words,
- *   number terms and `if`s, and every `fit` of a sentence takes the same turn
- *   (a slot with fewer forms takes its last).
+ *   sentence fits `NARRATION_LIMIT`, else the last; its forms hold what a
+ *   clause does, references included, and every `fit` of a sentence, those of
+ *   the steps its clause terms speak among them, takes the same turn (a slot
+ *   with fewer forms takes its last). It stands outside a reference's words.
  * - A reference's words are one form, or `one | several`; a slot inside them is
  *   a word, a number term, an `if`, or one of {@link STATED_INNER_WORDS}.
  */
@@ -213,6 +214,12 @@ export function slotsOf(clause: readonly Piece[]): Slot[] {
           { name: p.name, role: "if", inner: [], flags: [p.name] },
           ...(p.words as readonly (readonly Piece[])[]).flatMap(walk),
         ];
+      // So is what a `fit` holds.
+      if (p.role === "fit")
+        return [
+          { name: "", role: "fit", inner: [], flags: [] },
+          ...(p.words as readonly (readonly Piece[])[]).flatMap(walk),
+        ];
       const into = {
         inner: [] as string[],
         flags: [] as string[],
@@ -221,20 +228,6 @@ export function slotsOf(clause: readonly Piece[]): Slot[] {
       };
       // A `shown`'s own word is literal.
       within(p.words, into);
-      // A `fit`'s forms are said plainly.
-      if (p.role === "fit")
-        return [
-          { name: "", role: "fit", inner: [], flags: into.flags },
-          ...into.inner.map(
-            (n): Slot => ({
-              name: n,
-              role: null,
-              inner: [],
-              flags: [],
-              numbers: into.numbers.filter((m) => m === n),
-            }),
-          ),
-        ];
       // A number role is said where its term is, which must be a number.
       if (p.role !== null && NUMBER_ROLES.has(p.role))
         return [{ name: p.name, role: null, inner: [], flags: [], numbers: [p.name] }];
