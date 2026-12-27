@@ -15,5 +15,18 @@ first wording it meets.
 ## 2. The reading
 
 - [ ] 2.1 Three games of different kinds, with what each cost and what it found
-- [ ] 2.2 The rest, each game's words said again where a reader could not follow
-- [ ] 2.3 The routine in `docs/hints.md`, for a new game and a reworded sentence
+- [ ] 2.2 The routine as a skill of this repo beside its others, pointed to from `docs/hints.md`:
+      for a new game, a reworded sentence, or a game asked for by name
+
+## 3. What the engine can refuse
+
+- [ ] 3.1 All the wordings sorted by the kind of reason they give, with how many fit none, and
+      a decision on design.md § "What the engine could refuse"
+- [ ] 3.2 If it holds: built on a fixture, then Fourfold and the three games read, and a planted
+      bare prohibition refused by the compiler
+
+## 4. Every game
+
+- [ ] 4.1 The rest read, and moved to the engine's kinds if there are any, each game's words
+      said again where a reader could not follow
+- [ ] 4.2 `npm run test:hint-sweeps` green, the pins said again, pushed

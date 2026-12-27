@@ -1,8 +1,7 @@
 ## Next
 
-Nothing to build until the owner answers: `add-lits` (Fourfold), which they are playing,
-`add-merge-to-one`, whose prototype waits on their word, and `show-slide-ways`, on their
-look at the arrow.
+Nothing to build until the owner answers: `add-merge-to-one`, whose prototype waits on their
+word, and `show-slide-ways`, on their look at the arrow.
 
 ## 1. Plugs
 

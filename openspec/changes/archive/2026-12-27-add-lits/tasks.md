@@ -1,7 +1,6 @@
 ## Next
 
-Only 4.1 is left: the owner plays it with the shapes as keys (3.6, 3.7), and archiving
-waits on their word.
+Nothing is open.
 
 ## 1. Prototype, before anything is built
 
@@ -35,4 +34,4 @@ waits on their word.
 
 ## 4. Acceptance
 
-- [ ] 4.1 The owner plays it. Archive on their word
+- [x] 4.1 The owner played it, and is "very happy with the ux" (2026-12-27). Archived on their word

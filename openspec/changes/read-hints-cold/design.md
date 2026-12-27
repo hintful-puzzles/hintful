@@ -8,9 +8,28 @@ region's piece would be an L touching the outlined L, so it must be shaded."
 A count ("needs 4 and has only 4") or an only-one-left needs no supposition, and is not this
 defect.
 
+## What the engine could refuse
+
+The owner puts this first. A description states a `look` in free words, and the engine joins
+it to the move with "so". Nothing asks what kind of reason the look is, which is how a bare
+prohibition got through. An idea to judge, not a decision:
+
+- A wording states its reason by kind, from a closed set, each with parts the engine joins:
+  a supposition (the move not made, what then happens, and where), a count (needed, and
+  left), an only-one-left, a fact already met. A supposition with no consequence, or none of
+  its marks named, then does not compile.
+- The engine has most of the parts already: `sentence` and its relations
+  (`engine/contract/hint-words.ts`), and Boats' `broken` and `{broke}`, by which a rule says
+  its own breach.
+- What would sink it: the sentences that read well now and fit no kind. So the kinds are
+  taken from a sort of all the wordings, with how many fit none, before anything is built.
+
+It is settled after the first three games are read, since what a reader fails on says which
+kinds matter.
+
 ## What a check cannot do
 
-The compiler cannot tell whether a sentence is followed, and a scan for "can't ... so" finds
+Whatever the engine refuses, the compiler cannot tell whether a sentence is followed, and a scan for "can't ... so" finds
 good sentences too. So the instrument is a reader, and what is checked is that each wording
 was read.
 
