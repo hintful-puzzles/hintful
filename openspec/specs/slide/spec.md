@@ -95,7 +95,7 @@ none is chosen SHALL be `6x7m25`, the first of the menu's.
 
 ### Requirement: Params: A Slide board too large to search is refused, dealt or loaded
 
-Slide SHALL refuse a board of more than 48 squares in any direction, or 63
+Slide SHALL refuse a board of more than 48 squares in any direction, or 90
 under Lengthwise, whether it is to be dealt or arrives with its description:
 its search is an exhaustive breadth-first one
 whose memory grows explosively with board area and, past the bound, exhausts
@@ -578,3 +578,21 @@ prominent in one scheme is not thereby prominent in the other.
 - **WHEN** the cursor sits on the key block, and then on the exit area, in
   either color scheme
 - **THEN** it reads against both
+
+### Requirement: Look: A block that slides one way shows it
+
+Under Lengthwise each block that can slide SHALL carry a double arrow along
+the way it slides, the key block included, at rest and in the hand, whether or
+not it has room to move. In any direction no block SHALL carry one. The arrow
+SHALL be a shade of its block, so the blocks but the key one stay neutral, and
+SHALL leave a hint's marks readable.
+
+#### Scenario: A bent block
+
+- **WHEN** a Lengthwise board holds a block three squares wide and two tall
+- **THEN** a double arrow lies along its three squares in a row
+
+#### Scenario: A block in any direction
+
+- **WHEN** a board of the "Any direction" ruleset is drawn
+- **THEN** no block carries an arrow

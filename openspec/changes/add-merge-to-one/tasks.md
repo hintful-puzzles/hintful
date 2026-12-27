@@ -1,13 +1,13 @@
 ## Next
 
-1.2, the owner's word on the prototype (design.md § "The prototype", which has its link
-and the questions). Until then the change is stepped over.
+2.1: the engine's parts, on a fixture. The owner said to build it (design.md § "The
+owner's word").
 
 ## 1. Prototype
 
 - [x] 1.1 A playable page of twenty boards of one way, 3x3 to 5x5, for the owner
-- [ ] 1.2 The owner says whether to build it. Remove `research/merge-to-one/` once the
-      game has taken what it needs, or with the change if it is dropped
+- [x] 1.2 The owner says whether to build it: yes, 2026-12-27
+- [ ] 1.3 Remove `research/merge-to-one/` once the game has taken what it needs
 
 ## 2. The engine, on a fixture first
 

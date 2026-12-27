@@ -1,8 +1,3 @@
-## Next
-
-The owner looks at the arrow (3.2), and says whether the blocks should also be tinted
-by their way (design.md § "The mark"). Nothing else is open: archive on their word.
-
 ## 1. Which way a block slides
 
 - [x] 1.1 Try the marks design.md names on dealt boards, light and dark, at a phone's
@@ -21,4 +16,4 @@ by their way (design.md § "The mark"). Nothing else is open: archive on their w
 
 - [x] 3.1 Played in the app by pointer, touch and keyboard; `npm run game -- slide`
       green, pushed
-- [ ] 3.2 The owner looks at the mark. Archive on their word
+- [x] 3.2 The owner looks at the mark: accepted 2026-12-27, the arrow alone, no tint

@@ -1,7 +1,6 @@
 ## Next
 
-Nothing to build until the owner answers: `add-merge-to-one`, whose prototype waits on their
-word, and `show-slide-ways`, on their look at the arrow.
+`add-merge-to-one`, which the owner said to build (2026-12-27).
 
 ## 1. Plugs
 
@@ -32,5 +31,5 @@ word, and `show-slide-ways`, on their look at the arrow.
       (2026-12-25), filed as `add-yajilin`, `add-sliding-robots` and `add-lits`
 - [x] 3.2 The owner proposed three more, filed as `add-pentominoes`, `add-string-sort`
       and `add-merge-to-one` (2026-12-25)
-- [ ] 3.3 All of them built, or dropped. Only `add-merge-to-one` is neither: it waits on
-      the owner's word on its prototype (its tasks.md 1.2)
+- [ ] 3.3 All of them built, or dropped. Only `add-merge-to-one` is neither: it is
+      being built.

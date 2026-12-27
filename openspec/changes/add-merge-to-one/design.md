@@ -42,13 +42,15 @@ checks the solver, measures the deals and picks the twenty boards.
 - **The hint has a reason at every step of the twenty boards**, its weakest being "every way
   on gets stuck, though not at once". The game's hint owes that one a shown line of merges.
 
-### For the owner
+### The owner's word
 
-1. Is it worth building, or does "smallest first, with its only partner" become routine
-   and leave too little to think about? The 5x5 boards, 14 to 20, show it best.
-2. When a merge loses the board, should the game say so at once, or only when asked by Hint
-   or Check & Save? The page has a switch for it, off at first. Recommended: only when
-   asked, as Ball Sort does.
+"Proceed to Merge" (2026-12-27), after the prototype. They were asked two things and
+answered neither apart, so the recommendations stand:
+
+1. Whether "smallest first, with its only partner" leaves too little to think about: it is
+   to be built. Mind it in the deal and the tiers.
+2. Whether a merge that loses the board is told at once: no, only when Hint or Check & Save
+   is asked, as Ball Sort does.
 
 ## Decisions
 
