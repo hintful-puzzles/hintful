@@ -56,13 +56,8 @@ help:
     move takes, uncovers a color for more of it to hang under, puts a color
     under more of it, or gives it an empty string to gather on.
 
-    A position from which the board can never be finished is a **dead end**.
-    With one free string it is easy to reach one while there are still moves to
-    make. Where every other move leads to one, the hint says so.
-
-    If you are already in a dead end, the hint says so; apply it to go back
-    to the last position that can still be finished. **Check & save** asks the
-    same question: it won't save a dead end.
+    With one free string it is easy to reach a dead end while there are still
+    moves to make. Where every other move leads to one, the hint says so.
   callouts:
     - for: "c = cell(colors, 0)"
       marks: { stripes: { free: "{d in cells where x(d) >= x(c)}" } }
@@ -146,11 +141,12 @@ steps:
     terms: { n: number, color: number }
     move: "{hang}"
     effect: "that finishes {color}"
-  # Every other move was proved to lead to a dead end.
-  only:
+  # What the search settled of the other moves. Every one but this lost is all
+  # that says more than what the move does.
+  rivals:
     ring: [run, string]
     terms: { n: number }
-    look: "every other move leads to a dead end"
+    verdict: { of: move, said: [only] }
     move: "{hang}"
   # The run was all that kept its string from its own color.
   clears:
@@ -259,7 +255,7 @@ hint:
       when: "done(f, t)"
       ring: *run
       terms: &colored { n: "length(f)", color: "bead(f)" }
-    - { step: only, when: "verdict = only", ring: *run, terms: *n, relation: judged }
+    - { step: rivals, ring: *run, terms: *n }
     - step: clears
       when: "x(f) < colors and pure(f, x(f) + 1) and bead(f) != x(f) + 1 and exists d in cells: bead(d) = x(f) + 1"
       ring: *run

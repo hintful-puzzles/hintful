@@ -13,6 +13,7 @@ import { type HelpJson, isLibrary } from "./description.ts";
 import { DescriptionError } from "./errors.ts";
 import { loadDescriptionFile } from "./load.ts";
 import { descriptionPath } from "./paths.ts";
+import { DEAD_END_HELP, speaksOfDeadEnds } from "./rival-verdicts.ts";
 
 /** What a page needs of its game. */
 export interface PageFacts {
@@ -134,5 +135,10 @@ export function gameHelpPage(id: string, text: string, facts: PageFacts): string
   if (isLibrary(file) || file.help === undefined)
     throw new DescriptionError(`${where}: a cataloged game's description carries help`);
   if (file.game !== id) throw new DescriptionError(`${where}: game is "${file.game}"`);
-  return renderHelpPage(file.help, facts, where);
+  const { help } = file;
+  const says = "steps" in file && file.produces === "position";
+  if (help.hints === undefined || !says || !speaksOfDeadEnds(file.steps))
+    return renderHelpPage(help, facts, where);
+  const hints = `${help.hints.trimEnd()}\n\n${DEAD_END_HELP}`;
+  return renderHelpPage({ ...help, hints }, facts, where);
 }

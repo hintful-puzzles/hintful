@@ -124,14 +124,15 @@ describe("the merge it offers", () => {
     expect(facts.chain > 0).toBe(facts.why === "ahead");
     if (facts.why === "ahead") expect(rules.deadEnd(wrong)).toBeNull();
     if (facts.chain > 1) return;
-    const [f, t] = facts.after;
-    const end = facts.chain === 0 ? wrong : rules.play(wrong, merge(f, t));
+    const { after } = facts;
+    const end = after.length === 0 ? wrong : rules.play(wrong, merge(...after));
     const claim = rules.deadEnd(end);
     if (claim === null) throw new Error("a refutation that proves nothing");
     expect(claim).toBe(facts.springs);
     expect(facts.victims).toEqual(rules.witnesses(claim, end));
     expect(facts.victims.length).toBeGreaterThan(0);
-    if (facts.chain === 0) return;
+    if (after.length === 0) return;
+    const [f, t] = after;
     const { number } = wrong;
     expect(number[f]).toBe(Math.min(...number.filter((v) => v > 0)));
     expect(rules.deadEnd(rules.play(wrong, merge(t, f)))).not.toBeNull();

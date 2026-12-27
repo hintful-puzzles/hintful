@@ -6,5 +6,5 @@
   "cut": "The ringed 4s must merge, but to the left they would cut off the outlined number, so merge them to the right.",
   "later": "Merging the ringed 1s to the right leads to a dead end (the arrow would strand the striped number), so they must merge to the left.",
   "far": "Merging the ringed 1s downward leads to a dead end, so they must merge upward.",
-  "either": "More than one merge can still finish. One of them: merge the ringed 1s to the right."
+  "either": "More than one merge avoids a dead end. One of them: merge the ringed 1s to the right."
 }

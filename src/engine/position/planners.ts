@@ -17,6 +17,10 @@ interface FactKinds {
   readonly flag: boolean;
   readonly cell: number;
   readonly cells: readonly number[];
+  /** One more move that loses, as its two cells, or none: no line that loses is
+   * drawn past it (docs/hints-search.md § "Judge the rivals of a searched
+   * move"), so a planner has no fact to give a longer one by. */
+  readonly loses: readonly [from: number, to: number] | readonly [];
   readonly relation: Relation | null;
   /** A place a point may be put, alone in its list, and crossings: marks on
    * a board of points, which are no formula's. */
@@ -364,7 +368,7 @@ export const PLANNER_FACTS = {
     why: ["either", "sight", "ahead", "unsettled"],
     springs: ["none"] as readonly string[],
     victims: "cells",
-    after: "cells",
+    after: "loses",
     chain: "number",
     relation: "relation",
   },

@@ -57,7 +57,6 @@ phrases:
   rival: "{if samePeg: {ring peg: this peg}'s {stripes jump: striped jump} | {stripes jump: the striped jump}}"
   answer: "{if samePeg: jump into {ring hole: the ringed hole} | {jump}}"
   victim: "{outline victim: the outlined peg}"
-  withArrows: "{outline jump: {arrows: the jump with an arrow | the jumps with arrows}}"
 steps:
   last:
     ring: [peg, hole]
@@ -89,25 +88,13 @@ steps:
     marks: { stripes: [shape] }
     look: "to clear {stripes shape: the striped {shape}}"
     move: "{jump}"
-  only:
+  rivals:
     ring: [peg, hole]
-    look: "no other jump can still finish"
-    move: "{jump}"
-  onlyThese:
-    ring: [peg, hole]
-    terms: { arrows: number }
     marks: { outline: [jump] }
-    look: "only {withArrows} can still finish"
-    move: "{jump}"
-  alsoThese:
-    ring: [peg, hole]
-    terms: { arrows: number }
-    marks: { outline: [jump] }
-    look: "{withArrows} can still finish; some others cannot"
-    move: "{jump}"
-  anyJump:
-    ring: [peg, hole]
-    look: "every jump can still finish with one peg"
+    verdict:
+      of: jump
+      these: "{outline jump: the jumps with arrows}"
+      said: [only, every, onlyThese, alsoThese]
     move: "{jump}"
   joins:
     ring: [peg, hole]
@@ -214,20 +201,7 @@ hint:
       terms: { shape: { row: "shape = row", column: "shape = column", block: "true" } }
       marks: { stripes: { shape: pieces } }
       relation: judged
-    - { step: only, when: "verdict = only", ring: *jump, relation: judged }
-    - { step: anyJump, when: "verdict = every", ring: *jump, relation: judged }
-    - step: onlyThese
-      when: "verdict = onlyThese"
-      ring: *jump
-      terms: { arrows: kept }
-      marks: { outline: { jump: goods } }
-      relation: judged
-    - step: alsoThese
-      when: "verdict = alsoThese"
-      ring: *jump
-      terms: { arrows: kept }
-      marks: { outline: { jump: goods } }
-      relation: judged
+    - { step: rivals, ring: *jump, marks: { outline: { jump: goods } } }
     - step: joins
       when: "stranded = joins"
       ring: *jump

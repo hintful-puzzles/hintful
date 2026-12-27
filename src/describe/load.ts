@@ -30,6 +30,7 @@ import {
   parse as parseFormula,
 } from "./expr.ts";
 import { expandKind, KindError } from "./kinds.ts";
+import { ENGINE_PHRASES, VerdictError, withVerdicts } from "./rival-verdicts.ts";
 
 const PARSERS = { formula: parseFormula, binders: parseBinders, clause: parseClause };
 
@@ -300,7 +301,7 @@ function rewritten(source: Source): DescriptionFile {
   // A placement's words are whole only once laid over its kind's, so the
   // expanded file is checked again.
   const placed = withKinds(
-    withGivens(data as Written<DescriptionFile>, source),
+    withGivens(withJudged(data as Written<DescriptionFile>, source), source),
     source,
   );
   if (placed !== data) valid(JSON.parse(JSON.stringify(placed), unplanted), source);
@@ -539,6 +540,19 @@ function withKinds(
   });
 }
 
+/** `data` with the verdicts its steps say of a move's rivals worded. */
+function withJudged(
+  data: Written<DescriptionFile>,
+  source: Source,
+): Written<DescriptionFile> {
+  try {
+    return withVerdicts(data);
+  } catch (e) {
+    if (e instanceof VerdictError) throw fault(source, e.path, e.message);
+    throw e;
+  }
+}
+
 /** The clue kind `given: [value]` names in a game the engine plays: a cell
  * dealt holding its value. */
 const GIVEN = "given";
@@ -607,16 +621,20 @@ const CLAUSE_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * `data` with every `{name}` of a phrase it declares (`phrases`) replaced by
+ * `data` with every `{name}` of a phrase it declares (`phrases`), or of one
+ * the engine gives every description (`ENGINE_PHRASES`), replaced by
  * the phrase, in every clause of its `steps` and `techniques`, so a clause is
  * checked and emitted with its phrases in it. A phrase may say another; one
  * that says itself, and a term named like a phrase (which `{name}` would never
  * say), are refused.
  */
 function withPhrases(data: DescriptionFile, source: Source): DescriptionFile {
-  const phrases = "phrases" in data ? data.phrases : undefined;
-  const names = Object.keys(phrases ?? {});
-  if (phrases === undefined || names.length === 0) return data;
+  const own = ("phrases" in data ? data.phrases : undefined) ?? {};
+  for (const name of Object.keys(ENGINE_PHRASES))
+    if (name in own)
+      throw fault(source, ["phrases", name], `the engine says the phrase ${name}`);
+  const phrases: Readonly<Record<string, string>> = { ...ENGINE_PHRASES, ...own };
+  const names = Object.keys(phrases);
   const slot = new RegExp(`\\{(${names.join("|")})\\}`, "g");
   const expand = (src: string, seen: readonly string[]): string =>
     src.replace(slot, (_, name: string) => {

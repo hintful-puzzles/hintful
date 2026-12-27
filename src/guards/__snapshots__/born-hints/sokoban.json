@@ -1,8 +1,8 @@
 {
   "trap": "This barrel's striped push would jam it so it can never move. One way to avoid that: push it left.",
-  "only": "No other push of this barrel can still finish, so push it up.",
-  "onlyThese": "This barrel can still finish only along the arrows. One of them: push it right.",
-  "alsoThese": "This barrel can still finish along the arrows, but not every way. One of them: push it up.",
+  "only": "Every other push of this barrel leads to a dead end, so push it up.",
+  "onlyThese": "Only pushes of this barrel along the arrows avoid a dead end. One of them: push it right.",
+  "alsoThese": "Pushes of this barrel along the arrows avoid a dead end; some others do not. One of them: push it up.",
   "fillFirst": "A barrel on the outlined target would wall off the ringed target. Fill that one first: push this barrel left.",
   "clearsWay": "This barrel keeps the outlined barrel from reaching a target. Push it left: that opens a way.",
   "onTarget": "Push this barrel left: that puts it on a target.",

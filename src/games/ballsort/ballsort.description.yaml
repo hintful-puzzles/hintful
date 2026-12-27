@@ -46,14 +46,9 @@ help:
     lands on its own color, or starts a tube of one color. Where several
     pours are as good, it picks the one that leaves you the most room.
 
-    A position from which no series of pours can sort the tubes is a **dead
-    end**. You can reach one without noticing, since there are often still
+    You can reach a dead end without noticing, since there are often still
     pours to make. Where you have only two pours and one leads to a dead
     end, the hint stripes that one and shows the other.
-
-    If you are already in a dead end, the hint says so; apply it to go back
-    to the last position that can still be sorted. **Check & save** asks the
-    same question: it won't save a dead end.
   callouts:
     - for: "c in cells where ball(c) != 0 and y(c) = h - 1"
       marks: { stripes: { balls: "{d in cells where x(d) = x(c) and ball(d) != 0}" } }
@@ -130,7 +125,7 @@ steps:
     ring: [run, tube]
     terms: { n: number }
     marks: { stripes: [pour] }
-    look: "the only other pour, {stripes pour: the striped one}, leads to a dead end"
+    look: "the only other pour, {stripes pour: the striped one}, {deadEnd}"
     move: "{pour}"
   # The next pour of the line moves the ball this one uncovers.
   frees:

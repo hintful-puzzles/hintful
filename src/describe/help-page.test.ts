@@ -4,7 +4,9 @@ import { TOUCH_PLACEHOLDER } from "../engine/input/touch-help.ts";
 import { parseClause } from "../language/clause-notation.ts";
 import type { HelpJson } from "./description.ts";
 import { parse, parseBinders } from "./expr.ts";
-import { groupMarkdown, renderHelpPage } from "./help-page.ts";
+import { gameHelpPage, groupMarkdown, renderHelpPage } from "./help-page.ts";
+import { gameDescriptions } from "./help-pages.ts";
+import { DEAD_END_HELP } from "./rival-verdicts.ts";
 
 const facts = {
   name: "Test",
@@ -54,6 +56,20 @@ describe("a help page rendered from its description", () => {
         "After.",
       ].join("\n\n")}\n`,
     );
+  });
+
+  it("says what a dead end is at the end of the Hints that speak of one", () => {
+    const page = (id: string) =>
+      gameHelpPage(
+        id,
+        gameDescriptions.get(`src/games/${id}/${id}.description.yaml`) as string,
+        facts,
+      );
+    // Pegs says it by a verdict, Ball Sort by the phrase; Net's are of a wire.
+    for (const id of ["pegs", "ballsort"])
+      expect(page(id), id).toContain(`\n\n${DEAD_END_HELP}\n\n## Test parameters`);
+    for (const id of ["net", "slide"])
+      expect(page(id), id).not.toContain(DEAD_END_HELP);
   });
 
   it("lists a group's rulesets between its rules and its Controls", () => {

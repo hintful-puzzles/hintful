@@ -103,7 +103,7 @@ function board(rng: RandomState, w: number, h: number, crates: number, pits = fa
 /** Where a walk that follows the hint says each rung the walks above did
  * not meet, found by a scan of 600 boards: the board, and the step. */
 const PINS = {
-  judged: {
+  onlyThese: {
     size: [8, 7],
     desc: "wwwwwwwwwubssstwwsbtbstwwssssswwwsswssswwsssssswwwwwwwww",
     step: 3,

@@ -159,6 +159,7 @@ const TYPES = {
   flag: "boolean",
   cell: "number",
   cells: "readonly number[]",
+  loses: "readonly [number, number] | readonly []",
   relation: "Relation | null",
   spot: "readonly Rational[]",
   crossings: "readonly Crossing[]",
@@ -1518,6 +1519,7 @@ function speakingOf(
     flag: BOOL,
     cell,
     cells: { k: "set", of: cell },
+    loses: { k: "set", of: cell },
   } as const;
   for (const [name, of] of facts) {
     if (scope.has(name))

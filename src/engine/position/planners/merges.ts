@@ -15,7 +15,6 @@
  * description's dead-end claims.
  */
 
-import type { Relation } from "../../contract/hint-words.ts";
 import {
   exhaustive,
   type FinishSearch,
@@ -35,6 +34,7 @@ import {
 } from "../../hint/search-outcome.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
+import type { PlannerFacts } from "../planners.ts";
 import type { LookedAhead } from "../split-deal.ts";
 import { type Builder, cellOf, type Planner, type PlannerContext } from "./planner.ts";
 
@@ -49,19 +49,8 @@ export interface MergesMove {
   readonly budget: number;
 }
 
-/** What the planner says of a merge, as the facts of the `merges` planner
- * (`planners.ts`) hold them. */
-interface MergesFacts {
-  readonly left: number;
-  readonly forced: boolean;
-  readonly single: number;
-  readonly why: "either" | "sight" | "ahead" | "unsettled";
-  readonly springs: string;
-  readonly victims: readonly number[];
-  readonly after: readonly number[];
-  readonly chain: number;
-  readonly relation: Relation | null;
-}
+/** What the planner says of a merge. */
+type MergesFacts = PlannerFacts<"merges">;
 
 /** How a lost position is seen to be lost, by the merges of one of its
  * smallest numbers at a time. */

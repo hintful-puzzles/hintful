@@ -66,7 +66,7 @@ hint:
       moves:
         - {move: jump, f: 22, o: 17, t: 12}
     # Held on 231 of 488 positions walked.
-    anyJump: "5x5random:PPOOOPPPOOPPHPPPPPOOPHPPO"
+    every: "5x5random:PPOOOPPPOOPPHPPPPPOOPHPPO"
     # Held on 120 of 488 positions walked.
     onlyThese: "5x5random:OOPPPOOPOPOPHPPPPPOPPHPPO"
     alsoThese: "7x7:PPHHOOOOPPHHOHOOHPHHHOHPPPPPOOPHHPPOHHPPPPOOOHOOO"

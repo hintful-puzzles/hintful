@@ -3294,6 +3294,10 @@ moves never listed).
   formulas cannot read: a term of the same words takes it by name, and where
   the fact is `part`, an entry's `part:` says which part it is said of, so
   a technique of many parts needs no flag a part.
+- **What a planner settled of a move's rivals is a step's `verdict`**, never a
+  `look`: the loader makes it a step and a `say` entry for each verdict
+  ([`rival-verdicts.ts`](../src/describe/rival-verdicts.ts)), and the help page
+  says what a dead end is by itself.
 - **A planner is one record in
   [`planners/`](../src/engine/position/planners/registry.ts)**, under its key,
   registered there. What the hint does differently for one planner is a hook

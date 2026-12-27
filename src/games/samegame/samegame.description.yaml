@@ -39,11 +39,10 @@ help:
     is the last of its color can never be removed, so a hint warns you off a
     group whose removal would leave one, or would leave no two squares of one
     color side by side. Where it has checked every other group, it says which of
-    them could also go next. Otherwise it points out a square with no partner of
+    them lead to a dead end, a board that can never be cleared. Otherwise it points out a square with no partner of
     its color beside it that the removal brings one to.
 
-    If no way to clear the board is left, the hint says so, and the thing to do
-    is undo. **Show solution** clears the board for you.
+    **Show solution** clears the board for you.
   callouts:
     - for: "c = cell(0, 0)"
       marks: { outline: { cell: "{d in cells where tile(d) = tile(c)}" } }
@@ -112,10 +111,6 @@ steps:
     ring: cell
     move: &remove "remove {ring: this group}"
     effect: "that clears the board"
-  none:
-    ring: cell
-    look: "there is no other group"
-    move: *remove
   lastOfColor:
     ring: cell
     terms: { color: number }
@@ -129,25 +124,14 @@ steps:
     look: "removing {stripes cell: the striped group} would leave no two touching squares of one color"
     answers: *avoid
     move: *remove
-  only:
-    ring: cell
-    look: "removing any other group would leave a board that can never be cleared"
-    move: *remove
-  onlyThese:
+  rivals:
     ring: cell
     terms: { groups: number }
     marks: { outline: [cell] }
-    look: "only {ring: this group} and {outline cell: {groups: the outlined group | the outlined groups}} keep the board clearable"
-    move: *remove
-  alsoThese:
-    ring: cell
-    terms: { groups: number }
-    marks: { outline: [cell] }
-    look: "{ring: this group} and {outline cell: {groups: the outlined group | the outlined groups}} keep the board clearable; some others do not"
-    move: *remove
-  anyGroup:
-    ring: cell
-    look: "removing any group now keeps the board clearable"
+    verdict:
+      of: group
+      these: "{ring: this group} and {outline cell: {groups: the outlined group | the outlined groups}}"
+      said: [none, every, only, onlyThese, alsoThese]
     move: *remove
   joins:
     ring: cell
@@ -215,7 +199,7 @@ play:
     turned on its side would be a different puzzle.
   hintMarks:
     ring: the group to remove, ringed with an edge that shows on a group of any color.
-    outline: a square that is the last of its color, or has no square of its color beside it; or the other groups that also keep the board clearable.
+    outline: a square that is the last of its color, or has no square of its color beside it; or the other groups that avoid a dead end too.
     stripes: another group whose removal would leave the board so it can never be cleared.
 hint:
   planner:
@@ -237,21 +221,10 @@ hint:
       when: "springs = stuck"
       ring: *group
       marks: { stripes: { cell: "rival" } }
-    - { step: none, when: "verdict = none", ring: *group, relation: judged }
-    - { step: anyGroup, when: "verdict = every", ring: *group, relation: judged }
-    - { step: only, when: "verdict = only", ring: *group, relation: judged }
-    - step: onlyThese
-      when: "verdict = onlyThese"
+    - step: rivals
       ring: *group
       terms: { groups: kept }
       marks: { outline: { cell: goods } }
-      relation: judged
-    - step: alsoThese
-      when: "verdict = alsoThese"
-      ring: *group
-      terms: { groups: kept }
-      marks: { outline: { cell: goods } }
-      relation: judged
     - step: joins
       when: "joins != s"
       ring: *group

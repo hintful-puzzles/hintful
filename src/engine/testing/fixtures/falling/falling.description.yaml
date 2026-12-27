@@ -60,10 +60,6 @@ steps:
     ring: cell
     move: &remove "remove {ring: this group}"
     effect: "that clears the board"
-  none:
-    ring: cell
-    look: "there is no other group"
-    move: *remove
   lastOfColor:
     ring: cell
     terms: { color: number }
@@ -77,25 +73,14 @@ steps:
     look: "removing {stripes cell: the striped group} would leave no two touching squares of one color"
     answers: *avoid
     move: *remove
-  only:
-    ring: cell
-    look: "removing any other group would leave a board that can never be cleared"
-    move: *remove
-  onlyThese:
+  rivals:
     ring: cell
     terms: { groups: number }
     marks: { outline: [cell] }
-    look: "only {ring: this group} and {outline cell: {groups: the outlined group | the outlined groups}} keep the board clearable"
-    move: *remove
-  alsoThese:
-    ring: cell
-    terms: { groups: number }
-    marks: { outline: [cell] }
-    look: "{ring: this group} and {outline cell: {groups: the outlined group | the outlined groups}} keep the board clearable; some others do not"
-    move: *remove
-  anyGroup:
-    ring: cell
-    look: "removing any group now keeps the board clearable"
+    verdict:
+      of: group
+      these: "{ring: this group} and {outline cell: {groups: the outlined group | the outlined groups}}"
+      said: [none, every, only, onlyThese, alsoThese]
     move: *remove
   joins:
     ring: cell
@@ -158,21 +143,10 @@ hint:
       when: "springs = stuck"
       ring: *group
       marks: { stripes: { cell: "rival" } }
-    - { step: none, when: "verdict = none", ring: *group, relation: judged }
-    - { step: anyGroup, when: "verdict = every", ring: *group, relation: judged }
-    - { step: only, when: "verdict = only", ring: *group, relation: judged }
-    - step: onlyThese
-      when: "verdict = onlyThese"
+    - step: rivals
       ring: *group
       terms: { groups: kept }
       marks: { outline: { cell: goods } }
-      relation: judged
-    - step: alsoThese
-      when: "verdict = alsoThese"
-      ring: *group
-      terms: { groups: kept }
-      marks: { outline: { cell: goods } }
-      relation: judged
     - step: joins
       when: "joins != s"
       ring: *group

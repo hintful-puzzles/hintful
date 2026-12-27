@@ -114,7 +114,7 @@ steps:
     ring: [run, tube]
     terms: { n: number }
     marks: { stripes: [pour] }
-    look: "the only other pour, {stripes pour: the striped one}, leads to a dead end"
+    look: "the only other pour, {stripes pour: the striped one}, {deadEnd}"
     move: "{pour}"
   # The next pour of the line moves the ball this one uncovers.
   frees:

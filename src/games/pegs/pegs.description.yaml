@@ -56,9 +56,9 @@ help:
     jump at a time.
 
     When the search has checked the other jumps, the hint says what it found.
-    It draws an arrow on each jump that can still finish, the suggested one
-    among them, and when it checked every jump it says that only those can.
-    When every jump can still finish, which is usual early in a game, it says
+    It draws an arrow on each jump that avoids a dead end, the suggested one
+    among them, and when it checked every jump it says that only those do.
+    When every jump does, which is usual early in a game, it says
     that too. In the middle of a game on the larger boards there are often too
     many ways to go for the search to check every jump quickly, and then the
     hint makes no claim about the jumps it did not settle. It turns to stranded
@@ -67,18 +67,11 @@ help:
     peg stranded is a habit worth having rather than a rule. Sometimes the
     winning line strands a peg for a while and comes back for it later.
 
-    The hint refuses when there is nothing to search for: if a peg is
-    already cut off, it outlines the cut-off pegs and asks you to undo, and
-    it asks the same when the search proves no line of jumps from here leaves
-    one peg. On the larger boards a position can also be too far from any
+    If a peg is already cut off, the hint outlines it. On the larger boards a position can also be too far from any
     finish for the search to settle, and the hint says so; *Show solution…*
     then shows a finish from the board as it was dealt.
 
-    **Check & save** asks the same question, since Pegs has no single answer
-    to check your jumps against: it won't save a position the hint would
-    ask you to undo from, and outlines any cut-off pegs. A position too far
-    from a finish for the search to settle is saved, and the check says it
-    couldn't tell.
+    **Check & save** saves such a position, and says it couldn't tell.
   callouts:
     - for: "c in cells where grid(c) = 1"
       marks: { outline: { peg: "{c}" } }
@@ -138,7 +131,6 @@ phrases:
   rival: "{if samePeg: {ring peg: this peg}'s {stripes jump: striped jump} | {stripes jump: the striped jump}}"
   answer: "{if samePeg: jump into {ring hole: the ringed hole} | {jump}}"
   victim: "{outline victim: the outlined peg}"
-  withArrows: "{outline jump: {arrows: the jump with an arrow | the jumps with arrows}}"
 steps:
   last:
     ring: [peg, hole]
@@ -170,25 +162,13 @@ steps:
     marks: { stripes: [shape] }
     look: "to clear {stripes shape: the striped {shape}}"
     move: "{jump}"
-  only:
+  rivals:
     ring: [peg, hole]
-    look: "no other jump can still finish"
-    move: "{jump}"
-  onlyThese:
-    ring: [peg, hole]
-    terms: { arrows: number }
     marks: { outline: [jump] }
-    look: "only {withArrows} can still finish"
-    move: "{jump}"
-  alsoThese:
-    ring: [peg, hole]
-    terms: { arrows: number }
-    marks: { outline: [jump] }
-    look: "{withArrows} can still finish; some others cannot"
-    move: "{jump}"
-  anyJump:
-    ring: [peg, hole]
-    look: "every jump can still finish with one peg"
+    verdict:
+      of: jump
+      these: "{outline jump: the jumps with arrows}"
+      said: [only, every, onlyThese, alsoThese]
     move: "{jump}"
   joins:
     ring: [peg, hole]
@@ -237,7 +217,7 @@ play:
     and any line of jumps that leaves one peg wins.
   hintMarks:
     ring: "the jump to make: the peg that jumps, and the hole it lands in."
-    outline: "a peg that is already cut off for good, when there is no hint to give; a peg that is stranded, with no peg beside it, or that another jump would strand or cut off for good (*the outlined peg*); or, as arrows, the jumps that can still finish with one peg, the ringed one among them (*the jumps with arrows*)."
+    outline: "a peg that is already cut off for good, when there is no hint to give; a peg that is stranded, with no peg beside it, or that another jump would strand or cut off for good (*the outlined peg*); or, as arrows, the jumps that avoid a dead end, the ringed one among them (*the jumps with arrows*)."
     stripes: "another jump that would strand a peg or cut it off (*the striped jump*), or the pegs a short run of jumps clears while every other peg ends where it began (*the striped row*, *column* or *block*)."
 deal:
   shapes:
@@ -300,20 +280,7 @@ hint:
       terms: { shape: { row: "shape = row", column: "shape = column", block: "true" } }
       marks: { stripes: { shape: pieces } }
       relation: judged
-    - { step: only, when: "verdict = only", ring: *jump, relation: judged }
-    - { step: anyJump, when: "verdict = every", ring: *jump, relation: judged }
-    - step: onlyThese
-      when: "verdict = onlyThese"
-      ring: *jump
-      terms: { arrows: kept }
-      marks: { outline: { jump: goods } }
-      relation: judged
-    - step: alsoThese
-      when: "verdict = alsoThese"
-      ring: *jump
-      terms: { arrows: kept }
-      marks: { outline: { jump: goods } }
-      relation: judged
+    - { step: rivals, ring: *jump, marks: { outline: { jump: goods } } }
     - step: joins
       when: "stranded = joins"
       ring: *jump

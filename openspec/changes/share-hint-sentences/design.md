@@ -33,19 +33,67 @@ than the verdict (Pegs' cut-off peg, Pair Down's stuck number).
 past one more move (`docs/hints-search.md` § "Judge the rivals of a searched move") is kept
 by each game that remembers it. The engine could refuse a longer one.
 
-## Where else to look
+**As built, 2026-12-27.** A step's `verdict` gives the noun and the good moves, and the
+loader makes it a step for each verdict, so each keeps its pin. One vocabulary holds all
+five: a move *leads to a dead end* or *avoids* one. "Can still finish" was dropped, since it
+would be a second name for the same thing. "Every" is said positively, because "One of
+them:" follows it and has nothing to point at after "No jump leads to a dead end".
 
-Candidates, not findings. The survey says which are real.
+Kept apart, with why: Inertia's walls and mines, and Pair Down's stranded number, show the
+reason, which is better than the verdict; Numgame judges how short a line is, not whether
+one is left.
 
-- A lost board: `hint.undo` and `hint.lost`, each game's own words for "you can't finish
-  from here".
-- The danger answered: "One way to avoid it", "One way to save it", "Fill that one first".
-- The last move: "that finishes the board", "that clears the board", "that sorts the board".
-- What the help page says of the hint: that it searches, that it refuses, and that Check &
-  save asks the same question, written afresh in each game of moves.
-- Loopy's and Sheepfold's shared techniques, and Pearl's near copies.
-- Choices that are not words: which of several victims to mark, the smaller side of a cut
-  board, a chain with the links it does not need left out.
+## The survey, 2026-12-27
+
+1,011 entries of 78 games' descriptions were sorted by what they claim, by rules and then
+by hand. The 113 fixtures' were left out: most are copies of a game's.
+
+**How far to trust it.** A second reader sorted a random 100 without seeing the first
+sorting and agreed on 61. The agreement was good where a claim is concrete (counts compared,
+a need with one thing left, waiting or free to go), and poor between "two may not touch",
+"a count too many" and "breaks one of several rules", and between a plain move and what it
+does next. So the narrow rows stand, and the broad rows' counts are only rough.
+
+| Claim | Games | Sentences | Wordings | Answer |
+| --- | --- | --- | --- | --- |
+| a count is met | 24 | 55 | 51 | library: `count.met` |
+| a count has just enough left | 20 | 64 | 61 | library: `count.exact` |
+| what the move does next | 17 | 103 | 101 | differ |
+| a count too many or too few | 16 | 35 | 33 | differ |
+| a clue read as a limit on values | 15 | 54 | 42 | differ |
+| two may not touch or repeat | 15 | 42 | 42 | library: `peer.touch`, `peer.placed` |
+| it would cut something off | 12 | 29 | 27 | library: `connect.cut` |
+| a need has one thing left to meet it | 11 | 39 | 37 | differ |
+| the last move | 10 | 10 | 10 | differ |
+| notes: clean, pencil in, cross out, full | 9 | 59 | 56 | **engine**, task 3.1 |
+| the verdict on the rivals | 7 | 19 | 17 | **engine**, done |
+| it would close a loop | 6 | 14 | 14 | library: `loop.early`, `loop.closed` |
+| the danger answered | 4 | 13 | 13 | leave: a few plain words |
+| waits on another, or free to go | 4 | 11 | 11 | differ |
+| the board is lost | 5 | 5 | 5 | differ: each names what is stuck |
+
+**What the wordings hide.** Many wordings of one claim are mostly the game's nouns: "already
+has its two stars". A library's kind already takes the nouns, and a game that states the
+sentence itself mostly has a reason beside it. The two repeats where a game decides nothing are:
+
+- **The four sentences about notes.** Each says "already in its row, column or block", and
+  only the list of places differs. Eight games state them. Solo writes each four times over,
+  for its two variations. The engine could write all four from the places.
+- **The help's first sentence on the hint.** 68 of 78 pages say afresh that it shows the
+  move rather than making it.
+
+**The last move is left to the games**: "that clears the board" and "that leaves one number"
+name the goal, which is worth hearing.
+
+**What is not words.**
+
+- *Marks*: the ringed move, stripes on the move advised against and an outline on what it
+  harms are the same in Pegs, Same Game, Sokoban and Ball Sort. The planner gives the cells
+  and the description the role, and none has drifted. Nothing to share.
+- *How far ahead*: only Pegs ("any next jump") and Pair Down (one merge) look past the
+  move, and the engine now refuses more.
+- *The help*: what a dead end is and what Check & save does in one was written afresh in
+  five games. The engine now writes it.
 
 ## What makes a repeat worth sharing
 

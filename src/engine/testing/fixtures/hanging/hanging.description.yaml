@@ -76,11 +76,12 @@ steps:
     ring: [run, string]
     terms: {}
     move: "{hang}"
-  # Every other move leads to a dead end.
-  only:
+  # What the search settled of the other moves. Every one but this lost is all
+  # that says more than what the move does.
+  rivals:
     ring: [run, string]
     terms: {}
-    look: "every other move leads to a dead end"
+    verdict: { of: move, said: [only] }
     move: "{hang}"
 settings:
   colors:
@@ -145,5 +146,5 @@ hint:
     budget: 400000
     rivals: 4000
   say:
-    - { step: only, when: "verdict = only", ring: &run { run: "{f}", string: "{t}" }, terms: {}, relation: judged }
+    - { step: rivals, ring: &run { run: "{f}", string: "{t}" } }
     - { step: plain, ring: *run, terms: {} }

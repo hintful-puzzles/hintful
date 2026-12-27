@@ -327,7 +327,7 @@ The exhaustive search is the engine's `searchFinish`
   ([`folds.ts`](../src/engine/position/planners/folds.ts), Numgame's, whose words are
   its description's `hint.lost`).
 - **Narrate each claim only where its proof finished.** "Only it and the
-  marked moves can still finish" needs every rival settled; where some were
+  marked moves avoid a dead end" needs every rival settled; where some were
   not, the words claim nothing about them.
 - **Share one allowance, counted in positions and never in time, between the
   searches of one request**, so the same board always gets the same sentence.
@@ -365,9 +365,13 @@ rule settles.
 
 - **Plan one step per request, and judge the rivals on the board on display.**
 - **Choose the rivals the step is about before the words.** The population
-  sets what "only" means, and the sentence says it ("No other push of this
-  barrel can still finish"). On a crowded board the rivals are the offered
+  sets what "only" means, and the step's `verdict` names it ("push of this
+  barrel"). On a crowded board the rivals are the offered
   piece's other moves, the choice the player faces, not every move there is.
+- **The verdict's words are the engine's**: a step's `verdict` gives the noun and
+  the moves as good, and `{deadEnd}` ends a sentence with a subject of the game's
+  own ([`rival-verdicts.ts`](../src/describe/rival-verdicts.ts)). Say why a rival
+  fails instead wherever the board shows it, in a step before.
 - **Never draw a line of moves that loses past one more move** (owner, 2026-12-27).
   Say that it leads to a dead end, and let the player play it out and undo: a
   longer line is one way among all that fail, so it proves nothing, and it is

@@ -69,10 +69,8 @@ help:
     numbers beside it, or those cut off from the rest. If there is no such merge,
     the hint only says that it is a dead end. You can play it out, and undo.
 
-    When the board can no longer be finished, the hint says so. It outlines
-    the numbers that are stuck, if they can be seen already, and applying it
-    goes back to the last position that can still be finished. **Check & save**
-    asks the same question: it won't save a board that can't be finished.
+    When you are in a dead end already, the hint outlines the numbers that are
+    stuck, if they can be seen.
   callouts:
     - for: "c in cells where number(c) != 0"
       marks: { outline: { number: "{c}" } }
@@ -134,7 +132,7 @@ phrases:
   go: "merge them {way}"
   must: "they must merge {way}"
   # Where nothing breaks at once, the way against leads nowhere all the same.
-  lost: "merging {ring: the ringed {n}s} {away} leads to a dead end"
+  lost: "merging {ring: the ringed {n}s} {away} {deadEnd}"
 steps:
   # A step offers a merge of the smallest numbers, `n` each, and says what
   # merging them the other way, `away`, would break.
@@ -187,7 +185,7 @@ steps:
   either:
     ring: number
     terms: { n: number, way: *way }
-    look: "more than one merge can still finish"
+    look: "more than one merge {noDeadEnd}"
     move: "merge {ring: the ringed {n}s} {way}"
   plain:
     ring: number

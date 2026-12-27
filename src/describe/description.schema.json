@@ -7203,6 +7203,31 @@
               "later": {
                 "$ref": "#/$defs/clause"
               },
+              "verdict": {
+                "type": "object",
+                "description": "In place of a `look`, what a planner that judges a move's rivals settled about them, in the engine's words (`rival-verdicts.ts`): the loader makes the step one step for each verdict in `said`, named by it, and its `say` entry one entry for each, with its `when` and the relation `judged`. The step's marks are of the verdicts that name `these`, and a term is of those whose words read it.",
+                "additionalProperties": false,
+                "required": ["of", "said"],
+                "properties": {
+                  "of": {
+                    "type": "string",
+                    "description": "What the player calls the move, or the thing it is made on, one of them: \"every other jump leads to a dead end\"."
+                  },
+                  "these": {
+                    "type": "string",
+                    "description": "The moves as good as the one offered, it among them, in the plural: \"only the jumps with arrows avoid a dead end\"."
+                  },
+                  "said": {
+                    "type": "array",
+                    "items": {
+                      "enum": ["none", "every", "only", "onlyThese", "alsoThese"]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "description": "The verdicts said (`RivalClaim` in `engine/hint/rival-judging.ts`). One left out falls to the entries of `say` after it."
+                  }
+                }
+              },
               "wordings": {
                 "$ref": "#/$defs/wordings"
               }
