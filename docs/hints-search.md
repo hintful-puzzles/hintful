@@ -371,7 +371,9 @@ rule settles.
 - **Never draw a line of moves that loses past one more move** (owner, 2026-12-27).
   Say that it leads to a dead end, and let the player play it out and undo: a
   longer line is one way among all that fail, so it proves nothing, and it is
-  replayed in the head. Look first for a reason that shows at once: a stronger
+  replayed in the head. The one more move is drawn only where it cannot be
+  avoided and loses whichever way it goes, and not where it would lose after
+  the right move too: a move picked as the search's next step was often that. Look first for a reason that shows at once: a stronger
   dead-end claim spared Pair Down many of its looks ahead.
 - **Give a rival's search the budget its question needs, and stop when it is
   answered.** A budget below what the thing being proved costs is a miss that

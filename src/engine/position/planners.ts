@@ -353,9 +353,9 @@ export const PLANNER_FACTS = {
    * fails at `sight` or only `ahead`, after more merges, or that is
    * `unsettled`; the dead-end claim that then holds, by its
    * id (the description's, which the compiler adds to `none`), and the cells
-   * it names; the merges that lead there from the other square, in pairs of
-   * cells (`after`), none that it comes without, and how many they are
-   * (`chain`); and the relation the judging put between the look and the
+   * it names; where one more merge that cannot be avoided loses the board
+   * either way round, that merge from the other square, as its two cells
+   * (`after`); how many merges on the dead end is (`chain`), 1 only there; and the relation the judging put between the look and the
    * move. */
   merges: {
     left: "number",

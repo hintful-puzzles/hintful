@@ -62,11 +62,12 @@ help:
     because one of them has no other equal beside it. Where both have, every
     merge with those leads to a dead end, which the hint does not show.
 
-    The other way may go wrong only later, whatever you do next. If it takes one
-    more merge to see, an arrow shows a merge you might try, and stripes the
-    numbers it **strands**: one with only larger numbers beside it, or those cut
-    off from the rest. If it takes more, the hint only says that it leads to a
-    dead end. You can play it out to see, and undo.
+    The other way may go wrong only later, whatever you do next. An arrow then
+    shows a merge that you would have to make some time, because one of its two
+    numbers can merge with no other. Either way round, it loses the board. Stripes
+    show the numbers it **strands** the way the arrow points: one with only larger
+    numbers beside it, or those cut off from the rest. If there is no such merge,
+    the hint only says that it is a dead end. You can play it out, and undo.
 
     When the board can no longer be finished, the hint says so. It outlines
     the numbers that are stuck, if they can be seen already, and applying it
@@ -166,8 +167,9 @@ steps:
     marks: { outline: [number] }
     look: "{pair}, {back} they would cut off {outline number: the outlined number | the outlined numbers}"
     move: "{go}"
-  # Nothing breaks at once: every way on loses the board, and the arrow is one,
-  # which leaves the striped numbers with only larger ones beside them or cut off.
+  # Nothing breaks at once, but a merge that cannot be avoided then loses the board
+  # either way round. The arrow is one way, which leaves the striped numbers with
+  # only larger ones beside them or cut off.
   later:
     ring: number
     terms: { n: number, way: *way, away: *way }
@@ -229,7 +231,7 @@ play:
     the hint says when the board can no longer be finished.
   hintMarks:
     ring: "the two numbers to merge."
-    outline: "the numbers left with only larger ones beside them or cut off, by merging the two the other way (*the outlined number*) or already; or, as arrows, a merge that could come after it (*the arrow*)."
+    outline: "the numbers left with only larger ones beside them or cut off, by merging the two the other way (*the outlined number*) or already; or, as arrows, a merge that would have to come after it (*the arrow*)."
     stripes: "the numbers stranded once that merge is made (*the striped number*)."
 hint:
   planner: { merges: merge, from: f, to: t, budget: 20000 }

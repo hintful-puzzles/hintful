@@ -27,24 +27,24 @@ hint:
         - {move: merge, f: 4, t: 3}
         - {move: merge, f: 1, t: 0}
         - {move: merge, f: 6, t: 3}
-    # Held on 142 of 792 positions walked.
+    # Held on 140 of 792 positions walked.
     sumAlone: "3x3de:16,8,8,8,2,4,16,1,1"
-    # Held on 102 of 792 positions walked.
+    # Held on 100 of 792 positions walked.
     alone: "3x3de:16,4,2,32,4,1,2,2,1"
-    # Held on 257 of 792 positions walked.
+    # Held on 262 of 792 positions walked.
     sumCut:
       id: "4x4dn:8,4,2,2,16,2,1,1,16,4,8,4,32,16,8,4"
       moves:
         - {move: merge, f: 7, t: 6}
-    # Held on 70 of 792 positions walked.
+    # Held on 72 of 792 positions walked.
     cut:
       id: "3x3de:8,16,16,8,2,4,1,1,8"
       moves:
         - {move: merge, f: 6, t: 7}
         - {move: merge, f: 7, t: 4}
-    # Held on 134 of 792 positions walked.
-    later: "4x5dt:2,2,1,2,4,4,1,2,4,16,1,1,8,8,4,2,32,16,16,2"
-    # Held on 39 of 792 positions walked.
+    # Held on 97 of 792 positions walked.
+    later: "5x5dh:64,32,16,8,2,128,32,8,4,2,128,32,4,4,2,8,8,8,2,2,4,4,8,1,1"
+    # Held on 73 of 792 positions walked.
     far: "5x5dh:64,128,64,32,4,32,16,64,16,4,4,8,16,32,8,2,4,2,2,1,2,4,1,1,1"
     either: "2x2de:1,1,1,1"
 

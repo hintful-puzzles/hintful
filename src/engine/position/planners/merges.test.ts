@@ -115,23 +115,33 @@ describe("the merge it offers", () => {
     });
   });
 
-  /** Holds that the other square, and the merges said to follow, end where the
-   * claim holds and not before. */
+  /** Holds that the other square ends where the claim holds: at once, or by the
+   * merge shown, which cannot be avoided and loses the board either way round,
+   * the way shown only for the wrong merge before it. */
   function checkRefuted(rules: Rules, p: Position, { move, facts }: Step): void {
-    let end = rules.play(p, merge(move.t, move.f));
-    const run = facts.after;
-    expect(run.length > 0).toBe(facts.why === "ahead");
-    for (let i = 0; i < run.length; i += 2) {
-      expect(rules.deadEnd(end)).toBeNull();
-      const next = merge(run[i], run[i + 1]);
-      expect(rules.legal(end, next)).toBe(true);
-      end = rules.play(end, next);
-    }
+    const wrong = rules.play(p, merge(move.t, move.f));
+    expect(facts.after).toHaveLength(facts.chain === 1 ? 2 : 0);
+    expect(facts.chain > 0).toBe(facts.why === "ahead");
+    if (facts.why === "ahead") expect(rules.deadEnd(wrong)).toBeNull();
+    if (facts.chain > 1) return;
+    const [f, t] = facts.after;
+    const end = facts.chain === 0 ? wrong : rules.play(wrong, merge(f, t));
     const claim = rules.deadEnd(end);
     if (claim === null) throw new Error("a refutation that proves nothing");
     expect(claim).toBe(facts.springs);
     expect(facts.victims).toEqual(rules.witnesses(claim, end));
     expect(facts.victims.length).toBeGreaterThan(0);
+    if (facts.chain === 0) return;
+    const { number } = wrong;
+    expect(number[f]).toBe(Math.min(...number.filter((v) => v > 0)));
+    expect(rules.deadEnd(rules.play(wrong, merge(t, f)))).not.toBeNull();
+    // One of the two has no other equal beside it.
+    const own = (c: number) =>
+      rules.moves(wrong).filter((m) => m.f === c || m.t === c).length;
+    expect(Math.min(own(f), own(t))).toBe(2);
+    const right = rules.play(p, move);
+    if (rules.legal(right, merge(f, t)))
+      expect(rules.deadEnd(rules.play(right, merge(f, t)))).toBeNull();
   }
 
   /** The hint's own line from a dealt board to its finish, a position and the
@@ -151,46 +161,6 @@ describe("the merge it offers", () => {
       p = rules.play(p, step.move);
     }
   }
-
-  it("shows a way on that is not lost at a glance, where there is one", () => {
-    // The 2 made in the corner could take the 2 beside it and be cut off at once.
-    const step = plannerOf(3, 3).easiest(board([1, 2, 16], [1, 2, 4], [2, 2, 2]));
-    expect(step?.move).toEqual(merge(0, 3));
-    expect(step?.facts).toMatchObject({
-      why: "ahead",
-      springs: "alone",
-      after: [4, 7],
-    });
-  });
-
-  /** Where `run` leads from `p`, or null where one of it is no merge there. */
-  const after = (rules: Rules, p: Position, run: readonly Move[]): Position | null =>
-    run.reduce<Position | null>(
-      (at, m) => (at !== null && rules.legal(at, m) ? rules.play(at, m) : null),
-      p,
-    );
-
-  it("shows no merge its dead end comes without", () => {
-    let shown = 0;
-    for (let n = 0; n < 25; n++)
-      for (const [rules, p, { move, facts }] of walked("4x4dn", `needed-${n}`)) {
-        expect(facts.after).toHaveLength(2 * facts.chain);
-        const back = rules.play(p, merge(move.t, move.f));
-        const run = Array.from({ length: facts.chain }, (_, i) =>
-          merge(facts.after[2 * i], facts.after[2 * i + 1]),
-        );
-        for (const left of run) {
-          const end = after(
-            rules,
-            back,
-            run.filter((m) => m !== left),
-          );
-          expect(end === null ? null : rules.deadEnd(end)).toBeNull();
-          shown++;
-        }
-      }
-    expect(shown).toBeGreaterThan(50);
-  });
 
   it("is true of the board, whichever reason it gives", () => {
     const met = new Map<string, number>();
@@ -260,6 +230,6 @@ describe("the game it plans", () => {
       }
     }
     expect(refused).toBeGreaterThan(10);
-    expect([...rungs].sort()).toEqual(["alone", "cut", "last", "later"]);
+    expect([...rungs].sort()).toEqual(["alone", "cut", "far", "last", "later"]);
   });
 });

@@ -101,7 +101,11 @@ Named Pair Down (`pairdown`), 2026-12-27.
 - **One merge on is drawn, and more only said** (the owner, 2026-12-27). Up to three were
   drawn as numbered arrows in a8ec44629. No other game draws a line that loses, chains lost
   their numbers in every game on 2026-10-26, and the arrows showed one way where the
-  sentence says all. It leaves 2% to 8% of hints above Easy with no reason drawn.
+  sentence says all. The one merge drawn is one that
+  cannot be avoided and loses either way round, since an arrow picked as a step of the
+  search stranded the same number after the right merge too in about 38% of those drawn (a
+  cold reader found it). Of looks ahead that leaves unexplained none at Easy, about 40% at
+  Normal and half or more at Hard.
 - **Dealt boards keep one way to finish** (the owner, 2026-12-27).
 - **Every board up to 2x6 and 3x4 was graded**, each way it can be turned, since the
   planner's choice reads the board in order: that shows the tiers they lack. The menu

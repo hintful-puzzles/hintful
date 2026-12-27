@@ -93,14 +93,16 @@ where the ID names the tier.
 - **WHEN** a full ID asks for `2x2dn` of the `doubling` fixture
 - **THEN** it is refused with "No 2x2 puzzle is Normal."
 
-### Requirement: A dead end that comes later is shown by one way to it
+### Requirement: A dead end that comes later is shown by a merge that cannot be avoided
 
-Where the other square breaks no claim at once, the planner `merges` SHALL give merges
-that lead from it to a claim that holds: one way of those that take the longest to fail,
-without any merge the dead end comes without.
+Where the other square breaks no claim at once, the planner `merges` SHALL give one more
+merge only where it proves the board lost: of a smallest number with one equal beside it,
+which breaks a claim either way round. The way round given SHALL be one that would break
+none after the right merge. Else it SHALL give none, and count the dead end as two merges
+on or more.
 
-#### Scenario: A way on that fails at once is passed over
+#### Scenario: A merge that would lose either way
 
-- **WHEN** the board of the `doubling` fixture is 1, 2, 16 over 1, 2, 4 over 2, 2, 2
-- **THEN** the way shown drops the middle 2 on the one below it, and not the 2 beside the
-  corner on the 2 that the wrong merge makes there, which is cut off at once
+- **WHEN** a step of a dealt board gives a merge that follows from the other square
+- **THEN** that merge breaks a claim from there in both directions, and in the direction
+  given it breaks none on the board the right merge leaves

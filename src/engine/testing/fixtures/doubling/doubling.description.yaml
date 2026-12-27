@@ -77,7 +77,12 @@ steps:
     ring: [number, target]
     terms: { n: number }
     marks: { outline: [merge] }
-    look: "the other way round leads by {outline merge: the arrow | the arrows} to a dead end"
+    look: "the other way round leads by {outline merge: the arrow} to a dead end"
+    move: "{drop}"
+  far:
+    ring: [number, target]
+    terms: { n: number }
+    look: "the other way round leads to a dead end"
     move: "{drop}"
 settings: {}
 # Each parted by how many merges have to be looked ahead for.
@@ -120,9 +125,10 @@ hint:
       marks: { outline: { number: victims } }
       relation: judged
     - step: later
-      when: "why = ahead"
+      when: "why = ahead and chain = 1"
       ring: *pair
       terms: *n
       marks: { outline: { merge: after } }
       relation: judged
+    - { step: far, when: "why = ahead", ring: *pair, terms: *n, relation: judged }
     - { step: either, ring: *pair, terms: *n }

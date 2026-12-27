@@ -91,14 +91,14 @@ outline one number so left, or the smaller side of a board cut in two.
 - **THEN** it rings the two 1s and says that to the right their 2 would have only larger
   numbers beside it, so they merge to the left
 
-### Requirement: Hint: A dead end one merge on is drawn, and a farther one said
+### Requirement: Hint: A dead end that comes later is explained where one merge does it
 
 Where the other way breaks nothing at once, the hint SHALL say that it leads to a dead end.
-Where a dead end is one more merge on, it SHALL draw that merge as an arrow and stripe what
-it strands: one number, or the smaller side of a board cut in two. Where it is farther, the
-hint SHALL draw none and say no more.
+Where a merge that cannot be avoided then loses the board either way round, it SHALL draw
+that merge as an arrow and stripe what it strands: one number, or the smaller side of a
+board cut in two. Else it SHALL draw none and say no more, which it never does at Easy.
 
-#### Scenario: Two merges on
+#### Scenario: No one merge explains it
 
 - **WHEN** a hint is asked on `3x3dn:1,1,32,1,2,16,1,2,8`
 - **THEN** it says that merging the ringed 1s to the left leads to a dead end, and draws no

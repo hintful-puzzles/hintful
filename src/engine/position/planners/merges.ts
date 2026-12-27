@@ -244,7 +244,7 @@ function reasoned<M extends { readonly move: string }, D extends string>(
   const back = rivals.find((r) => cellOf(r, how.from) === to);
   if (back === undefined)
     throw new Error(`position: ${how.merges} goes one way between ${from} and ${to}`);
-  const { tried, ...why } = failing(t, merged(t, p, back));
+  const { tried, ...why } = failing(t, merged(t, p, back), merged(t, p, m));
   let others = 0;
   for (const r of rivals)
     if (r !== back)
@@ -269,29 +269,51 @@ function played<M extends { readonly move: string }, D extends string>(
   return end;
 }
 
-/** `line` without the merges its dead end comes without, and that end. The
+/** How long `line` is without the merges its dead end comes without. The
  * search takes the smallest numbers first wherever they are, and one far from
  * where the board is lost has no part in why. */
 function needed<M extends { readonly move: string }, D extends string>(
   t: Merging<M, D>,
   p: Layers,
   line: readonly M[],
-): { readonly line: readonly M[]; readonly end: Layers } {
+): number {
   for (const m of line) {
     const less = line.filter((o) => o !== m);
     const end = played(t, p, less);
     if (end !== null && t.rules.deadEnd(end) !== null) return needed(t, p, less);
   }
-  const end = played(t, p, line);
-  if (end === null) throw new Error("position: a line of merges that is not one");
-  return { line, end };
+  return line.length;
 }
 
-/** How the lost position `p`, which the other square leaves, is seen to fail,
- * and how many merges are tried to see it. */
+/** A merge from `p` that cannot be avoided and loses the board either way
+ * round: of a smallest number with one equal beside it, which has to merge with
+ * that one whatever else is done first. Null where there is none. The way round
+ * given is one that would not lose after the right merge, `right`, so that what it
+ * strands is the wrong one's doing. */
+function cornered<M extends { readonly move: string }, D extends string>(
+  t: Merging<M, D>,
+  p: Layers,
+  right: Layers,
+): M | null {
+  const loses = (at: Layers, o: M) => {
+    const end = played(t, at, [o]);
+    return end !== null && t.rules.deadEnd(end) !== null;
+  };
+  const all = smallestMerges(t, p);
+  for (const m of all) {
+    const both = mergesOf(t.how, all, cellOf(m, t.how.from));
+    if (both.length !== 2) continue;
+    if (both.every((o) => loses(p, o)) && !loses(right, m)) return m;
+  }
+  return null;
+}
+
+/** How the lost position `p`, which the other square leaves in place of
+ * `right`, is seen to fail, and how many merges are tried to see it. */
 function failing<M extends { readonly move: string }, D extends string>(
   t: Merging<M, D>,
   p: Layers,
+  right: Layers,
 ): Pick<MergesFacts, "why" | "springs" | "victims" | "after" | "chain"> & {
   readonly tried: number;
 } {
@@ -306,14 +328,17 @@ function failing<M extends { readonly move: string }, D extends string>(
       chain: 0,
       tried: Number.POSITIVE_INFINITY,
     };
-  const { line, end } = needed(t, p, r.line);
+  const ahead = r.tried > 0;
+  const next = ahead ? cornered(t, p, right) : null;
+  const end = next === null ? p : merged(t, p, next);
   const sprung = rules.deadEnd(end);
   return {
-    why: r.tried === 0 ? "sight" : "ahead",
+    why: ahead ? "ahead" : "sight",
     springs: sprung ?? "none",
     victims: sprung === null ? [] : rules.witnesses(sprung, end),
-    after: line.flatMap((o) => [cellOf(o, how.from), cellOf(o, how.to)]),
-    chain: line.length,
+    after: next === null ? [] : [cellOf(next, how.from), cellOf(next, how.to)],
+    // One merge on is enough only where it cannot be avoided.
+    chain: !ahead ? 0 : next !== null ? 1 : Math.max(2, needed(t, p, r.line)),
     tried: r.tried,
   };
 }

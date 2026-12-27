@@ -2109,15 +2109,15 @@ export const MODULES = [
         replace: "now[to] === 0",
       },
       {
-        within: "refute",
-        why: "the merges shown to a dead end are not the ones that take the longest to fail",
-        find: "r.tried > longest.r.tried",
-        replace: "r.tried < longest.r.tried",
+        within: "cornered",
+        why: "a merge that can be avoided, or that loses one way round alone, is shown as the reason",
+        find: "both.every((o) => loses(p, o)) && !loses(right, m)",
+        replace: "loses(p, m) && !loses(right, m)",
       },
       {
-        within: "needed",
-        why: "merges that have no part in a dead end are shown on the way to it",
-        find: "if (end !== null && t.rules.deadEnd(end) !== null) return needed(t, p, less);",
+        within: "cornered",
+        why: "a merge that loses the board after the right move too is shown as the wrong one's doing",
+        find: " && !loses(right, m)",
         replace: "",
       },
       {
