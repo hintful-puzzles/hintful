@@ -6,9 +6,9 @@
   "corner.four": "Left clear, this corner 5 would box itself in with its two 5s shaded, so it and the 5 diagonally inside must be shaded.",
   "corner.apex": "Left clear, this corner 1 would box itself in with both 1s beside it shaded, so it must be shaded.",
   "corner.across": "Left clear, this inner 4 would make both 4s flanking corner 6 shaded and box the corner in, so it must be shaded.",
-  "corner.pairAtS": "The corner's 5s need one shaded; shading this 3 forces the side 5, boxing the corner in, so it must stay clear.",
-  "corner.pairAtT": "The corner's 4s need one shaded; shading this 2 forces the side 4, boxing the corner in, so it must stay clear.",
+  "corner.pairAtS": "Shading this 3 keeps the inner 5 clear and gets the side 5 shaded, boxing the corner 2 in, so it must stay clear.",
+  "corner.pairAtT": "Shading this 2 keeps the inner 4 clear and gets the side 4 shaded, boxing the corner 1 in, so it must stay clear.",
   "boxedIn": "This 6 is the outlined clear square's last neighbor that isn't shaded, so it must be clear to keep that square joined.",
-  "offset": "The outlined 4s and 6s mean shading the ringed 2 makes two shaded squares touch, so that 2 must be clear.",
+  "offset": "Shading the ringed 2 keeps the outlined pair beside it clear, which shades the other outlined pair side by side, so that 2 must be clear.",
   "split": "Shading this 4 would cut off some of the outlined squares around it from the rest, so it must be clear."
 }

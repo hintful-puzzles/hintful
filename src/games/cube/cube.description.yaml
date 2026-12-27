@@ -156,8 +156,10 @@ steps:
     ring: square
     marks: { outline: [square] }
     wordings:
+      # The square it works toward is plain until the leg lays paint there.
       - when: "|outlineSquare| = 0"
         move: &roll "roll onto {ring: the ringed square}"
+        effect: "no paint moves, on the way to where some has to go down first"
       - aim: &goal "{outline square: the outlined square}"
         move: *roll
   # The goal is one roll away, and that roll would land a painted face on it.

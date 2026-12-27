@@ -131,7 +131,7 @@ steps:
     wordings:
       - when: "only and extras = 0"
         look: &why "{if mines: every other way you can go runs you onto a mine | walls block every other direction}"
-        move: &slide "slide {way} ({ring: the ringed arrow})"
+        move: &slide "slide {way} ({ring: the arrow on the ball})"
         effect: &sweep "it sweeps up {outline gem: the outlined gem}"
       - when: "only"
         look: *why
@@ -193,7 +193,7 @@ play:
   left: Gems
   noMistakes: Any route that collects every gem wins, so there is no answer to check a move against.
   hintMarks:
-    ring: "the slide to make: the way to send the ball."
+    ring: "the slide to make: *the arrow on the ball*, the way to send it."
     outline: "the gem the slide is going for."
 deal:
   sprinkle:

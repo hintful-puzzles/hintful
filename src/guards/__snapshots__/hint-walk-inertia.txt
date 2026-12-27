@@ -1,1 +1,1 @@
-8x10 #0: 40 steps, solved, 90bd0b32f148e176 [collect:15 forced:1 positioning:24]
+8x10 #0: 40 steps, solved, 8d5f1b0a2bed3626 [collect:15 forced:1 positioning:24]

@@ -716,7 +716,7 @@ steps:
     ring: square
     terms: { n: number, run: { clause: [run] } }
     marks: { outline: [through] }
-    look: "{run} can only use {outline through: the outlined squares}"
+    look: "{run} can only use {outline through: the outlined square | the outlined squares} and {ring: the ringed one}"
     move: "{n} can only go in {ring: the ringed square}"
   # What a number must be near, in Edges mode: `d` steps of each of
   # `targets`, a placed number or the line of a missing one.
@@ -733,7 +733,8 @@ steps:
     ring: square
     terms: { m: number, shape: [row, column, diagonal] }
     marks: { outline: [arrow], stripes: [line] }
-    move: "{outline arrow: {m}'s} {stripes line: {shape}}"
+    # A filled square of the line is no place for `m`.
+    move: "{fit: an open square in {outline arrow: {m}'s} {stripes line: {shape}} | {outline arrow: {m}'s} {stripes line: {shape}}}"
   # Edges: `n` is on its arrow's line (outlined; none where it has no arrow)
   # and within reach of each of `near`, and only this square is.
   lines:
@@ -827,10 +828,10 @@ steps:
         look: "{run} has only one route through the empty squares"
         move: "it must go along {ring: the drawn route}"
       - when: "|outlineArrows| > 0"
-        look: "No other run reaches {stripes must: the striped squares}"
-        move: "{run} must take them, on {ring: the drawn route} {outline arrows: its arrows} allow"
-      - look: "No other run reaches {stripes must: the striped squares}"
-        move: "{run} must take them all, along {ring: the drawn route}"
+        look: "No other run reaches {stripes must: the striped square | the striped squares}"
+        move: "{run} must take {stripes must: that square | those squares}, on {ring: the drawn route} {outline arrows: its arrows} allow"
+      - look: "No other run reaches {stripes must: the striped square | the striped squares}"
+        move: "{run} must take {stripes must: that square | those squares}, along {ring: the drawn route}"
   # Only one route for the run leaves `other`, the run beside it, a way
   # through what is left.
   roomRun:
@@ -856,7 +857,7 @@ steps:
       - when: "why = 2"
         look: "{outline links: A link} joins {outline at: {m}} to {ring: this square}, and {other} would be too far from {outline placed: {q}}"
       - when: "why = 3"
-        look: "{outline at: {m}}'s {outline links: links} go on through {stripes chain: the striped squares}, too many for the {missing: one number | {missing} numbers} missing {if below: below | above} it"
+        look: "{outline at: {m}}'s {outline links: links} run through {ring: this square} and on through {stripes chain: the striped square | the striped squares}, too many for the {missing: one number | {missing} numbers} missing {if below: below | above} {m}"
       - look: "{outline at: {m}}'s {outline links: links} lead from {ring: this square} to {outline placed: {q}}"
   # A number must be within `d1` steps of `m1`, and `d2` of `m2` where both are
   # given, and each other square that is has a link leading where the path
@@ -884,7 +885,7 @@ steps:
       - when: "|outlineThrough| = 0"
         look: "With {outline links: these links}, {run} can only take {ring: this square}"
         move: "it must be {n}"
-      - look: "With {outline links: these links}, {run} can only use {outline through: the outlined squares}"
+      - look: "With {outline links: these links}, {run} can only use {outline through: the outlined square | the outlined squares} and {ring: the ringed one}"
         move: "{n} must be in {ring: the ringed one}"
   # Keeping to the links, one run steps to the square, and of its numbers
   # only `n` can stand there; `one` where it is the run's only number.

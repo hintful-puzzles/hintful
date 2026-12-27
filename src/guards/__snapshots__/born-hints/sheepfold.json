@@ -6,7 +6,7 @@
   "deadEnd": "The outlined dot has no line and no other open edge, so a line on this edge would dead-end: it can't be a line.",
   "lineContinues": "The line at the outlined dot has no other way to go on, so this edge must be a line.",
   "clueFull": "This 0 takes no lines, so each ringed edge can't be a line.",
-  "clueStarved": "This 3 needs 2 more lines and has only 2 open edges, so each ringed edge must be a line.",
+  "clueStarved": "This 3 needs 2 more lines and has only 2 edges left for them, so each ringed edge must be a line.",
   "clueBlockedPair": "Both outlined dots have a line, so joining them leaves this 3 short: its other open edges must be lines.",
   "clueOneShort": "This 3 can spare one open edge, and must at the outlined dot, which has a line, so each ringed edge must be a line.",
   "earlyLoop": "This edge would close the outlined line into a loop that leaves other lines out, so it can't be a line.",

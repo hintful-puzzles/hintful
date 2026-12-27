@@ -276,4 +276,4 @@ steps:
   cull:
     ring: cell
     terms: { noDiagonal: flag, n: number }
-    move: "{if noDiagonal: eight neighbors | four neighbors}"
+    move: "{if noDiagonal: neighbors, even at a corner | neighbors}"

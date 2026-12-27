@@ -155,9 +155,9 @@ steps:
   chainOut:
     ring: rope
     look: >-
-      nothing lies on {ring: the ringed rope}, and the marks put each rope
-      joined to it after all that lie on it
-    move: "pick them up"
+      nothing lies on {ring: the ringed rope}, and by the marks the ropes joined to
+      it wait until nothing lies on them
+    move: "pick them all up"
 hint:
   planner: { follows: pick }
   say:

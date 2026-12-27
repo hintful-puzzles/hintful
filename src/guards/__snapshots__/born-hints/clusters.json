@@ -5,6 +5,6 @@
   "refute.nearReach": "If this square held a block, its outlined disc neighbor couldn't touch two discs, so this square must hold a disc.",
   "refute.dotOvercount": "The outlined dotted disc beside this square already touches its one disc, so this square must hold a block.",
   "countFull.more": "The outlined block needs two more blocks, and the outlined dotted block allows at most one in the striped area, so this square must be a block.",
-  "countFull.same": "The outlined dotted block needs one more disc, and the outlined dotted disc allows at most one in the striped area, so this square must be a block.",
+  "countFull.same": "The outlined dotted block must take one more disc from the striped area, all the outlined dotted disc allows, so this square must be a block.",
   "countShort.more": "The outlined block needs two more blocks, and the outlined disc allows at most one in the striped area, so this square by the first must be a block."
 }

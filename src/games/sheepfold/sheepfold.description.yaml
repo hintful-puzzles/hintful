@@ -271,7 +271,7 @@ kindWords:
   marks: { outline: { face: "{f}" } }
   has: "{clue: its line | all {clue} of its lines}"
   items: "{n: line | lines}"
-  slots: "open {n: edge | edges}"
+  slots: "{n: edge | edges} left for {n: it | them}"
   restWord: "can't be a line"
   fillWord: must be a line
 names:

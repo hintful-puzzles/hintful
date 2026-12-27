@@ -427,7 +427,7 @@ techniques:
       terms: { d: d, q: q, n: "|T|" }
       marks: { stripes: "cells(L)", outline: "O" }
       again: "{stripes: the same striped {unit}}"
-      move: "{ring} must be {d}, its tile's only end that can"
+      move: "{ring} must be {d}, its tile's only end that can give it one"
       later: "{ring} must be {d} too"
       wordings:
         - when: "n = 1"
@@ -438,15 +438,15 @@ techniques:
 steps:
   clean:
     ring: cell
-    move: "any pole already beside it, and what its tile's other end rules out"
+    move: "any pole already in a square beside it"
   note:
     ring: cell
     terms: { vs: values, unruled: flag }
     wordings:
       - when: unruled
-        look: "Nothing rules a value out of {ring} yet"
-        move: "pencil in every one"
-      - look: "Only {vs} {vs: is | are} still possible in {ring}"
+        look: "No pole is beside {ring} yet"
+        move: "pencil in every value, for the numbers to narrow later"
+      - look: "The squares beside {ring} leave only {vs} for it"
         move: "pencil {vs: it | them} in"
   cull:
     ring: cell
@@ -455,5 +455,5 @@ steps:
   regionsFull:
     ring: cell
     terms: { n: number }
-    look: "Every other value is ruled out of {ring}"
+    look: "The squares beside {ring} leave no other value"
     move: "it must be {n}"

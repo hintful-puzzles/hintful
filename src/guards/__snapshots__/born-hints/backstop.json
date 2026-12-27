@@ -4,6 +4,6 @@
   "stopsHome": "Slide the ringed violet puck right to the ringed square: that will later stop yellow on the target.",
   "stops": "Slide the ringed teal puck right to the ringed square: that will later stop violet on the outlined square.",
   "toStop": "Slide the ringed violet puck up to the ringed square: it is on its way to the outlined square, to stop yellow.",
-  "clears": "Slide the ringed yellow puck right to the ringed square: that gets it out of the way of violet.",
+  "clears": "Slide the ringed yellow puck right to the ringed square: that leaves its own square for violet to stop on.",
   "toClear": "Slide the ringed yellow puck left to the ringed square: it is getting out of the way of teal."
 }

@@ -2043,6 +2043,12 @@ export const MODULES = [
         replace: "if (stopped > 99) return",
       },
       {
+        within: "purposesOf",
+        why: "a mover its own walk took into the way is said to be clearing it",
+        find: "crosses(floor, o, began)",
+        replace: "true",
+      },
+      {
         within: "byWalks",
         why: "slides are made in any order, whether or not each still goes as it did",
         find: "if (slideTo(floor, now, s.from, s.way) !== s.to) return;",

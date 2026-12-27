@@ -117,7 +117,9 @@ play:
       or stay clear.
     outline: >-
       what the step reasons from: a number, the shaded bricks beside the
-      cell, the cells beneath it or the brick above it.
+      cell or the brick above it.
+    stripes: >-
+      the cells beneath the cell, all it could rest on.
 deal:
   answer: bricks laid from the bottom row up, at random, at least 40% of the squares
   number: on each clear square, then as many hidden as the board stays at its tier
@@ -202,24 +204,24 @@ techniques:
     tier: Easy
     for: "c in cells where not known(c) and y(c) < h - 1 and not supportable(c)"
     conclude: "place(c, 2)"
-    # The hint outlines what the square could rest on, the squares beneath it
+    # The hint stripes what the square could rest on, the squares beneath it
     # that are on the board.
     says:
       shown: each
-      marks: { outline: "{p in below(c) where clue(hole, p) < 0}" }
-      # An outlined cell below is an unshaded brick or a clue (a clue
-      # supports nothing), so "isn't a shaded brick" says it, not "is not
-      # shaded", which reads as a mark the player could place. The brick-wall
+      marks: { stripes: "{p in below(c) where clue(hole, p) < 0}" }
+      # They are striped, not outlined: an outlined number brings the cells it
+      # counts, which have no part here. Each is a clear brick or a number,
+      # which can't be shaded either. The brick-wall
       # corners leave a cell with one support, or, at the padded triangles,
       # none to outline.
       wordings:
-        - when: "|outline| = 0"
+        - when: "|stripes| = 0"
           look: "Shading {ring: this cell} would leave it with no shaded brick beneath it to rest on"
           move: "it must stay clear"
-        - when: "|outline| = 1"
-          look: "{outline: the outlined cell} below {ring: this cell} is all it could rest on, and it isn't a shaded brick"
+        - when: "|stripes| = 1"
+          look: "{stripes: the striped cell} below {ring: this cell} is all it could rest on, and can't be shaded"
           move: "it must stay clear"
-        - look: "{outline: the outlined cells} below {ring: this cell} are all it could rest on, and neither is a shaded brick"
+        - look: "{stripes: the striped cells} below {ring: this cell} are all it could rest on, and neither can be shaded"
           move: "it must stay clear"
   # Shading a square would give a number too many shaded around it.
   - id: overcount

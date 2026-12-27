@@ -285,22 +285,24 @@ techniques:
           terms:
             side: s
             number: ns
-            pair: "{x in {s, i} where x = s or ns != n}"
+            inner: i
+            corner: n
           marks:
             outline: "{x in {s, i} where x = s or ns != n}"
             strand: "{c}"
           # The pattern first, then the move ruled out and what it would force.
           wordings:
             - when: "ns = n"
-              look: &cornerPairLook "{outline side: the side {number}} and {strand: the corner} need one {shaded}; shading {ring: this {each}} forces the side, boxing the corner in"
-            - look: &pairLook "{outline pair: the corner's {number}s} need one {shaded}; shading {ring: this {each}} forces {outline side: the side {number}}, boxing {strand: the corner} in"
+              look: &cornerPairLook "shading {ring: this {each}} keeps {strand: the corner {corner}} {unshaded} and gets {outline side: the side {number}} {shaded}, boxing the corner in"
+            - look: &pairLook "shading {ring: this {each}} keeps {outline inner: the inner {number}} {unshaded} and gets {outline side: the side {number}} {shaded}, boxing {strand: the corner {corner}} in"
           move: &pairMove "it must stay {unshaded}"
         pairAtT:
           when: "ns != n and ns != ni"
           terms:
             side: t
             number: nt
-            pair: "{x in {t, i} where x = t or nt != n}"
+            inner: i
+            corner: n
           marks:
             outline: "{x in {t, i} where x = t or nt != n}"
             strand: "{c}"
@@ -342,19 +344,14 @@ techniques:
     # the two squares it decides.
     says:
       terms:
-        first: n
-        second: m
+        near: "{a, b}"
+        far: "{a1, b1}"
         p: "clue(number, first({x in adj4(a) where x in adj4(b)}))"
         q: "clue(number, nth({x in adj4(a) where x in adj4(b)}, 1))"
       marks: { outline: "{a1, b1, a, b}" }
-      look: "{outline: the outlined {first}s and {second}s} mean shading {ring: the ringed {each} | either ringed {noun}} makes two {shaded} squares touch"
+      look: "shading {ring: the ringed {each} | either ringed {noun}} keeps {outline near: the outlined pair} beside it clear, which shades {outline far: the other outlined pair} side by side"
       move: "{ring: that {each} | the {each}} must be {unshaded}"
       wordings:
-        - when: "first = second and p = q"
-          look: "{outline: the outlined {first}s} mean shading {ring: the ringed {each} | either ringed {noun}} makes two {shaded} squares touch"
-          move: "{ring: that {each} | both {p}s} must be {unshaded}"
-        - when: "first = second"
-          look: "{outline: the outlined {first}s} mean shading {ring: the ringed {each} | either ringed {noun}} makes two {shaded} squares touch"
         - when: "p = q"
           move: "{ring: that {each} | both {p}s} must be {unshaded}"
   # A square without which the squares not covered would not be one group

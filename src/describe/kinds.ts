@@ -728,7 +728,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
         wordings: [
           {
             when: "have = 1 and ways = 1",
-            look: "{stripes: $lone} is walled in on every side but one",
+            look: "{stripes: $lone} needs a region of {numeral size} squares and has just one way left to grow",
           },
           {
             look: "{stripes: this region} has {numeral have} of its {numeral size} squares and {if multi: only one region left to grow into | just one way left to grow}",
@@ -801,7 +801,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
       says: {
         terms: { d: "d" },
         marks: { stripes: "A" },
-        look: "{stripes: the striped region of {d}} has only {ring: this one empty {noun}} to grow into",
+        look: "{stripes: the striped region of {d}} can only grow into {ring: this empty {noun}}",
       },
     },
     // A square that would complete the region read as one it can't take.

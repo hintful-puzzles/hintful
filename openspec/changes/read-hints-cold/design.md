@@ -87,10 +87,36 @@ deduction is sound. The board has one solution, counted by brute force.
 - "Free squares" were found that a neighboring boat rules out: they are now "squares that can
   hold them".
 
+## What the next thirty showed
+
+Read on 2026-12-27, thirty games. Most sentences were followed; the faults, by shape:
+
+- **A mark the sentence promises and the board does not draw.** Inertia's "the ringed arrow" had
+  no ring. Ascent's "it must be 6" named no square, so none was ringed.
+- **Two things in one mark.** Light Up's dark square was outlined as the squares that light it
+  are; it is striped now. A bricks step outlined numbers a cell rests on, which brought the
+  squares each counts; the cells are striped.
+- **"Has only 2 open edges" over a board showing three**, one of them dead by another rule. Loopy,
+  Sheepfold, Palisade and Boats count what is "left for" the thing instead.
+- **The case that fails, unsaid**: Singles' corner and offset pairs, Seismic's `starve`, Separate's
+  `walledApart` and `onlyWay`.
+- **A reason that was not so.** Backstop said a puck was getting out of the way of another when
+  only its own walk took it there. `purposesOf` says it now only of a puck that stood in the way
+  before its walk. Magnets' "nothing rules a value out" stood under a clue of 0.
+
+A second reader followed nearly all of them after rewording.
+
 ## Left as they are
 
 - Boats' `total` and `hidden` rest on a sum over the fleet's list, and its `onlyFit` and
   `onlyRuns` on a search of every line, which no mark shows.
+- A planner's step that a search chose says what it does and not why it is best: Cube's rolls
+  with no square to outline, Beadwork's `only`, Fifteen's `goalReposition`, Black Box's `search`,
+  Flip's set of presses, and Backstop's slides, whose later ones no mark shows.
+- Ascent's routes (`route`, `wholeRun`, `along`) and Kakurasu's `everyWay` and `noWay` rest on
+  going through the ways. Guess's `only` does too.
+- The Latin library's fish says "taking both rows' 3" and not why; the readers saw it in a step.
+- Skein's `chainOut` outlines no dot for "nothing lies on the ringed rope".
 - Fourfold's `ahead` and `beside`: the technique goes through up to four ways, which no sentence
   shows.
 - Galaxies' `soleOwner` and `onlyReach`: an only one left, whose rivals are every other dot.

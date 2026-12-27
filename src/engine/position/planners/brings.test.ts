@@ -111,8 +111,24 @@ describe("what is said of a slide", () => {
         later,
         continues,
       }));
-    // The marked one goes to the end and back, out of the square the other then
-    // comes up to.
+    // The other comes back along the row and leaves it, for the marked one to
+    // run through both the squares it stood on.
+    expect(
+      read(
+        5,
+        [0, 4],
+        [
+          [1, 3],
+          [1, 2],
+          [0, 1],
+        ],
+      ),
+    ).toEqual([
+      { role: "clear", slides: 2, later: false, continues: false },
+      { role: "clear", slides: 1, later: false, continues: true },
+    ]);
+    // The marked one goes to the end and back, and the other then comes up to
+    // the end: it stood in no one's way but where its own walk took it.
     expect(
       read(
         5,
@@ -125,8 +141,8 @@ describe("what is said of a slide", () => {
         ],
       ),
     ).toEqual([
-      { role: "clear", slides: 2, later: false, continues: false },
-      { role: "clear", slides: 1, later: false, continues: true },
+      { role: "goal", slides: 3, later: true, continues: false },
+      { role: "goal", slides: 2, later: true, continues: true },
     ]);
     // It goes down, and along once the other is off that row.
     expect(

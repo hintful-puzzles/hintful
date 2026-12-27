@@ -268,8 +268,13 @@ techniques:
             - look: "{outline one: the outlined {oneName}} needs {spelled least} more {least: {piece v} | {piece v}s}, {fit: and {outline two: the outlined {twoName}} | and {outline two: the outlined {twoName}} | and {outline two: the outlined {twoName}} | {outline two: the outlined {twoName}}} allows {atMost} in {stripes: the striped area}"
           # The square is tied to the tile it is beside, never by color alone.
           move: &countMove "{fit: {ring}, beside only {if own: the first | the other}, must hold | {ring} by {if own: the first | the other} must be | {ring} must be} a {if own: {piece v} | {piece w}}"
+        # The first tile's every empty neighbor is one of the other's, so what
+        # it still needs is all the other allows.
         same:
-          wordings: *countWords
+          wordings:
+            - when: alike
+              look: "{fit: {outline one: one outlined {oneName}} | {outline one: one outlined {piece oneValue}}} must take {spelled least} more {least: {piece v} | {piece v}s} from {stripes: the striped area}, all {outline two: the other outlined one} allows"
+            - look: "{outline one: the outlined {oneName}} must take {spelled least} more {least: {piece v} | {piece v}s} from {stripes: the striped area}, all {outline two: the outlined {twoName}} allows"
           move: *countMove
   # countShort: a needs at least so many more of its piece, and b allows at
   # most so many of them.

@@ -211,6 +211,7 @@ techniques:
         the {stripes: striped} and {outline: outlined {nb: squares | regions}} |
         the {stripes: striped {na: square | region}} and the
         {outline: outlined {nb: square | region}}}
+      follows: "they are different regions"
       again: >-
         {if alike:
         the same {stripes: striped} and {outline: outlined {nb: squares | regions}} |

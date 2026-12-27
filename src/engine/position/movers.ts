@@ -154,21 +154,31 @@ function crosses(floor: Floor, s: Slide, square: number): boolean {
  * it would go as before.
  */
 export function purposesOf(floor: Floor, line: readonly Slide[]): Purpose[] {
+  // Where each mover stood before the slides it is on, for the same thing.
+  const stood = new Map<number, number>();
   return line.map((s, i): Purpose => {
     if (i === line.length - 1) return { kind: "goal" };
     const next = line.findIndex((o, j) => j > i && o.mover === s.mover);
     const until = next < 0 ? line.length : next;
+    const began = stood.get(s.mover) ?? s.from;
+    stood.delete(s.mover);
     const stopped = line.findIndex(
       (o, j) => j > i && j < until && beside(floor, o.to, o.way) === s.to,
     );
     if (stopped >= 0) return { kind: "stop", by: stopped };
-    // Before its mover goes on, if it does: another is let past first.
+    // Before its mover goes on, if it does: another is let past first. A mover
+    // that only came into the way on this walk was not sent to clear it.
     const freed = line.findIndex(
-      (o, j) => j > i && j < until && crosses(floor, o, s.from),
+      (o, j) =>
+        j > i &&
+        j < until &&
+        crosses(floor, o, s.from) &&
+        (next < 0 || crosses(floor, o, began)),
     );
     if (freed >= 0) return { kind: "clear", by: freed };
-    if (next >= 0) return { kind: "onward", by: next };
-    throw new Error("movers: a slide of a shortest line for nothing");
+    if (next < 0) throw new Error("movers: a slide of a shortest line for nothing");
+    stood.set(s.mover, began);
+    return { kind: "onward", by: next };
   });
 }
 

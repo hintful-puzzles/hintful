@@ -203,7 +203,7 @@ kindWords:
   unit: "this {clue}"
   has: "{clue: its wall | all {clue} of its walls}"
   items: "{n: wall | walls}"
-  slots: "open {n: edge | edges}"
+  slots: "{n: edge | edges} left for {n: it | them}"
   restWord: "can't be a wall"
   fillWord: "must be a wall"
 names:

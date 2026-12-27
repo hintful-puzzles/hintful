@@ -129,7 +129,10 @@ techniques:
     conclude: "forall c in O: place(c, 2)"
     says:
       marks: { stripes: "cells(L)", reads: "cells(L)" }
-      look: "{stripes: this {unit}}'s shaded squares already make its number"
+      wordings:
+        - when: "(exists c in cells(L): value(c) = 1)"
+          look: "{stripes: this {unit}}'s shaded squares already make its number"
+        - look: "{stripes: this {unit}}'s number is 0"
       move: "{ring: its open square | its open squares} must be {unshaded}"
   # A line that needs all its open squares together: each is shaded.
   - id: lineFull

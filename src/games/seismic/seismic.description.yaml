@@ -201,5 +201,5 @@ techniques:
       # The area's notes are where it can put its n: the premise.
       marks: { stripes: "cells(r)", reads: "cells(r)" }
       look: >-
-        Each cell {stripes: this area} has left for its {n} is {if tectonic:
-        touching {ring} | in line with {ring} and within {n} of it}
+        A {n} in {ring} would be too close to every cell {stripes: this area}
+        has left for its own

@@ -1,6 +1,6 @@
 {
   "mustGrow": "The striped region of 2 fits exactly into this last square.",
-  "onlyWay": "The striped region of 3 has only this one empty square to grow into.",
+  "onlyWay": "The striped region of 3 can only grow into this empty square.",
   "onlyNumber.lonely": "The region of each outlined neighbor can't grow to include this square, so it can only be a 1.",
-  "onlyNumber.bitmap": "Every other number in this square would match an outlined neighbor or leave a region short of its size, so it must be 2."
+  "onlyNumber.bitmap": "Any other number in this square, beside the outlined numbers, would make a region too big or leave one too small, so it must be 2."
 }

@@ -1,4 +1,4 @@
 Cube #0: 11 steps, solved, 0e267a6a4fda9674 [collect:8 drop:1 forcedDrop:1 travel:1]
 Tetrahedron #0: 6 steps, solved, 70297fdec632825a [collect:4 travel:2]
-Octahedron #0: 28 steps, solved, 133e71ebfec6667f [collect:15 drop:2 forcedDrop:5 travel:6]
-Icosahedron #0: 104 steps, solved, 2d5fb1cf230761af [collect:51 drop:3 forcedDrop:28 travel:22]
+Octahedron #0: 28 steps, solved, 9a9082b933bcf1db [collect:15 drop:2 forcedDrop:5 travel:6]
+Icosahedron #0: 104 steps, solved, 6a69ab2a850a0e80 [collect:51 drop:3 forcedDrop:28 travel:22]

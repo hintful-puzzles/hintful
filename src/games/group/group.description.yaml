@@ -385,10 +385,10 @@ techniques:
         marks: {}
         wordings:
           - when: "known(l)"
-            look: "In any group, ({A}·{B})·{C} = {A}·({B}·{C}), and {outline p: {A}·{B} = {AB}}, {outline q: {B}·{C} = {BC}} and {outline third: ({A}·{B})·{C} = {V}}"
-            move: "{ring: {A}·({B}·{C})} must also be {V}"
-          - look: "In any group, ({A}·{B})·{C} = {A}·({B}·{C}), and {outline p: {A}·{B} = {AB}}, {outline q: {B}·{C} = {BC}} and {outline third: {A}·({B}·{C}) = {V}}"
-            move: "{ring: ({A}·{B})·{C}} must also be {V}"
+            look: "In any group, ({A}·{B})·{C} = {A}·({B}·{C}). With {outline p: {A}·{B} = {AB}} and {outline q: {B}·{C} = {BC}}, that is {AB}·{C} = {A}·{BC}"
+            move: "{ring: {A}·{BC}} must be {V}, like {outline third: {AB}·{C}}"
+          - look: "In any group, ({A}·{B})·{C} = {A}·({B}·{C}). With {outline p: {A}·{B} = {AB}} and {outline q: {B}·{C} = {BC}}, that is {AB}·{C} = {A}·{BC}"
+            move: "{ring: {AB}·{C}} must be {V}, like {outline third: {A}·{BC}}"
   # The first placed product, in reading order, that is one of its own
   # factors shows the other factor is the identity, e, so e's row and column
   # are the elements in order: for each j, j·e and then e·j. A cell that can
@@ -450,8 +450,8 @@ techniques:
       marks: {}
       wordings:
         - when: "first({x in {mul(o, a), mul(a, o)} where known(x) and value(x) != o}) = mul(o, a)"
-          look: "The product {outline shown: {O}·{A} = {product}}, not {O} as it would be if {A} were the identity"
-        - look: "The product {outline shown: {A}·{O} = {product}}, not {O} as it would be if {A} were the identity"
+          look: "The product {outline shown: {O}·{A} = {product}} shows {A} is not the identity: no element times {A} is itself"
+        - look: "The product {outline shown: {A}·{O} = {product}} shows {A} is not the identity: no element times {A} is itself"
   - { use: latin.set, tier: Tricky, rung: set }
   - { use: latin.fish, tier: Hard, rung: set }
   - { use: latin.wing, tier: Hard, rung: wing }

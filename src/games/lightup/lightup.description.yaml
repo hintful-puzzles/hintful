@@ -131,9 +131,11 @@ play:
       each square the step decides: it takes a bulb, or, when the sentence
       says it "can't hold a bulb", a cross.
     outline: >-
-      what the step reasons from: the clue or the dark square it is about,
-      outlined apart in the color of the words that name it, and the other
-      squares the reason rests on, such as a clue's bulbs.
+      what the step reasons from: the clue it is about, outlined apart in the
+      color of the words that name it, and the other squares the reason rests
+      on, such as a clue's bulbs.
+    stripes: >-
+      the dark square the step is about.
 deal:
   answer: walls at random, as symmetric as asked, and bulbs laid until every square is lit
   wall: on each wall that shows no number
@@ -290,22 +292,21 @@ techniques:
       move: "place(first(U), 1)"
     says:
       terms: { dark: c }
-      marks: { strand: "{c}", outline: "lights(c)" }
+      marks: { stripes: "{c}", outline: "lights(c)" }
       move: "it must hold a bulb"
       # The one square left is the dark square itself or another. The
-      # outline holds the squares that could light it less that one and
-      # the dark square, so a corridor of just those shows no second mark,
-      # and then the bare deictic is right.
+      # outline holds the squares that could light it less that one, the
+      # dark square among them, which its stripes tell from the others.
       wordings:
         - when: "not known(c) and |lights(c)| > 1"
           look: "{outline: each outlined square} is ruled out or already lit"
           follows: "nothing else can light {ring: this dark square | these dark squares}"
         - when: "not known(c)"
-          look: "every other square that could light {ring: this dark square | these dark squares} is ruled out or already lit"
+          look: "no other square can still light {ring: this dark square | these dark squares}"
         - when: "|lights(c)| > 2"
-          look: "{outline: the other outlined square | the other outlined squares} can't light {strand: the outlined dark square}"
+          look: "{outline: the outlined square | none of the outlined squares} can light {stripes: the striped square}"
           follows: "only {ring} can"
-        - look: "only {ring} can still light {strand: the outlined dark square}"
+        - look: "only {ring} can still light {stripes: the striped dark square}"
   # A dark square is lit from one of the free squares that see it, so a
   # square whose bulb would spoil every one of them holds none.
   - id: darkSet
@@ -321,11 +322,11 @@ techniques:
       place(d, 2))
     says:
       shown: each
-      marks: { outline: S, strand: "{u}" }
+      marks: { outline: S, stripes: "{u}" }
       # The squares a bulb on the ringed one blocks are the outlined ones;
-      # "rule out" is lit, or beside a full clue, which the outlines let the
+      # "block" is lit, or beside a full clue, which the outlines let the
       # player check square by square.
-      look: "a bulb on {ring} blocks {outline: every outlined square} that can light {strand: the outlined dark square}"
+      look: "only {outline: the outlined square | the outlined squares} can light {stripes: the striped square}, and a bulb on {ring} would block every one"
       move: "it can't hold a bulb"
   # A number short of m bulbs among f free squares has one in every f - m + 1
   # of them, so a square whose bulb would spoil all of some such set holds
@@ -343,5 +344,5 @@ techniques:
     says:
       shown: each
       marks: { outline: T, strand: "{k}" }
-      look: "a bulb on {ring} blocks {outline: every outlined square} left for {strand: the outlined clue}'s bulb"
+      look: "a bulb on {ring} would block {outline: the outlined square | the outlined squares}, leaving {strand: the outlined clue} too few"
       move: "it can't hold a bulb"

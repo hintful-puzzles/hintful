@@ -145,21 +145,32 @@ steps:
         effect: "later it goes on to {outline rest: the outlined square}, to stop {color}"
       - move: "{slide}"
         effect: "it is on its way to {outline rest: the outlined square}, to stop {color}"
-  # It stands where another puck has to pass or stop.
+  # It stands where another puck has to pass or stop, which is where that one
+  # is going (outlined), or, `stands`, that very square.
   clears:
     ring: [puck, square]
-    terms: { puck: number, way: *way, color: number }
+    terms: { puck: number, way: *way, color: number, stands: flag }
+    marks: { outline: [stop] }
     move: "{slide}"
-    effect: "that gets it out of the way of {color}"
+    wordings:
+      - when: stands
+        effect: "that leaves its own square for {color} to stop on"
+      - when: "|outlineStop| = 0"
+        effect: "that gets it out of the way of {color}"
+      - effect: "that gets it out of the way of {color}, which heads for {outline stop: the outlined square}"
   toClear:
     ring: [puck, square]
     terms: { puck: number, way: *way, later: flag, color: number }
+    marks: { outline: [stop] }
+    move: "{slide}"
     wordings:
-      - when: later
-        move: "{slide}"
+      - when: "later and |outlineStop| = 0"
         effect: "later it gets out of the way of {color}"
-      - move: "{slide}"
+      - when: later
+        effect: "later it gets out of the way of {color}, which heads for {outline stop: the outlined square}"
+      - when: "|outlineStop| = 0"
         effect: "it is getting out of the way of {color}"
+      - effect: "it is getting out of the way of {color}, which heads for {outline stop: the outlined square}"
 settings:
   pucks:
     kind: number
@@ -239,7 +250,9 @@ hint:
     - step: clears
       when: "slides = 1"
       ring: *ring
-      terms: { puck: "puck(b)", way: way, color: "puck(helps)" }
+      marks: &bound { outline: { stop: "{there} - {b} - {lands}" } }
+      terms: { puck: "puck(b)", way: way, color: "puck(helps)", stands: "there = b" }
     - step: toClear
       ring: *ring
+      marks: *bound
       terms: { puck: "puck(b)", way: way, later: later, color: "puck(helps)" }

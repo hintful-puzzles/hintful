@@ -182,5 +182,5 @@ techniques:
           move: "it must be {n}"
           wordings:
             - when: "|outline| > 0"
-              look: "Every other number in {ring} would match {outline: an outlined neighbor} or leave a region short of its size"
-            - look: "Every other number in {ring} would touch an equal number or leave a region short of its size"
+              look: "Any other number in {ring}, beside {outline: the outlined number | the outlined numbers}, would make a region too big or leave one too small"
+            - look: "Any other number in {ring} would make a region too big or leave one too small"

@@ -1,6 +1,6 @@
 {
   "populate": "Start by penciling every candidate value into each empty square.",
-  "clean": "Now clear the easy ones: cross out any pole already beside it, and what its tile's other end rules out.",
+  "clean": "Now clear the easy ones: cross out any pole already in a square beside it.",
   "dup": "The − just placed can't repeat in its neighbors, so the struck − mark must go from the other squares.",
   "single": "Every other value has been ruled out in this square, so it can only be neutral.",
   "tile": "The other end of this square's tile can't be +, so this square's − mark must go.",
@@ -12,5 +12,5 @@
   "marked": "The outlined magnets along this row bring it all its missing +s, so the struck + marks must go.",
   "oneNeutral": "This row's numbers leave room for one more neutral square, too few for a tile, so the struck neutral marks must go.",
   "everyTile": "This row needs 4 more +s from its 4 open tiles, one from each, so the struck neutral marks must go.",
-  "onlyEnd": "This row needs 4 more +s, one from each of 4 tiles, so this square must be +, its tile's only end that can."
+  "onlyEnd": "This row needs 4 more +s, one from each of 4 tiles, so this square must be +, its tile's only end that can give it one."
 }

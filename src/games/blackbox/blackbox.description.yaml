@@ -117,7 +117,7 @@ clues:
         search:
           look: >-
             no laser settles a square alone, but {if others: with balls on
-            {ring: this square} and {outline: the outlined ones} | with a ball
+            {ring: this square} and {outline: the outlined one | the outlined ones} | with a ball
             on {ring: this square}} every laser goes where it went
           move: "put a ball on {ring: this square}"
           effect: "{fit: then every laser | every laser} is explained"
