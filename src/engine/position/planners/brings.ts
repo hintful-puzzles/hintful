@@ -173,6 +173,7 @@ function build<
     return "kind" in line ? line : { kind: "found", line: played(cx, how, s, line) };
   };
   return {
+    finds: true,
     plan(s) {
       const line = lineFrom(s);
       if ("kind" in line) return searchRefusal(line);

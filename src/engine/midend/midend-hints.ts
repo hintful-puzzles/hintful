@@ -337,9 +337,12 @@ export class HintSession<Params, State, Move, Ui, DrawState> {
     if (!hasHint(this.game) || this.host.statusOf(this.host.state()) === "solved")
       return sound;
     this.refresh();
-    if (this.plan) return sound;
+    // The hint's plan, kept or asked for now, may start a line it found to the end.
+    const planned: CheckVerdict =
+      this.game.hint.finds === true ? { ...sound, finishable: true } : sound;
+    if (this.plan) return planned;
     const result = this.ask();
-    if (result.ok) return sound;
+    if (result.ok) return planned;
     if (result.error === SEARCH_OUT_OF_REACH) return { kind: "out-of-reach" };
     if (!isDeadEnd(result.error)) return sound;
     this.showDeadEnd(result);

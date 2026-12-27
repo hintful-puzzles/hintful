@@ -7,6 +7,7 @@
 import { signal } from "@lit-labs/signals";
 import { showAlert } from "../../dialogs/alert-dialog.ts";
 import { announce, showToast } from "../../dialogs/toast.ts";
+import type { CheckVerdict } from "../../engine/contract/types.ts";
 import { savedGames } from "../../store/saved-games.ts";
 import type { Puzzle } from "./puzzle.ts";
 
@@ -41,10 +42,15 @@ export const CHECK_OUT_OF_REACH =
 
 /** What a check that found nothing wrong says, where it has no verdict on the
  * last move: a note added, or a game that judges no move. */
-export const foundNothing = (mistakesChecked: boolean): string =>
+export const foundNothing = ({
+  mistakesChecked,
+  finishable,
+}: Extract<CheckVerdict, { kind: "sound" }>): string =>
   mistakesChecked
     ? "No mistakes: nothing on the board is wrong so far."
-    : "Nothing wrong found: nothing the check can see stops this position being finished.";
+    : finishable === true
+      ? "Nothing wrong: this position can still be finished."
+      : "Nothing wrong found: nothing the check can see stops this position being finished.";
 
 /** "3 mistakes found", "1 mistake found". */
 export function mistakesFound(n: number): string {
@@ -98,11 +104,7 @@ export async function checkAndSave(puzzle: Puzzle): Promise<void> {
   if (verdict === null) announce("Saved.");
   else if (!verdict.judged)
     puzzle.showCheckMessage(
-      `Saved. ${
-        verdict.kind === "sound"
-          ? foundNothing(verdict.mistakesChecked)
-          : CHECK_OUT_OF_REACH
-      }`,
+      `Saved. ${verdict.kind === "sound" ? foundNothing(verdict) : CHECK_OUT_OF_REACH}`,
       false,
     );
 }

@@ -574,6 +574,10 @@ export interface GameHint<
    * Never asked about a board whose status is solved, or on which
    * `mistakes.find` finds anything: the midend refuses those itself. */
   plan(state: State, aux?: string, ui?: Ui): HintResult<Move, Highlights, Rung>;
+  /** That a plan is always the start of a line the hint's search found to the
+   * finish, so a board it plans for can be finished: what lets Check & save say
+   * so. Absent where a plan proves no such thing. */
+  readonly finds?: true;
   /** Every rung a hint step of this game can be, each once: the ids its steps
    * carry in {@link HintStep.rung}. The pin harness requires a pinned position
    * for each (`testing/hint-positions.ts`), and the hint-quality walk fails a

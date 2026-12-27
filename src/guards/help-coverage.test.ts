@@ -608,6 +608,11 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
     anchor: "checking",
     why: "Check & save's word on the last move",
   },
+  "hint.finds": {
+    kind: "features",
+    anchor: "checking",
+    why: "Check & save's word that a position can still be finished",
+  },
   "mistakes.clear": {
     kind: "features",
     anchor: "hint-refusals",

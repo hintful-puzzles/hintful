@@ -427,6 +427,7 @@ export const foldsPlanner: Builder<FoldsMove> = (cx, how) => {
       how.goal(cx.spaceOf(s), s.board.dealt as never),
     );
   return {
+    finds: true,
     plan(s) {
       const planned = on(s).plan();
       if (planned === null) return searchRefusal({ kind: "lost" });

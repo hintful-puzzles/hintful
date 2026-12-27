@@ -314,6 +314,7 @@ export function positionHint<
     rungs: module.rungs,
     marks: { roles: described.roles },
     keepTrack: keepTrackBy(cx, planner),
+    ...(planner.finds === true ? { finds: true } : {}),
     play: playOf({ cx, planner, verbs: runtime.verbs }),
   };
   // A game with no dead-end claim, whose planner only searches, proves nothing.

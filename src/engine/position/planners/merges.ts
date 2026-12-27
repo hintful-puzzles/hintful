@@ -443,6 +443,7 @@ function build<
 >(cx: PlannerContext<P, M, B, D>, how: MergesMove): Planner<PositionState<P, B>, M> {
   const on = (s: PositionState<P, B>) => merger<P, M, D>(how, cx.rulesOf(s));
   return {
+    finds: true,
     plan(s) {
       const planner = on(s);
       const found = planner.find(s.position);

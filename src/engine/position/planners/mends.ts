@@ -253,6 +253,7 @@ function build<
     return mender<P, M, D>(how, sp, seen, cx.rulesOf(s));
   };
   return {
+    finds: true,
     plan(s) {
       const planner = on(s);
       const { outcome } = planner.search(s.position);

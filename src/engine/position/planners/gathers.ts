@@ -537,6 +537,7 @@ export const gathersPlanner: Builder<GathersMove> = (cx, how) => {
   const on = (s: Parameters<typeof cx.rulesOf>[0]) =>
     gatherer(how, tiledOf(s), s.position, cx.rulesOf(s));
   return {
+    finds: true,
     plan(s) {
       const planner = on(s);
       planner.agrees();

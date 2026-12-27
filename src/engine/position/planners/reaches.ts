@@ -479,6 +479,7 @@ function build<
     return reacher<P, M, D>(how, cx.spaceOf(s), s.position, cx.rulesOf(s), memo);
   };
   return {
+    finds: true,
     plan(s) {
       const planner = on(s);
       const found = planner.find();

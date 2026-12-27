@@ -359,6 +359,7 @@ function build<
   const moveOf = (g: readonly number[]): M =>
     ({ move: how.clears, [how.cell]: g[0] }) as unknown as M;
   return {
+    finds: true,
     plan(s) {
       const planner = on(s);
       const found = planner.find();

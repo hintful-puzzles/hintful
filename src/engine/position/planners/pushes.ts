@@ -1401,6 +1401,7 @@ export const pushesPlanner: Builder<PushesMove> = (cx, how) => {
   const on = (s: Parameters<typeof cx.rulesOf>[0]) =>
     pusher(how, cx.spaceOf(s), s.position, cx.rulesOf(s));
   return {
+    finds: true,
     plan(s) {
       const planner = on(s);
       planner.agrees();

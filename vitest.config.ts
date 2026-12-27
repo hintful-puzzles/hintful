@@ -88,7 +88,7 @@ function projects(): TestProjectInlineConfiguration[] {
   }
   return [
     { extends: true, test: { name: "main", ...own } },
-    ...sharesOf(SHARD, AS_CI ? SHARES * CI_SHARDS : SHARES).map(
+    ...sharesOf(SHARD, AS_CI ? SHARES * CI_SHARDS : localShares()).map(
       (share): TestProjectInlineConfiguration => ({
         extends: true,
         test: {
@@ -102,6 +102,14 @@ function projects(): TestProjectInlineConfiguration[] {
 }
 
 const NO_FILE = "a shard with no file";
+
+/** How many shares a run here walks. Each is a project, which loads every
+ * game's code for itself, so a run scoped to one game walks it in one: in four,
+ * three load it all to skip every case. */
+function localShares(): number {
+  const scope = scopeFromEnv(process.env);
+  return scope === null ? SHARES : Math.min(SHARES, Math.max(1, scope.length));
+}
 
 /**
  * The name filter that skips every other game's cross-game cases, when the

@@ -950,7 +950,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
         return;
       case "sound":
         if (verdict.judged) return;
-        puzzle.showCheckMessage(foundNothing(verdict.mistakesChecked), false);
+        puzzle.showCheckMessage(foundNothing(verdict), false);
         return;
       default:
         assertNever(verdict, "check without saving");

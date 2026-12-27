@@ -780,6 +780,7 @@ function build<
       views(spaceOf(s), s.board.dealt, s.board.variations)[how.alone](p),
     );
   return {
+    finds: true,
     plan(s) {
       const planner = on(s);
       const found = planner.find();

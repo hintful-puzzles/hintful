@@ -287,10 +287,19 @@ function record(lines: readonly Line[]): void {
   // file's record whole: a file spread since keeps no stale entry.
   const before = { ...kept };
   for (const file of new Set(lines.map((l) => l.file))) kept[file] = {};
+  const carried = new Set<string>();
   for (const l of lines) {
-    const games: Record<string, number> = l.narrowed
-      ? { ...before[l.file]?.[l.project]?.games }
-      : {};
+    // A narrowed run may walk fewer shares than the run before it did, and its
+    // first then holds the costs of every game the others had.
+    const was = before[l.file] ?? {};
+    const own = was[l.project]?.games;
+    const others =
+      own ??
+      (carried.has(l.file)
+        ? {}
+        : Object.assign({}, ...Object.values(was).map((e) => e.games)));
+    carried.add(l.file);
+    const games: Record<string, number> = l.narrowed ? { ...others } : {};
     let inGames = 0;
     for (const [id, s] of Object.entries(l.games)) {
       games[id] = s;

@@ -70,6 +70,9 @@ export interface Planner<S, M> {
     | Extract<HintResult<PositionMove<M>>, { ok: false }>;
   /** Solve's whole line, from a planner that gives Solve one. */
   solve?(start: S, s: S): SolveResult<PositionMove<M>>;
+  /** That whatever `plan` gives is the start of a line the planner has found
+   * to the finish, so a state it plans for can be finished. */
+  readonly finds?: true;
   /** Whether a state can be finished, from a planner that knows it at the cost
    * of a hint. */
   canFinish?(s: S): boolean;

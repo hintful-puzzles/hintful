@@ -226,6 +226,18 @@ describe("puzzle-screen: Check-&-Save command", () => {
     );
   });
 
+  it("says a position can be finished only where a search found that it can", async () => {
+    const { host, showCheckMessage } = makeScreen({
+      canCheck: true,
+      verdict: { kind: "sound", mistakesChecked: false, finishable: true },
+    });
+    await host.commandMap["check-and-save"].call(host);
+    expect(showCheckMessage).toHaveBeenCalledWith(
+      "Saved. Nothing wrong: this position can still be finished.",
+      false,
+    );
+  });
+
   it("on a game that cannot check, Check-&-Save is a plain quick-save", async () => {
     const { host, check } = makeScreen({ canCheck: false, verdict: mistakes(99) });
     await host.commandMap["check-and-save"].call(host);

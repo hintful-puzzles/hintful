@@ -166,6 +166,14 @@ describe("the check behind Check & save", () => {
     expect(m.check()).toEqual({ kind: "sound", mistakesChecked: true });
     expect(hint).not.toHaveBeenCalled();
 
+    const finder = new Midend({ ...fakeGame, hint: { ...fakeGame.hint, finds: true } });
+    finder.newGameFromId("t3:g3-0");
+    expect(finder.check()).toEqual({
+      kind: "sound",
+      mistakesChecked: false,
+      finishable: true,
+    });
+
     const bare = new Midend({ ...fakeGame, hint: DRAFT_HINT });
     bare.newGameFromId("t3:g3-0");
     expect(bare.check()).toEqual({ kind: "sound", mistakesChecked: false });

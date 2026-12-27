@@ -220,6 +220,7 @@ function build<
     };
   };
   return {
+    finds: true,
     plan(s) {
       const { found, facts } = find(s);
       if (found.kind !== "found") return searchRefusal(found);
