@@ -1,6 +1,6 @@
 {
   "linkAlone": "Every other tree by the ringed tent has its tent (outlined), so it must belong to the ringed tree: draw the link.",
-  "betweenThem": "This row fits only the 4 tents it needs, so every ringed square must be a tent, and the square between them grass.",
+  "betweenThem": "With no two touching, this row fits only the 4 tents it needs, so a tent must go in these ringed squares, and the square between them grass.",
   "tentLink": "Every other tree by the ringed tent has its tent (outlined), so it must belong to the ringed tree: draw the link.",
   "noTree": "No tree is beside the ringed squares, so every ringed square must be grass.",
   "treesDone": "Every tree beside the ringed square has its tent (outlined), so the ringed square must be grass.",
@@ -10,6 +10,6 @@
   "treeDiagonal": "This tree's tent must go in one of the two outlined squares; either touches the ringed one, so it must be grass.",
   "lineCount.countMet": "This row's number is 0, so its open squares must be grass.",
   "lineCount.allOpen": "This row needs 3 more tents and has only 3 open squares, so every ringed square must be a tent.",
-  "lineCount.noSpareRoom": "This row fits only the 2 tents it needs, so the ringed square must be a tent.",
+  "lineCount.noSpareRoom": "With no two touching, this row fits only the 2 tents it needs, so a tent must go in this square.",
   "lineNeighbors": "Wherever this row's 2 remaining tents go, one touches each ringed square, so every ringed square must be grass."
 }

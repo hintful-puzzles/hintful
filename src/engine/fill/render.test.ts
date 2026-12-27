@@ -30,6 +30,7 @@ import { type FillBoard, newBoard, paramSpaceOf, washedValues } from "./board.ts
 import { fillInput } from "./buttons/buttons.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
+import type { FillMove } from "./notes.ts";
 import { newFillUi } from "./play.ts";
 import { type FillLook, fillRender } from "./render.ts";
 
@@ -360,5 +361,54 @@ describe("a square given its piece's shape", () => {
 
   it("is never written as a number: the only numbers are the lines'", () => {
     expect(texts(frame([]))).toEqual(["2", "0", "0", "1", "1", "0"]);
+  });
+});
+
+describe("a step asking both values", () => {
+  // The first step of this deal takes the squares beside no anchor; the second
+  // places two pieces in the top row, with the empty square between them.
+  const desc = "0,,,,,,,0,0,,,,,,,,0,,,,,,,0,,2,0,1,1,1,1,1,1,1,1";
+  const game = fillGame("linking", linking);
+
+  /** Each ring of the hint on the board after `made` steps, by the square it
+   * is on, with whether it holds anything in its ink. */
+  function rings(made: number): { x: number; holds: boolean }[] {
+    let board = game.newState(game.decodeParams("5x5de"), desc);
+    const moves: FillMove[] = [];
+    for (let i = 0; i < made; i++) {
+      const got = game.hint?.plan(board);
+      if (!got?.ok) throw new Error("no hint");
+      moves.push(got.steps[0].move);
+      board = game.executeMove(board, got.steps[0].move);
+    }
+    const { recording } = renderScenario({
+      game,
+      id: `5x5de:${desc}`,
+      moves,
+      showHint: true,
+    });
+    return recording.ops.flatMap((op, i) => {
+      if (op.op !== "ring") return [];
+      const after = recording.ops.slice(i + 1);
+      const end = after.findIndex((o) => o.op === "unclip" || o.op === "ring");
+      const inside = after.slice(0, end < 0 ? after.length : end);
+      return [
+        {
+          x: op.x,
+          holds: inside.some((o) => o.op === "polygon" && o.fill === op.color),
+        },
+      ];
+    });
+  }
+
+  it("holds each square's piece in its ring, so one can't be taken for the other", () => {
+    const row = rings(1).sort((a, b) => a.x - b.x);
+    expect(row.map((r) => r.holds)).toEqual([true, false, true]);
+  });
+
+  it("leaves the rings of a step of one value empty", () => {
+    const only = rings(0);
+    expect(only.length).toBeGreaterThan(1);
+    expect(only.some((r) => r.holds)).toBe(false);
   });
 });

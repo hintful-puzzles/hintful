@@ -1,7 +1,6 @@
 ## Next
 
-4.1a, since a player can act on the wrong square; then 4.1, the games not named there as
-read, by the `hint-read` skill, some six at a time.
+4.1, the games not named there as read, by the `hint-read` skill, some six at a time.
 
 ## 1. The instrument
 
@@ -27,11 +26,11 @@ read, by the `hint-read` skill, some six at a time.
 
 ## 4. Every game
 
-- [ ] 4.1a Boats: a move and the water it brings (`{ring then}`) wear one ring, so "this square
+- [x] 4.1a Boats: a move and the water it brings (`{ring then}`) wear one ring, so "this square
       must hold a boat segment, with its water" points as much at a square that must be water
       (design.md § "What Boats showed"). Told apart by the engine, then Boats read again
 - [ ] 4.1 The rest read, and moved to the engine's kinds if there are any, each game's words
-      said again where a reader could not follow. Read: bridges, bypass, clusters,
-      dominosa, fourfold, galaxies, keen, pearl, sokoban. To be read again after their new
+      said again where a reader could not follow. Read: boats, bridges, bypass, clusters,
+      dominosa, fourfold, galaxies, keen, pearl, sokoban, tents. To be read again after their new
       words: bridges, bypass, clusters, galaxies, map, sticks
 - [ ] 4.2 `npm run test:hint-sweeps` green, the pins said again, pushed

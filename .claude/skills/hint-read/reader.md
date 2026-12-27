@@ -8,8 +8,9 @@ it: not the repository, not the web. Write no file.
 2. Read `steps.md`: hints by number, each the sentence the game showed on its
    own board. "Shown before it" is what the same hint said in its earlier steps.
 3. For each, look at its board, `<n>.png`, before you judge the sentence. The
-   hint's marks are drawn on it, and the help page says what each kind means.
-   The sentence's "this", "these", "outlined", "ringed" and "striped" point at
+   hint's marks are drawn on it, and the help page says what each kind means. A
+   cell filled in a color of its own may be the player's selection, which is no
+   mark. The sentence's "this", "these", "outlined", "ringed" and "striped" point at
    them.
 
 You will be good at the puzzle, and could often work out why the move is right

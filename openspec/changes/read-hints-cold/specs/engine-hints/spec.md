@@ -14,3 +14,19 @@ wording no board was found to speak SHALL be listed as such.
   squares, so it must take in this square" on its board, and cannot say what the piece would
   be without the square
 - **THEN** the wording is said again, naming that piece and what it would touch
+
+### Requirement: A step asking for both of an answer's values rings them apart
+
+Where one step of a fill board rings squares it asks to be of two values, each ring SHALL hold
+the piece of the value it asks for, drawn in the ring's ink, so that a sentence saying "this
+square" of the one kind cannot be read as pointing at the other.
+
+#### Scenario: A boat segment and the water it brings
+
+- **WHEN** a Boats step says a square must hold a boat segment, with its water
+- **THEN** the segment's ring holds a small square, and each ring of the water holds a cross
+
+#### Scenario: A step of one value
+
+- **WHEN** a step asks for water alone
+- **THEN** its rings are empty

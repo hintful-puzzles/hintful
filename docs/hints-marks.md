@@ -125,6 +125,12 @@ already draws for that action.** It never invents a shape the player has to
 translate, and never shows the wrong action's shape: a line drawn for a
 rule-out says "connect these", the opposite of its sentence.
 
+**One step that asks for both of an answer's values has both kinds in view**,
+as Boats' segment with the water it brings, and with one ring for both "this
+square" points as much at the wrong one. On a fill board each such ring holds
+the piece it asks for, by itself (`HintPass.askedPieces`). Its sentence then
+says "these squares" of the one kind, not "every ringed square".
+
 The shape goes in `drawRing`'s `inside`, which is clipped to the ring, so it
 adds to the ring and never stands in for it: "ringed" names the round mark
 round it (requirement "A move's shape is shown inside its ring"). The hint

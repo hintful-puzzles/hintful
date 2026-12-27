@@ -43,7 +43,7 @@ export interface Painter {
    * as one: {@link paint} is told the side its other half is on. */
   readonly joins?: boolean;
   /** Whether the piece runs straight through alike pieces in a line, as one
-   * hull: {@link paint} is told the sides it runs on to, or `JOINED_OPEN`
+   * hull, two of which never touch, even at a corner: {@link paint} is told the sides it runs on to, or `JOINED_OPEN`
    * where the board does not yet say which way it runs. */
   readonly runs?: boolean;
   /** The way the piece points, a step across the grid (`[0, -1]` up), where

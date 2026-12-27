@@ -831,6 +831,17 @@ function ringed(elements: unknown, t: Point): Point {
   return elements === undefined ? bare(t) : t;
 }
 
+/** What a step ringing `asked` rings each by. Squares asked to be of two values
+ * wear rings the board draws apart, by the value each asks
+ * (`HintPass.askedPieces`), which its element then carries. */
+function ringOf<Target extends Point>(
+  { elements, want }: { readonly elements?: unknown; want(t: Target): number },
+  asked: readonly Target[],
+): (t: Point) => Point {
+  const both = new Set(asked.map((t) => want(t))).size > 1;
+  return (t) => (both ? t : ringed(elements, t));
+}
+
 /** What a walk of `state` reads as it goes: the board's points and elements,
  * the ties' own walk, and what a firing carries. */
 function walkingAt<
@@ -1207,7 +1218,7 @@ function statedWords<
   const { leg, cells } = look;
   const { at, says, followed } = firing;
   const { state, pointOf } = at;
-  const ring = (t: Point): Point => ringed(elements, t);
+  const ring = ringOf(spec, [...cells, ...followed]);
   return statedSentence(
     clauses,
     {

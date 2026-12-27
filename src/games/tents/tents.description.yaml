@@ -168,8 +168,10 @@ play:
   boards: [8x8, 10x10, 13x17]
   hintMarks:
     ring: >-
-      the squares the step decides. When it asks for a link, the link is
-      drawn between its tent and its tree, ringed, in the hint's color.
+      the squares the step decides. Where it decides tents and grass
+      together, each tent's ring holds a tent. When it asks for a link, the
+      link is drawn between its tent and its tree, ringed, in the hint's
+      color.
     outline: >-
       what it reasons from: a tree, or a tent that already belongs to another
       tree.
@@ -387,9 +389,9 @@ techniques:
             - look: "{stripes: this {unit}} needs {k} more tents and has only {k} open squares"
         noSpareRoom:
           when: "k > 0"
-          look: "{stripes: this {unit}} fits only the {k} tents it needs"
+          look: "with no two touching, {stripes: this {unit}} fits only the {k} tents it needs"
           move: >-
-            {ring 1: the ringed square | every ringed square} must be a tent{has 2: , and
+            a tent must go in {ring 1: this square | these ringed squares}{has 2: , and
             {ring 2: the square between them | the squares between them} grass}
   # A row or column's count, over the lines either side of it: an open
   # square there that every way to place the line's tents touches is grass.

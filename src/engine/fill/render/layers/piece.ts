@@ -17,7 +17,7 @@ import { PAINTERS } from "../../../render/pieces/index.ts";
 import type { GridSpace, Partition } from "../../../solve/describe-runtime.ts";
 import { answerOf } from "../../answer.ts";
 import { type FillBoard, spaceOf } from "../../board.ts";
-import { tallyPlaced } from "../../tally-display.ts";
+import { shutAt, tallyPlaced } from "../../tally-display.ts";
 import type { FillPalette } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
 import {
@@ -107,9 +107,8 @@ export function joinsOf(cx: FillSetup, b: FillBoard): Int16Array {
  * A running piece's sides, as `joined` (`Painter.runs`): those it runs on
  * to, or `JOINED_OPEN` where the board does not yet say which way it runs.
  * A cell the puzzle gave runs as the answer does, so its shape is the one
- * it was given. Any other is whole where every side is shut (the edge, a
- * decided other value, or an open square where `openShut`), runs on through
- * where it is alike on both sides of a line, and ends where it is shut on
+ * it was given. Any other is whole where every side is shut (`shutAt`), runs
+ * on through where it is alike on both sides of a line, and ends where it is shut on
  * one side and alike on the other.
  */
 function runJoins(
@@ -136,10 +135,9 @@ function runJoins(
     const n = at(d);
     return n !== null && b.values[n] === v;
   });
-  const shut = sides.map((_, d) => {
-    const n = at(d);
-    return n === null || (b.values[n] !== v && (b.values[n] !== 0 || openShut));
-  });
+  const shut = DIRS.map(([dx, dy]) =>
+    shutAt(b.values, b, v, { x: x + dx, y: y + dy }, openShut),
+  );
   if (shut.every((s) => s)) return 0;
   for (const [a, z] of [
     [0, 2],

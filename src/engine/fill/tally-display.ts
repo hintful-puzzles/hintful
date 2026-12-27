@@ -144,10 +144,32 @@ export function tallyPlaced(
 }
 
 /**
+ * Whether a running piece of `value` ends before the square at `(x, y)`: the
+ * edge, a decided other value, or an open square the piece can't take, at a
+ * corner of a square of `value` (`Painter.runs`: no two pieces touch, even
+ * there) or where `openShut`. The hint reads a piece whole by the same
+ * squares, so what it calls placed is struck.
+ */
+export function shutAt(
+  values: ArrayLike<number>,
+  { w, h }: { readonly w: number; readonly h: number },
+  value: number,
+  { x, y }: { readonly x: number; readonly y: number },
+  openShut: boolean,
+): boolean {
+  const at = (cx: number, cy: number): number =>
+    cx < 0 || cy < 0 || cx >= w || cy >= h ? -1 : values[cy * w + cx];
+  const v = at(x, y);
+  if (v !== 0) return v !== value;
+  return (
+    openShut || [-1, 1].some((dx) => [-1, 1].some((dy) => at(x + dx, y + dy) === value))
+  );
+}
+
+/**
  * How many whole pieces of each length up to `longest` the board holds:
- * straight runs of `value` along a row or a column, every cell round them
- * (the edge, or a decided cell) holding another value, or an open one where
- * `openShut`. A run longer than `longest` counts as none.
+ * straight runs of `value` along a row or a column, shut in on every side
+ * ({@link shutAt}). A run longer than `longest` counts as none.
  */
 export function wholePieces(
   values: ArrayLike<number>,
@@ -160,10 +182,8 @@ export function wholePieces(
   const out = new Array<number>(longest).fill(0);
   const at = (x: number, y: number): number =>
     x < 0 || y < 0 || x >= w || y >= h ? -1 : values[y * w + x];
-  const shut = (x: number, y: number): boolean => {
-    const v = at(x, y);
-    return v === -1 || (v !== value && (v !== 0 || openShut));
-  };
+  const shut = (x: number, y: number): boolean =>
+    shutAt(values, { w, h }, value, { x, y }, openShut);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       // A piece is counted from its top left square.

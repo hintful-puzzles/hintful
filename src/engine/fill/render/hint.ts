@@ -30,6 +30,7 @@ import {
 } from "../edge-target.ts";
 import {
   AIM,
+  ASKED_CELL,
   ASKED_EDGE,
   ASKED_TIE,
   type AskedEdge,
@@ -58,6 +59,8 @@ import {
   HINT_LINE,
   HINT_LINK_SHIFT,
   HINT_NUMBER,
+  HINT_PRIMARY,
+  HINT_SECONDARY,
   HINT_SIDE_SHIFT,
 } from "./tile-word.ts";
 
@@ -83,6 +86,10 @@ export interface HintPass {
   readonly askedEdges: readonly AskedEdge[];
   /** The squares a step asks a mark of (`play.squares`), with the mark. */
   readonly askedSquares: readonly (MarkCell & { readonly value: number })[];
+  /** Where a step rings squares of both the answer's values, each with the one
+   * it asks, whose piece its ring holds: with one ring for both, "this square"
+   * points as much at the other's. Empty for a step of one value. */
+  readonly askedPieces: readonly (MarkCell & { readonly value: number })[];
   /** The sides a step asks the player to tie, at their half-grid points, and
    * those whose ties it reasons from, by edge. */
   readonly askedTies: readonly Point[];
@@ -496,6 +503,68 @@ function hintMarkStyle(
   };
 }
 
+/** The squares `ringed` with the value each is asked to be, where the step
+ * asks both of the answer's. */
+function piecesAsked(
+  { play, onEdges }: FillSetup,
+  ringed: readonly (MarkCell & { readonly value?: number })[],
+): (MarkCell & { value: number })[] {
+  const asked = ringed.flatMap(({ x, y, value }) =>
+    value === undefined ? [] : [{ x, y, value }],
+  );
+  const both = [play.primary, play.secondary].every((v) =>
+    asked.some((q) => q.value === v),
+  );
+  return both && !onEdges ? asked : [];
+}
+
+const inReadingOrder = (cells: readonly MarkCell[]): MarkCell[] =>
+  [...cells].sort((a, b) => a.y - b.y || a.x - b.x);
+
+/** Whether a mark lies on a square. A clue at a slot is outlined in its margin,
+ * and a record of a clue at the board ringed or outlined where the list draws
+ * it: neither lies on a tile. */
+const onBoard = ({ w, h }: { w: number; h: number }, c: MarkCell): boolean =>
+  c.x >= 0 && c.y >= 0 && c.x < w && c.y < h;
+
+/** What a step rings: its targets, in reading order, the rectangles it decides
+ * whole among them, and apart from those the edges, the squares' marks and the
+ * pieces it asks for. */
+function ringedBy(
+  cx: FillSetup,
+  shown: FillBoard,
+  marks: ReturnType<typeof stepMarks>,
+) {
+  // A step that decides a rectangle of squares whole, every edge inside it
+  // open and every side a wall, rings the rectangle, not edge by edge.
+  const all = cx.onEdges ? marks.of("ring", ASKED_EDGE) : [];
+  const { askedSquares, asked } = splitAsked(shown.w, all);
+  const regions = decidedRectangles(cx, shown, asked);
+  const inRegion = new Set(regions.flatMap((r) => r.edges));
+  const askedEdges = asked.filter((e) => !inRegion.has(e));
+  const ringedCells = marks.of("ring", ASKED_CELL).filter((c) => onBoard(shown, c));
+  const askedPieces = piecesAsked(cx, ringedCells);
+  const targets = inReadingOrder([
+    ...ringedCells,
+    ...regions.flatMap((r) => r.cells),
+    ...askedSquares,
+  ]);
+  return { targets, regions, askedEdges, askedSquares, askedPieces };
+}
+
+/** Marks the squares a step stripes, and those whose rings hold a piece. */
+function markLineAndPieces(
+  { play }: FillSetup,
+  w: number,
+  stripes: readonly MarkCell[],
+  askedPieces: HintPass["askedPieces"],
+  hintWord: Int32Array,
+): void {
+  for (const p of stripes) hintWord[p.y * w + p.x] |= HINT_LINE;
+  for (const { x, y, value } of askedPieces)
+    hintWord[y * w + x] |= value === play.primary ? HINT_PRIMARY : HINT_SECONDARY;
+}
+
 /** The hint pass over frame `frame`, its board as the drag would leave it
  * `shown`. */
 export function hintPass(
@@ -510,29 +579,13 @@ export function hintPass(
   // A refusal over a dead end marks its cause as a step marks its premise.
   const marks = stepMarks(hint ?? deadEnd);
   markNotes(cx, ds, marks, w);
-  const byReading = (cells: readonly MarkCell[]): MarkCell[] =>
-    [...cells].sort((a, b) => a.y - b.y || a.x - b.x);
-  // A clue at a slot is outlined in its margin, and a record of a clue at the
-  // board ringed or outlined where the list draws it: neither lies on a tile.
-  const onGrid = (c: { x: number; y: number }): boolean =>
-    c.x >= 0 && c.y >= 0 && c.x < w && c.y < h;
-  // A step that decides a rectangle of squares whole, every edge inside it
-  // open and every side a wall, rings the rectangle, not edge by edge.
-  const all = cx.onEdges ? marks.of("ring", ASKED_EDGE) : [];
-  const { askedSquares, asked } = splitAsked(w, all);
-  const regions = decidedRectangles(cx, shown, asked);
-  const inRegion = new Set(regions.flatMap((r) => r.edges));
-  const askedEdges = asked.filter((e) => !inRegion.has(e));
-  const targets = byReading([
-    ...marks.of("ring", CELL).filter(onGrid),
-    ...regions.flatMap((r) => r.cells),
-    ...askedSquares,
-  ]);
+  const onGrid = (c: MarkCell): boolean => onBoard(state, c);
+  const { targets, regions, ...asked } = ringedBy(cx, shown, marks);
   // An outlined number is the number the step reasons from: it is circled,
   // and its block outlined whole, apart from the rest of the area. A plain
   // number has no block, and outlined is a square of the area like any
   // other: the step names the one it counts from by its term.
-  const outlined = byReading(marks.of("outline", CELL).filter(onGrid));
+  const outlined = inReadingOrder(marks.of("outline", CELL).filter(onGrid));
   const blocked = (c: { x: number; y: number }): boolean => {
     const kind = cx.numberAt(state, c.y * w + c.x)?.kind;
     return kind !== undefined && clueCells[kind] !== undefined;
@@ -542,7 +595,7 @@ export function hintPass(
   // A game without links has no step that rings one.
   const askedLinks = linkClues === null ? [] : marks.of("ring", LINK);
   const hintWord = new Int32Array(w * h);
-  markRungLinks(w, askedLinks, askedEdges, hintWord);
+  markRungLinks(w, askedLinks, asked.askedEdges, hintWord);
   if (named.length > 0) markNamedNumbers(cx, lay, state, named, hintWord);
   const markStyle = hintMarkStyle(
     cx,
@@ -572,7 +625,7 @@ export function hintPass(
   );
   markOutlinedSides(cx, state, marks, tying, hintWord);
   const stripes = marks.of("stripes", CELL).filter(onGrid);
-  for (const p of stripes) hintWord[p.y * w + p.x] |= HINT_LINE;
+  markLineAndPieces(cx, w, stripes, asked.askedPieces, hintWord);
   return {
     marks,
     hintWord: (x, y) => hintWord[y * w + x] | outlines.packed(x, y),
@@ -583,8 +636,7 @@ export function hintPass(
     askedLinks,
     whole,
     askedAims: cx.aimClues === null ? [] : marks.of("ring", AIM),
-    askedEdges,
-    askedSquares,
+    ...asked,
     askedTies: tying ? marks.of("ring", ASKED_TIE) : [],
     citedTies,
   };

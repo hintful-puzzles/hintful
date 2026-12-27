@@ -4940,10 +4940,16 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "paint",
+        within: "heldBy",
         why: "a hint asking a square hold none rings it without saying so",
         find: "q.value === cx.play.secondary",
         replace: "false",
+      },
+      {
+        within: "heldBy",
+        why: "a step asking for two values rings both alike",
+        find: "placed === undefined",
+        replace: "true",
       },
     ],
   },

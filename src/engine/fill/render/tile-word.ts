@@ -59,6 +59,10 @@ export const HINT_SIDE_SHIFT = 18;
 /** A clue at a center on the cell's corner, side or middle is one a step
  * reasons from: the halo round it lies over the tile. */
 export const HINT_CENTER = 1 << 22;
+/** The ring round the cell holds the piece the step asks there, of the two it
+ * asks (`HintPass.askedPieces`): it lies over the tile. */
+export const HINT_PRIMARY = 1 << 23;
+export const HINT_SECONDARY = 1 << 24;
 
 // --- the line word: a rule broken along a line -----------------------------
 /** A run the rules forbid passes through the cell: a bar along it, which

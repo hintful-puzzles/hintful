@@ -18,6 +18,11 @@ describe("whole pieces", () => {
     // right, then shut in by the edge and rest.
     expect(n([12, PIECE, 13, PIECE])).toEqual([0, 0]);
     expect(n([12, PIECE, 13, PIECE, 8, REST, 9, REST, 14, REST])).toEqual([0, 1]);
+    // Its ends shut are enough: the squares beside it are at its corners.
+    expect(n([12, PIECE, 13, PIECE, 14, REST])).toEqual([0, 1]);
+    // One alone may run on into any open side but one at another's corner.
+    expect(n([0, PIECE, 4, REST])).toEqual([0, 0]);
+    expect(n([0, PIECE, 4, REST, 6, PIECE])).toEqual([1, 0]);
     // A run of three, longer than the longest piece, is none.
     expect(
       n([12, PIECE, 13, PIECE, 14, PIECE, 8, REST, 9, REST, 10, REST, 15, REST]),

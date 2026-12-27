@@ -70,26 +70,27 @@ steps that a search chose and can give no reason for.
 
 ## What Boats showed
 
-Read on 2026-12-27, and not reworded yet. On `6x6f3dh,3,2,1:1,2,1,1,3,2,1,3,1,1,3,1,dWwC`, after
+Read on 2026-12-27, reworded, and read again the same day: no reader took the wrong square. On `6x6f3dh,3,2,1:1,2,1,1,3,2,1,3,1,1,3,1,dWwC`, after
 `{set: [17, 2, 15, 2]}`, the `lastWater` step puts a boat in one ringed square and water in the
 other. The sentence says "this square … must hold a boat segment, with its water", both wear the
 one ring, and the reader took the wrong square and proved, rightly, that no boat goes there. The
 deduction is sound. The board has one solution, counted by brute force.
 
-- **The carried water needs a mark of its own**, or none, wherever `{ring then}` is said; Boats is
-  the one game that says it. The same ring made "every ringed square is covered" and "each ringed
-  square must be one" untrue in `onlyFit`, `onlyRuns` and `lineShips`.
-- `onlyRuns` with two runs says "2 runs" where the rings hide one of them. (With one run ringed
-  whole, it and `onlyFit` now say "the ringed run".)
-- `total` says the water is "already marked" where some is only implied by a boat beside it, and
-  "every free square" where those are free too.
-- `extend`, `grow`, `isolated` and `shortRun` say "every 1-boat is placed" while the fleet's list
-  has not crossed them off, so the player cannot find them. The list and the hint count finished
-  boats differently: see which is right.
-- `hidden` says a hidden number "can only be 4" and not why (the fleet less the other lines).
+- **A ring now holds the piece it asks for**, where one step asks for both of an answer's
+  values: the square for a segment, the cross for its water. It is the fill engine's, so Tents'
+  tents and the grass between them are told apart by it too.
+- **The fleet's list and the hint count finished boats alike.** The hint was right: an open
+  square at a corner of a segment is water, so it ends a boat. The list, and the rounded end a
+  boat is drawn with, waited for it to be marked, and the hint said "every 1-boat is placed" over
+  a list with one left. Both now read it as shut (`shutAt`).
+- A ring takes its square out of an outline, so a run with a ring in it is named by both.
+- "Free squares" were found that a neighboring boat rules out: they are now "squares that can
+  hold them".
 
 ## Left as they are
 
+- Boats' `total` and `hidden` rest on a sum over the fleet's list, and its `onlyFit` and
+  `onlyRuns` on a search of every line, which no mark shows.
 - Fourfold's `ahead` and `beside`: the technique goes through up to four ways, which no sentence
   shows.
 - Galaxies' `soleOwner` and `onlyReach`: an only one left, whose rivals are every other dot.

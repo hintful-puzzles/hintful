@@ -25,7 +25,7 @@ help:
   sections:
     - heading: The list of boats
       body: |-
-        At the bottom of the puzzle is a list of every boat that must be placed in the grid. When a boat is found, it is automatically crossed off of this list. Make sure a boat is surrounded by water on all sides, to indicate that it cannot possibly grow any further.
+        At the bottom of the puzzle is a list of every boat that must be placed in the grid. A boat is automatically crossed off this list once it can't grow any further: when there is water or the board's edge at both of its ends, or all round a boat of one square. A square at a corner of a boat segment is always water, whether you mark it or not.
   origins: |-
     This puzzle is best known as *Battleships*.
 
@@ -267,7 +267,8 @@ play:
   default: 10x10
   hintMarks:
     ring: >-
-      the squares the step decides: a boat segment, or water.
+      the squares the step decides: a boat segment, or water. Where it decides
+      both, each ring holds a square for a segment or a cross for water.
     outline: >-
       what it reasons from: a given segment, or the boat segments a rule
       counts.
@@ -335,7 +336,8 @@ kindWords:
   unit: "this {unit}"
   has: "{number: its boat square | all {number} of its boat squares}"
   items: "boat {n: square | squares}"
-  slots: "free {n: square | squares}"
+  # Not "free": an open square at a corner of a segment is water, unmarked.
+  slots: "{n: square | squares} that can hold {n: it | them}"
   restWord: must be water
   # "One": a boat square, which the look has just named.
   fillWord: "must be one{has then: , with {ring then: its water}}"
@@ -444,6 +446,9 @@ techniques:
     tier: Easy
     with:
       terms: { line: L, number: v, placed: "n < v" }
+    says:
+      # The rings of its water hold a cross: these are the free squares alone.
+      move: "{ring: that square | those squares} must be {n: a boat square | boat squares}{has then: , with {ring then: their water}}"
   # The whole board's open squares as many as the segments the fleet still
   # needs: each holds one.
   - kind: count.exact
@@ -455,10 +460,10 @@ techniques:
       need: total - ships(S)
       marks: {}
     says:
-      look: "every square of water the puzzle has room for is already marked"
+      look: "the fleet needs {n} more boat {n: square | squares} and only {n} {n: square | squares} can still hold one"
       # The board is not striped, so a later leg names it in words.
       again: the board
-      move: "{ring: every free square (ringed)} must hold a boat segment{has then: , with {ring then: its water}}"
+      move: "{ring: the ringed square | the ringed squares} must hold {n: a boat segment | boat segments}"
   # A middle segment with water or the edge beside it runs up and down, and
   # with it above or below runs across.
   - id: center
@@ -489,7 +494,7 @@ techniques:
     says:
       marks: { outline: "{c}" }
       look: "every 1-boat is placed and {outline: this segment} is shut in on three sides"
-      move: "its boat must use {ring 1: the ringed fourth}{has then: , with {ring then: its water}}"
+      move: "its boat must continue into {ring 1: this square}{has then: , with {ring then: its water}}"
     for: >-
       F = full(1), c in cells where F and value(c) = 1
       and not (exists x in adj4(c): value(x) = 1),
@@ -508,7 +513,7 @@ techniques:
     tier: Easy
     says:
       marks: { outline: "adj4(c)" }
-      look: "every 1-boat is already placed, and {outline: water} or the board's edge surrounds {ring: this square}"
+      look: "every 1-boat is already placed, and {outline: outlined water} or the board's edge surrounds {ring: this square}"
       move: "it must be water"
     for: "F = full(1), c in cells where F and not known(c) and (forall x in adj4(c): value(x) = 2)"
     conclude: "place(c, 2)"
@@ -537,14 +542,14 @@ techniques:
       terms: { size: m }
       # Every run that could take a boat of that size.
       marks: { outline: "set(x over K in lines, d in cells(K) where starts(K, d) and fits(K, run(K, d), m), x in run(K, d))" }
-      # "Wherever it sits" says it goes in that run. A run with no segment
-      # yet is ringed whole, and no outline is drawn under a ring.
+      # No outline is drawn under a ring: a run with no segment yet is ringed
+      # whole, and of any other the segments alone are outlined.
       wordings:
         - when: "ships(R) = 0"
           look: "the {size}-boat fits nowhere but {ring 1: the ringed square | the ringed run}"
           move: "it must fill that{has 2+then: , with {ring 2+then: its water}}"
-        - look: "only {outline: the outlined run} can hold the {size}-boat"
-          move: "{ring 1: the ringed square | every ringed square} is covered wherever it sits{has 2+then: , with {ring 2+then: its water}}"
+        - look: "the {size}-boat fits nowhere but along {outline: the outlined segment | the outlined segments}"
+          move: "it must fill {ring 1: this square | these squares} too{has 2+then: , with {ring 2+then: its water}}"
     for: >-
       M = top, L in lines, c in cells(L) where starts(L, c), R = run(L, c),
       m = |R| where m = M and fits(L, R, m),
@@ -558,9 +563,8 @@ techniques:
     says:
       terms: { line: L, number: v, row: "not vert(L)" }
       marks: { outline: "{c}", stripes: "cells(L)", reads: "cells(L)" }
-      # A row's boat runs up and down, so across is the other way.
-      look: "{stripes} has no room for a boat running {if row: across | up and down} through {outline: this middle segment}"
-      move: "{ring: {if row: the square to its right | the square below}} must be water"
+      look: "if {outline: this middle segment}'s boat ran {if row: across | up and down}, {stripes} would have more than its {number} boat {number: square | squares}"
+      move: "{ring: the ringed square | the ringed squares} must be water"
     for: >-
       c in cells where clue(seg, c) = 6, L in {row(c), col(c)}, v = clue(n, L)
       where v >= 0, S = {x in adj4(c) where x in cells(L)} where |S| = 2
@@ -605,29 +609,29 @@ techniques:
   - id: hidden
     tier: Tricky
     says:
-      terms: { line: L, number: v, left: left }
+      terms: { line: L, number: v, left: left, horizontal: "not vert(L)" }
       marks: { stripes: "cells(L)", reads: "cells(L)" }
-      # A recovered number says only how many boat squares the line holds, so
-      # the forced arm says what it leaves to place before the free squares
-      # take it.
+      # The number is what the other lines leave of the fleet, which the player
+      # can add up. It says only how many boat squares the line holds, so the
+      # forced arm says what it leaves to place before the free squares take it.
       arms:
         satisfied:
           when: "left = 0"
           wordings:
             - when: "v = 0"
-              look: "{stripes}'s hidden number can only be 0"
-              move: "{ring: every square in it} must be water"
-            - look: "{stripes}'s hidden number can only be {number}, and it has that many boat squares"
+              look: "the other {if horizontal: rows | columns} hold the whole fleet, leaving {stripes} none"
+              move: "{ring: its free square | its free squares} must be water"
+            - look: "the other {if horizontal: rows | columns} leave {number} of the fleet's squares to {stripes}, and it already has them"
               move: "{ring: its other square | its other squares} must be water"
         forced:
           when: "left = |O|"
-          look: "{stripes}'s hidden number can only be {number}"
+          look: "the other {if horizontal: rows | columns} leave {number} of the fleet's squares to {stripes}"
           wordings:
             - when: "|O| = 1"
               follows: "it needs one more"
-              move: "{ring: its one free square} must hold a boat segment{has then: , with {ring then: its water}}"
+              move: "{ring: its only possible square} must hold a boat segment{has then: , with {ring then: its water}}"
             - follows: "it needs {left} more"
-              move: "{ring: all {left} of its free squares} must hold boat segments{has then: , with {ring then: its water}}"
+              move: "{ring: all {left} of its possible squares} must hold boat segments{has then: , with {ring then: its water}}"
     for: >-
       L in lines where clue(n, L) < 0, O = open(cells(L)) where |O| > 0,
       v = rec(L) where v >= 0, left = v - ships(cells(L))
@@ -645,12 +649,13 @@ techniques:
         - when: "r = 1 and ships(R) = 0 and |C| = |R|"
           look: "the {size}-boat fits nowhere but {ring 1: the ringed square | the ringed run}"
           move: "it must fill that{has 2+then: , with {ring 2+then: its water}}"
+        # A ring parts the run's outline, so the look names both.
         - when: "r = 1"
-          look: "only {outline: the outlined run} can hold the {size}-boat"
-          move: "{ring 1: the ringed square | every ringed square} is covered wherever it sits{has 2+then: , with {ring 2+then: its water}}"
-        - look: "only {outline: {runs} runs} can hold the {runs} remaining {size}-boats"
-          follows: "every one is used"
-          move: "{ring 1: the ringed square | every ringed square} is covered either way{has 2+then: , with {ring 2+then: its water}}"
+          look: "only {outline: the outlined square | the outlined squares} and {ring 1: the ringed one | the ringed ones} can hold the {size}-boat"
+          move: "it must cover {ring 1: this square | these squares} wherever it sits{has 2+then: , with {ring 2+then: its water}}"
+        - look: "only {runs} runs, with {outline: the outlined square | the outlined squares} and {ring 1: the ringed one | the ringed ones}, can hold the {runs} remaining {size}-boats"
+          follows: "each holds one"
+          move: "a boat must cover {ring 1: this square | these squares}{has 2+then: , with {ring 2+then: its water}}"
     for: >-
       m = top where m > 0, L in lines, c in cells(L) where starts(L, c),
       R = run(L, c) where ships(R) < |R| and fits(L, R, m) and |R| < 2 * m,
@@ -679,20 +684,20 @@ techniques:
       # number is said where it comes from first.
       wordings:
         - when: "deduced and middle"
-          look: "{stripes}'s hidden number must be {number}, with {room} water left"
+          look: "the other {if horizontal: rows | columns} leave {stripes} {number} boat {number: square | squares} and {room} more water"
           follows: "{outline: an outlined square} is a boat, filling its {if horizontal: column | row} if central"
           move: "{ring: the ringed sides} are water"
         - when: "deduced"
-          look: "{stripes}'s hidden number must be {number}, with {room} water left"
+          look: "the other {if horizontal: rows | columns} leave {stripes} {number} boat {number: square | squares} and {room} more water"
           follows: "{outline: an outlined square} must be a boat"
-          move: "{ring: the ringed squares between them} must be water"
+          move: "{fit: {ring: the ringed square | the ringed squares} at a corner of both | {ring: the ringed square | the ringed squares}} must be water"
         - when: "middle"
-          look: "{stripes} has {room} water left"
-          follows: "{outline: an outlined square} must be a boat, which fills its {if horizontal: column | row} if central"
+          look: "{stripes} has room for only {room} more water"
+          follows: "{outline: an outlined square} must be a boat, filling its {if horizontal: column | row} if central"
           move: "{ring: the ringed sides} are water"
-        - look: "{stripes} has {room} water left"
+        - look: "{stripes} has room for only {room} more water"
           follows: "{outline: an outlined square} must be a boat"
-          move: "{ring: the ringed squares between them} must be water"
+          move: "{fit: {ring: the ringed square | the ringed squares} at a corner of both | {ring: the ringed square | the ringed squares}} must be water"
       marks:
         outline: >-
           {x in adj4(k) where x in cells(L) and not known(x)}
@@ -754,7 +759,7 @@ techniques:
       marks:
         outline: "{c}"
       look: "if {fit: the boat through {outline center: this middle segment} | {outline center: this middle segment}'s boat} ran {if vertical: up and down | across}, {broke}"
-      move: "{fit: {ring: the ringed square | {if vertical: the squares above and below it | the squares either side of it}} | {ring: the ringed square | the ringed squares}} must be water"
+      move: "{fit: {ring: the ringed square | the ringed squares {if vertical: above and below it | either side of it}} | {ring: the ringed square | the ringed squares}} must be water"
     for: >-
       T = longest, c in cells where clue(seg, c) = 6,
       L in {row(c), col(c)}, S = {x in adj4(c) where x in cells(L)}
