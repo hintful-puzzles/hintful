@@ -1,6 +1,6 @@
 ## Next
 
-`add-merge-to-one` is built, as Pair Down, and waits for the owner to play it.
+`add-merge-to-one` is built, as Pair Down, and waits for the owner to accept it.
 
 ## 1. Plugs
 

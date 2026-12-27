@@ -65,8 +65,8 @@ help:
     The other way may go wrong only later, whatever you do next. If it takes one
     more merge to see, an arrow shows a merge you might try, and stripes the
     numbers it **strands**: one with only larger numbers beside it, or those cut
-    off from the rest. If it takes more, the hint only says so. You can play it
-    out to see, and undo.
+    off from the rest. If it takes more, the hint only says that it leads to a
+    dead end. You can play it out to see, and undo.
 
     When the board can no longer be finished, the hint says so. It outlines
     the numbers that are stuck, if they can be seen already, and applying it
@@ -131,6 +131,9 @@ phrases:
   # read alike, so neither is told from the other: only the way is said.
   back: "but {away}"
   go: "merge them {way}"
+  must: "they must merge {way}"
+  # Where nothing breaks at once, the way against leads nowhere all the same.
+  lost: "merging {ring: the ringed {n}s} {away} leads to a dead end"
 steps:
   # A step offers a merge of the smallest numbers, `n` each, and says what
   # merging them the other way, `away`, would break.
@@ -169,15 +172,15 @@ steps:
     ring: number
     terms: { n: number, way: *way, away: *way }
     marks: { outline: [merge], stripes: [number] }
-    look: "{pair}, {back} all ways on get stuck ({outline merge: the arrow} would strand {stripes number: the striped number | the striped numbers})"
-    move: "{go}"
+    look: "{lost} ({outline merge: the arrow} would strand {stripes number: the striped number | the striped numbers})"
+    move: "{must}"
   # More than one merge on, which is said and not drawn: no game draws a line of
   # moves that loses.
   far:
     ring: number
     terms: { n: number, way: *way, away: *way }
-    look: "{pair}, {back} all ways on get stuck, some merges later"
-    move: "{go}"
+    look: "{lost}"
+    move: "{must}"
   # A board with several ways to finish, which no deal makes.
   either:
     ring: number

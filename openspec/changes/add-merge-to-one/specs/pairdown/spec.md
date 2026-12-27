@@ -93,15 +93,15 @@ outline one number so left, or the smaller side of a board cut in two.
 
 ### Requirement: Hint: A dead end one merge on is drawn, and a farther one said
 
-Where the other way breaks nothing at once, the hint SHALL say that all ways on get stuck.
+Where the other way breaks nothing at once, the hint SHALL say that it leads to a dead end.
 Where a dead end is one more merge on, it SHALL draw that merge as an arrow and stripe what
 it strands: one number, or the smaller side of a board cut in two. Where it is farther, the
-hint SHALL draw none and say that it is some merges later.
+hint SHALL draw none and say no more.
 
 #### Scenario: Two merges on
 
 - **WHEN** a hint is asked on `3x3dn:1,1,32,1,2,16,1,2,8`
-- **THEN** it says that to the left all ways on get stuck, some merges later, and draws no
+- **THEN** it says that merging the ringed 1s to the left leads to a dead end, and draws no
   arrow
 
 ### Requirement: Hint: A lost board is refused
