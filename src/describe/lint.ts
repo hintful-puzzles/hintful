@@ -23,6 +23,7 @@ import {
 } from "../engine/contract/wording-rules.ts";
 import { WORD_LENGTHS } from "../engine/generate/word-list/index.ts";
 import { judge } from "../engine/hint/hint-reference.ts";
+import type { Clauses } from "../engine/hint/stated.ts";
 import { DEFAULT_FORMS } from "../engine/hint/stated-clauses.ts";
 import { PAIR_NAMES, SHADED_NAME, UNSHADED_NAME } from "../engine/render/piece.ts";
 import { DRAWN, parseClause } from "../language/clause-notation.ts";
@@ -398,12 +399,69 @@ function referenceDefects(items: readonly Item[], moveRing: boolean): string[] {
   return out;
 }
 
-/** Every wording a description states, each named by where. */
-function wordingsIn(
+/** A wording, and what its words are read with. */
+interface Worded {
+  readonly where: string;
+  readonly w: Pick<Wording, "label" | "clauses">;
+  readonly moveRing?: boolean;
+  readonly spoken?: Supplied;
+}
+
+/** The steps a fill game's description words outside its techniques, each named
+ * by where: what a probed kind says beyond the ladder, and a board of cards. */
+function boardSteps(
   file: DescriptionFile,
-): { where: string; w: Wording; moveRing?: boolean; spoken?: Supplied }[] {
-  const out: { where: string; w: Wording; moveRing?: boolean; spoken?: Supplied }[] =
-    [];
+): { where: string; w: Pick<Wording, "label" | "clauses"> }[] {
+  if (!isFormal(file) || isPlanning(file)) return [];
+  const said: [string, object | null][] = [
+    ["play.cards.says", file.play?.cards?.says ?? null],
+    ...Object.entries(file.clues ?? {}).flatMap(([k, { probed }]) =>
+      (["says", "suggests", "dug"] as const).map((key): [string, object | null] => [
+        `clues.${k}.probed.${key}`,
+        probed?.[key] ?? null,
+      ]),
+    ),
+  ];
+  return said.flatMap(([where, steps]) =>
+    Object.entries(steps ?? {}).flatMap(([label, parts]) =>
+      // A lost board's reason is a clause alone, with no parts.
+      typeof parts === "object"
+        ? legsOf(label, parts as Clauses).map((leg) => ({
+            where,
+            w: { label, clauses: parsedParts(leg) },
+          }))
+        : [],
+    ),
+  );
+}
+
+/** The sentences a step's parts make: one, but for a square found by trying,
+ * whose first leg says its `look` and whose last its `effect`. */
+function legsOf(label: string, { look, effect, ...rest }: Clauses): Clauses[] {
+  const whole = {
+    ...rest,
+    ...(look === undefined ? {} : { look }),
+    ...(effect === undefined ? {} : { effect }),
+  };
+  if (label !== "search" || look === undefined || effect === undefined) return [whole];
+  return [
+    { ...rest, look },
+    { ...rest, effect },
+  ];
+}
+
+/** The parts parsed, those the loader has not parsed already. */
+const parsedParts = (parts: Clauses): StatedClauses =>
+  Object.fromEntries(
+    Object.entries(parts as Readonly<Record<string, unknown>>).map(([part, src]) => [
+      part,
+      typeof src === "string" ? parseClause(src) : src,
+    ]),
+  ) as StatedClauses;
+
+/** Every wording a description states, each named by where. */
+function wordingsIn(file: DescriptionFile): Worded[] {
+  const out: Worded[] = boardSteps(file);
   const technique = (id: string, t: StatedTechnique): void => {
     const says = techniqueOf(id, t).says;
     if (says === null) return;

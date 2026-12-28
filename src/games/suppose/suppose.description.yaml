@@ -1,0 +1,181 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: suppose
+catalog:
+  name: Suppose
+  description: Guess-and-prove puzzle
+  objective: Prove whether each letter is black or white, by guessing, seeing what breaks, and keeping what you learn.
+  collection: own
+  family: moves
+help:
+  rules: |-
+    Prove whether each letter is black or white. **At least one stone on every
+    card is right.**
+
+    - A card with **one stone left** that can be right settles its letter.
+    - Otherwise, **suppose** a letter's color. If that leaves a card with no
+      stone that can be right, the card **breaks**: trace back why, and you
+      keep a new card.
+    - Every letter must be proved, with no guess standing. A guess that happens
+      to fit every card proves nothing.
+  controls: |-
+    {{controls}}
+
+    - Press one of a letter's two stones to suppose it. Press your latest guess
+      again to take it back, which is free if nothing has followed from it.
+    - Press a card with one stone left to fill that letter in.
+    - When a card breaks, it appears above the others. Press the card that
+      settled one of its letters to combine the two. When it says **keep**,
+      press it to keep it.
+    - With no guess standing, press any two cards to combine them.
+
+    A press that can't do anything costs nothing, and the line under the board
+    says why.
+  sections:
+    - heading: Reading the board
+      body: |-
+        A stone that is right has a circle round it. A stone that is wrong is
+        small and struck through. Under a guess both are only provisional: the
+        words beneath a letter say whether it is proved, a guess, or settled by
+        a card.
+
+        A card you made is blue. One that fades into the board has nothing more
+        to tell you.
+    - heading: Combining two cards
+      body: |-
+        Say one card shows a black A and a black B, and another a white A and a
+        black C. A is black or white. If it is black, the second card needs its
+        black C; if it is white, the first needs its black B. Either way, **B or
+        C is black**, and that is a new card.
+
+        Two cards combine when they disagree about exactly one letter. The new
+        card has every other stone of both.
+    - heading: Tracing back a broken card
+      body: |-
+        Every stone on a broken card is wrong, and each was made wrong by your
+        guess or by a card. Combining the broken card with one of those cards
+        cancels the letter that card settled, and leaves another card whose
+        stones are all wrong.
+
+        Go on until only one of its stones follows from your latest guess. That
+        card is true whatever you guessed, because it was made from true cards
+        alone. So you keep it, the guess goes, and the new card settles a letter
+        at once.
+
+        If you made several guesses, every guess the new card has nothing to do
+        with is taken back too.
+    - heading: Guesses
+      body: |-
+        You have a limited number of guesses, shown under the board. It is one
+        more than the board needs, so look ahead: the best guess is one that
+        breaks a card soon.
+
+        Running out doesn't lose the game. You can still combine cards by hand,
+        which is always enough to finish, but takes longer.
+  hints: |-
+    It proves the board one step at a time, from wherever you are.
+
+    {{hint-marks}}
+
+    Filling in, tracing back and combining are forced, and the hint says why.
+    A guess never is, so the hint only counts what would follow from it.
+  origins: |-
+    This is how a modern SAT solver works. SAT is the problem of finding values
+    that make every one of a set of cards true, and programs that solve it for
+    millions of letters guess, follow what is forced, and learn a new card from
+    each failure, just as you do here. They call it *conflict-driven clause
+    learning*.
+  callouts:
+    - for: "c in cells"
+      marks: { outline: { cell: "{c}" } }
+      says: "{outline cell: each letter} is proved: no other color fits the cards"
+produces: code
+sizes:
+  # Letters, in one row, and the guesses allowed.
+  w: { min: 3, max: 12 }
+  h: { min: 1, max: 1 }
+  guesses: { min: 1, max: 9 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+answer:
+  # A letter's color: 1 the first, 2 the second.
+  value: { sort: cell, domain: "range(1, 2)" }
+clues:
+  card:
+    at: board
+    fields:
+      # The color the card shows of letter c, 0 where it does not show it.
+      stone: { at: cell, value: "range(0, 2)" }
+    means: "exists c in cells: stone(k, c) > 0 and value(c) = stone(k, c)"
+freedom: { kind: fill }
+settings:
+  w:
+    kind: number
+    gives: size
+    letter: l
+    kw: letters
+    name: Letters
+    doc: How many letters there are to prove.
+    min: 3
+    max: 12
+    default: 6
+    words: "{n} letters"
+  guesses:
+    kind: number
+    gives: size
+    letter: g
+    kw: guesses
+    name: Guesses
+    doc: How many guesses you may make. The board can be proved with one fewer.
+    min: 1
+    max: 9
+    default: 3
+    words: "{n} guesses"
+deal:
+  sample: { cards: drawn }
+play:
+  cards:
+    kind: card
+    stones: stone
+    guesses: guesses
+    colors: [black, white]
+    says:
+      fill:
+        look: "every other stone on {outline card: this card} is wrong"
+        move: "{ring letter: this letter} must be {color}"
+      breaks:
+        move: "suppose {ring letter: this letter} is {color}"
+        effect: "{fills: 1 more letter follows | {numeral fills} more letters follow}, and then a card breaks"
+      settles:
+        move: "suppose {ring letter: this letter} is {color}"
+        effect: "{if any: {fills: 1 more letter follows | {numeral fills} more letters follow} | nothing follows yet}{if near: , and one more guess can break a card | }"
+      trace:
+        look: "{outline letter: this letter} can suit only one of {ring card: this card} and the broken one"
+        follows: another of their stones must be right, whatever you guess
+        move: combine them
+      keep:
+        look: "{ring card: this card} was made from true cards"
+        follows: it must be true without the last guess
+        move: keep it, and the guess goes
+      combine:
+        look: "{outline letter: this letter} can suit only one of {ring card: these cards}"
+        follows: another of their stones must be right
+        move: combine them
+      filled:
+        look: every card holds, but the board rests on a guess
+        follows: it isn't proved
+        move: "take back {ring letter: this guess}"
+      spent:
+        look: nothing more follows from the last guess, and no guesses are left
+        follows: cards must be combined instead
+        move: "take back {ring letter: that guess}"
+  boards: [5x1g2, 6x1g3, 8x1g3, 8x1g4, 10x1g4]
+  hintMarks:
+    ring: "the letter the step settles or supposes, or the cards it combines or keeps."
+    outline: "what the step rests on: the card with one stone left, or the letter a card settled."
+id:
+  - { shown: card, stones: stone }
+tiers: [Normal]
+# The board is proved by the line of `engine/fill/cards/plan.ts`, and no ladder.
+techniques: []

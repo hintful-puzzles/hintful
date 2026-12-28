@@ -13,6 +13,7 @@ export const MODE_KEYS = {
   hubs: { in: "play", key: "hubs" },
   spans: { in: "play", key: "spans" },
   bands: { in: "play", key: "bands" },
+  cards: { in: "play", key: "cards" },
   trace: { in: "play", key: "trace" },
   shaping: { in: "play", key: "shapes" },
   pieces: { in: "play", key: "pieces" },

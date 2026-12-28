@@ -41,6 +41,7 @@ import {
   placeCount,
   type SegmentKind,
 } from "./segments/segment.ts";
+import { shown } from "./segments/shown.ts";
 import { spans } from "./segments/spans.ts";
 import { stream } from "./segments/stream.ts";
 import { turned } from "./segments/turned.ts";
@@ -69,6 +70,7 @@ const SEGMENT_KINDS = {
   records,
   repeated,
   runs,
+  shown,
   spans,
   turned,
   wallRuns,

@@ -10,6 +10,7 @@
  * its input, which read the answer, which asks here.
  */
 
+import type { Answer } from "../solve/answer-search.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type {
@@ -101,6 +102,9 @@ export interface BoardState<S extends object = object> {
    * loads, `before` then `after`. */
   settle?(module: LadderedFillModule, before: FillBoard, after: FillBoard): FillBoard;
 
+  /** The board's answers, up to two, where its mode finds them and no ladder
+   * does. */
+  answers?(module: FillModule, board: FillBoard): Answer<Int16Array>;
   /** The values the answer check reads, where not the board's. */
   judged?(module: FillModule, board: FillBoard): Int16Array;
   /** The values the rules and the live errors read. */

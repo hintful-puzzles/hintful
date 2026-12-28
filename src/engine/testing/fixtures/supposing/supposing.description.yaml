@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: letters that are each one of two colors, and cards that
+# each show a few, at least one of them right. For the fill engine's tests of a
+# board of cards (`play.cards`): guesses that are taken back, a broken card
+# traced to a new one, and a board won by proof, on a description that names no
+# game.
+game: supposing
+produces: code
+sizes:
+  # Letters, in one row, and the guesses allowed.
+  w: { min: 3, max: 12 }
+  h: { min: 1, max: 1 }
+  guesses: { min: 1, max: 9 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+answer:
+  # A letter's color: 1 the first, 2 the second.
+  value: { sort: cell, domain: "range(1, 2)" }
+clues:
+  card:
+    at: board
+    fields:
+      # The color the card shows of letter c, 0 where it does not show it.
+      stone: { at: cell, value: "range(0, 2)" }
+    means: "exists c in cells: stone(k, c) > 0 and value(c) = stone(k, c)"
+freedom: { kind: fill }
+settings:
+  w:
+    kind: number
+    gives: size
+    letter: l
+    kw: letters
+    name: Letters
+    doc: How many letters there are to prove.
+    min: 3
+    max: 12
+    default: 6
+    words: "{n} letters"
+  guesses:
+    kind: number
+    gives: size
+    letter: g
+    kw: guesses
+    name: Guesses
+    doc: How many guesses you may make. The board can be proved with one fewer.
+    min: 1
+    max: 9
+    default: 3
+    words: "{n} guesses"
+deal:
+  sample: { cards: drawn }
+play:
+  cards:
+    kind: card
+    stones: stone
+    guesses: guesses
+    colors: [black, white]
+    says:
+      fill:
+        look: "every other stone on {outline card: this card} is wrong"
+        move: "{ring letter: this letter} must be {color}"
+      breaks:
+        move: "suppose {ring letter: this letter} is {color}"
+        effect: "{fills: 1 more letter follows | {numeral fills} more letters follow}, and then a card breaks"
+      settles:
+        move: "suppose {ring letter: this letter} is {color}"
+        effect: "{if any: {fills: 1 more letter follows | {numeral fills} more letters follow} | nothing follows yet}{if near: , and one more guess can break a card | }"
+      trace:
+        look: "{outline letter: this letter} can suit only one of {ring card: this card} and the broken one"
+        follows: another of their stones must be right, whatever you guess
+        move: combine them
+      keep:
+        look: "{ring card: this card} was made from true cards"
+        follows: it must be true without the last guess
+        move: keep it, and the guess goes
+      combine:
+        look: "{outline letter: this letter} can suit only one of {ring card: these cards}"
+        follows: another of their stones must be right
+        move: combine them
+      filled:
+        look: every card holds, but the board rests on a guess
+        follows: it isn't proved
+        move: "take back {ring letter: this guess}"
+      spent:
+        look: nothing more follows from the last guess, and no guesses are left
+        follows: cards must be combined instead
+        move: "take back {ring letter: that guess}"
+  boards: [6x1g2, 6x1g3]
+  hintMarks:
+    ring: what the step acts on.
+    outline: the card the step reads.
+id:
+  - { shown: card, stones: stone }
+tiers: [Normal]
+# The board is proved by the line of `engine/fill/cards/plan.ts`, and no ladder.
+techniques: []

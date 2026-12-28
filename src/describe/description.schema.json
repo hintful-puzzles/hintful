@@ -2012,6 +2012,17 @@
               }
             },
             {
+              "required": ["cards"],
+              "not": {
+                "anyOf": [
+                  { "required": ["values"] },
+                  { "required": ["primary"] },
+                  { "required": ["secondary"] },
+                  { "required": ["numbers"] }
+                ]
+              }
+            },
+            {
               "required": ["spans"],
               "not": {
                 "anyOf": [
@@ -3343,6 +3354,49 @@
               "properties": { "count": { "type": "string" } },
               "description": "On a board of lines laid across pegs (`space.tiling: lines`) with its answer on the edges, 1 two lines at a peg that are one band and 2 two that are not, a board of rubber bands (`engine/fill/bands/`): the lines are drawn in one color, the one on top seen at each crossing, and the player paints them, two alike being one band. The answer is read off the paint: once a line is joined at a peg, its other pairs there are 2. Two lines painted differently say nothing, so every firing the hint shows is a join. `count` is the size that says how many bands there are."
             },
+            "cards": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "stones", "guesses", "colors", "says"],
+              "properties": {
+                "kind": { "type": "string" },
+                "stones": { "type": "string" },
+                "guesses": { "type": "string" },
+                "colors": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "What the values 1 and 2 are called."
+                },
+                "says": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "fill",
+                    "breaks",
+                    "settles",
+                    "trace",
+                    "keep",
+                    "combine",
+                    "filled",
+                    "spent"
+                  ],
+                  "description": "The hint's words by the step. `ring letter`, `ring card`, `outline letter` and `outline card` are what it marks. `fill` settles a letter to `color` from a card; `breaks` and `settles` suppose one, `fills` the letters that follow (`any` a flag for there being one), the first where a card then breaks, and `near` a flag of the second for one more guess that would break one; `trace` combines the card traced with one; `keep` keeps it; `combine` makes one of two; `filled` takes back a guess that fills the board, and `spent` one that settles no more with none left.",
+                  "properties": {
+                    "fill": { "$ref": "#/$defs/probedStep" },
+                    "breaks": { "$ref": "#/$defs/probedStep" },
+                    "settles": { "$ref": "#/$defs/probedStep" },
+                    "trace": { "$ref": "#/$defs/probedStep" },
+                    "keep": { "$ref": "#/$defs/probedStep" },
+                    "combine": { "$ref": "#/$defs/probedStep" },
+                    "filled": { "$ref": "#/$defs/probedStep" },
+                    "spent": { "$ref": "#/$defs/probedStep" }
+                  }
+                }
+              },
+              "description": "On a grid with no units and an answer of 1 or 2 at each cell, a board of cards (`engine/fill/cards/`): each cell is a letter that takes one of two values, and each clue of the kind `kind`, at the board, is a card whose one field, `stones`, is the value it shows of each letter, 0 for none. At least one stone of a card is right, which `means` says. The player settles a letter by a card with one stone left that can be right, or supposes one; a card with none left is traced back, combined each time with the card that settled one of its letters, to a new card that is kept when the guess is taken back. The board is won once every letter is settled with no guess standing. `guesses` is the size that says how many guesses the board allows, one more than the hint's line takes."
+            },
             "hubs": {
               "type": "object",
               "additionalProperties": false,
@@ -4428,6 +4482,16 @@
                 "additionalProperties": false,
                 "description": "The lines of a board of rubber bands (`play.bands`), each its two pegs, `0-7`, in the order of the pegs with commas between, then `_` and a letter for each two that cross, in the same order: `o` where the first lies over the second, `u` where under. Neither says which lines are one band.",
                 "properties": { "bands": { "const": "lines" } }
+              },
+              {
+                "type": "object",
+                "required": ["shown", "stones"],
+                "additionalProperties": false,
+                "description": "The cards of a board of them (`play.cards`), `shown` their clue kind and `stones` its field, with `.` between two: each the letters it shows from `a` on, small for the first value and a capital for the second.",
+                "properties": {
+                  "shown": { "type": "string" },
+                  "stones": { "type": "string" }
+                }
               },
               {
                 "type": "object",
@@ -6276,6 +6340,13 @@
                       "properties": { "count": { "type": "string" } }
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "description": "Cards of two or three stones drawn round an answer until it is the only one, on a board of them (`play.cards`), none that the rest do without; kept where the hint's line proves the board in one guess fewer than it allows.",
+                  "required": ["cards"],
+                  "additionalProperties": false,
+                  "properties": { "cards": { "const": "drawn" } }
                 },
                 {
                   "type": "object",

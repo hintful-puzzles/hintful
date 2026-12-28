@@ -168,10 +168,10 @@ export function answerOf(
   if (board.held !== null) return board.held;
   // Not dealt yet: there is nothing to compare with.
   if (board.undealt !== null) return null;
-  if (searches(module)) {
-    const found = answerSearched(module, board);
-    return found.kind === "one" ? found.solution : null;
-  }
+  const searched =
+    stateOf(module)?.answers?.(module, board) ??
+    (searches(module) ? answerSearched(module, board) : null);
+  if (searched !== null) return searched.kind === "one" ? searched.solution : null;
   const found = reached(board.dealt as object, (): Answer<Int16Array> => {
     const got = solveBoard(module, asDealt(module, board), module.tiers.length - 1);
     return got.verdict === "solved"
@@ -350,10 +350,10 @@ export function solve(
       move: module.play?.check !== undefined ? { ...fill, check: [] } : fill,
     };
   }
-  if (searches(module))
-    return solveFromAnswer(answerSearched(module, orig), (a) =>
-      fillWith(module, curr, a),
-    );
+  const found =
+    stateOf(module)?.answers?.(module, orig) ??
+    (searches(module) ? answerSearched(module, orig) : null);
+  if (found !== null) return solveFromAnswer(found, (a) => fillWith(module, curr, a));
   const got = solveBoard(module, asDealt(module, orig), module.tiers.length - 1);
   if (got.verdict !== "solved")
     return {

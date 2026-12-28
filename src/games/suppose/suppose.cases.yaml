@@ -1,0 +1,75 @@
+# Suppose's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read, its params with their bounds, and boards as they are
+# played.
+
+hint:
+  params:
+    - {w: 6, h: 1, diff: 0, sizes: {w: 6, guesses: 3}}
+    - {w: 8, h: 1, diff: 0, sizes: {w: 8, guesses: 4}}
+  pins:
+    # Held on 535 of 535 positions walked.
+    fill:
+      id: "l6g3:eF.abe.CE.De.cde.cE.ABC.aB"
+      moves:
+        - {suppose: [4, 1]}
+    # Held on 328 of 535 positions walked.
+    breaks: "l6g3:eF.abe.CE.De.cde.cE.ABC.aB"
+    # Held on 1 of 535 positions walked.
+    settles: "l8g4:cDf.cdf.dEG.eh.bGH.CgH.AE.BF.Fg.BGH.CEh"
+    # Held on 402 of 535 positions walked.
+    trace:
+      id: "l6g3:eF.abe.CE.De.cde.cE.ABC.aB"
+      moves:
+        - {suppose: [4, 1]}
+        - {fill: [2, 2]}
+    # Held on 426 of 535 positions walked.
+    keep:
+      id: "l6g3:eF.abe.CE.De.cde.cE.ABC.aB"
+      moves:
+        - {suppose: [4, 1]}
+        - {fill: [2, 2]}
+        - {trace: [2, 2]}
+    # Out of guesses, each spent on one that fills the board or part of it.
+    combine:
+      id: "l5g2:ABd.bC.BC.AD.bE.ac"
+      moves:
+        - {suppose: [2, 2]}
+        - {fill: [5, 0]}
+        - {drop: []}
+        - {suppose: [2, 2]}
+        - {fill: [5, 0]}
+        - {drop: []}
+    filled:
+      id: "l5g2:ABd.bC.BC.AD.bE.ac"
+      moves:
+        - {suppose: [2, 2]}
+        - {fill: [5, 0]}
+        - {fill: [3, 3]}
+        - {fill: [0, 1]}
+        - {fill: [4, 4]}
+    spent:
+      id: "l5g2:ABd.bC.BC.AD.bE.ac"
+      moves:
+        - {suppose: [2, 2]}
+        - {fill: [5, 0]}
+        - {drop: []}
+        - {suppose: [4, 2]}
+
+ids:
+  - {id: "l5g2:ABd.bC.BC.AD.bE.ac", writesBack: true}
+  # A letter out of order, one shown both ways, and one the board has not.
+  - {id: "l5g2:BAd.bC.BC.AD.bE.ac", refused: DESC_MALFORMED}
+  - {id: "l5g2:aAd.bC.BC.AD.bE.ac", refused: DESC_MALFORMED}
+  - {id: "l5g2:ABf.bC.BC.AD.bE.ac", refused: DESC_OUT_OF_RANGE}
+
+params:
+  - {read: "l8g4", full: "l8g4", label: "8 letters, 4 guesses"}
+  - {read: "l2g2", refused: "/at least 3/"}
+  - {read: "l13g2", refused: "/at most 12/"}
+
+positions:
+  - id: "l5g2:ABd.bC.BC.AD.bE.ac"
+    solve: true
+    status: solved
+    mistakes: 0

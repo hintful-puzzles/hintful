@@ -12,6 +12,7 @@ import type { FillMove } from "./notes.ts";
 import { opensCells } from "./probe.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { solveBoard } from "./solving.ts";
+import { stateOf } from "./states.ts";
 
 /** How a board is shown to be one the game can solve: each tier's solver
  * where it has tiers, else whether its one solver finishes it. Tiers that
@@ -33,6 +34,9 @@ export function loadCheck(
     });
     return { held: { tiers }, search };
   }
+  const answers = stateOf(module)?.answers;
+  if (answers !== undefined)
+    return { held: { finishesByDeduction: (b) => answers(module, b).kind === "one" } };
   // A board holding its answer has one, whatever the ladder can reach before
   // its clues are revealed, and a hint at a slot probes on where the ladder
   // stops, so there is nothing deduction has to finish. A board opened a

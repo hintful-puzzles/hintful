@@ -47,6 +47,29 @@
 
 export const MODULES = [
   {
+    module: "src/engine/fill/cards/cards.ts",
+    cases: [
+      {
+        within: "joined",
+        why: "a card made of two keeps the stones of one alone, so it says more than they do",
+        find: "[...new Set([...a, ...b])]",
+        replace: "[...new Set([...b])]",
+      },
+      {
+        within: "provedValues",
+        why: "a letter that rests on a guess counts as proved, so a lucky fill wins",
+        find: "p.level[x] === 0 ? v : 0",
+        replace: "p.level[x] >= 0 ? v : 0",
+      },
+      {
+        within: "keepCard",
+        why: "keeping a card takes back every guess, those it rests on too",
+        find: "Math.max(0, ...rest)",
+        replace: "0",
+      },
+    ],
+  },
+  {
     module: "src/engine/position/tiling.ts",
     cases: [
       {

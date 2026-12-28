@@ -710,6 +710,14 @@ function it does not have, naming it. What a description author acts on:
   mirrors and checks the firing against. Only `fit` must be named: a board
   words the steps of the ideas it names (`turning/step-ids.ts`; the `piping`
   fixture names no loop and no seal).
+- **A board of cards says `play.cards`** (the `supposing` fixture,
+  `fill/cards/`, segment `shown`): the cells are letters of two values and each
+  clue of its kind is a card, at least one stone of it right. The player settles
+  letters, supposes them, and traces a broken card to one that is kept. It is
+  proved by a line of the engine's own
+  ([`plan.ts`](../src/engine/fill/cards/plan.ts)), so it states `techniques: []`:
+  one stated would be run by nothing but its soundness check. The hint's words
+  are in `play.cards.says`.
 - **A board of lines laid across pegs says `tiling: lines` and `play.bands`**
   (the `banding` fixture, `fill/bands/bands.ts`, segment `bands`): the space is
   the lines' graph (`solve/describe-runtime/laid.ts`), which each deal makes
@@ -2254,7 +2262,9 @@ tens of seconds and hears only the forms its boards reach.
   (`hint/hint-reference.ts`): each `if`, count, `has`, `or` and `fit`
   form, so a fault in a form no board has spoken is found. A reference the
   game's hint legend may teach ("the marked corner") is left to the walk,
-  which knows the legend.
+  which knows the legend. The steps a board words outside its techniques
+  (`probed`'s `says`, `suggests` and `dug`, `play.cards.says`) are held to the
+  same.
 - **A wording past the limit at its shortest reading** (one-digit numbers,
   one-member lists, the shortest noun a game says, a spelled word at the
   word list's shortest length) is long on every board, and is refused: say it

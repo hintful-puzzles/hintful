@@ -1,0 +1,10 @@
+{
+  "fill": "Every other stone on this card is wrong, so this letter must be white.",
+  "breaks": "Suppose this letter is black: 1 more letter follows, and then a card breaks.",
+  "settles": "Suppose this letter is black: 2 more letters follow, and one more guess can break a card.",
+  "trace": "This letter can suit only one of this card and the broken one, so another of their stones must be right, whatever you guess: combine them.",
+  "keep": "This card was made from true cards, so it must be true without the last guess: keep it, and the guess goes.",
+  "combine": "This letter can suit only one of these cards, so another of their stones must be right: combine them.",
+  "filled": "Every card holds, but the board rests on a guess, so it isn't proved: take back this guess.",
+  "spent": "Nothing more follows from the last guess, and no guesses are left, so cards must be combined instead: take back that guess."
+}

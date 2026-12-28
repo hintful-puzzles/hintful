@@ -28,7 +28,9 @@ const STATED_GAMES = new Set(
       ([, m]) =>
         ["STATED", "STEPS"].some(
           (name) => name in m && Object.keys(m[name]).length > 0,
-        ) || "suggests" in (m["probed"] ?? {}),
+        ) ||
+        "suggests" in (m["probed"] ?? {}) ||
+        "cards" in (m["play"] ?? {}),
     )
     .map(([p]) => p.split("/").at(-2) ?? ""),
 );

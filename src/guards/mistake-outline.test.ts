@@ -46,6 +46,10 @@ const errorOps = (r: ReturnType<typeof renderScenario>): number =>
 
 const FILL_GAMES = BORN_GAMES.filter((b) => !b.planning);
 
+/** Whether a player of born game `id` makes nothing a check could find wrong. */
+const claimsNothing = (id: string, play: object): boolean =>
+  (bornProbedByRows(id) && bornWithoutNotes(id)) || "cards" in play;
+
 describe("Check & Save outlines a wrong entry that breaks no rule", () => {
   it("reads a real population", () => {
     expect(FILL_GAMES.length).toBeGreaterThanOrEqual(14);
@@ -58,7 +62,8 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
       const banded = "bands" in (compiled["play"] as object);
       const spanned = "spans" in (compiled["play"] as object);
       // Beside rows with no notes a player marks nothing a check could read.
-      if (bornProbedByRows(id) && bornWithoutNotes(id)) {
+      // Nor on a board of cards, where nothing the player does is a claim.
+      if (claimsNothing(id, compiled["play"] as object)) {
         expect(game.mistakes?.find, `${id} has a mistake check`).toBeUndefined();
         expect(game.notApplicable?.["mistakes.find"], `${id} says why`).toBeDefined();
         return;

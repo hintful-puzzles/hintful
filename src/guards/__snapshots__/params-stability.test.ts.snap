@@ -1073,6 +1073,18 @@ bump:h  full=4x5n4de  brief=4x5n4
 bump:sizes.n  full=4x4n5de  brief=4x4n5"
 `;
 
+exports[`encoded params are byte-stable > suppose 1`] = `
+"default  full=l5g2
+preset:6 letters, 3 guesses  full=l6g3
+preset:8 letters, 3 guesses  full=l8g3
+preset:8 letters, 4 guesses  full=l8g4
+preset:10 letters, 4 guesses  full=l10g4
+bump:w  full=l6g2
+bump:h  full=l5g2
+bump:diff  full=l5g2
+bump:sizes.guesses  full=l5g3"
+`;
+
 exports[`encoded params are byte-stable > tents 1`] = `
 "default  full=8x8de  brief=8x8
 preset:8x8 Normal  full=8x8dt  brief=8x8

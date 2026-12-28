@@ -121,6 +121,11 @@ code that uses it and listed here.
   Hula, Adamczyk and Janota ("Fast Heuristic for Ricochet Robots", ICAART
   2023). The ideas only. In `src/engine/position/movers-search.ts` and
   `src/engine/position/movers-deal.ts`.
+- **Suppose** is conflict-driven clause learning, the method of SAT solvers since
+  GRASP, by João Marques-Silva and Karem Sakallah ("GRASP: A New Search
+  Algorithm for Satisfiability", ICCAD 1996), played by hand: a guess that fails
+  is traced back to a clause that is kept. The idea only. In
+  `src/engine/fill/cards/`.
 - **Pair Down** is the puzzle of LinkedIn's daily game Sumbreak. The rules only;
   no board of its is used. In `src/games/pairdown/pairdown.description.yaml`.
 

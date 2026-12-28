@@ -64,6 +64,8 @@ function emptyOf(
       ? [json.play?.turns?.piece, json.play?.turns?.wall]
       : [];
   const laid =
+    // A board's cards are drawn round its answer (`deal/cards.ts`).
+    json.play?.cards?.kind === kind ||
     turns.includes(kind) ||
     kind === words?.letters ||
     kind === words?.lengths ||

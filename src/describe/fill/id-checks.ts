@@ -540,6 +540,16 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
         throw new CompileError("id: bands, which are a board of `play.bands`");
     },
   },
+  shown: {
+    names: (seg) => [seg.shown],
+    check(seg, { json }) {
+      const cards = json.play?.cards;
+      if (cards?.kind !== seg.shown || cards.stones !== seg.stones)
+        throw new CompileError(
+          `id: shown ${seg.shown} by ${seg.stones}, which are not \`play.cards\``,
+        );
+    },
+  },
   turned: {
     names: (seg) => [seg.turned, seg.wall],
     check(seg, { json }) {

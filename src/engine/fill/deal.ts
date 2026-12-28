@@ -23,6 +23,7 @@ import { refusalOf } from "./deal/accept.ts";
 import { addUpTo } from "./deal/add.ts";
 import { dealLaid } from "./deal/bands.ts";
 import { climbBuild } from "./deal/build.ts";
+import { dealCards } from "./deal/cards.ts";
 import { climbFill } from "./deal/climb.ts";
 import { CLUE_STEPS } from "./deal/clue-steps.ts";
 import { type DealtFillModule, dealContext, type Grown } from "./deal/context.ts";
@@ -150,6 +151,7 @@ export function dealFill(
   const { sample } = deal;
   if (sample !== null && "bands" in sample)
     return dealLaid(module, deal, p, rs, sample);
+  if (sample !== null && "cards" in sample) return dealCards(module, deal, p, rs);
   if (sample !== null && "loop" in sample && sample.loop.gaps !== undefined)
     return dealGaps(dealContext(module, deal, p, rs), sample, sample.loop.gaps);
   if (deal.tiling === undefined) return dealBoard(module, deal, p, rs);

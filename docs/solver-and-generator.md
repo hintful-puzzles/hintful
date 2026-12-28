@@ -595,7 +595,10 @@ player can make, not by whether a trial was involved or how short the chain
 is.** The owner's ruling (2026-10-26): in practice, long forcing is
 indistinguishable from backtracking, and a player who wants to try a
 supposition already can, by saving, playing it out and loading back. So no
-mark for a supposition is ever added.
+mark for a supposition is ever added, but on a board where a guess leaves
+something behind that loading back would lose: a board of cards
+(`play.cards`), whose guess that fails makes a card the player keeps (owner,
+2026-12-28).
 
 | | Shape | Tier | Hint |
 | --- | --- | --- | --- |

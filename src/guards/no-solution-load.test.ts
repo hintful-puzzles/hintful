@@ -55,6 +55,7 @@ const LET_THROUGH: Record<string, string> = {
 /** Games no board of which lacks a solution, each with why. A code-breaking
  * game is one, read off its working row ({@link ALWAYS_GUESSABLE}). */
 const ALWAYS_SOLVABLE: Record<string, string> = {
+  suppose: "its answers are counted as it loads, and only a board of one is let in",
   // Not proved: a pair may be wound any number of times, so the search's
   // positions are unbounded and it can never prove a board lost, and no
   // argument is known that every board clears. Measured 2026-12-21.

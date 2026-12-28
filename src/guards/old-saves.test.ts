@@ -205,6 +205,9 @@ function writeFixture(game: AnyGame): Fixture {
   const m = obs.midend;
   m.newGameFromId(`${game.encodeParams(params, true)}:${desc}`);
 
+  // One press shows the cursor, and the next two are made in one place: a move,
+  // and what takes it back.
+  for (let k = 0; k < 3; k++) m.processInput(0, 0, CURSOR_SELECT);
   const size = game.computeSize(params, game.preferredTileSize);
   for (const at of [0.5, 0.3]) {
     m.processInput(size.w * at, size.h * at, LEFT_BUTTON);

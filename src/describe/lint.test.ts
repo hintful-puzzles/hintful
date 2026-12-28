@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { LibraryJson, StatedSays } from "./description.ts";
 import { lintDescription } from "./lint.ts";
-import { treesOf, type Written } from "./load.ts";
+import { loadDescriptionFile, treesOf, type Written } from "./load.ts";
 
 /** A library of one technique that says `says`, read from `forClause`. */
 const library = (says: Written<StatedSays>, forClause = "c in cells"): LibraryJson =>
@@ -60,6 +60,46 @@ describe("npm run describe holds a wording to the render's rules", () => {
     const found = messages({ look, move: "{ring} must go" });
     expect(found.length).toBeGreaterThan(0);
     expect(found.join("\n")).toMatch(why);
+  });
+});
+
+describe("npm run describe reads the steps a board words outside its techniques", () => {
+  const texts = import.meta.glob<string>(
+    "../engine/testing/fixtures/*/*.description.yaml",
+    { query: "?raw", import: "default", eager: true },
+  );
+  /** What is found of a fixture whose text is changed from `was` to `now`. */
+  const found = (fixture: string, was: string, now: string): string[] => {
+    const file = `../engine/testing/fixtures/${fixture}/${fixture}.description.yaml`;
+    const text = texts[file];
+    expect(text).toContain(was);
+    return lintDescription(loadDescriptionFile(text.replace(was, now), file)).map(
+      (f) => `${f.where}: ${f.message}`,
+    );
+  };
+
+  it.each([
+    [
+      "a board of cards",
+      "supposing",
+      "move: combine them",
+      "move: combine those there",
+    ],
+    [
+      "a kind probed by rows",
+      "guessing",
+      "look: nothing is scored yet",
+      "look: nothing there",
+    ],
+    [
+      "a kind probed at a slot",
+      "sounding",
+      "every beam goes where it went",
+      "it goes there",
+    ],
+  ])("refuses a place word in %s", (_, fixture, was, now) => {
+    expect(found(fixture, was, was)).toEqual([]);
+    expect(found(fixture, was, now)).toEqual([expect.stringMatching(/"th(ere|ose)"/)]);
   });
 });
 
