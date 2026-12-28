@@ -53,8 +53,9 @@ export interface Ahead {
   readonly by: readonly number[];
   /** The card that then breaks, by number, or `null` where none does. */
   readonly broke: number | null;
-  /** Of a guess that breaks no card, whether one more guess would. */
-  readonly near: boolean;
+  /** Of a guess that breaks no card, the guess on top of it that breaks one
+   * soonest, or `null` where none does. */
+  readonly near: Stone | null;
 }
 
 /** A step of the line, `stone` the one it settles, guesses or cancels. */
@@ -118,6 +119,20 @@ function filledFrom(dealt: readonly Card[], p: CardsPlay): CardsPlay {
   return on;
 }
 
+/** The guess on `p` that breaks a card with the fewest letters settled first, or
+ * `null` where none breaks one. */
+function soonestBreak(dealt: readonly Card[], p: CardsPlay): Stone | null {
+  let best: Stone | null = null;
+  let fewest = Infinity;
+  for (const s of openLetters(p)) {
+    const on = followed(dealt, p, s);
+    if (on.work === null || on.trail.length >= fewest) continue;
+    best = s;
+    fewest = on.trail.length;
+  }
+  return best;
+}
+
 /** What supposing `stone` on `p` leads to. */
 export function ahead(dealt: readonly Card[], p: CardsPlay, stone: Stone): Ahead {
   const on = followed(dealt, p, stone);
@@ -127,8 +142,7 @@ export function ahead(dealt: readonly Card[], p: CardsPlay, stone: Stone): Ahead
   const letters = settled.filter((x) => led?.has(x) ?? true);
   const follow = letters.map((x) => stoneOf(x, on.held[x]));
   const by = letters.map((x) => on.why[x]);
-  const near =
-    broke === null && openLetters(on).some((s) => followed(dealt, on, s).work !== null);
+  const near = broke === null ? soonestBreak(dealt, on) : null;
   return { stone, follow, by, broke, near };
 }
 
@@ -145,7 +159,7 @@ function ledTo(dealt: readonly Card[], p: CardsPlay): ReadonlySet<number> {
  * sooner the better, then one that leaves a card one guess from breaking, then
  * the one that settles most. */
 const worth = ({ broke, near, follow }: Ahead): number =>
-  broke !== null ? 3000 - follow.length : (near ? 1000 : 0) + follow.length;
+  broke !== null ? 3000 - follow.length : (near === null ? 0 : 1000) + follow.length;
 
 /** The best guess where `left` may still break a card, or `null` where none is
  * sure to leave a card behind: any that breaks one, or against `answer`, one
@@ -161,7 +175,7 @@ function bestGuess(
     .filter(
       (a) =>
         a.broke !== null ||
-        (a.near && answer[letterOf(a.stone)] !== valueShown(a.stone)),
+        (a.near !== null && answer[letterOf(a.stone)] !== valueShown(a.stone)),
     );
   if (tried.length === 0) return null;
   return tried.reduce((best, a) => (worth(a) > worth(best) ? a : best));

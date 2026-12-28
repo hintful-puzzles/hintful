@@ -124,7 +124,7 @@ describe("the line that proves a board of cards", () => {
     expect(ahead(cards, p, stoneOf(0, FIRST))).toMatchObject({
       follow: [],
       broke: null,
-      near: true,
+      near: stoneOf(1, FIRST),
     });
   });
 });

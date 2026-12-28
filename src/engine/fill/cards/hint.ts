@@ -125,7 +125,7 @@ function fillShown(n: Names, p: CardsPlay, card: number, stone: Stone): Shown {
 /** A guess, shown by the cards it runs through: those that settle a letter after
  * it, in turn, and the one that then breaks. */
 function tryShown(n: Names, p: CardsPlay, ahead: Ahead): Shown {
-  const { stone, follow, by, broke } = ahead;
+  const { stone, follow, by, broke, near } = ahead;
   const x = letterOf(stone);
   const through = [...new Set([...by, ...(broke === null ? [] : [broke])])];
   const needs = follow.map(
@@ -150,6 +150,7 @@ function tryShown(n: Names, p: CardsPlay, ahead: Ahead): Shown {
       clash: follow.length === 1,
       against: stonesNamed(n, last === undefined ? [] : [opposite(last)]),
       any: follow.length > 0,
+      second: stonesNamed(n, near === null ? [] : [near]),
       fills: follow.length,
       alone: p.guesses.length === 0,
       many: p.guesses.length > 1,
