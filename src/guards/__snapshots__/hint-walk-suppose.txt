@@ -1,1 +1,1 @@
-5 letters, 2 guesses #0: 9 steps, solved, fa662cdcdf5e0424 [breaks:1 fill:6 keep:1 trace:1]
+5 letters, 2 tries #0: 8 steps, solved, 7fc72acb0a8705e5 [breaks:1 fill:5 keep:1 trace:1]

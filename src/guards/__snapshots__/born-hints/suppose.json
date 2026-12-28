@@ -1,10 +1,10 @@
 {
-  "fill": "Every other stone on this card is wrong, so this letter must be white.",
-  "breaks": "Suppose this letter is black: 1 more letter follows, and then a card breaks.",
-  "settles": "Suppose this letter is black: 2 more letters follow, and one more guess can break a card.",
-  "trace": "This letter can suit only one of this card and the broken one, so another of their stones must be right, whatever you guess: combine them.",
-  "keep": "This card was made from true cards, so it must be true without the last guess: keep it, and the guess goes.",
-  "combine": "This letter can suit only one of these cards, so another of their stones must be right: combine them.",
-  "filled": "Every card holds, but the board rests on a guess, so it isn't proved: take back this guess.",
-  "spent": "Nothing more follows from the last guess, and no guesses are left, so cards must be combined instead: take back that guess."
+  "fill": "Clue 1 has only black E left, so E must be black, as long as your try holds.",
+  "breaks": "Try black C to rule it out: black E (clue 1) follows, and clue 3 has nothing left.",
+  "settles": "Try black A to rule it out: white E (clue 7) and black H (clue 4) follow, and one more try will leave a clue with nothing.",
+  "trace": "Clue 1 needs white C if E is white, and clue 3 needs white C if E is black, so white C must hold whatever E is: press clue 1 to combine the two.",
+  "keep": "Only true clues went into this new clue, and not your try, so white C must hold whatever you try: add it.",
+  "combine": "Clues 2 and 4 disagree on C: clue 2 needs white A if C is black, clue 4 needs white A if C is white, so white A must hold whatever C is: combine them.",
+  "filled": "Everything fits, but white B might fit too, so black B isn't proved: take it back, then try a color that will fail.",
+  "spent": "Nothing more follows from white B, and no tries are left, so it can't fail yet: take it back."
 }

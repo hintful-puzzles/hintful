@@ -3,11 +3,10 @@
  * any position: what the hint shows, what Solve plays, and what the deal
  * counts the guesses of.
  *
- * A guess it makes is always against the answer. A board has one answer, so
- * such a guess breaks a card sooner or later and leaves a new card behind,
- * where one that agrees with the answer may fill the board and prove nothing.
- * There are only so many cards, so the line ends. Out of guesses, it combines
- * cards by hand, which proves the board too, in more steps.
+ * Each guess it makes breaks a card, or leaves one more guess to break one, so
+ * every guess leaves a new card behind. Where there
+ * is none to make, it combines cards by hand, which proves the board too, in
+ * more steps. There are only so many cards, so the line ends.
  */
 
 import {
@@ -25,12 +24,15 @@ import {
   letterOf,
   liveStones,
   mayKeep,
+  newestTraced,
   openStones,
+  provedByLast,
   SECOND,
   type Stone,
   stoneOf,
   suppose,
   traceBack,
+  usefulCard,
   valueShown,
 } from "./cards.ts";
 
@@ -45,9 +47,12 @@ export interface CardsBoard {
 /** What follows from a guess, as far as one card after another settles it. */
 export interface Ahead {
   readonly stone: Stone;
-  /** How many letters it settles beside its own, before a card breaks. */
-  readonly fills: number;
-  readonly breaks: boolean;
+  /** The stones that follow, in turn: where a card breaks, those it broke on. */
+  readonly follow: readonly Stone[];
+  /** The card that settles each of them, by number. */
+  readonly by: readonly number[];
+  /** The card that then breaks, by number, or `null` where none does. */
+  readonly broke: number | null;
   /** Of a guess that breaks no card, whether one more guess would. */
   readonly near: boolean;
 }
@@ -97,48 +102,83 @@ export function answersOf(
 const openLetters = (p: CardsPlay): Stone[] =>
   p.held.flatMap((v, x) => (v === 0 ? [stoneOf(x, FIRST), stoneOf(x, SECOND)] : []));
 
-/** `p` with `stone` supposed and all that follows filled in, and how much did. */
-function followed(
-  dealt: readonly Card[],
-  p: CardsPlay,
-  stone: Stone,
-): { readonly on: CardsPlay; readonly fills: number } {
-  let on = suppose(dealt, p, stone);
-  let fills = 0;
+/** `p` with `stone` supposed and all that follows filled in, up to a break. */
+function followed(dealt: readonly Card[], p: CardsPlay, stone: Stone): CardsPlay {
+  return filledFrom(dealt, suppose(dealt, p, stone));
+}
+
+/** `p` with all that follows filled in, up to a break. */
+function filledFrom(dealt: readonly Card[], p: CardsPlay): CardsPlay {
+  let on = p;
   while (on.work === null) {
     const [card] = forcedCards(cardsOn(dealt, on), on);
     if (card === undefined) break;
     on = fillIn(dealt, on, card);
-    fills++;
   }
-  return { on, fills };
+  return on;
 }
 
 /** What supposing `stone` on `p` leads to. */
 export function ahead(dealt: readonly Card[], p: CardsPlay, stone: Stone): Ahead {
-  const { on, fills } = followed(dealt, p, stone);
-  const breaks = on.work !== null;
+  const on = followed(dealt, p, stone);
+  const { broke } = on;
+  const settled = on.trail.slice(p.trail.length + 1);
+  const led = broke === null ? null : ledTo(dealt, on);
+  const letters = settled.filter((x) => led?.has(x) ?? true);
+  const follow = letters.map((x) => stoneOf(x, on.held[x]));
+  const by = letters.map((x) => on.why[x]);
   const near =
-    !breaks && openLetters(on).some((s) => followed(dealt, on, s).on.work !== null);
-  return { stone, fills, breaks, near };
+    broke === null && openLetters(on).some((s) => followed(dealt, on, s).work !== null);
+  return { stone, follow, by, broke, near };
+}
+
+/** The letters the card that broke on `p` broke on, and those they rest on. */
+function ledTo(dealt: readonly Card[], p: CardsPlay): ReadonlySet<number> {
+  const cards = cardsOn(dealt, p);
+  const led = new Set((p.work ?? []).map(letterOf));
+  for (const x of led)
+    if (p.why[x] >= 0) for (const s of cards[p.why[x]]) led.add(letterOf(s));
+  return led;
 }
 
 /** How good a guess is to make, the most first: one that breaks a card, the
  * sooner the better, then one that leaves a card one guess from breaking, then
  * the one that settles most. */
-const worth = ({ breaks, near, fills }: Ahead): number =>
-  breaks ? 3000 - fills : (near ? 1000 : 0) + fills;
+const worth = ({ broke, near, follow }: Ahead): number =>
+  broke !== null ? 3000 - follow.length : (near ? 1000 : 0) + follow.length;
 
-/** The best guess against `answer`. */
-function guessAgainst(
-  dealt: readonly Card[],
+/** The best guess where `left` may still break a card, or `null` where none is
+ * sure to leave a card behind: any that breaks one, or against `answer`, one
+ * that leaves one more to break it. */
+function bestGuess(
+  { dealt, answer }: CardsBoard,
   p: CardsPlay,
-  answer: readonly number[],
-): Ahead {
-  const tried = answer.flatMap((v, x) =>
-    p.held[x] === 0 ? [ahead(dealt, p, stoneOf(x, v === FIRST ? SECOND : FIRST))] : [],
-  );
+  left: number,
+): Ahead | null {
+  if (left < 1) return null;
+  const tried = openLetters(p)
+    .map((s) => ahead(dealt, p, s))
+    .filter(
+      (a) =>
+        a.broke !== null ||
+        (a.near && answer[letterOf(a.stone)] !== valueShown(a.stone)),
+    );
+  if (tried.length === 0) return null;
   return tried.reduce((best, a) => (worth(a) > worth(best) ? a : best));
+}
+
+/** The card to fill in from next: where a card is going to break, one it breaks
+ * on, so that no step is made for nothing. */
+function cardToFill(dealt: readonly Card[], p: CardsPlay): number | null {
+  const cards = cardsOn(dealt, p);
+  // Where a card that has no more to say is forced, so is one that does.
+  const forced = forcedCards(cards, p).filter((i) => usefulCard(cards, p, i));
+  if (forced.length < 2) return forced[0] ?? null;
+  const on = filledFrom(dealt, p);
+  if (on.broke === null) return forced[0];
+  const led = ledTo(dealt, on);
+  const settles = (i: number) => letterOf((openStones(p, cards[i]) as Card)[0]);
+  return forced.find((i) => led.has(settles(i))) ?? forced[0];
 }
 
 /** The letter cards `a` and `b`, which combine, show each way. */
@@ -176,29 +216,32 @@ function bestPair(cards: readonly Card[], p: CardsPlay): CardsStep | null {
 }
 
 /** The next step from `p`, or `null` once the board is proved. */
-export function nextStep(
-  { dealt, answer, limit }: CardsBoard,
-  p: CardsPlay,
-): CardsStep | null {
+export function nextStep(board: CardsBoard, p: CardsPlay): CardsStep | null {
+  const { dealt, limit } = board;
   if (isProved(p)) return null;
   if (p.work !== null) {
     if (mayKeep(p)) return { does: "keep" };
     // The newest letter first, so the card runs back toward the guess.
-    const { work } = p;
-    const letter = p.trail.findLast((x) => work.some((s) => letterOf(s) === x));
-    if (letter === undefined) throw new Error("cards: a card broke on no letter");
-    const stone = work.find((s) => letterOf(s) === letter) as Stone;
+    const letter = newestTraced(p);
+    const stone = p.work.find((s) => letterOf(s) === letter) as Stone;
     return { does: "trace", card: p.why[letter], stone };
   }
   const cards = cardsOn(dealt, p);
-  const [card] = forcedCards(cards, p);
-  if (card !== undefined) {
+  const card = cardToFill(dealt, p);
+  if (card !== null) {
     const [stone] = openStones(p, cards[card]) as readonly Stone[];
     return { does: "fill", card, stone };
   }
   if (!p.held.includes(0)) return { does: "drop" };
-  if (p.used < limit) return { does: "suppose", ...guessAgainst(dealt, p, answer) };
+  const guess = bestGuess(board, p, limit - p.used);
+  if (guess !== null) return { does: "suppose", ...guess };
   return p.guesses.length > 0 ? { does: "drop" } : bestPair(cards, p);
+}
+
+/** `p` with the letter filled in that its last card made proves, where it does. */
+function proving(dealt: readonly Card[], p: CardsPlay): CardsPlay {
+  const proved = provedByLast(dealt, p);
+  return proved === null ? p : fillIn(dealt, p, proved[0]);
 }
 
 /** `p` after `step`. */
@@ -215,9 +258,9 @@ export function stepped(
     case "suppose":
       return suppose(dealt, p, step.stone);
     case "combine":
-      return combineCards(dealt, p, step.pair);
+      return proving(dealt, combineCards(dealt, p, step.pair));
     case "keep":
-      return keepCard(p);
+      return proving(dealt, keepCard(p));
     case "drop":
       return dropGuess(p);
   }

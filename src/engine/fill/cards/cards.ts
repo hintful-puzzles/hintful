@@ -39,10 +39,19 @@ export interface CardsPlay {
   readonly trail: readonly number[];
   /** The letters supposed and standing. */
   readonly guesses: readonly number[];
-  /** How many guesses were made. */
+  /** How many guesses broke a card. One that stands, or was taken back, has not. */
   readonly used: number;
   /** The card being traced back, once one broke; `null` otherwise. */
   readonly work: Card | null;
+  /** The card that broke, by number, while one is traced from it. */
+  readonly broke: number | null;
+  /** The last card combined into the one traced, the letter it settled, and
+   * whether the one traced was still the card that broke. */
+  readonly swapped: {
+    readonly card: number;
+    readonly letter: number;
+    readonly first: boolean;
+  } | null;
 }
 
 export const freshPlay = (letters: number): CardsPlay => ({
@@ -54,6 +63,8 @@ export const freshPlay = (letters: number): CardsPlay => ({
   guesses: [],
   used: 0,
   work: null,
+  broke: null,
+  swapped: null,
 });
 
 /** Every card on the board, the dealt ones first. */
@@ -63,7 +74,7 @@ export const cardsOn = (dealt: readonly Card[], p: CardsPlay): readonly Card[] =
 ];
 
 const isOpen = (p: CardsPlay, s: Stone): boolean => p.held[letterOf(s)] === 0;
-export const isRight = (p: CardsPlay, s: Stone): boolean =>
+const isRight = (p: CardsPlay, s: Stone): boolean =>
   p.held[letterOf(s)] === valueShown(s);
 const isProvedWrong = (p: CardsPlay, s: Stone): boolean =>
   !isOpen(p, s) && !isRight(p, s) && p.level[letterOf(s)] === 0;
@@ -131,10 +142,10 @@ export function fillIn(dealt: readonly Card[], p: CardsPlay, i: number): CardsPl
   const others = cards[i].filter((s) => s !== open[0]);
   const level = Math.max(0, ...others.map((s) => p.level[letterOf(s)]));
   const after = settled(p, open[0], { level, why: i });
-  const broken = cards.find((c) => openStones(after, c)?.length === 0);
-  if (broken === undefined) return after;
+  const broke = cards.findIndex((c) => openStones(after, c)?.length === 0);
+  if (broke < 0) return after;
   if (after.guesses.length === 0) refuse("a card broke with no guess standing");
-  return { ...after, work: liveStones(after, broken) };
+  return { ...after, broke, work: liveStones(after, cards[broke]) };
 }
 
 /** Whether a letter may be supposed now: not while a card is traced or one
@@ -147,16 +158,15 @@ export function suppose(dealt: readonly Card[], p: CardsPlay, s: Stone): CardsPl
   const guessed = {
     ...p,
     guesses: [...p.guesses, letterOf(s)],
-    used: p.used + 1,
   };
   return settled(guessed, s, { level: guessed.guesses.length, why: SUPPOSED });
 }
 
-/** Takes back the last guess, free where nothing was filled in from it. */
+/** Takes back the last guess, as if it was never made: a board filled in under
+ * one asks for that, so it costs nothing. */
 export function dropGuess(p: CardsPlay): CardsPlay {
   if (p.work !== null || p.guesses.length === 0) refuse("no guess to drop");
-  const free = p.trail.at(-1) === p.guesses.at(-1);
-  return backTo({ ...p, used: p.used - (free ? 1 : 0) }, p.guesses.length - 1);
+  return backTo(p, p.guesses.length - 1);
 }
 
 /** The stones of the card traced that rest on the last guess. */
@@ -167,9 +177,23 @@ const latestStones = (p: CardsPlay): Card =>
  * so the card settles it once that guess is gone. */
 export const mayKeep = (p: CardsPlay): boolean => latestStones(p).length === 1;
 
+/** Whether the card traced is still the one that broke, combined with none. */
+export const isAsBroken = (dealt: readonly Card[], p: CardsPlay): boolean =>
+  p.work !== null &&
+  p.broke !== null &&
+  p.work.length === liveStones(p, cardsOn(dealt, p)[p.broke]).length &&
+  p.work.every((s) => cardsOn(dealt, p)[p.broke as number].includes(s));
+
 /** The stone of the card traced that card `i` made wrong, or `null`. */
 export const tracedBy = (p: CardsPlay, i: number): Stone | null =>
   p.work?.find((s) => p.why[letterOf(s)] === i) ?? null;
+
+/** The letter of the card traced that was settled last. */
+export function newestTraced(p: CardsPlay): number {
+  const x = p.trail.findLast((y) => p.work?.some((s) => letterOf(s) === y));
+  if (x === undefined) refuse("no card is traced");
+  return x;
+}
 
 /** Every stone of `a` and `b` but those of letter `x`, each once, in order. */
 const joined = (a: Card, b: Card, x: number): Card =>
@@ -180,16 +204,33 @@ export function traceBack(dealt: readonly Card[], p: CardsPlay, i: number): Card
   const stone = tracedBy(p, i);
   if (p.work === null || stone === null) refuse(`card ${i} settled none of these`);
   const both = joined(p.work, cardsOn(dealt, p)[i], letterOf(stone));
-  return { ...p, work: liveStones(p, both) };
+  return {
+    ...p,
+    work: liveStones(p, both),
+    swapped: { card: i, letter: letterOf(stone), first: isAsBroken(dealt, p) },
+  };
 }
 
-/** Keeps the card traced, and takes back every guess it does not rest on. */
+/** Combines the card traced with one after another, the newest letter's first,
+ * until it can be kept. */
+export function traceWhole(dealt: readonly Card[], p: CardsPlay): CardsPlay {
+  let on = p;
+  while (!mayKeep(on)) on = traceBack(dealt, on, on.why[newestTraced(on)]);
+  return { ...on, swapped: null };
+}
+
+/** Keeps the card traced, and takes back every guess it does not rest on: one of
+ * them broke a card, and the rest are as if never made. */
 export function keepCard(p: CardsPlay): CardsPlay {
   if (p.work === null || !mayKeep(p)) refuse("the card is not traced back yet");
   const [last] = latestStones(p);
   const rest = p.work.filter((s) => s !== last).map((s) => p.level[letterOf(s)]);
   const made = [...p.made, p.work];
-  return backTo({ ...p, made, work: null }, Math.max(0, ...rest));
+  const back = Math.max(0, ...rest);
+  return backTo(
+    { ...p, made, used: p.used + 1, work: null, broke: null, swapped: null },
+    back,
+  );
 }
 
 /** Why two cards make no new one: they disagree about no letter, or about more
@@ -222,4 +263,21 @@ export function combineCards(
   const card = combined(cards, p, pair);
   if (typeof card === "string") refuse(`cards ${pair} make none: ${card}`);
   return { ...p, made: [...p.made, card] };
+}
+
+/** Whether card `i` may still say something: no stone of it is proved right, and
+ * no shorter card says as much. */
+export function usefulCard(cards: readonly Card[], p: CardsPlay, i: number): boolean {
+  if (cards[i].some((s) => isRight(p, s) && p.level[letterOf(s)] === 0)) return false;
+  return !cards.some(
+    (c) => c.length < cards[i].length && c.every((s) => cards[i].includes(s)),
+  );
+}
+
+/** The card made last and the letter it proves, where it is of one stone. */
+export function provedByLast(dealt: readonly Card[], p: CardsPlay): number[] | null {
+  const card = p.made.at(-1);
+  return card?.length === 1
+    ? [dealt.length + p.made.length - 1, letterOf(card[0])]
+    : null;
 }

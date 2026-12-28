@@ -13,8 +13,10 @@ import { Midend } from "../midend/midend.ts";
 import { randomNew } from "../random/index.ts";
 import { gameOf } from "../testing/fixture-games.ts";
 import { ruledValues } from "./board.ts";
-import { cardsLayout, middle, stoneIn } from "./cards/geometry.ts";
+import { barButtons, cardsLayout, middle, stoneIn } from "./cards/geometry.ts";
+import { promptedBy } from "./cards/input.ts";
 import { lineFrom } from "./cards/plan.ts";
+import { barWords, promptWords } from "./cards/prompt.ts";
 import { answersIn, dealtCards, playOf } from "./cards/state.ts";
 import type { FillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
@@ -37,6 +39,11 @@ function seated(guesses = 2, desc = DESC) {
   const ui = game.newUi(b);
   const ds = game.newDrawState(b, TS);
   const status = () => game.statusbarText?.(b, ui) ?? "";
+  /** What the band between the letters and the clues says. */
+  const said = () => {
+    const on = promptedBy(supposing as never, b, ui);
+    return on.play.work === null ? promptWords(on) : barWords(on).over;
+  };
   const press = (at: Point): string => {
     const made = game.interpretMove(b, ui, ds, at, LEFT_BUTTON);
     if (made !== null && made !== UI_UPDATE) {
@@ -44,18 +51,20 @@ function seated(guesses = 2, desc = DESC) {
       b = game.executeMove(b, made);
       game.changedState?.(ui, was, b);
     }
-    return status();
+    return said();
   };
   const on = () => cardsLayout(5, [...Array(6 + playOf(b).made.length).keys()], TS);
   return {
     board: () => b,
     play: () => playOf(b),
     status,
+    said,
     /** A letter's stone, black in lower case. */
     stone: (ch: string) => {
       const x = ch.toLowerCase().charCodeAt(0) - 97;
       return press(stoneIn(on(), 2 * x + (ch === ch.toLowerCase() ? 0 : 1)));
     },
+    between: (ch: string) => press(middle(on().letter(ch.charCodeAt(0) - 65))),
     /** A card, by the number written on it. */
     card: (n: number) => {
       const box = on().card(n - 1);
@@ -63,6 +72,7 @@ function seated(guesses = 2, desc = DESC) {
       return press(middle(box));
     },
     traced: () => press(middle(on().traced)),
+    skip: () => press(middle(barButtons(on().traced).skip)),
   };
 }
 
@@ -78,7 +88,8 @@ describe("a board of cards", () => {
     expect(at.play().guesses).toEqual([]);
     for (const n of [7, 6, 4, 1, 5]) at.card(n);
     expect(game.status(at.board())).toBe("solved");
-    expect(at.status()).toBe("Guesses: 1/2");
+    expect(at.status()).toBe("Tries left: 1 · Proved: 5/5");
+    expect(at.said()).toBe("Every letter is proved.");
   });
 
   it("is not solved by a guess that fits every card", () => {
@@ -87,7 +98,10 @@ describe("a board of cards", () => {
     for (const n of [6, 4, 1, 5]) at.card(n);
     expect(at.play().held).not.toContain(0);
     expect(game.status(at.board())).toBe("ongoing");
-    expect(at.status()).toContain("rests on a guess");
+    expect(at.said()).toContain("black C might fit too");
+    expect(at.status()).toContain("Tries left: 2");
+    expect(at.stone("c"), "either half takes it back").toContain("Try a color");
+    expect(at.play().used).toBe(0);
   });
 
   it("reads no rule broken under a guess, only what is proved", () => {
@@ -99,17 +113,62 @@ describe("a board of cards", () => {
 
   it("says why a press makes no move, and charges nothing for it", () => {
     const at = seated();
-    expect(at.card(1)).toBe("Guesses: 0/2");
-    expect(at.card(3)).toContain("Cards 1 and 3 disagree about no letter");
+    expect(at.card(1)).toContain("Press a second clue");
+    expect(at.card(3)).toContain("Clues 1 and 3 disagree on no letter");
+    expect(at.stone("c")).toContain("only one left that can hold");
+    expect(at.stone("d")).toContain("First press the clue");
+    expect(at.card(1)).toContain("still has 3");
+    expect(at.card(6)).toContain("already met");
+    expect(at.card(2)).toContain("Clue 3 can't be met, so your try was wrong");
+    expect(at.card(4)).toContain("ruled out none");
+    expect(at.stone("d")).toContain("First find out why");
+    at.skip();
+    expect(at.stone("d")).toContain("Add the new clue first");
+    expect(at.status()).toContain("Tries left: 1");
+  });
+
+  it("works out why by the bar alone, naming the clue at each step", () => {
+    const at = seated();
     at.stone("c");
-    expect(at.stone("d")).toContain("fill it in first");
-    expect(at.card(1)).toContain("still has 3 stones");
-    expect(at.card(6)).toContain("already has a right stone");
     at.card(2);
-    expect(at.card(4)).toContain("settled none");
-    expect(at.traced()).toContain("More than one stone");
-    expect(at.stone("d")).toContain("Trace the broken card back first");
-    expect(at.play().used).toBe(1);
+    expect(at.traced()).toContain("Clues 2 and 3 can't both rely on B");
+    expect(at.said()).toContain("whatever you try");
+    at.traced();
+    expect(at.play().made).toEqual([[5]]);
+  });
+
+  it("works out why at once by Skip, to the clue the steps come to", () => {
+    // Two letters follow before a clue fails, so there are steps to skip.
+    const [stepped, skipped] = [
+      seated(3, "ab.Ac.Cd.CD.be.dE.ABe"),
+      seated(3, "ab.Ac.Cd.CD.be.dE.ABe"),
+    ];
+    for (const at of [stepped, skipped]) {
+      at.stone("a");
+      at.card(2);
+      at.card(3);
+      expect(at.play().work).not.toBeNull();
+    }
+    while (stepped.play().made.length === 0) stepped.traced();
+    skipped.skip();
+    expect(skipped.said()).toContain("this must hold");
+    skipped.traced();
+    expect(skipped.play().made).toEqual(stepped.play().made);
+  });
+
+  it("proves a letter at once where the new clue is that letter alone", () => {
+    const at = seated();
+    at.stone("c");
+    at.card(2);
+    at.skip();
+    at.traced();
+    expect(at.status()).toContain("Proved: 1/5");
+  });
+
+  it("aims between a letter's two stones at neither", () => {
+    const at = seated();
+    at.between("A");
+    expect(at.play().used).toBe(0);
   });
 
   it("combines two cards pressed one after the other", () => {
@@ -119,21 +178,17 @@ describe("a board of cards", () => {
     expect(at.play().made).toEqual([[5]]);
   });
 
-  it("takes a guess back where it is pressed again, and stops at the limit", () => {
+  it("stops at the limit, which only a try that fails uses up", () => {
     const at = seated(1);
-    at.stone("c");
-    at.stone("c");
+    at.stone("C");
+    at.card(6);
+    at.stone("C");
     expect(at.play().used).toBe(0);
     at.stone("c");
     at.card(2);
-    at.card(2);
     at.traced();
-    expect(at.stone("a")).toContain("fill it in first");
-    const spent = seated(1, "ab.AB.cd.CD.de.DE.ac.bcd");
-    spent.stone("a");
-    spent.card(2);
-    spent.stone("a");
-    expect(spent.play().used).toBe(1);
+    at.traced();
+    expect(at.status()).toContain("Tries left: 0");
   });
 
   it("solves from a position part of the way, within the guesses left", () => {

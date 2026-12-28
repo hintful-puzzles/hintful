@@ -89,6 +89,31 @@ every game ended proved.
   compiles them. A sentence of this game's crashed a hint in play, and the same
   gap was open in every probed game.
 
+## Redesigned for a newcomer (2026-12-28)
+
+The owner played the first version and could not tell how to play it: the layout
+and the words were unclear, and the hint gave a move and no reason for it. Ten
+reviewers (subagents that saw only the screen, new ones each round) then played it
+in five rounds, each round's faults mended before the next. None of the last five
+met anything that would have made them quit.
+
+- **"Card", "stone", "suppose", "break", "trace" and "combine" gave way to "clue"
+  and "try"**, "or" is written between the letters of a clue, and hints use the
+  letters and numbers on the board. The engine's code keeps its own words.
+- **A try is made to rule a color out, and the hint says so.** The first version
+  made the same guess and hid that it was meant to fail, which read as bad advice.
+- **A band between letters and clues always says what to do next**, and says why a
+  press did nothing. The status line stays one length, since a longer one moved the
+  board under the player's finger.
+- **A clue that can't be met is no alarm**, and the clue it is worked out to is
+  shown whole: the first version struck out the very letter it had just proved.
+- **"Why?" steps and "Skip" reach the same clue.** Working it out by hand read as
+  clerical in every round, and as the point of the game to some: so it is offered.
+- **Only a try that fails is used up.** Charging for a try taken back punished the
+  player for what the board had asked them to do.
+- **A save of the first version opens.** A clue that proves a letter now fills it
+  in by the same move, which the move says, so an older log replays as it was made.
+
 ## Open
 
 - The name.

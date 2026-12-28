@@ -2,181 +2,208 @@
 
 ## Purpose
 
-Suppose is a puzzle of letters that are each black or white, and cards that
-each show a few stones, at least one of them right. The player proves every
-letter by supposing colors, seeing which card breaks, and keeping the card
-that says why.
+Suppose is a puzzle of letters that are each black or white, and clues that each
+show a few letters in a color, at least one of which holds. The player proves
+every letter by trying colors, seeing which clue then can't be met, and keeping
+the new clue that says why.
 
 ## ADDED Requirements
 
 ### Requirement: Rules: A board is won by proof
 
-The game SHALL be solved only once every letter is settled with no guess
-standing. A board filled in under a guess that fits every card SHALL stay
-unsolved, and the status bar SHALL say that it rests on a guess.
+The game SHALL be solved only once every letter is settled with no try standing.
+A board filled in under a try that fits every clue SHALL stay unsolved, and the
+board SHALL say that this is no proof and how to take the try back.
 
-#### Scenario: A guess that happens to be right
-- **WHEN** a guess and what follows from it settle every letter, and no card
-  breaks
-- **THEN** the board is not solved, and taking the guess back leaves it open
+#### Scenario: A try that happens to be right
+- **WHEN** a try and what follows from it settle every letter, and every clue is
+  met
+- **THEN** the board is not solved, and taking the try back leaves it open
 
-### Requirement: Rules: A letter is supposed only where nothing is forced
+### Requirement: Rules: A color is tried only where nothing is forced
 
-The game SHALL refuse a guess while a card has one stone left that can be
-right, while a card is being traced, and once the board's guesses are used, so
-that every letter that follows rests on the guess that led to it.
+The game SHALL refuse a try while a clue has only one letter left that can hold,
+while a clue is being worked out, and once the board's tries are used up, so that
+every letter that follows rests on the try that led to it. Any number of tries
+SHALL be able to stand at once.
 
-#### Scenario: A stone pressed while a card has one left
-- **WHEN** a card has one stone left that can be right, and an open letter's
-  stone is pressed
-- **THEN** no guess is made, and the status bar says to fill the card in first
+#### Scenario: A color pressed while a clue is down to one
+- **WHEN** a clue has only one letter left that can hold, and another letter's
+  color is pressed
+- **THEN** no try is made, and the board says to press that clue first
 
-### Requirement: Rules: A broken card is traced to one that is kept
+### Requirement: Rules: A clue that can't be met is worked out to a new one
 
-When no stone of a card can be right, the player SHALL combine it with a card
-that settled one of its letters, in any order, until one of its stones rests on
-the latest guess. The card SHALL then be kept, and every guess it does not rest
-on SHALL be taken back. A stone proved wrong SHALL leave the card.
+When no letter of a clue can hold, the player SHALL combine it with a clue that
+forced one of its letters, in any order, until one of its letters rests on the
+latest try. The new clue SHALL then be kept, and every try it does not rest on
+SHALL be taken back. A letter proved the other color SHALL leave the clue. One
+press SHALL be able to take every step at once, to the same new clue.
 
-#### Scenario: A guess that had no part in it
-- **WHEN** A, C and E are supposed in turn, and the card that breaks is traced
-  to one of B and E, B resting on A
-- **THEN** the guesses of C and E are taken back and that of A stands
+#### Scenario: A try that had no part in it
+- **WHEN** A, C and E are tried in turn, and the clue that can't be met is worked
+  out to one of B and E, B resting on A
+- **THEN** the tries of C and E are taken back and that of A stands
 
-### Requirement: Rules: Two cards combine where they disagree about one letter
+### Requirement: Rules: Two clues combine where they disagree on one letter
 
-With no guess standing, the player SHALL be able to combine two cards that show
-one letter each way, and no other, into a card of the rest of their stones. A
-pair whose card says no more than one on the board SHALL be refused.
+With no try standing and nothing forced, the player SHALL be able to combine two
+clues that show one letter in both colors, and no other, into a clue of the rest
+of their letters. A pair whose clue says no more than one on the board SHALL be
+refused.
 
-#### Scenario: Two cards that disagree twice
-- **WHEN** a card of a black A and a black B and one of a white A and a white B
-  are combined
-- **THEN** no card is made, and the status bar says they disagree about more than
-  one letter
+#### Scenario: Two clues that disagree twice
+- **WHEN** a clue of black A or black B and one of white A or white B are combined
+- **THEN** no clue is made, and the board says they disagree on more than one
+  letter
 
-### Requirement: Rules: Running out of guesses does not lose
+### Requirement: Rules: Running out of tries does not lose
 
-A board SHALL have no lost state. A player with no guess left SHALL still be
-able to prove the board by combining cards.
+A board SHALL have no lost state. A player with no try left SHALL still be able to
+prove the board by combining clues.
 
-#### Scenario: A hint with no guess left
-- **WHEN** the board's guesses are used, none stands and no card can be filled in
-- **THEN** the hint rings two cards to combine, and following it proves the board
+#### Scenario: A hint with no try left
+- **WHEN** the board's tries are used up, none stands and nothing is forced
+- **THEN** the hint rings two clues to combine, and following it proves the board
 
-### Requirement: Rules: Taking back a guess is free only where nothing followed
+### Requirement: Rules: Only a try that fails is used up
 
-A guess taken back SHALL count as used unless no letter was filled in from it.
-Undo SHALL take back a guess and its cost together, with any card it led to.
+A try SHALL count as used only once a clue can't be met under it. One that stands,
+is taken back, or is undone with the one that failed SHALL NOT be counted.
 
-#### Scenario: A guess pressed by accident
-- **WHEN** a letter is supposed and the guess is taken back at once
-- **THEN** the guesses used are as before it
+#### Scenario: A harmless try under one that fails
+- **WHEN** a try that leads nowhere stands, and a second one leaves a clue with
+  nothing
+- **THEN** one try is used
+
+### Requirement: Rules: A new clue of one letter proves it
+
+A new clue that shows one letter alone SHALL settle that letter by the move that
+makes the clue.
+
+#### Scenario: A single try that fails
+- **WHEN** a try of white D is worked out to a clue of black D alone, and the clue
+  is added
+- **THEN** D is proved black without another press
 
 ### Requirement: Rules: Nothing the player makes can be a mistake
 
-Check & save SHALL report no mistake on any position, since a proved letter and
-a kept card follow from the cards, and a guess is no claim.
+Check & save SHALL report no mistake on any position, since a proved letter and a
+kept clue follow from the clues, and a try is no claim.
 
-#### Scenario: Check & save under a wrong guess
-- **WHEN** a guess against the answer stands and the board is checked
+#### Scenario: Check & save under a wrong try
+- **WHEN** a try against the answer stands and the board is checked
 - **THEN** no mistake is reported
 
-### Requirement: Params: The guesses allowed say how hard a board is
+### Requirement: Params: The tries allowed say how hard a board is
 
-The params SHALL be the number of letters and the number of guesses, and no
+The params SHALL be the number of letters and the number of tries, and no
 difficulty tier SHALL be offered beside them.
 
 #### Scenario: A preset's name
-- **WHEN** a board of 8 letters and 4 guesses is offered
-- **THEN** it is named "8 letters, 4 guesses"
+- **WHEN** a board of 8 letters and 4 tries is offered
+- **THEN** it is named "8 letters, 4 tries"
 
-### Requirement: Description: A game ID writes the cards as letters
+### Requirement: Description: A game ID writes the clues as letters
 
-A game ID SHALL write each card as the letters it shows, in order, a small
-letter for black and a capital for white, with a period between two cards. It
-SHALL refuse a card whose letters are out of order or repeated, a letter the
-board does not have, and cards that leave no answer or several.
+A game ID SHALL write each clue as the letters it shows, in order, a small
+letter for black and a capital for white, with a period between two clues. It
+SHALL refuse a clue whose letters are out of order or repeated, a letter the
+board does not have, and clues that leave no answer or several.
 
-#### Scenario: Cards with several answers
-- **WHEN** a game ID whose cards leave two answers is loaded
+#### Scenario: Clues with several answers
+- **WHEN** a game ID whose clues leave two answers is loaded
 - **THEN** it is refused
 
-### Requirement: Generation: A board takes one guess fewer than it allows
+### Requirement: Generation: A board takes one try fewer than it allows
 
-A dealt board SHALL have one answer, no card that the rest do without, and a
-line of the hint's that proves it in one guess fewer than the board allows.
+A dealt board SHALL have one answer, no clue that the rest do without, and a line
+of the hint's that proves it with one failed try fewer than the board allows and
+no two clues combined by hand.
 
-#### Scenario: A board of three guesses
-- **WHEN** a board that allows three guesses is dealt and the hint followed
-- **THEN** the board is proved with two guesses used
+#### Scenario: A board of three tries
+- **WHEN** a board that allows three tries is dealt and the hint followed
+- **THEN** the board is proved with two tries used
 
 ### Requirement: Solver: Solve plays the line that proves the board
 
-Solve SHALL prove the board from the player's position, keeping the cards and
-the letters they have proved, within the guesses that are left.
+Solve SHALL prove the board from the player's position, keeping the clues and the
+letters they have proved, within the tries that are left.
 
-#### Scenario: Solve under a guess
-- **WHEN** Solve is asked for with a guess standing
-- **THEN** every letter is proved and no guess stands
+#### Scenario: Solve under a try
+- **WHEN** Solve is asked for with a try standing
+- **THEN** every letter is proved and no try stands
 
 ### Requirement: Controls: A press that can do nothing says why
 
-A press on a stone, a card or the card being traced that makes no move SHALL
-change nothing on the board and cost no guess, and the status bar SHALL say why
-it made none.
+A press on a color, a clue or the clue being worked out that makes no move SHALL
+change nothing on the board and use no try, and the board SHALL say why it made
+none, in the place where it says what to do next.
 
-#### Scenario: A card with two stones open under a guess
-- **WHEN** a guess stands and a card with two stones that can be right is pressed
-- **THEN** the board does not change, and the status bar says how many it has
+#### Scenario: A clue with two letters open under a try
+- **WHEN** a try stands and a clue with two letters that can hold is pressed
+- **THEN** no letter changes, and the board says how many the clue still has
 
-### Requirement: Hint: A forced step says why, and a guess counts
+### Requirement: Hint: Every step says why, by the board's own names
 
-The hint SHALL say of every filled letter, combined card and kept card what
-forces it. In suggesting a guess it SHALL say only how many letters follow and
-whether a card then breaks, and never that the guess is right.
+The hint SHALL name letters by their color and clues by their number. It SHALL say
+of every filled letter, combined clue and kept clue what forces it, and of a try
+what follows from it, by which clue, and which clue then has nothing left. It
+SHALL say that a try rules a color out only where no other try stands.
 
-#### Scenario: A guess that breaks a card
-- **WHEN** the hint suggests a guess from which two letters follow and a card
-  breaks
-- **THEN** it says that two more letters follow, and then a card breaks
+#### Scenario: A first try
+- **WHEN** the hint suggests white B on a board where clue 2 then forces black C
+  and clue 5 can't be met
+- **THEN** it says to try white B to rule it out, that black C (clue 2) follows,
+  and that clue 5 has nothing left
 
-### Requirement: Hint: A suggested guess leaves a card behind
+### Requirement: Hint: A suggested try leaves a new clue behind
 
-The hint SHALL suppose a letter against the board's answer, taking one that
-breaks a card soonest where one does, so that following it always ends in a new
-card. Once the guesses are used it SHALL combine cards instead.
+The hint SHALL suggest a try that leaves a clue with nothing soonest, and where
+none does, a color against the board's answer under which one more try does. Where
+there is neither, it SHALL combine clues instead.
 
-#### Scenario: A board filled in by a lucky guess
-- **WHEN** every letter is settled under a guess and a hint is asked for
-- **THEN** it asks for the guess to be taken back, and then supposes a letter
-  against what the board showed
+#### Scenario: A board filled in by a lucky try
+- **WHEN** every letter is settled under a try and a hint is asked for
+- **THEN** it asks for the try to be taken back, and then tries a color that fails
 
-### Requirement: Status bar: The guesses used, and why a press did nothing
+### Requirement: Status bar: The tries left and the letters proved
 
-The status bar SHALL show the guesses used and allowed, and after them the
-reason the last press made no move, until the next move.
+The status bar SHALL show the tries left and how many letters are proved, and
+nothing else, so that its length never moves the board.
 
-#### Scenario: A press and then a move
-- **WHEN** a press that did nothing is followed by one that makes a move
-- **THEN** the status bar shows the guesses alone
+#### Scenario: A press that does nothing
+- **WHEN** a press makes no move
+- **THEN** the status bar is as it was
 
 ### Requirement: Look: A letter shows what it rests on
 
-A settled letter SHALL say beneath it whether it is proved, which guess it is or
-which card settled it, and a proved letter SHALL be boxed more heavily. Nothing
-SHALL be told by color alone.
+A settled letter SHALL say beneath it whether it is proved, a try, or forced by
+which clue, and a proved letter SHALL be boxed more heavily. Nothing SHALL be told
+by color alone.
 
-#### Scenario: A letter that follows from a guess
-- **WHEN** card 2 settles B under the first guess
-- **THEN** "by card 2" is written beneath B, and "guess 1" beneath the letter
-  supposed
+#### Scenario: A letter that follows from a try
+- **WHEN** clue 2 settles B under the only try
+- **THEN** "by clue 2" is written beneath B, and "your try" beneath the letter
+  tried
 
-### Requirement: Look: A card ready to settle a letter is not marked
+### Requirement: Look: The board says what to do and not where
 
-The board SHALL draw a card with one stone left like any other, since finding
-it is the player's part.
+The board SHALL always say, between the letters and the clues, what the player can
+do next. Where a clue is down to one it SHALL say that there is one and not which,
+and SHALL draw that clue like any other, since finding it is the player's part.
 
-#### Scenario: A guess that leaves a card one stone
-- **WHEN** a guess leaves a card one stone that can be right
-- **THEN** its wrong stones are struck through and its border is as before
+#### Scenario: A try that leaves a clue one letter
+- **WHEN** a try leaves clue 3 one letter that can hold
+- **THEN** the board says that a clue has only one left, and clue 3's border is as
+  before
+
+### Requirement: Look: A new clue moves no other
+
+Once the board's places are full, a new clue SHALL take the place of one that says
+nothing more, and no other clue SHALL move.
+
+#### Scenario: A clue made on a full board
+- **WHEN** every place is taken, one by a clue that a proved letter meets, and a
+  clue is made
+- **THEN** it is shown in that place, and the rest stay where they are

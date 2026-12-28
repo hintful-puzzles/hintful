@@ -1,12 +1,13 @@
 /**
  * The hint of a board of cards (`play.cards`): the line that proves it
  * (`plan.ts`), a step at a time, in the words of `play.cards.says`. Every step
- * is forced and says why but a guess, which only counts what it settles.
+ * is forced and says why, in the letters and numbers the board shows, but a
+ * guess, which says what follows from it and which card it breaks.
  */
 
 import type { HintStep } from "../../contract/game.ts";
 import { narratedStep } from "../../contract/game.ts";
-import { CELL, type MarkKind } from "../../contract/hint-words.ts";
+import { CELL, joinOr, joinWith, type MarkKind } from "../../contract/hint-words.ts";
 import type { Point } from "../../contract/types.ts";
 import { type Clauses, statedSentence } from "../../hint/stated.ts";
 import type { FillBoard, FillModule } from "../board.ts";
@@ -14,9 +15,27 @@ import type { Edit } from "../edit.ts";
 import type { FillGame } from "../game.ts";
 import type { FillHint } from "../hint.ts";
 import type { FillMove } from "../notes.ts";
-import { type CardsPlay, letterOf, valueShown } from "./cards.ts";
-import { type CardsBoard, type CardsStep, lineFrom, stepped } from "./plan.ts";
-import { answersIn, dealtCards, guessLimit, playOf } from "./state.ts";
+import {
+  type Card,
+  type CardsPlay,
+  cardsOn,
+  fillIn,
+  isAsBroken,
+  letterOf,
+  liveStones,
+  type Stone,
+  stoneOf,
+  valueShown,
+} from "./cards.ts";
+import { letterName, stoneName } from "./names.ts";
+import {
+  type Ahead,
+  type CardsBoard,
+  type CardsStep,
+  lineFrom,
+  stepped,
+} from "./plan.ts";
+import { answersIn, dealtCards, guessLimit, makingEdit, playOf } from "./state.ts";
 
 /** What a board of cards says in its hint, by the step. */
 export interface CardsSays {
@@ -46,80 +65,180 @@ type Rung = (typeof RUNGS)[number];
 
 /** A card, by its number, and the one being traced, as marks. */
 export const CARD: MarkKind<Point> = { name: "card", key: ({ x }) => String(x) };
+/** One of a letter's two stones, by its number. */
+export const STONE: MarkKind<Point> = { name: "stone", key: ({ x }) => String(x) };
 export const TRACED: Point = { x: -1, y: 0 };
 
 const point = (x: number): Point => ({ x, y: 0 });
 
-/** What a step marks and counts. */
+/** What a step marks and says. A word is a list of one, since a number of its
+ * own would be read as a color. */
 interface Shown {
   readonly rung: Rung;
   readonly edit: Edit;
-  readonly ring: {
-    readonly letter?: readonly Point[];
-    readonly card?: readonly Point[];
-  };
-  readonly outline: {
-    readonly card?: readonly Point[];
-    readonly letter?: readonly Point[];
-  };
-  readonly terms: Readonly<Record<string, number | boolean>>;
+  readonly ring: Marked;
+  readonly outline: Marked;
+  readonly terms: Readonly<Record<string, number | boolean | readonly string[]>>;
 }
 
-const NOTHING = { ring: {}, outline: {}, terms: {} };
+interface Marked {
+  readonly letter?: readonly Point[];
+  readonly card?: readonly Point[];
+  readonly stone?: readonly Point[];
+}
 
-/** A step that settles a letter, or supposes one. */
-function letterShown(step: CardsStep & { readonly does: "fill" | "suppose" }): Shown {
-  const x = letterOf(step.stone);
-  const color = valueShown(step.stone);
-  const ring = { letter: [point(x)] };
-  if (step.does === "fill")
-    return {
-      rung: "fill",
-      edit: { fill: [step.card, x] },
-      ring,
-      outline: { card: [point(step.card)] },
-      terms: { color },
-    };
+/** A board's own names for what its hint speaks of. */
+interface Names {
+  readonly dealt: readonly Card[];
+  readonly limit: number;
+  color(value: number): string;
+}
+
+const cardName = (i: number): readonly string[] => [String(i + 1)];
+
+/** Stones as words: "black A", "white B or black C". */
+const stonesNamed = (n: Names, stones: Card): readonly string[] => [
+  joinOr(stones.map((s) => stoneName(s, n.color))),
+];
+
+const opposite = (s: Stone): Stone => s ^ 1;
+
+function fillShown(n: Names, p: CardsPlay, card: number, stone: Stone): Shown {
+  const x = letterOf(stone);
+  const sure = fillIn(n.dealt, p, card).level[x] === 0;
   return {
-    rung: step.breaks ? "breaks" : "settles",
-    edit: { suppose: [x, color] },
-    ring,
+    rung: "fill",
+    edit: { fill: [card, x] },
+    ring: { card: [point(card)] },
     outline: {},
-    terms: { color, fills: step.fills, any: step.fills > 0, near: step.near },
+    terms: {
+      card: cardName(card),
+      stone: stonesNamed(n, [stone]),
+      name: [letterName(x)],
+      color: valueShown(stone),
+      now: !sure,
+      many: p.guesses.length > 1,
+    },
   };
 }
 
-function shownOf(p: CardsPlay, step: CardsStep): Shown {
+function tryShown(n: Names, p: CardsPlay, ahead: Ahead): Shown {
+  const { stone, follow, by, broke, near } = ahead;
+  const x = letterOf(stone);
+  return {
+    rung: broke === null ? "settles" : "breaks",
+    edit: { suppose: [x, valueShown(stone)] },
+    ring: { stone: [point(stone)] },
+    outline: broke === null ? {} : { card: [point(broke)] },
+    terms: {
+      stone: stonesNamed(n, [stone]),
+      follow: [
+        joinWith(follow.map((s, k) => `${stoneName(s, n.color)} (clue ${by[k] + 1})`)),
+      ],
+      fills: follow.length,
+      any: follow.length > 0,
+      few: follow.length <= 3,
+      near,
+      alone: p.guesses.length === 0,
+      broke: cardName(broke ?? 0),
+    },
+  };
+}
+
+/** What is said of two cards that show a letter each way: `needs`, what is left
+ * of the first where that letter is not `held`, and `rest` of the second where
+ * it is. */
+function eitherWay(n: Names, stone: Stone, [first, second]: readonly [Card, Card]) {
+  const x = letterOf(stone);
+  const without = (c: Card) => c.filter((s) => letterOf(s) !== x);
+  const [needs, rest] = [without(first), without(second)];
+  return {
+    name: [letterName(x)],
+    held: [n.color(valueShown(stone))],
+    other: [n.color(valueShown(opposite(stone)))],
+    needs: stonesNamed(n, needs),
+    rest: stonesNamed(n, rest),
+    union: stonesNamed(
+      n,
+      [...new Set([...needs, ...rest])].sort((s, t) => s - t),
+    ),
+  };
+}
+
+type Does<K extends CardsStep["does"]> = CardsStep & { readonly does: K };
+
+function traceShown(n: Names, p: CardsPlay, { card, stone }: Does<"trace">): Shown {
+  const x = letterOf(stone);
+  const reason = liveStones(p, cardsOn(n.dealt, p)[card]);
+  return {
+    rung: "trace",
+    edit: { trace: [card, x] },
+    ring: { card: [point(card)] },
+    outline: { letter: [point(x)] },
+    terms: {
+      ...eitherWay(n, opposite(stone), [reason, p.work ?? []]),
+      card: cardName(card),
+      broke: cardName(p.broke ?? 0),
+      first: isAsBroken(n.dealt, p),
+    },
+  };
+}
+
+function combineShown(
+  n: Names,
+  p: CardsPlay,
+  { pair, letter }: Does<"combine">,
+): Shown {
+  const [a, b] = pair.map((i) => liveStones(p, cardsOn(n.dealt, p)[i]));
+  const stone = a.find((s) => letterOf(s) === letter) as Stone;
+  return {
+    rung: "combine",
+    edit: makingEdit(n.dealt, p, pair),
+    ring: { card: pair.map(point) },
+    outline: { letter: [point(letter)] },
+    terms: {
+      ...eitherWay(n, stone, [a, b]),
+      one: cardName(pair[0]),
+      two: cardName(pair[1]),
+    },
+  };
+}
+
+function dropShown(n: Names, p: CardsPlay): Shown {
+  const x = p.guesses.at(-1) as number;
+  const stone = stoneOf(x, p.held[x]);
+  return {
+    rung: p.held.includes(0) ? "spent" : "filled",
+    edit: { drop: [] },
+    ring: { letter: [point(x)] },
+    outline: {},
+    terms: {
+      stone: stonesNamed(n, [stone]),
+      opposite: stonesNamed(n, [opposite(stone)]),
+      out: p.used >= n.limit,
+    },
+  };
+}
+
+function shownOf(n: Names, p: CardsPlay, step: CardsStep): Shown {
   switch (step.does) {
     case "fill":
+      return fillShown(n, p, step.card, step.stone);
     case "suppose":
-      return letterShown(step);
-    case "trace": {
-      const x = letterOf(step.stone);
-      return {
-        ...NOTHING,
-        rung: "trace",
-        edit: { trace: [step.card, x] },
-        ring: { card: [point(step.card)] },
-        outline: { letter: [point(x)] },
-      };
-    }
-    case "keep":
-      return { ...NOTHING, rung: "keep", edit: { keep: [] }, ring: { card: [TRACED] } };
+      return tryShown(n, p, step);
+    case "trace":
+      return traceShown(n, p, step);
     case "combine":
-      return {
-        ...NOTHING,
-        rung: "combine",
-        edit: { combine: step.pair },
-        ring: { card: step.pair.map(point) },
-        outline: { letter: [point(step.letter)] },
-      };
+      return combineShown(n, p, step);
     case "drop":
+      return dropShown(n, p);
+    case "keep":
       return {
-        ...NOTHING,
-        rung: p.held.includes(0) ? "spent" : "filled",
-        edit: { drop: [] },
-        ring: { letter: [point(p.guesses.at(-1) as number)] },
+        rung: "keep",
+        edit: makingEdit(n.dealt, p, null),
+        ring: { card: [TRACED] },
+        outline: {},
+        terms: { union: stonesNamed(n, p.work ?? []) },
       };
   }
 }
@@ -135,24 +254,41 @@ function sameMove(made: Edit, asked: Edit): boolean {
   return JSON.stringify(made[key]) === JSON.stringify(asked[key]);
 }
 
+/** Where the numbers that stand for words begin, past every color's. */
+const WORDS_FROM = 100;
+
+/** `terms` with each word a number, and what each number says: a reference's
+ * own words may hold a value and no other words. */
+function spoken(terms: Shown["terms"], names: Names) {
+  const words: string[] = [];
+  const numbered = Object.fromEntries(
+    Object.entries(terms).map(([name, t]) => [
+      name,
+      typeof t === "object" ? WORDS_FROM + words.push(t[0]) - 1 : t,
+    ]),
+  );
+  const value = (n: number): string =>
+    n < WORDS_FROM ? names.color(n) : words[n - WORDS_FROM];
+  return { terms: numbered, value };
+}
+
 /** `step` of the line from `p`, in the words of `says`. */
 function stepShown(
   says: CardsSays,
-  colorName: (value: number) => string,
+  names: Names,
   p: CardsPlay,
   step: CardsStep,
 ): HintStep<FillMove, FillHint, string> {
-  const { rung, edit, ring, outline, terms } = shownOf(p, step);
+  const { rung, edit, ring, outline, terms } = shownOf(names, p, step);
   const words = statedSentence(
     says[rung],
     {
       kind: CELL,
-      kinds: { letter: CELL, card: CARD },
+      kinds: { letter: CELL, card: CARD, stone: STONE },
       at: point,
       ring: [],
       marks: { ring: { ...ring }, outline: { ...outline } },
-      terms,
-      value: colorName,
+      ...spoken(terms, names),
     },
     null,
     // A guess is one of several, and not forced.
@@ -183,9 +319,10 @@ export function cardsHint(
     rungs: RUNGS,
     plan(b) {
       const board = plannedOn(module, b);
+      const names = { dealt: board.dealt, limit: board.limit, color: colorName };
       let p = playOf(b);
       const steps = lineFrom(board, p).steps.map((step) => {
-        const shown = stepShown(says, colorName, p, step);
+        const shown = stepShown(says, names, p, step);
         p = stepped(board.dealt, p, step);
         return shown;
       });

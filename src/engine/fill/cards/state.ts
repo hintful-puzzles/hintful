@@ -14,18 +14,20 @@ import {
   dropGuess,
   fillIn,
   freshPlay,
-  isRight,
   keepCard,
-  letterOf,
+  provedByLast,
   provedValues,
   stoneOf,
   suppose,
   traceBack,
+  traceWhole,
+  usefulCard,
 } from "./cards.ts";
 import { rowsFor } from "./geometry.ts";
 import { answersOf, lineFrom } from "./plan.ts";
 
-/** A move on the cards. An edit has one of these fields and no other. */
+/** A move on the cards. An edit has one of these fields and no other, but for
+ * `fill` beside `keep` or `combine`, where the card made proves a letter. */
 export interface CardsEdit {
   /** Card, letter: the card's last stone settles the letter. */
   readonly fill?: readonly number[];
@@ -36,6 +38,8 @@ export interface CardsEdit {
   readonly trace?: readonly number[];
   /** Two cards, combined into a third. */
   readonly combine?: readonly number[];
+  /** Present, and empty: the card traced is combined until it can be kept. */
+  readonly skip?: readonly number[];
   /** Present, and empty: the card traced is kept. */
   readonly keep?: readonly number[];
   /** Present, and empty: the last guess is taken back. */
@@ -70,41 +74,45 @@ export const playOf = (b: FillBoard): CardsPlay => slot.of(b);
 export const cardsOf = (module: FillModule, b: FillBoard): readonly Card[] =>
   cardsOn(dealtCards(module, b), playOf(b));
 
-/** Whether card `i` may still say something: no stone of it is proved right, and
- * no shorter card says as much. */
-export function usefulCard(cards: readonly Card[], p: CardsPlay, i: number): boolean {
-  if (cards[i].some((s) => isRight(p, s) && p.level[letterOf(s)] === 0)) return false;
-  return !cards.some(
-    (c) => c.length < cards[i].length && c.every((s) => cards[i].includes(s)),
-  );
-}
-
-/** How many cards across are shown before those with no more to say make
- * room. */
-const ACROSS = 3;
-
-/** The cards the board shows, by number: all of them, or once they are many,
- * those that may still say something or that a letter rests on. */
+/** The cards the board shows, by its places in turn: two across as they were
+ * dealt and made, and once those are full, each one more in the place of the
+ * first that has no more to say, so that no other moves. Past that they are
+ * shown in turn, more across. */
 export function shownCards(module: FillModule, b: FillBoard): readonly number[] {
   const cards = cardsOf(module, b);
   const p = playOf(b);
+  const room = 2 * rowsFor(p.held.length);
   const all = [...cards.keys()];
-  if (all.length <= ACROSS * rowsFor(p.held.length)) return all;
-  return all.filter((i) => usefulCard(cards, p, i) || p.why.includes(i));
+  if (all.length <= room) return all;
+  const needed = (i: number) =>
+    usefulCard(cards, p, i) || p.why.includes(i) || i === p.broke;
+  const places = all.slice(0, room);
+  for (const i of all.slice(room)) {
+    if (!needed(i)) continue;
+    const at = places.findIndex((j) => !needed(j));
+    if (at < 0) return all.filter(needed);
+    places[at] = i;
+  }
+  return places;
 }
 
 function played(module: FillModule, p: CardsPlay, edit: CardsEdit, b: FillBoard) {
   const dealt = dealtCards(module, b);
-  if (edit.fill !== undefined) return fillIn(dealt, p, edit.fill[0]);
+  // A card made is filled in from by the same move where it proves a letter. The
+  // move says so: in the first saves it was a move of its own.
+  const filling = (on: CardsPlay): CardsPlay =>
+    edit.fill === undefined ? on : fillIn(dealt, on, edit.fill[0]);
   if (edit.suppose !== undefined) {
     if (p.used >= guessLimit(module, b)) throw new Error("edit: no guess is left");
     return suppose(dealt, p, stoneOf(edit.suppose[0], edit.suppose[1]));
   }
   if (edit.trace !== undefined) return traceBack(dealt, p, edit.trace[0]);
   if (edit.combine !== undefined)
-    return combineCards(dealt, p, [edit.combine[0], edit.combine[1]]);
-  if (edit.keep !== undefined) return keepCard(p);
+    return filling(combineCards(dealt, p, [edit.combine[0], edit.combine[1]]));
+  if (edit.keep !== undefined) return filling(keepCard(p));
+  if (edit.skip !== undefined) return traceWhole(dealt, p);
   if (edit.drop !== undefined) return dropGuess(p);
+  if (edit.fill !== undefined) return fillIn(dealt, p, edit.fill[0]);
   if (edit.prove !== undefined) {
     const found = answersIn(module, b);
     if (found.kind !== "one") throw new Error("edit: the cards have no one answer");
@@ -138,7 +146,7 @@ export const cardsState = {
   claims: (module) => hasModeKey("cards", module),
   fresh: (_module, _sp, board) => freshPlay(board.values.length),
   asDealt: (p) => freshPlay(p.held.length),
-  fields: ["fill", "suppose", "trace", "combine", "keep", "drop", "prove"],
+  fields: ["fill", "suppose", "trace", "combine", "keep", "skip", "drop", "prove"],
   apply: played,
   answers: answersIn,
   fill: () => ({ prove: [] }),
@@ -153,3 +161,18 @@ export const cardsState = {
   marks: [value],
   noUnits: true,
 } satisfies BoardState<CardsPlay>;
+
+/** The edit that keeps the card traced, or makes one of `pair`, and fills in the
+ * letter it then proves. */
+export function makingEdit(
+  dealt: readonly Card[],
+  p: CardsPlay,
+  pair: readonly [number, number] | null,
+): CardsEdit {
+  const made = pair === null ? keepCard(p) : combineCards(dealt, p, pair);
+  const proved = provedByLast(dealt, made);
+  return {
+    ...(pair === null ? { keep: [] } : { combine: pair }),
+    ...(proved === null ? {} : { fill: proved }),
+  };
+}

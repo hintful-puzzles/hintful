@@ -63,7 +63,7 @@ export const SQUARE_GRID =
   "The grid is square, so it is the same shape either way round.";
 
 /** The `transposeParams` reason of a game played on one row. */
-export const ONE_ROW = "The board is a single row, which has no other way round.";
+export const ONE_ROW = "The board's size is one number, so it has no other way round.";
 
 /** The `mistakes.find` reason of a board probed by rows with no notes. */
 export const NO_MARKS =

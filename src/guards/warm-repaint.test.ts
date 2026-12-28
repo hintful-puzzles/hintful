@@ -97,6 +97,10 @@ function* searchBoards(game: AnyGame): Generator<string> {
  * may name it (`testing/hint-binding.ts`).
  */
 const UNREACHED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  suppose: {
+    "ring|cell":
+      "the try to take back, on a board filled in under it or stuck: the player's own, since the hint makes none that comes to either",
+  },
   guess: {
     "ring|cell":
       "Its hint rings the colors it suggests in the answer row's notes and no " +

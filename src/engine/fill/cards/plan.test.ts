@@ -78,7 +78,7 @@ describe("the line that proves a board of cards", () => {
     let guessing = 0;
     let filled = 0;
     let tracing = 0;
-    for (let k = 0; k < 200; k++) {
+    for (let k = 0; k < 500; k++) {
       const { cards, answer } = dealt();
       const from = wandered(cards, k % 25);
       if (from.guesses.length > 0) guessing++;
@@ -99,9 +99,10 @@ describe("the line that proves a board of cards", () => {
     for (let k = 0; k < 60; k++) {
       const { cards, answer } = dealt();
       const from = wandered(cards, k % 25);
-      const { steps, end } = lineFrom({ dealt: cards, answer, limit: from.used }, from);
+      const { steps, end } = lineFrom({ dealt: cards, answer, limit: 0 }, from);
       expect(provedValues(end)).toEqual(answer);
-      expect(end.used).toBeLessThanOrEqual(from.used);
+      // Only a guess the player had standing may still break a card.
+      expect(end.used).toBeLessThanOrEqual(from.used + from.guesses.length);
       if (steps.some((s) => s.does === "combine")) combining++;
     }
     expect(combining).toBeGreaterThan(20);
@@ -116,13 +117,13 @@ describe("the line that proves a board of cards", () => {
     ];
     const p = freshPlay(3);
     expect(ahead(cards, p, stoneOf(0, SECOND))).toMatchObject({
-      fills: 2,
-      breaks: true,
+      follow: [stoneOf(1, FIRST), stoneOf(2, FIRST)],
+      broke: 2,
     });
     // Nor does a right break one, but then supposing b does.
     expect(ahead(cards, p, stoneOf(0, FIRST))).toMatchObject({
-      fills: 0,
-      breaks: false,
+      follow: [],
+      broke: null,
       near: true,
     });
   });

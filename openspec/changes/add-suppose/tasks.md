@@ -1,6 +1,7 @@
 ## Next
 
-The owner's acceptance of the game, played in the app, and of its name.
+The owner's second playtest, after the redesign for newcomers (design.md), and the
+name.
 
 ## 1. The engine's `cards` mode
 
@@ -25,3 +26,4 @@ The owner's acceptance of the game, played in the app, and of its name.
 - [x] 3.1 Played in the app by pointer, touch and keyboard, light and dark
 - [x] 3.2 Hints read cold by a subagent, twice
 - [ ] 3.3 Gate, commit, push, and bring the game to the owner
+- [x] 3.4 Redesigned after the owner's first playtest, over five rounds of newcomers

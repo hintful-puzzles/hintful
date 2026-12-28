@@ -14,14 +14,14 @@ import { cardsGesture, cardsVerbs } from "./input.ts";
 import { cardsOf, guessLimit, playOf } from "./state.ts";
 import { cardsUi } from "./ui.ts";
 
-/** The guesses used, and why the last press did nothing, or that a board filled
- * in under a guess is not proved. */
-function statusOf(module: FillModule, b: FillBoard, said: string): string {
-  const p = playOf(b);
-  const count = `Guesses: ${p.used}/${guessLimit(module, b)}`;
-  if (said !== "") return `${count} · ${said}`;
-  const filled = p.work === null && !p.held.includes(0) && !isProved(p);
-  return filled ? `${count} · This fits every card, but it rests on a guess` : count;
+/** The tries left, and how much is proved: one length all game, so that the
+ * board never moves for it. What to do next is the band's to say. */
+function statusOf(module: FillModule, b: FillBoard): string {
+  const { used, work, held, level } = playOf(b);
+  // The try that made a clue fail is used up as it does.
+  const left = guessLimit(module, b) - used - (work === null ? 0 : 1);
+  const proved = held.filter((v, x) => v !== 0 && level[x] === 0).length;
+  return `Tries left: ${left} · Proved: ${proved}/${held.length}`;
 }
 
 export const cards: FillMode = {
@@ -38,7 +38,7 @@ export const cards: FillMode = {
         targetVerbs,
         interpretMove: (b, ui, ds, p, button) =>
           interpretTargetVerbs(targetVerbs, b, ui, ds, p, button),
-        statusbarText: (b, ui) => statusOf(module, b, cardsUi.of(ui).said),
+        statusbarText: (b) => statusOf(module, b),
         input: { ignoresSecondaryButton: true },
       },
       start(ui) {

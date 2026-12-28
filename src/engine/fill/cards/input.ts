@@ -1,11 +1,12 @@
 /**
  * The input of a board of cards (`play.cards`): one press on what the player
- * aims at. A stone is supposed, and the last guess pressed again is taken back.
- * A card is filled in from where one of its stones is left; while a card is
- * traced, pressed to combine it with that one; and else is the first or second
- * of two to combine. The card traced is pressed to keep it.
+ * aims at. A stone is tried, and the last try pressed again is taken back. A
+ * clue is filled in from where one of its stones is left; while a clue is
+ * worked out, pressed to combine it with that one; and else is the first or
+ * second of two to combine. The clue worked out is pressed for its next step,
+ * whatever that is, and to add it.
  *
- * A press that can do nothing says why in the status line, and costs nothing.
+ * A press that can do nothing says why in the band, and costs nothing.
  */
 
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
@@ -21,13 +22,30 @@ import {
   forcedCards,
   letterOf,
   mayKeep,
+  newestTraced,
   openStones,
   type Stone,
   tracedBy,
   valueShown,
 } from "./cards.ts";
-import { type CardsLayout, cardsLayout, middle, stoneIn, within } from "./geometry.ts";
-import { cardsOf, guessLimit, playOf, shownCards } from "./state.ts";
+import {
+  barButtons,
+  type CardsLayout,
+  cardsLayout,
+  middle,
+  stoneIn,
+  within,
+} from "./geometry.ts";
+import { letterName } from "./names.ts";
+import { NO_TRIES, type Prompted } from "./prompt.ts";
+import {
+  cardsOf,
+  dealtCards,
+  guessLimit,
+  makingEdit,
+  playOf,
+  shownCards,
+} from "./state.ts";
 import { cardsUi } from "./ui.ts";
 
 interface Tiled {
@@ -36,16 +54,28 @@ interface Tiled {
 
 /** What a target's number aims at (`geometry.ts`). */
 type Aim =
-  { readonly stone: Stone } | { readonly traced: true } | { readonly card: number };
+  | { readonly stone: Stone }
+  | { readonly traced: true }
+  | { readonly skip: true }
+  | { readonly card: number };
 
 const lettersOf = (b: FillBoard): number => b.values.length;
 const tracedAt = (b: FillBoard): number => 2 * lettersOf(b);
 
-function aimOf(b: FillBoard, x: number): Aim {
+/** The button that works a clue out whole, numbered after every card. */
+const skipAt = (module: FillModule, b: FillBoard): number =>
+  tracedAt(b) + 1 + cardsOf(module, b).length;
+
+function aimOf(module: FillModule, b: FillBoard, x: number): Aim {
   const traced = tracedAt(b);
   if (x < traced) return { stone: x };
+  if (x === skipAt(module, b)) return { skip: true };
   return x === traced ? { traced: true } : { card: x - traced - 1 };
 }
+
+/** Whether the band has a button to work the clue out whole. */
+const maySkip = (b: FillBoard): boolean =>
+  playOf(b).work !== null && !mayKeep(playOf(b));
 
 export const layoutOf = (module: FillModule, b: FillBoard, ts: number): CardsLayout =>
   cardsLayout(lettersOf(b), shownCards(module, b), ts);
@@ -55,11 +85,12 @@ function points(module: FillModule, b: FillBoard, ts: number): (Point | null)[] 
   const on = layoutOf(module, b, ts);
   return [
     ...Array.from({ length: tracedAt(b) }, (_, s) => stoneIn(on, s)),
-    playOf(b).work === null ? null : middle(on.traced),
+    playOf(b).work === null ? null : middle(barButtons(on.traced).next),
     ...cardsOf(module, b).map((_, i) => {
       const box = on.card(i);
       return box === null ? null : middle(box);
     }),
+    maySkip(b) ? middle(barButtons(on.traced).skip) : null,
   ];
 }
 
@@ -69,8 +100,13 @@ function targetAt(module: FillModule, b: FillBoard, ts: number, p: Point): numbe
     const box = on.letter(x);
     // What the letter rests on, written beneath it, is its box's too.
     const tall = { ...box, h: Math.round(box.h * 1.4) };
-    if (within(tall, p)) return 2 * x + (p.x >= box.x + box.w / 2 ? 1 : 0);
+    if (!within(tall, p)) continue;
+    const off = p.x - (box.x + box.w / 2);
+    // Between the two stones is neither, while there are two.
+    if (playOf(b).held[x] === 0 && Math.abs(off) < box.w * 0.08) return -1;
+    return 2 * x + (off >= 0 ? 1 : 0);
   }
+  if (maySkip(b) && within(barButtons(on.traced).skip, p)) return skipAt(module, b);
   if (playOf(b).work !== null && within(on.traced, p)) return tracedAt(b);
   const card = shownCards(module, b).find((i) => {
     const box = on.card(i);
@@ -85,31 +121,43 @@ type Pressed = Edit | { readonly pick: number } | { readonly why: string };
 function pressStone(module: FillModule, b: FillBoard, s: Stone): Pressed {
   const p = playOf(b);
   const x = letterOf(s);
-  if (p.work !== null) return { why: "Trace the broken card back first" };
+  if (p.work !== null)
+    return p.why[x] >= 0 && p.work.some((t) => letterOf(t) === x)
+      ? { trace: [p.why[x], x] }
+      : {
+          why: mayKeep(p)
+            ? "Add the new clue first."
+            : "First find out why this clue can't be met: press Why?",
+        };
   if (p.held[x] !== 0) {
     const last = p.guesses.at(-1);
-    if (x === last && p.held[x] === valueShown(s)) return { drop: [] };
+    if (x === last) return { drop: [] };
     return {
       why:
         p.level[x] === 0
-          ? "That letter is proved"
+          ? `${letterName(x)} is proved.`
           : p.guesses.includes(x)
-            ? "Take back the later guess first"
-            : "That letter follows from a guess",
+            ? "Take back your latest try first."
+            : `${letterName(x)} follows from clue ${p.why[x] + 1}. To undo it, take back your try.`,
     };
   }
   if (forcedCards(cardsOf(module, b), p).length > 0)
-    return { why: "A card has one stone left: fill it in first" };
+    return {
+      why: "First press the clue that has only one left that can hold.",
+    };
   if (p.used >= guessLimit(module, b))
-    return { why: "No guesses left: combine two cards" };
+    return {
+      why: p.guesses.length > 0 ? "No tries left. Take this one back first." : NO_TRIES,
+    };
   return { suppose: [x, valueShown(s)] };
 }
 
 /** A press on card `i` while one is traced. */
 function pressTracing(b: FillBoard, i: number): Pressed {
+  if (mayKeep(playOf(b))) return { why: "Add the new clue first." };
   const stone = tracedBy(playOf(b), i);
   return stone === null
-    ? { why: `Card ${i + 1} settled none of these stones` }
+    ? { why: `Clue ${i + 1} ruled out none of these. Press Why? to see which did.` }
     : { trace: [i, letterOf(stone)] };
 }
 
@@ -123,16 +171,18 @@ function pressPair(
   const p = playOf(b);
   if (picked < 0 || picked === i) return { pick: picked === i ? -1 : i };
   const made = combined(cardsOf(module, b), p, [picked, i]);
-  const both = `Cards ${picked + 1} and ${i + 1}`;
+  const both = `Clues ${picked + 1} and ${i + 1}`;
   switch (made) {
     case "agree":
-      return { why: `${both} disagree about no letter` };
+      return { why: `${both} disagree on no letter, so they make nothing new.` };
     case "many":
-      return { why: `${both} disagree about more than one letter` };
+      return {
+        why: `${both} disagree on more than one letter, so they make nothing new.`,
+      };
     case "known":
-      return { why: `${both} say nothing new` };
+      return { why: `${both} make nothing you don't have already.` };
     default:
-      return { combine: [picked, i] };
+      return makingEdit(dealtCards(module, b), p, [picked, i]);
   }
 }
 
@@ -146,18 +196,44 @@ function pressCard(
   if (p.work !== null) return pressTracing(b, i);
   const open = openStones(p, cardsOf(module, b)[i]);
   if (open?.length === 1) return { fill: [i, letterOf(open[0])] };
-  if (open === null) return { why: `Card ${i + 1} already has a right stone` };
+  if (open === null) return { why: `Clue ${i + 1} is already met.` };
   if (p.guesses.length > 0)
-    return { why: `Card ${i + 1} still has ${open.length} stones that can be right` };
+    return { why: `Clue ${i + 1} still has ${open.length} that can hold.` };
+  // Before two are combined, so that a press meant to fill in is answered.
+  if (forcedCards(cardsOf(module, b), p).length > 0)
+    return {
+      why: `Clue ${i + 1} still has ${open.length} that can hold. Another has only one.`,
+    };
   return pressPair(module, b, i, picked);
+}
+
+/** A press on the clue being worked out: its next step, the newest letter's
+ * first, so that it runs back toward the try. */
+function pressBar(module: FillModule, b: FillBoard): Pressed {
+  const p = playOf(b);
+  if (mayKeep(p)) return makingEdit(dealtCards(module, b), p, null);
+  const x = newestTraced(p);
+  return { trace: [p.why[x], x] };
+}
+
+/** What the band's words are chosen by. */
+export function promptedBy(module: FillModule, b: FillBoard, ui: FillUi): Prompted {
+  const named = module.play?.cards;
+  if (named === undefined) throw new Error("play: no board of cards");
+  return {
+    dealt: dealtCards(module, b),
+    play: playOf(b),
+    limit: guessLimit(module, b),
+    ...cardsUi.of(ui),
+    color: (v) => named.colors[v - 1],
+  };
 }
 
 function pressed(module: FillModule, b: FillBoard, aim: Aim, picked: number): Pressed {
   if ("stone" in aim) return pressStone(module, b, aim.stone);
+  if ("skip" in aim) return { skip: [] };
   if ("card" in aim) return pressCard(module, b, aim.card, picked);
-  return mayKeep(playOf(b))
-    ? { keep: [] }
-    : { why: "More than one stone here follows from the last guess" };
+  return pressBar(module, b);
 }
 
 export function cardsVerbs<D extends Tiled>(
@@ -165,7 +241,7 @@ export function cardsVerbs<D extends Tiled>(
 ): TargetVerbs<FillBoard, FillUi, D, Point, Edit> {
   return {
     geometry: {
-      noun: "stone or a card",
+      noun: "stone or a clue",
       pointerTarget(b, ds, p) {
         const x = targetAt(module, b, ds.tileSize, p);
         return x < 0 ? null : { x, y: 0 };
@@ -185,10 +261,10 @@ export function cardsVerbs<D extends Tiled>(
         stepToNearest(points(module, b, 100), cursor, button),
     },
     primary: {
-      does: "suppose a stone, fill in from a card, or combine two cards",
+      does: "try a color, fill in from a clue, or combine two clues",
       apply(b, { x }, ui): Edit | UiUpdate {
         const slot = cardsUi.of(ui);
-        const made = pressed(module, b, aimOf(b, x), slot.picked);
+        const made = pressed(module, b, aimOf(module, b, x), slot.picked);
         slot.said = "why" in made ? made.why : "";
         if ("why" in made) return UI_UPDATE;
         slot.picked = "pick" in made ? made.pick : -1;
@@ -217,9 +293,11 @@ export function cardsGesture(
       return [2 * x + playOf(b).held[x] - 1];
     }
     if (edit.keep !== undefined) return [tracedAt(b)];
-    if (edit.fill !== undefined) return [cardTarget(edit.fill[0])];
     if (edit.trace !== undefined) return [cardTarget(edit.trace[0])];
-    if (edit.combine === undefined) throw new Error("cards: no gesture for the move");
+    if (edit.combine === undefined) {
+      if (edit.fill === undefined) throw new Error("cards: no gesture for the move");
+      return [cardTarget(edit.fill[0])];
+    }
     const pair = edit.combine;
     if (picked < 0) return pair.map(cardTarget);
     if (!pair.includes(picked)) return [picked, ...pair].map(cardTarget);

@@ -93,13 +93,14 @@ describe("a board of cards", () => {
     expect(p.made).toEqual(cards("BE"));
     expect(p.guesses).toEqual([0]);
     expect(p.held.slice(0, 4)).toEqual([FIRST, FIRST, 0, 0]);
-    expect(p.used).toBe(3);
+    // One guess of the three broke a card.
+    expect(p.used).toBe(1);
   });
 
-  it("gives back a guess nothing was filled in from, and no other", () => {
+  it("takes a guess back as if it was never made, whatever followed", () => {
     const p = suppose(SMALL, freshPlay(4), stoneOf(A, SECOND));
     expect(dropGuess(p)).toEqual(freshPlay(4));
-    expect(dropGuess(fillAll(SMALL, p))).toEqual({ ...freshPlay(4), used: 1 });
+    expect(dropGuess(fillAll(SMALL, p))).toEqual(freshPlay(4));
   });
 
   it("combines two cards that disagree about one letter alone", () => {

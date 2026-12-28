@@ -90,8 +90,8 @@ export function dealCards(
     attempt();
     const answer = Array.from({ length: letters }, () => eitherValue(rs));
     const dealt = cardsRound(answer, rs);
-    const { end } = lineFrom({ dealt, answer, limit }, freshPlay(letters));
-    if (end.used !== limit - 1) {
+    const { steps, end } = lineFrom({ dealt, answer, limit }, freshPlay(letters));
+    if (end.used !== limit - 1 || steps.some((s) => s.does === "combine")) {
       drawRejected("fill: the cards take more or fewer guesses");
       continue;
     }
