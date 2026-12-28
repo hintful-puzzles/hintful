@@ -101,6 +101,19 @@ describe("npm run describe reads the steps a board words outside its techniques"
     expect(found(fixture, was, was)).toEqual([]);
     expect(found(fixture, was, now)).toEqual([expect.stringMatching(/"th(ere|ose)"/)]);
   });
+
+  it("refuses evidence marked only after the move", () => {
+    const look = "look: nothing is scored yet\n          ";
+    const effect = 'effect: "whatever they score';
+    const marked =
+      'effect: "{outline: the outlined row} scores, and whatever they score';
+    const step = `${look}move: "guess {ring: the ringed numbers}"\n          ${effect}`;
+    const late = step.replace(effect, marked);
+    expect(found("guessing", step, late), "beside a look").toEqual([]);
+    expect(found("guessing", step, late.replace(look, ""))).toEqual([
+      expect.stringMatching(/after its move/),
+    ]);
+  });
 });
 
 describe("npm run describe bounds a wording's length", () => {

@@ -122,28 +122,45 @@ function fillShown(n: Names, p: CardsPlay, card: number, stone: Stone): Shown {
   };
 }
 
+/** A guess, shown by the cards it runs through: those that settle a letter after
+ * it, in turn, and the one that then breaks. */
 function tryShown(n: Names, p: CardsPlay, ahead: Ahead): Shown {
-  const { stone, follow, by, broke, near } = ahead;
+  const { stone, follow, by, broke } = ahead;
   const x = letterOf(stone);
+  const through = [...new Set([...by, ...(broke === null ? [] : [broke])])];
+  const needs = follow.map(
+    (s, k) =>
+      `clue ${by[k] + 1} ${k === 0 ? "" : "then "}needs ${stoneName(s, n.color)}`,
+  );
+  const last = follow.at(-1);
   return {
     rung: broke === null ? "settles" : "breaks",
     edit: { suppose: [x, valueShown(stone)] },
     ring: { stone: [point(stone)] },
-    outline: broke === null ? {} : { card: [point(broke)] },
+    outline: { card: through.map(point) },
     terms: {
       stone: stonesNamed(n, [stone]),
-      follow: [
-        joinWith(follow.map((s, k) => `${stoneName(s, n.color)} (clue ${by[k] + 1})`)),
-      ],
-      fills: follow.length,
+      name: [letterName(x)],
+      color: valueShown(stone),
+      clues: [joinWith(through.map((i) => String(i + 1)))],
+      several: through.length > 1,
+      needs: [joinWith(needs)],
+      follow: stonesFollowing(n, follow),
+      // One letter follows, and the card that breaks needs it the other way.
+      clash: follow.length === 1,
+      against: stonesNamed(n, last === undefined ? [] : [opposite(last)]),
       any: follow.length > 0,
-      few: follow.length <= 3,
-      near,
+      fills: follow.length,
       alone: p.guesses.length === 0,
+      many: p.guesses.length > 1,
       broke: cardName(broke ?? 0),
     },
   };
 }
+
+const stonesFollowing = (n: Names, stones: Card): readonly string[] => [
+  joinWith(stones.map((s) => stoneName(s, n.color))),
+];
 
 /** What is said of two cards that show a letter each way: `needs`, what is left
  * of the first where that letter is not `held`, and `rest` of the second where
@@ -280,20 +297,14 @@ function stepShown(
   step: CardsStep,
 ): HintStep<FillMove, FillHint, string> {
   const { rung, edit, ring, outline, terms } = shownOf(names, p, step);
-  const words = statedSentence(
-    says[rung],
-    {
-      kind: CELL,
-      kinds: { letter: CELL, card: CARD, stone: STONE },
-      at: point,
-      ring: [],
-      marks: { ring: { ...ring }, outline: { ...outline } },
-      ...spoken(terms, names),
-    },
-    null,
-    // A guess is one of several, and not forced.
-    step.does === "suppose" ? { kind: "oneOf" } : null,
-  );
+  const words = statedSentence(says[rung], {
+    kind: CELL,
+    kinds: { letter: CELL, card: CARD, stone: STONE },
+    at: point,
+    ring: [],
+    marks: { ring: { ...ring }, outline: { ...outline } },
+    ...spoken(terms, names),
+  });
   const highlights = { area: [], targets: [], marks: [] };
   return narratedStep({ move: edit, rung, words, highlights });
 }

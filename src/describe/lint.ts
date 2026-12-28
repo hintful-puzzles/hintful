@@ -330,6 +330,23 @@ function spokenOf(steps: readonly Step[]): Map<string, Supplied> {
   return out;
 }
 
+/** The roles that mark what a step reasons from, and not what it does. */
+const EVIDENCE: ReadonlySet<string> = new Set(["outline", "stripes", "strand"]);
+
+const marksEvidence = (pieces: readonly Piece[]): boolean =>
+  pieces.some(
+    (p) =>
+      "name" in p &&
+      ((p.role !== null && EVIDENCE.has(p.role)) ||
+        (p.words ?? []).some(marksEvidence)),
+  );
+
+/** Whether `c`, a step of a board whose hint proves, marks what it reasons from
+ * only after its move: where to look comes first (owner, 2026-12-29). A game of
+ * moves marks there what its move opens, which is no evidence for it. */
+const looksLate = (c: StatedClauses): boolean =>
+  c.look === undefined && c.effect !== undefined && marksEvidence(c.effect);
+
 /** What is wrong with a wording's words, one line each. */
 function wordDefects(c: StatedClauses, moveRing = false, keepsIsOut = false): string[] {
   const retired = keepsIsOut ? [RETIRED_PHRASE] : [RETIRED_PHRASE, IS_OUT];
@@ -405,13 +422,13 @@ interface Worded {
   readonly w: Pick<Wording, "label" | "clauses">;
   readonly moveRing?: boolean;
   readonly spoken?: Supplied;
+  /** Whether it is a step of a board whose hint proves. */
+  readonly proves?: true;
 }
 
 /** The steps a fill game's description words outside its techniques, each named
  * by where: what a probed kind says beyond the ladder, and a board of cards. */
-function boardSteps(
-  file: DescriptionFile,
-): { where: string; w: Pick<Wording, "label" | "clauses"> }[] {
+function boardSteps(file: DescriptionFile): Worded[] {
   if (!isFormal(file) || isPlanning(file)) return [];
   const said: [string, object | null][] = [
     ["play.cards.says", file.play?.cards?.says ?? null],
@@ -429,6 +446,7 @@ function boardSteps(
         ? legsOf(label, parts as Clauses).map((leg) => ({
             where,
             w: { label, clauses: parsedParts(leg) },
+            proves: true,
           }))
         : [],
     ),
@@ -494,8 +512,15 @@ function wordingsIn(file: DescriptionFile): Worded[] {
 function wordingFindings(file: DescriptionFile): Finding[] {
   const out: Finding[] = [];
   const keepsIsOut = "produces" in file && file.produces === KEEPS_IS_OUT_PRODUCES;
-  for (const { where: id, w, moveRing, spoken } of wordingsIn(file)) {
+  for (const { where: id, w, moveRing, spoken, proves } of wordingsIn(file)) {
     const where = id === "" ? w.label : `${id} ${w.label}`;
+    if (proves === true && looksLate(w.clauses))
+      out.push({
+        where,
+        error: true,
+        message:
+          "effect: marks what the step reasons from after its move; say it in look",
+      });
     for (const message of wordDefects(w.clauses, moveRing === true, keepsIsOut))
       out.push({ where, error: true, message });
     const shortest = shortestOf(w.clauses, spoken);

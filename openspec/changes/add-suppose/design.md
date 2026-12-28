@@ -102,6 +102,12 @@ met anything that would have made them quit.
   letters and numbers on the board. The engine's code keeps its own words.
 - **A try is made to rule a color out, and the hint says so.** The first version
   made the same guess and hid that it was meant to fail, which read as bad advice.
+- **A hint begins with where to look** (owner, 2026-12-29, on the second playtest).
+  A try was suggested first and its reason given after, and no newcomer had
+  complained. The clues a try sets against each other now come first, which is the
+  deduction itself: a player who sees them clash knows the color must fail before
+  pressing anything. The compiler refuses a step of a board whose hint proves that
+  marks its evidence only after its move.
 - **A band between letters and clues always says what to do next**, and says why a
   press did nothing. The status line stays one length, since a longer one moved the
   board under the player's finger.

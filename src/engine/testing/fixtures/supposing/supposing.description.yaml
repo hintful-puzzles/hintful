@@ -62,11 +62,13 @@ play:
         look: "{ring card: clue {card}} has only {stone} left"
         move: "{name} must be {color}{if now: , as long as your {if many: tries hold | try holds} | }"
       breaks:
-        move: "try {ring stone: {stone}} {if alone: to rule it out | as well}"
-        effect: "{if few: {fills: {follow} follows | {follow} follow} | {numeral fills} letters follow}, and {outline card: clue {broke}} has nothing left"
+        look: "{if clash: {outline card: clues {clues}} clash if {name} is {color}: {needs} and clue {broke} needs {against} | {fit: {outline card: clues {clues}} can't all hold if {name} is {color}: {needs}, and clue {broke} has nothing left | {outline card: clues {clues}} can't all hold if {name} is {color}: {follow} follow, and clue {broke} has nothing left | {outline card: clues {clues}} can't all hold if {name} is {color}: {numeral fills} letters follow, and clue {broke} has nothing left}}"
+        follows: "{ring stone: {stone}} must fail{if alone: | under your {if many: tries | try}}"
+        move: try it
       settles:
-        move: "try {ring stone: {stone}} {if alone: to rule it out | as well}"
-        effect: "{if any: {if few: {fills: {follow} follows | {follow} follow} | {numeral fills} letters follow} | nothing follows yet}, and one more try will leave a clue with nothing"
+        look: "{if any: if {name} is {color}, {outline card: {if several: clues | clue} {clues}} {if several: give | gives} {follow}, and | nothing follows at once if {name} is {color}, but} one more try will make a clue fail"
+        follows: "{ring stone: {stone}} can't last"
+        move: try it
       trace:
         look: "{fit: {ring card: clue {card}} needs {needs} if {outline letter: {name}} is {other}, and {if first: clue {broke} | the clue in the bar} needs {rest} if {name} is {held} | {ring card: clue {card}} and {if first: clue {broke} | the clue in the bar} can't both rely on {outline letter: {name}}}"
         follows: "{fit: {union} must hold whatever {name} is | {union} must hold whatever {name} is | one of the others on them must hold}"

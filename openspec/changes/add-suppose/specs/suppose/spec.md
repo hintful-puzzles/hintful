@@ -144,18 +144,18 @@ none, in the place where it says what to do next.
 - **WHEN** a try stands and a clue with two letters that can hold is pressed
 - **THEN** no letter changes, and the board says how many the clue still has
 
-### Requirement: Hint: Every step says why, by the board's own names
+### Requirement: Hint: Every step says where to look, then why, then what to do
 
-The hint SHALL name letters by their color and clues by their number. It SHALL say
-of every filled letter, combined clue and kept clue what forces it, and of a try
-what follows from it, by which clue, and which clue then has nothing left. It
-SHALL say that a try rules a color out only where no other try stands.
+The hint SHALL name letters by their color and clues by their number. It SHALL
+begin with the clues or the letter a step rests on, and give the move last. Of a
+try it SHALL name every clue the try runs through, what each needs, and the one
+left with nothing.
 
-#### Scenario: A first try
-- **WHEN** the hint suggests white B on a board where clue 2 then forces black C
-  and clue 5 can't be met
-- **THEN** it says to try white B to rule it out, that black C (clue 2) follows,
-  and that clue 5 has nothing left
+#### Scenario: Two clues that a color sets against each other
+- **WHEN** clue 1 shows black D or black E, clue 3 shows black D or white E, and
+  the hint suggests a try
+- **THEN** clues 1 and 3 are outlined first, and the hint says that they clash if D
+  is white, one needing black E and the other white E, so white D must fail
 
 ### Requirement: Hint: A suggested try leaves a new clue behind
 

@@ -2264,7 +2264,8 @@ tens of seconds and hears only the forms its boards reach.
   game's hint legend may teach ("the marked corner") is left to the walk,
   which knows the legend. The steps a board words outside its techniques
   (`probed`'s `says`, `suggests` and `dug`, `play.cards.says`) are held to the
-  same.
+  same, and to saying where to look before what to do: evidence marked only in
+  the `effect`, with no `look`, is refused.
 - **A wording past the limit at its shortest reading** (one-digit numbers,
   one-member lists, the shortest noun a game says, a spelled word at the
   word list's shortest length) is long on every board, and is refused: say it
