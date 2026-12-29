@@ -195,6 +195,8 @@ const TRIALS: Readonly<Record<string, (r: Repo) => Promise<void>>> = {
       r.git("show", "--format=%s", "--name-only", "HEAD"),
       "sent\n\na.txt",
     );
+    // Named by the environment here, and by nothing at all on CI's runners.
+    same("its author", r.git("log", "-1", "--format=%an"), "trial");
     same("its file", r.git("show", "HEAD:a.txt"), `${TEN}sent`);
     same("the later edit", r.read("a.txt"), `${TEN}sent\nlater\n`);
     same("what is staged", r.git("diff", "--cached", "--name-only"), "b.txt");

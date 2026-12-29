@@ -137,7 +137,8 @@ if [ "${GATE_PRECOMMIT:-}" = "1" ] && [ -z "${GATE_SINCE:-}" ] && [ -n "$changed
     echo "✗ these staged files differ in the working tree, and the gate tests the"
     echo "  working tree, so it would test what the commit does not carry:"
     printf '%s\n' "$differs" | sed 's/^/    /'
-    echo "  Stage them as they stand (\`git add\`), or restore them to what is staged."
+    echo "  Stage them as they stand (\`git add\`), restore them to what is staged, or"
+    echo "  commit with \`npm run beside -- commit\`, which gates what is staged alone."
     log_refusal "staged files differ from the working tree"
     exit 1
   fi

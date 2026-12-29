@@ -62,6 +62,7 @@ A change to the engine is tested in the engine:
 | – A test that fails only in a full run | a test passes alone and fails in the suite |
 | Right-sizing the gate | a test is expensive and you are deciding whether to shrink, defer or retire it |
 | – What runs when | you want to know what a commit, a push and CI each test |
+| – Committing while you work | you are about to commit or push, or a `npm run beside` stopped |
 | – Running the slow tier | a refactor moves a solver, a generator or a hint planner |
 | – Showing a refactor changed nothing | a split or rewrite should leave what a game does exactly as it was |
 | – Narrowing a game's own sweep | a game's own property test is expensive |
@@ -737,14 +738,6 @@ and their reasons.
   edits to files the commit does not stage are named and allowed; the gate
   reads them as they stand, so a commit that depends on one passes here and
   fails in CI.
-- **`npm run beside -- commit -F <file>` gates what is staged while you keep
-  editing**: it commits in a worktree through the same hook, and moves this
-  tree's branch onto the commit once it passes, leaving later edits alone. Run
-  it as a background task. `npm run beside -- push` walks the hint sweeps and
-  pushes, from the same place. After a refusal, fix it in
-  `scratchpad/beside/tree`, then `-- carry` and `-- commit`. The commit itself
-  is no faster. Install no dependency while one runs, since the worktree links
-  to this tree's.
 - **Per-game work** is a game's own test files and the cases a cross-game
   guard titles `<id>: …`, and it is nearly all of the suite's time.
 - **A commit to the engine tests no hand-written game's boards.** It runs
@@ -796,6 +789,43 @@ engine or a hint guard, before the push. A planner's 22 games took 34 s, and eve
 game four minutes (2026-12-28). A run just made of `npm run game` on
 the one game a change touches has walked the same cases, and the commit hook
 walks them again, so run one of them and not all three.
+
+### Committing while you work
+
+**Commit and push with `npm run beside`.** The gate reads the tree it runs in,
+so under a plain `git commit` nothing may be edited until it ends. This gates
+the commit in a worktree, through the same hook, and moves your branch onto it
+once it passes; your files and what you staged since are not touched.
+
+1. Stage what the commit carries, a file with later edits included, and run
+   `npm run beside -- commit -F <message file>` **as a background task**: it
+   takes minutes, and its end wakes you. Read its last line: `landed`, or why
+   it stopped.
+2. Go on working. Until it lands, `git status` still shows the commit's files
+   as staged. Stage the next commit on top and leave what was sent staged; make
+   no plain `git commit`, which moves the branch and stops the landing; and
+   install no dependency, since the worktree links to this `node_modules`.
+3. When the session's work is done, `npm run beside -- push`, in the background
+   too. It walks the hint sweeps over the games the push reaches, which after a
+   change to shared code is every game and can take a quarter of an hour, and
+   then pushes. Edits made meanwhile are not read.
+
+One runs at a time and one more waits by itself, so the next commit or the push
+can be started at once. When one stops, the main tree is as it was:
+
+| It says | Do |
+| --- | --- |
+| the commit was refused | Fix it in `scratchpad/beside/tree`, which holds exactly the commit; then `-- carry`, and `-- commit` with no message, which reuses the last. |
+| the fix meets a later edit | The fix is staged. Resolve the conflict marks in your working copy and do not stage over the fix; `-- commit` need not wait for it. |
+| the worktree holds a fix not carried back | `-- carry` it, or drop it with the command it prints. |
+| what is staged has changed under the fix | Make the fix in the main tree, stage it, and drop the worktree's. |
+| the commit it waited for did not land | Mend that one first. What is staged now holds both, so they land as one, or unstage the second. |
+| the branch moved, or `update-ref` failed | Something else committed. Check that `git diff --cached` shows only your change, and commit again. |
+| a run was cut short and is still going | End its process group with the command it prints. |
+| the hint sweeps failed | Nothing was pushed. Fix it as a commit of its own, and push again. |
+
+A plain `git commit` and `git push` run the same hooks and stay right where
+nothing is left to do beside them.
 
 ### Running the slow tier
 

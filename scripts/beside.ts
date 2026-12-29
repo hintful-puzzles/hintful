@@ -17,7 +17,8 @@
  *
  * **`push`** walks the hint sweeps over what the push carries, then pushes.
  *
- * One runs at a time and one more waits. The worktree is kept between runs, and
+ * What to do after each way it can stop is `docs/testing.md` § "Committing
+ * while you work". One runs at a time and one more waits. The worktree is kept between runs, and
  * links to the main tree's `node_modules`, so no dependency changes while one
  * runs.
  */
@@ -38,9 +39,13 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 /** Git tells a hook's children which repository they are in, and would tell
- * every git run here the same. */
+ * every git run here the same. Those variables and no others: the author and
+ * the credentials can come from the environment too. */
+const REPOSITORY = spawnSync("git", ["rev-parse", "--local-env-vars"], {
+  encoding: "utf8",
+}).stdout.split("\n");
 const ENV = Object.fromEntries(
-  Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
+  Object.entries(process.env).filter(([name]) => !REPOSITORY.includes(name)),
 );
 
 class Refusal extends Error {}
