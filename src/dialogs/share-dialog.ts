@@ -88,16 +88,6 @@ export class ShareDialog extends SignalWatcher(AppDialog) {
             `
             : nothing
         }
-        
-        <wa-details id="other" name="share">
-          <div slot="summary">Game ID</div>
-          ${this.renderCopyableInput({
-            label: "Game ID",
-            value: gameId,
-            hint: `In ${puzzleName}, paste it into Open a shared game to play this same game`,
-          })}
-        </wa-details>
-        
       </wa-dialog>
     `;
   }

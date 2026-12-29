@@ -1257,12 +1257,20 @@ export class Puzzle {
     return (await this.board()).formatAsText();
   }
 
-  public async loadGame(data: Uint8Array<ArrayBuffer>): Promise<string | null> {
+  /** Open the save `data`, with the checkpoints kept beside it. The error to
+   * show, or `null`. */
+  public async loadGame(
+    data: Uint8Array<ArrayBuffer>,
+    checkpoints: Iterable<number> = [],
+  ): Promise<string | null> {
     // Loading a saved game (e.g. quick-load) replaces the board; a Hint press
     // after it must show against the loaded state, not apply a stale step.
     this.disarmHintApply();
     this.dealAhead?.stopWaiting();
-    return this.workerPuzzle.loadGame(transfer(data, [data.buffer]));
+    this._checkpoints.open(checkpoints);
+    const error = await this.workerPuzzle.loadGame(transfer(data, [data.buffer]));
+    if (error !== null) this._checkpoints.open(null);
+    return error;
   }
 
   public async saveGame(): Promise<Uint8Array<ArrayBuffer>> {
@@ -1283,10 +1291,6 @@ export class Puzzle {
    */
   get checkpoints(): ReadonlySet<number> {
     return this._checkpoints.moves;
-  }
-
-  set checkpoints(value: Iterable<number>) {
-    this._checkpoints.moves = value;
   }
 
   /**

@@ -1,7 +1,6 @@
 ## Next
 
-All of it is built. It waits for the owner, who asked for it by name, to look at the
-three dialogs; then archive it.
+Done, and accepted by the owner.
 
 ## 1. What a player sees
 
@@ -14,4 +13,4 @@ three dialogs; then archive it.
 - [x] 2.1 Take the rule out of `AGENTS.md` and the guides
 - [x] 2.2 Write the spec deltas, and drop `skip_specs`
 - [x] 2.3 Settle decisions 2 to 4 of `design.md`
-- [ ] 2.4 Archive, on the owner's word
+- [x] 2.4 Accepted by the owner, 2026-12-29

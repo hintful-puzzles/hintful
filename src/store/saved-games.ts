@@ -11,6 +11,7 @@ import {
   TIMESTAMP_MAX,
   TIMESTAMP_MIN,
 } from "./db.ts";
+import { keepStorage } from "./keep-storage.ts";
 
 class SavedGames {
   /**
@@ -210,8 +211,9 @@ class SavedGames {
       // An autosave the current build cannot replay is expendable — it is one
       // board the player did not ask to keep, and refusing to open the game at
       // all is far worse than losing it. Two ways that happens, both handled
-      // the same way: data that is no saved game, and a save whose move log contains a move this build no longer plays, which the midend now
-      // refuses rather than half-applying.
+      // the same way: data that is no saved game, and a save whose move log
+      // contains a move this build no longer plays, which the midend refuses
+      // rather than half-applying.
       //
       // Throwing instead would brick that puzzle's page on every visit: the
       // crash happens during startup, so the player cannot even start a new
@@ -357,11 +359,10 @@ class SavedGames {
     } else {
       data = record.data;
     }
-    const error = await puzzle.loadGame(data);
+    const error = await puzzle.loadGame(data, record.checkpoints);
     if (error) {
       return { found: true, error };
     }
-    puzzle.checkpoints = record.checkpoints ?? [];
     return { found: true, gameId: record.gameId };
   }
 
@@ -381,6 +382,7 @@ class SavedGames {
      * starts before this returns, which a page being unloaded needs. */
     data?: Uint8Array<ArrayBuffer>;
   }) {
+    if (saveType !== SaveType.Auto) keepStorage();
     const puzzleId = puzzle.puzzleId;
     const timestamp = Date.now();
     const status = puzzle.status;

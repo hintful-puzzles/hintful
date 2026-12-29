@@ -34,6 +34,7 @@ import { bareCommand, chordCommand } from "../puzzle/main/shortcuts.ts";
 import { nearestMarked } from "../puzzle/mark-flash.ts";
 import type { HintReferenceMarks } from "../puzzle/worker/engine-surface.ts";
 import { helpUrl, homePageUrl } from "../routing.ts";
+import { readGameFile, writeGameFile } from "../store/game-file.ts";
 import { savedGames } from "../store/saved-games.ts";
 import { settings } from "../store/settings.ts";
 import { closeOnBackdropClick } from "../utils/dialog.ts";
@@ -861,9 +862,14 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     if (!puzzle) return;
     const file = await pickFile(".sav,.txt");
     if (!file) return;
-    const errorMessage = await puzzle.loadGame(
-      new Uint8Array(await file.arrayBuffer()),
-    );
+    const read = readGameFile(new Uint8Array(await file.arrayBuffer()));
+    let errorMessage: string | null;
+    if ("error" in read) {
+      errorMessage = read.error;
+    } else {
+      const [{ save, checkpoints }] = read.games;
+      errorMessage = await puzzle.loadGame(save, checkpoints);
+    }
     if (errorMessage) {
       await showAlert({
         label: "Unable to import game",
@@ -877,7 +883,13 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     // (a dialog's event listener: must be a self-bound function)
     const puzzle = this.puzzle;
     if (puzzle) {
-      const data = await puzzle.saveGame();
+      const data = writeGameFile([
+        {
+          puzzleId: puzzle.puzzleId,
+          save: await puzzle.saveGame(),
+          checkpoints: [...puzzle.checkpoints],
+        },
+      ]);
       const blob = new Blob([data], { type: "application/octet-stream" });
       const dateStr = new Date().toLocaleString();
       const filename = event.detail.filename || `${puzzle.displayName} ${dateStr}`;

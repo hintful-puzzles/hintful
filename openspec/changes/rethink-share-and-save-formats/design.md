@@ -64,8 +64,29 @@ upgrades. If 6 is chosen, an old save can be converted by replaying it once on o
 1, 2 and the checkpoints in an exported file first: small, and nothing to decide. Then 3,
 then 4, then 5. Prototype 6 while doing 3, since it may be the same work.
 
-## For the owner
+## Decided (owner, 2026-12-29)
 
-- Which of these to take up, and is the order right?
-- Where a save's moves no longer replay, is opening the board without its undo right?
-- Should the bare Game ID stay in the Share dialog? The link does all it does.
+- All six are taken on, in the order above.
+- Where a save's moves no longer replay, the board opens as it was left, without its undo.
+- The Share dialog drops the bare Game ID. *Open a shared game* still takes one.
+
+## Decided in the work
+
+- **`*` stays escaped in a link**, though a query may hold it: some messengers read it as
+  bold. `:`, `,` and `/` are written plainly.
+- **The browser is asked to keep the storage when the player saves a game themselves**, and
+  not at an autosave: Firefox puts the question to the player.
+- **An exported game is already the file of idea 5**, holding one game
+  (`src/store/game-file.ts`), so there is no format in between. A file from before it,
+  one bare save, is still read.
+
+## For the position codec (read 2026-12-29, nothing decided)
+
+- A fill board holds the player's marks in fields of every board and in a slot of each
+  mode (`BOARD_STATES`, `src/engine/fill/state.ts`), so a mode's record is the place to
+  say what of its slot a save holds. A planning board's position is its layers
+  (`src/engine/position/board.ts`).
+- `src/guards/old-saves.test.ts` already lists what a player's position is
+  (`PLAYER_FIELDS`) and has every game's, recorded: the guard of 2.3 has its answers.
+- Look at a loaded game in the running app. The engine's notices and its answers reach the
+  page by different ports, in either order, and a stubbed worker does not show it.

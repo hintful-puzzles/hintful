@@ -916,7 +916,7 @@ what it has to say.
 - **WHEN** a comment justifies reproducing upstream's logic so that upstream's
   output is matched
 - **THEN** it is kept only where a test still checks that output, as the grid
-  numbering and upstream's game IDs are checked
+  numbering and the recorded game IDs are checked
 - **AND** otherwise it is removed, or reduced to a statement of provenance
 
 #### Scenario: A comment records provenance or an absence

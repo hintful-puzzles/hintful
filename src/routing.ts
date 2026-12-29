@@ -12,26 +12,35 @@ export interface PuzzleUrlParams {
   screenshot?: boolean; // from presence of the `screenshot` param (dev icon capture)
 }
 
+/**
+ * `value` as a query holds it, with `:`, `,` and `/` left as they are: a query
+ * may carry them, and `URLSearchParams` writes three characters for each, which
+ * doubles the link to a board of comma-separated clues. A last character that
+ * is no letter or digit is escaped, since a messenger that finds the link in a
+ * message takes a closing comma for the sentence's own.
+ */
+function queryValue(value: string): string {
+  const plain = encodeURIComponent(value).replace(/%(?:3A|2C|2F)/g, decodeURIComponent);
+  return plain.replace(
+    /[^A-Za-z0-9]$/,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
 export const puzzlePageUrl = ({
   puzzleId,
   puzzleParams,
   puzzleGameId,
   chosenParams,
 }: PuzzleUrlParams) => {
-  const searchParams = new URLSearchParams();
-  if (puzzleParams) {
-    searchParams.set("type", puzzleParams);
-  }
-  if (puzzleGameId) {
-    searchParams.set("id", puzzleGameId);
-  }
-  if (chosenParams) {
-    searchParams.set("choose", chosenParams);
-  }
   const url = new URL(`./${puzzleId}`, baseUrl);
-  if (searchParams.size > 0) {
-    url.search = searchParams.toString();
-  }
+  url.search = Object.entries({
+    type: puzzleParams,
+    id: puzzleGameId,
+    choose: chosenParams,
+  })
+    .flatMap(([key, value]) => (value ? [`${key}=${queryValue(value)}`] : []))
+    .join("&");
   return url;
 };
 

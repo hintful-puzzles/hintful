@@ -587,14 +587,11 @@ To discard every game in progress, open the
   post or a message. Use a fixed-width font (“format as code”). Not every
   puzzle can do this, and some of the renderings take a little imagination.
 
-* **Game ID**: the game itself, without the link around it. It names the type
-  and the board, and no random seed: a seed only tells a generator what to
-  deal, and a later version of this app may deal something else for it.
-
 To open a game someone sent you, open its link, or paste the link into
 <command-link command="enter-gameid">*Open a shared game*</command-link> in
 the *Menu*, which is the way in from the installed app. Any puzzle’s link works
-from any puzzle; a bare game ID opens a game of the puzzle you are on.
+from any puzzle. A game ID by itself, the part of a link after *id=*, opens a
+game of the puzzle you are on.
 
 ## Saving, loading, exporting and importing {#saved-games}
 
@@ -604,7 +601,7 @@ back.
 Saved games stay on your device, in your browser’s storage.
 
 *Export…* in the save dialog writes a file you can keep, move to another
-device, or attach to a bug report; *Import…* in the load dialog reads one in. (Exported files leave checkpoints behind for now.)
+device, or attach to a bug report; *Import…* in the load dialog reads one in, checkpoints included.
 
 To delete every saved game, open the
 <command-link command="settings:data">preferences</command-link> and choose

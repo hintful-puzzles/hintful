@@ -3,8 +3,7 @@
 The owner (2026-12-29): "this is a good time to do some 'blue sky thinking' about
 improving our share and save formats in general. Nothing is off the table."
 
-This is that thinking, for the owner to choose from. Nothing here is started, and there
-is no `tasks.md` until something is chosen.
+And on the six ideas that came of it: "take all this on. I like your thinking".
 
 ## What Changes
 

@@ -1087,27 +1087,6 @@ the index, for assertions that mean a particular palette slot.
 - **WHEN** a game drops a palette entry, renumbering every later index
 - **THEN** only the snapshots of frames that painted in the removed color change
 
-### Requirement: A recording of upstream's C is kept only where a game ID depends on it
-
-A recording of upstream's C SHALL be kept only where a game ID a player holds
-depends on what it records: a tiling's incidence numbering, which a Loopy game
-ID indexes its clues by, and the descs and params strings upstream's
-generator wrote, which keep loading. Neither can be re-recorded or added to.
-Which board a seed deals, the RNG stream and a tier upstream graded SHALL NOT
-be held to a recording.
-
-#### Scenario: A seed's board is not held to upstream's
-
-- **WHEN** a test would assert that a seed deals the desc upstream dealt for it
-- **THEN** it is not written, since which board a seed deals is free to change
-
-#### Scenario: An upstream desc stops loading
-
-- **WHEN** a change makes a desc in `src/guards/__fixtures__/upstream-descs.json`
-  fail to load
-- **THEN** the change is a compatibility break for the owner to decide, and the
-  desc is not removed from the corpus to make the guard pass
-
 ### Requirement: A guarantee left to a game's tests is stated and verified
 
 Where a module's own tests deliberately let a defect through because a game's
@@ -1199,3 +1178,24 @@ rather than drop them.
 
 - **WHEN** a game is registered and no save of it is committed
 - **THEN** the guard names the game and the script that writes its save
+
+### Requirement: A recording of upstream's C is kept only where an ID this app wrote depends on it
+
+A recording of upstream's C SHALL be kept only where a game ID a player holds
+depends on what it records: a tiling's incidence numbering, which a Loopy game
+ID indexes its clues by, and the descs this app's first ports dealt as
+upstream did, which keep loading. Neither can be re-recorded.
+Which board a seed deals, the RNG stream and a tier upstream graded SHALL NOT
+be held to a recording.
+
+#### Scenario: A seed's board is not held to upstream's
+
+- **WHEN** a test would assert that a seed deals the desc upstream dealt for it
+- **THEN** it is not written, since which board a seed deals is free to change
+
+#### Scenario: A recorded desc stops loading
+
+- **WHEN** a change makes a desc in `src/guards/__fixtures__/old-ids.json`
+  fail to load
+- **THEN** the change is a compatibility break for the owner to decide, and the
+  desc is not removed from the corpus to make the guard pass

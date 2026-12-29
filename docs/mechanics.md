@@ -211,7 +211,7 @@ probability moves by one for one ulp.
 - **Decode with `parseLeadingFloat` in `decodeParams`, and with `atof` in a
   dialog field's `set`**: garbage reads as 0, which the bounds then refuse,
   and the exponent `%g` writes (`1e-05`) is read (`engine-params`, "A letter
-  upstream writes is read by name"). `Number.parseFloat` gives `NaN`, which
+  an earlier build wrote is read by name"). `Number.parseFloat` gives `NaN`, which
   passes every `<` and `>` check.
 - **`Math.fround` at every boundary that admits a value**, to store what C
   stores.

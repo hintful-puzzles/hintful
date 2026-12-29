@@ -49,7 +49,7 @@ include:
 
 * App version (from the *About* box), browser, and device/OS.
 * A screenshot if something looks wrong.
-* For a game-specific bug, the game ID (from *Share*), or an
+* For a game-specific bug, the link (from *Share*), or an
   exported saved game (*Save…* → *Export…*).
 * If you got the red "Uh-oh" crash dialog and chose *Send report*, add the
   event ID it showed afterwards.

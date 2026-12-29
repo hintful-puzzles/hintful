@@ -31,9 +31,9 @@ Params SHALL be the size `w` and the tier Easy, Normal, Tricky, Hard or
 Unreasonable, encoded `{w}` with a `d{c}` suffix for the tier when full, `c`
 being upstream's `t`, `e`, `k`, `x` or `r` in that order, with no mode
 letter. A string with no `d` SHALL decode as Normal, and the default board
-SHALL be 5×5 at Normal, upstream's. Upstream's form, Unequal's Adjacent mode
-with an `a` after the size, SHALL be read as the same params, and the `a`
-SHALL never be written.
+SHALL be 5×5 at Normal, upstream's. The form an
+earlier build wrote, Unequal's Adjacent mode with an `a` after the size,
+SHALL be read as the same params, and the `a` SHALL never be written.
 
 #### Scenario: Params round-trip
 

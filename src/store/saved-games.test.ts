@@ -22,12 +22,16 @@ function fakePuzzle(puzzleId: string, initialState: string) {
     puzzleId,
     status: "ongoing" as const,
     currentGameId: `${puzzleId}:seed#desc`,
-    checkpoints: [] as string[],
+    checkpoints: new Set<number>(),
     async saveGame(): Promise<Uint8Array<ArrayBuffer>> {
       return new Uint8Array(bytes) as Uint8Array<ArrayBuffer>;
     },
-    async loadGame(data: Uint8Array): Promise<string | null> {
+    async loadGame(
+      data: Uint8Array,
+      checkpoints: Iterable<number> = [],
+    ): Promise<string | null> {
       bytes = new Uint8Array(data);
+      fake.checkpoints = new Set(checkpoints);
       return null;
     },
     get decodedState(): string {

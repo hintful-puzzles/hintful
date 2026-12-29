@@ -102,6 +102,22 @@ describe("a board's checkpoints", () => {
     expect([...puzzle.checkpoints]).toEqual([2, 4]);
   });
 
+  // The notification and the answer come by different ports.
+  for (const order of ["before", "after"] as const)
+    it(`come with a saved game, whose board arrives ${order} its answer`, async () => {
+      const { puzzle, state } = withCheckpoints();
+      const arrive = () =>
+        state({ board: 2, currentMove: 3, totalMoves: 3, boardBefore: "board" });
+      const opened = puzzle.loadGame(new Uint8Array(1), [1, 3]);
+      if (order === "before") arrive();
+      expect(await opened).toBeNull();
+      if (order === "after") arrive();
+      expect([...puzzle.checkpoints]).toEqual([1, 3]);
+      // They are that board's alone.
+      state({ board: 3, boardBefore: "board" });
+      expect([...puzzle.checkpoints]).toEqual([]);
+    });
+
   it("are not pruned by a run with fewer moves", () => {
     const { puzzle, state } = withCheckpoints();
     state({ board: 2, currentMove: 1, totalMoves: 1, boardBefore: "restart" });

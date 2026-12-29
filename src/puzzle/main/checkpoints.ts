@@ -17,12 +17,22 @@ export class Checkpoints {
   /** The checkpoints of the runs left, under their numbers. */
   private readonly left = new Map<number, ReadonlySet<number>>();
 
+  /** The checkpoints of a game being opened, until its run arrives. */
+  private opening: ReadonlySet<number> | null = null;
+
   public get moves(): ReadonlySet<number> {
     return this._moves.get();
   }
 
-  public set moves(value: Iterable<number>) {
-    this._moves.set(new Set(value));
+  /**
+   * A game is being opened with `moves` as its checkpoints, or `null` where it
+   * did not open. They wait for {@link follow}: the engine's word of the new
+   * run and its answer to the opening reach the page in either order, and a
+   * checkpoint set before the run arrives would leave with the board it
+   * replaces.
+   */
+  public open(moves: Iterable<number> | null): void {
+    this.opening = moves === null ? null : new Set(moves);
   }
 
   public add(move: number): void {
@@ -47,7 +57,8 @@ export class Checkpoints {
     if (run === this.run) return "same";
     if (this.moves.size > 0) this.left.set(this.run, this.moves);
     else this.left.delete(this.run);
-    this._moves.set(this.left.get(run) ?? new Set());
+    this._moves.set(this.opening ?? this.left.get(run) ?? new Set());
+    this.opening = null;
     // The engine numbers a run as it begins, and a run begun drops every run
     // ahead of it, so a lower number is a run behind: Undo brought it back.
     const undone = run < this.run;
