@@ -144,7 +144,7 @@ Every step of the 83 committed saves (1,018, Start over left out), written as wh
   mode's `spun`. An entry would hold those beside its changes, five facts of the engine's
   for the 56 shapes of move.
 - **`animLength` came out otherwise in 4 games**: every turn in Net, for want of `spun`, and
-  one step each in Cube, Skein and Untangle, not looked into (`via` is the suspect). Equal
+  Solve's line in Cube, Skein and Untangle, for want of `via`. Equal
   length does not show an equal drawing: Netslide and Sixteen lose `slid`, and Twiddle
   `block`, with the length unchanged.
 - **Mines throws** ("the board probes nothing"): its first press lays the board, so the two

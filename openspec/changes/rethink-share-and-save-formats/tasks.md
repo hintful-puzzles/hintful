@@ -1,9 +1,8 @@
 ## Next
 
 5.1, half done: the size is measured and is no obstacle (`design.md`, "The history as
-changes to the board"). Left before deciding: Mines' first press, the three single steps
-whose animation came out otherwise, and a look at an undone slide and turn drawn from an
-entry that holds the five facts. Then weigh it against what section 2 already gives.
+changes to the board"). Left before deciding: Mines' first press, and a look at an undone
+slide and turn drawn from an entry that holds the five facts. Then weigh it against what section 2 already gives.
 To measure again, walk a loaded midend's `history` with `game.played.write(prev, next)`.
 
 ## 1. The small ones
