@@ -30,6 +30,13 @@ export function dealtLamps(module: FillModule, b: FillBoard): readonly Lamp[] {
   );
 }
 
+/** The two lamps each note was made of, by number, for the merge that shows it.
+ * Kept beside the board and not on it: a position is the same whichever two made
+ * its notes. */
+const pairs = new WeakMap<Lamp, readonly [number, number]>();
+export const pairOf = (note: Lamp): readonly [number, number] | null =>
+  pairs.get(note) ?? null;
+
 /** Every lamp on `b`, the dealt ones first. */
 export const lampsOf = (module: FillModule, b: FillBoard): readonly Lamp[] => [
   ...dealtLamps(module, b),
@@ -59,6 +66,7 @@ export const lampsState = {
     const [i, j] = combine;
     const note = i in lamps && j in lamps ? noteOf(lamps, i, j) : null;
     if (note === null) throw new Error(`edit: lamps ${combine} make no note`);
+    pairs.set(note, [i, j]);
     return { notes: [...state.notes, note] };
   },
   answers: answersIn,

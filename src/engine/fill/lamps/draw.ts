@@ -4,35 +4,22 @@
  * its end; the switches on a plate beneath, each under its arrows. A live wire's
  * arrow is filled, a dead one's struck through, and a lamp with no wire left is
  * crossed. A lamp the player penciled in has a dashed row. No state is told by
- * color alone.
+ * color alone. Two lamps combined slide into the note they make
+ * (`merge-draw.ts`).
  *
  * A switch changes every row, so every frame is painted whole.
  */
 
 import {
-  BLACK,
-  BLUE,
-  BROWN,
-  GRAY,
-  ORANGE,
-  WHITE,
-  YELLOW,
-  YELLOW_WASH,
-} from "../../color/colors.ts";
-import { GRID_DARK, INK } from "../../color/palette.ts";
-import {
   COL_BACKGROUND,
   COL_CURSOR,
   COL_ERROR,
   COL_HINT_OUTLINE,
-  FIRST_GAME_SLOT,
-  rolePalette,
 } from "../../color/roles.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import { CELL, stepMarks } from "../../contract/hint-words.ts";
-import type { Color, Point, Rect } from "../../contract/types.ts";
+import type { Point, Rect } from "../../contract/types.ts";
 import { drawThickRectOutline } from "../../render/draw.ts";
-import { drawBulb } from "../../render/pieces/lamp.ts";
 import { NOTHING_TO_CLEAR } from "../../render/ring.ts";
 import { TileCache } from "../../render/tile-cache.ts";
 import { WIN_NONE, winSlot } from "../../render/win-wave.ts";
@@ -43,140 +30,26 @@ import type { FillFrame, FillRender } from "../render.ts";
 import { type LampsLayout, lampsLayout, middle } from "./geometry.ts";
 import { LAMP, SIDE_OF } from "./hint.ts";
 import { lampsFrom, layoutOf } from "./input.ts";
+import { isLit, isLive, noteOf, shownLamps, UP, wayOf, wireOf } from "./lamps.ts";
+import { mergeAt, paintMerge } from "./merge-draw.ts";
 import {
-  isDead,
-  isLit,
-  isLive,
-  isOut,
-  type Lamp,
-  noteOf,
-  shownLamps,
-  switchOf,
-  UP,
-  type Wire,
-  wayOf,
-  wireOf,
-} from "./lamps.ts";
+  COL_BASE,
+  COL_BULB,
+  COL_DOWN,
+  COL_FAINT,
+  COL_PLATE,
+  COL_RIM,
+  COL_TEXT,
+  COL_UP,
+  lampsPalette,
+  paintLamp,
+  sideColor,
+  triangle,
+} from "./row-draw.ts";
 import { dealtLamps, lampsOf } from "./state.ts";
 import { lampsUi } from "./ui.ts";
 
 const PREFERRED_TILE_SIZE = 44;
-
-const COL_UP = FIRST_GAME_SLOT;
-const COL_DOWN = FIRST_GAME_SLOT + 1;
-const COL_FAINT = FIRST_GAME_SLOT + 2;
-const COL_ROW = FIRST_GAME_SLOT + 3;
-const COL_TEXT = FIRST_GAME_SLOT + 4;
-const COL_BULB = FIRST_GAME_SLOT + 5;
-const COL_RIM = FIRST_GAME_SLOT + 6;
-const COL_UNLIT = FIRST_GAME_SLOT + 7;
-const COL_GLOW = FIRST_GAME_SLOT + 8;
-const COL_PLATE = FIRST_GAME_SLOT + 9;
-const COL_BASE = FIRST_GAME_SLOT + 10;
-
-function lampsPalette(background: Color): Color[] {
-  const out = rolePalette(background);
-  out[COL_UP] = ORANGE;
-  out[COL_DOWN] = BLUE;
-  out[COL_FAINT] = GRAY;
-  out[COL_ROW] = GRID_DARK;
-  out[COL_TEXT] = INK;
-  out[COL_BULB] = WHITE;
-  out[COL_RIM] = BLACK;
-  out[COL_UNLIT] = GRAY;
-  out[COL_GLOW] = YELLOW;
-  out[COL_PLATE] = YELLOW_WASH;
-  out[COL_BASE] = BROWN;
-  return out;
-}
-
-const sideColor = (s: Wire): number => (wayOf(s) === UP ? COL_UP : COL_DOWN);
-
-/** A triangle round `at` pointing the way of `s`. */
-function triangle(at: Point, r: number, s: Wire): Point[] {
-  const d = wayOf(s) === UP ? -1 : 1;
-  return [
-    { x: at.x, y: Math.round(at.y + d * r) },
-    { x: Math.round(at.x + r), y: Math.round(at.y - d * r * 0.7) },
-    { x: Math.round(at.x - r), y: Math.round(at.y - d * r * 0.7) },
-  ];
-}
-
-/** Wire `s` at `at`: its arrow filled where it is live, struck through where it
- * is dead, and else hollow. */
-function paintWire(
-  dr: GameDrawing,
-  at: Point,
-  r: number,
-  s: Wire,
-  values: ArrayLike<number>,
-): void {
-  const dead = isDead(values, s);
-  const color = dead ? COL_FAINT : sideColor(s);
-  dr.drawPolygon(triangle(at, r, s), color, color);
-  if (!isLive(values, s)) {
-    const inner = triangle(at, r * 0.6, s);
-    dr.drawPolygon(inner, COL_BACKGROUND, COL_BACKGROUND);
-  }
-  if (!dead) return;
-  const d = Math.round(r * 0.9);
-  const from = { x: at.x - d, y: at.y + d };
-  dr.drawLine(from, { x: at.x + d, y: at.y - d }, COL_TEXT, 2);
-}
-
-/** A row's line from its first arrow to its bulb, dashed where it is a note. */
-function paintRow(
-  dr: GameDrawing,
-  from: Point,
-  to: Point,
-  color: number,
-  dash: number,
-): void {
-  if (dash === 0) {
-    dr.drawLine(from, to, color, 2);
-    return;
-  }
-  for (let x = from.x; x < to.x; x += 2 * dash)
-    dr.drawLine({ x, y: from.y }, { x: Math.min(to.x, x + dash), y: to.y }, color, 2);
-}
-
-/** Lamp `i`'s row: its line, its arrows and its bulb. */
-function paintLamp(
-  dr: GameDrawing,
-  on: LampsLayout,
-  i: number,
-  lamp: Lamp,
-  values: ArrayLike<number>,
-  as: { readonly note: boolean; readonly picked: boolean; readonly mate: boolean },
-): void {
-  const box = on.bulb(i);
-  if (box === null) return;
-  const lit = isLit(values, lamp);
-  const at = middle(box);
-  const first = on.wire(i, switchOf(lamp[0]));
-  const dash = as.note ? Math.max(3, Math.round(box.h * 0.14)) : 0;
-  paintRow(dr, first, at, lit ? COL_TEXT : COL_ROW, dash);
-  const arrow = Math.round(box.h * 0.33);
-  for (const s of lamp) paintWire(dr, on.wire(i, switchOf(s)), arrow, s, values);
-  const r = Math.round(box.h * 0.32);
-  dr.drawCircle(at, Math.round(box.h * 0.47), COL_BACKGROUND, COL_BACKGROUND);
-  if (lit) dr.drawCircle(at, Math.round(box.h * 0.45), COL_GLOW, COL_GLOW);
-  drawBulb(dr, at, r, lit ? COL_BULB : COL_UNLIT, COL_RIM);
-  if (isOut(values, lamp)) {
-    const d = Math.round(r * 0.6);
-    for (const k of [-1, 1])
-      dr.drawLine(
-        { x: at.x - d, y: at.y - k * d },
-        { x: at.x + d, y: at.y + k * d },
-        COL_ERROR,
-        4,
-      );
-  }
-  if (as.picked)
-    for (const k of [0, 1, 2])
-      dr.drawCircle(at, Math.round(box.h * 0.43) + k, -1, COL_TEXT);
-  if (as.mate) paintDots(dr, at, box.h * 0.45);
-}
 
 /** Dots round a bulb: a lamp that makes a note with the one picked. */
 function paintDots(dr: GameDrawing, at: Point, r: number): void {
@@ -223,29 +96,46 @@ function paintSwitch(
   if (wrong) drawThickRectOutline(dr, { ...up, h: 2 * up.h }, 3, COL_ERROR);
 }
 
+/** Every lamp shown, `picked` ringed, and those that make a note with it. */
+function paintLamps(
+  module: FillModule,
+  dr: GameDrawing,
+  on: LampsLayout,
+  b: FillBoard,
+  picked: number,
+): void {
+  const lamps = lampsOf(module, b);
+  const dealt = dealtLamps(module, b).length;
+  for (const i of shownLamps(lamps)) {
+    const box = on.bulb(i);
+    if (box === null) continue;
+    paintLamp(dr, on, box, lamps[i], b.values, i >= dealt);
+    const at = middle(box);
+    if (i === picked)
+      for (const k of [0, 1, 2])
+        dr.drawCircle(at, Math.round(box.h * 0.43) + k, -1, COL_TEXT);
+    if (picked >= 0 && !isLit(b.values, lamps[i]) && noteOf(lamps, picked, i) !== null)
+      paintDots(dr, at, box.h * 0.45);
+  }
+}
+
 function redrawLamps(
   module: FillModule,
   dr: GameDrawing,
   ts: number,
-  { state: b, ui, flash, hint, mistakes }: FillFrame,
+  frame: FillFrame,
 ): void {
+  const { state: b, ui, flash, hint, mistakes } = frame;
   const on = layoutOf(module, b, ts);
   const board = { x: 0, y: 0, ...on.size };
   dr.drawRect(board, COL_BACKGROUND);
-  const lamps = lampsOf(module, b);
-  const shown = shownLamps(lamps);
   for (let x = 0; x < b.values.length; x++) {
     const { x: cx } = on.switchAt(x);
     dr.drawLine({ x: cx, y: on.top }, { x: cx, y: on.plate.y }, COL_FAINT, 1);
   }
-  const { picked } = lampsUi.of(ui);
-  for (const i of shown)
-    paintLamp(dr, on, i, lamps[i], b.values, {
-      note: i >= dealtLamps(module, b).length,
-      picked: i === picked,
-      mate:
-        picked >= 0 && !isLit(b.values, lamps[i]) && noteOf(lamps, picked, i) !== null,
-    });
+  const merge = mergeAt(module, frame);
+  if (merge === null) paintLamps(module, dr, on, b, lampsUi.of(ui).picked);
+  else paintMerge(module, dr, ts, b, merge);
   dr.drawRect(on.plate, COL_PLATE);
   const wrong = new Set((mistakes ?? []).map((m) => m.cell));
   for (let x = 0; x < b.values.length; x++) {
@@ -255,7 +145,8 @@ function redrawLamps(
     paintSwitch(dr, on, x, b.values, wrong.has(x));
   }
   drawThickRectOutline(dr, on.plate, 1, COL_RIM);
-  paintMarks(dr, on, stepMarks(hint));
+  // The rows a step marks are on their way while two lamps are combined.
+  if (merge === null) paintMarks(dr, on, stepMarks(hint));
   paintCursor(dr, on, b, ui.cursor.visible ? ui.cursor.x : -1);
   dr.drawUpdate(board);
 }

@@ -23,8 +23,6 @@ export interface LampsLayout {
   side(s: Wire): Rect;
   /** Where lamp `i`'s bulb is, or `null` where the lamp is not shown. */
   bulb(i: number): Rect | null;
-  /** The middle of the wire of lamp `i`, shown, to switch `x`. */
-  wire(i: number, x: number): Point;
   /** The top of a switch's column. */
   readonly top: number;
 }
@@ -63,7 +61,6 @@ export function lampsLayout(
       const x = px(switches + BULBS / 2 + 0.05);
       return { x: x - half, y: rowY(k) - half, w: 2 * half, h: 2 * half };
     },
-    wire: (i, x) => ({ x: px(x + 0.5), y: rowY(place.get(i) ?? 0) }),
     top: px(0),
   };
 }

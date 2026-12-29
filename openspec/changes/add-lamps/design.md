@@ -52,6 +52,14 @@ of 2,200 boards dealt before the rule, 7 of them Unreasonable, and never all of
 them. The rule costs little: the menu's boards deal in under a tenth of a second,
 and the dearest, 10 switches at Normal, in 0.4 s, 1.9 s at worst (10 deals).
 
+## Combining is shown (owner, 2026-12-29)
+
+A note that simply appeared felt like magic. The two rows now slide onto the note's
+and the opposite arrows vanish where they meet. The two lamps a note was made of
+are kept beside the board and not on it, so a position is the same whichever two
+made its notes. The count of lamps lit went from the status bar: the board shows it,
+and it counted lamps that notes had hidden.
+
 ## Left out
 
 - **Showing which note two lamps would make before they are combined.** The

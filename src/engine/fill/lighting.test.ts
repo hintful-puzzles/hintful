@@ -57,13 +57,11 @@ function seated() {
 describe("a board of lamps", () => {
   it("is won when every lamp is lit, by switches set in any order", () => {
     const at = seated();
-    expect(at.says()).toBe("Lit: 0/5");
     at.flip(0, DOWN);
     at.flip(3, UP);
     at.flip(2, UP);
     expect(game.status(at.board())).toBe("ongoing");
     at.flip(1, UP);
-    expect(at.says()).toBe("Lit: 5/5");
     expect(game.status(at.board())).toBe("solved");
   });
 
@@ -83,21 +81,30 @@ describe("a board of lamps", () => {
     at.lamp(4);
     expect(lampsOf(lighting as never, at.board()).at(-1)).toEqual(lampsOfText("b")[0]);
     expect(at.shown()).toEqual([0, 1, 5, 3]);
-    // A note is no lamp to light: the count is of the dealt ones.
-    expect(at.says()).toBe("Lit: 0/5");
   });
 
   it("says why two lamps make nothing, and picks the second", () => {
     const at = seated();
     at.lamp(0);
     at.lamp(3);
-    expect(at.says()).toBe("Lit: 0/5. No switch sets those two apart");
+    expect(at.says()).toBe("No switch sets those two apart");
     // The second is the one picked, so this pair is lamps 3 and 2.
     at.lamp(2);
     expect(lampsOf(lighting as never, at.board()).at(-1)).toEqual(
       lampsOfText("acD")[0],
     );
-    expect(at.says()).toBe("Lit: 0/5");
+    expect(at.says()).toBe("");
+  });
+
+  it("shows a note being made, and one undone at once", () => {
+    const before = game.newState(params(4, 1), DESC);
+    const after = game.executeMove(before, { combine: [2, 4] });
+    const ui = game.newUi(before);
+    expect(game.animLength(before, after, 1, ui)).toBeGreaterThan(0);
+    expect(game.animLength(after, before, -1, ui)).toBe(0);
+    expect(
+      game.animLength(before, game.executeMove(before, { set: [0, UP] }), 1, ui),
+    ).toBe(0);
   });
 
   it("finds a switch set wrong, and no note", () => {

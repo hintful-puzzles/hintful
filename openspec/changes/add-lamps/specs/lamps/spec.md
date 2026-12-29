@@ -102,14 +102,25 @@ has one answer, and that way puts no lamp out. The hint SHALL not teach the seco
 - **WHEN** a player sets it the way that lamp wants, and checks
 - **THEN** the check says "Correct, and forced: no unlit lamp wants it the other way."
 
-### Requirement: Status bar: The lamps lit
+### Requirement: Status bar: Why two lamps made no note
 
-The status bar SHALL count the dealt lamps that are lit, and SHALL say why the
-last two lamps pressed made no note until something else is done.
+The status bar SHALL say why the last two lamps pressed made no note, until
+something else is done, and SHALL else be empty. It SHALL NOT count the lamps
+lit, which the board shows.
 
-#### Scenario: A note is made
-- **WHEN** a note is added to a board of nine lamps
-- **THEN** the count is still of nine
+#### Scenario: Two lamps with nothing between them
+- **WHEN** two lamps are pressed that want no switch opposite ways
+- **THEN** the status bar says that no switch sets those two apart
+
+### Requirement: Look: Combining is shown
+
+Making a note SHALL show the rows of the two lamps slide together onto the note's
+row, and the two arrows that point opposite ways vanish where they meet. Undoing
+one SHALL be instant.
+
+#### Scenario: Two pairs that make one note
+- **WHEN** a note is made that another two lamps would make too
+- **THEN** the rows that slide are those of the lamps pressed
 
 ### Requirement: Look: A covered lamp is hidden
 
