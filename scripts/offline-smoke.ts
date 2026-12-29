@@ -50,9 +50,19 @@ export const UPDATER_ROOTS = [
 const BUILDS = ["aaaaaaa", "bbbbbbb", "ccccccc"].map(
   (hash) => `${new Date().toISOString().slice(0, 10).replaceAll("-", "")}.${hash}`,
 );
-/** A file of each build that differs from the last, so its update fetches
- * it: the version label is written there. */
-const STALLED = "app-dialog";
+/** The file of a build that its version label is written in, so that an update
+ * to it fetches that file. Found by the label: which chunk holds it is the
+ * bundler's to say, and a name that is in no build would stall nothing. */
+function labeledFile(version: string): string {
+  const assets = path.join(work, version, "assets");
+  const found = fs
+    .readdirSync(assets)
+    .filter((f) => f.endsWith(".js"))
+    .filter((f) => fs.readFileSync(path.join(assets, f), "utf8").includes(version));
+  if (found.length !== 1)
+    throw new Error(`${version} is in ${found.length} files, not 1: ${found}`);
+  return found[0];
+}
 /** The worker's limit on a file receiving nothing, in `src/sw.ts`. */
 const STALL_LIMIT = 30_000;
 
@@ -343,12 +353,13 @@ async function installAndUpdate(origin: string): Promise<void> {
 /** Step 4: an update with a file stalled, which must fail and say so.
  * Returns the latest download's log. */
 async function stalledUpdate(): Promise<string> {
-  host.stall = STALLED;
+  const stalled = labeledFile(BUILDS[2]);
+  host.stall = stalled;
   host.build = BUILDS[2];
   const third = (await step(update, { wait: 3 * STALL_LIMIT + 30_000 })) as Ended;
   check(
     third.state === "redundant" && third.ms >= 2 * STALL_LIMIT,
-    `update to ${BUILDS[2]} with ${STALLED} stalled: ${third.state} after ${third.ms} ms`,
+    `update to ${BUILDS[2]} with ${stalled} stalled: ${third.state} after ${third.ms} ms`,
   );
   host.stall = null;
   host.build = BUILDS[1]; // no update waits on the next page load
@@ -362,7 +373,7 @@ async function stalledUpdate(): Promise<string> {
   );
   const latest = failed.log.split("\n\n")[0] ?? "";
   check(
-    latest.includes(`stalled: assets/${STALLED}`) &&
+    latest.includes(`stalled: assets/${stalled}`) &&
       latest.includes("failed: the installed version is kept"),
     "the download log names the stall and the failure",
   );
