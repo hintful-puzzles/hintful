@@ -22,6 +22,7 @@
     "gate": "sh scripts/gate.sh",
     "fast-checks": "GATE_KEEP_GOING=1 sh scripts/gate.sh",
     "fix": "sh scripts/fix.sh",
+    "beside": "node scripts/beside.ts",
     "spec-delta": "node scripts/spec-delta.mjs",
     "save-fixtures": "WRITE_SAVES=1 vitest run src/guards/old-saves.test.ts",
     "pretest:hint-sweeps": "node scripts/describe.ts --quiet",

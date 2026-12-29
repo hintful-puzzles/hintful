@@ -58,8 +58,11 @@ export function describeFirst(): Plugin {
     config() {
       // Another commit's tree, extracted whole by the deal comparison: the
       // server serves none of it, and each extraction is a hundred
-      // descriptions changing at once.
-      const watching = { server: { watch: { ignored: ["**/.deal-compare/**"] } } };
+      // descriptions changing at once. And the worktree commits are made in
+      // (`scripts/beside.ts`), by its path from here, since a server may run
+      // in a tree that is itself under a directory of that name.
+      const ignored = ["**/.deal-compare/**", `${ROOT}/scratchpad/**`];
+      const watching = { server: { watch: { ignored } } };
       describeOnce();
       return watching;
     },

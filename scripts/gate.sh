@@ -753,6 +753,13 @@ fi
 # stopped by now, changes no import. ~3s.
 step node scripts/checks/select-tests.ts --verify
 step node scripts/checks/module-layering.ts
+# The command that commits from a worktree moves a branch and writes into files
+# being edited, so its failures are played in a throwaway repository: by a run
+# that changes it, and by CI. ~15s.
+if [ -z "$changed" ] || printf '%s\n' "$changed" |
+  grep -qx -e 'scripts/beside.ts' -e 'scripts/checks/beside-trial.ts' -e '.husky/pre-commit'; then
+  step node scripts/checks/beside-trial.ts
+fi
 # The prefix ends here, and a refusal anywhere in it stops the run. The
 # keep-going run, which sets none of the hooks' toggles, has now run every step
 # a documentation-only run would and these two.

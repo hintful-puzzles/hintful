@@ -19,7 +19,8 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules/
+# With no slash: a worktree's is a link (`scripts/beside.ts`).
+node_modules
 /dev-dist/
 /dist/
 /dist-server/

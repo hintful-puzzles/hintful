@@ -74,8 +74,12 @@ whole of the wait: it is blocked for the seconds of steps 1 and 4.
 the sweeps have a verdict, so a sweep's failure is found after it is live. Kept in
 order, the wait costs the session nothing, so the order stays.
 
-## Recommendation
+## What was built
 
-Build it, as one script with three verbs: send what is staged, land it, and sweep and
-push. It proves that the gate ran by refusing to start unless `<wt>/.husky/_/pre-commit`
-exists, and writes the record that landing reads only after `git commit` succeeded.
+`scripts/beside.ts`, and `scripts/checks/beside-trial.ts`, which plays its failures in a
+throwaway repository. Two things differ from what the trials by hand suggested:
+
+- **Sending and landing are one verb.** Landing touches no file, so there is no moment
+  for the session to choose, and a second verb is one to forget.
+- **The hook writes down the tree the gate passed**, and only that tree is landed. A hook
+  that exists can still run no gate, so its presence is checked but not relied on.

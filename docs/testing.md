@@ -737,6 +737,14 @@ and their reasons.
   edits to files the commit does not stage are named and allowed; the gate
   reads them as they stand, so a commit that depends on one passes here and
   fails in CI.
+- **`npm run beside -- commit -F <file>` gates what is staged while you keep
+  editing**: it commits in a worktree through the same hook, and moves this
+  tree's branch onto the commit once it passes, leaving later edits alone. Run
+  it as a background task. `npm run beside -- push` walks the hint sweeps and
+  pushes, from the same place. After a refusal, fix it in
+  `scratchpad/beside/tree`, then `-- carry` and `-- commit`. The commit itself
+  is no faster. Install no dependency while one runs, since the worktree links
+  to this tree's.
 - **Per-game work** is a game's own test files and the cases a cross-game
   guard titles `<id>: …`, and it is nearly all of the suite's time.
 - **A commit to the engine tests no hand-written game's boards.** It runs

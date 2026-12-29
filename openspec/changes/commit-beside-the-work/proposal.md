@@ -12,14 +12,12 @@ that brings the main tree onto the commit once it has passed.
 
 ## What Changes
 
-To be investigated first; nothing is decided. The shape to try:
-
-- One command takes what is staged to a worktree of its own, and commits, sweeps and
-  pushes from there, through the same hooks.
-- The session keeps editing the main tree. It hears how the run ended, from a
-  background task or a subagent that watches it.
-- Once it has passed, the main tree's branch moves onto the new commit, and what was
-  edited since is left as uncommitted changes.
+- `npm run beside -- commit` takes what is staged to a worktree of its own, commits it
+  there through the same hook, and moves the main tree's branch onto the commit once it
+  has passed. What was edited since is left as uncommitted changes.
+- `npm run beside -- carry` brings a fix made there back under the later edits.
+- `npm run beside -- push` walks the hint sweeps and pushes from there.
+- The session keeps editing, and hears how a run ended from its background task.
 
 No check is dropped or made narrower: this changes where the gate runs, not what it
 runs.

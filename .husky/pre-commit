@@ -20,4 +20,6 @@
 #
 # CI and a manual `npm run gate` leave both unset and run everything, so nothing
 # reaches `main` without the full gate having seen it. See scripts/gate.sh.
-GATE_BIOME_STAGED=1 GATE_PRECOMMIT=1 sh scripts/gate.sh
+GATE_BIOME_STAGED=1 GATE_PRECOMMIT=1 sh scripts/gate.sh || exit 1
+# The tree the gate passed, for `scripts/beside.ts`, which lands no other.
+[ -z "${GATE_PROOF:-}" ] || git write-tree >"$GATE_PROOF"
