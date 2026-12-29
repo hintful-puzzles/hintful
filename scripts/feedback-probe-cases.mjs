@@ -47,25 +47,25 @@
 
 export const MODULES = [
   {
-    module: "src/engine/fill/cards/cards.ts",
+    module: "src/engine/fill/lamps/lamps.ts",
     cases: [
       {
         within: "joined",
-        why: "a card made of two keeps the stones of one alone, so it says more than they do",
+        why: "a note keeps the wires of one lamp alone, so it says more than the two do",
         find: "[...new Set([...a, ...b])]",
         replace: "[...new Set([...b])]",
       },
       {
-        within: "provedValues",
-        why: "a letter that rests on a guess counts as proved, so a lucky fill wins",
-        find: "p.level[x] === 0 ? v : 0",
-        replace: "p.level[x] >= 0 ? v : 0",
+        within: "joined",
+        why: "two lamps that disagree twice are joined, and the note need not hold",
+        find: "clash.length !== 1",
+        replace: "clash.length === 0",
       },
       {
-        within: "keepCard",
-        why: "keeping a card takes back every guess, those it rests on too",
-        find: "Math.max(0, ...rest)",
-        replace: "0",
+        within: "shownLamps",
+        why: "a lamp is hidden by a longer one, which can light without it",
+        find: "within(lamps[j], lamp)",
+        replace: "within(lamp, lamps[j])",
       },
     ],
   },

@@ -412,6 +412,21 @@ bump:sizes.mode  full=4x4r4P
 bump:settings.ends  full=4x4r4s  brief=4x4r4"
 `;
 
+exports[`encoded params are byte-stable > lamps 1`] = `
+"default  full=s5de  brief=s5
+preset:3 switches Easy  full=s3de  brief=s3
+preset:5 switches Normal  full=s5dn  brief=s5
+preset:6 switches Easy  full=s6de  brief=s6
+preset:6 switches Normal  full=s6dn  brief=s6
+preset:6 switches Tricky  full=s6dt  brief=s6
+preset:8 switches Normal  full=s8dn  brief=s8
+preset:8 switches Tricky  full=s8dt  brief=s8
+preset:8 switches Unreasonable  full=s8du  brief=s8
+tier:2  full=s5dt  brief=s5
+tier:3  full=s5du  brief=s5
+bump:h  full=s5de  brief=s5"
+`;
+
 exports[`encoded params are byte-stable > lightup 1`] = `
 "default  full=7x7b20s4d0  brief=7x7
 preset:7x7 Normal  full=7x7b20s4d1  brief=7x7
@@ -1071,18 +1086,6 @@ preset:4x4 Normal, 4 letters  full=4x4n4dt  brief=4x4n4
 bump:w  full=5x4n4de  brief=5x4n4
 bump:h  full=4x5n4de  brief=4x5n4
 bump:sizes.n  full=4x4n5de  brief=4x4n5"
-`;
-
-exports[`encoded params are byte-stable > suppose 1`] = `
-"default  full=l5g2
-preset:6 letters, 3 tries  full=l6g3
-preset:8 letters, 3 tries  full=l8g3
-preset:8 letters, 4 tries  full=l8g4
-preset:10 letters, 4 tries  full=l10g4
-bump:w  full=l6g2
-bump:h  full=l5g2
-bump:diff  full=l5g2
-bump:sizes.guesses  full=l5g3"
 `;
 
 exports[`encoded params are byte-stable > tents 1`] = `

@@ -43,7 +43,6 @@ import { NARRATION_LIMIT } from "../engine/contract/hint-words.ts";
 import type { Color } from "../engine/contract/types.ts";
 import { paramsError } from "../engine/game-id/params.ts";
 import { referenceDefects } from "../engine/hint/hint-reference.ts";
-import { bornWithTries } from "../engine/testing/born-games.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import { bindingDefects } from "../engine/testing/hint-binding.ts";
 import {
@@ -184,16 +183,6 @@ const DEDUCTIVE = new Set(
  */
 const SPECULATIVE =
   /\btr(?:y|ied|ies)\b|\bbreak the board\b|following (?:a|the) chain\b|following the forced\b|\bin turn\b|\bfurther along\b|\beventually\b/i;
-
-/** The same on a board whose player makes a try as a move (`play.cards`): each
- * letter it settles is marked, so the chain is laid out on the board, and "try"
- * is the name of the move (owner, 2026-12-28). */
-const SPECULATIVE_OF_TRIES = new RegExp(
-  SPECULATIVE.source.replace(String.raw`\btr(?:y|ied|ies)\b|`, ""),
-  "i",
-);
-const speculative = (id: string): RegExp =>
-  bornWithTries(id) ? SPECULATIVE_OF_TRIES : SPECULATIVE;
 
 /** As much of a step as an idiom is allowed to look at. */
 interface NarratedStep {
@@ -362,7 +351,7 @@ describe("hint narration form, cross-game", () => {
             }
 
             expect(
-              speculative(name).test(step.explanation),
+              SPECULATIVE.test(step.explanation),
               `${at} — asks the player to carry a chain it never lays out`,
             ).toBe(false);
 
@@ -815,7 +804,7 @@ describe("no hint leaves a chain for the player to carry, at any tier", () => {
           checked++;
           for (const step of res.steps) {
             expect(
-              speculative(name).test(step.explanation),
+              SPECULATIVE.test(step.explanation),
               `${name} ${label}/${seed}: "${step.explanation}" — asks the player to carry a chain it never lays out`,
             ).toBe(false);
           }

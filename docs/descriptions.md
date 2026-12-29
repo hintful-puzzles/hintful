@@ -710,14 +710,14 @@ function it does not have, naming it. What a description author acts on:
   mirrors and checks the firing against. Only `fit` must be named: a board
   words the steps of the ideas it names (`turning/step-ids.ts`; the `piping`
   fixture names no loop and no seal).
-- **A board of cards says `play.cards`** (the `supposing` fixture,
-  `fill/cards/`, segment `shown`): the cells are letters of two values and each
-  clue of its kind is a card, at least one stone of it right. The player settles
-  letters, supposes them, and traces a broken card to one that is kept. It is
-  proved by a line of the engine's own
-  ([`plan.ts`](../src/engine/fill/cards/plan.ts)), so it states `techniques: []`:
-  one stated would be run by nothing but its soundness check. The hint's words
-  are in `play.cards.says`.
+- **A board of lamps says `play.lamps`** (the `lighting` fixture,
+  `fill/lamps/`, segment `shown`): the cells are switches of two values and each
+  clue of its kind is a lamp, lit by any one of its wires. The player sets
+  switches, and joins two lamps that want one switch opposite ways into a note.
+  It is solved and graded by a line of the engine's own
+  ([`plan.ts`](../src/engine/fill/lamps/plan.ts)), whose tiers it must state, so
+  it states `techniques: []`: one stated would be run by nothing but its
+  soundness check. The hint's words are in `play.lamps.says`.
 - **A board of lines laid across pegs says `tiling: lines` and `play.bands`**
   (the `banding` fixture, `fill/bands/bands.ts`, segment `bands`): the space is
   the lines' graph (`solve/describe-runtime/laid.ts`), which each deal makes
@@ -2263,7 +2263,7 @@ tens of seconds and hears only the forms its boards reach.
   form, so a fault in a form no board has spoken is found. A reference the
   game's hint legend may teach ("the marked corner") is left to the walk,
   which knows the legend. The steps a board words outside its techniques
-  (`probed`'s `says`, `suggests` and `dug`, `play.cards.says`) are held to the
+  (`probed`'s `says`, `suggests` and `dug`, `play.lamps.says`) are held to the
   same, and to saying where to look before what to do: evidence marked only in
   the `effect`, with no `look`, is refused.
 - **A wording past the limit at its shortest reading** (one-digit numbers,

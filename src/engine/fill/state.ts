@@ -105,6 +105,9 @@ export interface BoardState<S extends object = object> {
   /** The board's answers, up to two, where its mode finds them and no ladder
    * does. */
   answers?(module: FillModule, board: FillBoard): Answer<Int16Array>;
+  /** Whether the deductions a player has at tier `cap` finish the board as it
+   * was dealt, where its mode grades it and no ladder does. */
+  finishes?(module: FillModule, board: FillBoard, cap: number): boolean;
   /** The values the answer check reads, where not the board's. */
   judged?(module: FillModule, board: FillBoard): Int16Array;
   /** The values the rules and the live errors read. */

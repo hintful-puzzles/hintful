@@ -77,7 +77,6 @@ const UNBREAKABLE: Record<string, string> = {
   knots: "a solved board has every rope off, and no peg is left to move",
   inertia: "a collected gem stays collected, and the gems are all that solved counts",
   net: "Solve locks every tile, a locked tile does not turn, and unlocking is a notes-mode tap",
-  suppose: "a proved letter is never taken back, and a proved board is solved",
   pairdown: "a solved board has one number left, and nothing to merge it with",
   pegs: "a solved board has one peg left, and one peg has nothing to jump over",
   samegame: "a solved board is empty, and an empty board has no group to remove",

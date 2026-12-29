@@ -427,11 +427,11 @@ interface Worded {
 }
 
 /** The steps a fill game's description words outside its techniques, each named
- * by where: what a probed kind says beyond the ladder, and a board of cards. */
+ * by where: what a probed kind says beyond the ladder, and a board of lamps. */
 function boardSteps(file: DescriptionFile): Worded[] {
   if (!isFormal(file) || isPlanning(file)) return [];
   const said: [string, object | null][] = [
-    ["play.cards.says", file.play?.cards?.says ?? null],
+    ["play.lamps.says", file.play?.lamps?.says ?? null],
     ...Object.entries(file.clues ?? {}).flatMap(([k, { probed }]) =>
       (["says", "suggests", "dug"] as const).map((key): [string, object | null] => [
         `clues.${k}.probed.${key}`,

@@ -16,11 +16,6 @@
  */
 import { describe, expect, it } from "vitest";
 import "../generated/games.ts";
-import {
-  COL_BLACK as CARDS_COL_BLACK,
-  COL_TEXT as CARDS_COL_TEXT,
-  COL_WHITE as CARDS_COL_WHITE,
-} from "../engine/fill/cards/draw.ts";
 import type { FillPlay } from "../engine/fill/play.ts";
 import { COL_INK, fillPalette, fillSlots } from "../engine/fill/render/palette.ts";
 import { TILING_COL_PICTURES } from "../engine/fill/tiling/draw.ts";
@@ -167,13 +162,6 @@ const FLEECE_IN_ITS_RIM: Declared = {
   why: "a sheep's white fleece inside its own ink rim, which is white too in the dark scheme",
 };
 
-/** A board of cards' labels, and the letters on its stones. */
-const LABELS_BESIDE_STONES: Declared = {
-  among: [CARDS_COL_TEXT],
-  against: [CARDS_COL_BLACK, CARDS_COL_WHITE],
-  why: "a card's number or what a letter rests on, beside the letters on stones: a stone's letter is always inside its stone",
-};
-
 const DECLARED: Record<string, Declared[]> = {
   backstop: [GOAL_SYMBOL],
   ballsort: [BALL_SYMBOLS],
@@ -186,8 +174,6 @@ const DECLARED: Record<string, Declared[]> = {
     },
   ],
   knots: [ROPE_SYMBOLS],
-  suppose: [LABELS_BESIDE_STONES],
-  supposing: [LABELS_BESIDE_STONES],
   path: [numberOnALineDisc(path.play)],
   rect: [frameBesideLine(rect.play)],
   penning: [FLEECE_IN_ITS_RIM],

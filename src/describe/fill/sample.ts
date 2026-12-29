@@ -37,7 +37,7 @@ export function sampledValue(sample: SampleJson | null): number {
     "areas" in sample ||
     "bands" in sample ||
     "build" in sample ||
-    "cards" in sample ||
+    "lamps" in sample ||
     "group" in sample ||
     "latin" in sample ||
     "once" in sample ||

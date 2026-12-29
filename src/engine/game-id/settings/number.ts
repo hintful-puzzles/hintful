@@ -15,6 +15,7 @@ import {
   type AnySetting,
   type BoardParams,
   dealValue,
+  gridSize,
   puzzleWords,
   type SettingBase,
   type SettingContext,
@@ -131,6 +132,13 @@ const wordsOf = (s: NumberSetting, v: number, p: BoardParams): string | null =>
 /** Whether `s` gives the grid's width, on a board of one row. */
 export const givesWidth = (s: AnySetting): boolean =>
   isNumber(s) && s.gives === "size" && s.id === "w";
+
+/** What a refusal calls a board's size: `6x6` on a grid, and on a board of one
+ * row its length by the setting's words ("8 switches"). */
+export function boardSize(settings: readonly AnySetting[]): (p: BoardParams) => string {
+  const width = settings.filter(isNumber).find(givesWidth);
+  return (p) => (width && wordsOf(width, p.w, p)) ?? gridSize(p);
+}
 
 /** The value `s` has on board `p`. */
 export const numberOf = (s: NumberSetting, p: BoardParams): number => {

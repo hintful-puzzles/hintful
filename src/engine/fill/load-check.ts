@@ -25,18 +25,17 @@ export function loadCheck(
   held: TieredDeal<FillParams> | UntieredDeal<FillBoard>;
   search?: Search<FillBoard, FillMove>;
 } {
+  const { answers, finishes } = stateOf(module) ?? {};
   if (searches(module)) {
     const { tiers, search } = searchTiers(module.tiers).contract({
       newState,
-      deductionFinishes: (b, cap) => solveBoard(module, b, cap).verdict === "solved",
-      answerOf: (b) => answerSearched(module, b),
+      deductionFinishes: (b, cap) =>
+        finishes?.(module, b, cap) ?? solveBoard(module, b, cap).verdict === "solved",
+      answerOf: (b) => answers?.(module, b) ?? answerSearched(module, b),
       revealOne: revealer.revealOne,
     });
     return { held: { tiers }, search };
   }
-  const answers = stateOf(module)?.answers;
-  if (answers !== undefined)
-    return { held: { finishesByDeduction: (b) => answers(module, b).kind === "one" } };
   // A board holding its answer has one, whatever the ladder can reach before
   // its clues are revealed, and a hint at a slot probes on where the ladder
   // stops, so there is nothing deduction has to finish. A board opened a

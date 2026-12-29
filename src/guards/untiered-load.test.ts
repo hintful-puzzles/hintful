@@ -109,12 +109,10 @@ describe("an untiered game's answer to whether deduction finishes a board", () =
   // A game that deduces is held to a pasted board by its tiers, and a board
   // with one answer its deductions do not reach opens as Unreasonable. Mines
   // is the exception because its answer is hidden: several layouts fit what
-  // is showing, and no search proves such a board has one. Suppose is the other:
-  // its cards are all in view and every answer of them is counted, but a player
-  // proves the board by guesses, which no tier of deductions grades. A new game
+  // is showing, and no search proves such a board has one. A new game
   // that lands here wants tiers, not another name in this list.
-  it("is a test of the game's own in Mines and Suppose alone", () => {
-    expect(canRunOutOfDeduction()).toEqual(["mines", "suppose"]);
+  it("is a test of the game's own in Mines alone", () => {
+    expect(canRunOutOfDeduction()).toEqual(["mines"]);
   });
 
   /**
@@ -124,8 +122,6 @@ describe("an untiered game's answer to whether deduction finishes a board", () =
    */
   const NOT_FINISHED: Record<string, string> = {
     mines: "8x8n10:4,4,u02800402a20040a0",
-    // One card, which three answers fit.
-    suppose: "l3g2:ab",
   };
 
   it("refuses a board that parses and deduction does not finish", () => {

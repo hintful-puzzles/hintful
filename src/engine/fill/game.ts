@@ -249,7 +249,7 @@ function partsOf(id: string, module: BornModule) {
     rulesOut,
     walk: board.hint ?? walked ?? hint,
     // Beside rows with no notes, the player marks nothing a check could read.
-    unmarked: (rows !== null && !notes) || board.noMistakes === true,
+    unmarked: rows !== null && !notes,
   };
 }
 

@@ -19,8 +19,8 @@ import {
 import type { LineDrag } from "../mechanics/line-drawing.ts";
 import type { EdgePainterName } from "../render/pieces/edge.ts";
 import type { AimDrag } from "./aim-drag.ts";
-import type { CardsSays } from "./cards/hint.ts";
 import type { ClaimDrag } from "./claim-drag.ts";
+import type { LampsSays } from "./lamps/hint.ts";
 import type { Way } from "./list-typing.ts";
 import type { ReorderDrag } from "./order.ts";
 import type { SelectShape } from "./select.ts";
@@ -327,17 +327,15 @@ export interface FillPlay {
    * rubber bands (`bands/bands.ts`): the player paints lines, two alike being
    * one band. `count` is the size saying how many bands there are. */
   readonly bands?: { readonly count: string };
-  /** On a board of letters of two values, a board of cards (`cards/cards.ts`):
-   * each clue of the kind `kind`, at the board, is a card, its field `stones`
-   * the value it shows of each letter, 0 for none. `guesses` is the size saying
-   * how many guesses the board allows. */
-  readonly cards?: {
+  /** On a board of switches of two values, a board of lamps (`lamps/lamps.ts`):
+   * each clue of the kind `kind`, at the board, is a lamp, its field `wires` the
+   * value of each switch that makes its wire live, 0 for none. */
+  readonly lamps?: {
     readonly kind: string;
-    readonly stones: string;
-    readonly guesses: string;
-    /** What the two values are called ("black", "white"). */
-    readonly colors: readonly [string, string];
-    readonly says: CardsSays;
+    readonly wires: string;
+    /** What the two values are called ("up", "down"). */
+    readonly ways: readonly [string, string];
+    readonly says: LampsSays;
   };
   /** On an answer on the edges whose values count lines, a board of spans
    * (`spans.ts`): each square with a number of the clue kind `clue` an

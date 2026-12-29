@@ -134,13 +134,6 @@ export function bornProbedByRows(id: string): boolean {
   return (born.compiled["probed"] as { row?: string } | undefined)?.row !== undefined;
 }
 
-/** Whether game `id` is born on a board of cards (`play.cards`), whose player
- * makes a guess as a move, marked as what it is, and claims nothing by it. */
-export function bornWithTries(id: string): boolean {
-  const play = BORN_GAMES.find((b) => b.id === id)?.compiled["play"];
-  return typeof play === "object" && play !== null && "cards" in play;
-}
-
 /**
  * The moves that probe `state`, where game `id`'s board is a probed one (its
  * compiled `probed`); else none. Such a board is dealt no clues, so a guard

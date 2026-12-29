@@ -2,8 +2,8 @@
 
 import { type BandsEdit, bandsState } from "./bands/state.ts";
 import type { FillModule } from "./board.ts";
-import { type CardsEdit, cardsState } from "./cards/state.ts";
 import { followState } from "./follow/state.ts";
+import { type LampsEdit, lampsState } from "./lamps/state.ts";
 import { type SequenceEdit, sequenceState } from "./sequence/state.ts";
 import { type ShapingEdit, shapingState } from "./shaping/state.ts";
 import { type SpansEdit, spansState } from "./spans/state.ts";
@@ -18,13 +18,13 @@ const STATES = [
   followState,
   spansState,
   bandsState,
-  cardsState,
+  lampsState,
   shapingState,
 ] as const;
 
 /** The modes' own fields of an edit. */
 export type ModeEdits = BandsEdit &
-  CardsEdit &
+  LampsEdit &
   SequenceEdit &
   ShapingEdit &
   SpansEdit &

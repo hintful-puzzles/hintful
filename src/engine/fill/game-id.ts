@@ -31,6 +31,7 @@ import {
 import { choiceOf, leastWords } from "../game-id/settings/choice.ts";
 import { dealOn, isFlag, noBoardWith, variationsOf } from "../game-id/settings/flag.ts";
 import {
+  boardSize,
   givesWidth,
   isNumber,
   noBoardAt,
@@ -38,7 +39,6 @@ import {
 } from "../game-id/settings/number.ts";
 import {
   type BoardParams,
-  gridSize,
   puzzleWords,
   type SettingContext,
   type SettingDeal,
@@ -561,7 +561,7 @@ export function fillParams(
   decodeParams(s: string): FillParams;
   validateParams(p: FillParams, full: boolean): string | null;
 } {
-  const cx: SettingContext = { deal, tiers, usual, size: gridSize };
+  const cx: SettingContext = { deal, tiers, usual, size: boardSize(deal.settings) };
   const grid = deal.settings.find(sizesGrid) ?? null;
   const placed = (after: "size" | "tier") =>
     deal.settings.filter(

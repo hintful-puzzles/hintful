@@ -2,10 +2,10 @@
 
 import { bands } from "./bands/mode.ts";
 import { buttons } from "./buttons/mode.ts";
-import { cards } from "./cards/mode.ts";
 import { follow } from "./follow/mode.ts";
 import type { BornModule } from "./game.ts";
 import { hubs } from "./hubs/mode.ts";
+import { lamps } from "./lamps/mode.ts";
 import type { FillMode } from "./mode.ts";
 import { numbers } from "./numbers/mode.ts";
 import { parts } from "./parts/mode.ts";
@@ -29,7 +29,7 @@ export const FILL_MODES: readonly FillMode[] = [
   hubs,
   spans,
   bands,
-  cards,
+  lamps,
   trace,
   shaping,
   pieces,

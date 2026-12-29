@@ -1,0 +1,4 @@
+{
+  "settle": "This lamp has only one wire left that can light it, so its switch must go up.",
+  "note": "This switch can light only one of these two lamps, up or down, so the one other wire they have must be live: combine them."
+}

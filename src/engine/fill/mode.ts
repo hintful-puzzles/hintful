@@ -78,9 +78,6 @@ export interface ModeBoard {
   animLength?(a: FillBoard, b: FillBoard): number;
   /** The board's text copy, where it is not the grid's (`text-copy.ts`). */
   textCopy?(b: FillBoard): string | null;
-  /** Whether nothing the player does can be a mistake, so the board has no
-   * check for one. */
-  readonly noMistakes?: true;
   /** Whether the board has no text copy, its pieces being no characters. */
   readonly noTextCopy?: true;
   /** Whether a rule's callout marks a square by its index, as the mode's hint

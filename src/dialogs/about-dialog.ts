@@ -326,10 +326,10 @@ export function credits() {
         is</li>
       <li>${offsiteLink(goarrowsLink, html`<span translate="no">goarrows</span>`)},
         whose note that a clear way out stays clear is how Thrums is solved</li>
-      <li><span translate="no">João Marques-Silva</span> and
-        <span translate="no">Karem Sakallah</span>, whose
-        <span translate="no">GRASP</span> learned from each wrong guess, which is
-        what the player does in this app’s Suppose</li>
+      <li><span translate="no">Martin Davis</span>,
+        <span translate="no">Hilary Putnam</span> and
+        <span translate="no">John Alan Robinson</span>, whose rule for joining two
+        clauses into one is how two lamps are combined in this app’s Lamps</li>
       <li><span translate="no">Grant Fikes</span>, who created
         ${offsiteLink(pentominousLink, html`<span translate="no">Pentominous</span>`)},
         the puzzle this app’s Pentominoes is</li>

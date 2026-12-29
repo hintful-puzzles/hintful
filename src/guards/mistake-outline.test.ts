@@ -23,7 +23,6 @@ import {
   BORN_GAMES,
   bornProbedByRows,
   bornWithoutNotes,
-  bornWithTries,
   opened,
   openingMoves,
 } from "../engine/testing/born-games.ts";
@@ -49,7 +48,7 @@ const FILL_GAMES = BORN_GAMES.filter((b) => !b.planning);
 
 /** Whether a player of born game `id` makes nothing a check could find wrong. */
 const claimsNothing = (id: string): boolean =>
-  (bornProbedByRows(id) && bornWithoutNotes(id)) || bornWithTries(id);
+  bornProbedByRows(id) && bornWithoutNotes(id);
 
 describe("Check & Save outlines a wrong entry that breaks no rule", () => {
   it("reads a real population", () => {
@@ -63,7 +62,6 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
       const banded = "bands" in (compiled["play"] as object);
       const spanned = "spans" in (compiled["play"] as object);
       // Beside rows with no notes a player marks nothing a check could read.
-      // Nor on a board of cards, where nothing the player does is a claim.
       if (claimsNothing(id)) {
         expect(game.mistakes?.find, `${id} has a mistake check`).toBeUndefined();
         expect(game.notApplicable?.["mistakes.find"], `${id} says why`).toBeDefined();

@@ -25,6 +25,7 @@ import { elementsOf } from "../engine/fill/domain.ts";
 import { aimedKind, elementCount, type FillParams } from "../engine/fill/game-id.ts";
 import { searchAgainst, searches } from "../engine/fill/search.ts";
 import { isAnswerOf } from "../engine/fill/solving.ts";
+import { stateOf } from "../engine/fill/states.ts";
 import { presetMenu } from "../engine/game-id/param-label.ts";
 import { paramsError } from "../engine/game-id/params.ts";
 import { randomNew, randomUpto } from "../engine/random/index.ts";
@@ -53,8 +54,14 @@ const SUBJECTS: readonly Subject[] = [
     game,
     module: fixtureModule(id) as unknown as Module,
   })),
-  // A module with no tiers has no search.
-].filter(({ module }) => module.tiers !== undefined && searches(module));
+  // A module with no tiers has no search, and a mode that counts its answers
+  // itself is asked before any (`answerHooks`), and tests its own count.
+].filter(
+  ({ module }) =>
+    module.tiers !== undefined &&
+    searches(module) &&
+    stateOf(module)?.answers === undefined,
+);
 
 /** The elements the count may assign before it is given up as too large a
  * board to count. */

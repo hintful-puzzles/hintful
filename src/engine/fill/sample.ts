@@ -30,7 +30,7 @@ type Near = "adj4" | "adj8";
 export type Sample =
   | BandsSample
   | BuiltSample
-  | CardsSample
+  | LampsSample
   | ScatterSample
   | DominoSample
   | GroupSample
@@ -62,10 +62,10 @@ export interface BandsSample {
   readonly bands: { readonly count: string };
 }
 
-/** Cards drawn round an answer until it is the only one (`deal/cards.ts`), on a
- * board of them (`play.cards`). */
-export interface CardsSample {
-  readonly cards: "drawn";
+/** Lamps wired round an answer until it is the only one (`deal/lamps.ts`), on a
+ * board of them (`play.lamps`). */
+export interface LampsSample {
+  readonly lamps: "drawn";
 }
 
 /** The answer a word of the word list's answers, a letter a cell in reading

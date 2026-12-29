@@ -79,12 +79,7 @@ describe("npm run describe reads the steps a board words outside its techniques"
   };
 
   it.each([
-    [
-      "a board of cards",
-      "supposing",
-      "move: combine them",
-      "move: combine those there",
-    ],
+    ["a board of lamps", "lighting", "move: combine them", "move: combine those there"],
     [
       "a kind probed by rows",
       "guessing",

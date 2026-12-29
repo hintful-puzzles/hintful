@@ -543,10 +543,10 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
   shown: {
     names: (seg) => [seg.shown],
     check(seg, { json }) {
-      const cards = json.play?.cards;
-      if (cards?.kind !== seg.shown || cards.stones !== seg.stones)
+      const lamps = json.play?.lamps;
+      if (lamps?.kind !== seg.shown || lamps.wires !== seg.wires)
         throw new CompileError(
-          `id: shown ${seg.shown} by ${seg.stones}, which are not \`play.cards\``,
+          `id: shown ${seg.shown} by ${seg.wires}, which are not \`play.lamps\``,
         );
     },
   },
