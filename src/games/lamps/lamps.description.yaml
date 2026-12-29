@@ -12,56 +12,102 @@ help:
     Set every switch up or down so that **every lamp is lit**.
 
     Each row is a lamp, and its arrows are its wires. An arrow stands above the
-    switch it is wired to and points the way that switch must go to make it
-    live. **One live wire is enough** to light a lamp.
+    switch it is wired to and points the way that switch must go to make the
+    wire live. **One live wire is enough** to light a lamp.
+
+    On harder boards, combine two lamps to work out what must be true of the
+    other switches.
   controls: |-
     {{controls}}
 
-    - Press the top half of a switch to flip it up, or the bottom half to flip it
+    - Press the top half of a switch to set it up, or the bottom half to set it
       down. Press the same half again to let go of it.
-    - Press two lamps to combine them into a note. When you have picked one, the
-      lamps it can be combined with have a dotted ring.
+    - Press one lamp and then another to combine them. The first gets a ring,
+      and each unlit lamp it can be combined with gets a dotted one. If the two
+      can't be combined, the status bar says why, and the second is picked
+      instead. If that is because another lamp already says what they would
+      make, that lamp is outlined. Press a picked lamp again to let go of it.
   sections:
     - heading: Reading the board
       body: |-
-        An arrow is filled where its wire is live, and struck through where the
-        switch is set the other way. Once a lamp is lit, the arrows it no longer
-        needs turn gray. A lamp whose every wire is struck through
-        has a red cross, so one of its switches must be wrong.
-    - heading: Combining two lamps
+        An arrow is hollow while its switch is not set, filled where its wire is
+        live, and struck through where the switch is set the other way. An arrow
+        its lamp has no more use for loses its color.
+
+        A lamp whose every wire is struck through is crossed out: at least one of
+        its switches must be wrong.
+    - heading: Combining two lamps into a note
       body: |-
-        Take two lamps that want **one switch opposite ways**. One of them can't
-        be lit by that switch, whichever way it goes, so it must be lit by one
-        of its other wires. So at least one of all their other wires must be
-        live, and you can note that down as a lamp of its own, with a dashed row.
+        Take two lamps that want **one switch opposite ways**. That switch can
+        light only one of them, so the other needs one of its other wires.
 
-        For example, if one lamp is lit by A up or B up, and another by A down
-        or B up, then B must be up.
+        For example, one lamp has the wires A up and B up, and another has A down
+        and C up. If A is down, the first lamp needs B up. If A is up, the second
+        needs C up. Either way, B is up or C is up.
 
-        A note is always true, and it never does any harm to make one. When a note
-        says all that a longer lamp does and more, the longer one is hidden, since
-        it lights whenever the note does. Undo brings it back.
+        Combine the two, and that becomes a lamp of its own: a **note**, with a
+        dashed row and all their wires but the two to A. If the second lamp had
+        A down and B up instead, the note would have just one wire, and B would
+        have to be up.
 
-        Two lamps that want two switches opposite ways tell you nothing
-        together, and can't be combined.
+        A note follows from the lamps you have, so making one is never a mistake.
+        A lamp is hidden once a shorter one has only wires that it has too,
+        since it is lit whenever the shorter one is. Undo brings it back.
+    - heading: Merging two columns
+      body: |-
+        Take two lamps that have **the same two switches and no others**, and want
+        both of them opposite ways. Each switch can light only one of the lamps,
+        so the two switches depend on each other.
+
+        For example, one lamp has the wires A up and B up, and another has A down
+        and B down. If A is up, the second lamp needs B down. If A is down, the
+        first needs B up. So A and B always go opposite ways. Had the lamps been
+        A up and B down, and A down and B up, they would always go the same way.
+
+        Combine the two while neither switch is set, and B's column slides onto
+        A's. Its arrows turn over if the switches go opposite ways, so a lamp of
+        B down and C up becomes one of A up and C up. Two arrows that land
+        pointing the same way become one. A lamp left with arrows both ways is
+        always lit, so it is gone, as the two you combined are.
+
+        From then on, setting either switch sets both. A line joins B to its new
+        column, with a small ring on it if the two go opposite ways. Undo parts
+        them.
+
+        Two lamps with any other wires can't be combined if they want more than
+        one switch opposite ways.
     - heading: Difficulty
       body: |-
-        - **Easy** needs no notes: some lamp always has one wire left.
-        - **Normal** needs notes with one wire, which each set a switch.
+        Every board has one answer, and none needs a guess or a merge.
+
+        - **Easy** needs no notes: some lamp always has only one wire left.
+        - **Normal** needs notes with one wire, which each settle a switch.
         - **Tricky** needs a few notes with two wires, to combine in turn.
-        - **Unreasonable** needs longer notes, or many of them.
+        - **Unreasonable** needs longer notes, or more of them.
   hints: |-
     It goes on from wherever you are, as long as no switch is wrong; if one is,
     it asks you to fix the highlighted mistakes first.
 
     {{hint-marks}}
 
-    It looks for a lamp with only one wire left. Where there is none, it combines
-    two lamps, choosing the shortest notes that settle a switch.
+    It looks for these in turn:
+
+    - **A lamp with only one wire left**, which must be live.
+    - **Two columns to merge.**
+    - **Two lamps to combine**, on the way to settling a switch. It keeps the
+      notes as short as it can, and usually says what this one is for.
+
+    You have many pairs to choose from. The best share their one other wire,
+    which must then be live. Next best are two where one lamp has all the other's
+    other wires, since the note is that lamp without the switch.
   origins: |-
-    Asking whether switches can be set to satisfy every one of a list like this is
-    called *satisfiability*, and combining two lamps is *resolution*, one of the
-    oldest ways to answer it by proof.
+    Finding a setting that satisfies every one of a list of conditions like these
+    is the *Boolean satisfiability problem*, or SAT, and a program that does it is
+    a SAT solver. Here **you are the SAT solver**, working by hand.
+
+    Your moves are ones real solvers use too. Setting a switch by a lamp's last
+    wire is *unit propagation*, combining two lamps into a note is *resolution*,
+    and merging two columns is *equivalent literal substitution*.
   callouts:
     - for: "c in cells"
       marks: { outline: { cell: "{c}" } }
@@ -110,9 +156,25 @@ play:
       settle:
         look: "{outline lamp: this lamp} has only one wire left that can light it"
         move: "{ring side: its switch} must go {way}"
+      tie:
+        look: "each of {outline switch: these two switches} can light only one of {ring lamp: these two lamps}, which have no other wires"
+        follows: "the switches go {if alike: the same way | opposite ways}"
+        move: combine the lamps
+      shared:
+        look: "{ring lamp: these two lamps} can't both be lit by {outline switch: this switch}, and share their one other wire"
+        follows: that wire must be live
+        move: combine them
+      cut:
+        look: "{outline switch: this switch} can light only one of {ring lamp: these two lamps}, and their other wires are all on {outline lamp: this lamp}"
+        follows: that lamp can do without the switch
+        move: combine them
+      onward:
+        look: "{outline switch: this switch} can light only one of {ring lamp: these two lamps}"
+        follows: one of their other wires must be live
+        move: "combine them, to use with {outline lamp: this lamp} {if soon: next | later}"
       note:
-        look: "{outline switch: this switch} can light only one of {ring lamp: these two lamps}, up or down"
-        follows: "{if lone: the one other wire they have | one of their other wires} must be live"
+        look: "{outline switch: this switch} can light only one of {ring lamp: these two lamps}"
+        follows: one of their other wires must be live
         move: combine them
   boards: [3x1, 5x1, 6x1, 8x1]
   default: 5x1

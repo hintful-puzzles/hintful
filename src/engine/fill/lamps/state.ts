@@ -1,20 +1,23 @@
 /** What a board of lamps (`play.lamps`) keeps beside its switches, which are its
- * values: the lamps the player penciled in. */
+ * values: the lamps the player penciled in, and the switches tied together. */
 
 import { type Answer, answerCache, answerUpToTwo } from "../../solve/answer-search.ts";
 import type { FieldClue, FillBoard, FillModule } from "../board.ts";
 import { hasModeKey } from "../mode-keys.ts";
 import { type BoardState, boardSlot } from "../state.ts";
-import { type Lamp, noteOf, wireOf } from "./lamps.ts";
+import { isOpen, type Lamp, noteOf, type Tie, tied, tieOf, wireOf } from "./lamps.ts";
 import { answersOf, tierOfLamps } from "./plan.ts";
 
 export interface LampsEdit {
-  /** Two lamps, by number, joined into a note. */
+  /** Two lamps, by number, joined into a note, or tying their two switches. */
   readonly combine?: readonly number[];
 }
 
 interface LampsNotes {
   readonly notes: readonly Lamp[];
+  /** In the order made, each in the terms the ones before it left; left out while
+   * there are none, as in every save from before there were any. */
+  readonly ties?: readonly Tie[];
 }
 
 const slot = boardSlot<LampsNotes>("lamps");
@@ -37,11 +40,16 @@ const pairs = new WeakMap<Lamp, readonly [number, number]>();
 export const pairOf = (note: Lamp): readonly [number, number] | null =>
   pairs.get(note) ?? null;
 
-/** Every lamp on `b`, the dealt ones first. */
-export const lampsOf = (module: FillModule, b: FillBoard): readonly Lamp[] => [
-  ...dealtLamps(module, b),
-  ...slot.of(b).notes,
-];
+export const tiesOf = (b: FillBoard): readonly Tie[] => slot.of(b).ties ?? [];
+
+const allOf = (
+  dealt: readonly Lamp[],
+  { notes, ties = [] }: LampsNotes,
+): readonly Lamp[] => [...dealt.map((lamp) => ties.reduce(tied, lamp)), ...notes];
+
+/** Every lamp on `b`, the dealt ones first, each as its ties leave it. */
+export const lampsOf = (module: FillModule, b: FillBoard): readonly Lamp[] =>
+  allOf(dealtLamps(module, b), slot.of(b));
 
 /** Keyed on a board's clues, which every state of one game shares. */
 const answers = answerCache<object, Int16Array>();
@@ -62,12 +70,19 @@ export const lampsState = {
   fields: ["combine"],
   apply(module, state, { combine }, board) {
     if (combine === undefined) return state;
-    const lamps = [...dealtLamps(module, board), ...state.notes];
+    const lamps = allOf(dealtLamps(module, board), state);
     const [i, j] = combine;
-    const note = i in lamps && j in lamps ? noteOf(lamps, i, j) : null;
-    if (note === null) throw new Error(`edit: lamps ${combine} make no note`);
+    if (!(i in lamps && j in lamps)) throw new Error(`edit: no lamps ${combine}`);
+    const tie = isOpen(board.values, lamps[i]) ? tieOf(lamps[i], lamps[j]) : null;
+    if (tie !== null)
+      return {
+        notes: state.notes.map((note) => tied(note, tie)),
+        ties: [...(state.ties ?? []), tie],
+      };
+    const note = noteOf(lamps, i, j);
+    if (note === null) throw new Error(`edit: lamps ${combine} make nothing`);
     pairs.set(note, [i, j]);
-    return { notes: [...state.notes, note] };
+    return { ...state, notes: [...state.notes, note] };
   },
   answers: answersIn,
   finishes: (module, board, cap) =>

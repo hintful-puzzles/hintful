@@ -60,6 +60,37 @@ are kept beside the board and not on it, so a position is the same whichever two
 made its notes. The count of lamps lit went from the status bar: the board shows it,
 and it counted lamps that notes had hidden.
 
+## Two columns merge (owner, 2026-12-29)
+
+Two lamps such as `ab` and `AB` say that b is a the other way. The owner asked for a
+use of it, and for a move that combines the two columns. In the terms of the field it
+is equivalent literal substitution. It is the same press and the same edit
+(`combine`) as a note, since the two lamps are its reason, and no save made before
+holds one.
+
+- **Only with neither switch set.** Were one set, the other lamp has one wire left,
+  and a merge would have to set a switch.
+- **Only lamps of exactly two wires**, dead ones counted, so that a merge is true
+  whatever is set, as a note is.
+- **The grade does not count it.** The hint merges wherever it can, before it makes a
+  note. Of 880 boards, 19 to 34 in a hundred above Easy had such a pair at some point;
+  there a merge took the place of about one note.
+
+## The hint says what a pair is for (owner, 2026-12-29)
+
+A player had 9 to 22 pairs to choose from, and one sentence for them all. Now it
+says that the two share their one other wire, that one of them gets shorter, or
+which lamp the note goes on to. Over 300 boards every note at Normal was the first
+kind, and the plain sentence was left for 5 in a hundred at Tricky and 9 at
+Unreasonable.
+
+## To consider next
+
+**Clearing a column** (variable elimination): with every lamp that wants a switch up
+combined with every one that wants it down, the switch and its lamps can wait until
+the end. With one arrow each way that is one combination, and a row fewer. Offered to
+the owner, to weigh once they have played with the merge.
+
 ## Left out
 
 - **Showing which note two lamps would make before they are combined.** The
@@ -70,3 +101,4 @@ and it counted lamps that notes had hidden.
 
 - Whether Tricky feels like a puzzle or like bookkeeping.
 - Whether the dotted rings help, or give too much away.
+- Whether merging columns is clear, and the line that joins the switches after it.

@@ -2,7 +2,8 @@
  * The input of a board of lamps (`play.lamps`): a press on one side of a switch
  * sets it that way, or lets go of it where it is so already, and a press on two
  * lamps pencils in what they say together. A press on a lamp that makes
- * nothing with the one picked picks it instead.
+ * nothing with the one picked picks it instead. A switch tied to others takes them
+ * with it.
  *
  * What the player aims at is numbered: each switch's two sides, then each lamp.
  */
@@ -17,16 +18,17 @@ import type { Edit } from "../edit.ts";
 import type { FillUi } from "../play.ts";
 import { type LampsLayout, lampsLayout, middle, within } from "./geometry.ts";
 import {
+  combines,
+  groupOf,
   isLive,
   noNote,
-  noteOf,
   saidBy,
   shownLamps,
   switchOf,
   wayOf,
   wireOf,
 } from "./lamps.ts";
-import { lampsOf } from "./state.ts";
+import { lampsOf, tiesOf } from "./state.ts";
 import { lampsUi } from "./ui.ts";
 
 interface Tiled {
@@ -90,12 +92,18 @@ export function lampsVerbs<D extends Tiled>(
       apply(b, { x }, ui): Edit | UiUpdate {
         const slot = lampsUi.of(ui);
         if (x < lampsFrom(b))
-          return { set: [switchOf(x), isLive(b.values, x) ? 0 : wayOf(x)] };
+          return {
+            set: groupOf(tiesOf(b), b.values.length, x).flatMap((s) => [
+              switchOf(s),
+              isLive(b.values, x) ? 0 : wayOf(s),
+            ]),
+          };
         const i = x - lampsFrom(b);
         const { picked } = slot;
         const lamps = lampsOf(module, b);
         const pair = picked >= 0 && picked !== i;
-        if (pair && noteOf(lamps, picked, i) !== null) return { combine: [picked, i] };
+        if (pair && combines(lamps, b.values, picked, i))
+          return { combine: [picked, i] };
         slot.said = pair ? noNote(lamps, picked, i) : "";
         slot.saidBy = pair ? saidBy(lamps, picked, i) : -1;
         slot.picked = picked === i ? -1 : i;

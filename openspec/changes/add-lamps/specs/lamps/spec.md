@@ -29,9 +29,27 @@ says no more than a lamp on the board. The status line SHALL say why.
 - **THEN** a note of B up and C up is added
 
 #### Scenario: Two switches between them
-- **WHEN** a lamp of A up and B up is pressed, and then one of A down and B down
+- **WHEN** a lamp of A, B and C up is pressed, and then one of A and B down and C up
 - **THEN** no note is made, the status line says that they disagree on more than
   one switch, and the second lamp is the one picked
+
+### Requirement: Rules: Two lamps merge two columns
+
+Two lamps that have the same two switches and no other, and want both opposite
+ways, SHALL merge the switches' columns when combined, if neither switch is set.
+From then on every lamp SHALL have its wires to the one switch in the other's
+column, pointing the other way where the two switches must differ, and setting or
+letting go of either switch SHALL do so to both. Undo SHALL part them. No tier SHALL
+need it.
+
+#### Scenario: Switches that must differ
+- **WHEN** a lamp of A up and B up is combined with one of A down and B down
+- **THEN** a lamp of B down and C up is one of A up and C up, and setting A up sets
+  B down
+
+#### Scenario: A switch is set
+- **WHEN** the same two are pressed while A is up
+- **THEN** nothing is merged, and the status bar says that they can merge once neither switch is set
 
 ### Requirement: Params: The switches and the tier
 
@@ -59,7 +77,7 @@ Every board SHALL have one answer, with no lamp that the others do without. An
 Easy board SHALL take no notes, a Normal one notes of one wire, and a Tricky one
 notes of at most two wires and at most six of them. Any other SHALL be
 Unreasonable, which SHALL be refused under 6 switches. Above Easy, wherever the
-hint has to make a note, no open switch SHALL be wanted one way alone by the lamps
+hint has to combine two lamps, no open switch SHALL be wanted one way alone by the lamps
 not yet lit.
 
 #### Scenario: A switch only one lamp has
@@ -84,13 +102,19 @@ SHALL reach every side of a switch and every lamp shown.
 ### Requirement: Hint: Each step is forced
 
 The hint SHALL work from any position with no switch wrong. It SHALL set a switch
-by a lamp with one wire left, and where there is none combine two lamps toward a
-switch, each step saying why.
+by a lamp with one wire left. Where there is none it SHALL merge two columns, or
+else combine two lamps toward a switch, saying what that pair is for: their one
+other wire is the same and so live, one of them gets shorter, or the note combines
+with a lamp it marks, next or later.
 
 #### Scenario: No lamp has one wire left
 - **WHEN** every unlit lamp has two wires or more that are not dead
 - **THEN** the hint names a switch, the two lamps that want it opposite ways, and
   what must then hold
+
+#### Scenario: A pair that settles a switch
+- **WHEN** the two lamps to combine have one other wire each, the same
+- **THEN** the hint says that they share it, and that it must be live
 
 ### Requirement: Hint: A check names a move the other lamps force
 
@@ -122,6 +146,17 @@ one SHALL be instant.
 #### Scenario: Two pairs that make one note
 - **WHEN** a note is made that another two lamps would make too
 - **THEN** the rows that slide are those of the lamps pressed
+
+### Requirement: Look: Merging columns is shown
+
+Merging two columns SHALL show the one slide onto the other, its arrows turning over
+where the switches must differ. Two arrows that land pointing opposite ways SHALL
+vanish, and their lamp with them. A line SHALL then join the switch to its column,
+with a small ring on it where it goes the opposite way.
+
+#### Scenario: A lamp with both switches
+- **WHEN** both its arrows land pointing the same way
+- **THEN** one arrow is left
 
 ### Requirement: Look: A covered lamp is hidden
 

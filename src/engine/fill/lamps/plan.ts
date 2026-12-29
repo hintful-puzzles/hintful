@@ -11,14 +11,19 @@
 
 import {
   DOWN,
+  groupOf,
   isDead,
   isLit,
+  isOpen,
   joined,
   type Lamp,
   noteOf,
   onlyWanted,
   shownLamps,
   switchOf,
+  type Tie,
+  tied,
+  tieOf,
   UP,
   type Wire,
   wayOf,
@@ -26,7 +31,18 @@ import {
 
 /** A step of the line. */
 export type LampsStep =
-  | { readonly does: "settle"; readonly lamp: number; readonly wire: Wire }
+  | {
+      readonly does: "settle";
+      readonly lamp: number;
+      readonly wire: Wire;
+      /** The wires it makes live: its own, and those of the switches tied to it. */
+      readonly live: readonly Wire[];
+    }
+  | {
+      readonly does: "tie";
+      readonly pair: readonly [number, number];
+      readonly tie: Tie;
+    }
   | {
       readonly does: "note";
       readonly pair: readonly [number, number];
@@ -117,16 +133,39 @@ function firstNote(
   return null;
 }
 
-/** The next step where each switch set is right, or `null` where every one is. */
-function nextStep(lamps: readonly Lamp[], values: ArrayLike<number>): LampsStep | null {
+/** The first two of `at` that tie their switches. */
+function firstTie(lamps: readonly Lamp[], at: readonly number[]): LampsStep | null {
+  for (const i of at)
+    for (const j of at) {
+      const tie = i < j ? tieOf(lamps[i], lamps[j]) : null;
+      if (tie !== null) return { does: "tie", pair: [i, j], tie };
+    }
+  return null;
+}
+
+/** The next step where each switch set is right, or `null` where every one is.
+ * Switches are tied only where `ties` are given, those made so far. */
+function nextStep(
+  lamps: readonly Lamp[],
+  values: ArrayLike<number>,
+  ties: readonly Tie[] | null,
+): LampsStep | null {
   if (Array.from(values).every((v) => v !== 0)) return null;
   const nodes: Node[] = [];
   for (const i of shownLamps(lamps)) {
     if (isLit(values, lamps[i])) continue;
     const wires = lamps[i].filter((s) => !isDead(values, s));
-    if (wires.length === 1) return { does: "settle", lamp: i, wire: wires[0] };
+    if (wires.length === 1) {
+      const live = groupOf(ties ?? [], values.length, wires[0]);
+      return { does: "settle", lamp: i, wire: wires[0], live };
+    }
     nodes.push({ bits: bitsOf(wires), wires, from: i });
   }
+  const open = nodes
+    .map((n) => n.from as number)
+    .filter((i) => isOpen(values, lamps[i]));
+  const tie = ties === null ? null : firstTie(lamps, open);
+  if (tie !== null) return tie;
   const start = nodes.filter(
     (n, k) =>
       !nodes.some(
@@ -146,33 +185,55 @@ function nextStep(lamps: readonly Lamp[], values: ArrayLike<number>): LampsStep 
   throw new Error("lamps: nothing follows, so the board has no one answer");
 }
 
-/** The whole line from `values`, and the notes it makes. */
+/** The lamps after `step`, whose switches it sets in `held`. */
+export function taken(
+  lamps: readonly Lamp[],
+  held: number[],
+  step: LampsStep,
+): readonly Lamp[] {
+  if (step.does === "note") return [...lamps, step.makes];
+  if (step.does === "tie") return lamps.map((lamp) => tied(lamp, step.tie));
+  for (const s of step.live) held[switchOf(s)] = wayOf(s);
+  return lamps;
+}
+
+/** The whole line from `values`, and the notes it makes. It ties switches where
+ * `made` is given, the ties so far: the hint does, and a board is graded without. */
 export function lineFrom(
   dealt: readonly Lamp[],
   values: ArrayLike<number>,
+  made: readonly Tie[] | null = null,
 ): readonly LampsStep[] {
   const steps: LampsStep[] = [];
-  const lamps = [...dealt];
   const held = Array.from(values);
+  let lamps = dealt;
+  let ties = made;
   for (;;) {
-    const step = nextStep(lamps, held);
+    const step = nextStep(lamps, held, ties);
     if (step === null) return steps;
     steps.push(step);
-    if (step.does === "note") lamps.push(step.makes);
-    else held[switchOf(step.wire)] = wayOf(step.wire);
+    lamps = taken(lamps, held, step);
+    if (step.does === "tie") ties = [...(ties ?? []), step.tie];
   }
 }
 
-/** Whether some switch is wanted one way alone where the line has to make a note,
- * so that a player could set it there and make none. */
+/** Whether some switch is wanted one way alone where the line has to combine two
+ * lamps, so that a player could set it there and combine none: with switches tied,
+ * as the hint goes, or without. */
 export function onlyWantedMet(switches: number, dealt: readonly Lamp[]): boolean {
-  const values = Array<number>(switches).fill(0);
   const wires = Array.from({ length: 2 * switches }, (_, s) => s);
-  for (const step of lineFrom(dealt, values)) {
-    if (step.does === "settle") values[switchOf(step.wire)] = wayOf(step.wire);
-    else if (wires.some((s) => onlyWanted(values, dealt, s))) return true;
-  }
-  return false;
+  return [null, []].some((ties) => {
+    const values = Array<number>(switches).fill(0);
+    let lamps = dealt;
+    return lineFrom(dealt, values, ties).some((step) => {
+      // The notes come after the dealt lamps, and say nothing those do not.
+      const own = lamps.slice(0, dealt.length);
+      if (step.does !== "settle" && wires.some((s) => onlyWanted(values, own, s)))
+        return true;
+      lamps = taken(lamps, values, step);
+      return false;
+    });
+  });
 }
 
 /** The tiers a board of lamps is graded in, by the notes it takes: none, notes

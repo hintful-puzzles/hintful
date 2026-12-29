@@ -3,8 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { randomNew, randomUpto } from "../../random/index.ts";
 import { lampsOfText } from "../../testing/lamps-text.ts";
-import { isDead, isLit, type Lamp, noteOf, switchOf, wayOf } from "./lamps.ts";
-import { answersOf, LAMP_TIERS, lineFrom, tierOfLamps } from "./plan.ts";
+import { isDead, isLit, isLive, type Lamp, noteOf } from "./lamps.ts";
+import { answersOf, LAMP_TIERS, lineFrom, taken, tierOfLamps } from "./plan.ts";
 
 const tierOf = (switches: number, text: string): string =>
   LAMP_TIERS[tierOfLamps(switches, lampsOfText(text))];
@@ -48,28 +48,36 @@ describe("the answers", () => {
 });
 
 describe("the line", () => {
-  it("solves any board of one answer, each step forced where it is made", () => {
+  it.each([
+    ["as a board is graded", null],
+    ["with switches tied, as the hint goes", []],
+  ])("solves any board of one answer by forced steps, %s", (_, ties) => {
     let notes = 0;
+    let tieSteps = 0;
     for (const { switches, lamps } of drawnBoards(60)) {
       const [answer] = answersOf(switches, lamps, 1);
-      const have = [...lamps];
+      let have: readonly Lamp[] = lamps;
       const values = Array<number>(switches).fill(0);
-      for (const step of lineFrom(lamps, values)) {
+      for (const step of lineFrom(lamps, values, ties)) {
         if (step.does === "settle") {
           const others = have[step.lamp].filter((s) => s !== step.wire);
           expect(others.every((s) => isDead(values, s))).toBe(true);
-          values[switchOf(step.wire)] = wayOf(step.wire);
-          continue;
+        } else if (step.does === "tie") {
+          tieSteps++;
+          const { kept, gone } = step.tie;
+          expect(isLive(answer, kept)).toBe(isLive(answer, gone));
+        } else {
+          notes++;
+          expect(noteOf(have, ...step.pair)).toEqual(step.makes);
+          // Made of true lamps, so the answer lights it.
+          expect(isLit(answer, step.makes)).toBe(true);
         }
-        notes++;
-        expect(noteOf(have, ...step.pair)).toEqual(step.makes);
-        // Made of true lamps, so the answer lights it.
-        expect(isLit(answer, step.makes)).toBe(true);
-        have.push(step.makes);
+        have = taken(have, values, step);
       }
       expect(values).toEqual(answer);
     }
     expect(notes).toBeGreaterThan(20);
+    expect(tieSteps > 0).toBe(ties !== null);
   });
 
   it("goes on from a switch set and a note made by the player", () => {

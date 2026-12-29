@@ -13,7 +13,8 @@ import type { FillBoard, FillModule } from "../board.ts";
 import type { FillFrame } from "../render.ts";
 import { type LampsLayout, middle, rowOf } from "./geometry.ts";
 import { layoutOf } from "./input.ts";
-import { isLit, type Lamp, shownLamps, switchOf } from "./lamps.ts";
+import { isLit, type Lamp, shownLamps, switchOf, type Tie } from "./lamps.ts";
+import { along, between, CANCELED, LIFTED, MET, SETTLED } from "./merge-time.ts";
 import {
   arrowOn,
   COL_ROW,
@@ -24,13 +25,7 @@ import {
   paintWire,
 } from "./row-draw.ts";
 import { dealtLamps, lampsOf, pairOf } from "./state.ts";
-
-/** The seconds by which the rows have lifted, met, lost the two arrows, and
- * settled. */
-const LIFTED = 0.2;
-const MET = 0.7;
-const CANCELED = 1.05;
-const SETTLED = 1.3;
+import { paintTying, tieMade } from "./tie-draw.ts";
 
 /** The note that `b` has and `a`, the board before it, has not. */
 function noteMade(module: FillModule, a: FillBoard, b: FillBoard): Lamp | null {
@@ -41,37 +36,29 @@ function noteMade(module: FillModule, a: FillBoard, b: FillBoard): Lamp | null {
 }
 
 /** How long the move from `a` to `b` takes to show: none is waited for but a note
- * made, and one undone goes at once. */
+ * or a tie made, and one undone goes at once. */
 export const mergeLength = (module: FillModule, a: FillBoard, b: FillBoard): number =>
-  noteMade(module, a, b) === null ? 0 : SETTLED;
+  noteMade(module, a, b) === null && tieMade(a, b) === null ? 0 : SETTLED;
 
-/** A merge as it stands `time` seconds in, from the board `prev`. */
-interface Merge {
-  readonly prev: FillBoard;
-  readonly pair: readonly [number, number];
-  readonly time: number;
-}
+/** What two lamps are making as it stands `time` seconds in, from the board
+ * `prev`: a note of the lamps `pair`, or a tie. */
+type Merge = { readonly prev: FillBoard; readonly time: number } & (
+  | { readonly pair: readonly [number, number] }
+  | { readonly tie: Tie }
+);
 
 export function mergeAt(
   module: FillModule,
   { state, prev, dir, animTime }: FillFrame,
 ): Merge | null {
   if (prev === null || dir < 0 || animTime >= SETTLED) return null;
+  const at = { prev, time: animTime };
+  const tie = tieMade(prev, state);
+  if (tie !== null) return { ...at, tie };
   const note = noteMade(module, prev, state);
   const pair = note === null ? null : pairOf(note);
-  return pair === null ? null : { prev, pair, time: animTime };
+  return pair === null ? null : { ...at, pair };
 }
-
-/** How far `time` is from `from` to `to`, 0 to 1, slow at both ends. */
-function along(time: number, from: number, to: number): number {
-  const t = Math.min(1, Math.max(0, (time - from) / (to - from)));
-  return t * t * (3 - 2 * t);
-}
-
-const between = (a: Rect, b: Rect, t: number): Rect => ({
-  ...b,
-  y: Math.round(a.y + (b.y - a.y) * t),
-});
 
 /** The rows on their way, each on a card, with the arrows not in `note` at `size`
  * of their own. */
@@ -105,8 +92,13 @@ export function paintMerge(
   dr: GameDrawing,
   ts: number,
   b: FillBoard,
-  { prev, pair, time }: Merge,
+  merge: Merge,
 ): void {
+  if ("tie" in merge) {
+    paintTying(module, dr, ts, b, merge);
+    return;
+  }
+  const { prev, pair, time } = merge;
   const [was, on] = [layoutOf(module, prev, ts), layoutOf(module, b, ts)];
   const lamps = lampsOf(module, b);
   const dealt = dealtLamps(module, b).length;

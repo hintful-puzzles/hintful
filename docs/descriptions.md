@@ -713,7 +713,8 @@ function it does not have, naming it. What a description author acts on:
 - **A board of lamps says `play.lamps`** (the `lighting` fixture,
   `fill/lamps/`, segment `shown`): the cells are switches of two values and each
   clue of its kind is a lamp, lit by any one of its wires. The player sets
-  switches, and joins two lamps that want one switch opposite ways into a note.
+  switches, and joins two lamps that want one switch opposite ways into a note,
+  or two of the same two switches into one column of both.
   It is solved and graded by a line of the engine's own
   ([`plan.ts`](../src/engine/fill/lamps/plan.ts)), whose tiers it must state, so
   it states `techniques: []`: one stated would be run by nothing but its

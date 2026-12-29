@@ -2,7 +2,17 @@
 
 import { describe, expect, it } from "vitest";
 import { lampsOfText } from "../../testing/lamps-text.ts";
-import { noNote, noteOf, onlyWanted, saidBy, shownLamps } from "./lamps.ts";
+import {
+  combines,
+  noNote,
+  noteOf,
+  onlyWanted,
+  saidBy,
+  shownLamps,
+  tied,
+  tieOf,
+  UP,
+} from "./lamps.ts";
 
 describe("two lamps", () => {
   it.each([
@@ -16,12 +26,42 @@ describe("two lamps", () => {
 
   it.each([
     ["ab.bc", "No switch sets those two apart"],
-    ["ab.AB", "Those two disagree on more than one switch"],
+    ["abc.ABc", "Those two disagree on more than one switch"],
+    // Where they could, but for a switch that is set.
+    ["ab.AB", "Those two can merge once neither switch is set"],
     ["ab.Ac.b", "The outlined lamp already says that"],
   ])("%s make nothing, and it is said why", (text, why) => {
     const lamps = lampsOfText(text);
     expect(noteOf(lamps, 0, 1)).toBeNull();
     expect(noNote(lamps, 0, 1)).toBe(why);
+  });
+});
+
+describe("two lamps that tie their switches", () => {
+  it.each([
+    // a up is b down, so b's arrows turn over; and a up is b up.
+    ["ab.AB", "bc", "Ac"],
+    ["aB.Ab", "bc", "ac"],
+    // Both ways on one switch, and twice the same.
+    ["ab.AB", "ab", "aA"],
+    ["ab.AB", "aBd", "ad"],
+  ])("%s read %s as %s", (two, lamp, as) => {
+    const [a, b] = lampsOfText(two);
+    const tie = tieOf(a, b);
+    expect(tie).not.toBeNull();
+    if (tie === null) return;
+    expect(tied(lampsOfText(lamp)[0], tie)).toEqual(lampsOfText(as)[0]);
+  });
+
+  it.each(["ab.Ab", "abc.AB", "abc.ABc", "ab.BC"])("are not %s", (two) => {
+    const [a, b] = lampsOfText(two);
+    expect(tieOf(a, b)).toBeNull();
+  });
+
+  it("are combined only with neither switch set", () => {
+    const lamps = lampsOfText("ab.AB");
+    expect(combines(lamps, [0, 0], 0, 1)).toBe(true);
+    expect(combines(lamps, [UP, 0], 0, 1)).toBe(false);
   });
 });
 

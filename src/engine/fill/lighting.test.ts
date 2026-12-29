@@ -98,6 +98,22 @@ describe("a board of lamps", () => {
     expect(at.says()).toBe("");
   });
 
+  it("ties two switches, which then go together, and undoes it", () => {
+    // `ab` and `AB`: b is a the other way, and `aBc` is `ac`.
+    const start = game.newState(params(4, 1), "ab.AB.aBc.aC.AcD.Ad");
+    const after = game.executeMove(start, { combine: [0, 1] });
+    expect(shownLamps(lampsOf(lighting as never, after))).toEqual([2, 3, 4, 5]);
+    expect(lampsOf(lighting as never, after)[2]).toEqual(lampsOfText("ac")[0]);
+    const ui = game.newUi(after);
+    const ds = game.newDrawState(after, TS);
+    const side = middle(layoutOf(lighting as never, after, TS).side(wireOf(1, DOWN)));
+    const flip = game.interpretMove(after, ui, ds, side, LEFT_BUTTON);
+    expect(flip).toEqual({ set: [0, UP, 1, DOWN] });
+    expect(game.animLength(start, after, 1, ui)).toBeGreaterThan(0);
+    const held = game.executeMove(start, { set: [0, UP] });
+    expect(() => game.executeMove(held, { combine: [0, 1] })).toThrow();
+  });
+
   it("grays the arrows a lit lamp no longer needs", () => {
     /** How many arrows on the rows are drawn in each side's color, up then down. */
     const colored = (moves: { set: number[] }[]) => {

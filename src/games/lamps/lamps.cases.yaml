@@ -8,8 +8,18 @@ hint:
     - {w: 6, h: 1, diff: 2}
     - {w: 8, h: 1, diff: 3}
   pins:
+    # Held on 376 of 376 positions walked.
     settle: "s3de:a.Ab.BC"
-    note: "s4dn:aBd.AB.bD.aBc.bd"
+    # Held on 6 of 376 positions walked.
+    tie: "s6dt:Ce.bEF.af.BD.bce.BdE.Af.AF"
+    # Held on 190 of 376 positions walked.
+    shared: "s5dn:ADe.ACd.aD.bcd.ad.Bce.ADE"
+    # Held on 72 of 376 positions walked.
+    cut: "s6dt:ef.Ce.aF.Ad.cEf.AcF.BD.bE"
+    # Held on 118 of 376 positions walked.
+    onward: "s6dt:ac.df.aBF.bC.AF.AE.Def"
+    # Held on 20 of 376 positions walked.
+    note: "s6dt:Cf.Bc.Bd.DE.abF.aef.Ce.Ab"
 
 ids:
   - {id: "s4dn:aBd.AB.bD.aBc.bd", writesBack: true}

@@ -3371,15 +3371,19 @@
                 "says": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["settle", "note"],
-                  "description": "The hint's words by the step. `settle` sets a switch by a lamp with one wire left: `way` is the value, `outline lamp` the lamp and `ring side` the side to press. `note` joins two lamps, `ring lamp`, that want the switch `outline switch` opposite ways: `lone` is a flag for the note having one wire left.",
+                  "required": ["settle", "tie", "shared", "cut", "onward", "note"],
+                  "description": "The hint's words by the step. `settle` sets a switch by a lamp with one wire left: `way` is the value, `outline lamp` the lamp and `ring side` the side to press. Every other step combines two lamps, `ring lamp`, that want the switch `outline switch` opposite ways. `tie` ties their two switches: `alike` is a flag for the two going the same way. A note is said by what it is for: `shared` settles their one other wire, `cut` shortens the one `outline lamp`, `onward` is combined with `outline lamp`, `soon` being a flag for the next step doing it, and `note` is any other.",
                   "properties": {
                     "settle": { "$ref": "#/$defs/probedStep" },
+                    "tie": { "$ref": "#/$defs/probedStep" },
+                    "shared": { "$ref": "#/$defs/probedStep" },
+                    "cut": { "$ref": "#/$defs/probedStep" },
+                    "onward": { "$ref": "#/$defs/probedStep" },
                     "note": { "$ref": "#/$defs/probedStep" }
                   }
                 }
               },
-              "description": "On a grid with no units and an answer of 1 or 2 at each cell, a board of lamps (`engine/fill/lamps/`): each cell is a switch, 1 up and 2 down, and each clue of the kind `kind`, at the board, is a lamp whose one field, `wires`, is the value of each switch that makes its wire live, 0 where it has none. A lamp is lit by any one live wire, which `means` says. The player sets switches, and joins two lamps that want one switch opposite ways into a note of their other wires. The tiers are the engine's, by the notes a board takes."
+              "description": "On a grid with no units and an answer of 1 or 2 at each cell, a board of lamps (`engine/fill/lamps/`): each cell is a switch, 1 up and 2 down, and each clue of the kind `kind`, at the board, is a lamp whose one field, `wires`, is the value of each switch that makes its wire live, 0 where it has none. A lamp is lit by any one live wire, which `means` says. The player sets switches, and joins two lamps that want one switch opposite ways into a note of their other wires, or two that want the same two switches opposite ways into one column of both. The tiers are the engine's, by the notes a board takes."
             },
             "hubs": {
               "type": "object",

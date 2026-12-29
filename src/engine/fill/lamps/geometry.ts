@@ -13,7 +13,8 @@ const ROW = 0.95;
 const BULBS = 1.25;
 const PLATE = 2.4;
 const MARGIN = 0.15;
-const GAP = 0.2;
+/** Between the rows and the plate, where the lines between tied switches run. */
+const GAP = 0.4;
 
 export interface LampsLayout {
   readonly size: Size;
@@ -23,8 +24,9 @@ export interface LampsLayout {
   side(s: Wire): Rect;
   /** Where lamp `i`'s bulb is, or `null` where the lamp is not shown. */
   bulb(i: number): Rect | null;
-  /** The top of a switch's column. */
+  /** The top of a switch's column, and where the rows end. */
   readonly top: number;
+  readonly rowsEnd: number;
 }
 
 /** The rows a board of `switches` switches has room for, and the most lamps a deal
@@ -62,6 +64,7 @@ export function lampsLayout(
       return { x: x - half, y: rowY(k) - half, w: 2 * half, h: 2 * half };
     },
     top: px(0),
+    rowsEnd: px(rows * ROW),
   };
 }
 

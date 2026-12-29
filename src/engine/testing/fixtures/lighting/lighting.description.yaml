@@ -48,9 +48,25 @@ play:
       settle:
         look: "{outline lamp: this lamp} has only one wire left that can light it"
         move: "{ring side: its switch} must go {way}"
+      tie:
+        look: "each of {outline switch: these two switches} can light only one of {ring lamp: these two lamps}, which have no other wires"
+        follows: "the switches go {if alike: the same way | opposite ways}"
+        move: combine the lamps
+      shared:
+        look: "{ring lamp: these two lamps} can't both be lit by {outline switch: this switch}, and share their one other wire"
+        follows: that wire must be live
+        move: combine them
+      cut:
+        look: "{outline switch: this switch} can light only one of {ring lamp: these two lamps}, and their other wires are all on {outline lamp: this lamp}"
+        follows: that lamp can do without the switch
+        move: combine them
+      onward:
+        look: "{outline switch: this switch} can light only one of {ring lamp: these two lamps}"
+        follows: one of their other wires must be live
+        move: "combine them, to use with {outline lamp: this lamp} {if soon: next | later}"
       note:
-        look: "{outline switch: this switch} can light only one of {ring lamp: these two lamps}, up or down"
-        follows: "{if lone: the one other wire they have | one of their other wires} must be live"
+        look: "{outline switch: this switch} can light only one of {ring lamp: these two lamps}"
+        follows: one of their other wires must be live
         move: combine them
   boards: [3x1, 6x1]
   boardTiers: { 3x1: [Easy, Tricky] }

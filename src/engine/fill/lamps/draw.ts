@@ -30,13 +30,12 @@ import type { FillFrame, FillRender } from "../render.ts";
 import { type LampsLayout, lampsLayout, middle, rowOf } from "./geometry.ts";
 import { LAMP, SIDE_OF } from "./hint.ts";
 import { lampsFrom, layoutOf } from "./input.ts";
-import { isLit, isLive, noteOf, shownLamps, UP, wayOf, wireOf } from "./lamps.ts";
+import { combines, isLit, isLive, shownLamps, UP, wayOf, wireOf } from "./lamps.ts";
 import { mergeAt, paintMerge } from "./merge-draw.ts";
 import {
   COL_BASE,
   COL_BULB,
   COL_DOWN,
-  COL_FAINT,
   COL_PLATE,
   COL_RIM,
   COL_TEXT,
@@ -46,7 +45,8 @@ import {
   sideColor,
   triangle,
 } from "./row-draw.ts";
-import { dealtLamps, lampsOf } from "./state.ts";
+import { dealtLamps, lampsOf, tiesOf } from "./state.ts";
+import { paintColumns } from "./tie-draw.ts";
 import { lampsUi } from "./ui.ts";
 
 const PREFERRED_TILE_SIZE = 44;
@@ -115,7 +115,11 @@ function paintLamps(
     if (i === picked)
       for (const k of [0, 1, 2])
         dr.drawCircle(at, Math.round(box.h * 0.43) + k, -1, COL_TEXT);
-    if (picked >= 0 && !isLit(b.values, lamps[i]) && noteOf(lamps, picked, i) !== null)
+    if (
+      picked >= 0 &&
+      !isLit(b.values, lamps[i]) &&
+      combines(lamps, b.values, picked, i)
+    )
       paintDots(dr, at, box.h * 0.45);
   }
   const said = on.bulb(saidBy);
@@ -132,10 +136,7 @@ function redrawLamps(
   const on = layoutOf(module, b, ts);
   const board = { x: 0, y: 0, ...on.size };
   dr.drawRect(board, COL_BACKGROUND);
-  for (let x = 0; x < b.values.length; x++) {
-    const { x: cx } = on.switchAt(x);
-    dr.drawLine({ x: cx, y: on.top }, { x: cx, y: on.plate.y }, COL_FAINT, 1);
-  }
+  paintColumns(dr, on, b.values.length, tiesOf(b));
   const merge = mergeAt(module, frame);
   if (merge === null) paintLamps(module, dr, on, b, lampsUi.of(ui));
   else paintMerge(module, dr, ts, b, merge);
