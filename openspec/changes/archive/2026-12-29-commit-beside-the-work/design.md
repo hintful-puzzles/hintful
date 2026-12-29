@@ -54,10 +54,11 @@ whole of the wait: it is blocked for the seconds of steps 1 and 4.
 1. **No stash, reset or pop.** `git update-ref` with the expected parent.
 2. **The fix is made in the worktree** and carried back as a patch. Where a later edit
    touches the same lines, `git apply` changes nothing and says so, and the session
-   merges that place by hand. That refusal was not tried.
+   merges that place by hand. As built, a text file is left with
+   conflict marks instead.
 3. **One commit in flight.** A second request waits for the first to land and stops if
    it failed, since its tree holds the first's changes. Staging it meanwhile was
-   tried and is safe; the waiting was not built.
+   tried and is safe.
 4. **A link to the main tree's `node_modules`.** A copy-on-write copy took 35 s and
    42 s. The gate, the tests and the build passed through a link, and it shares the
    test-cost record and the list of tests a commit left to the push. `.gitignore`
@@ -66,7 +67,8 @@ whole of the wait: it is blocked for the seconds of steps 1 and 4.
 5. **An ignored directory in the repository, kept and reused.** Under the ignored
    `/scratchpad/`, neither vitest's file list nor `biome ci .` in the main tree saw
    it. The dev server's watcher would, so it is ignored there as
-   `.deal-compare` is in `vite-plugins/describe.ts`; that was not tried.
+   `.deal-compare` is in `vite-plugins/describe.ts`. A running server saw nothing
+   of a commit made there, and did see a file touched in the main tree.
 6. **Faster for the session, not for the commit.** See the tables.
 7. **No subagent.** The background task that runs the command wakes the session.
 

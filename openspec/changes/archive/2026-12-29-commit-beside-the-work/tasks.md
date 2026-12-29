@@ -1,7 +1,6 @@
 ## Next
 
-The command is written and its trials pass. Next is 2.2's look at a running dev server,
-then 2.4.
+Nothing: the change is done.
 
 ## 1. Investigate
 
@@ -18,7 +17,7 @@ then 2.4.
 
 - [x] 2.1 Write the command, with a test of each failure tried, a fix that meets a
       later edit on the same lines, and a second commit that waits
-- [ ] 2.2 Ignore the worktree in `.gitignore` (and a linked `node_modules`) and in the
+- [x] 2.2 Ignore the worktree in `.gitignore` (and a linked `node_modules`) and in the
       dev server's watcher, and see a running dev server stay quiet through a send
 - [x] 2.3 Say in `docs/testing.md` § "What runs when" how a commit is made with it
-- [ ] 2.4 Commit and push this change with the command itself
+- [x] 2.4 Commit and push this change with the command itself
