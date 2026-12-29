@@ -245,13 +245,14 @@ deploys, and the deployment is how the owner looks at player-visible work, so
 work the owner is waiting to look at is a reason to end the session's commits
 there and push.
 
-- **The push costs under a minute (its fast checks and snapshot guards),
+- **The push's hook costs under a minute (its fast checks and snapshot guards),
   and the whole suite is CI's.** What a commit, a
   push and CI each run, and what to run first before pushing shared code, is
   [`testing.md`](./testing.md) § "What runs when", and how to commit and push
   without stopping work is [`testing.md`](./testing.md) § "Committing while
   you work". CI's red verdict, which the next hook prints, is fixed before
-  other work.
+  other work: `gh run list --branch main --workflow Gate` says so at any time,
+  and `gh run view <id> --log-failed` says why.
 - **Verify a deploy against the deployed origin, never against `dist/`.**
   Headers, clean URLs and service-worker scope are host behavior, and each
   fails invisibly. A browser tab registers no service worker by design, so an

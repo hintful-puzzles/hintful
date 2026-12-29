@@ -729,8 +729,8 @@ and their reasons.
   leaves out, which is CI's (and `GATE_PUSH_TESTS=1 git
   push`'s, which runs a commit's leftovers whole). The first run on a machine
   records everything it runs.
-- **A commit is tested as it will be committed.** Every check reads the
-  working tree, so the commit hook refuses a staged file that differs there
+- **A commit is tested as it will be committed.** Under a plain `git commit`
+  (`npm run beside` has none of this) every check reads the working tree, so the commit hook refuses a staged file that differs there
   (edited after `git add`, part-staged with `git add -p`, or deleted from the
   index but still on disk) and names it, and so it refuses a snapshot changed
   or new in the working tree that the commit does not stage: a rebaselined
@@ -785,7 +785,8 @@ ceiling, so the push's tests found them no sooner than CI did, at minutes a push
 `npm run test:hint-sweeps` runs the sweeps over the games that what you changed
 since the last push reaches, and names them (`-- --all` for every game,
 `-- keen solo` for those): run it after a change to a hint planner, a sentence
-engine or a hint guard, before the push. A planner's 22 games took 34 s, and every
+engine or a hint guard, before a plain `git push` (`npm run beside -- push`
+runs it for you). A planner's 22 games took 34 s, and every
 game four minutes (2026-12-28). A run just made of `npm run game` on
 the one game a change touches has walked the same cases, and the commit hook
 walks them again, so run one of them and not all three.
@@ -798,31 +799,37 @@ the commit in a worktree, through the same hook, and moves your branch onto it
 once it passes; your files and what you staged since are not touched.
 
 1. Stage what the commit carries, a file with later edits included, and run
-   `npm run beside -- commit -F <message file>` **as a background task**: it
-   takes minutes, and its end wakes you. Read its last line: `landed`, or why
-   it stopped.
-2. Go on working. Until it lands, `git status` still shows the commit's files
-   as staged. Stage the next commit on top and leave what was sent staged; make
-   no plain `git commit`, which moves the branch and stops the landing; and
-   install no dependency, since the worktree links to this `node_modules`.
+   `npm run beside -- commit -F <message file>` (or `-m`; `/scratchpad/` is
+   ignored, so the file can lie there) **as a background task**, since it takes
+   minutes. Its last line says `landed`, or why it stopped; look above that for
+   a notice that CI is red.
+2. Go on working. What is staged, and the message, are read as the command
+   starts, even where it then waits, so a sent file can be edited and staged
+   again. Until it lands, `git status` still shows the commit's files as staged.
+   Stage the next commit on top and leave what was sent staged; make no plain
+   `git commit`, which moves the branch and stops the landing; and install no
+   dependency, since the worktree links to this `node_modules`.
 3. When the session's work is done, `npm run beside -- push`, in the background
    too. It walks the hint sweeps over the games the push reaches, which after a
-   change to shared code is every game and can take a quarter of an hour, and
-   then pushes. Edits made meanwhile are not read.
+   change to shared code is every game (four minutes on a quiet machine, a
+   quarter of an hour on a busy one), and then pushes. Edits made meanwhile are
+   not read.
 
 One runs at a time and one more waits by itself, so the next commit or the push
-can be started at once. When one stops, the main tree is as it was:
+can be started at once, and stops too if the commit it waits for is refused. A
+third is refused: start it once one has ended. What to do when one stops:
 
 | It says | Do |
 | --- | --- |
-| the commit was refused | Fix it in `scratchpad/beside/tree`, which holds exactly the commit; then `-- carry`, and `-- commit` with no message, which reuses the last. |
-| the fix meets a later edit | The fix is staged. Resolve the conflict marks in your working copy and do not stage over the fix; `-- commit` need not wait for it. |
+| the commit was refused | Fix it in `scratchpad/beside/tree`, which holds exactly the commit (nothing need be staged there); then `-- carry`, and `-- commit` with no message, which reuses the last. |
+| the fix meets a later edit | The fix is staged. `-- commit` can run at once. Resolve the conflict marks in your working copy, or make the fix there by hand where the file was added or deleted, and do not stage that file again until the commit has landed. |
 | the worktree holds a fix not carried back | `-- carry` it, or drop it with the command it prints. |
 | what is staged has changed under the fix | Make the fix in the main tree, stage it, and drop the worktree's. |
-| the commit it waited for did not land | Mend that one first. What is staged now holds both, so they land as one, or unstage the second. |
-| the branch moved, or `update-ref` failed | Something else committed. Check that `git diff --cached` shows only your change, and commit again. |
-| a run was cut short and is still going | End its process group with the command it prints. |
+| the commit it waited for did not land | Mend that one first, by the first row. What is staged now holds both, so unstage the second, or land them as one with a message for both (`-F` again: the one kept is the first's). |
+| the branch moved, or `update-ref` failed | Something else committed. Check that `git diff --cached` shows only your change, and commit again, with `-F`. |
+| a run was cut short and is still going | End its process group with the command it prints, then run yours again. |
 | the hint sweeps failed | Nothing was pushed. Fix it as a commit of its own, and push again. |
+| the push was refused | Its hook's refusal or git's is above: fix the first as a commit of its own, and for the second see what the remote has (`git fetch`). |
 
 A plain `git commit` and `git push` run the same hooks and stay right where
 nothing is left to do beside them.

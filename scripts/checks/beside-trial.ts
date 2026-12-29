@@ -260,6 +260,22 @@ const TRIALS: Readonly<Record<string, (r: Repo) => Promise<void>>> = {
     refused(await two.ended, "did not land");
     same("the commits", r.git("log", "--format=%s"), "first");
   },
+  "a push stops where the commit it waited for failed": async (r) => {
+    r.stage("a.txt", `${TEN}landed\n`);
+    passed(await r.run("commit", "-m", "landed"));
+    await r.gating();
+    r.stage("a.txt", "BAD\n");
+    r.hold();
+    const one = r.start("commit", "-m", "one");
+    await r.gating();
+    const push = r.start("push");
+    await until("the push to wait", () => push.said().includes("waiting"));
+    r.letGo();
+    refused(await one.ended, "was refused");
+    refused(await push.ended, "did not land");
+    same("the remote", r.git("log", "-1", "--format=%s", "origin/main"), "first");
+    same("the refused commit", r.read("a.txt", r.tree), "BAD\n");
+  },
   "a branch that moved is not landed on": async (r) => {
     r.stage("a.txt", `${TEN}sent\n`);
     r.hold();

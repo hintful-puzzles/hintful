@@ -171,14 +171,15 @@ async function takeTurn(verb: string): Promise<string> {
   while (take("lock", mine) !== null) await sleep(500);
   release("waiting");
   const now = line(MAIN, "rev-parse", "HEAD");
-  if (verb === "push") return now;
   if (now === base) {
     if (first.verb === "commit" && first.base === base)
       refuse(
-        "the commit this waited for did not land, and what was staged holds its changes",
+        "the commit this waited for did not land, so this stopped too: mend that one first",
       );
     return base;
   }
+  // A push carries whatever has landed. A commit's tree was made over one HEAD.
+  if (verb === "push") return now;
   if (now !== state().landed || line(MAIN, "rev-parse", `${now}^`) !== base)
     refuse(
       "the branch moved while this waited: look at what is staged, and run it again",

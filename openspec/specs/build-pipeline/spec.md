@@ -1876,9 +1876,9 @@ Where the gate refuses such a commit, the command SHALL stage in the main tree a
 
 ### Requirement: Runs beside the work take turns
 
-One run SHALL use the worktree at a time, and one more MAY wait for it. A waiting commit SHALL NOT land where the commit it waited for did not, since what was staged for it holds the first one's changes.
+One run SHALL use the worktree at a time, and one more MAY wait for it. Where the commit a run waited for did not land, a waiting commit SHALL NOT land, since what was staged for it holds the first one's changes, and a waiting push SHALL NOT push, since it was asked to carry that commit.
 
 #### Scenario: The first commit is refused
 
-- **WHEN** a second commit waits and the gate refuses the first
-- **THEN** the second stops and says why
+- **WHEN** a second commit or a push waits and the gate refuses the first
+- **THEN** the waiting run stops and says why
