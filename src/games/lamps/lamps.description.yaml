@@ -157,8 +157,7 @@ play:
         look: "{outline lamp: this lamp} has only one wire left that can light it"
         move: "{ring side: its switch} must go {way}"
       tie:
-        look: "each of {outline switch: these two switches} can light only one of {ring lamp: these two lamps}, which have no other wires"
-        follows: "the switches go {if alike: the same way | opposite ways}"
+        look: "whichever way one of {outline switch: these two switches} goes, one of {ring lamp: these two lamps} then needs the other to go {if alike: the same way | the opposite way}"
         move: combine the lamps
       shared:
         look: "{ring lamp: these two lamps} can't both be lit by {outline switch: this switch}, and share their one other wire"

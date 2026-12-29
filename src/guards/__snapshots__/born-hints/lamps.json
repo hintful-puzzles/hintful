@@ -1,6 +1,6 @@
 {
   "settle": "This lamp has only one wire left that can light it, so its switch must go up.",
-  "tie": "Each of these two switches can light only one of these two lamps, which have no other wires, so the switches go opposite ways: combine the lamps.",
+  "tie": "Whichever way one of these two switches goes, one of these two lamps then needs the other to go the opposite way, so combine the lamps.",
   "shared": "These two lamps can't both be lit by this switch, and share their one other wire, so that wire must be live: combine them.",
   "cut": "This switch can light only one of these two lamps, and their other wires are all on this lamp, so that lamp can do without the switch: combine them.",
   "onward": "This switch can light only one of these two lamps, so one of their other wires must be live: combine them, to use with this lamp next.",
