@@ -2,16 +2,11 @@
  * **A params string is read whole or refused**, in every game (`engine-params`,
  * "A params string is read whole or refused").
  *
- * Two populations, pulling opposite ways:
- *
- * 1. **Strings no game reads.** Each of a game's own encodings, with a
- *    character its grammar has no use for appended, inserted at every index and
- *    written over every character. Every one is refused. This is what catches a
- *    decoder that skips what it does not know, reads a default for a letter its
- *    tag does not list, or stops reading before the string does.
- * 2. **Strings upstream's encoder writes**, each of which decodes. They are
- *    held in `src/puzzle/upstream-params.test.ts`, beside the catalog that
- *    says which games have an upstream.
+ * Each of a game's own encodings, with a character its grammar has no use for
+ * appended, inserted at every index and written over every character, is
+ * refused. This is what catches a decoder that skips what it does not know,
+ * reads a default for a letter its tag does not list, or stops reading before
+ * the string does.
  */
 
 import { describe, expect, it } from "vitest";

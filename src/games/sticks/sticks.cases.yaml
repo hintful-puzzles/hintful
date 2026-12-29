@@ -53,6 +53,7 @@ params:
   - {read: "7x7b20s2du", full: "7x7b20s2du"}
   - {read: "10x10b30s0de", full: "10x10b30s0de"}
   - {read: "7x7", full: "7x7b20s2de"}
+  - {read: "7x7b20s4", full: "7x7b20s4de"}
   # Only the sizes and symmetries no board is dealt on are refused.
   - {read: "2x2b20s0de", refused: false}
   - {read: "2x2b20s0du", refused: "/is Unreasonable/"}

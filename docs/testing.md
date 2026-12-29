@@ -539,8 +539,7 @@ is held by tests that re-record:
   tier gate (`guards/difficulty-contract.test.ts`), with `npm run hint-scan`
   still finding a pin for every rung.
 - **Every game ID keeps loading**: the game's own codec round-trips, and
-  upstream's game IDs through `guards/upstream-descs.test.ts`, a corpus of
-  descs upstream's generator wrote that nothing can add to. A grid's
+  `guards/old-ids.test.ts` loads a corpus of IDs earlier builds dealt. A grid's
   numbering is in every Loopy game ID, so `grid-numbering.test.ts` holds it.
 - **Which boards exist is noticed when it moves**: the hint-walk snapshots
   (`guards/hint-walk-fingerprint.test.ts`) walk the boards each preset deals,

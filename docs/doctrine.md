@@ -206,10 +206,12 @@ run, so a new question about upstream behavior is answered behaviorally.
   what it costs".
 - **Display code is not held to upstream**: rendering, layout, geometry,
   animation and colors aim at neat visuals and clean code.
-- **Game IDs from upstream keep loading where that is easy.** A desc
-  upstream's generator writes is accepted (`src/guards/upstream-descs.test.ts`
-  holds it); a spelling upstream merely tolerated is not kept. A change that
-  would refuse what upstream's generator writes is a compatibility break.
+- **Compatibility is with what this app wrote, and with no other app.** What a
+  player holds from any build of it keeps opening (`src/guards/old-ids.test.ts`,
+  `old-saves.test.ts`). A spelling only another app writes is neither kept nor
+  tested for, and the app does not speak of other apps (owner, 2026-12-29).
+  Much of what this app writes is upstream's spelling, since the first ports
+  matched it, so ask which builds wrote a form before dropping its reader.
 - **The app hands out boards, never seeds.** Anything a player keeps or
   shares names the board itself, as `params:desc`, so changing which board a
   seed deals is no compatibility break, and a generator fix needs no ask on
@@ -218,5 +220,5 @@ run, so a new question about upstream behavior is answered behaviorally.
   exists.** The name misleads the next reader even when the contents are
   legitimate.
 - **Nothing ties a game to the C beyond what a player sees.** No test holds a
-  generator to upstream's boards, its draws or its tiers; what stays is that
-  upstream's game IDs load and the credit and licenses.
+  generator to upstream's boards, its draws or its tiers; what stays is the
+  credit and licenses.

@@ -227,8 +227,8 @@ always applies its checks, every tier's boards have one answer, and no board
 may be unsolvable.** Where upstream has a checkbox ("Ensure solubility",
 "Ensure unique solution", "Allow unsoluble") or a tier ("Ambiguous") that
 skips the checks, the port drops it and the params codec reads past the
-letter upstream writes for it, so an ID that asks for an unchecked board
-deals a checked one. A board with several answers has no mistake check
+letter for it where an earlier build wrote one, so an ID that asks for an
+unchecked board deals a checked one. A board with several answers has no mistake check
 (§ "One answer, even when it is hidden"), and most boards dealt unchecked
 have several.
 
@@ -255,8 +255,8 @@ game's own solver cannot solve:
   (exemplar: Mines). Any other deductive game has tiers, at the least Easy
   and Unreasonable (§ "Giving a deductive game an Unreasonable tier").
 
-A desc upstream's generator wrote that fails these checks is refused, and
-`upstream-descs.test.ts` holds that the ones it has do not.
+A desc an earlier build dealt that fails these checks is refused, and
+`old-ids.test.ts` holds that the ones it has do not.
 
 ### The lowest tier asks the hint as well as the solver
 
@@ -1488,7 +1488,7 @@ the boards a seed deals move").
 **When you replace a generator, do not guess the shape of what it produced:
 decode the boards it dealt and measure it.** A distribution that is emergent
 in the C, such as region sizes, can be read off a histogram of the descs
-upstream's generator wrote (`src/guards/__fixtures__/upstream-descs.json`)
+upstream's generator wrote (`src/guards/__fixtures__/old-ids.json`)
 or of the boards the current generator deals. Match the measured one and
 deviate deliberately, whenever a rewrite has a free parameter the old output
 fixed implicitly.

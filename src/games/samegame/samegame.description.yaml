@@ -170,7 +170,7 @@ settings:
       - { name: "(n-1)²", words: alt. scoring }
       - { name: "(n-2)²" }
     default: 1
-# Upstream's `r` asks for colors scattered at random, with no promise the grid
+# Earlier builds' `r` asks for colors scattered at random, with no promise the grid
 # can be cleared; every board dealt here can be, so the letter is read and
 # sets nothing.
 unusedLetters: { r: size }

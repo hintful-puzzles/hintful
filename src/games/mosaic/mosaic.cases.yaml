@@ -35,6 +35,12 @@ ids:
     holds:
       dealt.count.at: []
 
+params:
+  # An ID from before the game had tiers is Easy, and one that says it is
+  # aggressive is of the usual kind.
+  - {read: "10x10h1", full: "10x10de"}
+  - {read: "10x10h0", full: "10x10h0de"}
+
 positions:
   # The numbers left are counted, and nothing is said once every one is done.
   - id: "3x3:1a2a4a1a3"

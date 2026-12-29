@@ -103,9 +103,8 @@ params:
   # wide board its numbers were written for.
   - {read: "6db", full: "6db", brief: "6"}
   - {read: "6tdb", full: "6tdb", brief: "6t", label: "Order 6 Normal"}
-  # Upstream's Ambiguous letters ask for no tier.
+  # An earlier build's Ambiguous tier.
   - {read: "6da", full: "6db", refused: false}
-  - {read: "6a", brief: "6", refused: false}
   - {read: "0", refused: "/at least 1/"}
   - {read: "1db", refused: "/is Normal/"}
   - {read: "2dh", refused: "/is Tricky/"}

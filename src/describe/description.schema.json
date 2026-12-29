@@ -4889,9 +4889,9 @@
         },
         "unusedLetters": {
           "type": "object",
-          "description": "Bare letters older game IDs write for a setting this game has no field for, each after the size and the settings written with it, or after the tier (Adjacent's `a` after the size, from when upstream dealt it as a mode of Unequal; Rectangles' after its `e`): read, changing nothing, and never written. A letter followed by `#` was written with a number after it, which is read and dropped with it (Mines' `X#` and `Y#`, the first square).",
+          "description": "Bare letters older game IDs write for a setting this game has no field for, each after the size and the settings written with it, or after the tier (Adjacent's `a` after the size, from when it was dealt as a mode of Unequal; Rectangles' after its `e`): read, changing nothing, and never written.",
           "propertyNames": {
-            "pattern": "^[a-zA-Z]#?$"
+            "pattern": "^[a-zA-Z]$"
           },
           "additionalProperties": {
             "enum": ["size", "tier"]
@@ -7819,10 +7819,6 @@
             "percent": {
               "const": "area",
               "description": "Typed in Custom as `N%`, it is that share of the board's squares, rounded down."
-            },
-            "fraction": {
-              "const": true,
-              "description": "Read with a `.` and digits after the number, which are dropped: upstream map.c's old IDs wrote its regions as a decimal, and its reader takes the whole part."
             },
             "tiers": {
               "type": "object",

@@ -492,7 +492,6 @@ describe("the params of a board that is dug", () => {
   it("leaves the count out of a brief ID, whose desc says it", () => {
     expect(game.encodeParams(SEVEN, false)).toBe("w4h4");
     expect(game.encodeParams(SEVEN, true)).toBe("w4h4n7");
-    expect(game.decodeParams("w4h4n7")).toEqual(game.decodeParams("w4h4n7X3Y12"));
   });
 
   it("reads a share of the squares typed for the count", () => {

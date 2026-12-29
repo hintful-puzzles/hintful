@@ -188,8 +188,6 @@ settings:
     atMost: area
     # Upstream's: an ID that leaves the regions out has one in 8 squares.
     onePer: 8
-    # Upstream's old IDs wrote the regions as a decimal.
-    fraction: true
     # Measured on the hand-written generator, 2026-10-05: no board above
     # Easy in 5,500,000 maps of 7 regions or fewer, 3,400,000 of a region a
     # square, and 4,000,000 of 8 above Normal.

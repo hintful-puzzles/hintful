@@ -3276,9 +3276,9 @@ moves never listed).
   field** (`kw`, `name`, `doc`): then it is that field, and a board's name
   says its choice's `words` where it is not the default (Same Game's
   scoring, `alt. scoring`). A ruleset is another puzzle on the same board;
-  a setting that only changes the score or the look is not one. Old IDs'
-  letters that set nothing are `unusedLetters`, after the size; one spelled
-  `X#` is read with the number after it and dropped.
+  a setting that only changes the score or the look is not one. Letters
+  an earlier build's IDs hold for a setting since dropped are `unusedLetters`,
+  after the size.
 - **A count of the pieces on a board says how many squares it must `spare`**,
   and reads a share of them typed in the Custom dialog where it says
   `percent: area` (the `digging` fixture's stakes). A size that a `held:

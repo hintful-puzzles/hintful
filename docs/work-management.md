@@ -190,7 +190,7 @@ owner says otherwise:
 
 - **Game IDs and descs are player promises.** Hand-written codecs stay, and
   every `params:desc` id still loads as the same board: the games' codec
-  round-trips, `upstream-descs.test.ts` and the grid numbering tests hold it.
+  round-trips, `old-ids.test.ts` and the grid numbering tests hold it.
   A re-expression moves no seed's board either, which the hint walks show
   ([`testing.md`](./testing.md) § "When the boards a seed deals move").
 - **Narration is frozen through a re-expression.** Every hint suite's wording

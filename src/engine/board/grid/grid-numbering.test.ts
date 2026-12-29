@@ -2,8 +2,7 @@
  * **A periodic tiling numbers its faces, edges and dots as it always has.** A
  * Loopy game ID lists a clue per face in face order, and a saved move names an
  * edge, so a renumbered grid reads every shared link as another board. The
- * numbering is upstream's (`grid.c`), which is also what keeps a link from Simon
- * Tatham's site opening the same board here.
+ * numbering is upstream's (`grid.c`), as every build of this app has had it.
  *
  * `__fixtures__/grid-numbering.json` was recorded from the C, and nothing can
  * re-record it, so it stays the answer: indices are assigned in first-encounter

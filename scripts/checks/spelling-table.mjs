@@ -357,7 +357,7 @@ export const QUOTATIONS = {
     "src/engine/contract/game.ts",
     "src/puzzle/board-background.test.ts",
   ],
-  midend_serialise: ["openspec/specs/ts-engine/spec.md", "src/engine/midend/save.ts"],
+  midend_serialise: ["openspec/specs/ts-engine/spec.md"],
   midend_deserialise: ["src/puzzle/main/puzzle.ts"],
   has_incentre: ["src/engine/board/grid/grid-core.ts"],
   grid_find_incentre: ["src/engine/board/grid/grid-geometry.ts"],

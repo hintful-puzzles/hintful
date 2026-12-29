@@ -4,10 +4,6 @@ The puzzles differ; the app around them is the same. This page covers what
 every puzzle gets from it: hints that explain, checking your work, saving and
 checkpoints, and playing by touch, mouse or keyboard on any size of screen.
 
-Simon Tatham’s manual for the original collection describes his desktop
-builds, and much of its [common features][sgt-common] chapter applies here
-too. Where the two disagree, this page describes the app you are using.
-
 ## The first time you open a puzzle {#first-open}
 
 The first time you open a puzzle, its rules appear in a card over the board.
@@ -591,23 +587,14 @@ To discard every game in progress, open the
   post or a message. Use a fixed-width font (“format as code”). Not every
   puzzle can do this, and some of the renderings take a little imagination.
 
-* **Game ID**: the game itself, without the link around it, for any
-  compatible app. Simon Tatham’s manual explains the format under
-  [*Specifying games with the game ID*][sgt-gameid]. This app shares no random
-  seeds: a seed only tells a generator what to deal, and some puzzles here
-  generate differently from the original, and from earlier versions of this
-  app.
+* **Game ID**: the game itself, without the link around it. It names the type
+  and the board, and no random seed: a seed only tells a generator what to
+  deal, and a later version of this app may deal something else for it.
 
 To open a game someone sent you, open its link, or paste the link into
 <command-link command="enter-gameid">*Open a shared game*</command-link> in
 the *Menu*, which is the way in from the installed app. Any puzzle’s link works
-from any puzzle, and so does a link to a game on Simon Tatham’s website,
-though a link there by random seed may deal a different board here; a bare
-game ID opens a game of the puzzle you are on.
-
-For puzzles that exist on Simon Tatham’s website, the share dialog also links
-the same game there, by its game ID, which is handy for comparing behavior
-when something looks wrong.
+from any puzzle; a bare game ID opens a game of the puzzle you are on.
 
 ## Saving, loading, exporting and importing {#saved-games}
 
@@ -616,9 +603,8 @@ when something looks wrong.
 back.
 Saved games stay on your device, in your browser’s storage.
 
-*Export…* in the save dialog writes a file you can move to another app that
-plays the collection, or attach to a bug report; *Import…* in the load dialog
-reads one in. (Exported files leave checkpoints behind for now.)
+*Export…* in the save dialog writes a file you can keep, move to another
+device, or attach to a bug report; *Import…* in the load dialog reads one in. (Exported files leave checkpoints behind for now.)
 
 To delete every saved game, open the
 <command-link command="settings:data">preferences</command-link> and choose
@@ -627,6 +613,3 @@ To delete every saved game, open the
 Your games and settings stay in your own browser, on your device. The
 <command-link command="about:privacy">privacy note</command-link> sets out what
 the app does and does not keep.
-
-[sgt-common]: https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/common.html#common
-[sgt-gameid]: https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/common.html#common-id

@@ -241,7 +241,7 @@ deal:
 id:
   - codes: { B: pearl 1, W: pearl 2 }
 # Upstream's difficulty letters: `t`, Tricky, for Normal. A string with none
-# is Easy, and upstream's trailing `n` asked for a board nothing had checked.
+# is Easy, and earlier builds' trailing `n` asked for a board nothing had checked.
 tierLetters: et
 unnamedTier: Easy
 unusedLetters: { n: tier }

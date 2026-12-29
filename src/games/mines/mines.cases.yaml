@@ -266,9 +266,9 @@ ids:
 params:
   - {read: "9x9n10", full: "9x9n10", brief: "9x9"}
   - {read: "9x9", full: "9x9n8"}
-  # Upstream's letters for a board that may need a guess and for its first
-  # square, read and dropped.
-  - {read: "30x16n99aX12Y7", full: "30x16n99", brief: "30x16"}
+  # An earlier build's letter for a board that may need a guess, read and
+  # dropped.
+  - {read: "30x16n99a", full: "30x16n99", brief: "30x16"}
   - {read: "5x5n0", full: "5x5n0"}
   - {read: "3x3n5", refused: "There must be at least 9 more squares than mines."}
   - {read: "2x9n3", refused: "Width must be at least 3."}

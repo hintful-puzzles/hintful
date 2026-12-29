@@ -92,9 +92,6 @@ export interface NumberSetting extends SettingBase, SettingField {
   /** Where an ID leaves it out, the board's width, in place of `default`
    * (upstream palisade.c's region size). */
   readonly absent?: "w";
-  /** Read with a `.` and digits after it, which are dropped (upstream
-   * map.c's old IDs, which wrote the regions as a decimal). */
-  readonly fraction?: boolean;
   /** The squares a board always has beyond it: more than the board's squares
    * less this many is refused (the mines round a safe first opening). */
   readonly spare?: number;
@@ -363,7 +360,6 @@ export const number: SettingKind<NumberSetting> = {
     };
     const read = {
       whenAbsent: (p: BoardParams) => setNumber(s, p, absentOf(s, p)),
-      ...(s.fraction === true ? { fraction: true } : {}),
       ...(s.omitted === true
         ? { omitWhen: (p: BoardParams) => numberOf(s, p) === s.default }
         : {}),

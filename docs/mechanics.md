@@ -184,11 +184,9 @@ compatibility decision for the owner.
   it stands is never defaulted and never skipped. A declared codec does
   this itself; a hand-written `decodeParams` throws the refusals of
   [`engine/game-id/params.ts`](../src/engine/game-id/params.ts).
-- **A letter upstream's encoder writes for a setting this game has no field
-  for is read by name**, with `unusedLetter` or an arm of its own. Add a new
-  port's upstream strings, from its `encode_params`, to `UPSTREAM` in
-  [`upstream-params.test.ts`](../src/puzzle/upstream-params.test.ts), which
-  requires an entry of every game whose catalog `collection` is not `own`.
+- **A letter an earlier build wrote for a setting the game no longer has is
+  read by name**, with `unusedLetter` or an arm of its own, and a `params:`
+  case holds it. A letter only upstream writes is not read.
 - **`validateParams` returns the reason, or `null` for valid**: one
   sentence with its full stop, saying what to change in the dialog's own
   words ("Width times height must be at most 54.", not "Grid is too big")

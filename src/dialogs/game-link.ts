@@ -10,9 +10,8 @@ export type GameLinkReading =
 
 /**
  * Read the game out of a link a player pasted. The host and port are ignored,
- * so a link works whichever address it was shared from: the game is this app's
- * `?id=`, or the `#` part of a link to Simon Tatham's online collection
- * (`…/js/solo.html#3x3db%23529…`), and the page names the puzzle.
+ * so a link works whichever address it was shared from: the game is its `?id=`,
+ * and the page names the puzzle.
  */
 export function readGameLink(text: string): GameLinkReading {
   let url: URL;
@@ -24,11 +23,8 @@ export function readGameLink(text: string): GameLinkReading {
   // A game ID such as `w8h8m5M5:…` also parses as a URL with a made-up scheme.
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
 
-  const page = (url.pathname.replace(/\/+$/, "").split("/").pop() ?? "").replace(
-    /\.html$/,
-    "",
-  );
-  const gameId = url.searchParams.get("id") || decodeURIComponent(url.hash.slice(1));
+  const page = url.pathname.replace(/\/+$/, "").split("/").pop() ?? "";
+  const gameId = url.searchParams.get("id");
   if (!gameId) return { error: "That link is to a puzzle type, not to one game." };
   return { gameId, puzzleId: isPuzzle(page) ? page : null };
 }

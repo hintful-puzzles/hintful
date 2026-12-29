@@ -1,7 +1,6 @@
 /**
  * The save format: a versioned JSON envelope, UTF-8 encoded into the bytes the
- * Dexie store holds (`SavedGameRecord.data` is `Uint8Array | Blob`). It is not
- * upstream's `midend_serialise` format; C-format saves are expendable.
+ * Dexie store holds (`SavedGameRecord.data` is `Uint8Array | Blob`).
  *
  * Restoration replays `moves` from the initial `desc`, so the format
  * stores the move log rather than every state.
@@ -159,11 +158,11 @@ export function decodeSave(
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Error("not valid JSON (likely a pre-pivot C-format save)");
+    throw new Error("this file is not a saved game.");
   }
   const upgraded = upgrade(parsed);
   if (!isSaveEnvelope(upgraded)) {
-    throw new Error("not a recognized TS save envelope");
+    throw new Error("this version of the app cannot read this saved game.");
   }
   // A restart's `null` is no move and passes through.
   return { ...upgraded, moves: upgraded.moves.map((m) => upgradeMove(m, upgrades)) };

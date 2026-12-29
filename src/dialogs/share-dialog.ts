@@ -7,14 +7,12 @@ import type { Puzzle } from "../puzzle/main/puzzle.ts";
 import { puzzlePageUrl } from "../routing.ts";
 import { cssNative, cssWATweaks } from "../utils/css.ts";
 import { AppDialog } from "./app-dialog.ts";
-import { type UpstreamLink, upstreamLinks } from "./upstream-links.ts";
 
 // Register components
 import "@awesome.me/webawesome/dist/components/button/button.js";
 import "@awesome.me/webawesome/dist/components/copy-button/copy-button.js";
 import "@awesome.me/webawesome/dist/components/details/details.js";
 import "@awesome.me/webawesome/dist/components/dialog/dialog.js";
-import "@awesome.me/webawesome/dist/components/divider/divider.js";
 import "@awesome.me/webawesome/dist/components/icon/icon.js";
 import "@awesome.me/webawesome/dist/components/input/input.js";
 import "@awesome.me/webawesome/dist/components/textarea/textarea.js";
@@ -91,16 +89,13 @@ export class ShareDialog extends SignalWatcher(AppDialog) {
             : nothing
         }
         
-        <wa-details id="other" name="share" class="tight">
-          <div slot="summary">Game ID and more</div>
-          
+        <wa-details id="other" name="share">
+          <div slot="summary">Game ID</div>
           ${this.renderCopyableInput({
             label: "Game ID",
             value: gameId,
-            hint: "Enter into any compatible portable puzzle collection app to play this same game",
+            hint: `In ${puzzleName}, paste it into Open a shared game to play this same game`,
           })}
-
-          ${this.renderSGTLinks(upstreamLinks({ puzzleId, puzzleParams, gameId }))}
         </wa-details>
         
       </wa-dialog>
@@ -129,29 +124,6 @@ export class ShareDialog extends SignalWatcher(AppDialog) {
       >
         <wa-copy-button slot="end" value=${value}></wa-copy-button>
       </wa-input>
-    `;
-  }
-
-  private renderSGTLinks(links: UpstreamLink[]) {
-    if (links.length === 0) return nothing;
-    return html`
-      <div>
-        <wa-divider></wa-divider>
-        Play this game at Simon Tatham’s website
-        ${links.map((link) => this.renderOffsiteLink(link))}
-      </div>
-    `;
-  }
-
-  private renderOffsiteLink({ hint, url }: UpstreamLink) {
-    return html`
-      <div>
-        <div class="link">
-          <a href=${url} target="_blank">${url}</a>
-          <wa-copy-button value=${url}></wa-copy-button>
-        </div>
-        ${hint ? html`<div class="hint">${hint}</div>` : nothing}
-      </div>
     `;
   }
 
@@ -202,9 +174,6 @@ export class ShareDialog extends SignalWatcher(AppDialog) {
         
         position: relative; /* For .inset copy button */
       }
-      wa-details.tight::part(content) {
-        gap: var(--wa-space-m);
-      }
       
       wa-input::part(label) {
         color: inherit;
@@ -242,29 +211,6 @@ export class ShareDialog extends SignalWatcher(AppDialog) {
           /* It's transparent by default; may have text under it */
           background-color: var(--wa-form-control-background-color);
         }
-      }
-  
-      .link {
-        display: flex;
-        gap: var(--wa-space-xs);
-        align-items: baseline;
-        
-        a {
-          display: inline-block;
-          min-width: 1px;
-          flex: 1 1 auto;
-          overflow: hidden;
-          white-space: nowrap;
-          text-overflow: ellipsis;
-        }
-      }
-  
-      .hint {
-        /* match hint in various controls */
-        color: var(--wa-form-control-hint-color);
-        font-size: var(--wa-font-size-smaller);
-        font-weight: var(--wa-form-control-hint-font-weight);
-        line-height: var(--wa-form-control-hint-line-height);
       }
     `,
   ];

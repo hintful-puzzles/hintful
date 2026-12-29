@@ -156,7 +156,6 @@ settings:
     default: 10
     spare: 9
     percent: area
-    fraction: true
     unsaid: never
     words: "{n} mine{s}"
 deal:
@@ -169,7 +168,7 @@ deal:
     rest: 2
 id:
   - { held: bitmap, count: mines }
-unusedLetters: { a: size, "X#": size, "Y#": size }
+unusedLetters: { a: size }
 tiers: [Normal]
 names:
   alone: "one number's count on its own"

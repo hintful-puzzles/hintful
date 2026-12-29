@@ -4,8 +4,7 @@
  * random, so a Loopy game ID carries the patch's desc and then a clue per face
  * in face order: a desc that builds another patch, or the same patch
  * renumbered, reads every shared link as another board. The numbering is
- * upstream's (`grid.c`), which also keeps a link from Simon Tatham's site
- * opening the same board here.
+ * upstream's (`grid.c`), as every build of this app has had it.
  *
  * `__fixtures__/grid-aperiodic-numbering.json` was recorded from the C, and
  * nothing can re-record it, so it stays the answer. Each record is built from

@@ -117,8 +117,8 @@ The long form of each of these is `docs/doctrine.md`.
 - **Upstream is not tracked and nothing is merged from it.** Its C is read, in
   the sibling clone `../puzzles/` or git history, and never run. The app hands
   out boards, never seeds, so changing which board a seed deals breaks nothing.
-  A change that would refuse a desc upstream's generator writes is a
-  compatibility break. The notices in `licenses/` stay verbatim.
+  Compatibility is with what this app wrote and a player may hold, never with
+  another app. The notices in `licenses/` stay verbatim.
 
 ## Method
 

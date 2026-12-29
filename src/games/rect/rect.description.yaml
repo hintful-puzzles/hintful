@@ -334,7 +334,7 @@ settings:
     default: 0
     omitted: true
     words: "{percent}% expansion"
-# Upstream's `a` asks for a board with no promised single answer. Every board
+# Earlier builds' `a` asks for a board with no promised single answer. Every board
 # dealt here has one, so the letter is read past.
 unusedLetters: { a: size }
 deal:

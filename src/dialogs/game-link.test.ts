@@ -20,14 +20,6 @@ describe("readGameLink", () => {
     });
   });
 
-  it("reads the # part of a link to Simon Tatham's online collection", () => {
-    expect(
-      readGameLink(
-        "https://www.chiark.greenend.org.uk/~sgtatham/puzzles/js/solo.html#3x3db%23529619113385357",
-      ),
-    ).toEqual({ gameId: "3x3db#529619113385357", puzzleId: "solo" });
-  });
-
   it("leaves the puzzle open when the page names none", () => {
     expect(readGameLink("https://example.com/play?id=7x7:OO")).toEqual({
       gameId: "7x7:OO",

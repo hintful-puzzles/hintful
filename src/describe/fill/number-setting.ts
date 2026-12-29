@@ -27,19 +27,8 @@ export function numberOut(
       throw new CompileError(`settings ${id}: none, of a number something bounds`);
     letters.claim(none.letter, `settings ${id}`);
   }
-  const { least, under: below, fraction, zero, spare, percent } = s;
-  const whole = [
-    s.gives,
-    none,
-    least,
-    below,
-    s.atMost,
-    s.onePer,
-    fraction,
-    zero,
-    spare,
-    percent,
-  ];
+  const { least, under: below, zero, spare, percent } = s;
+  const whole = [s.gives, none, least, below, s.atMost, s.onePer, zero, spare, percent];
   if (s.decimal === true && [...whole, s.tiers].some((x) => x !== undefined))
     throw new CompileError(
       `settings ${id}: a decimal has a range, a default and words alone`,
@@ -92,7 +81,6 @@ export function numberOut(
       spare,
       percent,
       absent: s.absent,
-      fraction: s.fraction === true ? (true as const) : undefined,
       tiers: byTier.length === 0 ? undefined : byTier,
     }),
   };

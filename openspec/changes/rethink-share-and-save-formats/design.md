@@ -1,0 +1,71 @@
+## What was measured (2026-12-29)
+
+- **Links are already short.** Over the 711 IDs of `src/guards/__fixtures__/old-ids.json`
+  the median is 43 characters, a tenth pass 114 and the longest is 633. Deflate with
+  base64url shortens only 178 of them.
+- **Escaping is what makes them long.** `URLSearchParams` writes `:`, `,`, `/` and `*` as
+  three characters each: a tenth pass 161 rather than 114, and a Same Game ID goes from
+  135 to 263. A query may hold all four as they are.
+- **A save is mostly its moves**: 78% of the bytes of the 81 committed saves, in 56
+  shapes of move. Each shape is a promise to keep replaying it. A median save is 739
+  bytes, 307 compressed.
+- **Every game is now one of two kinds of board** (`engine/fill`, `engine/position`), so a
+  position could be written by two codecs rather than one a game.
+
+## Prior art
+
+- SudokuPad's long links broke in browsers and messengers, and a link shortener's
+  closing took puzzles with it; it now keeps puzzles on a server
+  (<https://shoptalkshow.com/619/>). Without a server, a link has to stay short and hold
+  everything.
+- Penpa+ added a version to its links late and reads a missing one as the oldest
+  (<https://github.com/swaroopg92/penpa-edit>).
+- Safari deletes a site's storage after seven days of use without a visit to it, apart
+  from installed apps
+  (<https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/>).
+- tldraw keeps a snapshot with a schema version and migrates it on load
+  (<https://tldraw.dev/sdk-features/persistence>).
+
+## The ideas
+
+1. **Links without the escapes.** Write `:`, `,`, `/` and `*` plainly. Old links read as
+   they do now. A messenger may drop a comma that ends a link, and six games' IDs can end
+   in punctuation, so a last such character stays escaped.
+2. **Ask the browser to keep the storage** (`navigator.storage.persist()`), when a player
+   first saves. Not a format, but the likeliest way to lose a game.
+3. **A save holds the position as well as the moves.** Where the moves no longer replay,
+   the board opens as it was left, without its undo. This ends the case where a saved
+   game is refused, and is what 4 and 5 are built on.
+4. **A link to where you are**: the board and your marks on it, offered beside the link
+   to the board. With a QR code of it in the Share dialog, a game goes from computer to
+   phone with no account and no file. Its length on a board full of notes is not
+   measured, and may need compressing.
+5. **One file for everything**: saved games, games in progress, checkpoints and
+   preferences, exported and imported from the preferences, for a new device or a
+   backup. Importing one game would also open the right puzzle by itself, where today
+   it is refused in any other.
+6. **The history as changes to the board, not as moves.** Opening a save would run no game
+   rules, so no change to a game could ever break one, and the 56 shapes would become a
+   handful. The largest and least certain: undo animates some moves from what the move
+   says. Prototype on one game of each kind before deciding.
+
+**Considered and not recommended:** moving the board after `#`, which hides it from the
+server's logs but buys a player nothing; a binary or compressed ID, longer for most
+boards and unreadable in a bug report; a server for short links. A version number in
+the link can wait: a link without one is version 1.
+
+## Would breaking compatibility buy anything?
+
+Little. Reading old links costs a few letters in seven games, and old saves two small
+upgrades. If 6 is chosen, an old save can be converted by replaying it once on opening.
+
+## Recommended order
+
+1, 2 and the checkpoints in an exported file first: small, and nothing to decide. Then 3,
+then 4, then 5. Prototype 6 while doing 3, since it may be the same work.
+
+## For the owner
+
+- Which of these to take up, and is the order right?
+- Where a save's moves no longer replay, is opening the board without its undo right?
+- Should the bare Game ID stay in the Share dialog? The link does all it does.

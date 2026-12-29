@@ -80,7 +80,10 @@ describe("saved-games: an autosave this build cannot replay", () => {
       "Could not restore this saved game: abcd: executeMove returned no state",
     ],
     ["a corrupt envelope", "Could not read save: unexpected end of JSON input"],
-    ["a pre-TS C-format save", "This is a pre-pivot C-format save"],
+    [
+      "data that is no saved game",
+      "Could not read save: this file is not a saved game.",
+    ],
   ])("is dropped rather than thrown: %s", async (_label, error) => {
     const puzzle = refusingPuzzle("abcd", error);
     await savedGames.autoSaveGame(puzzle, "autosave-1");

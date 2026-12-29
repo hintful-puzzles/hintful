@@ -141,8 +141,8 @@ deal:
 # of its bars, each written from both its cells, and a comma.
 id:
   - { records: given, sides: bar }
-# Upstream deals Adjacent as a mode of Unequal, writing an `a` after the size,
-# so its game IDs still open.
+# Earlier builds dealt Adjacent as a mode of Unequal, writing an `a` after the
+# size, so a game ID from there still opens.
 unusedLetters: { a: size }
 tierLetters: tekxr
 tiers: [Easy, Normal, Tricky, Hard, Unreasonable]

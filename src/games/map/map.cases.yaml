@@ -88,8 +88,6 @@ params:
   - {read: "5x5n7dn", refused: "No 5x5 puzzle with 7 regions is Normal."}
   - {read: "4x4n8dh", refused: "No 4x4 puzzle with 8 regions is Tricky."}
   - {read: "4x4n16dn", refused: "No 4x4 puzzle with 16 regions is Normal."}
-  # Upstream's old IDs wrote the regions as a fraction, which it truncates.
-  - {read: "10x10n5.5de", full: "10x10n5de"}
   - {read: "2x6n9dn", refused: "No 2x6 puzzle is Normal."}
   # Rare at their tier, but dealt.
   - {read: "4x5n8dn", full: "4x5n8dn"}

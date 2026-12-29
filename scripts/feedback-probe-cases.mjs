@@ -3640,12 +3640,6 @@ export const MODULES = [
         find: 'for (const seg of anyOrder) seg.decode("", 0, p);',
         replace: "",
       },
-      {
-        within: "unusedLetter",
-        why: "a letter's number is left to be read as the next setting",
-        find: 'const numbered = letter.endsWith("#");',
-        replace: "const numbered = false;",
-      },
     ],
   },
 
@@ -4095,8 +4089,8 @@ export const MODULES = [
       },
       {
         within: "decodeSave",
-        why: "a pre-pivot C-format save is silently treated as an empty game",
-        find: '    throw new Error("not valid JSON (likely a pre-pivot C-format save)");',
+        why: "a file that is no saved game is silently treated as an empty game",
+        find: '    throw new Error("this file is not a saved game.");',
         replace: "    return { v: 1 };",
       },
     ],

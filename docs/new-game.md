@@ -224,7 +224,6 @@ reproduces is the one outcome to avoid.
 | A board not fully determined until play starts (upstream `midend_supersede_game_desc`) | The engine's `deal.supersededDesc`: [`mechanics.md`](./mechanics.md) § "A board decided at first click". |
 | Editor-only move letters (upstream `#ifdef EDITOR`) | Do not map them, and say so in `design.md`. |
 | "Print this puzzle" | No printing exists. Do not promise it. |
-| A params string upstream's encoder writes (a game ported from upstream) | Record every form the C `encode_params` writes in [`upstream-params.test.ts`](../src/puzzle/upstream-params.test.ts), so each still decodes. |
 
 ## What a game's spec holds
 

@@ -60,7 +60,7 @@
  */
 
 import type { ParamConfigItem } from "../contract/game.ts";
-import { isDigit, parseLeadingInt } from "./decimal.ts";
+import { parseLeadingInt } from "./decimal.ts";
 import { endParams, paramsLetter, parseDimensions } from "./params.ts";
 
 /** One piece of an encoded params string. Built by the factories below. */
@@ -169,10 +169,6 @@ export function num<P>(
      * it, not to be general.
      */
     whenAbsent?: (p: P) => void;
-    /** Read a `.` and the digits after the number and drop them: upstream's
-     * old IDs wrote Map's region count as a decimal, which its `atoi` reads
-     * the whole part of. */
-    fraction?: boolean;
   } = {},
 ): ParamsSegment<P> {
   const field = intAccess(config, kw);
@@ -191,11 +187,7 @@ export function num<P>(
       }
       const parsed = parseLeadingInt(s, i + tag.length);
       field.set(p, parsed.value);
-      let next = parsed.next;
-      if (opts.fraction === true && s[next] === ".")
-        do next++;
-        while (next < s.length && s[next] >= "0" && s[next] <= "9");
-      return next;
+      return parsed.next;
     },
   };
 }
@@ -284,22 +276,15 @@ export function flag<P>(
 }
 
 /**
- * A bare letter upstream's encoder writes for a setting this app has no field
- * for: Pearl's `n` and Same Game's `r` each ask for a board nothing has
- * checked, and every board dealt here is checked. It is read, so a game ID
- * upstream wrote still opens, and it changes nothing and is never written.
+ * A bare letter an earlier build wrote for a setting its game no longer has:
+ * Pearl's `n` and Same Game's `r` each asked for a board nothing had checked,
+ * and every board dealt now is checked. It is read, so a game ID a player
+ * still holds opens, and it changes nothing and is never written.
  */
 export function unusedLetter<P>(letter: string): ParamsSegment<P> {
-  const numbered = letter.endsWith("#");
-  const bare = numbered ? letter.slice(0, -1) : letter;
   return {
     encode: () => "",
-    decode: (s, i) => {
-      if (!s.startsWith(bare, i)) return i;
-      let next = i + bare.length;
-      while (numbered && isDigit(s[next] ?? "")) next++;
-      return next;
-    },
+    decode: (s, i) => (s.startsWith(letter, i) ? i + letter.length : i),
   };
 }
 

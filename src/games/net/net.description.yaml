@@ -317,7 +317,7 @@ play:
     stripes: the squares a way of turning would close a loop through, or seal off from the rest, the smaller side of the split.
 id:
   - { turned: piece, wall: wall }
-# Upstream's `a` asked for a board with no promised single answer.
+# Earlier builds' `a` asked for a board with no promised single answer.
 unusedLetters: { a: size }
 tiers: [Easy, Unreasonable]
 names:

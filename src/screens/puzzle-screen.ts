@@ -859,7 +859,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     // (a dialog's event listener: must be a self-bound function)
     const puzzle = this.puzzle;
     if (!puzzle) return;
-    const file = await pickFile(".sav,.sgt,.sgtpuzzle,.txt");
+    const file = await pickFile(".sav,.txt");
     if (!file) return;
     const errorMessage = await puzzle.loadGame(
       new Uint8Array(await file.arrayBuffer()),
@@ -878,7 +878,6 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     const puzzle = this.puzzle;
     if (puzzle) {
       const data = await puzzle.saveGame();
-      // Upstream writes its saves as octet-stream.
       const blob = new Blob([data], { type: "application/octet-stream" });
       const dateStr = new Date().toLocaleString();
       const filename = event.detail.filename || `${puzzle.displayName} ${dateStr}`;

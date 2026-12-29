@@ -15,20 +15,24 @@
 puzzles' origin or his manual's shared chapter. Judge each by the proposal's line:
 origin stays, "works with" goes.
 
-## Decisions to take
+The second search (2026-12-29) added: `src/puzzle/upstream-params.test.ts`, which held
+upstream's params strings as this change's proposal says nothing should; the file
+picker's `.sgt` extensions; and an import refusal that spoke of a "C-format save".
 
-1. **What the Game ID hint says instead.** It should say what the ID is for in this app,
-   where *Open a shared game* takes it; or nothing, if the label is enough. Look at it
-   in the running app at a phone's width.
-2. **Whether a pasted link from Simon Tatham's site is still read.**
-   `src/dialogs/game-link.test.ts` has one. Recommended: stop saying that it works, and
-   remove the reading only where it is code of its own. If it falls out of reading any
-   link, leave it.
-3. **Whether `upstream-descs.test.ts` goes whole.** Its reason goes, but first find what
-   else it is the only guard of. A desc in its fixture may also be the spelling this
-   app wrote for a player who still holds it. Move such a case to the guard for this
-   app's own IDs, under that reason, and then delete the rest. `params-stability.test.ts`
-   and `old-saves.test.ts` are the neighbors to compare with.
-4. **What code exists only to read upstream's spellings.** Some description fields say
-   so of themselves in `description.schema.json` ("upstream map.c's old IDs"). Remove
-   one only where this app never wrote that spelling.
+## Decisions taken
+
+1. **The Game ID's hint says where this app takes it**: "In Pearl, paste it into Open a
+   shared game to play this same game".
+2. **A link to Simon Tatham's site is no longer read.** Reading its `#` part and its
+   `.html` was code of its own.
+3. **The corpus of descs stays, as this app's own IDs** (`src/guards/old-ids.test.ts`).
+   All 711 descs are written back byte for byte by this app today, the first ports
+   having matched upstream, so none is a spelling only upstream wrote. It holds what
+   a round trip cannot: a codec changed on both its sides agrees with itself. The
+   params table went whole, each retired letter being in its game's cases already.
+4. **Three readers went, and the rest stay.** No build wrote Map's and Mines' decimal
+   counts, Mines' `X#Y#` first square, or Dominosa's bare `a`. The public builds of
+   September 2026 did write the "unchecked board" letters (`a`, `n`, `r`, `da`) and
+   Unequal's Adjacent `a`, so a player may hold one and they are still read.
+   `anyOrder` stays until the formats are looked at whole
+   (`rethink-share-and-save-formats`).

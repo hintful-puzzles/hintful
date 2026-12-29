@@ -73,7 +73,6 @@ deal:
     rest: 2
 id:
   - { held: bitmap, count: stakes }
-unusedLetters: { "X#": size, "Y#": size }
 tiers: [Easy]
 names:
   full: "a number with all its stakes"

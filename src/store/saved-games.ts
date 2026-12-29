@@ -210,17 +210,13 @@ class SavedGames {
       // An autosave the current build cannot replay is expendable — it is one
       // board the player did not ask to keep, and refusing to open the game at
       // all is far worse than losing it. Two ways that happens, both handled
-      // the same way: a C-format save from before a game's TS migration
-      // (expendable per the ts-migration doctrine), and a TS save whose move
-      // log contains a move this build no longer plays, which the midend now
+      // the same way: data that is no saved game, and a save whose move log contains a move this build no longer plays, which the midend now
       // refuses rather than half-applying.
       //
       // Throwing instead would brick that puzzle's page on every visit: the
       // crash happens during startup, so the player cannot even start a new
       // game to get out of it. Dropping it deals a fresh board next visit.
       const isUnplayable =
-        error.includes("pre-pivot C-format") ||
-        error.includes("not a recognized TS save envelope") ||
         error.includes("Could not restore this saved game") ||
         error.includes("Could not read save");
       if (isUnplayable) {

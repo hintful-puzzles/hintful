@@ -134,19 +134,19 @@ describe("save codec", () => {
         ...bad,
       };
       expect(() => decodeSave(encodeBytes(JSON.stringify(legacy)))).toThrow(
-        /not a recognized TS save envelope/,
+        /cannot read this saved game/,
       );
     }
   });
 
-  it("rejects non-JSON (pre-pivot C-format) data", () => {
+  it("rejects data that is not JSON", () => {
     const garbage = new Uint8Array([0x53, 0x41, 0x56, 0x45, 0x00, 0xff]);
-    expect(() => decodeSave(garbage)).toThrow(/pre-pivot C-format/);
+    expect(() => decodeSave(garbage)).toThrow(/not a saved game/);
   });
 
   it("rejects JSON that is not a save envelope", () => {
     expect(() => decodeSave(encodeBytes('{"hello":1}'))).toThrow(
-      /not a recognized TS save envelope/,
+      /cannot read this saved game/,
     );
   });
 
@@ -207,7 +207,7 @@ describe("save codec", () => {
           if (v === undefined) delete (env as Record<string, unknown>)[k];
         }
         expect(() => decodeSave(encodeBytes(JSON.stringify(env)))).toThrow(
-          /not a recognized TS save envelope/,
+          /cannot read this saved game/,
         );
       });
     }
@@ -225,7 +225,7 @@ describe("save codec", () => {
         expect(
           () => decodeSave(encodeBytes(text)),
           `${text} should not decode as an envelope`,
-        ).toThrow(/not a recognized TS save envelope/);
+        ).toThrow(/cannot read this saved game/);
       }
     });
   });
@@ -283,12 +283,12 @@ describe("Midend save/restore round-trip", () => {
     [
       "data that is not JSON at all",
       () => Uint8Array.from([0x53, 0x41, 0x56, 0x45, 0x00, 0xff]),
-      /Could not read save: .*pre-pivot C-format/,
+      /Could not read save: .*not a saved game/,
     ],
     [
       "JSON that is not a save envelope",
       () => encodeBytes(JSON.stringify({ hello: 1 })),
-      /Could not read save: .*not a recognized TS save envelope/,
+      /Could not read save: .*cannot read this saved game/,
     ],
     [
       "an envelope whose params no longer decode",

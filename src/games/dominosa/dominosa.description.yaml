@@ -178,10 +178,9 @@ id:
   - { cells: number, bracketed: true }
 # Upstream's: Trivial, Basic, Hard, Extreme.
 tierLetters: tbhe
-# Upstream's `da` asks for a board not checked for a unique solution, as its
-# older bare `a` does; every board dealt here is checked.
+# Earlier builds wrote `da` for a board not checked for a unique solution;
+# every board dealt now is checked.
 tierAliases: { a: Normal }
-unusedLetters: { a: tier }
 tiers: [Easy, Normal, Tricky, Unreasonable]
 names:
   onlySpot: "a domino with one spot left"

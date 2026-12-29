@@ -4882,11 +4882,6 @@ describe("the position compiler refuses an ill-formed move", () => {
           "turns: a decimal, and no share of barriers",
         ],
         [
-          "a decimal read as a whole number may be",
-          wired({}, { walls: { ...walls, fraction: true } }),
-          "walls: a decimal has a range, a default and words alone",
-        ],
-        [
           "a number of moves where the setting is never 0",
           wired({}, { turns: { ...turns, min: 1, default: 1 } }),
           "turns is never 0, and unset",
