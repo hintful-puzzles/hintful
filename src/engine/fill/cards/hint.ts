@@ -18,11 +18,15 @@ import type { FillMove } from "../notes.ts";
 import {
   type Card,
   type CardsPlay,
+  cardNumber,
   cardsOn,
+  catchCard,
   fillIn,
   isAsBroken,
+  isOldNews,
   letterOf,
   liveStones,
+  newestTraced,
   type Stone,
   stoneOf,
   valueShown,
@@ -43,6 +47,8 @@ export interface CardsSays {
   /** A guess, by whether it is seen to break a card. */
   readonly breaks: Clauses;
   readonly settles: Clauses;
+  /** A card a guess left with nothing, found. */
+  readonly catch: Clauses;
   readonly trace: Clauses;
   readonly keep: Clauses;
   readonly combine: Clauses;
@@ -55,6 +61,7 @@ const RUNGS = [
   "fill",
   "breaks",
   "settles",
+  "catch",
   "trace",
   "keep",
   "combine",
@@ -94,7 +101,9 @@ interface Names {
   color(value: number): string;
 }
 
-const cardName = (i: number): readonly string[] => [String(i + 1)];
+const cardName = (n: Names, p: CardsPlay, i: number): readonly string[] => [
+  String(cardNumber(n.dealt, p, i)),
+];
 
 /** Stones as words: "black A", "white B or black C". */
 const stonesNamed = (n: Names, stones: Card): readonly string[] => [
@@ -112,7 +121,7 @@ function fillShown(n: Names, p: CardsPlay, card: number, stone: Stone): Shown {
     ring: { card: [point(card)] },
     outline: {},
     terms: {
-      card: cardName(card),
+      card: cardName(n, p, card),
       stone: stonesNamed(n, [stone]),
       name: [letterName(x)],
       color: valueShown(stone),
@@ -130,7 +139,7 @@ function tryShown(n: Names, p: CardsPlay, ahead: Ahead): Shown {
   const through = [...new Set([...by, ...(broke === null ? [] : [broke])])];
   const needs = follow.map(
     (s, k) =>
-      `clue ${by[k] + 1} ${k === 0 ? "" : "then "}needs ${stoneName(s, n.color)}`,
+      `clue ${cardNumber(n.dealt, p, by[k])} ${k === 0 ? "" : "then "}needs ${stoneName(s, n.color)}`,
   );
   const last = follow.at(-1);
   return {
@@ -142,7 +151,7 @@ function tryShown(n: Names, p: CardsPlay, ahead: Ahead): Shown {
       stone: stonesNamed(n, [stone]),
       name: [letterName(x)],
       color: valueShown(stone),
-      clues: [joinWith(through.map((i) => String(i + 1)))],
+      clues: [joinWith(through.map((i) => String(cardNumber(n.dealt, p, i))))],
       several: through.length > 1,
       needs: [joinWith(needs)],
       follow: stonesFollowing(n, follow),
@@ -154,7 +163,7 @@ function tryShown(n: Names, p: CardsPlay, ahead: Ahead): Shown {
       fills: follow.length,
       alone: p.guesses.length === 0,
       many: p.guesses.length > 1,
-      broke: cardName(broke ?? 0),
+      broke: cardName(n, p, broke ?? 0),
     },
   };
 }
@@ -185,6 +194,23 @@ function eitherWay(n: Names, stone: Stone, [first, second]: readonly [Card, Card
 
 type Does<K extends CardsStep["does"]> = CardsStep & { readonly does: K };
 
+function catchShown(n: Names, p: CardsPlay, { card }: Does<"catch">): Shown {
+  const caught = catchCard(n.dealt, p, card);
+  const x = caught.guesses.at(-1) as number;
+  return {
+    rung: "catch",
+    edit: { catch: [card, newestTraced(caught)] },
+    ring: { card: [point(card)] },
+    outline: {},
+    terms: {
+      card: cardName(n, p, card),
+      name: [letterName(x)],
+      color: p.held[x],
+      many: caught.guesses.length > 1,
+    },
+  };
+}
+
 function traceShown(n: Names, p: CardsPlay, { card, stone }: Does<"trace">): Shown {
   const x = letterOf(stone);
   const reason = liveStones(p, cardsOn(n.dealt, p)[card]);
@@ -195,8 +221,8 @@ function traceShown(n: Names, p: CardsPlay, { card, stone }: Does<"trace">): Sho
     outline: { letter: [point(x)] },
     terms: {
       ...eitherWay(n, opposite(stone), [reason, p.work ?? []]),
-      card: cardName(card),
-      broke: cardName(p.broke ?? 0),
+      card: cardName(n, p, card),
+      broke: cardName(n, p, p.broke ?? 0),
       first: isAsBroken(n.dealt, p),
     },
   };
@@ -216,8 +242,8 @@ function combineShown(
     outline: { letter: [point(letter)] },
     terms: {
       ...eitherWay(n, stone, [a, b]),
-      one: cardName(pair[0]),
-      two: cardName(pair[1]),
+      one: cardName(n, p, pair[0]),
+      two: cardName(n, p, pair[1]),
     },
   };
 }
@@ -244,6 +270,8 @@ function shownOf(n: Names, p: CardsPlay, step: CardsStep): Shown {
       return fillShown(n, p, step.card, step.stone);
     case "suppose":
       return tryShown(n, p, step);
+    case "catch":
+      return catchShown(n, p, step);
     case "trace":
       return traceShown(n, p, step);
     case "combine":
@@ -256,7 +284,11 @@ function shownOf(n: Names, p: CardsPlay, step: CardsStep): Shown {
         edit: makingEdit(n.dealt, p, null),
         ring: { card: [TRACED] },
         outline: {},
-        terms: { union: stonesNamed(n, p.work ?? []) },
+        terms: {
+          union: stonesNamed(n, p.work ?? []),
+          lone: p.work?.length === 1,
+          old: isOldNews(n.dealt, p) && p.work?.length !== 1,
+        },
       };
   }
 }

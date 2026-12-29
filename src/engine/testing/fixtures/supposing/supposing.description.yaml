@@ -62,21 +62,25 @@ play:
         look: "{ring card: clue {card}} has only {stone} left"
         move: "{name} must be {color}{if now: , as long as your {if many: tries hold | try holds} | }"
       breaks:
-        look: "{if clash: {outline card: clues {clues}} clash if {name} is {color}: {needs} and clue {broke} needs {against} | {fit: {outline card: clues {clues}} can't all hold if {name} is {color}: {needs}, and clue {broke} has nothing left | {outline card: clues {clues}} can't all hold if {name} is {color}: {follow} follow, and clue {broke} has nothing left | {outline card: clues {clues}} can't all hold if {name} is {color}: in that order they force {numeral fills} letters, and clue {broke} has nothing left}}"
-        follows: "{ring stone: {stone}} can't hold{if alone: | under your {if many: tries | try}}"
+        look: "{if clash: {outline card: clues {clues}} clash if {name} is {color}: {needs} and clue {broke} needs {against} | {fit: {outline card: clues {clues}} can't all hold if {name} is {color}: {needs}, and clue {broke} has nothing left | {outline card: clues {clues}} can't all hold if {name} is {color}: {follow} follow, and clue {broke} has nothing left | {outline card: clues {clues}} can't all hold if {name} is {color}: in that order they force {numeral fills} letters, and clue {broke} has nothing left | {outline card: these clues} can't all hold if {name} is {color}: {numeral fills} letters follow, and clue {broke} has nothing left}}"
+        follows: "{ring stone: {stone}} can't {if alone: hold | hold under your {if many: tries | try}}"
         move: try it
       settles:
         look: "{if any: if {name} is {color}, {outline card: {if several: clues | clue} {clues}} {if several: give | gives} {follow} | no clue is down to one yet if {name} is {color}}"
         follows: "{second} must then lead to a contradiction"
         move: "try {ring stone: {stone}} first"
+      catch:
+        look: "{ring card: clue {card}} has nothing left"
+        follows: "{if many: your tries can't all hold | {name} can't be {color}}"
+        move: press it to catch the contradiction
       trace:
         look: "{fit: {ring card: clue {card}} needs {needs} if {outline letter: {name}} is {other}, and {if first: clue {broke} | the clue in the bar} needs {rest} if {name} is {held} | {ring card: clue {card}} and {if first: clue {broke} | the clue in the bar} can't both rely on {outline letter: {name}}}"
         follows: "{fit: {union} must hold whatever {name} is | {union} must hold whatever {name} is | one of the others on them must hold}"
         move: "press clue {card} to combine the two"
       keep:
-        look: "only true clues went into {ring card: this new clue}, and not your try"
-        follows: "{union} must hold whatever you try"
-        move: add it
+        look: "{if old: {ring card: this clue} says no more than one you have | only true clues led to {if lone: {ring card: this conclusion} | {ring card: this new clue}}, and not your try}"
+        follows: "{if old: the try taught nothing new | {union} must hold whatever you try}"
+        move: "{if old: take it back, which is free | {if lone: prove it | add it}}"
       combine:
         look: "{fit: {ring card: clues {one} and {two}} disagree on {outline letter: {name}}: clue {one} needs {needs} if {name} is {other}, clue {two} needs {rest} if {name} is {held} | {ring card: clues {one} and {two}} can't both rely on {outline letter: {name}}}"
         follows: "{fit: {union} must hold whatever {name} is | {union} must hold whatever {name} is | one of the others on them must hold}"

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { randomNew, randomUpto } from "../../random/index.ts";
 import {
+  brokenCards,
   type Card,
   type CardsPlay,
   cardsOn,
@@ -47,14 +48,13 @@ function wandered(cards: readonly Card[], moves: number): CardsPlay {
   for (let k = 0; k < moves && !isProved(p); k++) {
     const forced = forcedCards(cardsOn(cards, p), p);
     const open = [...p.held.keys()].filter((x) => p.held[x] === 0);
-    if (p.work !== null) {
+    if (p.work !== null || brokenCards(cardsOn(cards, p), p).length > 0) {
       const step = nextStep({ dealt: cards, answer: [], limit: 0 }, p);
       if (step !== null) p = stepped(cards, p, step);
     } else if (forced.length > 0)
       p = fillIn(cards, p, forced[randomUpto(rs, forced.length)]);
     else if (open.length > 0)
       p = suppose(
-        cards,
         p,
         stoneOf(
           open[randomUpto(rs, open.length)],

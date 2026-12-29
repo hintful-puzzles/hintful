@@ -127,7 +127,7 @@
     "cards {\"made\":[[5]],\"held\":[0,0,2,0,0,0],\"level\":[0,0,0,0,0,0],\"why\":[-1,-1,7,-1,-1,-1],\"trail\":[2],\"guesses\":[],\"used\":1,\"work\":null,\"broke\":null,\"swapped\":null}",
     "cards {\"made\":[[5]],\"held\":[0,0,2,0,0,0],\"level\":[0,0,0,0,0,0],\"why\":[-1,-1,7,-1,-1,-1],\"trail\":[2],\"guesses\":[],\"used\":1,\"work\":null,\"broke\":null,\"swapped\":null}",
     "cards {\"made\":[],\"held\":[0,0,1,0,1,0],\"level\":[0,0,1,0,1,0],\"why\":[-1,-1,-1,-1,0,-1],\"trail\":[2,4],\"guesses\":[2],\"used\":0,\"work\":[5],\"broke\":2,\"swapped\":null}",
-    "cards {\"made\":[],\"held\":[0,0,1,0,1,0],\"level\":[0,0,1,0,1,0],\"why\":[-1,-1,-1,-1,0,-1],\"trail\":[2,4],\"guesses\":[2],\"used\":0,\"work\":[5,9],\"broke\":2,\"swapped\":null}",
+    "cards {\"made\":[],\"held\":[0,0,1,0,1,0],\"level\":[0,0,1,0,1,0],\"why\":[-1,-1,-1,-1,0,-1],\"trail\":[2,4],\"guesses\":[2],\"used\":0,\"work\":null,\"broke\":null,\"swapped\":null}",
     "cards {\"made\":[],\"held\":[0,0,1,0,0,0],\"level\":[0,0,1,0,0,0],\"why\":[-1,-1,-1,-1,-1,-1],\"trail\":[2],\"guesses\":[2],\"used\":0,\"work\":null,\"broke\":null,\"swapped\":null}",
     "cards {\"made\":[],\"held\":[0,0,0,0,0,0],\"level\":[0,0,0,0,0,0],\"why\":[-1,-1,-1,-1,-1,-1],\"trail\":[],\"guesses\":[],\"used\":0,\"work\":null,\"broke\":null,\"swapped\":null}"
   ]

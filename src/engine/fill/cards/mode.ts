@@ -7,19 +7,21 @@ import type { FillMode, ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, withoutDrag } from "../mode.ts";
 import { hasModeKey } from "../mode-keys.ts";
 import type { FillDrawState } from "../render.ts";
-import { isProved, type Stone } from "./cards.ts";
+import { isOldNews, isProved, mayKeep, type Stone } from "./cards.ts";
 import { cardsRender } from "./draw.ts";
 import { cardsHint } from "./hint.ts";
 import { cardsGesture, cardsVerbs } from "./input.ts";
-import { cardsOf, guessLimit, playOf } from "./state.ts";
+import { cardsOf, dealtCards, guessLimit, playOf } from "./state.ts";
 import { cardsUi } from "./ui.ts";
 
 /** The tries left, and how much is proved: one length all game, so that the
  * board never moves for it. What to do next is the band's to say. */
 function statusOf(module: FillModule, b: FillBoard): string {
-  const { used, work, held, level } = playOf(b);
-  // The try that made a clue fail is used up as it does.
-  const left = guessLimit(module, b) - used - (work === null ? 0 : 1);
+  const p = playOf(b);
+  const { used, work, held, level } = p;
+  // A try is used up as its contradiction is caught, unless that taught nothing.
+  const free = work === null || (mayKeep(p) && isOldNews(dealtCards(module, b), p));
+  const left = guessLimit(module, b) - used - (free ? 0 : 1);
   const proved = held.filter((v, x) => v !== 0 && level[x] === 0).length;
   return `Tries left: ${left} · Proved: ${proved}/${held.length}`;
 }

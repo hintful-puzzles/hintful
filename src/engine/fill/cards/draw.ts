@@ -10,7 +10,14 @@
  * whole.
  */
 
-import { BLACK, BLUE_WASH, GRAY_BOLD, WHITE, YELLOW_WASH } from "../../color/colors.ts";
+import {
+  BLACK,
+  BLUE,
+  BLUE_WASH,
+  GRAY_BOLD,
+  WHITE,
+  YELLOW_WASH,
+} from "../../color/colors.ts";
 import { cellSurface, GRID_DARK, INK, INSIDE_WASH } from "../../color/palette.ts";
 import {
   COL_BACKGROUND,
@@ -33,6 +40,7 @@ import type { FillFrame, FillRender } from "../render.ts";
 import {
   type Card,
   type CardsPlay,
+  cardNumber,
   letterOf,
   mayKeep,
   type Stone,
@@ -53,7 +61,7 @@ import { CARD, STONE, TRACED } from "./hint.ts";
 import { layoutOf, promptedBy } from "./input.ts";
 import { letterName } from "./names.ts";
 import { barWords, type Prompted, promptWords, wrapped } from "./prompt.ts";
-import { cardsOf, playOf, shownCards } from "./state.ts";
+import { cardsOf, dealtCards, playOf, shownCards } from "./state.ts";
 import { cardsUi } from "./ui.ts";
 
 const PREFERRED_TILE_SIZE = 44;
@@ -67,6 +75,7 @@ const COL_PROVED = FIRST_GAME_SLOT + 5;
 const COL_FAINT = FIRST_GAME_SLOT + 6;
 const COL_GUESSED = FIRST_GAME_SLOT + 7;
 const COL_MADE = FIRST_GAME_SLOT + 8;
+const COL_BADGE = FIRST_GAME_SLOT + 9;
 
 function cardsPalette(background: Color): Color[] {
   const out = rolePalette(background);
@@ -79,6 +88,7 @@ function cardsPalette(background: Color): Color[] {
   out[COL_FAINT] = GRAY_BOLD;
   out[COL_GUESSED] = YELLOW_WASH;
   out[COL_MADE] = BLUE_WASH;
+  out[COL_BADGE] = BLUE;
   return out;
 }
 
@@ -121,10 +131,10 @@ function paintWrong(dr: GameDrawing, at: Point, radius: number, s: Stone): void 
 }
 
 /** What letter `x` rests on, in words. */
-function restsOn(p: CardsPlay, x: number): string {
+function restsOn(p: CardsPlay, x: number, numberOf: (i: number) => number): string {
   if (p.held[x] === 0) return "";
   if (p.level[x] === 0) return "proved";
-  if (p.why[x] !== SUPPOSED) return `by clue ${p.why[x] + 1}`;
+  if (p.why[x] !== SUPPOSED) return `by clue ${numberOf(p.why[x])}`;
   return p.guesses.length === 1 ? "your try" : `try ${p.level[x]}`;
 }
 
@@ -133,6 +143,7 @@ function paintLetter(
   on: CardsLayout,
   p: CardsPlay,
   x: number,
+  numberOf: (i: number) => number,
   slot: number | null,
 ): void {
   const box = on.letter(x);
@@ -149,7 +160,7 @@ function paintLetter(
     text(dr, middle(box), Math.round(box.h * 0.32), COL_FAINT, "?");
   } else paintStone(dr, middle(box), radius, stoneOf(x, p.held[x]));
   const under = { x: box.x + box.w / 2, y: Math.round(box.y + box.h * 1.22) };
-  const words = restsOn(p, x);
+  const words = restsOn(p, x, numberOf);
   if (words !== "") text(dr, under, Math.round(box.h * 0.32), COL_TEXT, words);
 }
 
@@ -174,6 +185,8 @@ function paintCard(
   p: CardsPlay,
   as: {
     readonly label: string;
+    /** Whether the player made it: its number is then on a badge. */
+    readonly made: boolean;
     readonly fill: number;
     readonly edge: number;
     readonly rim: number;
@@ -185,7 +198,12 @@ function paintCard(
     x: Math.round(box.x + box.h * 0.36),
     y: Math.round(box.y + box.h / 2),
   };
-  text(dr, label, Math.round(box.h * 0.34), COL_TEXT, as.label);
+  if (as.made) {
+    const half = Math.round(box.h * 0.3);
+    const badge = { x: label.x - half, y: label.y - half, w: 2 * half, h: 2 * half };
+    dr.drawRect(badge, COL_BADGE);
+  }
+  text(dr, label, Math.round(box.h * 0.34), as.made ? COL_WHITE : COL_TEXT, as.label);
   paintStones(dr, box, card, p);
 }
 
@@ -240,12 +258,19 @@ function paintBar(dr: GameDrawing, band: Rect, ts: number, on: Prompted): void {
 /** How card `i` is drawn: `picked` is the first of two to combine, and the card
  * that broke and the one combined last are those the band speaks of. Neither is
  * marked as an error: a card that breaks is what the player was after. */
-function cardLook(cards: readonly Card[], p: CardsPlay, i: number, picked: number) {
+function cardLook(
+  cards: readonly Card[],
+  p: CardsPlay,
+  i: number,
+  number: number,
+  picked: number,
+) {
   const made = i >= cards.length - p.made.length;
   const spoken = i === p.broke || i === p.swapped?.card;
   const told = made ? COL_MADE : COL_CARD;
   return {
-    label: String(i + 1),
+    label: String(number),
+    made,
     fill: i === picked ? COL_GUESSED : usefulCard(cards, p, i) ? told : COL_BACKGROUND,
     edge: spoken ? COL_TEXT : COL_EDGE,
     rim: i === picked || spoken ? 3 : 1,
@@ -262,9 +287,10 @@ function redrawCards(
   const p = playOf(b);
   const board = { x: 0, y: 0, ...on.size };
   dr.drawRect(board, COL_BACKGROUND);
+  const numberOf = (i: number) => cardNumber(dealtCards(module, b), p, i);
   for (let x = 0; x < p.held.length; x++) {
     const lit = flash.win(x);
-    paintLetter(dr, on, p, x, lit === WIN_NONE ? null : winSlot(lit));
+    paintLetter(dr, on, p, x, numberOf, lit === WIN_NONE ? null : winSlot(lit));
   }
   const heading = (at: Point, words: string) =>
     text(dr, at, Math.round(ts * 0.36), COL_TEXT, words);
@@ -277,7 +303,13 @@ function redrawCards(
   for (const i of shownCards(module, b)) {
     const box = on.card(i);
     if (box !== null)
-      paintCard(dr, box, cards[i], p, cardLook(cards, p, i, cardsUi.of(ui).picked));
+      paintCard(
+        dr,
+        box,
+        cards[i],
+        p,
+        cardLook(cards, p, i, numberOf(i), cardsUi.of(ui).picked),
+      );
   }
   paintMarks(dr, on, stepMarks(hint));
   paintCursor(dr, on, b, ui.cursor.visible ? ui.cursor.x : -1);

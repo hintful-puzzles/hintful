@@ -7,9 +7,12 @@
 
 import type { Card, CardsPlay, Stone } from "./cards.ts";
 import {
+  brokenCards,
+  cardNumber,
   cardsOn,
   forcedCards,
   isAsBroken,
+  isOldNews,
   isProved,
   letterOf,
   mayKeep,
@@ -39,26 +42,48 @@ export function barWords(on: Prompted): {
   return on.said === "" ? words : { ...words, over: on.said };
 }
 
+/** What the bar's button says. A clue of one letter is that letter proved, and no
+ * clue to add. */
+export function pressWord(dealt: readonly Card[], p: CardsPlay): string {
+  if (!mayKeep(p)) return "Why?";
+  const [only, ...more] = p.work ?? [];
+  if (only !== undefined && more.length === 0)
+    return `Prove ${letterName(letterOf(only))}`;
+  return isOldNews(dealt, p) ? "Take back" : "Add clue";
+}
+
+/** What is said as a contradiction is caught: the clue, and what that rules out. */
+function caughtWords(
+  dealt: readonly Card[],
+  p: CardsPlay,
+  color: Prompted["color"],
+): string {
+  const last = p.guesses.at(-1) as number;
+  const ruled =
+    p.guesses.length > 1
+      ? "your tries can't all hold"
+      : `${letterName(last)} can't be ${color(p.held[last])}`;
+  const gone = cardsOn(dealt, p)[p.broke as number].filter((s) => !p.work?.includes(s));
+  const rest = gone
+    .map((s) => ` ${letterName(letterOf(s))} is proved ${color(valueShown(s ^ 1))}.`)
+    .join("");
+  return `You caught a contradiction! Clue ${cardNumber(dealt, p, p.broke as number)} has nothing left, so ${ruled}.${rest}`;
+}
+
 function barSays({ dealt, play: p, color }: Prompted) {
   const work = p.work ?? [];
   const one = work.length === 1 ? "this" : "one of these";
   const ready = mayKeep(p);
-  const press = ready ? "Add clue" : "Why?";
+  const press = pressWord(dealt, p);
   const named = (s: Stone) => stoneName(s, color);
-  if (isAsBroken(dealt, p)) {
-    const last = p.guesses.at(-1) as number;
-    const ruled =
-      p.guesses.length > 1
-        ? "your tries can't all hold"
-        : `${letterName(last)} can't be ${color(p.held[last])}`;
-    const gone = cardsOn(dealt, p)[p.broke as number].filter((s) => !work.includes(s));
-    const rest = gone
-      .map((s) => ` ${letterName(letterOf(s))} is proved ${color(valueShown(s ^ 1))}.`)
-      .join("");
+  const number = (i: number) => cardNumber(dealt, p, i);
+  if (ready && work.length > 1 && isOldNews(dealt, p))
     return {
-      over: `You caught a contradiction! Clue ${(p.broke as number) + 1} has nothing left, so ${ruled}.${rest}`,
+      over: "You caught a contradiction, but a clue you have already says this, so no try is used up:",
       press,
     };
+  if (isAsBroken(dealt, p)) {
+    return { over: caughtWords(dealt, p, color), press };
   }
   if (p.swapped === null) {
     const last = p.guesses.at(-1) as number;
@@ -73,8 +98,8 @@ function barSays({ dealt, play: p, color }: Prompted) {
   }
   const { card, letter, first } = p.swapped;
   const step = first
-    ? `Clues ${card + 1} and ${(p.broke as number) + 1} can't both rely on ${letterName(letter)}`
-    : `Clue ${card + 1} takes ${letterName(letter)} out the same way`;
+    ? `Clues ${number(card)} and ${number(p.broke as number)} can't both rely on ${letterName(letter)}`
+    : `Clue ${number(card)} takes ${letterName(letter)} out the same way`;
   return {
     over: ready
       ? `${step}, so ${one} must hold, whatever you try:`
@@ -90,15 +115,16 @@ export function promptWords(on: Prompted): string {
   const { dealt, play: p, limit, picked, said } = on;
   if (said !== "") return said;
   if (isProved(p)) return "Every letter is proved.";
+  if (brokenCards(cardsOn(dealt, p), p).length > 0) return NOTHING_LEFT;
   const last = p.guesses.at(-1);
   const tried = last === undefined ? null : stoneOf(last, p.held[last]);
   const named = (s: Stone) => stoneName(s, on.color);
   if (tried !== null && !p.held.includes(0))
     return `Everything fits, but that's no proof: ${named(tried ^ 1)} might fit too. Press ${named(tried)} to take it back, then look for a contradiction.`;
+  if (picked >= 0)
+    return `Press a second clue, one that shows just one letter of clue ${cardNumber(dealt, p, picked)} in the other color.`;
   if (forcedCards(cardsOn(dealt, p), p).length > 0)
     return "A clue has only one left that can hold. Find it and press it.";
-  if (picked >= 0)
-    return `Press a second clue, one that shows just one letter of clue ${picked + 1} in the other color.`;
   if (p.used >= limit)
     return tried === null
       ? NO_TRIES
@@ -107,6 +133,10 @@ export function promptWords(on: Prompted): string {
     ? "No clue is down to one. Look for a contradiction: try a color you doubt."
     : `Nothing more follows. Try another color as well, or press ${named(tried)} to take it back.`;
 }
+
+/** What to do once a try has left a clue with nothing. */
+export const NOTHING_LEFT =
+  "A clue has nothing left, and that's a contradiction. Find it and press it.";
 
 /** What is left to do once every try is used up. */
 export const NO_TRIES =

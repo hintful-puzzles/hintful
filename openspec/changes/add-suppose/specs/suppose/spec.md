@@ -20,17 +20,32 @@ board SHALL say that this is no proof and how to take the try back.
   met
 - **THEN** the board is not solved, and taking the try back leaves it open
 
-### Requirement: Rules: A color is tried only where nothing is forced
+### Requirement: Rules: Any open letter can be tried at any time
 
-The game SHALL refuse a try while a clue has only one letter left that can hold,
-while a clue is being worked out, and once the board's tries are used up, so that
-every letter that follows rests on the try that led to it. Any number of tries
-SHALL be able to stand at once.
+The player SHALL be able to try either color of any letter still open, and any
+number of tries SHALL be able to stand at once. A clue down to one letter SHALL NOT
+stand in the way, whatever color of that letter is tried. Only a clue being worked
+out and a board whose tries are used up SHALL refuse a try.
 
 #### Scenario: A color pressed while a clue is down to one
-- **WHEN** a clue has only one letter left that can hold, and another letter's
-  color is pressed
-- **THEN** no try is made, and the board says to press that clue first
+- **WHEN** clue 4 leaves only white C, and white E is pressed
+- **THEN** white E is tried, and clue 4 can still be pressed to prove C white
+
+#### Scenario: A color a clue already rules out
+- **WHEN** a clue leaves only white C, and black C is tried and the contradiction
+  followed up
+- **THEN** C is proved white, no clue is listed for it, and no try is used up
+
+### Requirement: Rules: The player catches the contradiction
+
+Where a clue has nothing left, the board SHALL say that there is one and not which,
+and the player SHALL catch it by pressing the clue. Every try made after the last
+one it rests on SHALL then be taken back.
+
+#### Scenario: Two clues need E both ways
+- **WHEN** white D is tried, and clue 1 is pressed for black E, leaving clue 3 with
+  nothing
+- **THEN** nothing is worked out until clue 3 is pressed
 
 ### Requirement: Rules: A clue that can't be met is worked out to a new one
 
@@ -47,7 +62,7 @@ press SHALL be able to take every step at once, to the same new clue.
 
 ### Requirement: Rules: Two clues combine where they disagree on one letter
 
-With no try standing and nothing forced, the player SHALL be able to combine two
+With no try standing, the player SHALL be able to combine two
 clues that show one letter in both colors, and no other, into a clue of the rest
 of their letters. A pair whose clue says no more than one on the board SHALL be
 refused.
@@ -68,7 +83,8 @@ prove the board by combining clues.
 
 ### Requirement: Rules: Only a try that fails is used up
 
-A try SHALL count as used only once a clue can't be met under it. One that stands,
+A try SHALL count as used only once a clue can't be met under it, and that
+says more than a clue on the board does. One that stands,
 is taken back, or is undone with the one that failed SHALL NOT be counted.
 
 #### Scenario: A harmless try under one that fails
@@ -175,6 +191,15 @@ nothing else, so that its length never moves the board.
 #### Scenario: A press that does nothing
 - **WHEN** a press makes no move
 - **THEN** the status bar is as it was
+
+### Requirement: Look: A made clue is told from a given one
+
+A clue the player made SHALL be shown with its number on a badge that no given clue
+has. A made clue of one letter SHALL be shown only as that letter proved.
+
+#### Scenario: White D ruled out
+- **WHEN** working out a contradiction proves D black
+- **THEN** D is shown as proved and no clue is added to the list
 
 ### Requirement: Look: A letter shows what it rests on
 

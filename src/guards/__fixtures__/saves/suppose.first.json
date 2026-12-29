@@ -291,7 +291,7 @@
     "cards {\"made\":[],\"held\":[0,1,1,1,0],\"level\":[0,1,1,1,0],\"why\":[-1,-1,2,0,-1],\"trail\":[1,2,3],\"guesses\":[1],\"used\":0,\"work\":[3],\"broke\":5,\"swapped\":{\"card\":2,\"letter\":2,\"first\":false}}",
     "cards {\"made\":[],\"held\":[0,1,1,1,0],\"level\":[0,1,1,1,0],\"why\":[-1,-1,2,0,-1],\"trail\":[1,2,3],\"guesses\":[1],\"used\":0,\"work\":[3,5],\"broke\":5,\"swapped\":{\"card\":0,\"letter\":3,\"first\":false}}",
     "cards {\"made\":[],\"held\":[0,1,1,1,0],\"level\":[0,1,1,1,0],\"why\":[-1,-1,2,0,-1],\"trail\":[1,2,3],\"guesses\":[1],\"used\":0,\"work\":[3,7],\"broke\":5,\"swapped\":{\"card\":2,\"letter\":2,\"first\":true}}",
-    "cards {\"made\":[],\"held\":[0,1,1,1,0],\"level\":[0,1,1,1,0],\"why\":[-1,-1,2,0,-1],\"trail\":[1,2,3],\"guesses\":[1],\"used\":0,\"work\":[3,5,7],\"broke\":5,\"swapped\":null}",
+    "cards {\"made\":[],\"held\":[0,1,1,1,0],\"level\":[0,1,1,1,0],\"why\":[-1,-1,2,0,-1],\"trail\":[1,2,3],\"guesses\":[1],\"used\":0,\"work\":null,\"broke\":null,\"swapped\":null}",
     "cards {\"made\":[],\"held\":[0,1,1,0,0],\"level\":[0,1,1,0,0],\"why\":[-1,-1,2,-1,-1],\"trail\":[1,2],\"guesses\":[1],\"used\":0,\"work\":null,\"broke\":null,\"swapped\":null}",
     "cards {\"made\":[],\"held\":[0,1,0,0,0],\"level\":[0,1,0,0,0],\"why\":[-1,-1,-1,-1,-1],\"trail\":[1],\"guesses\":[1],\"used\":0,\"work\":null,\"broke\":null,\"swapped\":null}",
     "cards {\"made\":[],\"held\":[0,0,0,0,0],\"level\":[0,0,0,0,0],\"why\":[-1,-1,-1,-1,-1],\"trail\":[],\"guesses\":[],\"used\":0,\"work\":null,\"broke\":null,\"swapped\":null}",

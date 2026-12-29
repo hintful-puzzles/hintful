@@ -13,16 +13,23 @@ hint:
       id: "l6g1:Ce.ad.CE.bc.Ac.cE.Bf"
       moves:
         - {suppose: [2, 1]}
+    catch:
+      id: "l6g1:Ce.ad.CE.bc.Ac.cE.Bf"
+      moves:
+        - {suppose: [2, 1]}
+        - {fill: [0, 4]}
     trace:
       id: "l6g1:Ce.ad.CE.bc.Ac.cE.Bf"
       moves:
         - {suppose: [2, 1]}
         - {fill: [0, 4]}
+        - {catch: [2, 4]}
     keep:
       id: "l6g1:Ce.ad.CE.bc.Ac.cE.Bf"
       moves:
         - {suppose: [2, 1]}
         - {fill: [0, 4]}
+        - {catch: [2, 4]}
         - {trace: [0, 4]}
     # No one try makes a clue fail here, but two do.
     settles: "l8g4:cDf.cdf.dEG.eh.bGH.CgH.AE.BF.Fg.BGH.CEh"

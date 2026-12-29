@@ -16,8 +16,8 @@ import { ruledValues } from "./board.ts";
 import { barButtons, cardsLayout, middle, stoneIn } from "./cards/geometry.ts";
 import { promptedBy } from "./cards/input.ts";
 import { lineFrom } from "./cards/plan.ts";
-import { barWords, promptWords } from "./cards/prompt.ts";
-import { answersIn, dealtCards, playOf } from "./cards/state.ts";
+import { barWords, NOTHING_LEFT, promptWords } from "./cards/prompt.ts";
+import { answersIn, dealtCards, playOf, shownCards } from "./cards/state.ts";
 import type { FillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 
@@ -81,12 +81,13 @@ describe("a board of cards", () => {
     const at = seated();
     at.stone("c");
     at.card(2);
+    at.card(3);
     expect(at.play().work, "card 3 breaks").not.toBeNull();
     at.card(2);
     at.traced();
     expect(at.play().made).toEqual([[5]]);
     expect(at.play().guesses).toEqual([]);
-    for (const n of [7, 6, 4, 1, 5]) at.card(n);
+    for (const n of [6, 4, 1, 5]) at.card(n);
     expect(game.status(at.board())).toBe("solved");
     expect(at.status()).toBe("Tries left: 1 · Proved: 5/5");
     expect(at.said()).toBe("Every letter is proved.");
@@ -108,6 +109,7 @@ describe("a board of cards", () => {
     const at = seated();
     at.stone("c");
     at.card(2);
+    at.card(3);
     expect([...ruledValues(supposing as never, at.board())]).toEqual([0, 0, 0, 0, 0]);
   });
 
@@ -115,17 +117,18 @@ describe("a board of cards", () => {
     const at = seated();
     expect(at.card(1)).toContain("Press a second clue");
     expect(at.card(3)).toContain("Clues 1 and 3 disagree on no letter");
-    expect(at.stone("c")).toContain("only one left that can hold");
-    expect(at.stone("d")).toContain("First press the clue");
+    // Nothing but a try is needed for another: clue 2 is down to one meanwhile.
+    at.stone("c");
     expect(at.card(1)).toContain("still has 3");
     expect(at.card(6)).toContain("already met");
-    expect(at.card(2)).toContain(
+    expect(at.card(2)).toBe(NOTHING_LEFT);
+    expect(at.card(3)).toContain(
       "You caught a contradiction! Clue 3 has nothing left, so C can't be black",
     );
     expect(at.card(4)).toContain("ruled out none");
     expect(at.stone("d")).toContain("First follow up the contradiction");
     at.skip();
-    expect(at.stone("d")).toContain("Add the new clue first");
+    expect(at.stone("d")).toContain("First press Prove C");
     expect(at.status()).toContain("Tries left: 1");
   });
 
@@ -133,6 +136,7 @@ describe("a board of cards", () => {
     const at = seated();
     at.stone("c");
     at.card(2);
+    at.card(3);
     expect(at.traced()).toContain("Clues 2 and 3 can't both rely on B");
     expect(at.said()).toContain("whatever you try");
     at.traced();
@@ -149,6 +153,7 @@ describe("a board of cards", () => {
       at.stone("a");
       at.card(2);
       at.card(3);
+      while (at.play().work === null) at.card(4);
       expect(at.play().work).not.toBeNull();
     }
     while (stepped.play().made.length === 0) stepped.traced();
@@ -158,13 +163,15 @@ describe("a board of cards", () => {
     expect(skipped.play().made).toEqual(stepped.play().made);
   });
 
-  it("proves a letter at once where the new clue is that letter alone", () => {
+  it("shows a letter proved as the letter, and lists no clue of it", () => {
     const at = seated();
     at.stone("c");
     at.card(2);
+    at.card(3);
     at.skip();
     at.traced();
     expect(at.status()).toContain("Proved: 1/5");
+    expect(shownCards(supposing as never, at.board())).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
   it("aims between a letter's two stones at neither", () => {
@@ -188,6 +195,7 @@ describe("a board of cards", () => {
     expect(at.play().used).toBe(0);
     at.stone("c");
     at.card(2);
+    at.card(3);
     at.traced();
     at.traced();
     expect(at.status()).toContain("Tries left: 0");

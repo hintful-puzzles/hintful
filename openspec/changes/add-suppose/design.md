@@ -108,6 +108,15 @@ met anything that would have made them quit.
   deduction itself: a player who sees them clash knows the color must fail before
   pressing anything. The compiler refuses a step of a board whose hint proves that
   marks its evidence only after its move.
+- **The player chooses what to do next** (owner, 2026-12-29). A try was refused while
+  a clue was down to one, which kept each letter resting on the latest try. Any open
+  letter can now be tried at any time, and any two clues combined with no try
+  standing. Catching a contradiction takes back the tries it does not rest on, and a
+  try a clue already ruled out uses nothing up and adds no clue.
+- **The player presses the clue that has nothing left** (owner, 2026-12-29). The board
+  used to take it up by itself, so it was the board that caught the contradiction.
+- **A made clue of one letter is that letter proved, and is not listed; a longer one
+  has its number on a badge** (owner, 2026-12-29).
 - **A contradiction is caught, and never a failure** (owner, 2026-12-29). "Your
   try was wrong", in a red box, read as a scolding at the moment the player had
   got what they were after. The board says "You caught a contradiction!", says what

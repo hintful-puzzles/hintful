@@ -10,9 +10,11 @@
  */
 
 import {
+  brokenCards,
   type Card,
   type CardsPlay,
   cardsOn,
+  catchCard,
   combineCards,
   combined,
   dropGuess,
@@ -26,7 +28,7 @@ import {
   mayKeep,
   newestTraced,
   openStones,
-  provedByLast,
+  provedSince,
   SECOND,
   type Stone,
   stoneOf,
@@ -70,6 +72,7 @@ export type CardsStep =
       readonly letter: number;
       readonly makes: Card;
     }
+  | { readonly does: "catch"; readonly card: number }
   | { readonly does: "keep" }
   | { readonly does: "drop" };
 
@@ -105,13 +108,16 @@ const openLetters = (p: CardsPlay): Stone[] =>
 
 /** `p` with `stone` supposed and all that follows filled in, up to a break. */
 function followed(dealt: readonly Card[], p: CardsPlay, stone: Stone): CardsPlay {
-  return filledFrom(dealt, suppose(dealt, p, stone));
+  return filledFrom(dealt, suppose(p, stone));
 }
+
+const firstBroken = (dealt: readonly Card[], p: CardsPlay): number | null =>
+  brokenCards(cardsOn(dealt, p), p)[0] ?? null;
 
 /** `p` with all that follows filled in, up to a break. */
 function filledFrom(dealt: readonly Card[], p: CardsPlay): CardsPlay {
   let on = p;
-  while (on.work === null) {
+  while (firstBroken(dealt, on) === null) {
     const [card] = forcedCards(cardsOn(dealt, on), on);
     if (card === undefined) break;
     on = fillIn(dealt, on, card);
@@ -126,7 +132,7 @@ function soonestBreak(dealt: readonly Card[], p: CardsPlay): Stone | null {
   let fewest = Infinity;
   for (const s of openLetters(p)) {
     const on = followed(dealt, p, s);
-    if (on.work === null || on.trail.length >= fewest) continue;
+    if (firstBroken(dealt, on) === null || on.trail.length >= fewest) continue;
     best = s;
     fewest = on.trail.length;
   }
@@ -136,9 +142,9 @@ function soonestBreak(dealt: readonly Card[], p: CardsPlay): Stone | null {
 /** What supposing `stone` on `p` leads to. */
 export function ahead(dealt: readonly Card[], p: CardsPlay, stone: Stone): Ahead {
   const on = followed(dealt, p, stone);
-  const { broke } = on;
+  const broke = firstBroken(dealt, on);
   const settled = on.trail.slice(p.trail.length + 1);
-  const led = broke === null ? null : ledTo(dealt, on);
+  const led = broke === null ? null : ledTo(dealt, on, broke);
   const letters = settled.filter((x) => led?.has(x) ?? true);
   const follow = letters.map((x) => stoneOf(x, on.held[x]));
   const by = letters.map((x) => on.why[x]);
@@ -146,10 +152,14 @@ export function ahead(dealt: readonly Card[], p: CardsPlay, stone: Stone): Ahead
   return { stone, follow, by, broke, near };
 }
 
-/** The letters the card that broke on `p` broke on, and those they rest on. */
-function ledTo(dealt: readonly Card[], p: CardsPlay): ReadonlySet<number> {
+/** The letters card `broke` broke on, and those they rest on. */
+function ledTo(
+  dealt: readonly Card[],
+  p: CardsPlay,
+  broke: number,
+): ReadonlySet<number> {
   const cards = cardsOn(dealt, p);
-  const led = new Set((p.work ?? []).map(letterOf));
+  const led = new Set(cards[broke].map(letterOf));
   for (const x of led)
     if (p.why[x] >= 0) for (const s of cards[p.why[x]]) led.add(letterOf(s));
   return led;
@@ -189,8 +199,9 @@ function cardToFill(dealt: readonly Card[], p: CardsPlay): number | null {
   const forced = forcedCards(cards, p).filter((i) => usefulCard(cards, p, i));
   if (forced.length < 2) return forced[0] ?? null;
   const on = filledFrom(dealt, p);
-  if (on.broke === null) return forced[0];
-  const led = ledTo(dealt, on);
+  const broke = firstBroken(dealt, on);
+  if (broke === null) return forced[0];
+  const led = ledTo(dealt, on, broke);
   const settles = (i: number) => letterOf((openStones(p, cards[i]) as Card)[0]);
   return forced.find((i) => led.has(settles(i))) ?? forced[0];
 }
@@ -241,6 +252,8 @@ export function nextStep(board: CardsBoard, p: CardsPlay): CardsStep | null {
     return { does: "trace", card: p.why[letter], stone };
   }
   const cards = cardsOn(dealt, p);
+  const broke = firstBroken(dealt, p);
+  if (broke !== null) return { does: "catch", card: broke };
   const card = cardToFill(dealt, p);
   if (card !== null) {
     const [stone] = openStones(p, cards[card]) as readonly Stone[];
@@ -252,9 +265,10 @@ export function nextStep(board: CardsBoard, p: CardsPlay): CardsStep | null {
   return p.guesses.length > 0 ? { does: "drop" } : bestPair(cards, p);
 }
 
-/** `p` with the letter filled in that its last card made proves, where it does. */
-function proving(dealt: readonly Card[], p: CardsPlay): CardsPlay {
-  const proved = provedByLast(dealt, p);
+/** `p` with the letter filled in that the card made since `was` proves, where one
+ * does. */
+function proving(dealt: readonly Card[], was: CardsPlay, p: CardsPlay): CardsPlay {
+  const proved = provedSince(dealt, was, p);
   return proved === null ? p : fillIn(dealt, p, proved[0]);
 }
 
@@ -267,14 +281,16 @@ export function stepped(
   switch (step.does) {
     case "fill":
       return fillIn(dealt, p, step.card);
+    case "catch":
+      return catchCard(dealt, p, step.card);
     case "trace":
       return traceBack(dealt, p, step.card);
     case "suppose":
-      return suppose(dealt, p, step.stone);
+      return suppose(p, step.stone);
     case "combine":
-      return proving(dealt, combineCards(dealt, p, step.pair));
+      return proving(dealt, p, combineCards(dealt, p, step.pair));
     case "keep":
-      return proving(dealt, keepCard(p));
+      return proving(dealt, p, keepCard(dealt, p));
     case "drop":
       return dropGuess(p);
   }

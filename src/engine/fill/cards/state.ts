@@ -7,15 +7,18 @@ import type { FieldClue, FillBoard, FillModule } from "../board.ts";
 import { hasModeKey } from "../mode-keys.ts";
 import { type BoardState, boardSlot, type MarkRecord } from "../state.ts";
 import {
+  brokenCards,
   type Card,
   type CardsPlay,
   cardsOn,
+  catchCard,
   combineCards,
   dropGuess,
   fillIn,
   freshPlay,
   keepCard,
-  provedByLast,
+  letterOf,
+  provedSince,
   provedValues,
   stoneOf,
   suppose,
@@ -33,6 +36,9 @@ export interface CardsEdit {
   readonly fill?: readonly number[];
   /** Letter, value: a guess. */
   readonly suppose?: readonly number[];
+  /** Card, letter: the player found the card with no stone left that can be right,
+   * and the letter of it settled last. */
+  readonly catch?: readonly number[];
   /** Card, letter: the card traced is combined with the one that settled the
    * letter. */
   readonly trace?: readonly number[];
@@ -82,7 +88,15 @@ export function shownCards(module: FillModule, b: FillBoard): readonly number[] 
   const cards = cardsOf(module, b);
   const p = playOf(b);
   const room = 2 * rowsFor(p.held.length);
-  const all = [...cards.keys()];
+  // A card made that is a letter proved is shown as the letter, and is no card.
+  const dealt = cards.length - p.made.length;
+  const all = [...cards.keys()].filter(
+    (i) =>
+      i < dealt ||
+      cards[i].length > 1 ||
+      p.level[letterOf(cards[i][0])] > 0 ||
+      p.held[letterOf(cards[i][0])] === 0,
+  );
   if (all.length <= room) return all;
   const needed = (i: number) =>
     usefulCard(cards, p, i) || p.why.includes(i) || i === p.broke;
@@ -96,20 +110,28 @@ export function shownCards(module: FillModule, b: FillBoard): readonly number[] 
   return places;
 }
 
-function played(module: FillModule, p: CardsPlay, edit: CardsEdit, b: FillBoard) {
+function played(module: FillModule, was: CardsPlay, edit: CardsEdit, b: FillBoard) {
   const dealt = dealtCards(module, b);
+  if (edit.catch !== undefined) return catchCard(dealt, was, edit.catch[0]);
+  // In the first saves a card that broke was taken up by itself, the first of
+  // them where there were several.
+  const traces = edit.trace ?? edit.keep ?? edit.skip;
+  const p =
+    traces !== undefined && was.work === null
+      ? catchCard(dealt, was, brokenCards(cardsOn(dealt, was), was)[0])
+      : was;
   // A card made is filled in from by the same move where it proves a letter. The
   // move says so: in the first saves it was a move of its own.
   const filling = (on: CardsPlay): CardsPlay =>
     edit.fill === undefined ? on : fillIn(dealt, on, edit.fill[0]);
   if (edit.suppose !== undefined) {
     if (p.used >= guessLimit(module, b)) throw new Error("edit: no guess is left");
-    return suppose(dealt, p, stoneOf(edit.suppose[0], edit.suppose[1]));
+    return suppose(p, stoneOf(edit.suppose[0], edit.suppose[1]));
   }
   if (edit.trace !== undefined) return traceBack(dealt, p, edit.trace[0]);
   if (edit.combine !== undefined)
     return filling(combineCards(dealt, p, [edit.combine[0], edit.combine[1]]));
-  if (edit.keep !== undefined) return filling(keepCard(p));
+  if (edit.keep !== undefined) return filling(keepCard(dealt, p));
   if (edit.skip !== undefined) return traceWhole(dealt, p);
   if (edit.drop !== undefined) return dropGuess(p);
   if (edit.fill !== undefined) return fillIn(dealt, p, edit.fill[0]);
@@ -146,7 +168,17 @@ export const cardsState = {
   claims: (module) => hasModeKey("cards", module),
   fresh: (_module, _sp, board) => freshPlay(board.values.length),
   asDealt: (p) => freshPlay(p.held.length),
-  fields: ["fill", "suppose", "trace", "combine", "keep", "skip", "drop", "prove"],
+  fields: [
+    "fill",
+    "suppose",
+    "catch",
+    "trace",
+    "combine",
+    "keep",
+    "skip",
+    "drop",
+    "prove",
+  ],
   apply: played,
   answers: answersIn,
   fill: () => ({ prove: [] }),
@@ -169,8 +201,8 @@ export function makingEdit(
   p: CardsPlay,
   pair: readonly [number, number] | null,
 ): CardsEdit {
-  const made = pair === null ? keepCard(p) : combineCards(dealt, p, pair);
-  const proved = provedByLast(dealt, made);
+  const made = pair === null ? keepCard(dealt, p) : combineCards(dealt, p, pair);
+  const proved = provedSince(dealt, p, made);
   return {
     ...(pair === null ? { keep: [] } : { combine: pair }),
     ...(proved === null ? {} : { fill: proved }),

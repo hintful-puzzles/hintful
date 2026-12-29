@@ -18,8 +18,9 @@ import type { FillBoard, FillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import type { FillUi } from "../play.ts";
 import {
+  cardNumber,
+  catchCard,
   combined,
-  forcedCards,
   letterOf,
   mayKeep,
   newestTraced,
@@ -37,7 +38,7 @@ import {
   within,
 } from "./geometry.ts";
 import { letterName } from "./names.ts";
-import { NO_TRIES, type Prompted } from "./prompt.ts";
+import { NO_TRIES, type Prompted, pressWord } from "./prompt.ts";
 import {
   cardsOf,
   dealtCards,
@@ -115,6 +116,10 @@ function targetAt(module: FillModule, b: FillBoard, ts: number, p: Point): numbe
   return card === undefined ? -1 : tracedAt(b) + 1 + card;
 }
 
+/** What card `i` is numbered on the board. */
+const numberOf = (module: FillModule, b: FillBoard, i: number): number =>
+  cardNumber(dealtCards(module, b), playOf(b), i);
+
 /** What a press on `aim` makes: an edit, a card picked, or why neither. */
 type Pressed = Edit | { readonly pick: number } | { readonly why: string };
 
@@ -126,7 +131,7 @@ function pressStone(module: FillModule, b: FillBoard, s: Stone): Pressed {
       ? { trace: [p.why[x], x] }
       : {
           why: mayKeep(p)
-            ? "Add the new clue first."
+            ? `First press ${pressWord(dealtCards(module, b), p)}.`
             : "First follow up the contradiction: press Why? or Skip.",
         };
   if (p.held[x] !== 0) {
@@ -138,13 +143,9 @@ function pressStone(module: FillModule, b: FillBoard, s: Stone): Pressed {
           ? `${letterName(x)} is proved.`
           : p.guesses.includes(x)
             ? "Take back your latest try first."
-            : `${letterName(x)} follows from clue ${p.why[x] + 1}. To undo it, take back your try.`,
+            : `${letterName(x)} follows from clue ${numberOf(module, b, p.why[x])}. To undo it, take back your try.`,
     };
   }
-  if (forcedCards(cardsOf(module, b), p).length > 0)
-    return {
-      why: "First press the clue that has only one left that can hold.",
-    };
   if (p.used >= guessLimit(module, b))
     return {
       why: p.guesses.length > 0 ? "No tries left. Take this one back first." : NO_TRIES,
@@ -153,11 +154,14 @@ function pressStone(module: FillModule, b: FillBoard, s: Stone): Pressed {
 }
 
 /** A press on card `i` while one is traced. */
-function pressTracing(b: FillBoard, i: number): Pressed {
-  if (mayKeep(playOf(b))) return { why: "Add the new clue first." };
-  const stone = tracedBy(playOf(b), i);
+function pressTracing(module: FillModule, b: FillBoard, i: number): Pressed {
+  const p = playOf(b);
+  if (mayKeep(p)) return { why: `First press ${pressWord(dealtCards(module, b), p)}.` };
+  const stone = tracedBy(p, i);
   return stone === null
-    ? { why: `Clue ${i + 1} ruled out none of these. Press Why? to see which did.` }
+    ? {
+        why: `Clue ${numberOf(module, b, i)} ruled out none of these. Press Why? to see which did.`,
+      }
     : { trace: [i, letterOf(stone)] };
 }
 
@@ -171,7 +175,7 @@ function pressPair(
   const p = playOf(b);
   if (picked < 0 || picked === i) return { pick: picked === i ? -1 : i };
   const made = combined(cardsOf(module, b), p, [picked, i]);
-  const both = `Clues ${picked + 1} and ${i + 1}`;
+  const both = `Clues ${numberOf(module, b, picked)} and ${numberOf(module, b, i)}`;
   switch (made) {
     case "agree":
       return { why: `${both} disagree on no letter, so they make nothing new.` };
@@ -193,16 +197,17 @@ function pressCard(
   picked: number,
 ): Pressed {
   const p = playOf(b);
-  if (p.work !== null) return pressTracing(b, i);
+  if (p.work !== null) return pressTracing(module, b, i);
   const open = openStones(p, cardsOf(module, b)[i]);
+  if (open?.length === 0) {
+    const caught = catchCard(dealtCards(module, b), p, i);
+    return { catch: [i, newestTraced(caught)] };
+  }
   if (open?.length === 1) return { fill: [i, letterOf(open[0])] };
-  if (open === null) return { why: `Clue ${i + 1} is already met.` };
+  if (open === null) return { why: `Clue ${numberOf(module, b, i)} is already met.` };
   if (p.guesses.length > 0)
-    return { why: `Clue ${i + 1} still has ${open.length} that can hold.` };
-  // Before two are combined, so that a press meant to fill in is answered.
-  if (forcedCards(cardsOf(module, b), p).length > 0)
     return {
-      why: `Clue ${i + 1} still has ${open.length} that can hold. Another has only one.`,
+      why: `Clue ${numberOf(module, b, i)} still has ${open.length} that can hold.`,
     };
   return pressPair(module, b, i, picked);
 }
@@ -293,6 +298,7 @@ export function cardsGesture(
       return [2 * x + playOf(b).held[x] - 1];
     }
     if (edit.keep !== undefined) return [tracedAt(b)];
+    if (edit.catch !== undefined) return [cardTarget(edit.catch[0])];
     if (edit.trace !== undefined) return [cardTarget(edit.trace[0])];
     if (edit.combine === undefined) {
       if (edit.fill === undefined) throw new Error("cards: no gesture for the move");
