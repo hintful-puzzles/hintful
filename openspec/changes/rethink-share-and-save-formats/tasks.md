@@ -1,9 +1,7 @@
 ## Next
 
-5.1, half done: the size is measured and is no obstacle (`design.md`, "The history as
-changes to the board"). Left before deciding: Mines' first press, and a look at an undone
-slide and turn drawn from an entry that holds the five facts. Then weigh it against what section 2 already gives.
-To measure again, walk a loaded midend's `history` with `game.played.write(prev, next)`.
+Everything is built but the sixth idea, which 5.1 decided against. Waiting on the owner:
+whether to leave it out, and their acceptance. Then archive.
 
 ## 1. The small ones
 
@@ -36,6 +34,7 @@ To measure again, walk a loaded midend's `history` with `game.played.write(prev,
 
 ## 5. The history as changes to the board
 
-- [ ] 5.1 Prototype on a fill game and a planning game: what an undo's animation needs from
+- [x] 5.1 Prototype on a fill game and a planning game: what an undo's animation needs from
       the move, and the size of the log. Decide here, with the numbers.
-- [ ] 5.2 If it holds, move every game, converting an old save by replaying it once
+      Decided against (`design.md`).
+- [ ] 5.2 The owner confirms leaving it out; if not, move every game

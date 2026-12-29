@@ -147,11 +147,24 @@ Every step of the 83 committed saves (1,018, Start over left out), written as wh
   Solve's line in Cube, Skein and Untangle, for want of `via`. Equal
   length does not show an equal drawing: Netslide and Sixteen lose `slid`, and Twiddle
   `block`, with the length unchanged.
-- **Mines throws** ("the board probes nothing"): its first press lays the board, so the two
-  boards are of different descs. Not solved.
-- **Against it**: `MOVE_UPGRADES` is empty, so no move's shape has needed reading by its old
-  one yet, and a save now opens without its log anyway, losing Undo. Saves held today
-  still need the replay to be converted. What it buys a player is Undo after a rule change.
+- **Mines works too**, its first press an entry of its own: the new desc, and what differs
+  from the board that desc deals.
+- **With those facts held, undo and redo draw the same.** All 1,027 steps of the 83 saves
+  (Start over counted) came back equal, and 10,614 of 10,630 frames, 1,990 of them in
+  motion. The other 16 are Lamps' merge, which draws from a sixth fact, the pair a note was
+  made of, kept outside the state (`pairOf`). Leaving the facts out changed 229 frames.
+
+**Decided against (2026-12-29), for the owner to confirm.** It works, and size is no obstacle. But:
+
+- What it buys a player is Undo after a rule change that breaks their log, which section 2
+  has already made the only loss. `MOVE_UPGRADES` is empty: no change of a move's shape has
+  needed an entry there yet.
+- It removes no code. Saves held today are moves, so replaying and reading old moves stay.
+- It adds a promise: the six facts, of which nothing in a state shows the sixth, would be
+  held by every save, and each new animation that reads its last move would add another.
+
+**Take it up again** when a rule change that is wanted breaks the log of a committed save
+(`old-saves.test.ts` fails) and an entry in `MOVE_UPGRADES` cannot mend it.
 
 ## Traps
 
