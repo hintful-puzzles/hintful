@@ -36,6 +36,6 @@ export function checkLamps(json: DescriptionJson, p: PlayJson): void {
     refuse(`${wires} is no value from 0 to 2 at each cell`);
   if (json.tiers?.join() !== LAMP_TIERS.join())
     refuse(`the tiers are ${LAMP_TIERS.join(", ")}`);
-  if (!drawn) refuse("the deal samples no `lamps`");
+  if (!drawn) refuse("no `lamps` is sampled by the deal");
   if (written === undefined) refuse("the ID writes no `shown`");
 }

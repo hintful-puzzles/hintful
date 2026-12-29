@@ -1,7 +1,6 @@
 ## Next
 
-The owner's playtest (design.md § "For the owner's playtest"). Archive once they
-accept the game.
+Nothing: the owner played the game and accepted it on 2026-12-29.
 
 ## 1. The engine's `lamps` mode, in place of `cards`
 
@@ -22,4 +21,4 @@ accept the game.
 
 - [x] 3.1 Played in the app, light and dark
 - [x] 3.2 Hints read cold by a subagent
-- [ ] 3.3 The owner's verdict
+- [x] 3.3 The owner's verdict: accepted

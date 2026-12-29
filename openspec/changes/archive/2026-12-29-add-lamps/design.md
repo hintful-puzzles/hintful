@@ -97,8 +97,7 @@ the owner, to weigh once they have played with the merge.
   dotted rings say that they make one, and Undo takes it back.
 - **A stored grade.** A pasted board is graded as it loads.
 
-## For the owner's playtest
+## The playtest
 
-- Whether Tricky feels like a puzzle or like bookkeeping.
-- Whether the dotted rings help, or give too much away.
-- Whether merging columns is clear, and the line that joins the switches after it.
+The owner accepted the game on 2026-12-29, after the changes above, with nothing left
+open. Clearing a column was not asked for.
