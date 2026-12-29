@@ -16,6 +16,7 @@ import {
   joined,
   type Lamp,
   noteOf,
+  onlyWanted,
   shownLamps,
   switchOf,
   UP,
@@ -160,6 +161,18 @@ export function lineFrom(
     if (step.does === "note") lamps.push(step.makes);
     else held[switchOf(step.wire)] = wayOf(step.wire);
   }
+}
+
+/** Whether some switch is wanted one way alone where the line has to make a note,
+ * so that a player could set it there and make none. */
+export function onlyWantedMet(switches: number, dealt: readonly Lamp[]): boolean {
+  const values = Array<number>(switches).fill(0);
+  const wires = Array.from({ length: 2 * switches }, (_, s) => s);
+  for (const step of lineFrom(dealt, values)) {
+    if (step.does === "settle") values[switchOf(step.wire)] = wayOf(step.wire);
+    else if (wires.some((s) => onlyWanted(values, dealt, s))) return true;
+  }
+  return false;
 }
 
 /** The tiers a board of lamps is graded in, by the notes it takes: none, notes

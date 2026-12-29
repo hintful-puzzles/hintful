@@ -38,6 +38,20 @@ one at Normal, two to four at Tricky and seven or eight at Unreasonable. Every
 deal took under a tenth of a second but Unreasonable's at 5 switches, up to half
 a second, which is why that tier starts at 6.
 
+## A switch wanted one way alone
+
+Where no unlit lamp wants a switch down, up is always safe, and on a board of one
+answer forced (the owner's find, 2026-12-29). It solves every Easy board from the
+end of its chain backward, and stays there as something to discover: Check & save
+credits it, and the hint does not teach it. Above Easy the owner wants it never to
+happen, so the deal refuses a board that has one where the hint's line makes a
+note. A player who sets switches in another order may still meet one.
+
+It hardly bore on the grades: played wherever it was found, it saved a note on 8
+of 2,200 boards dealt before the rule, 7 of them Unreasonable, and never all of
+them. The rule costs little: the menu's boards deal in under a tenth of a second,
+and the dearest, 10 switches at Normal, in 0.4 s, 1.9 s at worst (10 deals).
+
 ## Left out
 
 - **Showing which note two lamps would make before they are combined.** The

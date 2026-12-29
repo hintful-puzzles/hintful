@@ -14,9 +14,9 @@ import type { FillBoard, FillModule } from "../board.ts";
 import type { FillGame } from "../game.ts";
 import type { FillHint } from "../hint.ts";
 import type { FillMove } from "../notes.ts";
-import { isDead, type Lamp, switchOf, wayOf, wireOf } from "./lamps.ts";
+import { isDead, type Lamp, onlyWanted, switchOf, wayOf, wireOf } from "./lamps.ts";
 import { type LampsStep, lineFrom } from "./plan.ts";
-import { lampsOf } from "./state.ts";
+import { dealtLamps, lampsOf } from "./state.ts";
 
 /** What a board of lamps says in its hint, by the step. */
 export interface LampsSays {
@@ -83,7 +83,8 @@ const same = (a: readonly number[] = [], b: readonly number[] = []): boolean =>
   a.length === b.length && a.every((x) => b.includes(x));
 
 /** What Check & save says of the last move, handed right switches: one that some
- * lamp's last wire set is forced, and another takes a note first. A note alone
+ * lamp's last wire set is forced, and so is one that no unlit lamp wants the
+ * other way, since the board has one answer. Another takes a note first. A note alone
  * is never wrong, so it is not judged. */
 const judgeMove =
   (module: FillModule) =>
@@ -92,7 +93,7 @@ const judgeMove =
       (x) => after.values[x] !== 0 && after.values[x] !== before.values[x],
     );
     if (set.length === 0) return null;
-    const forced = (x: number): boolean =>
+    const lastWire = (x: number): boolean =>
       lampsOf(module, before).some((lamp) => {
         const last = wireOf(x, after.values[x]);
         return (
@@ -100,9 +101,12 @@ const judgeMove =
           lamp.every((s) => s === last || isDead(before.values, s))
         );
       });
+    if (set.every(lastWire))
+      return verdictOf({ kind: "direct", techniques: ["a lamp's last wire"] });
+    const dealt = dealtLamps(module, before);
     return verdictOf(
-      set.every(forced)
-        ? { kind: "direct", techniques: ["a lamp's last wire"] }
+      set.every((x) => onlyWanted(before.values, dealt, wireOf(x, after.values[x])))
+        ? { kind: "direct", techniques: ["no unlit lamp wants it the other way"] }
         : { kind: "chained", technique: null },
     );
   };

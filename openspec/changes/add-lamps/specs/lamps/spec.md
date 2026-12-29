@@ -58,7 +58,13 @@ ways, SHALL be refused, as SHALL a letter past the last switch.
 Every board SHALL have one answer, with no lamp that the others do without. An
 Easy board SHALL take no notes, a Normal one notes of one wire, and a Tricky one
 notes of at most two wires and at most six of them. Any other SHALL be
-Unreasonable, which SHALL be refused under 6 switches.
+Unreasonable, which SHALL be refused under 6 switches. Above Easy, wherever the
+hint has to make a note, no open switch SHALL be wanted one way alone by the lamps
+not yet lit.
+
+#### Scenario: A switch only one lamp has
+- **WHEN** the lamps drawn for a Normal board leave a switch wired to one lamp
+- **THEN** the board is not dealt
 
 #### Scenario: A pasted board
 - **WHEN** a game ID gives lamps with one answer that take eight notes
@@ -85,6 +91,16 @@ switch, each step saying why.
 - **WHEN** every unlit lamp has two wires or more that are not dead
 - **THEN** the hint names a switch, the two lamps that want it opposite ways, and
   what must then hold
+
+### Requirement: Hint: A check names a move the other lamps force
+
+Check & save SHALL say that the last switch set is forced where a lamp had no
+other wire left, or where no unlit lamp wants the switch the other way: the board
+has one answer, and that way puts no lamp out. The hint SHALL not teach the second.
+
+#### Scenario: A switch wired to one lamp
+- **WHEN** a player sets it the way that lamp wants, and checks
+- **THEN** the check says "Correct, and forced: no unlit lamp wants it the other way."
 
 ### Requirement: Status bar: The lamps lit
 

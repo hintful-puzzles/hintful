@@ -26,7 +26,7 @@ import {
   wayOf,
   wireOf,
 } from "../lamps/lamps.ts";
-import { answersOf, LAMP_TIERS, tierOfLamps } from "../lamps/plan.ts";
+import { answersOf, LAMP_TIERS, onlyWantedMet, tierOfLamps } from "../lamps/plan.ts";
 import { type DealtFillModule, dealContext } from "./context.ts";
 
 const eitherWay = (rs: RandomState): number => (randomUpto(rs, 2) === 0 ? UP : DOWN);
@@ -127,9 +127,16 @@ export function dealLamps(
   const draw = (): Drawn | null => {
     const answer = Array.from({ length: switches }, () => eitherWay(rs));
     const lamps = p.diff === 0 ? chainTo(answer, rs) : lampsRound(answer, rs);
-    if (lamps.length <= rowsFor(switches)) return { answer, lamps };
-    drawRejected("fill: more lamps than the board has rows for");
-    return null;
+    if (lamps.length > rowsFor(switches)) {
+      drawRejected("fill: more lamps than the board has rows for");
+      return null;
+    }
+    // An Easy board always has such a switch: the last its chain settles.
+    if (p.diff > 0 && onlyWantedMet(switches, lamps)) {
+      drawRejected("fill: a switch wanted one way alone where a note is due");
+      return null;
+    }
+    return { answer, lamps };
   };
   const { answer, lamps } = drawnAt(p.diff, switches, draw);
   const wired = lamps.map((lamp) => {

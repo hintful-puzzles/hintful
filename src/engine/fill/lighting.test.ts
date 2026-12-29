@@ -18,7 +18,7 @@ import type { FillParams } from "./game-id.ts";
 import { middle, rowsFor } from "./lamps/geometry.ts";
 import { layoutOf } from "./lamps/input.ts";
 import { DOWN, shownLamps, UP, wireOf } from "./lamps/lamps.ts";
-import { LAMP_TIERS, tierOfLamps } from "./lamps/plan.ts";
+import { LAMP_TIERS, onlyWantedMet, tierOfLamps } from "./lamps/plan.ts";
 import { answersIn, dealtLamps, lampsOf } from "./lamps/state.ts";
 
 const game = gameOf("lighting") as unknown as FillGame;
@@ -109,6 +109,19 @@ describe("a board of lamps", () => {
     expect(game.mistakes?.find?.(at.board())).toEqual([{ cell: 0, kind: "value" }]);
   });
 
+  it("says of a right switch whether a lamp, the other lamps or nothing forced it", () => {
+    const verdict = (x: number, way: number) => {
+      const before = game.newState(params(4, 1), DESC);
+      const after = game.executeMove(before, { set: [x, way] });
+      return game.hint?.judgeMove?.(before, after)?.words.text;
+    };
+    // Only one lamp has c, which wants it up.
+    expect(verdict(2, UP)).toBe(
+      "Correct, and forced: no unlit lamp wants it the other way.",
+    );
+    expect(verdict(1, UP)).toMatch(/more than one step/);
+  });
+
   it("refuses lamps that leave no answer, or several", () => {
     const load = (desc: string) =>
       new Midend(game as never).newGameFromId(`s4:${desc}`);
@@ -128,6 +141,8 @@ describe("a board of lamps", () => {
       expect(answersIn(lighting as never, b).kind, desc).toBe("one");
       const lamps = dealtLamps(lighting as never, b);
       expect(tierOfLamps(w, lamps), desc).toBe(diff);
+      // Above Easy, no switch is there for the taking where a note is due.
+      if (diff > 0) expect(onlyWantedMet(w, lamps), desc).toBe(false);
       expect(lamps.length, desc).toBeLessThanOrEqual(rowsFor(w));
     }
   });

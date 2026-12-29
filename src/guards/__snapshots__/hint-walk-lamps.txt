@@ -1,4 +1,4 @@
 3 switches Easy #0: 3 steps, solved, f92b76004bddefd8 [settle:3]
-5 switches Normal #0: 6 steps, solved, 676021ddb9cbd55b [note:1 settle:5]
-6 switches Tricky #0: 11 steps, solved, a311d4edcdb9cbf5 [note:5 settle:6]
-8 switches Unreasonable #0: 17 steps, solved, 7d9d4eca697d5148 [note:9 settle:8]
+5 switches Normal #0: 7 steps, solved, a91d6c2f1e8edcc9 [note:2 settle:5]
+6 switches Tricky #0: 9 steps, solved, 1ede99d8f4b891e2 [note:3 settle:6]
+8 switches Unreasonable #0: 15 steps, solved, 4fc1da4b8696cd2f [note:7 settle:8]

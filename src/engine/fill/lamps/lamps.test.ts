@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { lampsOfText } from "../../testing/lamps-text.ts";
-import { noNote, noteOf, shownLamps } from "./lamps.ts";
+import { noNote, noteOf, onlyWanted, shownLamps } from "./lamps.ts";
 
 describe("two lamps", () => {
   it.each([
@@ -33,5 +33,25 @@ describe("the lamps shown", () => {
 
   it("leave out a later one that says no more", () => {
     expect(shownLamps(lampsOfText("a.ab.Bc"))).toEqual([0, 2]);
+  });
+});
+
+describe("a switch wanted one way alone", () => {
+  // The owner's board: a is wired to the last lamp only, and that wants it down.
+  const lamps = lampsOfText("Bc.b.BE.Cd.ABe");
+  const [aUp, aDown, , , cUp] = [0, 1, 2, 3, 4];
+
+  it("is one no unlit lamp has the other side of", () => {
+    const start = [0, 0, 0, 0, 0];
+    expect(onlyWanted(start, lamps, aDown)).toBe(true);
+    expect(onlyWanted(start, lamps, aUp)).toBe(false);
+    // Lamp 1 wants c up and lamp 4 down, until d lights lamp 4.
+    expect(onlyWanted(start, lamps, cUp)).toBe(false);
+    expect(onlyWanted([0, 0, 0, 1, 0], lamps, cUp)).toBe(true);
+  });
+
+  it("is none that is set, or that no unlit lamp has", () => {
+    expect(onlyWanted([2, 0, 0, 0, 0], lamps, aDown)).toBe(false);
+    expect(onlyWanted([0, 2, 0, 0, 0], lamps, aDown)).toBe(false);
   });
 });

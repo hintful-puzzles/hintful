@@ -33,6 +33,18 @@ export const isLit = (values: Values, lamp: Lamp): boolean =>
 export const isOut = (values: Values, lamp: Lamp): boolean =>
   lamp.every((s) => isDead(values, s));
 
+/** Whether some lamp not lit has wire `s`, its switch not set, and none has its
+ * other side. Setting the switch that way then puts no lamp out, so on a board
+ * of one answer it must go so. */
+export function onlyWanted(values: Values, lamps: readonly Lamp[], s: Wire): boolean {
+  if (values[switchOf(s)] !== 0) return false;
+  const unlit = lamps.filter((lamp) => !isLit(values, lamp));
+  return (
+    unlit.some((lamp) => lamp.includes(s)) &&
+    !unlit.some((lamp) => lamp.includes(otherSide(s)))
+  );
+}
+
 /** Whether whatever lights `a` lights `b`. */
 const within = (a: Lamp, b: Lamp): boolean => a.every((s) => b.includes(s));
 
