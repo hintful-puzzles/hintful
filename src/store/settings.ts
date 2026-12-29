@@ -10,27 +10,12 @@ import {
 } from "../puzzle/main/layout.ts";
 import { liveQuerySignal } from "../utils/signals.ts";
 import {
+  COMMON_SETTINGS_ID,
   type CommonSettings,
   db,
   type PuzzleSettings,
   type SettingsRecord,
 } from "./db.ts";
-
-const SETTINGS_BACKUP_SCHEMA =
-  "https://twistymaze.com/puzzles/schemas/puzzle-settings-backup-v1.json";
-interface SerializedSettings {
-  $schema: string;
-  data: SettingsRecord[];
-}
-
-const isSerializedSettings = (obj: unknown): obj is SerializedSettings =>
-  typeof obj === "object" &&
-  obj !== null &&
-  "$schema" in obj &&
-  "data" in obj &&
-  Array.isArray(obj.data);
-
-const COMMON_SETTINGS_ID = "puzzle-common";
 
 const SHAPE_LAYOUT_KEY = {
   tall: "layoutTall",
@@ -174,7 +159,8 @@ class Settings {
     mirrorColorScheme(record.colorScheme);
   }
 
-  private async reload(): Promise<void> {
+  /** Take up now what the database holds, without waiting to be told. */
+  async reload(): Promise<void> {
     this.applyCommonSettings(await this.getCommonSettings());
   }
 
@@ -537,24 +523,32 @@ class Settings {
     await this.reload();
   }
 
-  /*
-   * Serialization (for backup/restore)
-   */
-
-  async serialize(): Promise<SerializedSettings> {
-    const data = await db.settings.toArray();
-    return { $schema: SETTINGS_BACKUP_SCHEMA, data };
+  /** Every stored record, for an exported file. */
+  async records(): Promise<SettingsRecord[]> {
+    return db.settings.toArray();
   }
 
-  async deserialize(backup: unknown): Promise<void> {
-    if (!isSerializedSettings(backup)) {
-      throw new Error("Invalid settings backup format");
-    }
-    if (backup.$schema !== SETTINGS_BACKUP_SCHEMA) {
-      throw new Error("Incompatible settings backup schema");
-    }
-    await db.settings.bulkPut(backup.data);
-    await this.reload();
+  /**
+   * Store the records of an exported file over those here, inside the caller's
+   * transaction; {@link reload} once it is done. Whether the app is kept for
+   * offline use is about this device, so it stays as it is here.
+   */
+  async putRecords(records: readonly SettingsRecord[]): Promise<void> {
+    const { allowOfflineUse, autoUpdate } = await this.getCommonSettings();
+    await db.settings.bulkPut(
+      records.map((record) => {
+        if (record.type !== "puzzle-common") return record;
+        const { allowOfflineUse: _, autoUpdate: __, ...data } = record.data;
+        return {
+          ...record,
+          data: {
+            ...data,
+            ...(allowOfflineUse === undefined ? {} : { allowOfflineUse }),
+            ...(autoUpdate === undefined ? {} : { autoUpdate }),
+          },
+        };
+      }),
+    );
   }
 }
 

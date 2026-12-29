@@ -229,6 +229,35 @@ describe("which board a puzzle page opens with", () => {
     });
   });
 
+  describe("a game imported on another puzzle's page", () => {
+    it("opens over the board resumed here, and deals none", async () => {
+      const puzzle = fakePuzzle();
+      findAutoSave.mockResolvedValue("autosave-7");
+      const order: string[] = [];
+      restore.mockImplementation(async () => order.push("resumed") > 0);
+      vi.spyOn(savedGames, "openHanded").mockImplementation(async () => {
+        order.push("imported");
+        return { found: true };
+      });
+      const { reports } = await load(puzzle);
+      // In this order, or Undo has no game to bring back.
+      expect(order).toEqual(["resumed", "imported"]);
+      expect(puzzle.newGame).not.toHaveBeenCalled();
+      expect(reports).toEqual([]);
+    });
+
+    it("says why it does not open, and the page has a board", async () => {
+      vi.spyOn(savedGames, "openHanded").mockResolvedValue({
+        found: true,
+        error: "no such move",
+      });
+      const puzzle = fakePuzzle();
+      const { reports } = await load(puzzle);
+      expect(reports).toEqual([{ kind: "import-not-opened", error: "no such move" }]);
+      expect(puzzle.newGame).toHaveBeenCalled();
+    });
+  });
+
   describe("a type chosen on another ruleset's page", () => {
     it("keeps the board left here where it is of that type", async () => {
       await settings.setLastGameId("abcd", "5x5n4d1:remembered");

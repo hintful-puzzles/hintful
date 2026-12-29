@@ -32,7 +32,9 @@ export type SessionReport =
   | { kind: "bad-url-type"; params: string; error: string }
   | { kind: "bad-url-id"; gameId: string; error: string }
   /** The link's board opened, without what it says is played on it. */
-  | { kind: "position-not-read" };
+  | { kind: "position-not-read" }
+  /** A game imported on another page did not open on this one. */
+  | { kind: "import-not-opened"; error: string };
 
 /** How long changes settle before they are written. */
 const AUTOSAVE_DELAY_MS = 250;
@@ -92,7 +94,8 @@ export class GameSession {
     void settings.setLastOpened(puzzle.puzzleId, Date.now());
     await this.followPreferences(puzzle);
     await this.chooseParams(puzzle);
-    const opened = await this.openRememberedGame(puzzle);
+    const remembered = await this.openRememberedGame(puzzle);
+    const opened = (await this.openHandedGame(puzzle)) || remembered;
     const kept = !(await this.chooseType(puzzle)) && opened;
     if (!kept && !(await dealNewGame(puzzle)) && !opened) {
       // The remembered type found no board, or the player stopped the search
@@ -238,6 +241,14 @@ export class GameSession {
     )
       return true;
     return this.redealLastBoard(puzzle);
+  }
+
+  /** Open the game another page's import left for this puzzle, over the one
+   * just resumed, as an import on this page would. */
+  private async openHandedGame(puzzle: Puzzle): Promise<boolean> {
+    const { found, error } = await savedGames.openHanded(puzzle);
+    if (error !== undefined) this.report({ kind: "import-not-opened", error });
+    return found && error === undefined;
   }
 
   private async openUrlGame(puzzle: Puzzle, gameId: string): Promise<boolean> {

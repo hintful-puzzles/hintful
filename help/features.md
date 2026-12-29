@@ -615,7 +615,15 @@ back.
 Saved games stay on your device, in your browser’s storage.
 
 *Export…* in the save dialog writes a file you can keep, move to another
-device, or attach to a bug report; *Import…* in the load dialog reads one in, checkpoints included.
+device, or attach to a bug report; *Import…* in the load dialog reads one in,
+checkpoints included. A game of another puzzle opens on that puzzle’s page.
+
+To move everything to another device, or keep a copy of it, open the
+<command-link command="settings:data">preferences</command-link> and choose
+*Backups… Export everything*: one file with your saved games, the last save and
+the game in progress of each puzzle, and your preferences and favorites.
+*Import* there reads it in, and first shows you what it will replace. Whatever
+else you have on that device stays.
 
 To delete every saved game, open the
 <command-link command="settings:data">preferences</command-link> and choose

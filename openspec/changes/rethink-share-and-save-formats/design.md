@@ -117,6 +117,42 @@ offer, and Knots' hint stopped before a mark.
   read by Chrome's detector tilted and blurred at 600, less surely at 900, and only
   straight on at 1,200. No real phone has been held to it. Past 600 it is of the board.
 
+## One file for everything (decided 2026-12-29)
+
+- **The format is still version 1**: a file of everything has `settings`, and each of its
+  games says how it was kept. A build from before it opens the first game.
+- **An import adds to a device**: what has the same name is replaced and listed first, and
+  the rest stays. A game that is the same in both is not listed.
+- **Of a puzzle's games in progress, the latest goes in the file.** The others are reached
+  only by opening again the link each began from.
+- **The open puzzle's game in progress goes on its board and not in the store**, where the
+  page would write the old board over it.
+- **A game for another puzzle's page is left in the store** (`SaveType.Handed`) and opened
+  over the game resumed there, so Undo reaches that one.
+- **Preferences alone can still be exported**, since they could before.
+
+## The history as changes to the board (measured 2026-12-29)
+
+Every step of the 83 committed saves (1,018, Start over left out), written as what
+`Game.played` says differs between the board before it and after, and read back in turn:
+
+- **It is no longer than the moves**: 42,913 bytes against 67,003, the median save 1.03
+  times its moves, a tenth over 1.38 and the longest 2.5 (Thrums, then Signpost, Flood
+  and Sixteen, whose moves are a few letters). Fifteen falls to a tenth, its Solve being a long line.
+- **82 of 83 saves read back**, but for what a state keeps of its last move alone: `via`
+  (the positions Solve's line passed through), `slid`, `block`, `carried` and the turning
+  mode's `spun`. An entry would hold those beside its changes, five facts of the engine's
+  for the 56 shapes of move.
+- **`animLength` came out otherwise in 4 games**: every turn in Net, for want of `spun`, and
+  one step each in Cube, Skein and Untangle, not looked into (`via` is the suspect). Equal
+  length does not show an equal drawing: Netslide and Sixteen lose `slid`, and Twiddle
+  `block`, with the length unchanged.
+- **Mines throws** ("the board probes nothing"): its first press lays the board, so the two
+  boards are of different descs. Not solved.
+- **Against it**: `MOVE_UPGRADES` is empty, so no move's shape has needed reading by its old
+  one yet, and a save now opens without its log anyway, losing Undo. Saves held today
+  still need the replay to be converted. What it buys a player is Undo after a rule change.
+
 ## Traps
 
 - Look at a loaded game in the running app. The engine's notices and its answers reach the

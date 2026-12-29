@@ -13,7 +13,16 @@ import {
   TIMESTAMP_MAX,
   TIMESTAMP_MIN,
 } from "./db.ts";
+import type { FiledGame } from "./game-file.ts";
 import { keepStorage } from "./keep-storage.ts";
+
+/** The constant filename for the single quick-save slot. With
+ * `SaveType.Quick`, `[puzzleId, Quick, QUICK_SAVE_FILENAME]` is a
+ * unique key, so there is exactly one quick-save per puzzle. */
+export const QUICK_SAVE_FILENAME = "quicksave";
+
+/** The same, for the one game on its way to a puzzle's page. */
+const HANDED_FILENAME = "handed";
 
 /** Whether the game in `save` began at the position `from`. */
 async function beganAt(save: Uint8Array | Blob, from: Played): Promise<boolean> {
@@ -264,16 +273,11 @@ class SavedGames {
 
   // --- quick-save: one dedicated slot per puzzle --------------------
 
-  /** The constant filename for the single quick-save slot. With
-   * `SaveType.Quick`, `[puzzleId, Quick, QUICK_SAVE_FILENAME]` is a
-   * unique key, so there is exactly one quick-save per puzzle. */
-  private static readonly QUICK_SAVE_FILENAME = "quicksave";
-
   /** Create or overwrite the quick-save slot for `puzzle`. */
   async quickSave(puzzle: Puzzle) {
     await this.saveToDB({
       puzzle,
-      filename: SavedGames.QUICK_SAVE_FILENAME,
+      filename: QUICK_SAVE_FILENAME,
       saveType: SaveType.Quick,
     });
   }
@@ -288,18 +292,14 @@ class SavedGames {
   ): Promise<{ found: boolean; error?: string; gameId?: string }> {
     return this.loadFromDB({
       puzzle,
-      filename: SavedGames.QUICK_SAVE_FILENAME,
+      filename: QUICK_SAVE_FILENAME,
       saveType: SaveType.Quick,
     });
   }
 
   async removeQuickSave(puzzleOrId: Puzzle | PuzzleId) {
     const puzzleId = typeof puzzleOrId === "string" ? puzzleOrId : puzzleOrId.puzzleId;
-    await db.savedGames.delete([
-      puzzleId,
-      SaveType.Quick,
-      SavedGames.QUICK_SAVE_FILENAME,
-    ]);
+    await db.savedGames.delete([puzzleId, SaveType.Quick, QUICK_SAVE_FILENAME]);
   }
 
   async removeAllQuickSaves() {
@@ -339,6 +339,42 @@ class SavedGames {
       equals: equalSet,
     },
   );
+
+  // --- a game handed to another puzzle's page ------------------------
+
+  /** Leave a game for its puzzle's page to open, over whatever that page
+   * resumes, so that Undo there brings back the game it takes the place of. */
+  async hand({ puzzleId, save, checkpoints }: FiledGame) {
+    await db.savedGames.put({
+      puzzleId,
+      filename: HANDED_FILENAME,
+      saveType: SaveType.Handed,
+      timestamp: Date.now(),
+      status: "ongoing",
+      gameId: "",
+      data: save,
+      checkpoints,
+    });
+  }
+
+  /** Open the game left for `puzzle`, if one was. It is gone from the store
+   * before it is opened, so one that breaks the page breaks it once. */
+  async openHanded(puzzle: Puzzle): Promise<{ found: boolean; error?: string }> {
+    const key: [PuzzleId, SaveType, string] = [
+      puzzle.puzzleId,
+      SaveType.Handed,
+      HANDED_FILENAME,
+    ];
+    const record = await db.transaction("rw", db.savedGames, async () => {
+      const left = await db.savedGames.get(key);
+      if (left) await db.savedGames.delete(key);
+      return left;
+    });
+    if (!record) return { found: false };
+    const data = record.data as Uint8Array<ArrayBuffer>;
+    const error = await puzzle.loadGame(data, record.checkpoints);
+    return error === null ? { found: true } : { found: true, error };
+  }
 
   /**
    * Delete all saved games of any type (clear the savedGames table)

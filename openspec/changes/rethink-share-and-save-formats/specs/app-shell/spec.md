@@ -61,6 +61,49 @@ SHALL be refused in a sentence, a later version's as such.
 - **WHEN** a file holding one bare save is imported
 - **THEN** the game opens, with no checkpoints
 
+### Requirement: One file holds everything a device keeps
+
+Preferences SHALL export to one file every saved game, the last save and the
+latest game in progress of each puzzle, their checkpoints, and the preferences
+and favorites; or the preferences alone. Preferences exported by an earlier
+build SHALL still be read. A damaged file SHALL be refused before anything is
+replaced.
+
+#### Scenario: A new device
+
+- **WHEN** a file of everything is imported on a device with no games
+- **THEN** each game is there under its name with its checkpoints, and the preferences and favorites are in force
+
+#### Scenario: A file from a newer version
+
+- **WHEN** the file holds games of a puzzle this build does not have
+- **THEN** the player is told how many are left out, and the rest can be imported
+
+### Requirement: Importing everything says first what it replaces
+
+Importing such a file SHALL first list what on this device it replaces, and do
+nothing where the player cancels. It SHALL replace that and nothing else, all
+of it or none, and SHALL leave whether the app is kept for offline use as it
+is. A game in progress of the puzzle on screen SHALL go on its board, where
+Undo brings back the one it replaced.
+
+#### Scenario: A device with games of its own
+
+- **WHEN** the file holds a game under a name this device has given to another
+- **THEN** the player is shown that name before anything changes, and a saved game under any other name stays
+
+### Requirement: An imported game opens on its own puzzle's page
+
+Importing one game SHALL open it whichever page the player is on, going to its
+puzzle's page where that is another. There it SHALL open over the game that
+page resumes, so that Undo brings that one back. A game that does not open
+SHALL be said not to, and the page SHALL have a board.
+
+#### Scenario: A Solo game imported from Net
+
+- **WHEN** a player on Net's page imports a file holding a Solo game
+- **THEN** Solo's page opens with that game, its moves and its checkpoints
+
 ### Requirement: A saved game opens with its checkpoints
 
 A game opened from a named save, the quick save, an autosave or a file SHALL

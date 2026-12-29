@@ -4,6 +4,7 @@ import { customElement, property, state } from "lit/decorators.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { currentColorScheme } from "../color-scheme.ts";
 import { showAlert } from "../dialogs/alert-dialog.ts";
+import { importFile, showImportError } from "../dialogs/import-file.ts";
 import { showToast } from "../dialogs/toast.ts";
 import { assertNever } from "../engine/contract/assert-never.ts";
 import { MARK_ALL_BUTTON, PENCIL_MODE_BUTTON } from "../engine/input/pointer.ts";
@@ -34,12 +35,12 @@ import { bareCommand, chordCommand } from "../puzzle/main/shortcuts.ts";
 import { nearestMarked } from "../puzzle/mark-flash.ts";
 import type { HintReferenceMarks } from "../puzzle/worker/engine-surface.ts";
 import { helpUrl, homePageUrl } from "../routing.ts";
-import { readGameFile, writeGameFile } from "../store/game-file.ts";
+import { writeGameFile } from "../store/game-file.ts";
 import { savedGames } from "../store/saved-games.ts";
 import { settings } from "../store/settings.ts";
 import { closeOnBackdropClick } from "../utils/dialog.ts";
 import { preventDoubleTapZoomOnButtons } from "../utils/events.ts";
-import { downloadBlob, pickFile } from "../utils/file-io.ts";
+import { downloadBlob } from "../utils/file-io.ts";
 import { dialogIsOpen, noteDialogShown } from "../utils/open-dialogs.ts";
 import { windowSize } from "../utils/window-size.ts";
 import { renderHintSpans } from "./hint-spans.ts";
@@ -862,25 +863,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     _event: HTMLElementEventMap["load-game-import"],
   ) => {
     // (a dialog's event listener: must be a self-bound function)
-    const puzzle = this.puzzle;
-    if (!puzzle) return;
-    const file = await pickFile(".sav,.txt");
-    if (!file) return;
-    const read = readGameFile(new Uint8Array(await file.arrayBuffer()));
-    let errorMessage: string | null;
-    if ("error" in read) {
-      errorMessage = read.error;
-    } else {
-      const [{ save, checkpoints }] = read.games;
-      errorMessage = await puzzle.loadGame(save, checkpoints);
-    }
-    if (errorMessage) {
-      await showAlert({
-        label: "Unable to import game",
-        message: `${file.name}: ${errorMessage}`,
-        type: "error",
-      });
-    }
+    if (this.puzzle) await importFile(this.puzzle);
   };
 
   private handleExportGame = async (event: HTMLElementEventMap["save-game-export"]) => {
@@ -1121,6 +1104,9 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
             "The link may be cut short, or from a newer version of the app.",
           type: "warning",
         });
+        return;
+      case "import-not-opened":
+        void showImportError(report.error);
         return;
       default:
         assertNever(report, "session report");

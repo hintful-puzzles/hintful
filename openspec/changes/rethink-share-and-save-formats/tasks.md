@@ -1,8 +1,10 @@
 ## Next
 
-4.1. Nothing waits for the owner: the decisions are in `design.md`. The codec of
-section 2 (`contract/played.ts`) writes what differs between two boards, so it is also
-what 5.1 would write of each move.
+5.1, half done: the size is measured and is no obstacle (`design.md`, "The history as
+changes to the board"). Left before deciding: Mines' first press, the three single steps
+whose animation came out otherwise, and a look at an undone slide and turn drawn from an
+entry that holds the five facts. Then weigh it against what section 2 already gives.
+To measure again, walk a loaded midend's `history` with `game.played.write(prev, next)`.
 
 ## 1. The small ones
 
@@ -29,9 +31,9 @@ what 5.1 would write of each move.
 
 ## 4. One file for everything
 
-- [ ] 4.1 Export all games of every kind and the preferences to one file, and import it,
+- [x] 4.1 Export all games of every kind and the preferences to one file, and import it,
       saying what it will replace
-- [ ] 4.2 Importing one game of another puzzle opens that puzzle (it is refused today)
+- [x] 4.2 Importing one game of another puzzle opens that puzzle (it is refused today)
 
 ## 5. The history as changes to the board
 

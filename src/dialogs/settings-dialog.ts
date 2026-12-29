@@ -4,6 +4,7 @@ import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, nothing } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import { clamp } from "../engine/board/clamp.ts";
+import { APP_NAME } from "../project-identity.ts";
 import type { PuzzleConfigChangeEvent } from "../puzzle/components/config.ts";
 import { puzzleContext } from "../puzzle/main/contexts.ts";
 import {
@@ -13,16 +14,17 @@ import {
 } from "../puzzle/main/layout.ts";
 import type { Puzzle } from "../puzzle/main/puzzle.ts";
 import { formatBytes, isRunningAsApp, pwaManager } from "../services/pwa.ts";
+import { exportEverything, exportPreferences } from "../store/everything.ts";
 import { savedGames } from "../store/saved-games.ts";
 import { settings } from "../store/settings.ts";
 import { APP_VERSION } from "../utils/app-version.ts";
 import { audioClick } from "../utils/audio.ts";
 import { autoBind } from "../utils/autobind.ts";
 import { cssNative, cssWATweaks } from "../utils/css.ts";
-import { downloadBlob, pickFile } from "../utils/file-io.ts";
+import { downloadBlob } from "../utils/file-io.ts";
 import { windowSize } from "../utils/window-size.ts";
-import { showAlert } from "./alert-dialog.ts";
 import { AppDialog } from "./app-dialog.ts";
+import { importFile } from "./import-file.ts";
 
 // Register components
 import "@awesome.me/webawesome/dist/components/button/button.js";
@@ -299,12 +301,13 @@ export class SettingsDialog extends SignalWatcher(AppDialog) {
         <div>
           <wa-dropdown>
             <wa-button slot="trigger" with-caret>Backups</wa-button>
-            <wa-dropdown-item value="settings-backup">Export preferences file&hellip;</wa-dropdown-item>
-            <wa-dropdown-item value="settings-restore">Import preferences file&hellip;</wa-dropdown-item>
+            <wa-dropdown-item value="export-everything">Export everything&hellip;</wa-dropdown-item>
+            <wa-dropdown-item value="export-preferences">Export preferences only&hellip;</wa-dropdown-item>
+            <wa-dropdown-item value="import">Import&hellip;</wa-dropdown-item>
           </wa-dropdown>
           <div class="hint">
-            Copy your settings to another device 
-            (or preserve them when deleting and reinstalling the app) 
+            One file of your games and preferences, for another device
+            or for safekeeping
           </div>
         </div>
         <div>
@@ -579,11 +582,14 @@ export class SettingsDialog extends SignalWatcher(AppDialog) {
           savedGames.removeAll(),
         ]);
         break;
-      case "settings-backup":
-        await this.settingsBackup();
+      case "export-everything":
+        this.download(await exportEverything(), APP_NAME);
         break;
-      case "settings-restore":
-        await this.settingsRestore();
+      case "export-preferences":
+        this.download(await exportPreferences(), `${APP_NAME} preferences`);
+        break;
+      case "import":
+        if (await importFile(this.puzzle ?? null)) await this.reload();
         break;
       default:
         if (!import.meta.env.PROD) {
@@ -606,32 +612,9 @@ export class SettingsDialog extends SignalWatcher(AppDialog) {
     }
   }
 
-  private async settingsBackup() {
-    const backup = await settings.serialize();
-    const blob = new Blob([JSON.stringify(backup)], { type: "application/json" });
-    downloadBlob(blob, `puzzle-settings-${new Date().toISOString().slice(0, 10)}.json`);
-  }
-
-  private async settingsRestore() {
-    const file = await pickFile(".json");
-    if (!file) return;
-    // TODO: show status inline in dialog
-    try {
-      const backup = JSON.parse(await file.text());
-      await settings.deserialize(backup);
-      await this.reload();
-      void showAlert({
-        label: "Success",
-        message: "Preferences were imported",
-        type: "success",
-      });
-    } catch (error) {
-      void showAlert({
-        label: "Unable to import preferences",
-        message: String(error),
-        type: "error",
-      });
-    }
+  private download(data: Uint8Array<ArrayBuffer>, name: string) {
+    const blob = new Blob([data], { type: "application/octet-stream" });
+    downloadBlob(blob, `${name} ${new Date().toISOString().slice(0, 10)}.sav`);
   }
 
   private async handlePuzzlePreferencesChange(event: PuzzleConfigChangeEvent) {

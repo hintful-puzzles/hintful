@@ -91,8 +91,10 @@ export interface PuzzleSettings {
   lastOpened?: number;
 }
 
+export const COMMON_SETTINGS_ID = "puzzle-common";
+
 export type SettingsRecord =
-  | { id: "puzzle-common"; type: "puzzle-common"; data: CommonSettings }
+  | { id: typeof COMMON_SETTINGS_ID; type: "puzzle-common"; data: CommonSettings }
   | { id: PuzzleId; type: "puzzle"; data: PuzzleSettings };
 
 export enum SaveType {
@@ -103,6 +105,9 @@ export enum SaveType {
    * existing `[puzzleId+saveType+filename]` and
    * `[saveType+puzzleId+timestamp]` indexes. */
   Quick = 2,
+  /** A game on its way from an imported file to its puzzle's page, which
+   * takes it as it opens. At most one a puzzle, and in no list. */
+  Handed = 3,
 }
 
 export const TIMESTAMP_MIN = Dexie.minKey;
