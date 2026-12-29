@@ -17,7 +17,7 @@ What a link and a save cannot do today:
 - The browser may delete everything: the app never asks it to keep its storage.
 
 `design.md` has six ideas, what each costs, and an order. Five are built; the sixth, the
-history as changes to the board, was prototyped and decided against (5.2 awaits the owner).
+history as changes to the board, was prototyped and decided against.
 
 ## Impact
 

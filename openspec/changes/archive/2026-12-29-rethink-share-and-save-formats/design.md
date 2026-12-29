@@ -154,7 +154,7 @@ Every step of the 83 committed saves (1,018, Start over left out), written as wh
   motion. The other 16 are Lamps' merge, which draws from a sixth fact, the pair a note was
   made of, kept outside the state (`pairOf`). Leaving the facts out changed 229 frames.
 
-**Decided against (2026-12-29), for the owner to confirm.** It works, and size is no obstacle. But:
+**Decided against (2026-12-29), and confirmed by the owner.** It works, and size is no obstacle. But:
 
 - What it buys a player is Undo after a rule change that breaks their log, which section 2
   has already made the only loss. `MOVE_UPGRADES` is empty: no change of a move's shape has

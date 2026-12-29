@@ -1,8 +1,3 @@
-## Next
-
-Everything is built but the sixth idea, which 5.1 decided against. Waiting on the owner:
-whether to leave it out, and their acceptance. Then archive.
-
 ## 1. The small ones
 
 - [x] 1.1 A link writes `:`, `,` and `/` plainly, and never ends in punctuation
@@ -37,4 +32,4 @@ whether to leave it out, and their acceptance. Then archive.
 - [x] 5.1 Prototype on a fill game and a planning game: what an undo's animation needs from
       the move, and the size of the log. Decide here, with the numbers.
       Decided against (`design.md`).
-- [ ] 5.2 The owner confirms leaving it out; if not, move every game
+- [x] 5.2 The owner confirms leaving it out (2026-12-29)
