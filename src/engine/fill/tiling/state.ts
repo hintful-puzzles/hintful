@@ -2,6 +2,7 @@
  * pair notes, where it has them (`play.noted`, `notes.ts`), and their marks on
  * its faces (`play.faces`). */
 
+import { changesOf, withChanges } from "../../contract/played.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import { edited, indexOf } from "../edit-writes.ts";
 import { hasModeKey } from "../mode-keys.ts";
@@ -136,6 +137,30 @@ export const tilingState = {
     pairs: pairs === null ? null : new Map<number, number>(),
     ...(faces === undefined ? {} : { faces: new Uint8Array(faces.length) }),
   }),
+  played: {
+    write: (dealt, now) => ({
+      corners:
+        dealt.corners && now.corners ? changesOf(dealt.corners, now.corners) : [],
+      pairs: [...(now.pairs ?? [])].flat(),
+      faces: dealt.faces && now.faces ? changesOf(dealt.faces, now.faces) : [],
+    }),
+    read({ corners, pairs, faces }, layer) {
+      const related = pairs === null ? [] : layer("pairs");
+      return {
+        corners: corners === null ? null : withChanges(corners, layer("corners")),
+        pairs:
+          pairs === null
+            ? null
+            : new Map(
+                Array.from({ length: related.length / 2 }, (_, i) => [
+                  related[2 * i],
+                  related[2 * i + 1],
+                ]),
+              ),
+        ...(faces === undefined ? {} : { faces: withChanges(faces, layer("faces")) }),
+      };
+    },
+  },
   fields: ["corner", "pair", "face"],
   apply: (module, was, edit: TilingEdit, board) => ({
     corners: edited(was.corners, edit.corner ?? [], "keeps no corner notes", (v) => {

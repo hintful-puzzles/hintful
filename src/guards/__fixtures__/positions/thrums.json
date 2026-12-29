@@ -1,0 +1,45 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "thrums",
+      "params": "8x10",
+      "desc": "rrrUrrDRRrrUrRruurd1rrrduDlUlLLlulUldullLururrruulLlllrdLurdrUDluulrrrrdulrrrDLl",
+      "moves": ["__no_move__"],
+      "position": {
+        "thread": [0, 0, 1, 0, 2, 0, 3, 0, 7, 0, 9, 0, 10, 0, 11, 0, 14, 0, 15, 0],
+        "way": [0, 0, 1, 0, 2, 0, 3, 0, 7, 0, 9, 0, 10, 0, 11, 0, 14, 0, 15, 0],
+        "needle": [3, 0, 7, 0, 11, 0],
+        "#count": [3]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false,
+      "ui": "D2"
+    }
+  },
+  {
+    "at": 1,
+    "save": {
+      "v": 3,
+      "puzzleId": "thrums",
+      "params": "8x10",
+      "desc": "rrrUrrDRRrrUrRruurd1rrrduDlUlLLlulUldullLururrruulLlllrdLurdrUDluulrrrrdulrrrDLl",
+      "moves": ["__no_move__"],
+      "position": {
+        "thread": [0, 0, 1, 0, 2, 0, 3, 0, 7, 0, 9, 0, 10, 0, 11, 0, 14, 0, 15, 0],
+        "way": [0, 0, 1, 0, 2, 0, 3, 0, 7, 0, 9, 0, 10, 0, 11, 0, 14, 0, 15, 0],
+        "needle": [3, 0, 7, 0, 11, 0],
+        "snag": [78, 1],
+        "#count": [4]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false,
+      "ui": "D2"
+    }
+  }
+]

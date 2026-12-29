@@ -1,0 +1,21 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "guess",
+      "params": "c6p4g10Bm",
+      "desc": "da9d235a",
+      "moves": ["__no_move__"],
+      "position": {
+        "rows": [1, 1, 2, 2, 2, 3, 4, 4, 2, 3, 1, 4],
+        "kept": [0, 1, 2, 3],
+        "pencil": [0, 124, 1, 124, 2, 122, 3, 122]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false,
+      "ui": "0,0,1,0"
+    }
+  }
+]

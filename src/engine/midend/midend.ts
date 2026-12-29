@@ -41,6 +41,7 @@ import {
   type WayForward,
 } from "../contract/hint-refusal.ts";
 import type { MarkRole } from "../contract/hint-words.ts";
+import type { Played } from "../contract/played.ts";
 import { NO_SOLUTION_FROM_HERE } from "../contract/solve-failure.ts";
 import type {
   ChangeNotification,
@@ -77,6 +78,7 @@ import { Preferences } from "./midend-prefs.ts";
 import { Restart, type RunRecord, readSave, writeSave } from "./midend-save.ts";
 import { RULES_OUT_PREF } from "./rules-out.ts";
 import { sameValue } from "./same-value.ts";
+import type { SaveEnvelope } from "./save.ts";
 
 /** What the status line says while a step shows only where to look: the same
  * in every game, so it gives nothing of the step away. */
@@ -119,6 +121,10 @@ interface KeptHistory<State, Move> {
   before: readonly BoardLeft[];
   after: readonly BoardLeft[];
 }
+
+/** Begins play on the board `desc` deals, with what `from` says was played on
+ * it. Throws, the board in play untouched, where `from` does not read. */
+type Begin<State> = (desc: string, dealt: State, from: Played | null) => void;
 
 export type NotifyChange = (message: ChangeNotification) => void;
 export type NotifyTimerState = (isActive: boolean) => void;
@@ -363,6 +369,12 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   /** The desc `history[0]` was built from, and so the one a save's move log
    * replays onto. */
   private startDesc = "";
+  /** The board `startDesc` deals: `history[0]`, but where the history begins at
+   * a position (`from`). */
+  private dealt!: State;
+  /** What was played on `history[0]` where the board was opened at a position,
+   * the moves up to it gone; `null` where it is the board as dealt. */
+  private from: Played | null = null;
   /** The id last announced, so a step that moves the board onto another desc
    * (see `DealHooks.supersededDesc`) is announced once. */
   private announcedId = "";
@@ -474,7 +486,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return {
       state: () => this.state,
       ui: () => this.ui,
-      solve: (state) => this.game.solve?.(this.history[0], state, this.aux) ?? null,
+      solve: (state) => this.game.solve?.(this.dealt, state, this.aux) ?? null,
       plan: (state) => this.game.hint.plan(state, this.aux, this.ui),
       params: () => this.boardParams,
       desc: () => this.desc,
@@ -758,7 +770,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
         ),
       ],
       id: this.boardId,
-      played: this.moveLog.length > 0,
+      played: this.moveLog.length > 0 || this.from !== null,
     };
   }
 
@@ -771,26 +783,31 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return left.played || left.id !== this.boardId ? left : null;
   }
 
-  /** Begin play on `initial`, the state `desc` builds under `params`, in
-   * place of the board `left`, which joins the boards `prior` kept behind it.
+  /** Begin play on `dealt`, the state `desc` builds under `params`, with what
+   * `place.from` says was played on it, in place of the board `left`, which joins
+   * the boards `prior` kept behind it.
    * `place` is given where the board has been in play before, with the serial
    * it had then. */
   private startFrom(
     params: Params,
     desc: string,
-    initial: State,
+    dealt: State,
     left: BoardLeft | null,
     aux?: string,
-    place: { serial: number; prior: readonly BoardLeft[] } = {
-      serial: this.boards + 1,
-      prior: this.before,
-    },
+    place: {
+      serial: number;
+      prior: readonly BoardLeft[];
+      from: Played | null;
+    } = { serial: this.boards + 1, prior: this.before, from: null },
   ): void {
-    const { serial, prior } = place;
+    const { serial, prior, from } = place;
+    const initial = from === null ? dealt : this.game.played.read(dealt, from);
     this.serial = serial;
     this.boards = Math.max(this.boards, serial);
     this.boardParams = params;
     this.startDesc = desc;
+    this.dealt = dealt;
+    this.from = from;
     this.aux = aux;
     this.history = [initial];
     this.moveLog = [];
@@ -828,7 +845,12 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     if (this.history.length === 0) return;
     // Nothing has been played since the board started or was last restarted,
     // so a step here would change nothing and cost the moves ahead of it.
-    if (this.pos === 0 || this.moveLog[this.pos - 1] instanceof Restart) return;
+    if (
+      this.pos === 0
+        ? this.from === null
+        : this.moveLog[this.pos - 1] instanceof Restart
+    )
+      return;
     this.restart(new Restart(this.runRecord, ++this.boards));
     // Starting over is starting again: the clock, too.
     this.runRecord = { cheated: false, elapsed: 0, helped: false };
@@ -842,15 +864,22 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     const prev = this.state;
     // A board that has moved onto another desc restarts as that desc opens:
     // Mines to just after its first click, upstream's "you don't have to
-    // remember where you clicked" (midend.c:991). Every other board's
-    // `history[0]` *is* `newState(params, desc)`.
-    const desc = this.desc;
-    const start =
-      desc === this.startDesc
-        ? this.history[0]
-        : this.game.newState(this.boardParams, desc);
+    // remember where you clicked" (midend.c:991).
+    const start = this.dealtAs(this.desc);
     this.record(start, entry);
     this.input.stateReplaced(prev, start);
+  }
+
+  /** The board `desc` deals, `desc` naming the board in play. */
+  private dealtAs(desc: string): State {
+    return desc === this.startDesc
+      ? this.dealt
+      : this.game.newState(this.boardParams, desc);
+  }
+
+  /** What is played on the board in play at the cursor. */
+  private get position(): Played {
+    return this.game.played.write(this.dealtAs(this.desc), this.state);
   }
 
   /** Make `next` the step after the cursor, reached by `entry`. A step drops
@@ -1171,7 +1200,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     const status = this.statusOf(this.state);
     if (status === "solved") return ALREADY_SOLVED;
     if (status === "lost") return GAME_OVER;
-    const result = this.game.solve(this.history[0], this.state, this.aux);
+    const result = this.game.solve(this.dealt, this.state, this.aux);
     if (!result.ok) return result.error;
     const next = this.game.executeMove(this.state, result.move);
     if (this.statusOf(next) !== "solved") {
@@ -1387,7 +1416,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       if ((this.game.mistakes?.find?.(s).length ?? 0) > 0) continue;
       const result = this.hints.ask(s);
       if (!result.ok && isDeadEnd(result.error)) continue;
-      const solved = this.game.solve(this.history[0], s, this.aux);
+      const solved = this.game.solve(this.dealt, s, this.aux);
       if (!solved.ok && solved.error === NO_SOLUTION_FROM_HERE) continue;
       return at;
     }
@@ -1423,7 +1452,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   private reveal(): string | null {
     const { search } = this.game;
     if (!search) throw new Error(`${this.game.id}: reveal offered without a search`);
-    const answer = this.game.solve(this.history[0], this.state, this.aux);
+    const answer = this.game.solve(this.dealt, this.state, this.aux);
     if (!answer.ok) return answer.error;
     const solved = this.game.executeMove(this.state, answer.move);
     const move = search.revealOne(this.state, solved);
@@ -1800,6 +1829,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       startDesc: this.startDesc,
       moveLog: this.moveLog,
       joined: this.joined,
+      position: this.position,
+      from: this.from,
       pos: this.pos,
       record: this.runRecord,
       ui: this.ui,
@@ -1808,6 +1839,51 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
 
   loadGame(data: Uint8Array): string | null {
     return this.load(data, null, []);
+  }
+
+  /** Play the log of `env` from `dealt`, the board it begins on, to the
+   * position saved at. Why it cannot be, or `null`. */
+  private replay(
+    env: SaveEnvelope,
+    restarts: ReadonlyMap<number, RunRecord>,
+    serials: readonly number[],
+    dealt: State,
+    begin: Begin<State>,
+  ): string | null {
+    try {
+      begin(env.privDesc ?? env.desc, dealt, env.from ?? null);
+      let run = 0;
+      env.moves.forEach((raw, at) => {
+        // A save is untrusted input: its moves are `unknown`, *cast* and not
+        // parsed, so one written by a different build reaches `executeMove`
+        // looking well-typed and can come back with no state at all, which
+        // `commitMove` refuses.
+        const far = restarts.get(at);
+        if (far === undefined) this.applyMove(raw as Move);
+        else this.restart(new Restart(far, serials[++run] ?? ++this.boards));
+      });
+      this.pos = Math.min(env.pos, this.history.length - 1);
+      // A log may play and still lead elsewhere, where a rule has changed: the
+      // player is owed the board they left.
+      if (env.position !== undefined && !sameValue(this.position, env.position))
+        return "its moves lead to another position";
+      return null;
+    } catch (e) {
+      return (e as Error).message;
+    }
+  }
+
+  /** Open `env` at the position it holds, its log dropped. Whether it holds
+   * one this build reads. */
+  private openAsLeft({ desc, position }: SaveEnvelope, begin: Begin<State>): boolean {
+    if (position === undefined) return false;
+    try {
+      begin(desc, this.game.newState(this.chosen.params, desc), position);
+      return true;
+    } catch (e) {
+      console.warn(`${this.game.id}: a saved position does not read:`, e);
+      return false;
+    }
   }
 
   /** Open the save `data` in place of the board in play, its runs numbered
@@ -1821,50 +1897,44 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   ): string | null {
     const opened = readSave(this.game, data);
     if (!opened.ok) return opened.error;
-    const { env, params, stateDesc, loaded, restarts } = opened.save;
+    const { env, params, start, restarts } = opened.save;
     const left = this.boardLeft();
     // A save pins the tier its board was labeled at, which a build that
     // mislabeled the board got wrong; `withBoardTier` checks it.
     this.chosen.params = this.withBoardTier(env.params, params, env.desc);
     const prior = this.before;
     const serial = serials[0] ?? this.boards + 1;
-    this.replaying = true;
-    try {
-      this.startFrom(
-        this.chosen.params,
-        stateDesc,
-        this.stateZero(params, stateDesc, loaded),
-        left,
-        undefined,
-        { serial, prior },
-      );
-      let run = 0;
-      env.moves.forEach((raw, at) => {
-        const far = restarts.get(at);
-        if (far === undefined) this.applyMove(raw as Move);
-        else this.restart(new Restart(far, serials[++run] ?? ++this.boards));
+    const begin: Begin<State> = (desc, dealt, from) =>
+      this.startFrom(this.chosen.params, desc, dealt, left, undefined, {
+        serial,
+        prior,
+        from,
       });
-    } catch (e) {
-      this.replaying = false;
-      // A save is untrusted input: its `moves` are `unknown[]`, *cast* to
-      // `Move` rather than parsed, so a move written by a different build
-      // reaches `executeMove` looking well-typed and can come back with no
-      // state at all (`commitMove` refuses it rather than letting it into
-      // `history`). Rewind to the saved game's opening position — a real,
-      // drawable board with the right params and desc — and report. Anything
-      // that leaves a half-replayed history strands the player on a board
-      // that throws on every repaint, which is the bug this replaced.
-      this.startFrom(
-        this.chosen.params,
-        stateDesc,
-        this.game.newState(this.chosen.params, stateDesc),
-        left,
-        undefined,
-        { serial, prior },
-      );
-      return `Could not restore this saved game: ${(e as Error).message}`;
-    } finally {
-      this.replaying = false;
+    this.replaying = true;
+    const unplayed =
+      start === null
+        ? "the board its moves begin at cannot be read"
+        : this.replay(
+            env,
+            restarts,
+            serials,
+            this.stateZero(params, start.desc, start.dealt),
+            begin,
+          );
+    const undoLost = unplayed !== null && this.openAsLeft(env, begin);
+    this.replaying = false;
+    if (unplayed !== null) {
+      const refusal = `Could not restore this saved game: ${unplayed}`;
+      if (!undoLost) {
+        // Rewind to the saved game's opening position, a real, drawable board
+        // with the right params and desc, and report. Anything that leaves a
+        // half-replayed history strands the player on a board that throws on
+        // every repaint, which is the bug this replaced.
+        const desc = start?.desc ?? env.desc;
+        begin(desc, this.game.newState(this.chosen.params, desc), null);
+        return refusal;
+      }
+      console.warn(`${this.game.id}: opened without its moves. ${refusal}`);
     }
     // A loaded game's last move was made in another sitting.
     this.lastGesture = null;
@@ -1872,7 +1942,6 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     if (kept !== null) ({ before: this.before, after: this.after } = kept);
     const joined = new Set(env.joined);
     this.joined = this.moveLog.map((_, at) => joined.has(at));
-    this.pos = Math.min(env.pos, this.history.length - 1);
     this.cheated = env.cheated;
     this.timerElapsed = env.timerElapsed;
     this.helped = env.hinted === true;
@@ -1887,6 +1956,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     this.emitIdChange();
     this.emitParamsChange();
     this.afterTransition();
+    if (undoLost) this.emit({ type: "undo-lost" });
     return null;
   }
 
@@ -1906,11 +1976,17 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return (
       this.prefs.showTimer &&
       !this.timerPaused &&
-      // From the first move of the run, as from a new board's.
-      this.run.last > this.run.first &&
+      this.runBegun() &&
       this.currentStatus() === "ongoing" &&
       !(this.game.deal.timerHolds?.(this.state) ?? false)
     );
+  }
+
+  /** Whether anything is played in the run the cursor is in: a move, or what
+   * the board was opened with. */
+  private runBegun(): boolean {
+    const { first, last } = this.run;
+    return last > first || (first === 0 && this.from !== null);
   }
 
   setTimerPaused(paused: boolean): void {
@@ -2189,6 +2265,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       status: this.currentStatus(),
       currentMove: this.pos - first,
       totalMoves: last - first,
+      begun: this.runBegun(),
       canUndo: this.pos > 0 || this.before.length > 0,
       canRedo: this.pos < this.history.length - 1 || this.after.length > 0,
       board: begun instanceof Restart ? begun.serial : this.serial,

@@ -1,0 +1,19 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "fourfold",
+      "params": "6x6de",
+      "desc": "1ac1a1a1aaaaa1b1ba1bbb1aa1adb",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [2, 1, 8, 1, 14, 1, 20, 1, 26, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

@@ -67,6 +67,27 @@ export const lampsState = {
   claims: (module) => hasModeKey("lamps", module),
   fresh: () => ({ notes: [] }),
   asDealt: () => ({ notes: [] }),
+  // Each note is how many wires it has, then them.
+  played: {
+    write: (_dealt, { notes, ties = [] }) => ({
+      lamps: notes.flatMap((note) => [note.length, ...note]),
+      ties: ties.flatMap(({ kept, gone }) => [kept, gone]),
+    }),
+    read(_dealt, layer) {
+      const wires = layer("lamps");
+      const notes: Lamp[] = [];
+      for (let i = 0; i < wires.length; i += wires[i] + 1) {
+        if (!(wires[i] >= 0)) throw new Error(`played: no lamp of ${wires[i]} wires`);
+        notes.push(wires.slice(i + 1, i + 1 + wires[i]));
+      }
+      const pairs = layer("ties");
+      const ties = Array.from({ length: pairs.length / 2 }, (_, i) => ({
+        kept: pairs[2 * i],
+        gone: pairs[2 * i + 1],
+      }));
+      return ties.length === 0 ? { notes } : { notes, ties };
+    },
+  },
   fields: ["combine"],
   apply(module, state, { combine }, board) {
     if (combine === undefined) return state;

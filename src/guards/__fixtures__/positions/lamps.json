@@ -1,0 +1,20 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "lamps",
+      "params": "s5de",
+      "desc": "aD.Cd.cde.A.bcd",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [0, 2, 2, 2, 3, 2],
+        "lamps": [2, 6, 8, 2, 2, 6]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

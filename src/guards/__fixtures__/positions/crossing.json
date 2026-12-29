@@ -1,0 +1,19 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "crossing",
+      "params": "5x5de",
+      "desc": "b4a1a2a1b3a2a3,28,65,243,588,876,1123,84235",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [2, 8, 5, 1, 7, 4, 10, 1, 12, 2, 15, 2, 16, 4, 17, 3, 20, 3, 22, 5],
+        "pencil": [3, 1022, 4, 1022, 9, 1022, 19, 1022, 24, 1022]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false
+    }
+  }
+]

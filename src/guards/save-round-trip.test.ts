@@ -30,6 +30,7 @@ import {
   REGISTERED_GAMES,
   REGISTERED_IDS,
 } from "../engine/testing/enrollment.ts";
+import { expectReadBack } from "../engine/testing/played-state.ts";
 import { RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 
 function midendFor(game: AnyGame): Midend<unknown, unknown, unknown, unknown, unknown> {
@@ -97,6 +98,26 @@ describe("a saved game reloads in every ported game", () => {
 });
 
 /**
+ * The position a save holds beside its log. Read back, it is the whole state:
+ * a field a kind of board gains and its codec leaves out fails here, in every
+ * game that uses it.
+ */
+describe("a position written and read is the state it was", () => {
+  for (const [id, game] of REGISTERED_GAMES) {
+    it(`${id}: every state a broad play reaches`, () => {
+      const params = game.defaultParams();
+      const desc = game.newDesc(params, randomNew(`played-${id}`)).desc;
+      const m = midendFor(game);
+      m.newGameFromId(`${game.encodeParams(params, true)}:${desc}`);
+      broadPlay(m, game, params, id);
+      const states = m["history"];
+      expect(states.length, `${id}: nothing was played`).toBeGreaterThan(1);
+      for (const state of states) expectReadBack(game, m, state);
+    });
+  }
+});
+
+/**
  * The other half: a save this build cannot play.
  *
  * A save is untrusted input: JSON that has been sitting in the player's
@@ -124,7 +145,10 @@ describe("a save this build cannot play is refused, not half-applied", () => {
       // come out as a refusal rather than a corrupted board.
       const env = JSON.parse(new TextDecoder().decode(beforeBytes)) as {
         moves: unknown[];
+        position?: unknown;
       };
+      // As a save from before they held the position, which would open there.
+      delete env.position;
       env.moves.push({ type: "__not_a_move__", kind: "__not_a_move__" });
       const tampered = new TextEncoder().encode(JSON.stringify(env));
 

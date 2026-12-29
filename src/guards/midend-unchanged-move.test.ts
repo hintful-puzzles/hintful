@@ -287,9 +287,12 @@ describe("a save that holds a move that changed nothing", () => {
       currentMove: 2,
       totalMoves: 2,
     });
-    expect(JSON.parse(new TextDecoder().decode(d.midend.saveGame()))).toEqual(
-      JSON.parse(SAVE),
+    // The save is from before a save held the position, which is written now.
+    const { position, ...saved } = JSON.parse(
+      new TextDecoder().decode(d.midend.saveGame()),
     );
+    expect(saved).toEqual(JSON.parse(SAVE));
+    expect(position).toBeDefined();
     const played = d.midend.formatAsText();
     d.midend.undo();
     expect(d.midend.formatAsText()).not.toBe(played);

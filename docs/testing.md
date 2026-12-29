@@ -518,6 +518,11 @@ touches no other.
 **A committed save is never rewritten to make the guard pass**, neither by
 hand, by deleting it nor with `vitest -u`. It stands for what players hold.
 
+`__fixtures__/positions/<name>.json` holds the same games with logs no build
+plays, so that each opens at the position beside it. The same rule holds, and
+the same script writes the missing ones. An engine layer that no committed
+position holds fails the guard: it owes a save, `<id>.<what>.json`, that has it.
+
 - **A move changed shape**: register an upgrade in
   [`move-upgrades.ts`](../src/engine/midend/move-upgrades.ts), which says how
   one recognizes the move it reads.

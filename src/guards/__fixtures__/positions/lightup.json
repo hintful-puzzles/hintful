@@ -1,0 +1,19 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "lightup",
+      "params": "7x7b20s4d0",
+      "desc": "aBh0b0h0aBaBh1b0h3a",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [3, 2, 11, 2, 15, 2, 21, 2, 23, 2, 29, 2]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "mathrax",
+      "params": "5de",
+      "desc": "41a5f3e5h,bA7cS1gS2a",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [2, 3, 4, 2, 7, 2],
+        "pencil": [
+          5, 34, 6, 24, 8, 26, 9, 58, 11, 20, 12, 50, 13, 22, 14, 50, 15, 6, 17, 18, 19,
+          26, 20, 38, 21, 28, 22, 50, 23, 30, 24, 58
+        ]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false
+    }
+  }
+]

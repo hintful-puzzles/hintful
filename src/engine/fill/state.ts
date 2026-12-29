@@ -10,6 +10,7 @@
  * its input, which read the answer, which asks here.
  */
 
+import { changesOf, type Played, withChanges } from "../contract/played.ts";
 import type { Answer } from "../solve/answer-search.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
@@ -71,13 +72,33 @@ export interface LadderState {
   narrow?(cands: CellMarks["cands"]): void;
 }
 
+/** How a mode's field is written in a save and read back (`played.ts`). Its
+ * layers' names share the board's, and are held by saves as they are. */
+export interface SlotPlayed<S> {
+  write(dealt: S, now: S): Played;
+  read(dealt: S, layer: (name: string) => readonly number[]): S;
+}
+
+/** The same of a field that is one layer of a value a place. */
+export const layerPlayed = <T extends Uint8Array | Int32Array>(
+  name: string,
+): SlotPlayed<T> => ({
+  write: (dealt, now) => ({ [name]: changesOf(dealt, now) }),
+  read: (dealt, layer) => withChanges(dealt, layer(name)),
+});
+
 export interface BoardState<S extends object = object> {
   /** The mode's name (`modes.ts`). */
   readonly name: string;
   claims(module: FillModule): boolean;
 
-  /** A fresh board's own field, where the mode keeps one. */
-  fresh?(module: FillModule, sp: GridSpace, board: FillBoard): S;
+  /** A fresh board's own field. */
+  fresh(module: FillModule, sp: GridSpace, board: FillBoard): S;
+  /** What the player did to it, as a save holds it. */
+  readonly played: SlotPlayed<S>;
+  /** The board with its values read off the field, on one whose values are
+   * nothing else: a save then holds none. */
+  valued?(board: FillBoard): FillBoard;
   /** The field as dealt, where the player's marks are in it. */
   asDealt?(state: S): S;
   /** Whether an element its domain leaves `only` value is held from the

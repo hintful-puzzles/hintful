@@ -13,6 +13,12 @@
  * no save has one written by `npm run save-fixtures`, which writes only what is
  * missing.
  *
+ * `__fixtures__/positions/<name>.json` is the same game saved with its position,
+ * its log one that no build plays, at the cursor and wherever else its history
+ * holds a layer (`contract/played.ts`) not seen before: each opens at the
+ * position of that history. **None is rewritten either**: a layer that is
+ * renamed or held otherwise is read by its old name as well.
+ *
  * A position is what a player sees and marks: the text copy of the board and
  * the fields of the board that hold what the player did ({@link PLAYER_FIELDS}).
  * A change to how one of those
@@ -21,6 +27,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import type { Played } from "../engine/contract/played.ts";
 import { modeField } from "../engine/fill/state.ts";
 import { BOARD_STATES } from "../engine/fill/states.ts";
 import { takesNotes } from "../engine/input/key-labels.ts";
@@ -38,6 +45,7 @@ import { randomNew } from "../engine/random/index.ts";
 import { type AnyMidend, broadPlay } from "../engine/testing/broad-play.ts";
 import { observeMidend } from "../engine/testing/drive-midend.ts";
 import { type AnyGame, REGISTERED_GAMES } from "../engine/testing/enrollment.ts";
+import { expectReadBack } from "../engine/testing/played-state.ts";
 
 interface Fixture {
   save: SaveEnvelope;
@@ -56,6 +64,19 @@ const WRITING = Boolean(
 );
 
 const committed = import.meta.glob<Fixture>("./__fixtures__/saves/*.json", {
+  import: "default",
+  eager: true,
+});
+
+/** A save whose log no build plays, made at `at` of the positions of a
+ * committed save's history. */
+interface Left {
+  at: number;
+  save: SaveEnvelope;
+}
+
+/** By the name of the save each was. */
+const positions = import.meta.glob<Left[]>("./__fixtures__/positions/*.json", {
   import: "default",
   eager: true,
 });
@@ -140,8 +161,18 @@ function positionOf(game: string, m: AnyMidend, status: string): string[] {
   return [status, ...(m.formatAsText()?.split("\n") ?? []), ...held];
 }
 
-/** Open `save` and stand on every position of its history. */
-function walk(game: AnyGame, save: SaveEnvelope): Omit<Fixture, "save"> {
+/** A position's line without the turn its last move animates, which is gone
+ * with the move. */
+const still = (line: string): string =>
+  line.replace(/"spun":\[[^\]]*\]/, '"spun":null');
+
+/** Open `save` and stand on every position of its history: the one saved at,
+ * then each from the end back to the start. */
+function standOnEach(
+  game: AnyGame,
+  save: SaveEnvelope,
+  stand: (m: AnyMidend, status: string) => void,
+): void {
   const obs = observeMidend(new Midend(game));
   const m = obs.midend;
   expect(m.loadGame(encodeSave(save)), `${game.id}: the save was refused`).toBeNull();
@@ -150,12 +181,7 @@ function walk(game: AnyGame, save: SaveEnvelope): Omit<Fixture, "save"> {
     if (change === null) throw new Error(`${game.id}: no state was reported`);
     return change;
   };
-  const positions: string[][] = [];
-  const marks: string[] = [];
-  const here = () => {
-    positions.push(positionOf(game.id, m, now().status));
-    marks.push(marksOf(m));
-  };
+  const here = () => stand(m, now().status);
   here();
   while (now().canRedo) m.redo();
   here();
@@ -163,6 +189,15 @@ function walk(game: AnyGame, save: SaveEnvelope): Omit<Fixture, "save"> {
     m.undo();
     here();
   }
+}
+
+function walk(game: AnyGame, save: SaveEnvelope): Omit<Fixture, "save"> {
+  const positions: string[][] = [];
+  const marks: string[] = [];
+  standOnEach(game, save, (m, status) => {
+    positions.push(positionOf(game.id, m, status));
+    marks.push(marksOf(m));
+  });
   return new Set(marks).size > 1 ? { positions, marks } : { positions };
 }
 
@@ -257,11 +292,128 @@ if (WRITING) {
   }
 }
 
+const namesOf = (files: Readonly<Record<string, unknown>>): string[] =>
+  Object.keys(files).map((path) => path.replace(/^.*\/|\.json$/g, ""));
+
+const savedBy = (m: AnyMidend): SaveEnvelope =>
+  JSON.parse(new TextDecoder().decode(m.saveGame())) as SaveEnvelope;
+
+/** What the positions of `save`'s history are saved as, without their log. */
+function leftAt(game: AnyGame, save: SaveEnvelope): Left[] {
+  const seen = new Set<string>();
+  const left: Left[] = [];
+  let at = 0;
+  standOnEach(game, save, (m) => {
+    const { restarts: _restarts, joined: _joined, ...rest } = savedBy(m);
+    const layers = Object.keys(rest.position ?? {});
+    if (at === 0 || layers.some((layer) => !seen.has(layer)))
+      left.push({ at, save: { ...rest, moves: ["__no_move__"], pos: 1 } });
+    for (const layer of layers) seen.add(layer);
+    at++;
+  });
+  return left;
+}
+
+const HELD = Object.entries(committed).map(([path, fixture]) => {
+  const [name] = namesOf({ [path]: fixture });
+  const id = name.split(".")[0];
+  const game = REGISTERED_GAMES.find(([other]) => other === id)?.[1] as AnyGame;
+  return {
+    name,
+    id,
+    game,
+    fixture,
+    left: positions[path.replace("/saves/", "/positions/")],
+  };
+});
+
+if (WRITING) {
+  for (const { name, game, fixture, left } of HELD) {
+    if (left) continue;
+    it(`${name}: writes its positions`, async () => {
+      await expect(
+        `${JSON.stringify(leftAt(game, fixture.save), null, 2)}\n`,
+      ).toMatchFileSnapshot(`./__fixtures__/positions/${name}.json`);
+    });
+  }
+}
+
+describe("a save whose moves no longer play opens as it was left", () => {
+  for (const { name, id, game, fixture, left } of HELD) {
+    it.skipIf(WRITING && !left)(`the committed positions of ${name}`, () => {
+      expect(left, `${name}: run \`npm run save-fixtures\``).toBeDefined();
+      for (const { at, save } of left) {
+        const obs = observeMidend(new Midend(game));
+        const m = obs.midend;
+        expect(m.loadGame(encodeSave(save)), `${name} at ${at}: refused`).toBeNull();
+        expect(
+          obs.last("undo-lost"),
+          `${name} at ${at}: the log played`,
+        ).not.toBeNull();
+        const change = obs.last("game-state-change");
+        expect(change).toMatchObject({ canUndo: false, totalMoves: 0 });
+        expect(positionOf(id, m, change?.status ?? "").map(still)).toEqual(
+          fixture.positions[at].map(still),
+        );
+        if (fixture.marks) expect(marksOf(m)).toBe(fixture.marks[at]);
+      }
+    });
+  }
+
+  // A layer a description names is its own game's to reach; the engine's are
+  // the same in every game, so one game's position holds each for all.
+  it.skipIf(WRITING)("holds every layer the engine names", () => {
+    const asked = new Set<string>();
+    const recorder = new Proxy({} as Played, {
+      getOwnPropertyDescriptor(_target, name) {
+        asked.add(String(name));
+        return undefined;
+      },
+    });
+    for (const { game, fixture } of HELD) {
+      const params = game.decodeParams(fixture.save.params);
+      const board = game.newState(params, fixture.save.desc) as object;
+      if ("position" in board)
+        for (const layer of ["#count", "#waits"]) asked.add(layer);
+      else game.played.read(board, recorder);
+    }
+    const held = new Set(
+      HELD.flatMap(({ left }) =>
+        left.flatMap(({ save }) => Object.keys(save.position ?? {})),
+      ),
+    );
+    // The clues marked done are one layer, whatever a game's kinds are called.
+    const engines = (layers: Iterable<string>) =>
+      new Set([...layers].map((layer) => layer.replace(/^done .*/, "done")));
+    const [owed, had] = [engines(asked), engines(held)];
+    expect(owed.size).toBeGreaterThan(20);
+    expect([...owed].filter((layer) => !had.has(layer))).toEqual([]);
+  });
+
+  it("gives back every state of the histories, whole", () => {
+    for (const { game, fixture } of HELD)
+      standOnEach(game, fixture.save, (m) => expectReadBack(game, m, m["state"]));
+  });
+
+  it.skipIf(WRITING)("holds every layer the histories write", () => {
+    const layersOf = (saves: readonly SaveEnvelope[]) =>
+      saves.flatMap((save) => Object.keys(save.position ?? {}));
+    for (const { name, game, fixture, left } of HELD) {
+      const written = new Set<string>();
+      standOnEach(game, fixture.save, (m) => {
+        for (const layer of layersOf([savedBy(m)])) written.add(layer);
+      });
+      const held = new Set(layersOf(left.map(({ save }) => save)));
+      expect(
+        [...written].filter((layer) => !held.has(layer)),
+        name,
+      ).toEqual([]);
+    }
+  });
+});
+
 describe("a save written by an earlier build opens at the position it was saved at", () => {
-  const names = new Set([
-    ...REGISTERED_GAMES.map(([id]) => id),
-    ...Object.keys(committed).map((path) => path.replace(/^.*\/|\.json$/g, "")),
-  ]);
+  const names = new Set([...REGISTERED_GAMES.map(([id]) => id), ...namesOf(committed)]);
   for (const name of names) {
     const id = name.split(".")[0];
     const game = REGISTERED_GAMES.find(([other]) => other === id)?.[1];

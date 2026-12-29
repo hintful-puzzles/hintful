@@ -45,6 +45,7 @@ import { newStateOf } from "./new-state.ts";
 import { applyMove, type FillMove, fillMoveOf, markAll } from "./notes.ts";
 import { placeAnimLength } from "./place-anim.ts";
 import type { FillPlay, FillUi } from "./play.ts";
+import { fillPlayed } from "./played.ts";
 import { fillPrefs } from "./prefs.ts";
 import { type Board, type FillMenu, fillPresets } from "./presets.ts";
 import { opensCells } from "./probe.ts";
@@ -338,6 +339,7 @@ export function fillGame(id: string, module: BornModule): FillGame {
     paramConfig: params.paramConfig,
     ...probing.hooks,
     newState: answer.newState,
+    played: fillPlayed(module),
     newUi: parts.newUi,
     ...board.inputs,
     interpretMove: probing.interpretMove,

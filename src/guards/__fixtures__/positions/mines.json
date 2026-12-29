@@ -1,0 +1,26 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "mines",
+      "params": "9x9n10",
+      "desc": "4,4,md6e91c9334c9859f63d80",
+      "privDesc": "r10,u,34ff1b55ea1fb825ff0445b0ebd05af485b7e9165657d61d5140bc808fc8f73d60e5ac1ee4fdd17c33f39d5e9e576cf94b80a291801de77a2eda71fb00",
+      "moves": ["__no_move__"],
+      "position": {
+        "probed": [
+          40, 30, 31, 32, 39, 41, 48, 49, 50, 22, 23, 24, 33, 42, 29, 38, 47, 51, 57,
+          58, 59, 60, 13, 14, 15, 28, 37, 46, 66, 67, 68, 69, 61, 70, 77, 78, 79, 62,
+          71, 80, 20, 43
+        ],
+        "values": [19, 1, 21, 1, 73, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false,
+      "ui": "D1"
+    }
+  }
+]

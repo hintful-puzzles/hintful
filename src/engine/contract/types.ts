@@ -242,6 +242,9 @@ export type NotifyGameStateChange = {
    * (a New game, a loaded or shared one, or a Start over), counted from it. */
   currentMove: number;
   totalMoves: number;
+  /** Whether the run holds anything played: a move, or what a board opened
+   * without its moves was left with. */
+  begun: boolean;
   canUndo: boolean;
   canRedo: boolean;
   /** Which run this is, among those this page has had in play. It changes
@@ -276,6 +279,11 @@ export type NotifyGameStateChange = {
    * the hook. */
   keyStatus?: KeyStatus[];
 };
+
+/** The save just opened could not be replayed: the board is as it was left,
+ * and the moves that led there are gone. Sent after the change of state that
+ * shows it. */
+export type NotifyUndoLost = { type: "undo-lost" };
 
 export type NotifyParamsChange = {
   type: "params-change";
@@ -430,7 +438,8 @@ export type ChangeNotification =
   | NotifyGameStateChange
   | NotifyParamsChange
   | NotifyStatusBarChange
-  | NotifyTimerChange;
+  | NotifyTimerChange
+  | NotifyUndoLost;
 
 export type GameStatus = NotifyGameStateChange["status"];
 

@@ -1,7 +1,8 @@
 ## Next
 
-2.1. Nothing waits for the owner: the decisions are in `design.md`. Try 5.1 beside 2.1,
-since a position written by the engine may be most of both.
+3.1. Nothing waits for the owner: the decisions are in `design.md`. The codec of
+section 2 (`contract/played.ts`) writes what differs between two boards, so it is also
+what 3 puts in a link and what 5.1 would write of each move.
 
 ## 1. The small ones
 
@@ -13,11 +14,11 @@ since a position written by the engine may be most of both.
 
 ## 2. A save that always opens
 
-- [ ] 2.1 One codec for the position of each kind of board (`engine/fill`,
+- [x] 2.1 One codec for the position of each kind of board (`engine/fill`,
       `engine/position`), covering every mark a player makes and nothing derived
-- [ ] 2.2 The save holds the position at its cursor; where the log does not replay, open
+- [x] 2.2 The save holds the position at its cursor; where the log does not replay, open
       that position with no undo, and say so
-- [ ] 2.3 A guard: break a committed save's log in every game, and the position is the one
+- [x] 2.3 A guard: break a committed save's log in every game, and the position is the one
       the fixture recorded
 
 ## 3. A link to where you are

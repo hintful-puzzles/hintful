@@ -16,6 +16,7 @@
 import { DESC_MALFORMED, descValue } from "../contract/desc-error.ts";
 import type { Game } from "../contract/game.ts";
 import { DEDUCTION_EXHAUSTED } from "../contract/hint-refusal.ts";
+import { playedOf, readPlayed } from "../contract/played.ts";
 import { click } from "../input/hint-gesture.ts";
 import { LEFT_BUTTON, RIGHT_BUTTON } from "../input/pointer.ts";
 import { randomUpto } from "../random/index.ts";
@@ -42,6 +43,12 @@ export interface FakeDrawState {
    * than mutating it in place). */
   instance: number;
 }
+
+/** The codec of a double nothing is played on. */
+export const NOTHING_PLAYED = {
+  write: () => ({}),
+  read: <State>(dealt: State): State => dealt,
+};
 
 let nextInstance = 0;
 
@@ -79,6 +86,11 @@ export const fakeGame: Game<FakeParams, FakeState, FakeMove, null, FakeDrawState
         ? { ok: true, value: { count: 0, target: p.target } }
         : { ok: false, error: DESC_MALFORMED },
     ),
+  played: {
+    write: (_dealt, s) => playedOf({ count: s.count === 0 ? [] : [s.count] }),
+    read: (dealt, played) =>
+      readPlayed(played, (layer) => ({ ...dealt, count: layer("count")[0] ?? 0 })),
+  },
   newUi: () => null,
 
   interpretMove: (_s, _ui, _ds, _p, button) =>

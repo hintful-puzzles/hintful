@@ -18,6 +18,10 @@ export const sequenceState = {
   claims: (module) => hasModeKey("sequence", module),
   fresh: () => new Set<number>(),
   asDealt: () => new Set<number>(),
+  played: {
+    write: (_dealt, now) => ({ lines: [...now] }),
+    read: (_dealt, layer) => new Set(layer("lines")),
+  },
   given: (module) => module.play?.sequence?.number ?? null,
   fields: ["join", "part"],
   // The lines parted, then those joined.

@@ -1,0 +1,20 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "galaxies",
+      "params": "7x7dn",
+      "desc": "fdqfethlkgoviifl",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [3, 1, 5, 1, 7, 1, 26, 1],
+        "mark": [2, 0, 3, 0]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

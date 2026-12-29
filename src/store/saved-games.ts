@@ -212,8 +212,8 @@ class SavedGames {
       // board the player did not ask to keep, and refusing to open the game at
       // all is far worse than losing it. Two ways that happens, both handled
       // the same way: data that is no saved game, and a save whose move log
-      // contains a move this build no longer plays, which the midend refuses
-      // rather than half-applying.
+      // this build no longer plays and which holds no position this build
+      // reads, as one from before saves held it.
       //
       // Throwing instead would brick that puzzle's page on every visit: the
       // crash happens during startup, so the player cannot even start a new

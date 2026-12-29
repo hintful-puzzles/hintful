@@ -1,0 +1,21 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "lamps",
+      "params": "s6dt",
+      "desc": "Ce.bEF.af.BD.bce.BdE.Af.AF",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [0, 2, 5, 1],
+        "lamps": [2, 2, 8, 2, 0, 2],
+        "ties": [1, 10]
+      },
+      "pos": 1,
+      "timerElapsed": 240,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

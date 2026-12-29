@@ -478,6 +478,11 @@ than tracing. It is a mouse feature, since a touch screen has no notion of
 hovering — a finger is either pressing or absent — so on a phone or tablet you
 will not see it.
 
+**A saved game opens even when the puzzle has changed since.** Now and then an
+update changes how a puzzle's moves work. A game saved before it then opens as
+you left it, with your marks and your time, but its earlier moves can't be
+undone. *Start over* still works.
+
 ## Taking back Start over or a New game {#undo-reach}
 
 ::undo:: Undo reaches past the two commands that put your work away. Each

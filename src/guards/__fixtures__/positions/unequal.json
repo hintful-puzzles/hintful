@@ -1,0 +1,40 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "unequal",
+      "params": "4de",
+      "desc": "0,2,0R,0,3,0,0L,0,0,0,0,0,0,0,0,1,",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [2, 4],
+        "pencil": [
+          0, 30, 3, 8, 5, 30, 6, 30, 7, 30, 8, 30, 9, 30, 10, 30, 11, 30, 12, 30, 13,
+          30, 14, 30
+        ]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false
+    }
+  },
+  {
+    "at": 4,
+    "save": {
+      "v": 3,
+      "puzzleId": "unequal",
+      "params": "4de",
+      "desc": "0,2,0R,0,3,0,0L,0,0,0,0,0,0,0,0,1,",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [2, 4],
+        "pencil": [3, 8],
+        "done greater": [1, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false
+    }
+  }
+]

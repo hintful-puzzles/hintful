@@ -72,6 +72,19 @@ its word of the new board reaches the page first.
 - **WHEN** a game saved with a checkpoint is opened over another, and the engine's notice of the new board comes after its answer
 - **THEN** the opened game has the checkpoint, and the game it replaced keeps its own for Undo
 
+### Requirement: A game opened without its moves is said to be, and kept
+
+Where a save opens at its position alone, the app SHALL say, where a hint's
+words go and until the board next changes, that the board is as it was left and
+its earlier moves cannot be undone. It SHALL drop the checkpoints, which number
+those moves, and SHALL keep the autosave of such a board before any move is
+made on it.
+
+#### Scenario: An autosave whose moves are gone
+
+- **WHEN** a player returns to a puzzle whose autosave no longer replays, and leaves without a move
+- **THEN** the board is shown as they left it, with the words, and is there on the next visit
+
 ## REMOVED Requirements
 
 ### Requirement: The app speaks of no other app a game could be taken to

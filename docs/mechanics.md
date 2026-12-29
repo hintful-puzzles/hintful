@@ -75,6 +75,7 @@ engine code.
 | – Contract sections, and what makes a draft | your game lacks a hint, mistake check, solver or turned board |
 | Entry state lives on the `Ui` | your game has a cursor, a drag or several entry methods |
 | changedState | your `Ui` tracks the board across undo, solve and restart |
+| What a save holds of a board | a kind of board gains a field the player's play changes |
 | Ui that must survive a save | a `Ui` field is set in `interpretMove` and is in no move |
 | Preferences | your game has a setting of its own |
 | Timed games | a board nobody can play on still reads `ongoing` |
@@ -772,6 +773,23 @@ bare `UI_UPDATE`, when the player is mid-edit.
   while a drag is held in fields of the game's own, and a gesture armed from
   the keyboard ([`rendering.md`](./rendering.md) § "`changedState` cancels a
   dangling drag").
+
+## What a save holds of a board
+
+A save holds the moves, and beside them the position at the cursor, which opens
+without Undo where the moves no longer play or lead elsewhere. A game writes
+nothing for it: each kind of board has one codec
+([`fill/played.ts`](../src/engine/fill/played.ts),
+[`position/played.ts`](../src/engine/position/played.ts)), and a fill mode's own
+field one in its record (`played`, required).
+
+- **A new field of a board goes in its codec**, unless another layer gives it or
+  it shows only the last move. `save-round-trip.test.ts` and
+  `old-saves.test.ts` read every state back and fail on one left out.
+- **A layer's name and the meaning of its numbers are held by saves.** One
+  renamed is still read by its old name.
+- Reading one runs no rule of the game: a rule that has changed since is what it
+  is there to survive.
 
 ## Ui that must survive a save
 

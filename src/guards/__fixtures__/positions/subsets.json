@@ -1,0 +1,23 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "subsets",
+      "params": "4x4n4de",
+      "desc": "_,_RL,_,5L,_,_R,4U,_UL,14R,_,_L,_,_UR,_U,13UL,_",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [7, 8, 9, 9, 15, 8],
+        "pencil": [
+          0, 6168, 1, 69652, 2, 6144, 4, 6144, 5, 136, 7, 0, 9, 0, 10, 24, 11, 6174, 12,
+          6174, 13, 14366, 15, 0
+        ]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

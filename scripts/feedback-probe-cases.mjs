@@ -3944,10 +3944,10 @@ export const MODULES = [
         replace: "",
       },
       {
-        within: "Midend.load",
+        within: "Midend.replay",
         why: "a loaded save's undo position is not clamped to the replayed history",
-        find: "    this.pos = Math.min(env.pos, this.history.length - 1);",
-        replace: "    this.pos = env.pos;",
+        find: "      this.pos = Math.min(env.pos, this.history.length - 1);",
+        replace: "      this.pos = env.pos;",
       },
       {
         within: "Midend.syncTimer",

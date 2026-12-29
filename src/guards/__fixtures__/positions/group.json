@@ -1,0 +1,43 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "group",
+      "params": "6dn",
+      "desc": "1_2_3_4_5_6_2a1c3a2c4e5a4c6c2a",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [9, 4, 10, 2, 16, 5, 19, 5, 20, 6, 28, 4, 31, 4, 32, 5],
+        "pencil": [
+          7, 88, 11, 32, 13, 66, 15, 98, 21, 14, 22, 10, 25, 106, 27, 78, 29, 14, 33, 10
+        ],
+        "dividers": [4, 5]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false
+    }
+  },
+  {
+    "at": 1,
+    "save": {
+      "v": 3,
+      "puzzleId": "group",
+      "params": "6dn",
+      "desc": "1_2_3_4_5_6_2a1c3a2c4e5a4c6c2a",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [9, 4, 10, 2, 16, 5, 19, 5, 20, 6, 28, 4, 31, 4, 32, 5],
+        "pencil": [
+          7, 88, 11, 32, 13, 66, 15, 98, 21, 14, 22, 10, 25, 106, 27, 78, 29, 14, 33, 10
+        ],
+        "dividers": [4, 5],
+        "order": [0, 1, 1, 0]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false
+    }
+  }
+]

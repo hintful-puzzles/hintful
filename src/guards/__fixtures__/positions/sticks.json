@@ -1,0 +1,19 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "sticks",
+      "params": "7x7b20s2de",
+      "desc": "B_2a5fBB_4_2b1B0eBaBb4_2_1B2b1a2BB_2d3b2B",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [14, 2, 16, 2, 18, 2, 24, 1, 32, 1, 33, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

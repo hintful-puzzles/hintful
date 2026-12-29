@@ -1,0 +1,19 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "mosaic",
+      "params": "8x10de",
+      "desc": "a2a65a3a1a4b65a2a3a3c3a100e432a3a3b3a5d4a5a76222b68b23b55a0g",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [2, 1, 3, 1, 4, 1, 10, 1, 11, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

@@ -2,7 +2,7 @@
  * its pairs are read off (`bands.ts`). */
 
 import { hasModeKey } from "../mode-keys.ts";
-import type { BoardState, MarkRecord } from "../state.ts";
+import { type BoardState, layerPlayed, type MarkRecord } from "../state.ts";
 import {
   JOINED,
   judgedPairs,
@@ -19,6 +19,8 @@ export interface BandsEdit {
   /** Line, color, ...: a line painted, 0 for none. */
   readonly paint?: readonly number[];
 }
+
+const colorsPlayed = layerPlayed<Uint8Array>("colors");
 
 /** A line painted like one of another band. */
 const paint: MarkRecord<"paint"> = {
@@ -39,6 +41,11 @@ export const bandsState = {
   claims: (module) => hasModeKey("bands", module),
   fresh: (_module, sp) => ({ colors: new Uint8Array(sp.cells.length) }),
   asDealt: ({ colors }) => ({ colors: new Uint8Array(colors.length) }),
+  played: {
+    write: (dealt, now) => colorsPlayed.write(dealt.colors, now.colors),
+    read: (dealt, layer) => ({ colors: colorsPlayed.read(dealt.colors, layer) }),
+  },
+  valued: settleBands,
   fields: ["paint"],
   apply: (_module, _was, edit: BandsEdit, board) => painted(board, edit),
   settle: (_module, _before, after) => settleBands(after),

@@ -1,0 +1,23 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "numgame",
+      "params": "l1dn",
+      "desc": "50,10,6,3,5,6=237",
+      "moves": ["__no_move__"],
+      "position": {
+        "value": [0, 1422, 1, 0, 2, 0, 3, 0, 5, 0],
+        "hi": [0, 237],
+        "sign": [0, 3],
+        "lo": [0, 6],
+        "#count": [4]
+      },
+      "pos": 1,
+      "timerElapsed": 120,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

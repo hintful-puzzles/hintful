@@ -1,0 +1,20 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "pegs",
+      "params": "7x7cross",
+      "desc": "OOPPPOOOOPPPOOPPPPPPPPPPHPPPPPPPPPPOOPPPOOOOPPPOO",
+      "moves": ["__no_move__"],
+      "position": {
+        "grid": [10, 0, 16, 0, 22, 0, 24, 1, 29, 0],
+        "#count": [3]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

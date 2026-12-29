@@ -1,0 +1,22 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "undead",
+      "params": "4x4dn",
+      "desc": "5,5,1,bRLdLaLdR,1,4,0,0,0,1,5,0,0,2,4,0,6,1,1,2",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [12, 1],
+        "pencil": [
+          0, 14, 1, 14, 4, 14, 5, 14, 6, 14, 7, 14, 9, 14, 11, 14, 13, 14, 14, 14
+        ],
+        "done sees": [9, 1, 10, 1, 11, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false
+    }
+  }
+]

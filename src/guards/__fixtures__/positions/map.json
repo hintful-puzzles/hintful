@@ -1,0 +1,22 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "map",
+      "params": "15x20n30dn",
+      "desc": "famababcbccaabhaeacacaabbbcagcaadbabdaaaaebadaabeaadabbecddaccpabaaabbaecaaaabbajbbdeaadfcaahbcdahcabaabeakacdaaebdbacaadbbancdacbcabacbaaaceaafbadaacaabafbcaecbadagadabccabcdcabacaebbdaaarabbdaebabaacaeaeabadafa,c32b0c2a2d3a23d12a3",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [10, 4],
+        "pencil": [
+          0, 20, 1, 22, 2, 14, 5, 6, 6, 6, 8, 30, 9, 4, 12, 6, 14, 6, 15, 6, 16, 6, 17,
+          6, 19, 14, 22, 14, 23, 10, 24, 22, 25, 22, 28, 6
+        ]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false
+    }
+  }
+]

@@ -1,0 +1,36 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "sheepfold",
+      "params": "7x7t0de",
+      "desc": "f3a2aWaWWa12a0SaSb3212aSbWbSWaSd221a33",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [1, 1, 5, 1, 23, 1, 28, 1, 33, 2, 34, 1, 35, 2, 55, 1, 68, 1, 83, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  },
+  {
+    "at": 14,
+    "save": {
+      "v": 3,
+      "puzzleId": "sheepfold",
+      "params": "7x7t0de",
+      "desc": "f3a2aWaWWa12a0SaSb3212aSbWbSWaSd221a33",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [25, 1],
+        "faces": [24, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": true
+    }
+  }
+]

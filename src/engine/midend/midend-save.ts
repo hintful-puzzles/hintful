@@ -1,5 +1,6 @@
 import { loadDesc, loadVerdict, readBoard } from "../contract/desc-error.ts";
 import type { Game } from "../contract/game.ts";
+import type { Played } from "../contract/played.ts";
 import { decodeSave, encodeSave, type SaveEnvelope } from "./save.ts";
 
 /** What the midend records of a run beside its states. */
@@ -40,6 +41,10 @@ export interface SavedBoard<Params, Move, Ui> {
   startDesc: string;
   moveLog: readonly (Move | Restart)[];
   joined: readonly boolean[];
+  /** What was played at the cursor, and at the start of the log where that is
+   * not the board as dealt. */
+  position: Played;
+  from: Played | null;
   pos: number;
   record: RunRecord;
   ui: Ui;
@@ -76,6 +81,8 @@ export function writeSave<Params, State, Move, Ui, DrawState>(
     ),
     ...(restarts.length > 0 ? { restarts } : {}),
     ...(joined.length > 0 ? { joined } : {}),
+    position: board.position,
+    ...(board.from === null ? {} : { from: board.from }),
     pos: board.pos,
     timerElapsed: record.elapsed,
     ...(record.helped ? { hinted: true } : {}),
@@ -89,13 +96,28 @@ export function writeSave<Params, State, Move, Ui, DrawState>(
 export interface OpenedSave<Params, State> {
   env: SaveEnvelope;
   params: Params;
-  /** The desc state 0 is built from. */
-  stateDesc: string;
-  /** State 0, as the desc built it under `params`. */
-  loaded: State;
+  /** The desc the log begins at, and its board as dealt, under `params`.
+   * `null` where that desc no longer reads and the save holds the position: the
+   * log cannot be played, and the position is on `env.desc`. */
+  start: { desc: string; dealt: State } | null;
   /** The run record each restart keeps, under its place in the log. */
   restarts: Map<number, RunRecord>;
 }
+
+/** The run record each restart in `env` keeps, under its place in the log. One
+ * written before a restart reset the clock carries no time of its own: the time
+ * and the help ran on through it, so the far side's are the save's. */
+const farSides = (env: SaveEnvelope): Map<number, RunRecord> =>
+  new Map(
+    env.restarts?.map((r): [number, RunRecord] => [
+      r.at,
+      {
+        cheated: r.cheated,
+        elapsed: r.elapsed ?? env.timerElapsed,
+        helped: r.hinted ?? env.hinted === true,
+      },
+    ]),
+  );
 
 /** Read the save `data` for `game`, or say why it cannot be opened. */
 export function readSave<Params, State, Move, Ui, DrawState>(
@@ -133,23 +155,15 @@ export function readSave<Params, State, Move, Ui, DrawState>(
     env.privDesc === undefined
       ? loadDesc(game, params, stateDesc)
       : readBoard(game, params, stateDesc);
-  if (!loaded.ok)
+  if (!loaded.ok && (env.privDesc === undefined || env.position === undefined))
     return { ok: false, error: `Could not restore this saved game: ${loaded.error}` };
-  // A restart written before a restart reset the clock carries no time of
-  // its own: the time and the help ran on through it, so the far side's are
-  // the save's.
-  const restarts = new Map(
-    env.restarts?.map((r): [number, RunRecord] => [
-      r.at,
-      {
-        cheated: r.cheated,
-        elapsed: r.elapsed ?? env.timerElapsed,
-        helped: r.hinted ?? env.hinted === true,
-      },
-    ]),
-  );
   return {
     ok: true,
-    save: { env, params, stateDesc, loaded: loaded.value, restarts },
+    save: {
+      env,
+      params,
+      start: loaded.ok ? { desc: stateDesc, dealt: loaded.value } : null,
+      restarts: farSides(env),
+    },
   };
 }

@@ -126,9 +126,7 @@ export function writeRow(
   kept: readonly number[],
 ): FillBoard {
   const rows = rowsOf(module);
-  const { scoreRow } = module;
-  if (rows === null || scoreRow === undefined)
-    throw new Error("edit: the board takes no rows");
+  if (rows === null) throw new Error("edit: the board takes no rows");
   if (rowOutcome(rows, board) !== "ongoing") throw new Error("edit: the board is over");
   const sp = spaceOf(module, board);
   const cells = elementsOf(module, sp);
@@ -140,12 +138,26 @@ export function writeRow(
     throw new Error(`edit: no row ${row}`);
   if (!kept.every((c) => cells.includes(c)))
     throw new Error(`edit: no squares ${kept} to hold`);
+  return { ...recordRow(module, board, row), kept };
+}
+
+/** `board` with `row` scored and kept as its last record, unjudged. */
+export function recordRow(
+  module: FillModule,
+  board: FillBoard,
+  row: readonly number[],
+): FillBoard {
+  const rows = rowsOf(module);
+  const { scoreRow } = module;
+  const { held } = board;
+  if (rows === null || scoreRow === undefined || held === null)
+    throw new Error("probed row: the board takes no rows");
   const records = recordsOf(rows, board);
-  const scored = scoreRow(board.held as Int16Array, sp, board.dealt, row);
+  const scored = scoreRow(held, spaceOf(module, board), board.dealt, row);
   const appended = Object.fromEntries([
     ["n", records.n + 1],
     [rows.row, [...writtenRows(rows, board), [...row]]],
     ...rows.fields.map((f) => [f, [...(records[f] as readonly number[]), scored[f]]]),
   ]) as unknown as FieldClue;
-  return { ...board, kept, dealt: { ...board.dealt, [rows.kind]: appended } };
+  return { ...board, dealt: { ...board.dealt, [rows.kind]: appended } };
 }

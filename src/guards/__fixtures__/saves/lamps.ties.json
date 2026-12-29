@@ -1,0 +1,138 @@
+{
+  "save": {
+    "v": 3,
+    "puzzleId": "lamps",
+    "params": "s6dt",
+    "desc": "Ce.bEF.af.BD.bce.BdE.Af.AF",
+    "moves": [
+      {
+        "combine": [2, 7]
+      },
+      {
+        "set": [0, 2, 5, 1]
+      },
+      {
+        "combine": [0, 4]
+      },
+      {
+        "combine": [1, 8]
+      }
+    ],
+    "pos": 4,
+    "timerElapsed": 240,
+    "hinted": true,
+    "cheated": false
+  },
+  "positions": [
+    [
+      "ongoing",
+      "C e",
+      "b E F",
+      "a f",
+      "B D",
+      "b c e",
+      "B d E",
+      "A f",
+      "A F",
+      "",
+      "values [2,0,0,0,0,1]",
+      "fixed [0,0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ],
+    [
+      "ongoing",
+      "C e",
+      "b E F",
+      "a f",
+      "B D",
+      "b c e",
+      "B d E",
+      "A f",
+      "A F",
+      "",
+      "values [2,0,0,0,0,1]",
+      "fixed [0,0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ],
+    [
+      "ongoing",
+      "C e",
+      "b E F",
+      "a f",
+      "B D",
+      "b c e",
+      "B d E",
+      "A f",
+      "A F",
+      "",
+      "values [2,0,0,0,0,1]",
+      "fixed [0,0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ],
+    [
+      "ongoing",
+      "C e",
+      "b E F",
+      "a f",
+      "B D",
+      "b c e",
+      "B d E",
+      "A f",
+      "A F",
+      "",
+      "values [2,0,0,0,0,1]",
+      "fixed [0,0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ],
+    [
+      "ongoing",
+      "C e",
+      "b E F",
+      "a f",
+      "B D",
+      "b c e",
+      "B d E",
+      "A f",
+      "A F",
+      "",
+      "values [0,0,0,0,0,0]",
+      "fixed [0,0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ],
+    [
+      "ongoing",
+      "C e",
+      "b E F",
+      "a f",
+      "B D",
+      "b c e",
+      "B d E",
+      "A f",
+      "A F",
+      "",
+      "values [0,0,0,0,0,0]",
+      "fixed [0,0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ]
+  ],
+  "marks": [
+    "lamps {\"notes\":[[2,8],[0,2]],\"ties\":[{\"kept\":1,\"gone\":10}]}",
+    "lamps {\"notes\":[[2,8],[0,2]],\"ties\":[{\"kept\":1,\"gone\":10}]}",
+    "lamps {\"notes\":[[2,8]],\"ties\":[{\"kept\":1,\"gone\":10}]}",
+    "lamps {\"notes\":[],\"ties\":[{\"kept\":1,\"gone\":10}]}",
+    "lamps {\"notes\":[],\"ties\":[{\"kept\":1,\"gone\":10}]}",
+    "lamps {\"notes\":[]}"
+  ]
+}

@@ -1,0 +1,19 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "dominosa",
+      "params": "6tdb",
+      "desc": "31405020132213622615166004423165564554140036523346453120",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [11, 1, 79, 1, 86, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

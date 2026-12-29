@@ -1,0 +1,20 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "loopy",
+      "params": "10x10t0de",
+      "desc": "a1b12a1b3122e2a2e22a2c121b3222d2b12a2a223a2b2d2c203a3a2c2231a32c3b3b22a",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [0, 1],
+        "corners": [5, 3, 9, 2],
+        "pairs": [447, 1, 700, 2]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false
+    }
+  }
+]

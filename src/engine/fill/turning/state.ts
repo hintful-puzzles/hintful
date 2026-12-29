@@ -2,7 +2,7 @@
  * turned, and its lock (`turning.ts`). */
 
 import { hasModeKey } from "../mode-keys.ts";
-import type { BoardState, MarkRecord } from "../state.ts";
+import { type BoardState, layerPlayed, type MarkRecord } from "../state.ts";
 import {
   LOCKED,
   recordedValues,
@@ -54,6 +54,8 @@ function turnPieces(
   return { tiles, spun };
 }
 
+const tilesPlayed = layerPlayed<Uint8Array>("tiles");
+
 /** A locked square turned against the answer. */
 const lock: MarkRecord<"lock"> = {
   kind: "lock",
@@ -65,6 +67,13 @@ export const turningState = {
   name: "turning",
   claims: (module) => hasModeKey("turning", module),
   fresh: (_module, _sp, board) => startTurned(board.dealt),
+  played: {
+    write: (dealt, now) => tilesPlayed.write(dealt.tiles, now.tiles),
+    read: (dealt, layer) => ({
+      tiles: tilesPlayed.read(dealt.tiles, layer),
+      spun: null,
+    }),
+  },
   fields: ["turn", "lock"],
   apply: (_module, was, edit: TurningEdit) =>
     edit.turn === undefined && edit.lock === undefined

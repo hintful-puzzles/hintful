@@ -7,7 +7,7 @@ import type { FillBoard, FillModule } from "../board.ts";
 import { edited } from "../edit-writes.ts";
 import { hasModeKey } from "../mode-keys.ts";
 import { spaceOf } from "../space.ts";
-import { type BoardState, boardSlot, type MarkRecord } from "../state.ts";
+import { type BoardState, boardSlot, layerPlayed, type MarkRecord } from "../state.ts";
 
 export interface ShapingEdit {
   /** Square, letter, ...: one more than the number of the shape penciled
@@ -46,6 +46,7 @@ export const shapingState = {
   claims: (module) => hasModeKey("shaping", module),
   fresh: (_module, sp) => new Uint8Array(sp.cells.length),
   asDealt: (letters) => new Uint8Array(letters.length),
+  played: layerPlayed("letters"),
   fields: ["letter"],
   apply: (_module, was, edit: ShapingEdit) =>
     edited(was, edit.letter ?? [], "keeps no letters"),

@@ -19,6 +19,7 @@
 import type { DifficultyContract } from "./difficulty.ts";
 import type { HintRefusal, MarkedDeadEnd } from "./hint-refusal.ts";
 import type { MarkRole, Sentence } from "./hint-words.ts";
+import type { PlayedCodec } from "./played.ts";
 import type { RulesOf } from "./rules.ts";
 import type { NotApplicableReasons } from "./sections.ts";
 import type { SolveFailure } from "./solve-failure.ts";
@@ -886,6 +887,8 @@ export interface Game<
    * `descValue`, whose refusal `loadDesc` reports in the collection's words
    * (`desc-error.ts`). There is no separate validator to agree with it. */
   newState(p: Params, desc: string): State;
+  /** How a save holds what was played on a board, beside the moves. */
+  readonly played: PlayedCodec<State>;
   newUi(state: State): Ui;
 
   /** How this game's boards are held to its solver, and what else its deal

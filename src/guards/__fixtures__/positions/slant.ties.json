@@ -1,0 +1,35 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "slant",
+      "params": "8x8de",
+      "desc": "a1b1a02a1a133122c13f24a1223b3a2b22a1a2a2e3a2b12b1122223j",
+      "moves": ["__no_move__"],
+      "position": {
+        "tie": [0, 1, 9, 1, 18, 1, 27, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false
+    }
+  },
+  {
+    "at": 1,
+    "save": {
+      "v": 3,
+      "puzzleId": "slant",
+      "params": "8x8de",
+      "desc": "a1b1a02a1a133122c13f24a1223b3a2b22a1a2a2e3a2b12b1122223j",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [3, 1],
+        "tie": [0, 1, 9, 1, 18, 1, 27, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false
+    }
+  }
+]

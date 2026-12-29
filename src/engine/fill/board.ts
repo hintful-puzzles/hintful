@@ -550,7 +550,7 @@ export function newBoard(
     order:
       module.play?.order === true ? Int32Array.from({ length: w }, (_, i) => i) : null,
   };
-  if (state?.fresh === undefined) return board;
+  if (state === null) return board;
   return boardSlot(state.name).put(board, state.fresh(module, sp, board));
 }
 

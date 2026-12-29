@@ -280,6 +280,8 @@ returns or refuses. What every game imports from here:
 - `catalog.ts`: the shapes of a description's `catalog:` entry, a game's
   own or one that lists it as another's ruleset, and the families.
 - `color-word.ts`: the word a hint says for a color, in each scheme.
+- `played.ts`: what was played on a board as a save holds it, in layers
+  ([`mechanics.md`](./mechanics.md) § "What a save holds of a board").
 - `target-verbs.ts`: the shape of a game's targets and verbs, which
   `hint.play` names; `input/target-verb.ts` acts on it.
 
@@ -1581,7 +1583,7 @@ never on `FillUi`, and its preferences are the mode's `prefs`.
 
 **A mode's board side is a second record**, `<mode>/state.ts`, listed in
 `states.ts`: the field a board of it keeps (a `boardSlot`, never one on
-`FillBoard`), its own fields of an edit, its kinds of mark, and whatever else
+`FillBoard`), how a save holds it (`played`), its own fields of an edit, its kinds of mark, and whatever else
 reads the board (`state.ts` says each hook). It is apart from the mode's
 record because that one imports the renderer, which imports the answer, which
 asks the state: a state imports nothing that imports `states.ts`, and reads

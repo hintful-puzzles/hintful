@@ -1,0 +1,22 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "cube",
+      "params": "c4x4",
+      "desc": "1C46,12",
+      "moves": ["__no_move__"],
+      "position": {
+        "blue": [5, 0],
+        "at": [0, 1, 12, 0],
+        "paint": [2, 1],
+        "#count": [5]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

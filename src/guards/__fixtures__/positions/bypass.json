@@ -1,0 +1,37 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "bypass",
+      "params": "6x8de",
+      "desc": "dD1D0bL0gD1bD0lD1U0gL1U0dL1",
+      "moves": ["__no_move__"],
+      "position": {
+        "squares": [11, 1, 17, 1, 23, 1, 29, 1, 35, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  },
+  {
+    "at": 1,
+    "save": {
+      "v": 3,
+      "puzzleId": "bypass",
+      "params": "6x8de",
+      "desc": "dD1D0bL0gD1bD0lD1U0gL1U0dL1",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [21, 1],
+        "squares": [11, 1, 17, 1, 23, 1, 29, 1, 35, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

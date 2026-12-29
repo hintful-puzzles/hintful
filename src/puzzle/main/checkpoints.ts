@@ -51,6 +51,11 @@ export class Checkpoints {
     }
   }
 
+  /** The moves of the run in play are gone. */
+  public clear(): void {
+    this._moves.set(new Set());
+  }
+
   /** Follow the engine to run `run`, putting the checkpoints of the run left
    * away and bringing back any kept for this one. */
   public follow(run: number): RunArrival {

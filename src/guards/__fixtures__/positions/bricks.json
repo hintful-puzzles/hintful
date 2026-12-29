@@ -1,0 +1,19 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "bricks",
+      "params": "6x7de",
+      "desc": "c2b2b2b1_3b2ad2ab2b2a2c2c3b",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [3, 1, 4, 1, 23, 1, 29, 1, 50, 1, 59, 2]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

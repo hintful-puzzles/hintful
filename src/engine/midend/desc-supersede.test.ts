@@ -12,6 +12,7 @@
 
 import { describe, expect, it } from "vitest";
 import { DRAFT_HINT, type Game } from "../contract/game.ts";
+import { playedOf, readPlayed } from "../contract/played.ts";
 import { SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
@@ -48,6 +49,11 @@ const minesish: Game<MinesishParams, MinesishState, MinesishMove, null, null> = 
   decodeParams: (s) => ({ size: Number(/^s(\d+)$/.exec(s)?.[1] ?? NaN) }),
   validateParams: (p) => (p.size > 0 ? null : "size must be positive"),
   newDesc: () => ({ desc: "blank" }),
+  played: {
+    write: (_dealt, s) => playedOf({ opened: s.opened }),
+    read: (dealt, played) =>
+      readPlayed(played, (layer) => ({ ...dealt, opened: [...layer("opened")] })),
+  },
   newState: (p, desc) => {
     if (desc === "blank") {
       return { size: p.size, layout: null, clickedAt: null, opened: [] };

@@ -9,7 +9,7 @@ function driven(game: typeof fakeGame = fakeGame) {
   const d = driveMidend(game);
   const state = () => d.last("game-state-change");
   const timer = () => d.last("timer-change")?.timer ?? null;
-  return { m: d.midend, state, timer };
+  return { m: d.midend, state, timer, last: d.last };
 }
 
 describe("save codec", () => {
@@ -365,5 +365,87 @@ describe("Midend save/restore round-trip", () => {
     };
     const m = new Midend(fakeGame);
     expect(m.loadGame(encodeSave(env))).toMatch(/not "__fake__"/);
+  });
+});
+
+describe("a save whose log does not play", () => {
+  /** A save of a board at 2 of 9 whose log is `moves`. */
+  const stuck = (moves: unknown[], more: Partial<SaveEnvelope> = {}): SaveEnvelope => ({
+    v: 3,
+    puzzleId: "__fake__",
+    params: "t9",
+    desc: "g9-1",
+    moves,
+    position: { count: [2] },
+    pos: moves.length,
+    timerElapsed: 40,
+    cheated: true,
+    ...more,
+  });
+  /** A log this build cannot follow to the position. That one whose move throws
+   * opens the same way is `old-saves.test.ts`'s, on every game. */
+  const BROKEN = ["solve"];
+  const opened = (env: SaveEnvelope) => {
+    const d = driven();
+    expect(d.m.loadGame(encodeSave(env))).toBeNull();
+    return d;
+  };
+
+  it("opens at the position, with its time and help, no undo, and word of it", () => {
+    const d = opened(stuck(BROKEN));
+    expect(d.m.formatAsText()).toBe("count=2");
+    expect(d.state()).toMatchObject({ totalMoves: 0, begun: true, canUndo: false });
+    expect(d.last("undo-lost")).not.toBeNull();
+    expect(decodeSave(d.m.saveGame())).toMatchObject({
+      timerElapsed: 40,
+      cheated: true,
+    });
+  });
+
+  it("opens at the position where the log plays and leads elsewhere", () => {
+    const d = opened(stuck(["inc"]));
+    expect(d.m.formatAsText()).toBe("count=2");
+    expect(d.last("undo-lost")).not.toBeNull();
+  });
+
+  it("plays the log where it leads to the position, and says nothing", () => {
+    const d = opened(stuck(["inc", "inc"]));
+    expect(d.state()).toMatchObject({ currentMove: 2, canUndo: true });
+    expect(d.last("undo-lost")).toBeNull();
+  });
+
+  it("goes on from the position: played on, saved, opened, undone", () => {
+    const d = opened(stuck(BROKEN));
+    d.m.processInput(0, 0, LEFT_BUTTON);
+    const again = opened(decodeSave(d.m.saveGame()));
+    expect(again.last("undo-lost")).toBeNull();
+    expect(again.m.formatAsText()).toBe("count=3");
+    again.m.undo();
+    expect(again.m.formatAsText()).toBe("count=2");
+    expect(again.state()).toMatchObject({ canUndo: false });
+  });
+
+  it("starts over from the board as dealt, which Undo crosses back", () => {
+    const d = opened(stuck(BROKEN));
+    d.m.restartGame();
+    expect(d.m.formatAsText()).toBe("count=0");
+    const again = opened(decodeSave(d.m.saveGame()));
+    expect(again.m.formatAsText()).toBe("count=0");
+    again.m.undo();
+    expect(again.m.formatAsText()).toBe("count=2");
+  });
+
+  it("is kept as a board played, which Undo at the next brings back", () => {
+    const d = opened(stuck(BROKEN));
+    d.m.newGame();
+    d.m.undo();
+    expect(d.m.formatAsText()).toBe("count=2");
+  });
+
+  it("is refused where its position does not read either", () => {
+    const m = new Midend(fakeGame);
+    const env = stuck(BROKEN, { position: { gone: [1] } });
+    expect(m.loadGame(encodeSave(env))).toMatch(/^Could not restore this saved game/);
+    expect(m.formatAsText()).toBe("count=0");
   });
 });

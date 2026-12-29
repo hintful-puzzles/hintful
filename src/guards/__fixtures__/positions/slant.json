@@ -1,0 +1,18 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "slant",
+      "params": "8x8de",
+      "desc": "a0i311222a2b3a1a3b421c2c2122d3a32b2f14b0b23a21j",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [0, 1, 1, 2, 2, 2, 9, 2, 10, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false
+    }
+  }
+]

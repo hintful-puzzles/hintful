@@ -218,6 +218,33 @@ function probeSlots(
   };
 }
 
+/** `board` with the clues at `at`, cells or slots, revealed in that order and
+ * no others, whatever it had revealed. Nothing is opened but what is named. */
+export function withProbed(
+  module: FillModule,
+  board: FillBoard,
+  at: readonly number[],
+): FillBoard {
+  const all = answered(module, board);
+  const probed = module.probed as Probed;
+  const v = at.map((s) => {
+    const value = all.valueAt[s] ?? -1;
+    if (value < 0) throw new Error(`played: no ${probed.kind} at ${s}`);
+    return value;
+  });
+  const clues = clueList(at, v, sites(probed, spaceOf(module, board)));
+  const shown = { ...board, dealt: { ...board.dealt, [probed.kind]: clues } };
+  if (!opensCells(probed)) return shown;
+  const values = board.values.slice();
+  const fixed = board.fixed.slice();
+  for (const c of probedList(probed, board).at) values[c] = fixed[c] = 0;
+  for (const c of at) {
+    values[c] = probed.opens as number;
+    fixed[c] = 1;
+  }
+  return { ...shown, values, fixed };
+}
+
 /** The slots lit with slot `s`: itself, and its twin where its clue names
  * one. */
 export function litWith(

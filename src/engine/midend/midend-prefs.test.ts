@@ -14,7 +14,7 @@ import { SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import type { ConfigValues } from "../contract/types.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
-import { fakeGame } from "../testing/fake-game.ts";
+import { fakeGame, NOTHING_PLAYED } from "../testing/fake-game.ts";
 import { Midend } from "./midend.ts";
 import { SHOW_TIMER_PREF } from "./midend-prefs.ts";
 
@@ -51,6 +51,7 @@ const prefGame: Game<{ n: number }, PrefState, "noop", PrefUi> = {
   validateParams: () => null,
   newDesc: () => ({ desc: "d" }),
   newState: (p) => ({ n: p.n }),
+  played: NOTHING_PLAYED,
   // Defaults live in newUi (the divergence point, exactly like Untangle):
   // highlight ON, style Circles.
   newUi: () => ({ highlight: true, style: 0, scratch: 0 }),

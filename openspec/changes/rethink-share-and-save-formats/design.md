@@ -80,13 +80,26 @@ then 4, then 5. Prototype 6 while doing 3, since it may be the same work.
   (`src/store/game-file.ts`), so there is no format in between. A file from before it,
   one bare save, is still read.
 
-## For the position codec (read 2026-12-29, nothing decided)
+- **A position is what differs from the board as dealt**, layer by layer, each a flat
+  list of numbers under a name. A probed board holds where was probed, not the clues.
+- **A log that plays and leads elsewhere is treated as one that does not play**: the
+  board the player left is what they are owed.
+- **A dead board (Mines) opens as it was before the press that killed it**, since it takes
+  no move until it is undone and there is no undo. The death stays counted.
+- **A board opened at a position is the start of its own log** (`from` in the save), so it
+  can be played on, saved and started over. A link to a position (3.2) can open the same
+  way, without the words about Undo.
+- **The words**: "Your board is as you left it. The moves before this can't be undone."
+- A save from before this holds no position, and is refused as it was.
 
-- A fill board holds the player's marks in fields of every board and in a slot of each
-  mode (`BOARD_STATES`, `src/engine/fill/state.ts`), so a mode's record is the place to
-  say what of its slot a save holds. A planning board's position is its layers
-  (`src/engine/position/board.ts`).
-- `src/guards/old-saves.test.ts` already lists what a player's position is
-  (`PLAYER_FIELDS`) and has every game's, recorded: the guard of 2.3 has its answers.
+## Measured for the link (2026-12-29)
+
+A position of the largest easy or Normal board of eight games, after 25 steps of the hint
+and Mark-all, is 111 to 624 characters as JSON and 94 to 282 deflated in base64url, the
+longest Mines 16x30 and Keen 9x9. Writing one takes under 0.1 ms. Still to measure for
+3.1: every game, a nearly finished board, and a shorter spelling than JSON.
+
+## Traps
+
 - Look at a loaded game in the running app. The engine's notices and its answers reach the
   page by different ports, in either order, and a stubbed worker does not show it.

@@ -1,0 +1,19 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "rubberbands",
+      "params": "4x4n4de",
+      "desc": "2-3,2-7,2-11,2-12,3-7,3-13,3-14,5-11,5-14,11-13,11-14,12-13,13-14_oooouuuuuuo",
+      "moves": ["__no_move__"],
+      "position": {
+        "colors": [1, 2, 4, 2, 7, 1, 8, 1, 9, 5, 10, 5]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

@@ -1,0 +1,19 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "pearl",
+      "params": "8x8dt",
+      "desc": "BbBBbBjWaWWWcWeWfWcWdWWWbBfBc",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [46, 1, 61, 1, 76, 1, 78, 1, 91, 1, 93, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

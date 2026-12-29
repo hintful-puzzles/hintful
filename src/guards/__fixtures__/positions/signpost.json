@@ -1,0 +1,35 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "signpost",
+      "params": "4x4cde",
+      "desc": "1ceeebceeehgacah16a",
+      "moves": ["__no_move__"],
+      "position": {},
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  },
+  {
+    "at": 1,
+    "save": {
+      "v": 3,
+      "puzzleId": "signpost",
+      "params": "4x4cde",
+      "desc": "1ceeebceeehgacah16a",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [6, 3],
+        "numbers": [6, 17, 14, 18]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

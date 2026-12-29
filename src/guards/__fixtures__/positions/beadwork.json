@@ -1,0 +1,20 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "beadwork",
+      "params": "3h4e1",
+      "desc": "cbba,cacb,caba,",
+      "moves": ["__no_move__"],
+      "position": {
+        "bead": [2, 2, 3, 1, 7, 1, 10, 0, 11, 2, 12, 0, 13, 3, 14, 0],
+        "#count": [6]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

@@ -3,9 +3,11 @@
  * Dexie store holds (`SavedGameRecord.data` is `Uint8Array | Blob`).
  *
  * Restoration replays `moves` from the initial `desc`, so the format
- * stores the move log rather than every state.
+ * stores the move log rather than every state. It holds the position at the
+ * cursor too, which opens where the log no longer plays.
  */
 
+import { isPlayed, type Played } from "../contract/played.ts";
 import { MOVE_UPGRADES, type MoveUpgrades, upgradeMove } from "./move-upgrades.ts";
 
 export interface SaveEnvelope {
@@ -45,6 +47,13 @@ export interface SaveEnvelope {
    * them (a drag's later marks, the marks a placement brings), absent when
    * there are none. A save written without it undoes each entry alone. */
   joined?: number[];
+  /** What was played on `desc` at the cursor. Absent from a save written
+   * before saves held it. */
+  position?: Played;
+  /** What was played on the board the log begins at, where that is not the
+   * board as dealt: a board opened at a position, whose moves up to it are
+   * gone. */
+  from?: Played;
   /** History cursor at save time (for save-then-undo round-trips). */
   pos: number;
   /** Accumulated timer seconds. */
@@ -141,6 +150,8 @@ function isSaveEnvelope(value: unknown): value is SaveEnvelope {
     Array.isArray(v["moves"]) &&
     isRestartList(v["restarts"], v["moves"].length) &&
     isJoinedList(v["joined"], v["moves"].length) &&
+    (v["position"] === undefined || isPlayed(v["position"])) &&
+    (v["from"] === undefined || isPlayed(v["from"])) &&
     typeof v["pos"] === "number" &&
     typeof v["timerElapsed"] === "number" &&
     (v["hinted"] === undefined || typeof v["hinted"] === "boolean") &&

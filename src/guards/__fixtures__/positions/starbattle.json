@@ -1,0 +1,19 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "starbattle",
+      "params": "5s1de",
+      "desc": "ad3a2ad1a4hb",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [2, 2, 3, 2, 4, 2, 8, 2, 9, 2]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

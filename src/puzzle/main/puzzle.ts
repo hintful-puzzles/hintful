@@ -17,6 +17,7 @@ import type {
   HintSpan,
   KeyLabel,
   KeyStatus,
+  NotifyGameStateChange,
   OtherRun,
   PaletteScheme,
   Point,
@@ -77,6 +78,15 @@ export const BROUGHT_BACK: Record<OtherRun, string> = {
   board: "The board you left is back. Redo returns to the other one.",
   restart: "Your moves from before you started over are back. Redo starts over again.",
 };
+
+function update<T>(signal: Signal.State<T>, newValue: T): void {
+  if (signal.get() !== newValue) signal.set(newValue);
+}
+
+/** What the player is told where a save opens at its position alone, until the
+ * board next changes. */
+export const UNDO_LOST =
+  "Your board is as you left it. The moves before this can't be undone.";
 
 /**
  * How a New game ended: with a board, with the sentence to show where the
@@ -220,12 +230,6 @@ export class Puzzle {
 
   private notifyChange = async (message: ChangeNotification) => {
     // Callback from the worker's midend: mirror the notification into signals.
-    function update<T>(signal: Signal.State<T>, newValue: T) {
-      if (signal.get() !== newValue) {
-        signal.set(newValue);
-      }
-    }
-
     switch (message.type) {
       case "game-id-change": {
         update(this._currentGameId, message.currentGameId);
@@ -234,21 +238,13 @@ export class Puzzle {
         this.prepareNextDeal();
         break;
       }
+      case "undo-lost":
+        // The checkpoints were of moves that are gone.
+        this._checkpoints.clear();
+        this.setHelpMessage(UNDO_LOST);
+        break;
       case "game-state-change":
-        this._checkMessage.set(null);
-        if (!this.followBoard(message.board, message.boardAfter))
-          this._checkpoints.purge(this.totalMoves, message.totalMoves);
-        update(this._status, message.status);
-        update(this._currentMove, message.currentMove);
-        update(this._totalMoves, message.totalMoves);
-        update(this._canUndo, message.canUndo);
-        update(this._canRedo, message.canRedo);
-        update(this._boardBefore, message.boardBefore);
-        update(this._boardAfter, message.boardAfter);
-        update(this._hasPencilMarks, message.hasPencilMarks);
-        update(this._pencilMode, message.pencilMode);
-        update(this._referenceWatch, message.referenceWatch ?? "");
-        this.heardKeyStatus(message.keyStatus ?? []);
+        this.heardState(message);
         break;
       case "params-change":
         update(this._params, message.params);
@@ -321,6 +317,7 @@ export class Puzzle {
   private _status = signal<GameStatus>("ongoing");
   private _currentMove = signal<number>(0);
   private _totalMoves = signal<number>(0);
+  private _begun = signal(false);
   private _canUndo = signal(false);
   private _canRedo = signal(false);
   private _boardBefore = signal<OtherRun | null>(null);
@@ -634,11 +631,10 @@ export class Puzzle {
     return this._boardAfter.get();
   }
 
-  /** Whether the board in play holds anything played: a move in the run in
-   * play, or a Start over either side of it, which only played moves allow. */
+  /** Whether the board in play holds anything played: in the run in play, or a Start over either side of it, which only played moves allow. */
   public get played(): boolean {
     return (
-      this.totalMoves > 0 ||
+      this._begun.get() ||
       this.boardBefore === "restart" ||
       this.boardAfter === "restart"
     );
@@ -1320,6 +1316,25 @@ export class Puzzle {
     for (let i = 0; i < Math.abs(delta); i++) {
       await (delta < 0 ? this.undo() : this.redo());
     }
+  }
+
+  private heardState(message: NotifyGameStateChange): void {
+    this._checkMessage.set(null);
+    if (this._helpMessage.get() === UNDO_LOST) this.setHelpMessage("");
+    if (!this.followBoard(message.board, message.boardAfter))
+      this._checkpoints.purge(this.totalMoves, message.totalMoves);
+    update(this._status, message.status);
+    update(this._currentMove, message.currentMove);
+    update(this._totalMoves, message.totalMoves);
+    update(this._begun, message.begun);
+    update(this._canUndo, message.canUndo);
+    update(this._canRedo, message.canRedo);
+    update(this._boardBefore, message.boardBefore);
+    update(this._boardAfter, message.boardAfter);
+    update(this._hasPencilMarks, message.hasPencilMarks);
+    update(this._pencilMode, message.pencilMode);
+    update(this._referenceWatch, message.referenceWatch ?? "");
+    this.heardKeyStatus(message.keyStatus ?? []);
   }
 
   /** Follow the engine to the run `board`, its checkpoints with it. Whether

@@ -4,7 +4,7 @@
 import type { FillBoard, FillModule } from "../board.ts";
 import { edited } from "../edit-writes.ts";
 import { hasModeKey } from "../mode-keys.ts";
-import type { BoardState, MarkRecord } from "../state.ts";
+import { type BoardState, layerPlayed, type MarkRecord } from "../state.ts";
 import { fillSpans, shortDone, wrongSpans } from "./answer.ts";
 import { holdSpans, limitSlot, spanFinish, spanReading, spansOf } from "./spans.ts";
 
@@ -55,6 +55,7 @@ export const spansState = {
   claims: (module) => hasModeKey("spans", module),
   fresh: (_module, sp) => new Uint8Array(sp.edges.length),
   asDealt: (limits) => new Uint8Array(limits.length),
+  played: layerPlayed("limits"),
   fields: ["limit"],
   apply: (_module, was, edit: SpansEdit) =>
     edited(was, edit.limit ?? [], "keeps no limits"),

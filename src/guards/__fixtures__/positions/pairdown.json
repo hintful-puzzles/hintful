@@ -1,0 +1,20 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "pairdown",
+      "params": "4x4de",
+      "desc": "4,4,8,32,1,1,16,32,8,2,8,2,2,2,4,2",
+      "moves": ["__no_move__"],
+      "position": {
+        "number": [0, 0, 1, 16, 2, 0, 4, 0, 5, 0, 9, 0, 12, 0, 13, 8],
+        "#count": [6]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

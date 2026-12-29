@@ -1,0 +1,19 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "clusters",
+      "params": "7x7de",
+      "desc": "acCAeDCaGEabjca",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [1, 2, 2, 2, 4, 1, 5, 2, 17, 2, 24, 2, 29, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

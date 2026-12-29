@@ -1,0 +1,21 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "sokoban",
+      "params": "10x12",
+      "desc": "w11sbs2t4w2stsbsb2sw2s8w2sbts3bsw2stbvbftsw2sbfs3fsw2s3bs2bsw2s2ts2fs2w2fstbtb2sw2t2s6w11",
+      "moves": ["__no_move__"],
+      "position": {
+        "barrel": [12, 0, 14, 1, 47, 0, 48, 1],
+        "man": [54, 0, 108, 1],
+        "#count": [53]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

@@ -116,6 +116,7 @@ import { looksLine } from "./planners/looks.ts";
 import { mender } from "./planners/mends.ts";
 import { merger } from "./planners/merges.ts";
 import { reacher } from "./planners/reaches.ts";
+import { positionPlayed } from "./played.ts";
 import type { PointsDraw } from "./points-draw.ts";
 import { pointsInput } from "./points-input.ts";
 import {
@@ -588,7 +589,7 @@ export function positionParts<P extends Layers, M extends Named, B, D extends st
     ...(unturned !== null || isList(play.size)
       ? {}
       : { transposeParams: transposeDimensions<BoardParams>() }),
-    newState: newStateOf(module),
+    ...boardOf(module),
     ...inputHooks(cx),
     executeMove,
     status,
@@ -1081,6 +1082,11 @@ function checkColored(
   if ("ropes" in draw && bounds()[draw.ropes.pegs][1] > 2 * MOST_ROPES)
     throw new Error(`position: more ropes than the ${MOST_ROPES} colors`);
 }
+
+/** A board as its desc deals it, and what a save holds of one played on. */
+const boardOf = <P extends Layers, M extends Named, B, D extends string>(
+  module: PlayedPosition<P, M, B, D>,
+) => ({ newState: newStateOf(module), played: positionPlayed<P, B>() });
 
 /** The state a board of `module` starts as, read off its params and desc. */
 function newStateOf<P extends Layers, M extends Named, B, D extends string>(

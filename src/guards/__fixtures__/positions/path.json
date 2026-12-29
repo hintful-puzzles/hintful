@@ -1,0 +1,19 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "path",
+      "params": "6x6zdn",
+      "desc": "c5d3a4i2e6a1c7c,unw",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [0, 1, 1, 1, 8, 1, 10, 1, 11, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

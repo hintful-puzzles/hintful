@@ -1,0 +1,19 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "net",
+      "params": "5x5de",
+      "desc": "1c1982be98cecabcee2382ea4",
+      "moves": ["__no_move__"],
+      "position": {
+        "tiles": [0, 2, 9, 24, 14, 30]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false,
+      "ui": "O0,0;C17"
+    }
+  }
+]

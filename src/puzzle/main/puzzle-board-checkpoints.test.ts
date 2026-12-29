@@ -6,7 +6,7 @@ import type {
   NotifyGameStateChange,
   PuzzleStaticAttributes,
 } from "../../engine/contract/types.ts";
-import { BROUGHT_BACK, Puzzle } from "./puzzle.ts";
+import { BROUGHT_BACK, Puzzle, UNDO_LOST } from "./puzzle.ts";
 
 const ATTRS: PuzzleStaticAttributes = {
   canHint: true,
@@ -30,6 +30,7 @@ function makePuzzle() {
       status: "ongoing",
       currentMove: 0,
       totalMoves: 0,
+      begun: (change.totalMoves ?? 0) > 0,
       canUndo: false,
       canRedo: false,
       board: 1,
@@ -39,7 +40,9 @@ function makePuzzle() {
       pencilMode: false,
       ...change,
     });
-  return { puzzle, state };
+  const undoLost = () =>
+    void Reflect.get(puzzle, "notifyChange")({ type: "undo-lost" });
+  return { puzzle, state, undoLost };
 }
 
 /** Board 1 at move 5 of 5, with checkpoints at 2 and 4. */
@@ -140,6 +143,22 @@ describe("whether the board in play is played", () => {
     const { puzzle, state } = makePuzzle();
     state({ board: 2, boardBefore: "board" });
     expect(puzzle.played).toBe(false);
+  });
+});
+
+describe("a save that opened without its moves", () => {
+  it("is played, has none of their checkpoints, and says so until the next move", async () => {
+    const { puzzle, state, undoLost } = withCheckpoints();
+    const opened = puzzle.loadGame(new Uint8Array(1), [1, 3]);
+    state({ board: 2, begun: true, boardBefore: "board" });
+    undoLost();
+    expect(await opened).toBeNull();
+    // Played, so its autosave is kept.
+    expect(puzzle.played).toBe(true);
+    expect([...puzzle.checkpoints]).toEqual([]);
+    expect(puzzle.helpMessage).toBe(UNDO_LOST);
+    state({ board: 2, currentMove: 1, totalMoves: 1, boardBefore: "board" });
+    expect(puzzle.helpMessage).toBe("");
   });
 });
 
