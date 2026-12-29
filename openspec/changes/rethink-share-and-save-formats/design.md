@@ -92,12 +92,30 @@ then 4, then 5. Prototype 6 while doing 3, since it may be the same work.
 - **The words**: "Your board is as you left it. The moves before this can't be undone."
 - A save from before this holds no position, and is refused as it was.
 
-## Measured for the link (2026-12-29)
+## A link to where you are (measured and decided 2026-12-29)
 
-A position of the largest easy or Normal board of eight games, after 25 steps of the hint
-and Mark-all, is 111 to 624 characters as JSON and 94 to 282 deflated in base64url, the
-longest Mines 16x30 and Keen 9x9. Writing one takes under 0.1 ms. Still to measure for
-3.1: every game, a nearly finished board, and a shorter spelling than JSON.
+The largest easy or Normal board of each game, with every note Mark-all makes, played by
+the hint to the end or for 6 s; the longest link on the way, in characters:
+
+| | median | 90th percentile | longest |
+|---|---|---|---|
+| Position, a list of places and values, deflated | 226 | 782 | 4,123 |
+| Position, one character a place, deflated | 114 | 244 | 1,078 (Mines) |
+| Board and position together, the second way | 210 | 602 | 3,199 (Skein, 3,160 of it the board) |
+
+77 of 79 games: Pairdown dealt no board at the size asked for, which its menu does not
+offer, and Knots' hint stopped before a mark.
+
+- **The position is `at=`, beside the board's `id=`**: one character a place, deflated by
+  the browser (`position-link.ts`). An older build ignores it and opens the board.
+- **It carries no time, no help and no moves.** It is as much for showing someone as for
+  going on, and the export file carries the rest.
+- **Marks that do not read leave the board**, dealt, and a sentence saying so.
+- **The same link again resumes the game begun from it.** Any other game of that board on
+  the device is left alone: the player asked to be where the link says.
+- **The code is of a link up to 600 characters.** Screenshots at a phone's width were
+  read by Chrome's detector tilted and blurred at 600, less surely at 900, and only
+  straight on at 1,200. No real phone has been held to it. Past 600 it is of the board.
 
 ## Traps
 

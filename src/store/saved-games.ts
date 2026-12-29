@@ -1,4 +1,6 @@
+import type { Played } from "../engine/contract/played.ts";
 import type { PuzzleId } from "../engine/contract/types.ts";
+import { sameValue } from "../engine/midend/same-value.ts";
 import type { Puzzle } from "../puzzle/main/puzzle.ts";
 import { equalSet } from "../utils/equal.ts";
 import { liveQuerySignal } from "../utils/signals.ts";
@@ -12,6 +14,14 @@ import {
   TIMESTAMP_MIN,
 } from "./db.ts";
 import { keepStorage } from "./keep-storage.ts";
+
+/** Whether the game in `save` began at the position `from`. */
+async function beganAt(save: Uint8Array | Blob, from: Played): Promise<boolean> {
+  const { from: began } = JSON.parse(await new Blob([save as BlobPart]).text()) as {
+    from?: unknown;
+  };
+  return sameValue(began, from);
+}
 
 class SavedGames {
   /**
@@ -157,9 +167,14 @@ class SavedGames {
   /**
    * The filename of the most recent autosave of `puzzleId` playing the board
    * `gameId` (a `params:desc` id, as {@link Puzzle.currentGameId} gives), if
-   * any: the progress a link to that board should resume.
+   * any: the progress a link to that board should resume. With `from`, only a
+   * game that began at that position counts.
    */
-  async findAutoSaveOfGame(puzzleId: PuzzleId, gameId: string): Promise<string | null> {
+  async findAutoSaveOfGame(
+    puzzleId: PuzzleId,
+    gameId: string,
+    from: Played | null = null,
+  ): Promise<string | null> {
     const records = await db.savedGames
       .where("[saveType+puzzleId+timestamp]")
       .between(
@@ -168,7 +183,11 @@ class SavedGames {
       )
       .reverse()
       .toArray();
-    return records.find((record) => record.gameId === gameId)?.filename ?? null;
+    for (const { filename, data, ...record } of records) {
+      if (record.gameId !== gameId) continue;
+      if (from === null || (await beganAt(data, from))) return filename;
+    }
+    return null;
   }
 
   makeAutoSaveFilename(): string {

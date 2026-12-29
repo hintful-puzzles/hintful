@@ -8,6 +8,7 @@ export interface PuzzleUrlParams {
   puzzleId: string; // from path
   puzzleParams?: string; // from type param
   puzzleGameId?: string; // from id param
+  position?: string; // from at param (what is played on it: position-link.ts)
   chosenParams?: string; // from choose param (the type chosen on another ruleset's page)
   screenshot?: boolean; // from presence of the `screenshot` param (dev icon capture)
 }
@@ -31,12 +32,14 @@ export const puzzlePageUrl = ({
   puzzleId,
   puzzleParams,
   puzzleGameId,
+  position,
   chosenParams,
 }: PuzzleUrlParams) => {
   const url = new URL(`./${puzzleId}`, baseUrl);
   url.search = Object.entries({
     type: puzzleParams,
     id: puzzleGameId,
+    at: position,
     choose: chosenParams,
   })
     .flatMap(([key, value]) => (value ? [`${key}=${queryValue(value)}`] : []))
@@ -83,6 +86,7 @@ export function parsePuzzleUrl(href?: string | URL): PuzzleUrlParams | null {
     puzzleId: path,
     puzzleParams: url.searchParams.get("type") ?? undefined,
     puzzleGameId: url.searchParams.get("id") ?? undefined,
+    position: url.searchParams.get("at") ?? undefined,
     chosenParams: url.searchParams.get("choose") ?? undefined,
     screenshot: url.searchParams.has("screenshot"),
   };

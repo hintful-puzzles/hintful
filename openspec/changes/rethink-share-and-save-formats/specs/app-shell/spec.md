@@ -9,7 +9,7 @@ came from, how it differs, and whose work it stands on is not such a mention.
 #### Scenario: What the Share dialog offers
 
 - **WHEN** the Share dialog is shown for any puzzle
-- **THEN** it offers the link to this game, the link to its type and, where the game has one, its text, and links to no other site
+- **THEN** it offers links to this game and to its type, a code of a link and, where the game has one, its text, and links to no other site
 
 #### Scenario: Exporting a saved game
 
@@ -84,6 +84,47 @@ made on it.
 
 - **WHEN** a player returns to a puzzle whose autosave no longer replays, and leaves without a move
 - **THEN** the board is shown as they left it, with the words, and is there on the next visit
+
+### Requirement: A link can hold what is played on its board
+
+Where anything is played on a board, the Share dialog SHALL offer, beside the
+link to the board, one that holds the marks too. Opening it SHALL give the
+board with those marks, nothing to undo and its clock at zero, or resume the
+game begun from that link on this device, and SHALL leave any other game of the
+board there as it is. Marks that do not read SHALL leave the board as dealt,
+and the app SHALL say so. A link sent by one build SHALL open in later ones.
+
+#### Scenario: Going on with a game on another device
+
+- **WHEN** a player opens on a phone the link their computer offers to the game as they have it
+- **THEN** the board has the same marks and notes, and can be played on
+
+#### Scenario: The same link tapped twice
+
+- **WHEN** a player opens such a link, makes a move and opens the link again
+- **THEN** the board has their move on it
+
+#### Scenario: A link cut short by a messenger
+
+- **WHEN** a link has lost the end of its marks
+- **THEN** its board opens as dealt, and the app says the marks could not be read
+
+### Requirement: A link is offered as a code a camera reads
+
+The Share dialog SHALL show a QR code of the link to the game as it is, or to
+the board where nothing is played or that link is too long to be read off a
+screen, and SHALL say which. The code SHALL be dark on light with a margin, in
+every color scheme, and SHALL fit the narrowest screen.
+
+#### Scenario: On a phone in the dark scheme
+
+- **WHEN** the code is shown on a 390-pixel-wide screen in the dark scheme
+- **THEN** all of it is in sight, black on white
+
+#### Scenario: A board whose marks make a long link
+
+- **WHEN** the link with the marks is longer than a camera reads
+- **THEN** the code is of the board, and the words under it say it is as dealt
 
 ## REMOVED Requirements
 

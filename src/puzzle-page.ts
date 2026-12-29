@@ -12,6 +12,7 @@ function initialize({
   puzzleId,
   puzzleParams,
   puzzleGameId,
+  position,
   chosenParams,
   screenshot,
 }: PuzzleUrlParams) {
@@ -25,6 +26,7 @@ function initialize({
     const url = new URL(window.location.href);
     url.searchParams.delete("type"); // puzzleParams
     url.searchParams.delete("id"); // puzzleGameId
+    url.searchParams.delete("at"); // position
     url.searchParams.delete("choose"); // chosenParams
     window.history.replaceState(window.history.state, "", url.href);
   }
@@ -36,6 +38,9 @@ function initialize({
   }
   if (puzzleGameId) {
     puzzleScreen.setAttribute("gameid", puzzleGameId);
+  }
+  if (position) {
+    puzzleScreen.setAttribute("position", position);
   }
   if (chosenParams) {
     puzzleScreen.setAttribute("chosenparams", chosenParams);

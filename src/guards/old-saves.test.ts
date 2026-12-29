@@ -356,6 +356,12 @@ describe("a save whose moves no longer play opens as it was left", () => {
           fixture.positions[at].map(still),
         );
         if (fixture.marks) expect(marksOf(m)).toBe(fixture.marks[at]);
+
+        // A link says the board and the position alone.
+        const linked = new Midend(game) as unknown as AnyMidend;
+        const board = `${save.params}:${save.desc}`;
+        expect(linked.newGameFromId(board, save.position), name).toBeNull();
+        expect(linked.playedOn(), name).toEqual(save.position ?? {});
       }
     });
   }

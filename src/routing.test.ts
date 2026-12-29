@@ -36,4 +36,11 @@ describe("the link to a game", () => {
       "3x1c3s2:1,2,3",
     );
   });
+
+  it("carries what is played on a board, and ends in a letter or a digit", () => {
+    const at = { puzzleId: "solo", puzzleGameId: "3x3:a_1", position: "q1Yq-_" };
+    const url = puzzlePageUrl(at);
+    expect(url.search).toBe("?id=3x3:a_1&at=q1Yq-%5F");
+    expect(parsePuzzleUrl(url)).toMatchObject(at);
+  });
 });

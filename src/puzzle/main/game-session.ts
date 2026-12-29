@@ -9,6 +9,7 @@ import { savedGames } from "../../store/saved-games.ts";
 import { settings } from "../../store/settings.ts";
 import { debounce } from "../../utils/timing.ts";
 import { chooseFirstPreset, dealFirstPreset, dealNewGame } from "./deal-actions.ts";
+import { readPosition } from "./position-link.ts";
 import { Puzzle } from "./puzzle.ts";
 
 /** What the page was asked for. */
@@ -16,6 +17,8 @@ export interface SessionRequest {
   puzzleId: string;
   /** A game ID or random seed, with encoded params, from the URL. */
   gameId?: string;
+  /** What is played on that game, from the URL (`position-link.ts`). */
+  position?: string;
   /** Encoded params from the URL. */
   params?: string;
   /** The type the player chose on the page of another ruleset of this
@@ -27,7 +30,9 @@ export interface SessionRequest {
 export type SessionReport =
   | { kind: "type-not-restored" }
   | { kind: "bad-url-type"; params: string; error: string }
-  | { kind: "bad-url-id"; gameId: string; error: string };
+  | { kind: "bad-url-id"; gameId: string; error: string }
+  /** The link's board opened, without what it says is played on it. */
+  | { kind: "position-not-read" };
 
 /** How long changes settle before they are written. */
 const AUTOSAVE_DELAY_MS = 250;
@@ -236,18 +241,29 @@ export class GameSession {
   }
 
   private async openUrlGame(puzzle: Puzzle, gameId: string): Promise<boolean> {
-    const error = await puzzle.newGameFromId(gameId);
+    const { position: said } = this.request;
+    const position = said ? await readPosition(said) : null;
+    const placed =
+      position !== null && (await puzzle.newGameFromId(gameId, position)) === null;
+    const error = placed ? null : await puzzle.newGameFromId(gameId);
     if (error) {
       this.report({ kind: "bad-url-id", gameId, error });
       return false;
     }
+    if (said && !placed) this.report({ kind: "position-not-read" });
     // A link to the board already in progress here resumes it: a player
     // reopening their own shared link, or tapping it twice, expects their
     // moves. Matched on the dealt board's id, since the link may carry a seed
-    // where the autosave records the desc.
+    // where the autosave records the desc. A link that says where someone is
+    // resumes only the game it began here, which is one opened from it before:
+    // the player asked to be there, not where they once were by themselves.
     const resumable =
       puzzle.currentGameId &&
-      (await savedGames.findAutoSaveOfGame(puzzle.puzzleId, puzzle.currentGameId));
+      (await savedGames.findAutoSaveOfGame(
+        puzzle.puzzleId,
+        puzzle.currentGameId,
+        placed ? position : null,
+      ));
     this.autoSaveFilename =
       resumable && (await savedGames.restoreAutoSavedGame(puzzle, resumable))
         ? resumable

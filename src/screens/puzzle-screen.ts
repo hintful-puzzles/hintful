@@ -79,6 +79,10 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   @property({ type: String, attribute: "gameid" })
   gameId?: string;
 
+  /** What is played on that game, as a link says it */
+  @property({ type: String, attribute: "position" })
+  position?: string;
+
   /** Encoded params (ignored when puzzle-gameid provided) */
   @property({ type: String, attribute: "params" })
   params?: string;
@@ -1058,6 +1062,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
       {
         puzzleId: this.puzzleId,
         gameId: this.gameId,
+        position: this.position,
         params: this.params,
         chosenParams: this.chosenParams,
       },
@@ -1105,6 +1110,15 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
           label: "Ignoring invalid id in URL",
           message: report.error,
           detail: `id=${report.gameId}`,
+          type: "warning",
+        });
+        return;
+      case "position-not-read":
+        void showAlert({
+          label: "Opened without its marks",
+          message:
+            "The marks in this link can’t be read, so the board is as it was dealt. " +
+            "The link may be cut short, or from a newer version of the app.",
           type: "warning",
         });
         return;

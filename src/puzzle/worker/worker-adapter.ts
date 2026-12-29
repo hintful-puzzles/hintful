@@ -20,6 +20,7 @@ import { transfer } from "comlink";
 import type { Scheme } from "../../engine/contract/color-word.ts";
 import type { GameDrawing } from "../../engine/contract/game.ts";
 import type { WayForward } from "../../engine/contract/hint-refusal.ts";
+import type { Played } from "../../engine/contract/played.ts";
 import type {
   ChangeNotification,
   CheckVerdict,
@@ -139,8 +140,11 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
   returnToBoardType(): void {
     this.engine.returnToBoardType();
   }
-  newGameFromId(id: string): string | null {
-    return this.engine.newGameFromId(id);
+  newGameFromId(id: string, position: Played | null = null): string | null {
+    return this.engine.newGameFromId(id, position);
+  }
+  playedOn(): Played {
+    return this.engine.playedOn();
   }
   restartGame(): void {
     this.engine.restartGame();

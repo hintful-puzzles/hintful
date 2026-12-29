@@ -17,6 +17,7 @@ import {
   vi,
 } from "vitest";
 import * as alertDialog from "../../dialogs/alert-dialog.ts";
+import type { Played } from "../../engine/contract/played.ts";
 import { savedGames } from "../../store/saved-games.ts";
 import { settings } from "../../store/settings.ts";
 import {
@@ -24,13 +25,16 @@ import {
   type SessionReport,
   type SessionRequest,
 } from "./game-session.ts";
+import { writePosition } from "./position-link.ts";
 import { type DealOutcome, Puzzle } from "./puzzle.ts";
 
 /** Every board dealt gets a distinct id, across instances too, or "the same
  * board came back" and "a new one was dealt" could not be told apart. */
 let dealt = 0;
 
-function fakePuzzle(opts: { rejectId?: (id: string) => string | null } = {}) {
+function fakePuzzle(
+  opts: { rejectId?: (id: string, position?: Played) => string | null } = {},
+) {
   const gameId = signal<string | null>(null);
   const moves = signal(0);
   const save = signal<Uint8Array<ArrayBuffer> | null>(null);
@@ -90,8 +94,8 @@ function fakePuzzle(opts: { rejectId?: (id: string) => string | null } = {}) {
       put(`5x5n4d1:fresh-${dealt}`);
       return "dealt";
     }),
-    newGameFromId: vi.fn(async (id: string) => {
-      const error = opts.rejectId?.(id);
+    newGameFromId: vi.fn(async (id: string, position?: Played) => {
+      const error = opts.rejectId?.(id, position);
       if (error) return error;
       put(id);
       return null;
@@ -186,6 +190,43 @@ describe("which board a puzzle page opens with", () => {
     expect(restore).toHaveBeenCalledWith(puzzle, "autosave-9");
     puzzle.move();
     await vi.waitFor(() => expect(autoSave).toHaveBeenCalledWith(puzzle, "autosave-9"));
+  });
+
+  describe("a link that says what is played on its board", () => {
+    const PLAYED = { values: [0, 3] };
+
+    it("opens there, and not where the player once was on that board", async () => {
+      const find = vi.spyOn(savedGames, "findAutoSaveOfGame").mockResolvedValue(null);
+      const puzzle = fakePuzzle();
+      const position = await writePosition(PLAYED);
+      const { reports } = await load(puzzle, { gameId: "5x5n4:from-url", position });
+      expect(puzzle.newGameFromId.mock.calls).toEqual([["5x5n4:from-url", PLAYED]]);
+      expect(find).toHaveBeenCalledWith("abcd", "5x5n4:from-url", PLAYED);
+      expect(restore).not.toHaveBeenCalled();
+      expect(reports).toEqual([]);
+    });
+
+    it("opens the board alone, and says so, where the marks do not read", async () => {
+      const puzzle = fakePuzzle();
+      const { reports } = await load(puzzle, {
+        gameId: "5x5n4:from-url",
+        position: "cut",
+      });
+      expect(puzzle.currentGameId).toBe("5x5n4:from-url");
+      expect(reports).toEqual([{ kind: "position-not-read" }]);
+    });
+
+    it("opens the board alone where the engine refuses the marks", async () => {
+      const puzzle = fakePuzzle({
+        rejectId: (_id, position) => (position ? "no such mark" : null),
+      });
+      const { reports } = await load(puzzle, {
+        gameId: "5x5n4:from-url",
+        position: await writePosition(PLAYED),
+      });
+      expect(puzzle.currentGameId).toBe("5x5n4:from-url");
+      expect(reports).toEqual([{ kind: "position-not-read" }]);
+    });
   });
 
   describe("a type chosen on another ruleset's page", () => {

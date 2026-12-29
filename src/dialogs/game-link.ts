@@ -1,12 +1,15 @@
 import { isPuzzle } from "../puzzle/main/catalog.ts";
 
 /**
- * What a pasted link says about the game to open: its game ID and, when the link
- * names one, which puzzle it is for; why it opens no game; or `null` when the
+ * What a pasted link says about the game to open: its game ID, what
+ * is played on it if it says, and, when the link names one, which puzzle it is
+ * for; why it opens no game; or `null` when the
  * text is not a link at all and should be read as an ID itself.
  */
 export type GameLinkReading =
-  { gameId: string; puzzleId: string | null } | { error: string } | null;
+  | { gameId: string; position: string | null; puzzleId: string | null }
+  | { error: string }
+  | null;
 
 /**
  * Read the game out of a link a player pasted. The host and port are ignored,
@@ -26,5 +29,6 @@ export function readGameLink(text: string): GameLinkReading {
   const page = url.pathname.replace(/\/+$/, "").split("/").pop() ?? "";
   const gameId = url.searchParams.get("id");
   if (!gameId) return { error: "That link is to a puzzle type, not to one game." };
-  return { gameId, puzzleId: isPuzzle(page) ? page : null };
+  const position = url.searchParams.get("at");
+  return { gameId, position, puzzleId: isPuzzle(page) ? page : null };
 }

@@ -4,6 +4,7 @@ import { proxy, type Remote, releaseProxy, transfer } from "comlink";
 import { assertNever } from "../../engine/contract/assert-never.ts";
 import type { Scheme } from "../../engine/contract/color-word.ts";
 import { ALREADY_SOLVED, WAY_FORWARD } from "../../engine/contract/hint-refusal.ts";
+import type { Played } from "../../engine/contract/played.ts";
 import type {
   ChangeNotification,
   CheckVerdict,
@@ -784,13 +785,23 @@ export class Puzzle {
       dealAhead.prepare(await this.workerPuzzle.dealParams(boardArea)))();
   }
 
-  public async newGameFromId(id: string): Promise<string | null> {
+  /** What is played on the board in play, for a link to it (`position-link.ts`). */
+  public async playedOn(): Promise<Played> {
+    return (await this.board()).playedOn();
+  }
+
+  /** Open the board `id` names, with `position` played on it if a link says
+   * one. */
+  public async newGameFromId(
+    id: string,
+    position: Played | null = null,
+  ): Promise<string | null> {
     // The player has gone to another board than the one being looked for.
     this.dealAhead?.stopWaiting();
     this.stopAutoHint("");
     this.setHelpMessage("");
     this.hintPresentation.clear();
-    return this.workerPuzzle.newGameFromId(id);
+    return this.workerPuzzle.newGameFromId(id, position);
   }
 
   public async restartGame(): Promise<void> {

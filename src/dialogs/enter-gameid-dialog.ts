@@ -2,7 +2,9 @@ import { consume } from "@lit/context";
 import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { POSITION_UNREADABLE } from "../engine/contract/played.ts";
 import { puzzleContext } from "../puzzle/main/contexts.ts";
+import { readPosition } from "../puzzle/main/position-link.ts";
 import type { Puzzle } from "../puzzle/main/puzzle.ts";
 import { puzzlePageUrl } from "../routing.ts";
 import { cssWATweaks } from "../utils/css.ts";
@@ -28,6 +30,9 @@ export class EnterGameIDDialog extends SignalWatcher(AppDialog) {
   @state()
   private error?: string;
 
+  /** What the pasted link says is played on the game. */
+  private position: string | null = null;
+
   /** Why the pasted link opens no game, shown on OK. */
   private linkError?: string;
 
@@ -37,6 +42,7 @@ export class EnterGameIDDialog extends SignalWatcher(AppDialog) {
 
   protected override prepare() {
     this.gameid = undefined;
+    this.position = null;
     this.linkError = undefined;
     this.otherPuzzle = undefined;
     this.error = undefined;
@@ -53,7 +59,7 @@ export class EnterGameIDDialog extends SignalWatcher(AppDialog) {
         `
       : this.puzzle?.played &&
           !this.otherPuzzle &&
-          this.gameid !== this.puzzle.currentGameId
+          (this.position !== null || this.gameid !== this.puzzle.currentGameId)
         ? html`
           <wa-callout variant="warning">
             <wa-icon slot="icon" name="warning"></wa-icon>
@@ -77,7 +83,7 @@ export class EnterGameIDDialog extends SignalWatcher(AppDialog) {
             Paste the link to a game
           </div>
           <div slot="hint">
-            The link someone sent you, from Share › This specific game
+            The link someone sent you, from the Share dialog
           </div>
         </wa-input>
         
@@ -103,8 +109,10 @@ export class EnterGameIDDialog extends SignalWatcher(AppDialog) {
     const link = readGameLink(value);
     const game = link && "gameId" in link ? link : null;
     const gameid = game ? game.gameId : value;
-    if (gameid !== this.gameid) {
+    const position = game?.position ?? null;
+    if (gameid !== this.gameid || position !== this.position) {
       this.gameid = gameid;
+      this.position = position;
       this.linkError = link && "error" in link ? link.error : undefined;
       this.otherPuzzle =
         game?.puzzleId && game.puzzleId !== this.puzzle?.puzzleId
@@ -137,17 +145,31 @@ export class EnterGameIDDialog extends SignalWatcher(AppDialog) {
       // The game in progress here stays saved; the puzzle's page reports an ID
       // it cannot load and falls back to its own board.
       window.location.assign(
-        puzzlePageUrl({ puzzleId: this.otherPuzzle, puzzleGameId: this.gameid }),
+        puzzlePageUrl({
+          puzzleId: this.otherPuzzle,
+          puzzleGameId: this.gameid,
+          position: this.position ?? undefined,
+        }),
       );
       return;
     }
-    if (this.gameid && this.gameid === this.puzzle?.currentGameId) {
+    if (
+      this.gameid &&
+      this.position === null &&
+      this.gameid === this.puzzle?.currentGameId
+    ) {
       // The link is to the board already being played: keep the moves.
       this.open = false;
       return;
     }
     if (this.puzzle && this.gameid) {
-      const error = await this.puzzle.newGameFromId(this.gameid);
+      // What does not read is said here by the engine, and opens nothing.
+      const position =
+        this.position === null ? null : await readPosition(this.position);
+      const error =
+        this.position !== null && position === null
+          ? POSITION_UNREADABLE
+          : await this.puzzle.newGameFromId(this.gameid, position);
       if (error) {
         this.error = error;
       } else {

@@ -225,6 +225,22 @@ describe("what is kept", () => {
     expect(h.state()).toMatchObject({ currentMove: 0, canUndo: false });
   });
 
+  it("is not a link's board as it opened, once the game begun there is back", () => {
+    const at = { count: [2] };
+    const begun = driven();
+    begun.m.newGameFromId("t9:g9-1", at);
+    begun.m.processInput(0, 0, LEFT_BUTTON);
+    const saved = begun.m.saveGame();
+    const h = driven();
+    h.m.newGameFromId("t9:g9-1", at);
+    expect(h.m.loadGame(saved)).toBeNull();
+    expect(h.state()).toMatchObject({ boardBefore: null });
+    // The same board from its start lacks what the link had on it.
+    h.m.newGameFromId("t9:g9-1", at);
+    h.m.newGameFromId("t9:g9-1");
+    expect(h.state()).toMatchObject({ boardBefore: "board" });
+  });
+
   it("is a played copy of the board that replaced it", () => {
     const h = played();
     h.m.newGameFromId("t9:g9-1");

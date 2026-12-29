@@ -75,6 +75,7 @@ export interface BoardSurface
     | "dragAddsNothing"
     | "processHover"
     | "formatAsText"
+    | "playedOn"
     | "saveGame"
   > {
   /** The marks of each of the first `count` references of the displayed

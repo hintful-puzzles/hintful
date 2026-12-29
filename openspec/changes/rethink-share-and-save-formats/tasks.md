@@ -1,8 +1,8 @@
 ## Next
 
-3.1. Nothing waits for the owner: the decisions are in `design.md`. The codec of
+4.1. Nothing waits for the owner: the decisions are in `design.md`. The codec of
 section 2 (`contract/played.ts`) writes what differs between two boards, so it is also
-what 3 puts in a link and what 5.1 would write of each move.
+what 5.1 would write of each move.
 
 ## 1. The small ones
 
@@ -23,9 +23,9 @@ what 3 puts in a link and what 5.1 would write of each move.
 
 ## 3. A link to where you are
 
-- [ ] 3.1 Measure the length of a position in a link, on boards full of notes too
-- [ ] 3.2 Offer it beside the link to the board, and open one
-- [ ] 3.3 A QR code of the link; check it is read by a phone's camera
+- [x] 3.1 Measure the length of a position in a link, on boards full of notes too
+- [x] 3.2 Offer it beside the link to the board, and open one
+- [x] 3.3 A QR code of the link; check it is read by a phone's camera
 
 ## 4. One file for everything
 

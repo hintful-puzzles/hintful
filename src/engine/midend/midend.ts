@@ -41,7 +41,7 @@ import {
   type WayForward,
 } from "../contract/hint-refusal.ts";
 import type { MarkRole } from "../contract/hint-words.ts";
-import type { Played } from "../contract/played.ts";
+import { type Played, POSITION_UNREADABLE } from "../contract/played.ts";
 import { NO_SOLUTION_FROM_HERE } from "../contract/solve-failure.ts";
 import type {
   ChangeNotification,
@@ -101,6 +101,8 @@ interface BoardLeft {
   id: string;
   /** Whether its log holds anything. */
   played: boolean;
+  /** What its log begins at, `null` where that is the board as dealt. */
+  from: Played | null;
 }
 
 /** The marks a player's move brings under `Game.rulesOut`, and the board
@@ -160,7 +162,13 @@ export interface EngineCore {
   /** Put the type chosen back to that of the board in play, where there is
    * one: the deal that was to replace it has been given up. */
   returnToBoardType(): void;
-  newGameFromId(id: string): string | null;
+  /** Open the board `id` names, with `position` played on it: what a link to
+   * where someone is says. Such a board starts there, with nothing to undo.
+   * Returns why it does not open, and the board in play is then left. */
+  newGameFromId(id: string, position?: Played | null): string | null;
+  /** What is played on the board in play at the cursor: empty where that is
+   * nothing. */
+  playedOn(): Played;
   /** Step to the board as it started, keeping what was played behind the
    * step. Does nothing where nothing has been played since the start or the
    * last restart. */
@@ -647,7 +655,11 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return this.chosen.turn(params);
   }
 
-  newGameFromId(id: string): string | null {
+  playedOn(): Played {
+    return this.history.length === 0 ? {} : this.position;
+  }
+
+  newGameFromId(id: string, position: Played | null = null): string | null {
     // `<params>:<desc>` (descriptive) or `<params>#<seed>` (random).
     const sep = id.search(/[:#]/);
     if (sep < 0) return DESC_MALFORMED;
@@ -673,6 +685,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     if (generating) return this.deal(params, randomNew(rest), params);
     const loaded = loadDesc(this.game, params, rest);
     if (!loaded.ok) return loaded.error;
+    if (position !== null && !this.reads(loaded.value, position))
+      return POSITION_UNREADABLE;
     const left = this.boardLeft();
     this.chosen.params = this.withBoardTier(paramsStr, params, rest);
     this.startFrom(
@@ -680,8 +694,21 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       rest,
       this.stateZero(params, rest, loaded.value),
       left,
+      undefined,
+      { serial: this.boards + 1, prior: this.before, from: position },
     );
     return null;
+  }
+
+  /** Whether `position` is one of the board `dealt` that this build reads. A
+   * link is untrusted, and says what it likes. */
+  private reads(dealt: State, position: Played): boolean {
+    try {
+      this.game.played.read(dealt, position);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -770,17 +797,23 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
         ),
       ],
       id: this.boardId,
-      played: this.moveLog.length > 0 || this.from !== null,
+      played: this.moveLog.length > 0,
+      from: this.from,
     };
   }
 
   /** What Undo brings back of `left`, now that the board in play has replaced
    * it. An unplayed copy of the board in play is not kept: nothing of it is
    * missing. That is what a deterministic deal leaves (English Pegs), and what
-   * a page leaves when it opens a board by id and then its autosave. */
+   * a page leaves when it opens a board by id, or by a link to where someone
+   * is on it, and then the autosave of the game begun there. */
   private keep(left: BoardLeft | null): BoardLeft | null {
     if (left === null) return null;
-    return left.played || left.id !== this.boardId ? left : null;
+    const missing =
+      left.played ||
+      left.id !== this.boardId ||
+      (left.from !== null && !sameValue(left.from, this.from));
+    return missing ? left : null;
   }
 
   /** Begin play on `dealt`, the state `desc` builds under `params`, with what

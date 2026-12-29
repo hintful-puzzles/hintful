@@ -11,18 +11,29 @@ describe("readGameLink", () => {
     ]) {
       expect(readGameLink(`${origin}/pegs?id=${encodeURIComponent(id)}`)).toEqual({
         gameId: id,
+        position: null,
         puzzleId: "pegs",
       });
     }
     expect(readGameLink("https://example.com/solo/?id=3x3%237")).toEqual({
       gameId: "3x3#7",
+      position: null,
       puzzleId: "solo",
+    });
+  });
+
+  it("reads what is played on the game, where the link says", () => {
+    expect(readGameLink("https://hintful.click/pegs?id=7x7:OO&at=q1Yq")).toEqual({
+      gameId: "7x7:OO",
+      position: "q1Yq",
+      puzzleId: "pegs",
     });
   });
 
   it("leaves the puzzle open when the page names none", () => {
     expect(readGameLink("https://example.com/play?id=7x7:OO")).toEqual({
       gameId: "7x7:OO",
+      position: null,
       puzzleId: null,
     });
   });

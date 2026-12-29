@@ -11,6 +11,10 @@
 /** The layers that differ, by name; one that does not is left out. */
 export type Played = Readonly<Record<string, readonly number[]>>;
 
+/** Why a link's position opens nothing. */
+export const POSITION_UNREADABLE =
+  "This link’s marks can’t be read. It may be cut short, or from a newer version of the app.";
+
 /** How a kind of board writes and reads what was played on it. `dealt` is the
  * board as its desc opens it. */
 export interface PlayedCodec<State> {

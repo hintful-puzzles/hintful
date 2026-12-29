@@ -3,6 +3,7 @@ import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { puzzleContext } from "../puzzle/main/contexts.ts";
+import { writePosition } from "../puzzle/main/position-link.ts";
 import type { Puzzle } from "../puzzle/main/puzzle.ts";
 import { puzzlePageUrl } from "../routing.ts";
 import { cssNative, cssWATweaks } from "../utils/css.ts";
@@ -15,7 +16,13 @@ import "@awesome.me/webawesome/dist/components/details/details.js";
 import "@awesome.me/webawesome/dist/components/dialog/dialog.js";
 import "@awesome.me/webawesome/dist/components/icon/icon.js";
 import "@awesome.me/webawesome/dist/components/input/input.js";
+import "@awesome.me/webawesome/dist/components/qr-code/qr-code.js";
 import "@awesome.me/webawesome/dist/components/textarea/textarea.js";
+
+/** The longest link worth a code, in characters. Screenshots of codes at a
+ * phone's width, tilted and blurred, were read by Chrome's detector up to here
+ * and not at half as much again. */
+const LONGEST_CODE = 600;
 
 @customElement("share-dialog")
 export class ShareDialog extends SignalWatcher(AppDialog) {
@@ -29,10 +36,18 @@ export class ShareDialog extends SignalWatcher(AppDialog) {
   @state()
   private formattedText: string | null = null;
 
+  /** What is played on the board, as its link carries it; `null` where that
+   * is nothing. */
+  @state()
+  private position: string | null = null;
+
   protected override async prepare() {
     this.gameTypeDescription = this.puzzle?.currentParams
       ? await this.puzzle.getParamsDescription(this.puzzle.currentParams)
       : undefined;
+    const played = (await this.puzzle?.playedOn()) ?? {};
+    this.position =
+      Object.keys(played).length === 0 ? null : await writePosition(played);
     this.formattedText = (await this.puzzle?.formatAsText()) ?? null;
   }
 
@@ -48,7 +63,14 @@ export class ShareDialog extends SignalWatcher(AppDialog) {
     const puzzleTypeLink =
       puzzleId && puzzleParams ? puzzlePageUrl({ puzzleId, puzzleParams }).href : null;
     const currentGameLink =
-      puzzleId && gameId ? puzzlePageUrl({ puzzleId, puzzleGameId: gameId }) : null;
+      puzzleId && gameId
+        ? puzzlePageUrl({ puzzleId, puzzleGameId: gameId }).href
+        : null;
+    const positionLink =
+      puzzleId && gameId && this.position
+        ? puzzlePageUrl({ puzzleId, puzzleGameId: gameId, position: this.position })
+            .href
+        : null;
 
     return html`
       <wa-dialog light-dismiss>
@@ -62,11 +84,18 @@ export class ShareDialog extends SignalWatcher(AppDialog) {
             hint: "Challenge a friend to solve the same puzzle",
           })}
           ${this.renderCopyableInput({
+            label: "This game as you have it now",
+            value: positionLink,
+            hint: "With your marks on it, to go on from here on another device",
+          })}
+          ${this.renderCopyableInput({
             label: "This puzzle type",
             value: puzzleTypeLink,
             hint: `Random games of ${typeDescription}`,
           })}
         </wa-details>
+
+        ${this.renderCode(positionLink, currentGameLink)}
         
         ${
           this.formattedText
@@ -92,6 +121,33 @@ export class ShareDialog extends SignalWatcher(AppDialog) {
     `;
   }
 
+  /** A code of the link to where the player is, or to the board where they are
+   * at its start or that link is past what a camera reads. */
+  private renderCode(positionLink: string | null, gameLink: string | null) {
+    const link = [positionLink, gameLink].find(
+      (url) => url !== null && url.length <= LONGEST_CODE,
+    );
+    if (!link) return nothing;
+    const says =
+      link === positionLink
+        ? "This game as you have it now, with your marks on it."
+        : "This specific game, as it was dealt.";
+    return html`
+      <wa-details id="code" name="share">
+        <div slot="summary">QR code</div>
+        <div class="code">
+          <wa-qr-code
+              value=${link}
+              label="QR code of the link"
+              size="480"
+              error-correction="L"
+          ></wa-qr-code>
+        </div>
+        <p>${says} Point another device’s camera at it to open it there.</p>
+      </wa-details>
+    `;
+  }
+
   private renderCopyableInput({
     label,
     hint,
@@ -99,7 +155,7 @@ export class ShareDialog extends SignalWatcher(AppDialog) {
   }: {
     label: string;
     hint?: string;
-    value: string | URL | null;
+    value: string | null;
   }) {
     if (!value) {
       return nothing;
@@ -180,6 +236,30 @@ export class ShareDialog extends SignalWatcher(AppDialog) {
         margin-inline: 0.5em -0.75em;
       }
       
+      .code {
+        /* A camera needs dark on light, whatever the scheme, and a margin of
+         * four squares round the code: a link's code is some 33 across. */
+        align-self: center;
+        box-sizing: border-box;
+        width: min(100%, 26rem);
+        padding: min(8%, 2rem);
+        background-color: white;
+      }
+
+      wa-qr-code {
+        display: block;
+        color: black;
+
+        &::part(qr-code) {
+          /* The component writes the size it draws at on the canvas itself, as
+           * the least it may be too, which is wider than a phone. */
+          display: block;
+          min-width: 0 !important;
+          min-height: 0 !important;
+          height: auto;
+        }
+      }
+
       wa-textarea {
         &::part(textarea) {
           font-family: var(--wa-font-family-code);

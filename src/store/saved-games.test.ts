@@ -41,6 +41,20 @@ function fakePuzzle(puzzleId: string, initialState: string) {
   return fake as typeof fake & Puzzle;
 }
 
+it("finds the game a link's position began, among those of its board", async () => {
+  const puzzle = fakePuzzle("solo", '{"from":{"values":[0,3]}}');
+  const byHand = fakePuzzle("solo", "{}");
+  Object.assign(puzzle, { latestSave: await puzzle.saveGame() });
+  Object.assign(byHand, { latestSave: await byHand.saveGame() });
+  await savedGames.autoSaveGame(puzzle, "autosave-1");
+  await savedGames.autoSaveGame(byHand, "autosave-2");
+  const find = (from?: Record<string, number[]>) =>
+    savedGames.findAutoSaveOfGame("solo", puzzle.currentGameId, from);
+  expect(await find({ values: [0, 3] })).toBe("autosave-1");
+  expect(await find({ values: [0, 4] })).toBeNull();
+  expect(await find()).not.toBeNull();
+});
+
 /** Poll until `predicate()` holds or the budget elapses — liveQuery
  * emits asynchronously, so reactive assertions need a settle window. */
 async function waitFor(predicate: () => boolean, ms = 500): Promise<boolean> {

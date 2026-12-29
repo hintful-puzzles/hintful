@@ -580,13 +580,22 @@ To discard every game in progress, open the
 
 * **This specific game**: a link to the game you are playing, as it was dealt.
   The link carries the board itself, so it opens the same game after the app
-  is updated. It doesn’t carry your progress; for that,
-  [export a save file](#saved-games) or copy as text. Opening a link to a
-  board you are already playing on this device picks up where you left off.
+  is updated. Opening a link to a board you are already playing on this device
+  picks up where you left off.
+
+* **This game as you have it now**: a link to the same game with your marks on
+  it, for going on from here on another device or showing someone where you are.
+  It is there once you have made a mark. It opens with nothing to undo and the
+  timer at zero; to take your moves, time and [checkpoints](#checkpoints) along
+  too, [export a save file](#saved-games).
 
 * **This puzzle type**: a link to the current ::puzzle-type:: type, meaning the
   size, difficulty and any other options. Opening it deals a new random game
   of that type, which makes it the way to pass on a custom type.
+
+* **QR code**: point another device’s camera at it to open the link there. It
+  holds the game as you have it now, or as it was dealt where you have made no
+  mark yet or there are too many for a camera to read. The words under it say which.
 
 * **Copy as text**: the board as plain characters, for pasting into a forum
   post or a message. Use a fixed-width font (“format as code”). Not every

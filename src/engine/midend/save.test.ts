@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { POSITION_UNREADABLE } from "../contract/played.ts";
 import { LEFT_BUTTON } from "../input/pointer.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
 import { fakeGame } from "../testing/fake-game.ts";
@@ -400,6 +401,22 @@ describe("a save whose log does not play", () => {
       timerElapsed: 40,
       cheated: true,
     });
+  });
+
+  it("opens at a link's position, begun, with nothing to undo", () => {
+    const d = driven();
+    expect(d.m.newGameFromId("t9:g9-1", { count: [2] })).toBeNull();
+    expect(d.m.formatAsText()).toBe("count=2");
+    expect(d.state()).toMatchObject({ totalMoves: 0, begun: true });
+    expect(d.last("undo-lost")).toBeNull();
+    expect(d.m.playedOn()).toEqual({ count: [2] });
+  });
+
+  it("leaves the board in play where a link's position does not read", () => {
+    const d = driven();
+    expect(d.m.newGameFromId("t9:g9-1", { count: [2] })).toBeNull();
+    expect(d.m.newGameFromId("t9:g9-1", { other: [1] })).toBe(POSITION_UNREADABLE);
+    expect(d.m.formatAsText()).toBe("count=2");
   });
 
   it("opens at the position where the log plays and leads elsewhere", () => {
