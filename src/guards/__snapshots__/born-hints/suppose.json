@@ -1,10 +1,10 @@
 {
   "fill": "Clue 1 has only black E left, so E must be black, as long as your try holds.",
-  "breaks": "Clues 1 and 3 clash if C is black: clue 1 needs black E and clue 3 needs white E, so black C must fail: try it.",
-  "settles": "If A is black, clues 7 and 4 give white E and black H, so black G must fail next, which makes a new clue: try black A first.",
+  "breaks": "Clues 1 and 3 clash if C is black: clue 1 needs black E and clue 3 needs white E, so black C can't hold: try it.",
+  "settles": "If A is black, clues 7 and 4 give white E and black H, so black G must then lead to a contradiction: try black A first.",
   "trace": "Clue 1 needs white C if E is white, and clue 3 needs white C if E is black, so white C must hold whatever E is: press clue 1 to combine the two.",
   "keep": "Only true clues went into this new clue, and not your try, so white C must hold whatever you try: add it.",
   "combine": "Clues 2 and 4 disagree on C: clue 2 needs white A if C is black, clue 4 needs white A if C is white, so white A must hold whatever C is: combine them.",
-  "filled": "Everything fits, but white B might fit too, so black B isn't proved: take it back, then try a color that will fail.",
-  "spent": "Nothing more follows from white B, and no tries are left, so it can't fail yet: take it back."
+  "filled": "Everything fits, but white B might fit too, so black B isn't proved: take it back, then look for a contradiction.",
+  "spent": "Nothing more follows from white B, and no tries are left, so it can't teach anything yet: take it back."
 }

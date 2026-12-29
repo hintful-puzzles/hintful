@@ -127,7 +127,7 @@ function pressStone(module: FillModule, b: FillBoard, s: Stone): Pressed {
       : {
           why: mayKeep(p)
             ? "Add the new clue first."
-            : "First find out why this clue can't be met: press Why?",
+            : "First follow up the contradiction: press Why? or Skip.",
         };
   if (p.held[x] !== 0) {
     const last = p.guesses.at(-1);

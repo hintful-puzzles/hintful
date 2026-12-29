@@ -108,6 +108,11 @@ met anything that would have made them quit.
   deduction itself: a player who sees them clash knows the color must fail before
   pressing anything. The compiler refuses a step of a board whose hint proves that
   marks its evidence only after its move.
+- **A contradiction is caught, and never a failure** (owner, 2026-12-29). "Your
+  try was wrong", in a red box, read as a scolding at the moment the player had
+  got what they were after. The board says "You caught a contradiction!", says what
+  it rules out, and marks nothing as an error; the prompts, hints and help say
+  "contradiction" where they said "fail".
 - **A band between letters and clues always says what to do next**, and says why a
   press did nothing. The status line stays one length, since a longer one moved the
   board under the player's finger.

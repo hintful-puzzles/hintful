@@ -15,7 +15,6 @@ import { cellSurface, GRID_DARK, INK, INSIDE_WASH } from "../../color/palette.ts
 import {
   COL_BACKGROUND,
   COL_CURSOR,
-  COL_ERROR,
   COL_HINT_OUTLINE,
   FIRST_GAME_SLOT,
   rolePalette,
@@ -239,7 +238,8 @@ function paintBar(dr: GameDrawing, band: Rect, ts: number, on: Prompted): void {
 }
 
 /** How card `i` is drawn: `picked` is the first of two to combine, and the card
- * that broke and the one combined last are those the band speaks of. */
+ * that broke and the one combined last are those the band speaks of. Neither is
+ * marked as an error: a card that breaks is what the player was after. */
 function cardLook(cards: readonly Card[], p: CardsPlay, i: number, picked: number) {
   const made = i >= cards.length - p.made.length;
   const spoken = i === p.broke || i === p.swapped?.card;
@@ -247,7 +247,7 @@ function cardLook(cards: readonly Card[], p: CardsPlay, i: number, picked: numbe
   return {
     label: String(i + 1),
     fill: i === picked ? COL_GUESSED : usefulCard(cards, p, i) ? told : COL_BACKGROUND,
-    edge: i === p.broke ? COL_ERROR : spoken ? COL_TEXT : COL_EDGE,
+    edge: spoken ? COL_TEXT : COL_EDGE,
     rim: i === picked || spoken ? 3 : 1,
   };
 }

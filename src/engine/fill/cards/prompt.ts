@@ -5,7 +5,6 @@
  * hint's to show.
  */
 
-import { joinWith } from "../../contract/hint-words.ts";
 import type { Card, CardsPlay, Stone } from "./cards.ts";
 import {
   cardsOn,
@@ -15,6 +14,7 @@ import {
   letterOf,
   mayKeep,
   stoneOf,
+  valueShown,
 } from "./cards.ts";
 import { letterName, stoneName } from "./names.ts";
 
@@ -46,14 +46,17 @@ function barSays({ dealt, play: p, color }: Prompted) {
   const press = ready ? "Add clue" : "Why?";
   const named = (s: Stone) => stoneName(s, color);
   if (isAsBroken(dealt, p)) {
-    const whose = p.guesses.length > 1 ? "one of your tries" : "your try";
+    const last = p.guesses.at(-1) as number;
+    const ruled =
+      p.guesses.length > 1
+        ? "your tries can't all hold"
+        : `${letterName(last)} can't be ${color(p.held[last])}`;
     const gone = cardsOn(dealt, p)[p.broke as number].filter((s) => !work.includes(s));
-    const rest =
-      gone.length === 0
-        ? ""
-        : `, as ${joinWith(gone.map((s) => `${letterName(letterOf(s))} is proved ${named(s ^ 1).split(" ")[0]}`))}`;
+    const rest = gone
+      .map((s) => ` ${letterName(letterOf(s))} is proved ${color(valueShown(s ^ 1))}.`)
+      .join("");
     return {
-      over: `Clue ${(p.broke as number) + 1} can't be met, so ${whose} was wrong. None of these can hold${rest}:`,
+      over: `You caught a contradiction! Clue ${(p.broke as number) + 1} has nothing left, so ${ruled}.${rest}`,
       press,
     };
   }
@@ -64,8 +67,8 @@ function barSays({ dealt, play: p, color }: Prompted) {
       p.guesses.length > 1 || work.length > 1
         ? `Only true clues went into this, so ${one} must hold, whatever you try:`
         : work[0] === (tried ^ 1)
-          ? `${capital(named(tried))} failed, so this must hold, whatever you try:`
-          : `${capital(named(tried))} failed because it forces ${named(work[0] ^ 1)}, which can't be. So this must hold, whatever you try:`;
+          ? `${capital(named(tried))} leads to a contradiction, so this must hold, whatever you try:`
+          : `${capital(named(tried))} forces ${named(work[0] ^ 1)}, and that leads to a contradiction. So this must hold, whatever you try:`;
     return { over, press };
   }
   const { card, letter, first } = p.swapped;
@@ -91,7 +94,7 @@ export function promptWords(on: Prompted): string {
   const tried = last === undefined ? null : stoneOf(last, p.held[last]);
   const named = (s: Stone) => stoneName(s, on.color);
   if (tried !== null && !p.held.includes(0))
-    return `Everything fits, but that's no proof: ${named(tried ^ 1)} might fit too. Press ${named(tried)} to take it back, then try a color you expect to fail.`;
+    return `Everything fits, but that's no proof: ${named(tried ^ 1)} might fit too. Press ${named(tried)} to take it back, then look for a contradiction.`;
   if (forcedCards(cardsOn(dealt, p), p).length > 0)
     return "A clue has only one left that can hold. Find it and press it.";
   if (picked >= 0)
@@ -101,7 +104,7 @@ export function promptWords(on: Prompted): string {
       ? NO_TRIES
       : `Nothing more follows, and no tries are left. Press ${named(tried)} to take it back.`;
   return tried === null
-    ? "No clue is down to one. Try a color you expect to fail: press a letter's black or white."
+    ? "No clue is down to one. Look for a contradiction: try a color you doubt."
     : `Nothing more follows. Try another color as well, or press ${named(tried)} to take it back.`;
 }
 

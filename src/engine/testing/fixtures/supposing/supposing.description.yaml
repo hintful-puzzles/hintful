@@ -63,11 +63,11 @@ play:
         move: "{name} must be {color}{if now: , as long as your {if many: tries hold | try holds} | }"
       breaks:
         look: "{if clash: {outline card: clues {clues}} clash if {name} is {color}: {needs} and clue {broke} needs {against} | {fit: {outline card: clues {clues}} can't all hold if {name} is {color}: {needs}, and clue {broke} has nothing left | {outline card: clues {clues}} can't all hold if {name} is {color}: {follow} follow, and clue {broke} has nothing left | {outline card: clues {clues}} can't all hold if {name} is {color}: in that order they force {numeral fills} letters, and clue {broke} has nothing left}}"
-        follows: "{ring stone: {stone}} must fail{if alone: | under your {if many: tries | try}}"
+        follows: "{ring stone: {stone}} can't hold{if alone: | under your {if many: tries | try}}"
         move: try it
       settles:
         look: "{if any: if {name} is {color}, {outline card: {if several: clues | clue} {clues}} {if several: give | gives} {follow} | no clue is down to one yet if {name} is {color}}"
-        follows: "{second} must fail next, which makes a new clue"
+        follows: "{second} must then lead to a contradiction"
         move: "try {ring stone: {stone}} first"
       trace:
         look: "{fit: {ring card: clue {card}} needs {needs} if {outline letter: {name}} is {other}, and {if first: clue {broke} | the clue in the bar} needs {rest} if {name} is {held} | {ring card: clue {card}} and {if first: clue {broke} | the clue in the bar} can't both rely on {outline letter: {name}}}"
@@ -84,10 +84,10 @@ play:
       filled:
         look: "everything fits, but {opposite} might fit too"
         follows: "{ring letter: {stone}} isn't proved"
-        move: "take it back, then try a color that will fail"
+        move: "take it back, then look for a contradiction"
       spent:
-        look: "nothing more follows from {ring letter: {stone}}, and {if out: no tries are left | no one more try makes a clue fail}"
-        follows: it can't fail yet
+        look: "nothing more follows from {ring letter: {stone}}, and {if out: no tries are left | no one more try leads to a contradiction}"
+        follows: it can't teach anything yet
         move: take it back
   boards: [6x1g2, 6x1g3]
   hintMarks:

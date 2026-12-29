@@ -155,7 +155,7 @@ left with nothing.
 - **WHEN** clue 1 shows black D or black E, clue 3 shows black D or white E, and
   the hint suggests a try
 - **THEN** clues 1 and 3 are outlined first, and the hint says that they clash if D
-  is white, one needing black E and the other white E, so white D must fail
+  is white, one needing black E and the other white E, so white D can't hold
 
 ### Requirement: Hint: A suggested try leaves a new clue behind
 
@@ -207,3 +207,14 @@ nothing more, and no other clue SHALL move.
 - **WHEN** every place is taken, one by a clue that a proved letter meets, and a
   clue is made
 - **THEN** it is shown in that place, and the rest stay where they are
+
+### Requirement: Look: A contradiction is good news
+
+Where a try leaves a clue with nothing, the board SHALL say that the player caught
+a contradiction and what it rules out, and SHALL mark nothing as an error or a
+mistake.
+
+#### Scenario: White D leaves clue 3 with nothing
+- **WHEN** white D is the only try, and clue 3 has no letter left that can hold
+- **THEN** the board says that a contradiction was caught and that D can't be white,
+  and clue 3 is outlined in no error color

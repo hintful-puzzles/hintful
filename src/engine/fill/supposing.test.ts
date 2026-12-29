@@ -100,7 +100,7 @@ describe("a board of cards", () => {
     expect(game.status(at.board())).toBe("ongoing");
     expect(at.said()).toContain("black C might fit too");
     expect(at.status()).toContain("Tries left: 2");
-    expect(at.stone("c"), "either half takes it back").toContain("Try a color");
+    expect(at.stone("c"), "either half takes it back").toContain("try a color");
     expect(at.play().used).toBe(0);
   });
 
@@ -119,9 +119,11 @@ describe("a board of cards", () => {
     expect(at.stone("d")).toContain("First press the clue");
     expect(at.card(1)).toContain("still has 3");
     expect(at.card(6)).toContain("already met");
-    expect(at.card(2)).toContain("Clue 3 can't be met, so your try was wrong");
+    expect(at.card(2)).toContain(
+      "You caught a contradiction! Clue 3 has nothing left, so C can't be black",
+    );
     expect(at.card(4)).toContain("ruled out none");
-    expect(at.stone("d")).toContain("First find out why");
+    expect(at.stone("d")).toContain("First follow up the contradiction");
     at.skip();
     expect(at.stone("d")).toContain("Add the new clue first");
     expect(at.status()).toContain("Tries left: 1");
