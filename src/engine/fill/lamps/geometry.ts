@@ -65,6 +65,13 @@ export function lampsLayout(
   };
 }
 
+/** The whole row of the lamp whose bulb is in `box`. */
+export const rowOf = (on: LampsLayout, box: Rect): Rect => ({
+  ...box,
+  x: on.plate.x,
+  w: box.x + box.w - on.plate.x,
+});
+
 export const middle = (r: Rect): Point => ({
   x: Math.round(r.x + r.w / 2),
   y: Math.round(r.y + r.h / 2),

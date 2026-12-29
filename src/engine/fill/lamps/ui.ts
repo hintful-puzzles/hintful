@@ -8,6 +8,8 @@ interface LampsUi {
   /** Why the last two lamps pressed made no note, for the status line; empty
    * for none. */
   said: string;
+  /** The lamp that says already what they would have, -1 for none. */
+  saidBy: number;
 }
 
 export const lampsUi = modeSlot<LampsUi>("lamps");

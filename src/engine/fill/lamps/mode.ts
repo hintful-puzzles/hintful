@@ -45,10 +45,10 @@ export const lamps: FillMode = {
         withoutDrag(ui);
         ui.cursor = newCursor(0, 0);
         ui.cursorFromKeyboard = false;
-        lampsUi.put(ui, { picked: -1, said: "" });
+        lampsUi.put(ui, { picked: -1, said: "", saidBy: -1 });
       },
       changed(ui) {
-        Object.assign(lampsUi.of(ui), { picked: -1, said: "" });
+        Object.assign(lampsUi.of(ui), { picked: -1, said: "", saidBy: -1 });
       },
       animLength: (a, b) => mergeLength(module, a, b),
       gesture: (b, ui, ds, move) => lampsGesture(module, b, ui, ds, editOf(id, move)),

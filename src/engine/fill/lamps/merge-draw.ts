@@ -11,9 +11,9 @@ import type { Point, Rect } from "../../contract/types.ts";
 import { drawThickRectOutline } from "../../render/draw.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import type { FillFrame } from "../render.ts";
-import { type LampsLayout, middle } from "./geometry.ts";
+import { type LampsLayout, middle, rowOf } from "./geometry.ts";
 import { layoutOf } from "./input.ts";
-import { type Lamp, shownLamps, switchOf } from "./lamps.ts";
+import { isLit, type Lamp, shownLamps, switchOf } from "./lamps.ts";
 import {
   arrowOn,
   COL_ROW,
@@ -83,9 +83,7 @@ function paintCards(
   size: number,
   values: ArrayLike<number>,
 ): void {
-  const { x } = on.plate;
-  const card = (box: Rect): Rect => ({ ...box, x, w: box.x + box.w - x });
-  for (const { box } of rows) dr.drawRect(card(box), COL_BACKGROUND);
+  for (const { box } of rows) dr.drawRect(rowOf(on, box), COL_BACKGROUND);
   const wire = (box: Rect, s: number): Point => ({
     x: on.switchAt(switchOf(s)).x,
     y: middle(box).y,
@@ -95,11 +93,11 @@ function paintCards(
   for (const { lamp, box } of rows) {
     for (const s of lamp) {
       const r = arrowOn(box) * (note.includes(s) ? 1 : size);
-      if (r >= 1) paintWire(dr, wire(box, s), r, s, values);
+      if (r >= 1) paintWire(dr, wire(box, s), r, s, values, isLit(values, lamp));
     }
     paintBulb(dr, box, lamp, values);
   }
-  for (const { box } of rows) drawThickRectOutline(dr, card(box), 2, COL_TEXT);
+  for (const { box } of rows) drawThickRectOutline(dr, rowOf(on, box), 2, COL_TEXT);
 }
 
 export function paintMerge(

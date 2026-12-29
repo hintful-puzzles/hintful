@@ -20,6 +20,7 @@ import {
   isLive,
   noNote,
   noteOf,
+  saidBy,
   shownLamps,
   switchOf,
   wayOf,
@@ -96,6 +97,7 @@ export function lampsVerbs<D extends Tiled>(
         const pair = picked >= 0 && picked !== i;
         if (pair && noteOf(lamps, picked, i) !== null) return { combine: [picked, i] };
         slot.said = pair ? noNote(lamps, picked, i) : "";
+        slot.saidBy = pair ? saidBy(lamps, picked, i) : -1;
         slot.picked = picked === i ? -1 : i;
         return UI_UPDATE;
       },

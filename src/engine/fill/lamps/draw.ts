@@ -27,7 +27,7 @@ import type { FillBoard, FillModule } from "../board.ts";
 import { paramSpaceOf } from "../board.ts";
 import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import type { FillFrame, FillRender } from "../render.ts";
-import { type LampsLayout, lampsLayout, middle } from "./geometry.ts";
+import { type LampsLayout, lampsLayout, middle, rowOf } from "./geometry.ts";
 import { LAMP, SIDE_OF } from "./hint.ts";
 import { lampsFrom, layoutOf } from "./input.ts";
 import { isLit, isLive, noteOf, shownLamps, UP, wayOf, wireOf } from "./lamps.ts";
@@ -96,13 +96,14 @@ function paintSwitch(
   if (wrong) drawThickRectOutline(dr, { ...up, h: 2 * up.h }, 3, COL_ERROR);
 }
 
-/** Every lamp shown, `picked` ringed, and those that make a note with it. */
+/** Every lamp shown, `picked` ringed, those that make a note with it dotted, and
+ * the row of the one `saidBy` names outlined. */
 function paintLamps(
   module: FillModule,
   dr: GameDrawing,
   on: LampsLayout,
   b: FillBoard,
-  picked: number,
+  { picked, saidBy }: { readonly picked: number; readonly saidBy: number },
 ): void {
   const lamps = lampsOf(module, b);
   const dealt = dealtLamps(module, b).length;
@@ -117,6 +118,8 @@ function paintLamps(
     if (picked >= 0 && !isLit(b.values, lamps[i]) && noteOf(lamps, picked, i) !== null)
       paintDots(dr, at, box.h * 0.45);
   }
+  const said = on.bulb(saidBy);
+  if (said !== null) drawThickRectOutline(dr, rowOf(on, said), 3, COL_TEXT);
 }
 
 function redrawLamps(
@@ -134,7 +137,7 @@ function redrawLamps(
     dr.drawLine({ x: cx, y: on.top }, { x: cx, y: on.plate.y }, COL_FAINT, 1);
   }
   const merge = mergeAt(module, frame);
-  if (merge === null) paintLamps(module, dr, on, b, lampsUi.of(ui).picked);
+  if (merge === null) paintLamps(module, dr, on, b, lampsUi.of(ui));
   else paintMerge(module, dr, ts, b, merge);
   dr.drawRect(on.plate, COL_PLATE);
   const wrong = new Set((mistakes ?? []).map((m) => m.cell));
@@ -165,7 +168,7 @@ function paintMarks(
   }
   for (const { x } of marks.of("outline", LAMP)) {
     const box = on.bulb(x);
-    if (box !== null) outline({ ...box, x: on.plate.x, w: box.x + box.w - on.plate.x });
+    if (box !== null) outline(rowOf(on, box));
   }
   for (const { x } of marks.of("ring", LAMP)) {
     const box = on.bulb(x);

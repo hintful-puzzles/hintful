@@ -75,16 +75,19 @@ export function triangle(at: Point, r: number, s: Wire): Point[] {
 }
 
 /** Wire `s` at `at`: its arrow filled where it is live, struck through where it
- * is dead, and else hollow. */
+ * is dead, and else hollow. It is gray where its lamp needs it no more: dead, or
+ * on a lamp `lit` by another. */
 export function paintWire(
   dr: GameDrawing,
   at: Point,
   r: number,
   s: Wire,
   values: ArrayLike<number>,
+  lit: boolean,
 ): void {
   const dead = isDead(values, s);
-  const color = dead ? COL_FAINT : sideColor(s);
+  const spare = dead || (lit && !isLive(values, s));
+  const color = spare ? COL_FAINT : sideColor(s);
   dr.drawPolygon(triangle(at, r, s), color, color);
   if (!isLive(values, s)) {
     const inner = triangle(at, r * 0.6, s);
@@ -153,6 +156,7 @@ export function paintLamp(
   const wire = (s: Wire): Point => ({ x: on.switchAt(switchOf(s)).x, y: at.y });
   const dash = note ? Math.max(3, Math.round(box.h * 0.14)) : 0;
   paintRow(dr, wire(lamp[0]), at, isLit(values, lamp) ? COL_TEXT : COL_ROW, dash);
-  for (const s of lamp) paintWire(dr, wire(s), arrowOn(box), s, values);
+  for (const s of lamp)
+    paintWire(dr, wire(s), arrowOn(box), s, values, isLit(values, lamp));
   paintBulb(dr, box, lamp, values);
 }

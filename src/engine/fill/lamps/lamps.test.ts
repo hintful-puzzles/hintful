@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { lampsOfText } from "../../testing/lamps-text.ts";
-import { noNote, noteOf, onlyWanted, shownLamps } from "./lamps.ts";
+import { noNote, noteOf, onlyWanted, saidBy, shownLamps } from "./lamps.ts";
 
 describe("two lamps", () => {
   it.each([
@@ -17,11 +17,23 @@ describe("two lamps", () => {
   it.each([
     ["ab.bc", "No switch sets those two apart"],
     ["ab.AB", "Those two disagree on more than one switch"],
-    ["ab.Ac.b", "A lamp you have already says that"],
+    ["ab.Ac.b", "The outlined lamp already says that"],
   ])("%s make nothing, and it is said why", (text, why) => {
     const lamps = lampsOfText(text);
     expect(noteOf(lamps, 0, 1)).toBeNull();
     expect(noNote(lamps, 0, 1)).toBe(why);
+  });
+});
+
+describe("the lamp that already says what two make", () => {
+  it.each([
+    ["ab.Acd.bc", 2],
+    // `bde` says it too, but `d` hides it.
+    ["ab.Ade.bde.d", 3],
+    ["ab.Ac", -1],
+    ["ab.bc", -1],
+  ])("of the first two of %s is %i", (text, by) => {
+    expect(saidBy(lampsOfText(text), 0, 1)).toBe(by);
   });
 });
 

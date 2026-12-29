@@ -68,7 +68,7 @@ export function noNote(lamps: readonly Lamp[], i: number, j: number): string {
   const over = clashes(lamps[i], lamps[j]);
   if (over === 0) return "No switch sets those two apart";
   if (over > 1) return "Those two disagree on more than one switch";
-  return "A lamp you have already says that";
+  return "The outlined lamp already says that";
 }
 
 /** The lamp that lamps `i` and `j` make, or `null` where they make none, or one
@@ -95,4 +95,12 @@ export function shownLamps(lamps: readonly Lamp[]): readonly number[] {
       );
   }
   return shown;
+}
+
+/** The lamp shown that already says what lamps `i` and `j` make, or -1 where they
+ * make none or a new one. */
+export function saidBy(lamps: readonly Lamp[], i: number, j: number): number {
+  const lamp = joined(lamps[i], lamps[j]);
+  if (lamp === null) return -1;
+  return shownLamps(lamps).find((k) => within(lamps[k], lamp)) ?? -1;
 }

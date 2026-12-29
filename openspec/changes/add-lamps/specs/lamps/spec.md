@@ -105,7 +105,8 @@ has one answer, and that way puts no lamp out. The hint SHALL not teach the seco
 ### Requirement: Status bar: Why two lamps made no note
 
 The status bar SHALL say why the last two lamps pressed made no note, until
-something else is done, and SHALL else be empty. It SHALL NOT count the lamps
+something else is done, and SHALL else be empty. Where a lamp shown already says
+what the two would, its row SHALL be outlined for as long. It SHALL NOT count the lamps
 lit, which the board shows.
 
 #### Scenario: Two lamps with nothing between them
@@ -134,7 +135,8 @@ shorter one SHALL take its row. Undoing the note SHALL bring it back.
 ### Requirement: Look: No state is told by color alone
 
 A live wire's arrow SHALL be filled, a dead one's struck through and any other
-hollow, each pointing the way its switch must go. A lamp with every wire dead
+hollow, each pointing the way its switch must go. On a lit lamp only the live
+arrows SHALL keep their color, and the others SHALL be gray. A lamp with every wire dead
 SHALL be crossed, a note SHALL have a dashed row, and a lamp that combines with
 the one picked SHALL have a dotted ring.
 

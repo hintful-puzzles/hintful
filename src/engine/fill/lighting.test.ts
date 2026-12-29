@@ -13,12 +13,14 @@ import { Midend } from "../midend/midend.ts";
 import { randomNew } from "../random/index.ts";
 import { gameOf } from "../testing/fixture-games.ts";
 import { lampsOfText } from "../testing/lamps-text.ts";
+import { renderScenario } from "../testing/render-scenario.ts";
 import type { FillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import { middle, rowsFor } from "./lamps/geometry.ts";
 import { layoutOf } from "./lamps/input.ts";
 import { DOWN, shownLamps, UP, wireOf } from "./lamps/lamps.ts";
 import { LAMP_TIERS, onlyWantedMet, tierOfLamps } from "./lamps/plan.ts";
+import { COL_DOWN, COL_UP } from "./lamps/row-draw.ts";
 import { answersIn, dealtLamps, lampsOf } from "./lamps/state.ts";
 
 const game = gameOf("lighting") as unknown as FillGame;
@@ -94,6 +96,19 @@ describe("a board of lamps", () => {
       lampsOfText("acD")[0],
     );
     expect(at.says()).toBe("");
+  });
+
+  it("grays the arrows a lit lamp no longer needs", () => {
+    /** How many arrows on the rows are drawn in each side's color, up then down. */
+    const colored = (moves: { set: number[] }[]) => {
+      const { ops } = renderScenario({ game, id: `s4:${DESC}`, moves }).recording;
+      return [COL_UP, COL_DOWN].map(
+        (c) => ops.filter((o) => o.op === "polygon" && o.outline === c).length,
+      );
+    };
+    expect(colored([])).toEqual([7, 5]);
+    // d up lights two lamps, whose a, b and B turn gray, and D is dead.
+    expect(colored([{ set: [3, UP] }])).toEqual([5, 3]);
   });
 
   it("shows a note being made, and one undone at once", () => {

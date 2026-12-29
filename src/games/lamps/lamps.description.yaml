@@ -25,7 +25,8 @@ help:
     - heading: Reading the board
       body: |-
         An arrow is filled where its wire is live, and struck through where the
-        switch is set the other way. A lamp whose every wire is struck through
+        switch is set the other way. Once a lamp is lit, the arrows it no longer
+        needs turn gray. A lamp whose every wire is struck through
         has a red cross, so one of its switches must be wrong.
     - heading: Combining two lamps
       body: |-
