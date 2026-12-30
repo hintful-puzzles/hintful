@@ -1,7 +1,6 @@
 ## Next
 
-The gate, the push and the archive. The progress count
-(which games should say what is left) goes to the owner as a proposal.
+Nothing. Which games should say what is left goes to the owner as a proposal.
 
 ## 1. The engine
 
@@ -19,4 +18,4 @@ The gate, the push and the archive. The progress count
 
 - [x] 3.1 Guides and specs say what holds
 - [x] 3.2 Looked at in the app: Lamps' menu and an old link, a help page with advice and one without, a status bar of three parts
-- [ ] 3.3 The gate passes, pushed, archived
+- [x] 3.3 The gate passes, pushed, archived

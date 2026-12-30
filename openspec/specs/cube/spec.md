@@ -306,7 +306,7 @@ squares.
 
 ### Requirement: Status bar: Cube's status bar reads the count of rolls
 
-`statusbarText` SHALL read `Moves: ` and the number of rolls that led to the
+The status bar SHALL read `Moves: ` and the number of rolls that led to the
 position on display.
 
 #### Scenario: An undone roll is not counted

@@ -445,7 +445,7 @@ run of the same barrel onto a target.
 
 ### Requirement: Status bar: Sokoban's status bar counts moves
 
-Sokoban's `statusbarText` SHALL give the pushes made, one for each square a barrel is
+Sokoban's status bar SHALL give the pushes made, one for each square a barrel is
 pushed, and no walk: a tap walks any distance and a key one square, so a count of walks
 would say which the player used. The words that open the bar on a finished board, or
 after Solve, are the engine's and the same in every game.

@@ -1265,7 +1265,7 @@ The gate SHALL fail when a game has no spec, nor one in an open change's
 delta, when a title leads with no subject, and when the subjects are out of
 order. It SHALL fail when a spec has nothing under Rules, Params, Description
 or Controls, or under Hint, Status bar or Generation for a game with `hint`,
-`statusbarText` or `difficulty`, reading what a game has from the record of
+`statusParts` or `difficulty`, reading what a game has from the record of
 each `Game` object that a test holds to it.
 
 #### Scenario: A change adds a requirement to a game's spec

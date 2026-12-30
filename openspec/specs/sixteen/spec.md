@@ -366,7 +366,7 @@ would stop that gate opening and replace a complete plan with a partial one.
 
 ### Requirement: Status bar: Sixteen's status bar counts the moves
 
-`statusbarText` SHALL return "Moves: N", `N` being the moves made on the board
+The status bar SHALL return "Moves: N", `N` being the moves made on the board
 shown, with ` (min M)` after it where the exact search finds a shortest line of
 `M` moves from the board as dealt, and ` (par K)` where it finds none, `K` the
 moves of the line the engine finds, or of the shuffle where the params state one

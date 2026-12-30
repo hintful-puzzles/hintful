@@ -52,7 +52,7 @@ describe("a game's move target", () => {
     }
   });
 
-  it("was met by boards of each kind", () => {
+  itOverWholeSweep("was met by boards of each kind", () => {
     for (const boards of Object.values(met)) expect(boards).toBeGreaterThan(BOARDS * 2);
   });
 });

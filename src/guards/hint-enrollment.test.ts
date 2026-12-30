@@ -212,6 +212,8 @@ const BUILDS_ITS_OWN_BOARDS: Record<string, string> = {
     "menu itself: which of its lines are one board (the params with the tier " +
     "set aside), and whether a tier the menu leaves out is one any of its " +
     "boards would accept.",
+  "src/guards/move-target-games.test.ts":
+    "asks for each game's Unreasonable level, which Path offers in its Custom dialog alone",
   "src/guards/params-declared.test.ts":
     "Labels the default params at every tier and deals no board: what it " +
     "checks is the words, which no board can change.",

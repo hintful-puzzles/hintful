@@ -460,7 +460,7 @@ request SHALL offer the moves up to and including the key block's next one.
 
 ### Requirement: Status bar: Slide's status bar counts moves beside the minimum
 
-`statusbarText` SHALL read `Moves: {n}`, the displayed move count, followed
+The status bar SHALL read `Moves: {n}`, the displayed move count, followed
 by ` (min {m})`, the fewest moves the engine finds for the board as dealt. The
 number older descriptions end with SHALL be read, change nothing and never be
 written.
