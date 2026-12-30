@@ -287,7 +287,8 @@ hint:
 id:
   - { pieces: block, main: 1, wall: ground, gate: field }
   - { at: goal, before: "," }
-  - { number: par, before: ",", optional: true }
+  # The fewest moves, which the engine works out.
+  - { unusedNumber: "," }
 play:
   gestures:
     shift: { hold: a, toward: n }

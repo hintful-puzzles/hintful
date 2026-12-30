@@ -53,6 +53,8 @@ import type {
   EncodedParams,
   GameStatus,
   KeyLabel,
+  MovesReadout,
+  MoveTarget,
   OtherRun,
   Point,
   PresetMenuEntry,
@@ -326,6 +328,12 @@ export interface EngineCore {
   /** Hold the solve timer while the player cannot be playing (the page is
    * hidden); animation still ticks. */
   setTimerPaused(paused: boolean): void;
+  /** Whether the board in play may have a target nobody has worked out yet,
+   * which the player wants shown. */
+  targetDue(): boolean;
+  /** Work it out, where it is due, and say it. A search, so the caller chooses
+   * when. */
+  findTarget(): void;
   /** Whether the player's system asks for reduced motion, which makes the win
    * flash a still one. */
   setReducedMotion(reduced: boolean): void;
@@ -461,6 +469,11 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * that finds nothing tells them only to carry on, and does not count. With
    * `cheated`, what makes a time read as assisted; saved alongside it. */
   private helped = false;
+  /** What the player may aim at on the board in play, `null` where it has none
+   * and `"due"` until it is worked out. */
+  private target: MoveTarget | "due" | null = "due";
+  /** The last `moves-change` sent. */
+  private lastMoves: MovesReadout | null = null;
   /** The last `timer-change` sent, as a comparable key, so the per-frame tick
    * reports only when the readout changes. */
   private lastTimerKey: string | null = null;
@@ -589,6 +602,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     const params = this.paramsToDeal(fitTo);
     if (kept !== null && kept.params === this.game.encodeParams(params, true)) {
       this.begin(params, kept.desc, kept.aux, this.chosen.params);
+      this.target = kept.target;
+      this.sayTarget();
       return null;
     }
     return this.deal(params, randomNew(freshSeed()), this.chosen.params);
@@ -862,6 +877,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     this.hints.clearOverlays();
     this.timerElapsed = 0;
     this.helped = false;
+    this.target = "due";
     this.clearAnimation();
     this.emitIdChange();
     this.emitParamsChange();
@@ -1746,7 +1762,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     // Merge into the retained set, then apply onto the live ui and repaint —
     // a preference like "highlight crossed edges" or "vertex style" changes
     // what `redraw` paints.
-    if (this.prefs.merge(values)) this.syncTimer();
+    if (this.prefs.merge(values)) this.showReadouts();
     this.showPreferences();
   }
 
@@ -1755,8 +1771,14 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   replacePreferences(values: ConfigValues): void {
     const fresh = this.history.length > 0 ? this.game.newUi(this.history[0]) : null;
     this.prefs.replace(values, fresh);
-    this.syncTimer();
+    this.showReadouts();
     this.showPreferences();
+  }
+
+  /** Say the timer and the move target as the preferences now have them. */
+  private showReadouts(): void {
+    this.syncTimer();
+    if (this.history.length > 0 && this.game.moveTarget) this.emitStatusBar();
   }
 
   /** Put the retained preferences on the board in play, if there is one. */
@@ -1892,12 +1914,25 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       this.pos = Math.min(env.pos, this.history.length - 1);
       // A log may play and still lead elsewhere, where a rule has changed: the
       // player is owed the board they left.
-      if (env.position !== undefined && !sameValue(this.position, env.position))
+      if (env.position !== undefined && !this.standsAt(env.position))
         return "its moves lead to another position";
       return null;
     } catch (e) {
       return (e as Error).message;
     }
+  }
+
+  /** Whether the board in play stands at `position`, as this build would write
+   * it: an older one may have held a layer that is gone. */
+  private standsAt(position: Played): boolean {
+    const { read, write, counts = [] } = this.game.played;
+    const dealt = this.dealtAs(this.desc);
+    const uncounted = (at: Played): Played =>
+      Object.fromEntries(Object.entries(at).filter(([name]) => !counts.includes(name)));
+    return sameValue(
+      uncounted(this.position),
+      uncounted(write(dealt, read(dealt, position))),
+    );
   }
 
   /** Open `env` at the position it holds, its log dropped. Whether it holds
@@ -2034,6 +2069,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   }
 
   private emitTimer(): void {
+    this.emitMoves();
     if (this.replaying) return;
     const timer: TimerReadout | null = this.prefs.showTimer
       ? {
@@ -2045,6 +2081,51 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     if (key === this.lastTimerKey) return;
     this.lastTimerKey = key;
     this.emit({ type: "timer-change", timer });
+  }
+
+  targetDue(): boolean {
+    return (
+      this.target === "due" &&
+      this.prefs.showTarget &&
+      this.history.length > 0 &&
+      this.game.moveTarget !== undefined
+    );
+  }
+
+  findTarget(): void {
+    if (!this.targetDue()) return;
+    this.target = this.game.moveTarget?.of(this.dealt, this.aux) ?? null;
+    this.sayTarget();
+  }
+
+  /** The target the player is shown: none while they have it switched off, and
+   * none on a board Solve has finished, whose count is not theirs. */
+  private shownTarget(): MoveTarget | null {
+    if (!this.prefs.showTarget || this.cheated || this.target === "due") return null;
+    return this.target;
+  }
+
+  private sayTarget(): void {
+    this.emitStatusBar();
+    this.emitMoves();
+  }
+
+  private emitMoves(): void {
+    if (this.replaying) return;
+    const { moveTarget } = this.game;
+    const target = this.shownTarget();
+    const moves: MovesReadout | null =
+      target === null || moveTarget === undefined
+        ? null
+        : {
+            count: moveTarget.count(this.state),
+            target,
+            called: moveTarget.called,
+            assisted: this.helped,
+          };
+    if (sameValue(moves, this.lastMoves)) return;
+    this.lastMoves = moves;
+    this.emit({ type: "moves-change", moves });
   }
 
   timer(tplus: number, shown = tplus): void {
@@ -2346,7 +2427,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       ? completionStatus(
           this.statusOf(this.state) === "solved",
           this.cheated,
-          this.game.statusbarText(this.state, this.ui),
+          this.game.statusbarText(this.state, this.ui, this.shownTarget()),
         )
       : "";
     const looking = this.hints.looking;

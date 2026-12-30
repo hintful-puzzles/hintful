@@ -2536,8 +2536,8 @@ reach, `on`, a carried layer), [`slide`](../src/games/slide/slide.description.ya
 (paths that leave, and marks between them), [`cube`](../src/games/cube/cube.description.yaml)
 (a board of cells alone, faces, dealt tables),
 [`samegame`](../src/games/samegame/samegame.description.yaml) (a component,
-a view, a score the checker holds at 0), [`flood`](../src/games/flood/flood.description.yaml) (a board layer,
-an open domain the checker windows),
+a view, a score the checker holds at 0), [`flood`](../src/games/flood/flood.description.yaml) (a press
+that names a value, a layer and a number no longer held),
 [`netslide`](../src/games/netslide/netslide.description.yaml) (barriers as a
 dealt table), [`numgame`](../src/games/numgame/numgame.description.yaml) and
 [`untangle`](../src/games/untangle/untangle.description.yaml) (open domains,
@@ -3230,11 +3230,22 @@ moves never listed).
   those, and the sides follow. One setting's `letter` may be `""`, written
   first and bare (`7h4e2`), and a menu's board is named so. Exemplar: the
   `tubing` fixture.
-- **A size the deal finds is written by the ID** (`number`, Flood's limit),
-  as `par` is: it is the board's, read where the setting's sizes are, and
-  no setting gives it. Exemplar: the
+- **A size the deal finds is written by the ID** (`number`, Numgame's goal):
+  it is the board's, read where the setting's sizes are, and no setting
+  gives it. Exemplar: the
   [`tinting`](../src/engine/testing/fixtures/tinting/tinting.description.yaml)
   fixture.
+- **A board's move target is its planner's to give** (`Planner.aims`,
+  [`planner.ts`](../src/engine/position/planners/planner.ts)), and a
+  description says nothing of it. The status bar says `min` where the planner
+  proves its line a shortest one and `par` where the line is only good, and no
+  board is lost on it. A new planner claims `few` once its line is measured
+  against the shortest on boards small enough to exhaust: those that have it
+  were within a tenth or so, and one twice as long as need be gives none,
+  since a par nobody could miss is no aim. A move that weighs 0 (`weighs`)
+  needs `counted`, what the others are called: count what the planner plans,
+  as Sokoban counts pushes. `src/guards/move-target-games.test.ts` holds each
+  game's line to its target.
 - **One press makes one move, or the one it makes `otherwise`**: the second
   is tried only where the first is not legal.
 - **A press may give the value its square shows** (`of: L`), where the move
@@ -3374,10 +3385,8 @@ moves never listed).
 - **`looks` tries each move a fixed depth ahead** and makes the best by one
   measure of a region grown from a cell
   ([`looks.ts`](../src/engine/position/planners/looks.ts)): it is upstream's Flood
-  planner, and makes its choices in its order, so the deal finds upstream's
-  limit. It proves nothing of a rival, so it gives no fact. Where its line
-  runs out of moves before the finish, as `lose` makes it near a limit, the
-  hint and Solve refuse. Exemplar: the
+  planner, and makes its choices in its order. It proves nothing of a rival,
+  so it gives no fact. Exemplar: the
   [`pouring`](../src/engine/testing/fixtures/pouring/pouring.description.yaml)
   fixture.
 - **`clears` searches a board of groups that fall for a line that clears
@@ -3424,10 +3433,7 @@ moves never listed).
   holds unmade. A relation's source is read before there is a board, so it
   reads the grid's geometry alone.
 - **Or each cell of a layer of free values at random** (`deal.random`),
-  dealt again while finished. Its `limit` writes a size the ID carries: the
-  moves of `looks`'s line, played with that size unbounded, and a number
-  setting only the deal reads (`extra`), as Flood's limit is its planner's
-  count and a leniency. A board so small that every deal of it is finished
+  dealt again while finished. A board so small that every deal of it is finished
   would be dealt again for ever, so `play.bounds` refuses it (Flood's least
   area, 2): a planning game states the sides' bounds as a fill game does,
   but for a tier's, since its tiers are what its deal aims at. Its `play.bounds.dealt` are held
@@ -3442,9 +3448,8 @@ moves never listed).
   every board it deals is cleared by the line it was built by. The `falling`
   fixture holds it to the hint's search, and Same Game is its game.
 - **A menu's lists by name may have one called `(unnamed)`**, whose boards
-  its settings name, as upstream leaves Flood's boards of three and four
-  colors; and a number's `unsaid` may be a value, which a board's name then
-  leaves out in place of the default (Flood's extra moves, at 0), or
+  its settings name; and a number's `unsaid` may be a value, which a board's name then
+  leaves out in place of the default, or
   `never`, where a menu's boards differ by it and each should say it
   (Numgame's large numbers).
 - **Wires are the description's `network`**
@@ -3553,8 +3558,12 @@ moves never listed).
   `not`, on either side of `iff` or `=`, on the left of `implies`, in a
   `forall`'s `where`, inside an aggregate, or through another definition.
   Only a planning game's rules may state one.
-- **A layer `over: board` is one value** (Flood's count of fills), read by
+- **A layer `over: board` is one value** (Same Game's score), read by
   its name alone and set by an assignment with no `for`.
+- **A layer or an ID's number that is gone is still read**
+  (`unusedLayers`, an `unusedNumber` last in the `id`, `unusedLetters` in the
+  params): a player holds saves and links that have it. Exemplar: Flood,
+  which had a limit of moves.
 - **A layer of `domain: integers` holds any safe integer** (Numgame's
   numbers, Untangle's points), in a `Float64Array`. A term that reads one is
   exact: a double while it is a safe integer and a `bigint` past that, so
@@ -3637,7 +3646,8 @@ whose positions number at most `CHECKED_POSITIONS`
   with its `Dealt`, built by the game's own code (Cube's small arenas). The
   checker refuses such a description without the file.
 - **An open layer is searched over its window** (`checked`, a set of
-  values; Flood's count, to one fill past the limit). A move out of the
+  values; the `tinting` fixture's count of presses, to one past its limit). A
+  move out of the
   window ends that line, and the results count the positions with one, so
   a claim is refuted only by a line inside the window. The checker refuses
   a claim over an open layer with no window as beyond it.

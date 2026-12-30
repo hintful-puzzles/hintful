@@ -39,12 +39,12 @@ hint:
     toClear: "7x8p3m5:6,7,0,1,3,7,5,7,00100202000100120020000001000000000000002200000100010000,5"
 
 ids:
-  - id: "5x5p2m3:0,2,3,2,4,4,0100000200000000000000000,3"
+  - id: "5x5p2m3:0,2,3,2,4,4,0100000200000000000000000"
     holds:
       position.puck: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     writesBack: true
-  # The fewest moves may be left out.
-  - {id: "5x5p2m3:0,2,3,2,4,4,0100000200000000000000000", writesBack: true}
+  # The fewest moves, which older IDs end with, are read and not kept.
+  - {id: "5x5p2m3:0,2,3,2,4,4,0100000200000000000000000,3", opens: 5x5p2m3}
   # Two pucks on one square, a puck off the board, one puck short, a wall too
   # few, and a digit that is no wall.
   - {id: "5x5p2m3:0,2,0,2,4,4,0100000200000000000000000", refused: '/./'}
@@ -67,7 +67,7 @@ positions:
     moves: [{move: slide, b: 10, n: 11}]
     holds: {position.puck: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}
     status: ongoing
-    statusbar: "Moves: 1 (min 3)"
+    statusbar: "Moves: 1 (min 2)"
   # The other goes up to the wall below (2, 1) and no further.
   - id: "5x5p2m3:0,2,2,4,4,4,0100000200000000000000000"
     moves: [{move: slide, b: 22, n: 17}]

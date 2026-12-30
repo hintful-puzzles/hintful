@@ -25,8 +25,6 @@ export interface Encoding {
   readonly position: Layers;
   /** What the board deals: its relations, a network's table and its sizes. */
   readonly dealt: object;
-  /** The fewest moves the deal found finish the board, where it found them. */
-  readonly par: number | null;
   readonly variations: readonly string[];
 }
 
@@ -41,7 +39,6 @@ export interface Decoding {
   readonly bounds: ValueBounds;
   readonly position: Record<string, Int32Array | Float64Array>;
   readonly dealt: Record<string, number[][] | Across | number>;
-  par: number | null;
   /** The checks that wait on the desc's end: a desc too long is the more
    * obvious fault. */
   readonly afterEnd: (() => void)[];

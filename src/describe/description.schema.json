@@ -1540,7 +1540,7 @@
                   "weighs",
                   "draw",
                   "losses",
-                  "limit",
+                  "counted",
                   "score",
                   "left",
                   "noMistakes",
@@ -1575,7 +1575,8 @@
                   { "required": ["sticks"] },
                   { "required": ["blank"] },
                   { "required": ["at"] },
-                  { "required": ["number"] }
+                  { "required": ["number"] },
+                  { "required": ["unusedNumber"] }
                 ]
               }
             }
@@ -1592,7 +1593,7 @@
                     "weighs",
                     "draw",
                     "losses",
-                    "limit",
+                    "counted",
                     "score",
                     "left",
                     "noMistakes",
@@ -2768,10 +2769,12 @@
               "minLength": 1,
               "description": "What the status bar of a planning game calls the boards the player's own moves have lost, with how many, from the first one on (`Snags`). Undo and Redo do not change the count, and a save keeps it. Stated where the game has a `lose`, and only there."
             },
-            "limit": {
-              "type": "string",
-              "minLength": 1,
-              "description": "The size of a planning game that the status bar says beside the moves made, as their limit (`Moves: 3 (limit 23)`): one the `id` writes as a `number`, as Flood's is. Not where `left` counts paths in place of the moves."
+            "counted": {
+              "type": "array",
+              "prefixItems": [{ "type": "string" }, { "type": "string" }],
+              "items": false,
+              "minItems": 2,
+              "description": "What a planning game's status bar and solved message call the moves counted, one and several (`[push, pushes]`), where `weighs` counts only some of them. Not where `left` counts pieces in place of the moves."
             },
             "score": {
               "type": "string",
@@ -4419,16 +4422,25 @@
                 "type": "object",
                 "required": ["number"],
                 "additionalProperties": false,
-                "description": "A number of a planning game's board. `par` is the fewest moves the deal found finish it (`deal.carve`), which the status bar says beside the count. Any other is a size that no setting gives, read as the board's and refused outside its range (Flood's limit of fills). One that is `optional` is the last segment, and an ID that ends before its `before` is of a board whose number is not known.",
+                "description": "A number of a planning game's board: a size that no setting gives, read as the board's and refused outside its range (Numgame's goal).",
                 "properties": {
                   "number": {
                     "type": "string"
                   },
                   "before": {
                     "type": "string"
-                  },
-                  "optional": {
-                    "const": true
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["unusedNumber"],
+                "additionalProperties": false,
+                "description": "The last segment of a planning game's ID, a number older IDs end with after this mark: read where it is there, changing nothing, and never written (Flood's limit of fills).",
+                "properties": {
+                  "unusedNumber": {
+                    "type": "string",
+                    "minLength": 1
                   }
                 }
               },
@@ -4889,13 +4901,19 @@
         },
         "unusedLetters": {
           "type": "object",
-          "description": "Bare letters older game IDs write for a setting this game has no field for, each after the size and the settings written with it, or after the tier (Adjacent's `a` after the size, from when it was dealt as a mode of Unequal; Rectangles' after its `e`): read, changing nothing, and never written.",
+          "description": "Letters older game IDs write for a setting this game has no field for, with its number where it had one, each after the size and the settings written with it, or after the tier (Adjacent's `a` after the size, from when it was dealt as a mode of Unequal; Rectangles' after its `e`): read, changing nothing, and never written.",
           "propertyNames": {
             "pattern": "^[a-zA-Z]$"
           },
           "additionalProperties": {
             "enum": ["size", "tier"]
           }
+        },
+        "unusedLayers": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "description": "Layers of the position a planning game no longer has, which older saves hold: read, changing nothing (Flood's count of fills)."
         },
         "tierAliases": {
           "type": "object",
@@ -5182,20 +5200,6 @@
                       }
                     ]
                   }
-                }
-              }
-            },
-            "limit": {
-              "type": "object",
-              "description": "Beside `random`: the size `size`, which the ID writes (`id` `number`), is the count of moves of the hint's `looks` planner's line from the start, played with no limit, plus the number setting `extra`, which only the deal reads. A start the line does not finish is dealt again. Any game whose limit is the planner's count and a leniency: Flood.",
-              "required": ["size", "extra"],
-              "additionalProperties": false,
-              "properties": {
-                "size": {
-                  "type": "string"
-                },
-                "extra": {
-                  "type": "string"
                 }
               }
             },

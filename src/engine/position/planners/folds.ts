@@ -428,6 +428,7 @@ export const foldsPlanner: Builder<FoldsMove> = (cx, how) => {
     );
   return {
     finds: true,
+    aims: "fewest",
     plan(s) {
       const planned = on(s).plan();
       if (planned === null) return searchRefusal({ kind: "lost" });

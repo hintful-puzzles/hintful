@@ -24,6 +24,7 @@ import { spots } from "./segments/spots.ts";
 import { sticks } from "./segments/sticks.ts";
 import { table } from "./segments/table.ts";
 import { tubes } from "./segments/tubes.ts";
+import { unusedNumber } from "./segments/unused-number.ts";
 import { values } from "./segments/values.ts";
 
 /** Every segment kind, by the key an `id:` entry of it holds. A kind is read
@@ -35,6 +36,7 @@ const SEGMENT_KINDS = {
   ropes,
   joins,
   number,
+  unusedNumber,
   values,
   table,
   tubes,
@@ -67,9 +69,6 @@ export const turnedOf = (
 export interface PositionStart<P, B> {
   readonly position: P;
   readonly dealt: B;
-  /** The fewest moves the deal found finish it, or `null` where the desc does
-   * not say. */
-  readonly par: number | null;
 }
 
 /** The desc of a board `w` wide that starts so, `dealt` with its sizes, with
@@ -80,10 +79,9 @@ export const encodePosition = (
   {
     position,
     dealt,
-    par,
     variations = [],
   }: PositionStart<Layers, object> & { readonly variations?: readonly string[] },
-): string => codec.encode(id, { w, position, dealt, par, variations });
+): string => codec.encode(id, { w, position, dealt, variations });
 
 /** What `desc` starts a board of these sizes and variations from, whose
  * finished layers `finished` gives where a list's pieces are theirs, and whose
@@ -104,11 +102,10 @@ export const decodePosition = (
       bounds,
       position: {},
       dealt: {},
-      par: null,
       afterEnd: [],
     };
     codec.decode(id, cx);
     r.end();
     for (const check of cx.afterEnd) check();
-    return { position: cx.position, dealt: cx.dealt, par: cx.par };
+    return { position: cx.position, dealt: cx.dealt };
   });

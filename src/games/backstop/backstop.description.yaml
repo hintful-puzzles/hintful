@@ -200,7 +200,8 @@ id:
   - { spots: puck }
   - { at: goal, before: "," }
   - { values: wall, digits: true, before: "," }
-  - { number: par, before: ",", optional: true }
+  # The fewest moves, which the engine works out.
+  - { unusedNumber: "," }
 deal:
   start: >-
     corners of wall laid at random, no two touching, and a stub of wall out

@@ -1408,6 +1408,7 @@ export const pushesPlanner: Builder<PushesMove> = (cx, how) => {
     pusher(how, cx.spaceOf(s), s.position, cx.rulesOf(s));
   return {
     finds: true,
+    aims: "few",
     plan(s) {
       const planner = on(s);
       planner.agrees();

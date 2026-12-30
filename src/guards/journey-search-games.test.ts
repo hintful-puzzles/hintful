@@ -85,7 +85,7 @@ describe("the search of a game of held pieces", () => {
         expect(found).toEqual(
           byRules(planner.journeys, planner.main, rules, sp, s.position),
         );
-        expect(found.fewest).toBe(s.board.par);
+        expect(game.moveTarget?.of(s)).toEqual({ moves: found.fewest, proved: true });
         return found.fewest ?? 0;
       });
       // A board one journey finishes would compare little.

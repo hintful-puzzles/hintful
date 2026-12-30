@@ -19,6 +19,7 @@
 import { expect, it } from "vitest";
 import { loadVerdict } from "../engine/contract/desc-error.ts";
 import { paramsError } from "../engine/game-id/params.ts";
+import type { PositionSegment } from "../engine/position/desc.ts";
 import { BORN_GAMES } from "../engine/testing/born-games.ts";
 import { REGISTERED_GAMES } from "../engine/testing/enrollment.ts";
 import { writtenBack } from "../engine/testing/game-cases.ts";
@@ -50,7 +51,17 @@ it("every desc an earlier build dealt loads", () => {
   expect(refused).toEqual([]);
 });
 
-it("a born game writes each of them back as it was", () => {
+/** `desc` without the number its game reads and no longer writes, where the
+ * last segment of the game's ID is one. */
+function asWritten(compiled: Readonly<Record<string, unknown>>, desc: string): string {
+  const play = compiled["play"] as { id?: readonly PositionSegment[] } | undefined;
+  const last = play?.id?.at(-1);
+  if (last === undefined || !("unusedNumber" in last)) return desc;
+  const [number] = desc.match(new RegExp(`${last.unusedNumber}\\d+$`)) ?? [""];
+  return desc.slice(0, desc.length - number.length);
+}
+
+it("a born game writes each of them back as it was, less a number it dropped", () => {
   const differ: string[] = [];
   let descs = 0;
   for (const { id, game, compiled } of BORN_GAMES) {
@@ -59,7 +70,8 @@ it("a born game writes each of them back as it was", () => {
       for (const desc of list) {
         descs++;
         const written = writtenBack(game, compiled, params, desc);
-        if (written !== desc) differ.push(`${id} ${params}:${desc} written ${written}`);
+        if (written !== asWritten(compiled, desc))
+          differ.push(`${id} ${params}:${desc} written ${written}`);
       }
   }
   expect(descs).toBeGreaterThanOrEqual(700);

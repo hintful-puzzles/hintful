@@ -367,13 +367,10 @@ export function arranged<P extends Layers, M, B>(
 
 /** The start a deal makes at random: each cell of `random` a value from the
  * least to the most its bounds give, and each layer of `zero` 0, a count of
- * the board where it is `board`. With `limit`, the size `size` is the moves
- * of the hint's planner from it, played with no limit, and the number setting
- * `extra`. */
+ * the board where it is `board`. */
 export interface RandomStart {
   readonly random: string;
   readonly zero: readonly { readonly layer: string; readonly board: boolean }[];
-  readonly limit: { readonly size: string; readonly extra: string } | null;
 }
 
 /** An unfinished position `start` deals at random on a board of `size` cells,

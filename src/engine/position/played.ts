@@ -19,10 +19,12 @@ const WAITS = "#waits";
  * them the layer's length. */
 const WHOLE = "#whole";
 
-export function positionPlayed<P extends Layers, B>(): PlayedCodec<
-  PositionState<P, B>
-> {
+/** `unused` are layers older saves hold and the game no longer has. */
+export function positionPlayed<P extends Layers, B>(
+  unused: readonly string[] = [],
+): PlayedCodec<PositionState<P, B>> {
   return {
+    counts: [COUNT],
     write: (dealt, now) =>
       playedOf({
         ...Object.fromEntries(
@@ -51,6 +53,7 @@ export function positionPlayed<P extends Layers, B>(): PlayedCodec<
             ];
           }),
         ) as unknown as P;
+        for (const name of unused) layer(name);
         const [count = 0] = layer(COUNT);
         const pairs = layer(WAITS);
         const waits = Array.from({ length: pairs.length / 2 }, (_, i) => ({

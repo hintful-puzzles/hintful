@@ -70,7 +70,7 @@ export type PositionPlayJson = Stated<
     | "weighs"
     | "draw"
     | "losses"
-    | "limit"
+    | "counted"
     | "score"
     | "left"
     | "noMistakes"
@@ -111,6 +111,7 @@ export type PositionSegmentJson = Extract<
   | { blank: string }
   | { at: string }
   | { number: string }
+  | { unusedNumber: string }
 >;
 
 /** A gesture that holds a piece. */
@@ -436,6 +437,7 @@ export type PlanningJson = Stated<
     | "variations"
     | "catalog"
     | "unusedLetters"
+    | "unusedLayers"
     | "sizeLetters"
     | "tiers"
     | PlanningOnly

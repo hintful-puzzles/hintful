@@ -17,8 +17,8 @@ const id = [{ network: "wire", across: "beside", wraps: "round" }] as const;
 function read(w: number, h: number, round: number, desc: string) {
   const start = decodePosition(id, { w, h, sizes: { round } }, desc);
   if (!start.ok) return null;
-  const { position, dealt, par } = start.value;
-  const written = encodePosition(id, w, { position, dealt: { round, ...dealt }, par });
+  const { position, dealt } = start.value;
+  const written = encodePosition(id, w, { position, dealt: { round, ...dealt } });
   return { wire: [...position["wire"]], beside: dealt["beside"] as Across, written };
 }
 

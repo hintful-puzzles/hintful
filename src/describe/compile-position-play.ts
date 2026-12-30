@@ -1421,18 +1421,17 @@ function drawnPair(draw: Drawn, { position, space }: PlanningJson) {
 }
 
 /** Whether a planning game's deal reads setting `id`: the limit it carves to, how
- * many moves it shuffles by or its movers' goal takes, the share of barriers, the moves its limit adds, a
+ * many moves it shuffles by or its movers' goal takes, the share of barriers, a
  * deck's count, or how many ropes have a fixed end. */
 function readByDeal(deal: PlanningJson["deal"]): (id: string) => boolean {
   const limits = piecesStarts(deal).map(
     (s) => ("carve" in s ? s.carve : s.scatter).limit,
   );
-  const { shuffle, network, limit, cards, ropes, movers } = deal ?? {};
+  const { shuffle, network, cards, ropes, movers } = deal ?? {};
   return (id) =>
     limits.includes(id) ||
     shuffle?.times === id ||
     network?.barriers === id ||
-    limit?.extra === id ||
     movers?.slides === id ||
     ropes?.fixes?.by === id ||
     (cards?.decks ?? []).some((d) => d.count === id);
@@ -1440,7 +1439,7 @@ function readByDeal(deal: PlanningJson["deal"]): (id: string) => boolean {
 
 /** A planning game's settings, each one that gives a size, a ruleset or a
  * variation, or one its deal reads: the limit it carves to, how many moves
- * it shuffles by, the share of barriers, the moves its limit adds, or how many
+ * it shuffles by, the share of barriers, or how many
  * ropes have a fixed end. Nothing of such a game reads
  * another. A size that neither a setting gives nor the ID writes, one that
  * both do, or a second ruleset field, is refused. */
@@ -1492,8 +1491,7 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
 /** The sizes the ID writes, each in a `number` segment of its own. */
 export const sizesWritten = (
   id: readonly PositionSegmentJson[] = [],
-): readonly string[] =>
-  id.flatMap((s) => ("number" in s && s.number !== "par" ? [s.number] : []));
+): readonly string[] => id.flatMap((s) => ("number" in s ? [s.number] : []));
 
 /** The layers the ID writes as free values, each with the least and most a
  * desc holds and its domain's least, refused unless the domain is `range(a,
@@ -1924,6 +1922,7 @@ function writtenBy(
   if ("network" in s) return [s.network, networkOf(json).across];
   if ("paths" in s) return [s.paths, s.way, s.head];
   if ("blank" in s) return [s.blank];
+  if ("unusedNumber" in s) return [];
   if ("joins" in s) return [s.joins];
   if ("circle" in s) return s.circle;
   if ("sticks" in s) return [s.sticks, s.meets ?? [], s.dots ?? []].flat();
@@ -2075,8 +2074,8 @@ function segmentsOf(
       throw new CompileError(`id: ${name} is written twice`);
   if (id.filter((s) => "paths" in s).length > 1)
     throw new CompileError("id: a board has one segment of paths");
-  for (const [i, s] of id.entries())
-    checkSegment(s, i === id.length - 1, id, applied, turning);
+  checkUnused(id);
+  for (const s of id) if (!("unusedNumber" in s)) checkSegment(s, id, applied, turning);
   // The tables a solid's rolls fill are read off the board's params.
   const rolled = Object.values(rollsOf(applied) ?? {});
   const dealt = [
@@ -2106,11 +2105,16 @@ function checkOnce(at: string, applied: PlanningJson): void {
     throw new CompileError(`id: at ${at}, no layer of 0 and 1 that is 1 once`);
 }
 
-/** Refuses a segment of the ID that does not fit the board, `last` where it
- * ends the ID. */
+/** Refuses a number nothing reads that does not end the ID, which is where an
+ * older one holds it. */
+function checkUnused(id: readonly Segment[]): void {
+  if (id.slice(0, -1).some((s) => "unusedNumber" in s))
+    throw new CompileError("id: an unusedNumber is the last segment");
+}
+
+/** Refuses a segment of the ID that does not fit the board. */
 function checkSegment(
-  s: Segment,
-  last: boolean,
+  s: Exclude<Segment, { unusedNumber: string }>,
   id: readonly Segment[],
   applied: PlanningJson,
   turning: Turning | null,
@@ -2140,7 +2144,7 @@ function checkSegment(
     return;
   }
   if ("number" in s) {
-    checkNumber(s, last, applied);
+    checkNumber(s, applied);
     return;
   }
   if ("at" in s) {
@@ -2228,27 +2232,20 @@ function checkBlank(
     );
 }
 
-/** Refuses a number segment that is neither the par nor a size of its own,
- * or an optional one not last and after something. */
+/** Refuses a number segment that is no size of its own. */
 function checkNumber(
-  { number, before, optional }: Extract<Segment, { number: string }>,
-  last: boolean,
+  { number }: Extract<Segment, { number: string }>,
   applied: PlanningJson,
 ): void {
   if (Object.hasOwn(applied.position, number) || relationIn(applied, number))
     throw new CompileError(`id: ${number} is a number and what the board holds`);
   const { grid } = applied.space;
   if (
-    number !== "par" &&
-    (!Object.hasOwn(applied.sizes, number) ||
-      isName(grid?.w ?? null, number) ||
-      isName(grid?.h ?? null, number))
+    !Object.hasOwn(applied.sizes, number) ||
+    isName(grid?.w ?? null, number) ||
+    isName(grid?.h ?? null, number)
   )
-    throw new CompileError(`id: ${number}, no par and no size of its own`);
-  if (optional === true && (!last || (before ?? "") === ""))
-    throw new CompileError(
-      `id: an optional ${number} is the last segment, after something`,
-    );
+    throw new CompileError(`id: ${number}, no size of its own`);
 }
 
 /** Refuses a bits segment of neither a 0-or-1 layer nor a relation, or of
@@ -2296,7 +2293,7 @@ function segmentRead(s: Segment, applied: PlanningJson, turning: Turning | null)
   if ("circle" in s)
     // The circle is laid on the square the points are drawn on.
     return { ...s, density: densityOf(applied) };
-  if ("number" in s && s.number !== "par") {
+  if ("number" in s) {
     const { min, max } = applied.sizes[s.number];
     return { ...s, least: min, ...(max === undefined ? {} : { most: max }) };
   }
@@ -2614,14 +2611,14 @@ function checkMistakes(
 
 /** What the status bar counts: paths or gems left where the id writes paths
  * or the board draws cells, places left where they are the pieces marked as
- * waiting, a limit the id writes in place of the moves, and
+ * waiting, only some of the moves where some weigh nothing, and
  * a score that is a count over the board. */
 function checkStatusBar(
   json: PlanningJson,
   applied: PlanningJson,
   id: ReturnType<typeof segmentsOf>,
   draw: Draws,
-  { left, limit, score }: PlayJson,
+  { left, counted, score, weighs = {} }: PlayJson,
 ): void {
   if (
     left !== undefined &&
@@ -2632,12 +2629,10 @@ function checkStatusBar(
     throw new CompileError(
       "play left: a count of paths, of gems or of places marked as waiting, and the id writes no paths, the board draws no cells and marks no places",
     );
-  if (
-    limit !== undefined &&
-    (left !== undefined || !sizesWritten(json.id).includes(limit))
-  )
+  const some = Object.values(weighs).some((n) => n.k === "num" && n.v === 0);
+  if (some !== (counted !== undefined) || (some && left !== undefined))
     throw new CompileError(
-      `play limit: ${limit} is no size the id writes, or the status bar counts paths in place of the moves`,
+      "play counted: names the moves counted where some weigh 0, and only there, and the status bar counts them",
     );
   if (score !== undefined) {
     const layer = Object.hasOwn(applied.position, score)
@@ -2793,7 +2788,7 @@ export function positionPlayBlock(
     default: byDefault,
     draw,
     losses,
-    limit,
+    counted,
     score,
     left,
     noMistakes,
@@ -2823,7 +2818,6 @@ export function positionPlayBlock(
     planner !== undefined && ("slides" in planner || "stages" in planner)
       ? planner.layer
       : undefined;
-  const unused = retiredLetters(json, settings);
   const rolls = rollsOf(applied);
   // A field left undefined is left out of the JSON.
   const out = {
@@ -2839,12 +2833,12 @@ export function positionPlayBlock(
     noTranspose,
     waits: waitsPlayed(waits),
     losses,
-    limit,
+    counted,
     score,
     left,
     shuffles,
     places,
-    ...(unused.length === 0 ? {} : { unused }),
+    ...retired(json, settings),
     ...(tiers === null ? {} : { tiers }),
     ...(tierless.length === 0 ? {} : { tierBounds: tierless }),
     id,
@@ -2877,6 +2871,21 @@ function playSize(json: PlanningJson, settings: readonly SettingOut[]) {
   if (list !== null && json.play?.noTranspose !== undefined)
     throw new CompileError("play noTranspose: a list board is never turned");
   return list ?? sums ?? { w, h };
+}
+
+/** What an old ID or save may still hold, by where the engine reads it. */
+function retired(json: PlanningJson, settings: readonly SettingOut[]) {
+  const unused = retiredLetters(json, settings);
+  const unusedLayers = unusedLayersOf(json);
+  return { ...(unused.length === 0 ? {} : { unused }), unusedLayers };
+}
+
+/** The layers an old save may still hold, none of them one the position has. */
+function unusedLayersOf({ unusedLayers, position }: PlanningJson) {
+  for (const name of unusedLayers ?? [])
+    if (Object.hasOwn(position, name))
+      throw new CompileError(`unusedLayers: the position has ${name}`);
+  return unusedLayers;
 }
 
 /** The letters an old ID may still hold, retired, so no setting takes one. */

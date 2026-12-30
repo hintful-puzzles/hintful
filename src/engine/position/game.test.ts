@@ -502,26 +502,26 @@ describe("numbered pieces in a planning game's desc", () => {
   });
 });
 
-describe("a cell and a number in a planning game's desc", () => {
+describe("a cell and an unused number in a planning game's desc", () => {
   const segments = [
     { bits: "wall" },
     { at: "goal", before: ",", once: 1 },
-    { number: "par", before: ",", optional: true },
+    { unusedNumber: "," },
   ] as const;
   const size = { w: 3, h: 2 };
   const read = (desc: string) => decodePosition(segments, size, desc);
 
   it.each([
-    ["80,2,1,14", 5, 14],
-    ["80,1,0,0", 1, 0],
-    ["80,0,1", 3, null],
-  ])("are read from %s, and written back", (desc, cell, par) => {
+    ["80,2,1,14", 5],
+    ["80,1,0,0", 1],
+    ["80,0,1", 3],
+  ])("are read from %s, and the cell alone written back", (desc, cell) => {
     const start = read(desc);
     if (!start.ok) throw new Error(start.error);
     expect(start.value.position["goal"].indexOf(1)).toBe(cell);
     expect(start.value.position["goal"].filter((v) => v !== 0)).toHaveLength(1);
-    expect(start.value.par).toBe(par);
-    expect(encodePosition(segments, size.w, start.value)).toBe(desc);
+    const written = desc.split(",").slice(0, 3).join(",");
+    expect(encodePosition(segments, size.w, start.value)).toBe(written);
   });
 
   it.each([
@@ -529,21 +529,9 @@ describe("a cell and a number in a planning game's desc", () => {
     ["a row past the last", "80,0,2"],
     ["no row", "80,1"],
     ["nothing after the number's comma", "80,1,1,"],
-    ["a number past the most", "80,1,1,1000001"],
     ["more after the number", "80,1,1,4,"],
   ])("are refused with %s", (_, desc) => {
     expect(read(desc).ok).toBe(false);
-  });
-
-  it("are refused without the number, where it is not optional", () => {
-    const [bits, at] = segments;
-    const always = [bits, at, { number: "par", before: "," }] as const;
-    expect(decodePosition(always, size, "80,1,1").ok).toBe(false);
-    const start = decodePosition(always, size, "80,1,1,6");
-    if (!start.ok) throw new Error(start.error);
-    expect(() => encodePosition(always, 3, { ...start.value, par: null })).toThrow(
-      "no par",
-    );
   });
 });
 
@@ -570,11 +558,23 @@ describe("the status bar of a board shuffled by a number of moves", () => {
   });
 
   it.each([
-    ["3x2b2m7", "Moves: 0 (target 7)"],
-    ["3x2b2", "Moves: 0"],
-  ])("gives the number as the target, and nothing for none: %s", (id, said) => {
-    const s = mixed.newState(mixed.decodeParams(id), "80,00");
-    expect(mixed.statusbarText(s, mixed.newUi(s))).toBe(said);
+    ["3x2b2m7", 7],
+    ["3x2b2", null],
+  ])(
+    "holds the number as a line that finishes it, and nothing for none: %s",
+    (id, by) => {
+      const s = mixed.newState(mixed.decodeParams(id), "80,00");
+      expect(s.board.shuffled).toBe(by);
+    },
+  );
+
+  it.each([
+    [{ moves: 7, proved: false }, "Moves: 0 (par 7)"],
+    [{ moves: 5, proved: true }, "Moves: 0 (min 5)"],
+    [null, "Moves: 0"],
+  ])("says a target as par, or as the least where it is proved", (target, said) => {
+    const s = mixed.newState(mixed.decodeParams("3x2b2"), "80,00");
+    expect(mixed.statusbarText(s, mixed.newUi(s), target)).toBe(said);
   });
 });
 
@@ -631,7 +631,7 @@ describe("a planning game's desc", () => {
   });
 });
 
-describe("a limit the desc writes, on `tinting`", () => {
+describe("a board lost on a count, on `tinting`", () => {
   const tint = positionParts("tinting", tinting);
   const read = (params: string, desc: string) =>
     tint.newState(tint.decodeParams(params), desc);
@@ -639,11 +639,8 @@ describe("a limit the desc writes, on `tinting`", () => {
   const start = read("2x1c3", "20,1");
   const missed = tint.executeMove(start, { move: "press", c: 1 });
 
-  it("is said beside the moves, and the board is lost at it", () => {
-    expect(tint.statusbarText(start, tint.newUi(start))).toBe("Moves: 0 (limit 1)");
+  it("takes no move once it is lost", () => {
     expect(tint.status(missed)).toBe("lost");
-    const ui = tint.newUi(missed);
-    expect(tint.statusbarText(missed, ui)).toBe("Moves: 1 (limit 1)");
     // A lost board takes no move.
     expect(() => tint.executeMove(missed, { move: "press", c: 0 })).toThrow(
       "unrecognized",

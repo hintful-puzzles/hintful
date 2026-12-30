@@ -7,6 +7,7 @@ import { cssWATweaks } from "../../utils/css.ts";
 import { sleep } from "../../utils/timing.ts";
 import { puzzleContext } from "../main/contexts.ts";
 import { dealNewGame } from "../main/deal-actions.ts";
+import { movesAgainstTarget } from "../main/move-target.ts";
 import type { Puzzle } from "../main/puzzle.ts";
 import { formatElapsed } from "../main/timer.ts";
 
@@ -26,6 +27,10 @@ function hash(s: string): number {
 function pick<T>(array: ReadonlyArray<T>, index: number): T {
   return array[Math.abs(index) % array.length];
 }
+
+/** How a board was finished, in `how`: a time, or so many moves. */
+const finishedIn = (how: string, assisted: boolean): string =>
+  assisted ? `Finished in ${how}, with help` : `Solved in ${how}`;
 
 @customElement("puzzle-end-notification")
 export class PuzzleEndNotification extends SignalWatcher(LitElement) {
@@ -77,6 +82,8 @@ export class PuzzleEndNotification extends SignalWatcher(LitElement) {
     switch (this.puzzle.status) {
       case "solved":
         message = pick(PuzzleEndNotification.solvedMessages, hashCode);
+        // Over the target is solved all the same, and is not that.
+        if (message === "Perfect!" && this.overTarget) message = "Solved!";
         actions.push(html`<slot name="extra-actions-solved"></slot>`);
         break;
 
@@ -103,7 +110,7 @@ export class PuzzleEndNotification extends SignalWatcher(LitElement) {
           @click=${this.handleDialogClick}
       >
         <div part="header">
-          <div part="message" id="message">${message}${this.renderTime()}</div>
+          <div part="message" id="message">${message}${this.renderTime()}${this.renderMoves()}</div>
           <wa-button part="dismiss" appearance="plain" @click=${this.handleDismissClick}>
             <wa-icon library="system" name="xmark" variant="solid" label="Close"></wa-icon>
           </wa-button>
@@ -123,9 +130,24 @@ export class PuzzleEndNotification extends SignalWatcher(LitElement) {
   private renderTime() {
     const timer = this.puzzle?.timer ?? null;
     if (timer === null || this.puzzle?.status === "lost") return nothing;
-    const time = formatElapsed(timer.seconds);
     return html`<div part="time">
-      ${timer.assisted ? `Finished in ${time}, with help` : `Solved in ${time}`}
+      ${finishedIn(formatElapsed(timer.seconds), timer.assisted)}
+    </div>`;
+  }
+
+  private get overTarget(): boolean {
+    const moves = this.puzzle?.moves ?? null;
+    return moves !== null && moves.count > moves.target.moves;
+  }
+
+  /** The moves made against the board's target, for a player who has that on.
+   * The time above it has said whether there was help. */
+  private renderMoves() {
+    const moves = this.puzzle?.moves ?? null;
+    if (moves === null || this.puzzle?.status === "lost") return nothing;
+    const made = movesAgainstTarget(moves);
+    return html`<div part="moves">
+      ${this.puzzle?.timer ? made : finishedIn(made, moves.assisted)}
     </div>`;
   }
 
@@ -321,7 +343,8 @@ export class PuzzleEndNotification extends SignalWatcher(LitElement) {
         font-weight: var(--wa-font-weight-semibold);
         line-height: var(--wa-line-height-condensed);
       }
-      [part~="time"] {
+      [part~="time"],
+      [part~="moves"] {
         margin-block-start: var(--wa-space-2xs);
         font-size: var(--wa-font-size-s);
         font-weight: var(--wa-font-weight-normal);

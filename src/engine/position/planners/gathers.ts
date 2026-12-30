@@ -44,6 +44,7 @@
  * the board the roll is made from.
  */
 
+import type { MoveTarget } from "../../contract/types.ts";
 import { hashWords, PositionStore } from "../../hint/position-store.ts";
 import type { SearchOutcome } from "../../hint/search-outcome.ts";
 import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
@@ -435,10 +436,9 @@ export function gatherer<
    * allowance runs out after the first line, or no target lowers the
    * potential, the plan stops there, and the next request carries on from
    * wherever the player is. */
-  const planned = (): { line: Roll[]; finished: boolean } => {
-    const allowance = { left: how.budget };
-    const at = here.slice();
-    const line: Roll[] = [];
+  const planned = (): { line: Roll[]; finished: boolean; searches: number } => {
+    const [allowance, at] = [{ left: how.budget }, here.slice()];
+    const legs: (readonly Roll[])[] = [];
     while (paintedOf(at) > packer.floor) {
       const next = potential(packer, at, window, allowance);
       if (next === "spent" || next.line.length === 0) break;
@@ -446,9 +446,10 @@ export function gatherer<
         packer.roll(at, r);
         at.set(packer.buf);
       }
-      line.push(...next.line);
+      legs.push(next.line);
     }
-    return { line, finished: paintedOf(at) <= packer.floor };
+    const [line, searches] = [legs.flat(), legs.length];
+    return { line, finished: paintedOf(at) <= packer.floor, searches };
   };
 
   /** The compiled move rolling across side `r` from tile `t`. */
@@ -526,8 +527,21 @@ export function gatherer<
 
   const agrees = (): void => assertAgrees(packer, here, how, base, rules, moveOf);
 
-  return { find, plan, agrees };
+  return { find, plan, planned, agrees };
 }
+
+/** The moves a plan gives to aim at. A search that reaches the finish at once
+ * finds a shortest line, and each further one it is joined of adds rolls: two
+ * were 8% over the best a beam found on the octahedron, and the icosahedron's
+ * seven 51% (2026-12-30). */
+const aimOf = (plan: {
+  readonly line: readonly unknown[];
+  readonly finished: boolean;
+  readonly searches: number;
+}): MoveTarget | null =>
+  plan.finished && plan.searches <= 2
+    ? { moves: plan.line.length, proved: plan.searches === 1 }
+    : null;
 
 /** The hint is the plan told in legs; Solve is the whole plan, where it
  * reaches the finish. */
@@ -538,6 +552,7 @@ export const gathersPlanner: Builder<GathersMove> = (cx, how) => {
     gatherer(how, tiledOf(s), s.position, cx.rulesOf(s));
   return {
     finds: true,
+    aims: (dealt) => aimOf(on(dealt).planned()),
     plan(s) {
       const planner = on(s);
       planner.agrees();

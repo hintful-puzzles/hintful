@@ -110,7 +110,7 @@ export function scattered(
 }
 
 /**
- * A start scattered on a board of params `p`, and its par. `rules` are the
+ * A start scattered on a board of params `p`. `rules` are the
  * board's, and `easier` those it is to be harder than. A board either search
  * gives up on is dealt again, so the hint can search every board dealt from
  * its opening.
@@ -125,7 +125,7 @@ export function scatteredStart<P extends Layers, M extends { readonly move: stri
   }: { readonly rules: PositionRules<P, M>; readonly easier: PositionRules<P, M> },
   sp: GridSpace,
   rng: RandomState,
-): { readonly position: P; readonly par: number } {
+): P {
   const { journeys, main, budget } = start.scatter;
   const withPieces = piecesOn<P>(start.layers, journeys.pieces, sp);
   const empty = withPieces(new Int32Array(sp.cells.length));
@@ -146,12 +146,12 @@ export function scatteredStart<P extends Layers, M extends { readonly move: stri
     const pieces = scattered(sp, main, where, start, rng);
     const found = search.furthest(withPieces(pieces), bounds);
     if (found === null || found.journeys < least) continue;
-    const { position, journeys: par } = found;
-    // A line as long as the par is no shorter, so it is not looked for.
-    if (freer.fewest(position, { budget, limit: par - 1 }).kind !== "found") continue;
+    const { position, journeys: taken } = found;
+    // A line as long as that is no shorter, so it is not looked for.
+    if (freer.fewest(position, { budget, limit: taken - 1 }).kind !== "found") continue;
     const fewest = search.fewest(position, { budget });
-    if (fewest.kind !== "found" || fewest.line.length !== par)
+    if (fewest.kind !== "found" || fewest.line.length !== taken)
       throw new Error("position: a journey that cannot be taken back");
-    return { position, par };
+    return position;
   }
 }

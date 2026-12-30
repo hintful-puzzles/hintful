@@ -117,12 +117,12 @@ describe("a scattered start", () => {
 
   // Each board is searched again by its rules, which is nearly all this file
   // costs. The same is asked of every deal, so two boards are enough.
-  it("takes its par under the rule, and fewer without it", () => {
+  it("takes at least its least under the rule, and fewer without it", () => {
     for (const seed of SEEDS.slice(0, 2)) {
-      const { position, par } = deal(seed, 99);
-      expect(par).toBeGreaterThanOrEqual(3);
-      expect(fewest(ruled, position)).toBe(par);
-      expect(fewest(free, position)).toBeLessThan(par);
+      const position = deal(seed, 99);
+      const needed = fewest(ruled, position) ?? 0;
+      expect(needed).toBeGreaterThanOrEqual(3);
+      expect(fewest(free, position)).toBeLessThan(needed);
     }
   });
 
@@ -131,7 +131,7 @@ describe("a scattered start", () => {
   });
 
   it("takes no more than the limit, though that is under its least", () => {
-    for (const seed of SEEDS.slice(0, 3)) expect(deal(seed, 2).par).toBe(2);
+    for (const seed of SEEDS.slice(0, 3)) expect(fewest(ruled, deal(seed, 2))).toBe(2);
   });
 
   it("is refused where a journey cannot be taken back", () => {
@@ -155,7 +155,11 @@ describe("a start each ruleset has of its own", () => {
     const fewest = (rails: number) =>
       byRules(railing.play.gesture, 1, railing.rules(sp, { rails }, []), sp, s.position)
         .fewest;
-    return { par: s.board.par ?? 0, main: s.position.wagon.indexOf(1), fewest };
+    return {
+      par: game.moveTarget?.of(s)?.moves ?? 0,
+      main: s.position.wagon.indexOf(1),
+      fewest,
+    };
   };
 
   it("is carved under one, and scattered under the other to need it", () => {

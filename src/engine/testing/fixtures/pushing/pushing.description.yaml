@@ -120,6 +120,8 @@ play:
     - { cells: goal, painters: [floor, target] }
     - { cells: crate, painters: [floor, barrel] }
     - { mover: man, pushes: push }
+  weighs: { walk: "0" }
+  counted: [push, pushes]
   boards: [6x5]
   noMistakes: Any line of pushes that finishes wins.
   hintMarks:

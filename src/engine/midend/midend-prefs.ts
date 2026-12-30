@@ -7,10 +7,14 @@ import { RULES_OUT_PREF } from "./rules-out.ts";
  * game beside the game's own `prefs`. */
 export const SHOW_TIMER_PREF = "show-timer";
 
+/** The preference key of the move target, which the engine offers in every game
+ * that has one. */
+export const SHOW_TARGET_PREF = "show-target";
+
 /** What of a game its preferences are read with. */
 type PrefsGame<Ui> = Pick<
   Game<unknown, unknown, unknown, Ui, unknown>,
-  "prefs" | "rulesOut"
+  "prefs" | "rulesOut" | "moveTarget"
 >;
 
 /**
@@ -30,6 +34,8 @@ export class Preferences<Ui> {
    * readout is small enough that a player who does not want it can switch it
    * off, where one who does would not know to look. */
   public showTimer = true;
+  /** The `show-target` preference, on for the reason the timer's is. */
+  public showTarget = true;
   /** The {@link RULES_OUT_PREF} preference, off until the player asks for it:
    * marks they did not make are a surprise to one who has not. */
   public bringRuledOut = false;
@@ -45,6 +51,8 @@ export class Preferences<Ui> {
     const rulesOut = this.game.rulesOut;
     if (rulesOut) items[RULES_OUT_PREF] = { type: "boolean", name: rulesOut.name };
     items[SHOW_TIMER_PREF] = { type: "boolean", name: "Show timer" };
+    if (this.game.moveTarget)
+      items[SHOW_TARGET_PREF] = { type: "boolean", name: "Show move target" };
     return { items };
   }
 
@@ -57,19 +65,23 @@ export class Preferences<Ui> {
     }
     if (this.game.rulesOut) values[RULES_OUT_PREF] = this.bringRuledOut;
     values[SHOW_TIMER_PREF] = this.showTimer;
+    if (this.game.moveTarget) values[SHOW_TARGET_PREF] = this.showTarget;
     return values;
   }
 
   /** Merge `values` into the retained set (the form may submit only the
-   * changed keys). Whether they set the timer's preference. */
+   * changed keys). Whether they set one of the engine's
+   * readouts, the timer or the move target. */
   public merge(values: ConfigValues): boolean {
     this.values = { ...this.values, ...values };
     // The engine's own preferences are read here and never reach `applyTo`.
     const showTimer = values[SHOW_TIMER_PREF];
     if (showTimer !== undefined) this.showTimer = asChecked(showTimer);
+    const showTarget = values[SHOW_TARGET_PREF];
+    if (showTarget !== undefined) this.showTarget = asChecked(showTarget);
     const bring = values[RULES_OUT_PREF];
     if (bring !== undefined) this.bringRuledOut = asChecked(bring);
-    return showTimer !== undefined;
+    return showTimer !== undefined || showTarget !== undefined;
   }
 
   /** Forget every value set and {@link merge} `values`. `fresh` is a new board's
@@ -80,6 +92,7 @@ export class Preferences<Ui> {
       for (const p of this.game.prefs ?? []) this.values[p.kw] = p.get(fresh);
     }
     this.showTimer = true;
+    this.showTarget = true;
     this.bringRuledOut = false;
     this.merge(values);
   }

@@ -24,7 +24,7 @@ import type { MarkedDeadEnd } from "../contract/hint-refusal.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { GATED, LISTED } from "../contract/sections.ts";
 import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
-import type { Point, Size } from "../contract/types.ts";
+import type { GameStatus, MoveTarget, Point, Size } from "../contract/types.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
@@ -112,7 +112,6 @@ import { pickInput } from "./pick-input.ts";
 import type { AxisOf } from "./pieces.ts";
 import { type Pile, piledStart } from "./pile-deal.ts";
 import { folder } from "./planners/folds.ts";
-import { looksLine } from "./planners/looks.ts";
 import { mender } from "./planners/mends.ts";
 import { merger } from "./planners/merges.ts";
 import { reacher } from "./planners/reaches.ts";
@@ -172,9 +171,9 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     /** What the status bar calls the boards the player lost, in a game that
      * has a lost position. */
     readonly losses?: string;
-    /** The size the status bar says beside the count of moves, as their
-     * limit, in a game whose desc writes one. */
-    readonly limit?: string;
+    /** What the moves counted are called, one and several, in a game that
+     * counts only some of its moves. */
+    readonly counted?: readonly [one: string, many: string];
     /** The count of the board the moves score, which the status bar says
      * after the moves, in a game that scores them. */
     readonly score?: string;
@@ -187,6 +186,8 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     /** The layer of the pieces that Solve places as the finished board has
      * them, in a game whose planner may find no line of moves. */
     readonly places?: string;
+    /** Layers older saves hold and the position no longer has. */
+    readonly unusedLayers?: readonly string[];
     /** Whether the cursor wraps round the board's edges. */
     readonly wrap?: true;
     readonly id: readonly PositionSegment[];
@@ -606,8 +607,8 @@ export function positionParts<P extends Layers, M extends Named, B, D extends st
       ...(play.noMistakes === undefined ? {} : { "mistakes.find": play.noMistakes }),
       ...(unturned === null ? {} : { transposeParams: unturned }),
     },
-    statusbarText: (s, ui) =>
-      `${progress(cx, s)}${powered(cx, s)}${selectedText(cx, s, ui)}${ui.deaths ? `   ${play.losses}: ${ui.deaths}` : ""}${ui.refused ? `   ${ui.refused}` : ""}`,
+    statusbarText: (s, ui, target = null) =>
+      `${progress(cx, s, target)}${powered(cx, s)}${selectedText(cx, s, ui)}${ui.deaths ? `   ${play.losses}: ${ui.deaths}` : ""}${ui.refused ? `   ${ui.refused}` : ""}`,
     textFormat: (s) =>
       positionText(play.draw, s, turnedOn(s.board), status(s) === "lost"),
     preferredTileSize: preferredTileOf(play.draw),
@@ -1026,10 +1027,17 @@ function checkedOf<P extends Layers, M extends Named, B, D extends string>({
   };
 }
 
+/** What a game's status bar and its solved message call the moves counted. */
+const calledOf = ({
+  counted,
+}: Pick<PlayedPosition<Layers, Named, object, string>["play"], "counted">) =>
+  counted ?? (["move", "moves"] as const);
+
 /** How far the player is, as the status bar says it. */
 function progress<P extends Layers, M extends Named, B, D extends string>(
   { play, paths, pieces }: PartsCx<P, M, B, D>,
-  { board, count, position }: PositionState<P, B>,
+  { count, position }: PositionState<P, B>,
+  target: MoveTarget | null,
 ): string {
   if (play.left !== undefined && paths !== null)
     return `${play.left} left: ${pathsLeft(paths, position)}`;
@@ -1046,15 +1054,11 @@ function progress<P extends Layers, M extends Named, B, D extends string>(
       .reduce((a, n) => a + n, 0);
     return `${play.left}: ${gems}`;
   }
-  const { par, target, dealt } = board;
-  const least = par === null ? "" : ` (min ${par})`;
-  const aim = target === null ? "" : ` (target ${target})`;
-  const limit =
-    play.limit === undefined
-      ? ""
-      : ` (limit ${(dealt as Record<string, number>)[play.limit]})`;
   const score = play.score === undefined ? "" : `   Score: ${position[play.score][0]}`;
-  return `Moves: ${count}${least}${aim}${limit}${score}`;
+  const [, many] = calledOf(play);
+  const aim =
+    target === null ? "" : ` (${target.proved ? "min" : "par"} ${target.moves})`;
+  return `${many[0].toUpperCase()}${many.slice(1)}: ${count}${aim}${score}`;
 }
 
 /** How much of a network is lit, as the status bar says it. */
@@ -1086,7 +1090,10 @@ function checkColored(
 /** A board as its desc deals it, and what a save holds of one played on. */
 const boardOf = <P extends Layers, M extends Named, B, D extends string>(
   module: PlayedPosition<P, M, B, D>,
-) => ({ newState: newStateOf(module), played: positionPlayed<P, B>() });
+) => ({
+  newState: newStateOf(module),
+  played: positionPlayed<P, B>(module.play.unusedLayers),
+});
 
 /** The state a board of `module` starts as, read off its params and desc. */
 function newStateOf<P extends Layers, M extends Named, B, D extends string>(
@@ -1114,8 +1121,7 @@ function newStateOf<P extends Layers, M extends Named, B, D extends string>(
         h,
         dealt: { ...sizes, ...start.dealt } as B,
         variations,
-        par: start.par,
-        target: shuffles === 0 ? null : shuffles,
+        shuffled: shuffles === 0 ? null : shuffles,
       },
       position,
       count: 0,
@@ -1153,8 +1159,7 @@ function sizeOf<P extends Layers, M extends Named, B, D extends string>(
 }
 
 /** What a deal reads of a planning game's module: the rules, what is dealt
- * and the planner whose line a limit counts, which a game of no limit has no
- * need of. */
+ * and the planner whose search a deal asks, where it asks one. */
 type DealtPosition<
   P extends Layers,
   M extends { readonly move: string },
@@ -1178,8 +1183,7 @@ interface Dealing<
   readonly rng: RandomState;
 }
 
-/** A start dealt at random, and the limit its planner's line sets, where
- * the deal counts one. */
+/** A start dealt at random. */
 function randomlyDealt<
   P extends Layers,
   M extends { readonly move: string },
@@ -1189,30 +1193,11 @@ function randomlyDealt<
   { module, p, sp, dealt, rng }: Dealing<P, M, B, D>,
   start: RandomStart,
   rules: PositionRules<P, M, D>,
-) {
+): P {
   const bounds = module.valueBounds?.(sp, dealt)[start.random];
   if (bounds === undefined)
     throw new Error(`position: ${start.random} dealt at random, and no bounds`);
-  const size = p.w * p.h;
-  const { limit } = start;
-  if (limit === null)
-    return { position: randomStart(start, bounds, rules, size, rng), par: null };
-  const { planner } = module;
-  if (planner === undefined || !("looks" in planner))
-    throw new Error("position: a limit the deal counts, and no planner looks");
-  // While the limit is found, there is none.
-  const unlimited = { ...dealt, [limit.size]: Number.POSITIVE_INFINITY } as B;
-  const free = module.rules(sp, unlimited, variationsOf(p));
-  const attempt = retryLimit("position: a random start its planner finishes");
-  for (;;) {
-    attempt();
-    const position = randomStart(start, bounds, free, size, rng);
-    const { line, finished } = looksLine(planner, free, sp, position);
-    if (finished) {
-      const moves = line.length + settingOf(module.play, p, limit.extra);
-      return { position, par: null, sized: { [limit.size]: moves } };
-    }
-  }
+  return randomStart(start, bounds, rules, p.w * p.h, rng);
 }
 
 /** Cards dealt, and the size they are dealt to aim at, where the deal
@@ -1225,7 +1210,7 @@ function cardsDealt<
 >({ module, p, sp, dealt, rng }: Dealing<P, M, B, D>, start: Cards) {
   const deal = () => dealtCards(start, module.play, p, p.w * p.h, rng);
   const { aim } = start;
-  if (aim === null) return { position: cardsPosition<P>(start, deal()), par: null };
+  if (aim === null) return { position: cardsPosition<P>(start, deal()) };
   const { planner } = module;
   if (planner === undefined || !("folds" in planner))
     throw new Error("position: cards dealt to aim at a size, and no planner folds");
@@ -1235,15 +1220,13 @@ function cardsDealt<
   const { cards, size } = aimedCards(aim, p.diff, deal, made, rng);
   return {
     position: cardsPosition<P>(start, cards),
-    par: null,
     sized: { [aim.size]: size },
   };
 }
 
-/** A start made, with the par and the sizes the deal found for it. */
+/** A start made, with the sizes the deal found for it. */
 interface Started<P> {
   readonly position: P;
-  readonly par: number | null;
   readonly sized?: Readonly<Record<string, number>>;
 }
 
@@ -1355,26 +1338,25 @@ function laidOut<
   const { play } = module;
   if ("shaped" in start) {
     const grid = shapesStart(start, settingOf(play, p, start.by), sp, rng);
-    return { position: { [start.shaped]: grid } as unknown as P, par: null };
+    return { position: { [start.shaped]: grid } as unknown as P };
   }
   if ("starts" in start) {
     const { by, from, starts } = start;
     const own = starts[(p.sizes?.[by] ?? from) - from];
-    if ("carve" in own) return carvedStart(own, play, p, rules, sp, rng);
+    if ("carve" in own) return { position: carvedStart(own, play, p, rules, sp, rng) };
     const easier = module.rules(sp, { ...dealt, [by]: own.harder }, variationsOf(p));
-    return scatteredStart(own, play, p, { rules, easier }, sp, rng);
+    return { position: scatteredStart(own, play, p, { rules, easier }, sp, rng) };
   }
   if ("sprinkle" in start)
     return {
       position: sprinkled(start, sp, dealt, rng, tileClasses(play, p)),
-      par: null,
     };
-  if ("carve" in start) return carvedStart(start, play, p, rules, sp, rng);
-  if ("lay" in start)
-    return { position: laidStart(start, rules, sp, dealt, rng), par: null };
+  if ("carve" in start)
+    return { position: carvedStart(start, play, p, rules, sp, rng) };
+  if ("lay" in start) return { position: laidStart(start, rules, sp, dealt, rng) };
   if ("arrange" in start)
-    return { position: arranged(start, rules, sp, dealt, p.w * p.h, rng), par: null };
-  return { position: playedBack(d, rules, start), par: null };
+    return { position: arranged(start, rules, sp, dealt, p.w * p.h, rng) };
+  return { position: playedBack(d, rules, start) };
 }
 
 /** What the planner `merges` finds of a board, under the rules `rules`. */
@@ -1410,7 +1392,7 @@ function splitDealt<
     lookedAhead: (values: Float64Array) => planner.lookedAhead(of(values)),
   };
   const values = splitStart(start, p.w, p.h, p.diff, judge, rng);
-  return { position: of(values), par: null };
+  return { position: of(values) };
 }
 
 /** Hooked ropes, `ropes` of them, dealt as `start` says for the board's
@@ -1433,8 +1415,8 @@ function ropesDealt<
   return ropesStart(start, asked, rng) as P;
 }
 
-/** Movers put down among walls, and the goal, whose fewest slides are the
- * board's par. */
+/** Movers put down among walls, and the goal, as many slides off as the
+ * params say. */
 function moversDealt<
   P extends Layers,
   M extends { readonly move: string },
@@ -1465,7 +1447,7 @@ function moversDealt<
     [start.walls]: wallsOf(floor),
     [start.goal]: on([goal]),
   } as unknown as P;
-  return { position, par: slides };
+  return { position };
 }
 
 /** The position `start` deals, a start that is no graph. */
@@ -1479,21 +1461,21 @@ function startedBy<
   rules: PositionRules<P, M, D>,
   start: Exclude<DealtStart<P, M, B>, Graph | Pile>,
 ): Started<P> {
-  if ("random" in start) return randomlyDealt(d, start, rules);
+  if ("random" in start) return { position: randomlyDealt(d, start, rules) };
   if ("cards" in start) return cardsDealt(d, start);
   if ("backward" in start) {
     const most = mostOf(d, start.backward, "built backward");
-    return { position: backwardStart<P>(start, d.p.w, d.p.h, most, d.rng), par: null };
+    return { position: backwardStart<P>(start, d.p.w, d.p.h, most, d.rng) };
   }
   if ("tubes" in start) {
     const most = mostOf(d, start.tubes, "dealt in tubes");
-    return { position: sortedTubes(d, rules, start.tubes, most), par: null };
+    return { position: sortedTubes(d, rules, start.tubes, most) };
   }
   if ("split" in start) return splitDealt(d, rules, start);
   if ("movers" in start) return moversDealt(d, start);
   if ("tangle" in start) {
     const ropes = mostOf(d, start.ropes, "dealt as ropes") / 2;
-    return { position: ropesDealt(d, start, ropes), par: null };
+    return { position: ropesDealt(d, start, ropes) };
   }
   return laidOut(d, rules, start);
 }
@@ -1525,21 +1507,21 @@ export function positionDeal<
       const made = shuffledTree(start, tree, p, on, sp, rng);
       const { position, across, wires } = made;
       const own = dealtOf(across) as object;
-      const board = { position, dealt: own, par: null, variations };
+      const board = { position, dealt: own, variations };
       return { desc: encodePosition(play.id, w, board), aux: wires.join() };
     }
     if ("graph" in start) {
       const { joined, solved } = dealtGraph(start, w * h, rng);
       // The ID lays the start, so it writes the lines alone.
       const own = { ...dealt, [start.graph]: joined } as object;
-      const board = { position: {}, dealt: own, par: null, variations };
+      const board = { position: {}, dealt: own, variations };
       const aux = writeLayout(solved);
       return { desc: encodePosition(play.id, w, board), aux };
     }
     if ("pile" in start) {
       const position =
         "dots" in start ? ropedStart(start, w * h, rng) : piledStart(start, w * h, rng);
-      const board = { position, dealt: dealt as object, par: null, variations };
+      const board = { position, dealt: dealt as object, variations };
       return { desc: encodePosition(play.id, w, board) };
     }
     const rules = module.rules(sp, dealt, variations);
@@ -1639,7 +1621,7 @@ export function positionGame<
       id: play.id,
     },
   );
-  const { noSolution: planProof, ...hinted } = planned;
+  const { noSolution: planProof, targetOf, ...hinted } = planned;
   const solve = parts.solve ?? hinted.solve;
   if (solve === undefined) throw new Error(`${id}: nothing solves it`);
   const difficulty = tiersBy(id, module, on, parts.newState);
@@ -1648,12 +1630,41 @@ export function positionGame<
     newDesc: positionDeal(module),
     ...hinted,
     solve,
+    ...targetsOf(play, on.status, targetOf),
     // A pasted board is held to the tiers where there are any.
     deal:
       difficulty === null
         ? { finishesByDeduction: nothingToDeduce }
         : { tiers: difficulty },
     ...mistakesOf(id, parts.mistakes, planProof),
+  };
+}
+
+/** The moves a game's player may aim at: the planner's line from the board as
+ * dealt, or the shuffle that made it where that is shorter. */
+function targetsOf<P extends Layers, B>(
+  play: PlayedPosition<P, Named, B, string>["play"],
+  status: (s: PositionState<P, B>) => GameStatus,
+  planned?: (dealt: PositionState<P, B>, aux?: string) => MoveTarget | null,
+): Pick<
+  Game<BoardParams, PositionState<P, B>, unknown, unknown, unknown>,
+  "moveTarget"
+> {
+  if (planned === undefined && play.shuffles === undefined) return {};
+  return {
+    moveTarget: {
+      called: calledOf(play),
+      count: (s) => s.count,
+      of(dealt, aux) {
+        // A board typed in may start finished, or lost.
+        if (status(dealt) !== "ongoing") return null;
+        const line = planned?.(dealt, aux) ?? null;
+        const { shuffled } = dealt.board;
+        return shuffled === null || (line !== null && line.moves <= shuffled)
+          ? line
+          : { moves: shuffled, proved: false };
+      },
+    },
   };
 }
 

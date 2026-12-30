@@ -72,7 +72,7 @@ describe("paths laid", () => {
   it("load as they were dealt", () => {
     for (const { w, h, seed } of BOARDS) {
       const position = deal(w, h, seed);
-      const desc = encodePosition(play.id, w, { position, dealt: {}, par: null });
+      const desc = encodePosition(play.id, w, { position, dealt: {} });
       const params = game.decodeParams(`${w}x${h}`);
       expect(
         loadVerdict(

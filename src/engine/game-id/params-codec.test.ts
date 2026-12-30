@@ -121,6 +121,7 @@ describe("a string the segments do not read whole", () => {
     const p = codec.decodeParams("5x5mwn");
     expect(p.mode).toBe(2);
     expect(codec.encodeParams(p, true)).toBe("5x5mw");
+    expect(codec.decodeParams("5x5mwn12")).toEqual(p);
   });
 
   it("reads segments of any order so, the last of one given again, and writes them in theirs", () => {

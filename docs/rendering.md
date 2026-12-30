@@ -811,7 +811,7 @@ filled in the tone over its cells' own surface.
 ### A flash that is not a win
 
 **`flashLength(a, b, dir, ui)` is for a flash of the game's own**: a death
-(Inertia, Mines), a board with no move left (Same Game), a loss (Flood).
+(Inertia, Mines), a board with no move left (Same Game).
 
 - **Return 0 for a win.** The midend asks on every transition, and a nonzero
   answer replaces the win flash.

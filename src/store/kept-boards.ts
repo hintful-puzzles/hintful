@@ -74,7 +74,9 @@ export class KeptBoards {
       if (found?.id !== undefined) await this.db.kept.delete(found.id);
       return found;
     });
-    return row ? { params: row.params, desc: row.desc, aux: row.aux } : null;
+    if (!row) return null;
+    const { params: at, desc, aux, target } = row;
+    return { params: at, desc, aux, target };
   }
 
   /** How long each board kept for this type took to deal, so one figure for

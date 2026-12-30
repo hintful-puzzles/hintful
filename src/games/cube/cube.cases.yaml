@@ -96,7 +96,7 @@ params:
 positions:
   - id: "c3x3:E38,4"
     moves: [{move: roll, s: 4, r: 1}]
-    statusbar: "Moves: 1"
+    statusbar: "Moves: 1 (min 14)"
     status: ongoing
   - id: "c4x4:588C,2"
     solve: true

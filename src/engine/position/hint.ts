@@ -27,7 +27,12 @@ import type { PositionGesture, PositionUi } from "./input.ts";
 import type { Journey } from "./journey.ts";
 import { asLineSlide, type LineSlide } from "./line-slide.ts";
 import type { PositionDraw } from "./look.ts";
-import type { Planner, PlannerContext, Waiting } from "./planners/planner.ts";
+import {
+  type Planner,
+  type PlannerContext,
+  targetBy,
+  type Waiting,
+} from "./planners/planner.ts";
 import { buildPlanner, type PlannerMoves } from "./planners/registry.ts";
 import { slideLeft } from "./planners/slides.ts";
 import type { PlannerFacts, PlannerName } from "./planners.ts";
@@ -327,5 +332,11 @@ export function positionHint<
     hint,
     ...(proves ? { noSolution: noSolutionBy<P, M, B, D, R>(module, cx, planner) } : {}),
     ...(planner.solve === undefined ? {} : { solve: planner.solve.bind(planner) }),
+    ...(planner.aims === undefined
+      ? {}
+      : {
+          targetOf: (dealt: PositionState<P, B>, aux?: string) =>
+            targetBy(planner, dealt, aux),
+        }),
   };
 }

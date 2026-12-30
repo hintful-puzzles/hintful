@@ -18,6 +18,9 @@ export const POSITION_UNREADABLE =
 /** How a kind of board writes and reads what was played on it. `dealt` is the
  * board as its desc opens it. */
 export interface PlayedCodec<State> {
+  /** The layers that count the moves made and say nothing of the board: a log
+   * that leads to the same board with another count has led to it. */
+  readonly counts?: readonly string[];
   /** What was played on `now`. It leaves out what only the last move showed (a
    * slide under way), and what another layer gives. */
   write(dealt: State, now: State): Played;

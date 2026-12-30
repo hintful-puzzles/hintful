@@ -42,35 +42,36 @@ describe("a carved board", () => {
     return { desc, s: game.newState(p, desc) };
   };
 
-  it("is unfinished, and its par is the fewest journeys by the rules", () => {
+  it("is unfinished, and its target is proved, the fewest journeys by the rules", () => {
     const pars = new Set<number>();
     for (let n = 0; n < 8; n++) {
-      const { desc, s } = deal("4x3", `carved ${n}`);
+      const { s } = deal("4x3", `carved ${n}`);
       expect(game.status(s)).toBe("ongoing");
-      expect(s.board.par).toBe(fewestByRules(s));
-      expect(desc.endsWith(`,${s.board.par}`)).toBe(true);
+      const target = game.moveTarget?.of(s);
+      expect(target).toEqual({ moves: fewestByRules(s), proved: true });
       // The wall the description puts on the second square of the last row.
       expect(s.position.wall.indexOf(1)).toBe(9);
-      pars.add(s.board.par ?? 0);
+      pars.add(target?.moves ?? 0);
     }
     expect(Math.max(...pars)).toBeGreaterThan(1);
   });
 
   it("takes no more journeys than its limit", () => {
     const pars = (params: string) =>
-      Array.from({ length: 8 }, (_, n) => deal(params, `limit ${n}`).s.board.par ?? 0);
+      Array.from(
+        { length: 8 },
+        (_, n) => fewestByRules(deal(params, `limit ${n}`).s) ?? 0,
+      );
     const free = Math.max(...pars("4x3"));
     expect(free).toBeGreaterThan(2);
     expect(Math.max(...pars(`4x3m${free - 1}`))).toBeLessThan(free);
   });
 
-  it("says its par beside the count, and nothing where its ID has none", () => {
-    const said = (desc: string) => {
-      const s = load("3x2", desc);
-      return game.statusbarText?.(s, game.newUi(s));
-    };
-    expect(said("me5,3")).toBe("Moves: 0 (min 3)");
-    expect(said("me5")).toBe("Moves: 0");
+  it("opens an ID that holds the number older ones ended with, changing nothing", () => {
+    expect(load("3x2", "me5,9").position).toEqual(load("3x2", "me5").position);
+    const p = game.decodeParams("3x2");
+    for (const desc of ["me5,", "me5,x", "me5,3,3"])
+      expect(() => game.newState(p, desc)).toThrow();
   });
 });
 
@@ -102,7 +103,7 @@ describe("the plan of a held piece's journeys", () => {
           made++;
         });
       }
-      expect(made).toBe(start.board.par);
+      expect(made).toBe(game.moveTarget?.of(start)?.moves);
     }
     expect([...rungs].sort()).toEqual(["first", "room"]);
   });
@@ -138,7 +139,7 @@ describe("what a planned journey is for", () => {
       crate: Int32Array.from(squares, (c) => (/\d/.test(c) ? Number(c) : 0)),
     };
     let s: State = {
-      board: { w: sp.w, h: sp.h, dealt: {}, variations: [], par: null, target: null },
+      board: { w: sp.w, h: sp.h, dealt: {}, variations: [], shuffled: null },
       position,
       count: 0,
       carried: null,

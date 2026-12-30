@@ -40,7 +40,12 @@ function counted() {
 describe("a New game handed a kept board", () => {
   it("plays it and runs no generator", () => {
     const { m, newDesc, id } = counted();
-    const kept: DealtBoard = { params: m.dealParams(), desc: "g3-5", aux: null };
+    const kept: DealtBoard = {
+      params: m.dealParams(),
+      desc: "g3-5",
+      aux: null,
+      target: null,
+    };
     expect(m.newGame(undefined, kept)).toBeNull();
     expect(id()).toBe(`${kept.params}:g3-5`);
     expect(newDesc).not.toHaveBeenCalled();
@@ -48,14 +53,21 @@ describe("a New game handed a kept board", () => {
 
   it("hands its aux to Solve, as a board it dealt itself", () => {
     const { m, solve } = counted();
-    m.newGame(undefined, { params: m.dealParams(), desc: "g3-5", aux: "the answer" });
+    m.newGame(undefined, {
+      params: m.dealParams(),
+      desc: "g3-5",
+      aux: "the answer",
+      target: null,
+    });
     m.solve();
     expect(solve.mock.calls[0]?.[2]).toBe("the answer");
   });
 
   it("deals afresh where the kept board is of another type", () => {
     const { m, newDesc, id } = counted();
-    expect(m.newGame(undefined, { params: "t4", desc: "g4-5", aux: null })).toBeNull();
+    expect(
+      m.newGame(undefined, { params: "t4", desc: "g4-5", aux: null, target: null }),
+    ).toBeNull();
     expect(newDesc).toHaveBeenCalledOnce();
     expect(id().startsWith(`${m.dealParams()}:`)).toBe(true);
     expect(id()).not.toContain("g4-5");

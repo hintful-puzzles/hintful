@@ -8,6 +8,7 @@ const board = (params: string, desc: string): DealtBoard => ({
   params,
   desc,
   aux: `aux of ${desc}`,
+  target: { moves: 7, proved: true },
 });
 
 describe("kept boards", () => {

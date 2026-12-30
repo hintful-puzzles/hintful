@@ -78,6 +78,10 @@ function fewestToggles(t: Toggling): TogglingAnswer | null {
  * where choosing the fewest doubles with every free press. */
 const canToggle = (t: Toggling): boolean => eliminate(t) !== null;
 
+/** The most free presses a board's target is worked out with, unasked: each
+ * one more doubles the answers looked through. */
+const MOST_FREE = 12;
+
 /** The system in echelon form. */
 interface Reduced {
   /** One row an equation: a coefficient a press, then the value. */
@@ -153,6 +157,12 @@ export const togglesPlanner: Builder<TogglesMove> = (cx, { cell, layer, relation
         facts: { left: presses.length - made, only },
       }));
     }),
+    aims(s) {
+      const { toggling } = togglingOf(s);
+      if ((eliminate(toggling)?.free.length ?? 0) > MOST_FREE) return null;
+      const answer = fewestToggles(toggling);
+      return answer && { moves: answer.presses.length, proved: true };
+    },
     canFinish: (s) => canToggle(togglingOf(s).toggling),
   };
 };

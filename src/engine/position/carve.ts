@@ -27,7 +27,7 @@ export interface Carve {
 }
 
 /**
- * A start carved on a board of params `p`, and its par. A board the search
+ * A start carved on a board of params `p`. A board the search
  * gives up on counts as one nothing finishes, so the hint can search every
  * board dealt from its opening.
  */
@@ -38,7 +38,7 @@ export function carvedStart<P extends Layers, M extends { readonly move: string 
   rules: PositionRules<P, M>,
   sp: GridSpace,
   rng: RandomState,
-): { readonly position: P; readonly par: number } {
+): P {
   const { journeys, main, budget } = start.carve;
   const withPieces = piecesOn<P>(start.layers, journeys.pieces, sp);
   const empty = withPieces(new Int32Array(sp.cells.length));
@@ -57,7 +57,7 @@ export function carvedStart<P extends Layers, M extends { readonly move: string 
     rng,
   );
   if (fewest === 0) throw new Error("position: a carved board starts finished");
-  return { position: withPieces(pieces), par: fewest };
+  return withPieces(pieces);
 }
 
 /** A carved start: the layer of pieces, and the fewest journeys that finish

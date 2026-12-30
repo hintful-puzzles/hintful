@@ -7,6 +7,7 @@ import { SEARCH_OUT_OF_REACH } from "../../contract/hint-refusal.ts";
 import { SOLUTION_UNKNOWN } from "../../contract/solve-failure.ts";
 import type { Size } from "../../contract/types.ts";
 import {
+  fewestSlides,
   planSlides,
   type SlideMove,
   type SlidePuzzle,
@@ -99,24 +100,16 @@ function takesBack(last: number, m: number, n: number): boolean {
 const binder = (m: unknown, name: string): number =>
   (m as Readonly<Record<string, unknown>>)[name] as number;
 
-/**
- * The slides toward `goal` from `p`, with the piece each is told by, or `null`
- * where the searches run out of reach. They may stop at a board nearer to
- * `goal`. One that is not a shortest line to it never opens by taking back
- * some of `slid`, the player's last slide. Where `goal` is not `stated`, the
- * compiler lets pieces be alike, and any board the rules call finished will
- * do.
- */
-export function plannedSlides<P extends Layers, M>(
+/** The board `p` as the shared planner takes it, to be brought to `goal`, and
+ * the line of the grid each of its moves slides. */
+function puzzleOf<P extends Layers, M>(
   { layer, distance, budget }: SlidesMove,
-  { line, by, squares }: SlidingMove,
+  { line, by }: SlidingMove,
   rules: PositionRules<P, M>,
-  sp: GridSpace,
+  { w, h }: GridSpace,
   { goal, stated }: { readonly goal: Layers[string]; readonly stated: boolean },
-  { position: p, slid }: { readonly position: P; readonly slid: LineSlide | null },
-): Planned<LineSlide, "slides">[] | null {
-  const { w, h } = sp;
-  const travel = travelTable({ w, h });
+  p: P,
+): { readonly puzzle: SlidePuzzle; lineOf(m: SlideMove): number } {
   // `describedSpace` numbers the rows and then the columns.
   const lineOf = ({ axis, index }: SlideMove): number =>
     axis === "row" ? index : h + index;
@@ -136,7 +129,7 @@ export function plannedSlides<P extends Layers, M>(
     moves,
     heuristic: stated
       ? slideDistance(distance, homesOf(goal), { w, h })
-      : likeTravel(goal, travel),
+      : likeTravel(goal, travelTable({ w, h })),
     ...(stated
       ? {}
       : { isGoal: (board: Int32Array) => rules.finished({ ...p, [layer]: board }) }),
@@ -145,6 +138,33 @@ export function plannedSlides<P extends Layers, M>(
     ...(deep === undefined
       ? {}
       : { deepSearch: { forwardDepth: deep.forward, databaseDepth: deep.back } }),
+  };
+  return { puzzle, lineOf };
+}
+
+/**
+ * The slides toward `goal` from `p`, with the piece each is told by, or `null`
+ * where the searches run out of reach. They may stop at a board nearer to
+ * `goal`. One that is not a shortest line to it never opens by taking back
+ * some of `slid`, the player's last slide. Where `goal` is not `stated`, the
+ * compiler lets pieces be alike, and any board the rules call finished will
+ * do.
+ */
+export function plannedSlides<P extends Layers, M>(
+  how: SlidesMove,
+  sliding: SlidingMove,
+  rules: PositionRules<P, M>,
+  sp: GridSpace,
+  to: { readonly goal: Layers[string]; readonly stated: boolean },
+  { position: p, slid }: { readonly position: P; readonly slid: LineSlide | null },
+): Planned<LineSlide, "slides">[] | null {
+  const { w, h } = sp;
+  const { goal, stated } = to;
+  const { squares } = sliding;
+  const travel = travelTable({ w, h });
+  const { puzzle, lineOf } = puzzleOf(how, sliding, rules, sp, to, p);
+  const plan = planSlides({
+    ...puzzle,
     ...(slid === null
       ? {}
       : {
@@ -152,8 +172,7 @@ export function plannedSlides<P extends Layers, M>(
             lineOf(m) === slid.slide &&
             takesBack(slid.by, m.delta, sp.lineCells[slid.slide].length),
         }),
-  };
-  const plan = planSlides(puzzle);
+  });
   if (plan.moves.length === 0 && !plan.reachedGoal) return null;
 
   const lines = plan.moves.map((m) => ({
@@ -192,23 +211,47 @@ export function slideLeft(made: LineSlide, step: LineSlide, n: number): number |
   return short ? left : null;
 }
 
-export const slidesPlanner: Builder<SlidesMove> = (cx, how) => ({
-  plan(s, aux) {
-    const { gesture } = cx;
-    if (!("slides" in gesture))
+export const slidesPlanner: Builder<SlidesMove> = (cx, how) => {
+  type State = Parameters<typeof cx.rulesOf>[0];
+  const slidingOf = (): SlidingMove => {
+    if (!("slides" in cx.gesture))
       throw new Error("position: a hint's slide, and no line slides");
+    return cx.gesture;
+  };
+  /** The finished board of `s`'s layer, or `null` where none is found. */
+  const goalOf = (s: State, aux?: string) => {
     const { stated, of } = cx.finish();
     const layers = of(s, aux);
-    if (layers === null) return { ok: false, error: SOLUTION_UNKNOWN };
-    return (
-      plannedSlides(
+    return layers && { goal: layers[how.layer], stated };
+  };
+  return {
+    // Only the exact search's line is worth aiming at: past its reach the
+    // plans are about twice as long as a 4x4 board needs. A network may be
+    // finished by another tree than the one found, and nearer.
+    aims(s, aux) {
+      const to = goalOf(s, aux);
+      if (to === null) return null;
+      const { puzzle } = puzzleOf(
         how,
-        gesture,
+        slidingOf(),
         cx.rulesOf(s),
         cx.spaceOf(s),
-        { goal: layers[how.layer], stated },
-        s,
-      ) ?? { ok: false, error: SEARCH_OUT_OF_REACH }
-    );
-  },
-});
+        to,
+        s.position,
+      );
+      const moves = fewestSlides(puzzle);
+      return moves === null ? null : { moves, proved: to.stated };
+    },
+    plan(s, aux) {
+      const sliding = slidingOf();
+      const to = goalOf(s, aux);
+      if (to === null) return { ok: false, error: SOLUTION_UNKNOWN };
+      return (
+        plannedSlides(how, sliding, cx.rulesOf(s), cx.spaceOf(s), to, s) ?? {
+          ok: false,
+          error: SEARCH_OUT_OF_REACH,
+        }
+      );
+    },
+  };
+};

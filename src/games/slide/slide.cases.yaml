@@ -27,10 +27,12 @@ hint:
 
 ids:
   # A dealt board; the spec's example.
-  - {id: "6x7m25:w7md1a2w2d5d1a2w2a4w2d6ad6efewd6d6aefew6,4,4,25", writesBack: true, holds: {board.par: 25}}
-  # Before the fewest moves were written, and the forcefield's prefix.
-  - {id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1", writesBack: true, holds: {board.par: null}}
-  - {id: "6x5u:w7md1afew2d5d1e2w2e4w7,2,1,2", writesBack: true}
+  - {id: "6x7m25:w7md1a2w2d5d1a2w2a4w2d6ad6efewd6d6aefew6,4,4", writesBack: true}
+  # The fewest moves, which older IDs end with, are read and not kept.
+  - {id: "6x7m25:w7md1a2w2d5d1a2w2a4w2d6ad6efewd6d6aefew6,4,4,25", opens: 6x7m25}
+  # The forcefield's prefix.
+  - {id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1", writesBack: true}
+  - {id: "6x5u:w7md1afew2d5d1e2w2e4w7,2,1", writesBack: true}
   - {id: "5x4u:w5ma14,3,1", writesBack: true}
   # Too many squares, by a count or one by one.
   - {id: "5x4u:w5a16,3,1", refused: DESC_TOO_LONG}
@@ -85,7 +87,7 @@ positions:
   - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
     status: ongoing
     statusbar: "Moves: 0 (min 2)"
-  - {id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1", statusbar: "Moves: 0"}
+  - {id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1", statusbar: "Moves: 0 (min 2)"}
   - {id: "6x5u:w7md1aew2d5d1e2w2e4w7,1,1,0", status: solved}
   # One block taken on twice, and then back where it began.
   - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
@@ -105,7 +107,7 @@ positions:
   - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
     solve: true
     status: solved
-    statusbar: "Moves: 2 (min 2)"
+    statusbar: "Moves: 2"
   # Forcefields on both squares the block could go to: it has to wait for the
   # main block to leave the corner.
   - id: "6x5u:w7md1afew2d5d1feew2e4w7,2,1"
@@ -116,7 +118,7 @@ positions:
   - id: "6x5u:w7md1feew2d5d1feew2e4w7,2,1"
     moves: [{hold: 7, to: 8}]
     status: solved
-    statusbar: "Moves: 1"
+    statusbar: "Moves: 1 (min 1)"
   # The main block is drawn apart from the others.
   - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
     text: |

@@ -12,6 +12,9 @@ help:
   rules: |-
     Push each barrel (a {{pair:0}}) into a target (a ring). Barrels can
     be pushed up, down, left or right, but not into another barrel or the wall.
+
+    The status bar counts your pushes, one for each square a barrel moves.
+    Walking is free.
   controls: |-
     Tap or click any square you can reach to walk there, the shortest
     way round. Walking never pushes a barrel.
@@ -320,6 +323,10 @@ play:
     - { cells: target, painters: [floor, target] }
     - { cells: barrel, painters: [floor, barrel], letters: label }
     - { mover: man, travel: step, pushes: push }
+  # A tap walks any distance and a key one square, so a count of walks would
+  # say which the player used.
+  weighs: { step: "0", walk: "0" }
+  counted: [push, pushes]
   boards: [10x12, 12x16, 16x20]
   # A level is dealt inside a wall round the board, four squares a side at
   # the least. A pull needs three squares in a line inside it, so a dealt

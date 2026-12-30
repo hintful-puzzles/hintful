@@ -126,11 +126,10 @@ describe("free values with commas between them", () => {
   it("are as many as the cells, each in the bounds, and are written back", () => {
     const start = decoded("12,1,7;30");
     if (!start.ok) throw new Error(String(start.error));
-    const { position, dealt, par } = start.value;
+    const { position, dealt } = start.value;
     expect([...position["tint"]]).toEqual([12, 1, 7]);
     expect(dealt["limit"]).toBe(30);
-    expect(par).toBeNull();
-    expect(encodePosition(id, 3, { position, dealt, par })).toBe("12,1,7;30");
+    expect(encodePosition(id, 3, { position, dealt })).toBe("12,1,7;30");
   });
 
   it.each([
@@ -149,7 +148,6 @@ describe("free values with commas between them", () => {
       encodePosition([{ values: "tint", digits: true }], 3, {
         position,
         dealt: {},
-        par: null,
       }),
     ).toThrow("past a digit");
   });

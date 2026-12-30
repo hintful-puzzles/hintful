@@ -9,7 +9,7 @@ import type { HintResult, HintTrackVerdict, SolveResult } from "../../contract/g
 import { PUZZLE_NOT_REASONABLE } from "../../contract/hint-refusal.ts";
 import type { MarkKind } from "../../contract/hint-words.ts";
 import { NO_SOLUTION } from "../../contract/solve-failure.ts";
-import type { Point, PointerAction } from "../../contract/types.ts";
+import type { MoveTarget, Point, PointerAction } from "../../contract/types.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import type { PlayedMove, PositionMove, PositionState } from "../board.ts";
@@ -70,6 +70,15 @@ export interface Planner<S, M> {
     | Extract<HintResult<PositionMove<M>>, { ok: false }>;
   /** Solve's whole line, from a planner that gives Solve one. */
   solve?(start: S, s: S): SolveResult<PositionMove<M>>;
+  /**
+   * How Solve's line from a board as dealt stands to the shortest: it is one,
+   * or it is `few`, close enough to one to be aimed at. A planner whose line is
+   * neither on every board works the target out itself. **Absent, it gives the
+   * player none**: a line much longer than need be is no aim, so `few` is
+   * claimed only of a planner measured against the shortest
+   * (docs/descriptions.md § "A planning game's position and moves").
+   */
+  readonly aims?: "fewest" | "few" | ((dealt: S, aux?: string) => MoveTarget | null);
   /** That whatever `plan` gives is the start of a line the planner has found
    * to the finish, so a state it plans for can be finished. */
   readonly finds?: true;
@@ -100,6 +109,24 @@ export interface Planner<S, M> {
     s: S,
     m: PositionMove<M>,
   ): readonly PointerAction[];
+}
+
+/** What `planner` gives the player to aim at on a board as dealt, which is
+ * neither finished nor lost. */
+export function targetBy<S, M>(
+  { aims, solve }: Pick<Planner<S, M>, "aims" | "solve">,
+  dealt: S,
+  aux?: string,
+): MoveTarget | null {
+  if (aims === undefined) return null;
+  if (typeof aims === "function") return aims(dealt, aux);
+  const solved = solve?.(dealt, dealt);
+  if (solved === undefined) throw new Error("position: aims, and no line for Solve");
+  if (!solved.ok) return null;
+  const { move } = solved;
+  if (typeof move !== "object" || move === null || !("line" in move))
+    throw new Error("position: aims, and Solve makes no line");
+  return { moves: move.line.length, proved: aims === "fewest" };
 }
 
 /** Planner `K`, told `H` of its move, as it is registered. */

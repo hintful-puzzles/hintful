@@ -1,14 +1,11 @@
 /**
  * The planner `looks`, on the `pouring` fixture: its measure, its hint and
- * Solve, the press that names the tint it shows, and the deal of tints at
- * random whose limit is the planner's count and the spare pours.
+ * Solve, the press that names the tint it shows, and the move target its line
+ * gives.
  */
 
 import { describe, expect, it } from "vitest";
 import * as pouring from "../../../generated/engine/testing/fixtures/pouring/pouring.compiled.ts";
-import { GAME_OVER } from "../../contract/hint-refusal.ts";
-import { NO_SOLUTION_FROM_HERE } from "../../contract/solve-failure.ts";
-import { randomNew } from "../../random/index.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
 import { seeded } from "../../testing/dealt.ts";
 import { bindingDefects } from "../../testing/hint-binding.ts";
@@ -41,39 +38,33 @@ describe("the measure of a region grown from a cell", () => {
 describe("a planner that looks ahead, on `pouring`", () => {
   const boards = game.menu?.boards ?? [];
 
-  it("deals an unfinished board whose limit is its own count and the spare pours", () => {
+  it("gives its own line as par, on every board it deals", () => {
     for (const p of boards)
       for (let n = 0; n < 6; n++) {
-        const { desc } = game.newDesc(p, randomNew(`pour-${n}`));
-        const s = game.newState(p, desc);
+        const s = seeded(game, p, `pour-${n}`).state;
         expect(game.status(s)).toBe("ongoing");
         // Each square's tint is one the board is dealt.
         expect(Math.max(...s.position.tint)).toBeLessThan(s.board.dealt.shades);
-        const unlimited = pouring.rules(
-          spaceOf(s),
-          { ...s.board.dealt, limit: Number.POSITIVE_INFINITY },
-          [],
-        );
         const { line, finished } = looksLine(
           pouring.planner,
-          unlimited,
+          rulesOf(s),
           spaceOf(s),
           s.position,
         );
         expect(finished).toBe(true);
-        const spare = game.encodeParams(p, true).match(/m(\d+)/)?.[1];
-        expect(s.board.dealt.limit).toBe(line.length + Number(spare));
+        expect(game.moveTarget?.of(s)).toEqual({ moves: line.length, proved: false });
       }
   });
 
-  it("is asked again after each pour, finishes its boards in time and names each tint", () => {
+  it("is asked again after each pour, finishes its boards in par and names each tint", () => {
     let said = 0;
     for (const p of boards)
       for (let n = 0; n < 6; n++) {
         const start = seeded(game, p, `hint-${n}`).state;
+        const par = game.moveTarget?.of(start)?.moves ?? 0;
         let s = start;
         for (let made = 0; game.status(s) === "ongoing"; made++) {
-          expect(made).toBeLessThan(s.board.dealt.limit);
+          expect(made).toBeLessThan(par);
           const plan = game.hint.plan(s);
           if (!plan.ok) throw new Error(String(plan.error));
           const [step] = plan.steps;
@@ -97,7 +88,7 @@ describe("a planner that looks ahead, on `pouring`", () => {
     // The spout is the bottom right 0. Pouring 1 joins one square, after
     // which a 2 finishes; pouring 2 joins two, after which a 1 does. Both
     // finish at the second pour, so the first the rules list, 1, is made.
-    const s = read("3x2c3m0", "100220,5");
+    const s = read("3x2c3", "100220");
     const { line, finished } = looksLine(
       pouring.planner,
       rulesOf(s),
@@ -113,32 +104,22 @@ describe("a planner that looks ahead, on `pouring`", () => {
     // 2 0 0
     // 0 1 2
     // Looking one ahead plans 0 2 0 1, and three ahead 1 0 2.
-    const s = read("3x3c3m0", "222200012,9");
+    const s = read("3x3c3", "222200012");
     const { line } = looksLine(pouring.planner, rulesOf(s), spaceOf(s), s.position);
     expect(line).toEqual([pour(0), pour(1), pour(0), pour(2)]);
   });
 
   it("deals no finished board, where one is as likely as not", () => {
-    const p = game.decodeParams("2x1c2m0");
+    const p = game.decodeParams("2x1c2");
     for (let n = 0; n < 16; n++) {
       const s = seeded(game, p, `even-${n}`).state;
       expect(s.position.tint[0]).not.toBe(s.position.tint[1]);
-      expect(s.board.dealt.limit).toBe(1);
+      expect(game.moveTarget?.of(s)?.moves).toBe(1);
     }
   });
 
-  it("refuses where its line runs out of pours, and on a lost board", () => {
-    // Two pours finish it, and the limit allows one.
-    const s = read("3x2c3m0", "100220,1");
-    expect(game.hint.plan(s)).toEqual({ ok: false, error: NO_SOLUTION_FROM_HERE });
-    expect(game.solve(s, s)).toEqual({ ok: false, error: NO_SOLUTION_FROM_HERE });
-    const lost = game.executeMove(s, pour(2));
-    expect(game.status(lost)).toBe("lost");
-    expect(game.hint.plan(lost)).toEqual({ ok: false, error: GAME_OVER });
-  });
-
   it("pours a square's tint where it is pressed, and has the hint press beside the spout's", () => {
-    const s = read("3x2c3m0", "100220,5");
+    const s = read("3x2c3", "100220");
     const ui = game.newUi(s);
     const ds = game.newDrawState(s, 48);
     const at = (x: number, y: number) => {

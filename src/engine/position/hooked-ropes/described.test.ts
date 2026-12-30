@@ -69,7 +69,6 @@ const written = (board: HookedBoard): string =>
       ...taskLayers({ homes: "home", fixed: "fixed" }, board, TAKE_OUT),
     },
     dealt: {},
-    par: null,
   });
 
 /** How many sockets wide `board` is. */

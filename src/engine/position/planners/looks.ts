@@ -118,6 +118,7 @@ export const looksPlanner: Builder<LooksMove> = (cx, how) => {
   };
   const fallsShort = { ok: false, error: NO_SOLUTION_FROM_HERE } as const;
   return {
+    aims: "few",
     plan(s) {
       if (cx.rulesOf(s).lost(s.position)) return { ok: false, error: GAME_OVER };
       return lineOf(s)?.map((move) => ({ move, facts: {} })) ?? fallsShort;

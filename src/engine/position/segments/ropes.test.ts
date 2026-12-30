@@ -39,7 +39,7 @@ function board(w: number, h: number, n: number, desc: string): HookedBoard | Des
 
 /** `board`'s desc. */
 const written = (w: number, b: HookedBoard): string =>
-  encodePosition(ID, w, { position: hookedLayers(b), dealt: {}, par: null });
+  encodePosition(ID, w, { position: hookedLayers(b), dealt: {} });
 
 describe("the ropes segment", () => {
   // Two V's caught in each other, the first over at its first crossing.
@@ -127,7 +127,7 @@ describe("the ropes segment of a board with sockets and fixed ends", () => {
     );
     if (!parse.ok) return parse.error;
     const { position } = parse.value;
-    return encodePosition(FULL, 4, { position, dealt: {}, par: null });
+    return encodePosition(FULL, 4, { position, dealt: {} });
   }
 
   it.each([

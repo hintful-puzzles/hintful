@@ -144,8 +144,8 @@ export const SEARCH_OUT_OF_REACH =
 export const PUZZLE_NOT_REASONABLE = "This puzzle's solution can't be determined.";
 
 /**
- * The game has been lost and takes no more moves: Guess's answer is revealed,
- * Flood's board has run out of fills. The status says lost. The midend refuses
+ * The game has been lost and takes no more moves: Guess's answer is revealed.
+ * The status says lost. The midend refuses
  * Solve there itself, since no Solve move can win the board back, and leaves
  * the hint to the game, which refuses with this.
  */

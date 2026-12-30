@@ -137,6 +137,31 @@ const GAINED: Readonly<Record<string, readonly string[]>> = {
   knots: ["home", "fixed"],
 };
 
+/** The layers a position no longer has, which its committed saves hold. */
+const DROPPED: Readonly<Record<string, readonly string[]>> = {
+  // The fills a limit was measured against.
+  flood: ["moves"],
+};
+
+/** The games that count other moves than they did when their save was written,
+ * so that a history played again counts itself afresh. */
+const RECOUNTED: ReadonlySet<string> = new Set(["sokoban"]);
+
+/** The lines of a committed position as this build has it. */
+function asNow(game: string, lines: readonly string[]): string[] {
+  const dropped = DROPPED[game] ?? [];
+  return lines
+    .filter((line) => !(RECOUNTED.has(game) && line.startsWith("count ")))
+    .map((line) =>
+      dropped.length > 0 && line.startsWith("position ")
+        ? `position ${JSON.stringify(without(JSON.parse(line.slice(9)), dropped))}`
+        : line,
+    );
+}
+
+const without = (value: object, names: readonly string[]): object =>
+  Object.fromEntries(Object.entries(value).filter(([name]) => !names.includes(name)));
+
 /** `value`, a board's field, without the layers it gained that are all 0. */
 function asSaved(game: string, value: unknown): unknown {
   const gained = GAINED[game];
@@ -153,6 +178,7 @@ function asSaved(game: string, value: unknown): unknown {
 function positionOf(game: string, m: AnyMidend, status: string): string[] {
   const state = m["state"] as Readonly<Record<string, unknown>>;
   const held = PLAYER_FIELDS.flatMap((name) => {
+    if (name === "count" && RECOUNTED.has(game)) return [];
     const value = state[MODE_FIELDS[name] ?? name];
     return value === undefined || value === null
       ? []
@@ -353,7 +379,7 @@ describe("a save whose moves no longer play opens as it was left", () => {
         const change = obs.last("game-state-change");
         expect(change).toMatchObject({ canUndo: false, totalMoves: 0 });
         expect(positionOf(id, m, change?.status ?? "").map(still)).toEqual(
-          fixture.positions[at].map(still),
+          asNow(id, fixture.positions[at]).map(still),
         );
         if (fixture.marks) expect(marksOf(m)).toBe(fixture.marks[at]);
 
@@ -361,7 +387,9 @@ describe("a save whose moves no longer play opens as it was left", () => {
         const linked = new Midend(game) as unknown as AnyMidend;
         const board = `${save.params}:${save.desc}`;
         expect(linked.newGameFromId(board, save.position), name).toBeNull();
-        expect(linked.playedOn(), name).toEqual(save.position ?? {});
+        expect(linked.playedOn(), name).toEqual(
+          without(save.position ?? {}, DROPPED[id] ?? []),
+        );
       }
     });
   }
@@ -442,9 +470,10 @@ describe("a save written by an earlier build opens at the position it was saved 
         new Set(recorded.positions.map((p) => p.join("\n"))).size,
         `${name}: the recorded history shows no change`,
       ).toBeGreaterThan(1);
-      expect(walk(game as AnyGame, save), `${name}: the save opens elsewhere`).toEqual(
-        recorded,
-      );
+      expect(walk(game as AnyGame, save), `${name}: the save opens elsewhere`).toEqual({
+        ...recorded,
+        positions: recorded.positions.map((lines) => asNow(id, lines)),
+      });
     });
   }
 

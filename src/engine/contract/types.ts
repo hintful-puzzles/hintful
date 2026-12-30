@@ -360,6 +360,16 @@ export interface DealtBoard {
   desc: string;
   /** The generator's `aux`, or `null` where it returns none. */
   aux: string | null;
+  /** What the player may aim to finish it in, worked out where the board was
+   * dealt so that nobody waits for it; `null` where the game gives none. */
+  target: MoveTarget | null;
+}
+
+/** How few moves the player may aim to finish a board in: the length of a line
+ * the engine found from the board as dealt, `proved` where no line is shorter. */
+export interface MoveTarget {
+  readonly moves: number;
+  readonly proved: boolean;
 }
 
 /** The Custom dialog's preview of the params its values describe, or why they
@@ -422,6 +432,25 @@ export interface TimerReadout {
 }
 
 /**
+ * The moves made against the target of the board in play, or `null` where the
+ * board has no target or the player has it switched off (the `show-target`
+ * preference). Sent only when one of its parts changes.
+ */
+export interface NotifyMovesChange {
+  type: "moves-change";
+  moves: MovesReadout | null;
+}
+
+export interface MovesReadout {
+  readonly count: number;
+  readonly target: MoveTarget;
+  /** What is counted, one and several. */
+  readonly called: readonly [one: string, many: string];
+  /** Whether help was taken on this board, as {@link TimerReadout} has it. */
+  readonly assisted: boolean;
+}
+
+/**
  * The board in play as the bytes a save holds, sent whenever they may have
  * changed, so that the page has them when it is hidden or unloaded: an
  * unloading page gets no reply to a request. The worker sends it, not the
@@ -439,6 +468,7 @@ export type ChangeNotification =
   | NotifyParamsChange
   | NotifyStatusBarChange
   | NotifyTimerChange
+  | NotifyMovesChange
   | NotifyUndoLost;
 
 export type GameStatus = NotifyGameStateChange["status"];

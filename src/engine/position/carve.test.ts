@@ -5,6 +5,7 @@ import * as hauling from "../../generated/engine/testing/fixtures/hauling/haulin
 import { NONE } from "../game-id/settings/number.ts";
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
+import { byRules } from "../testing/journey-rules.ts";
 import { carved, carvedStart } from "./carve.ts";
 
 const sp = describedSpace([], 4, 3);
@@ -94,19 +95,22 @@ describe("a carved start", () => {
   });
 
   it("is bound by no limit where the limit is none", () => {
-    const parOf = (limit: number): number =>
-      carvedStart(
+    const rules = hauling.rules(sp, {}, []);
+    const fewestOf = (limit: number): number => {
+      const p = carvedStart(
         hauling.start,
         hauling.play,
         { w: 4, h: 3, diff: 0, settings: { limit } },
-        hauling.rules(sp, {}, []),
+        rules,
         sp,
         randomNew("none"),
-      ).par;
-    const free = parOf(NONE);
+      );
+      return byRules(hauling.play.gesture, 1, rules, sp, p).fewest ?? 0;
+    };
+    const free = fewestOf(NONE);
     // More journeys than any board here takes.
-    expect(free).toBe(parOf(99));
-    expect(parOf(free - 1)).toBeLessThan(free);
+    expect(free).toBe(fewestOf(99));
+    expect(fewestOf(free - 1)).toBeLessThan(free);
   });
 
   it("is merged in an order of the seed's", () => {

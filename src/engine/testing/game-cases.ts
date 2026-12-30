@@ -1244,6 +1244,18 @@ function deadEndDiffers(
   return out;
 }
 
+/** What the status bar says at `state` of the board dealt as `dealt`. Where
+ * Solve finished it no target is shown. */
+function saidAt<S>(
+  game: AnyGame,
+  state: S,
+  dealt: S,
+  { solve }: Pick<PositionCase, "solve">,
+): string | null {
+  const target = solve ? null : (game.moveTarget?.of(dealt) ?? null);
+  return game.statusbarText?.(state, game.newUi(state), target) ?? null;
+}
+
 /** What of a position case the game does not do. */
 export function checkPosition(game: AnyGame, c: PositionCase): string[] {
   const loaded = load(game, c.id);
@@ -1280,11 +1292,7 @@ export function checkPosition(game: AnyGame, c: PositionCase): string[] {
   if (c.status !== null) was("status", game.status(state), c.status);
   if (c.text !== undefined) was("text", game.textFormat?.(state) ?? null, c.text);
   if (c.statusbar !== undefined)
-    was(
-      "status bar",
-      game.statusbarText?.(state, game.newUi(state)) ?? null,
-      c.statusbar,
-    );
+    was("status bar", saidAt(game, state, loaded.state, c), c.statusbar);
   if (c.breaks !== null) {
     const rules = game.rules;
     if (rules === undefined) out.push("declares no rules to break");

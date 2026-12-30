@@ -679,6 +679,12 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
     why: "the Draft label, and each game page's generated Not in this game section",
   },
 
+  moveTarget: {
+    kind: "features",
+    anchor: "move-target",
+    why: "the min or par beside the moves, and in the solved message",
+  },
+
   // --- the original collection's, covered by the manual features.md links to ---
   prefs: { kind: "upstream", why: "per-game preferences" },
   statusbarText: { kind: "upstream", why: "the status line" },

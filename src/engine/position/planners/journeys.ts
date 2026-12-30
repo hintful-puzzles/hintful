@@ -133,6 +133,7 @@ export const journeysPlanner: Builder<JourneysMove> = (cx, how) => {
   const lineFrom = journeyLines(cx, how, find);
   return {
     finds: true,
+    aims: "fewest",
     plan(s) {
       const planned = lineFrom(s);
       return "kind" in planned

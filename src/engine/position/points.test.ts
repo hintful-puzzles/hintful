@@ -76,7 +76,6 @@ describe("a board's game ID", () => {
       encodePosition(id, 6, {
         position: start.position,
         dealt: start.board.dealt as object,
-        par: null,
       }),
     ).toBe(DESC);
   });

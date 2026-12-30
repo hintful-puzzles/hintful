@@ -98,7 +98,8 @@ hint:
       marks: { outline: { crate: "load(waits)" }, stripes: { crate: lands } }
 id:
   - { pieces: crate, main: 1, wall: wall }
-  - { number: par, before: ",", optional: true }
+  # The fewest moves, which the engine works out.
+  - { unusedNumber: "," }
 play:
   gestures:
     haul: { hold: a, toward: n }

@@ -50,8 +50,7 @@ function stateOf(
     h,
     dealt: { beside: across },
     variations: [],
-    par: null,
-    target: null,
+    shuffled: null,
   };
   return {
     board,

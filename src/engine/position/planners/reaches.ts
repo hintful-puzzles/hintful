@@ -483,6 +483,7 @@ function build<
   };
   return {
     finds: true,
+    aims: "fewest",
     plan(s) {
       const planner = on(s);
       const found = planner.find();

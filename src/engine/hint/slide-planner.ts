@@ -1091,3 +1091,10 @@ export function planSlides(p: SlidePuzzle): SlidePlan {
   // Nothing left: the empty plan says so, and the game turns it into a refusal.
   return { moves: pathTo(bestNode), reachedGoal: false };
 }
+
+/** How many moves a shortest line from the board to `goal` has, or `null` where
+ * the exact search ends before it finds one. */
+export function fewestSlides(p: SlidePuzzle): number | null {
+  if (p.exactSearch === undefined) return null;
+  return bidirectionalPlan(p, p.exactSearch)?.length ?? null;
+}

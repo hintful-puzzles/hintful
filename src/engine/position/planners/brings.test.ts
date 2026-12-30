@@ -23,7 +23,7 @@ describe("a hint that brings the marked mover to its goal", () => {
   it("solves each board in its fewest moves, asked afresh at each", () => {
     for (let i = 0; i < 12; i++) {
       let s = dealt("6x6p3m5", `hint-${i}`);
-      for (let left = s.board.par ?? 0; left > 0; left--) {
+      for (let left = game.moveTarget?.of(s)?.moves ?? 0; left > 0; left--) {
         expect(game.status(s)).toBe("ongoing");
         // A game of its own plans with no line kept from the step before.
         const plan = positionGame("stopping", stopping).hint.plan(s);

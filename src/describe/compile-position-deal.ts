@@ -565,34 +565,17 @@ function layBlock(
 }
 
 /** `start` dealt at random. Refused unless the ID writes `layer` as free
- * values, and, with a limit, unless the ID writes its size, `extra` is a
- * number setting and the hint's planner `looks`, whose line it counts. */
-function randomBlock(
-  applied: PlanningApplied,
-  layer: string,
-  settings: readonly SettingOut[],
-): string[] {
+ * values. */
+function randomBlock(applied: PlanningApplied, layer: string): string[] {
   const { json } = applied;
   if (!freeValues(json).some((f) => f.layer === layer))
     throw new CompileError(`deal random: ${layer}, no free values the id writes`);
   const zero = Object.entries(json.position)
     .filter(([name]) => name !== layer)
     .map(([name, l]) => ({ layer: name, board: l.over === "board" }));
-  const { limit = null } = json.deal ?? {};
-  if (limit !== null) {
-    const where = "deal limit";
-    if (!sizesWritten(json.id).includes(limit.size))
-      throw new CompileError(`${where}: ${limit.size}, no size the id writes`);
-    if (settings.find((s) => s.id === limit.extra)?.kind !== "number")
-      throw new CompileError(`${where}: extra ${limit.extra}, no number setting`);
-    if (json.hint === undefined || !("looks" in json.hint.planner))
-      throw new CompileError(
-        `${where}: counts the line of looks, and the hint plans by none`,
-      );
-  }
   return [
     "/** The start the engine deals: values at random. */",
-    `export const start = ${JSON.stringify({ random: layer, zero, limit })} as const;`,
+    `export const start = ${JSON.stringify({ random: layer, zero })} as const;`,
     "",
   ];
 }
@@ -1033,8 +1016,6 @@ function statesStart(deal: PlanningApplied["json"]["deal"]): boolean {
     throw new CompileError(
       "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, split, shaped, dealt as cards, as a graph, as a pile, as ropes or as movers, one of them",
     );
-  if (deal?.limit !== undefined && deal.random === undefined)
-    throw new CompileError("deal limit: and no start dealt at random");
   if (deal?.aim !== undefined && deal.cards === undefined)
     throw new CompileError("deal aim: and no cards dealt");
   if (stated === 0 && deal?.relations !== undefined)
@@ -1128,7 +1109,7 @@ export function positionDealBlock(
     if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
     if (deal.sprinkle !== undefined) return sprinkleBlock(applied, deal.sprinkle, env);
     if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves);
-    if (deal.random !== undefined) return randomBlock(applied, deal.random, settings);
+    if (deal.random !== undefined) return randomBlock(applied, deal.random);
     const own = ownStartBlock(applied, deal, settings);
     if (own !== null) return own;
     if (deal.cards !== undefined) return cardsBlock(applied, deal.cards, settings);

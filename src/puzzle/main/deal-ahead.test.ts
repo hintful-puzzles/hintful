@@ -204,7 +204,11 @@ describe("the next board, dealt ahead", () => {
   });
 
   it("knows on a later visit that a type is slow, from a board kept for it", async () => {
-    await store.keep("magnets", { params: "5x6dt", desc: "unplayed", aux: null }, 7000);
+    await store.keep(
+      "magnets",
+      { params: "5x6dt", desc: "unplayed", aux: null, target: null },
+      7000,
+    );
     const { puzzle, asked } = puzzleOf("magnets");
     await puzzle.setParams("5x6dt");
     puzzle.setBoardArea(UPRIGHT_PHONE);

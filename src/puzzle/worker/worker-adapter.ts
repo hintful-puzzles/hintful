@@ -66,6 +66,9 @@ const MINIATURE_PX = 512;
  * it was painted. */
 const MOST_SHOWN_S = 0.05;
 
+/** How long a board is on screen before its target is looked for. */
+const TARGET_WAIT_MS = 100;
+
 export class TsWorkerPuzzle implements PuzzleEngineSurface {
   private drawing?: Drawing;
   /** The canvas `Drawing` throws if asked to paint before a palette is
@@ -99,6 +102,7 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
         notifyChange(message);
         if (message.type === "game-id-change") this.boardDealt = true;
         this.sendSaveSoon(notifyChange);
+        this.findTargetSoon();
       },
       (active) => {
         if (active) this.activateTimer();
@@ -112,6 +116,7 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
   /** Whether there is a board to save. */
   private boardDealt = false;
   private saveDue = false;
+  private targetWait: ReturnType<typeof setTimeout> | null = null;
 
   /** Send the board's save once the call that changed it has finished, since
    * what a save holds may change after the notification does. */
@@ -122,6 +127,16 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
       this.saveDue = false;
       notifyChange({ type: "save-change", save: this.engine.saveGame() });
     });
+  }
+
+  /** Work the board's target out where it came with none, in a task of its own:
+   * a search may take a second, and the board is drawn first. */
+  private findTargetSoon(): void {
+    if (this.targetWait !== null || !this.engine.targetDue()) return;
+    this.targetWait = setTimeout(() => {
+      this.targetWait = null;
+      this.engine.findTarget();
+    }, TARGET_WAIT_MS);
   }
 
   getStaticProperties(): PuzzleStaticAttributes {
@@ -557,6 +572,7 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
   }
 
   delete(): void {
+    if (this.targetWait !== null) clearTimeout(this.targetWait);
     this.engine.delete();
     this.deleteDrawing();
   }

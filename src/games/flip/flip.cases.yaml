@@ -62,7 +62,7 @@ positions:
   - id: "3x3c:d074191345d1644c17058,288"
     moves: [{move: press, c: 4}]
     status: ongoing
-    statusbar: "Moves: 1"
+    statusbar: "Moves: 1 (min 5)"
     holds: {position.grid: [0, 1, 1, 1, 0, 1, 0, 1, 1]}
   - id: "2x2c:0631,6"
     text: |

@@ -90,7 +90,8 @@ hint:
     - { step: go, ring: "load(a)", marks: { stripes: { wagon: lands } } }
 id:
   - { pieces: wagon, main: 1 }
-  - { number: par, before: "," }
+  # The fewest moves, which the engine works out.
+  - { unusedNumber: "," }
 play:
   gestures:
     push: { hold: a, toward: n }

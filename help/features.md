@@ -559,6 +559,23 @@ hint counts as help, and so does the solver, and so does opening the
 something: a mistake, or a position there is no way on from. A check that finds
 nothing wrong does not count, so saving a sound board is always free.
 
+## Aiming for few moves {#move-target}
+
+In some puzzles finishing is the easy part, and the challenge is to do it in few
+moves. There the count of your moves has a target beside it:
+
+* **min** is the fewest moves the board can be finished in. Nobody can beat it.
+* **par** is a good score, as in golf: how many moves the app itself needed, when
+  it can’t be sure that is the fewest. You may well beat it.
+
+Going over the target costs you nothing. The board plays on, and once you have
+solved it the message says how you did. The target is worked out for each board,
+and boards where the app has no good line to compare you with show your moves
+alone. Nothing is kept from one board to the next.
+
+If you would rather not see it, turn off *Show move target* in that puzzle’s
+<command-link command="settings:puzzle">preferences</command-link>.
+
 ## Autosave {#autosave}
 
 Each puzzle keeps your game in progress and resumes it when you come back,

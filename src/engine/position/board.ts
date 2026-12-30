@@ -38,12 +38,9 @@ export interface PositionBoard<B> {
   readonly h: number;
   readonly dealt: B;
   readonly variations: readonly string[];
-  /** The fewest moves the deal found finish it, or `null` where its desc does
-   * not say. */
-  readonly par: number | null;
-  /** The moves its deal shuffled it by, or `null` where it was not shuffled:
-   * the status bar's target. */
-  readonly target: number | null;
+  /** The moves its deal shuffled it by, a line that finishes it, or `null`
+   * where the params do not say. */
+  readonly shuffled: number | null;
 }
 
 /** A state: its board, the compiled position itself, and the moves counted. */
@@ -114,7 +111,7 @@ type BuiltBoard<
 
 /** Plays a journey. One that ends where it began is no move. A piece's
  * journeys in a row could be made as one, so they count as one, as a
- * planner and a board's par count them, and as none once they take the
+ * planner counts them, and as none once they take the
  * piece back. */
 function playJourney<
   P extends Layers,

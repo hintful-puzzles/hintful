@@ -228,7 +228,7 @@ settings:
     letter: m
     kw: number-of-shuffling-moves
     name: Number of shuffling moves
-    doc: How many random turns shuffle the grid. At 0 the game chooses a long shuffle; any other number shuffles exactly that many turns, and the status bar shows that number as your target beside the count of your moves.
+    doc: How many random turns shuffle the grid. At 0 the game chooses a long shuffle; any other number shuffles exactly that many turns, and the status bar shows that number as par beside the count of your moves.
     min: 0
     default: 0
     words: "{n} shuffles"

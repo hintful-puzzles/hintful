@@ -18,6 +18,7 @@ import type {
   HintSpan,
   KeyLabel,
   KeyStatus,
+  MovesReadout,
   NotifyGameStateChange,
   OtherRun,
   PaletteScheme,
@@ -251,25 +252,14 @@ export class Puzzle {
         update(this._params, message.params);
         this.prepareNextDeal();
         break;
-      case "status-bar-change": {
-        update(this._statusbarText, message.statusBarText);
-        update(this._checkVerdict, message.activeCheck ?? null);
-        this.hintPresentation.heard(message);
-        update(this._hintShown, message.hintShown);
-        // Rendered as "Step 2 of 3" beside a multi-leg hint; empty for a
-        // single-leg one, which is most of them.
-        update(
-          this._hintJourney,
-          message.hintJourney && message.hintJourney.length > 1
-            ? `Step ${message.hintJourney.index} of ${message.hintJourney.length}`
-            : "",
-        );
+      case "status-bar-change":
+        this.heardStatusBar(message);
         break;
-      }
       case "timer-change":
-        // Compared by value: the engine sends a fresh object each second.
-        if (!sameTimer(this._timer.get(), message.timer))
-          this._timer.set(message.timer);
+        this.heardTimer(message.timer);
+        break;
+      case "moves-change":
+        this._moves.set(message.moves);
         break;
       case "save-change":
         this.heardSave(message.save);
@@ -362,6 +352,9 @@ export class Puzzle {
   /** The solve timer, or `null` while the player has it switched off for this
    * game. */
   private _timer = signal<TimerReadout | null>(null);
+  /** The moves made against the board's target, or `null` where it has none or
+   * the player has it switched off. */
+  private _moves = signal<MovesReadout | null>(null);
   private _generatingGame = signal<boolean>(false);
   private _autoHintActive = signal<boolean>(false);
   private _helpMessage = signal<string>("");
@@ -665,8 +658,34 @@ export class Puzzle {
     return this._statusbarText.get();
   }
 
+  private heardStatusBar(
+    message: Extract<ChangeNotification, { type: "status-bar-change" }>,
+  ): void {
+    update(this._statusbarText, message.statusBarText);
+    update(this._checkVerdict, message.activeCheck ?? null);
+    this.hintPresentation.heard(message);
+    update(this._hintShown, message.hintShown);
+    // Rendered as "Step 2 of 3" beside a multi-leg hint; empty for a
+    // single-leg one, which is most of them.
+    update(
+      this._hintJourney,
+      message.hintJourney && message.hintJourney.length > 1
+        ? `Step ${message.hintJourney.index} of ${message.hintJourney.length}`
+        : "",
+    );
+  }
+
+  private heardTimer(timer: TimerReadout | null): void {
+    // Compared by value: the engine sends a fresh object each second.
+    if (!sameTimer(this._timer.get(), timer)) this._timer.set(timer);
+  }
+
   public get timer(): TimerReadout | null {
     return this._timer.get();
+  }
+
+  public get moves(): MovesReadout | null {
+    return this._moves.get();
   }
 
   public async setTimerPaused(paused: boolean): Promise<void> {

@@ -174,6 +174,7 @@ function build<
   };
   return {
     finds: true,
+    aims: "fewest",
     plan(s) {
       const line = lineFrom(s);
       if ("kind" in line) return searchRefusal(line);

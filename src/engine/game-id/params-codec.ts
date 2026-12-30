@@ -276,15 +276,20 @@ export function flag<P>(
 }
 
 /**
- * A bare letter an earlier build wrote for a setting its game no longer has:
- * Pearl's `n` and Same Game's `r` each asked for a board nothing had checked,
- * and every board dealt now is checked. It is read, so a game ID a player
+ * A letter an earlier build wrote for a setting its game no longer has, with
+ * the setting's number where it had one: Pearl's `n` and Same Game's `r` each
+ * asked for a board nothing had checked, and every board dealt now is checked;
+ * Flood's `m5` allowed five fills more than its limit. It is read, so a game ID a player
  * still holds opens, and it changes nothing and is never written.
  */
 export function unusedLetter<P>(letter: string): ParamsSegment<P> {
   return {
     encode: () => "",
-    decode: (s, i) => (s.startsWith(letter, i) ? i + letter.length : i),
+    decode: (s, i) => {
+      if (!s.startsWith(letter, i)) return i;
+      const [digits] = s.slice(i + letter.length).match(/^\d*/) ?? [""];
+      return i + letter.length + digits.length;
+    },
   };
 }
 

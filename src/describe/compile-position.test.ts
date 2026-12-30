@@ -1763,24 +1763,9 @@ describe("the position compiler refuses an ill-formed move", () => {
         "settings most: gives no size, ruleset or variation",
       ],
       [
-        "a number segment, optional, before another",
-        held({
-          id: [
-            { number: "par", before: ",", optional: true },
-            { pieces: "value", wall: "shade" },
-          ],
-        }),
-        "an optional par is the last segment",
-      ],
-      [
-        "a number segment, optional, with nothing before it",
-        held({
-          id: [
-            { pieces: "value", wall: "shade" },
-            { number: "par", optional: true },
-          ],
-        }),
-        "an optional par is the last segment",
+        "an unused number before another segment",
+        held({ id: [{ unusedNumber: "," }, { pieces: "value", wall: "shade" }] }),
+        "an unusedNumber is the last segment",
       ],
       [
         "the cell of a layer that is not 1 once",
@@ -3151,12 +3136,28 @@ describe("the position compiler refuses an ill-formed move", () => {
           ...over,
         }) as Planning;
 
-      it("says the size the ID writes as the limit, and no other size", () => {
-        const limited = (limit: string) =>
-          tinted({ play: { ...tinted().play, limit } });
-        expect(compile(limited("limit"))).toContain('"limit":"limit"');
-        expect(() => compile(limited("shades"))).toThrow(
-          "play limit: shades is no size the id writes",
+      it("names the moves counted where some weigh nothing, and only there", () => {
+        const played = (over: object) =>
+          tinted({ play: { ...tinted().play, ...over } });
+        const counted = ["press", "presses"];
+        const none = { flip: "0" };
+        expect(compile(played({ weighs: none, counted }))).toContain(
+          '"counted":["press","presses"]',
+        );
+        for (const over of [
+          { weighs: none },
+          { counted },
+          { weighs: { flip: "2" }, counted },
+        ])
+          expect(() => compile(played(over))).toThrow("play counted: names the moves");
+      });
+
+      it("reads a layer older saves hold, unless the position has it", () => {
+        expect(compile(tinted({ unusedLayers: ["gone"] }))).toContain(
+          '"unusedLayers":["gone"]',
+        );
+        expect(() => compile(tinted({ unusedLayers: ["tint"] }))).toThrow(
+          "unusedLayers: the position has tint",
         );
       });
 
@@ -3386,12 +3387,12 @@ describe("the position compiler refuses an ill-formed move", () => {
         [
           "a number of the grid's",
           { id: [...id, { number: "w", before: "," }] },
-          "id: w, no par and no size of its own",
+          "id: w, no size of its own",
         ],
         [
           "a number of no size",
           { id: [...id, { number: "none", before: "," }] },
-          "id: none, no par and no size of its own",
+          "id: none, no size of its own",
         ],
         [
           "a size the ID writes that a setting gives",
@@ -4467,7 +4468,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
         expect(code).toContain('"of":"tint"');
         expect(code).toContain(
-          'export const start = {"random":"tint","zero":[{"layer":"pours","board":true}],"limit":{"size":"limit","extra":"spare"}} as const;',
+          'export const start = {"random":"tint","zero":[]} as const;',
         );
       });
 
@@ -4510,24 +4511,6 @@ describe("the position compiler refuses an ill-formed move", () => {
           "a random deal of a layer the id does not write as values",
           (d) => ({ deal: { ...d.deal, random: "pours" } }),
           "deal random: pours, no free values the id writes",
-        ],
-        [
-          "a limit dealt with no random start",
-          (d) => ({ deal: { start: "s", limit: d.deal?.limit } }),
-          "deal limit: and no start dealt at random",
-        ],
-        [
-          "a limit of a size the id does not write",
-          (d) => ({ deal: { ...d.deal, limit: { size: "shades", extra: "spare" } } }),
-          "deal limit: shades, no size the id writes",
-        ],
-        [
-          "a limit whose extra is no setting",
-          (d) => ({
-            deal: { ...d.deal, limit: { size: "limit", extra: "none" } },
-            settings: { shades: d.settings?.["shades"] },
-          }),
-          "deal limit: extra none, no number setting",
         ],
       ])("refuses %s", (_, over, message) => {
         expect(() => compile(poured(over))).toThrow(message);

@@ -32,6 +32,7 @@ import type {
   KeyLabel,
   KeyStatus,
   Modifier,
+  MoveTarget,
   OnlyOf,
   PaletteScheme,
   Point,
@@ -1024,8 +1025,21 @@ export interface Game<
    * separate `game_can_format_as_text_now(params)` entry point). The midend
    * and the app treat an absent rendering as "no text panel". */
   textFormat?(s: State): string | null;
-  /** Having it is what gives the game a status bar. */
-  statusbarText?(s: State, ui: Ui): string;
+  /** Having it is what gives the game a status bar. `target` is what the
+   * player may aim at, where the board has one and they have it shown. */
+  statusbarText?(s: State, ui: Ui, target?: MoveTarget | null): string;
+
+  /** The moves the player may aim to make few of, in a game whose engine finds
+   * a line worth aiming at. When the target is worked out and shown is the
+   * midend's. */
+  moveTarget?: {
+    /** What is counted, one and several. */
+    readonly called: readonly [one: string, many: string];
+    count(s: State): number;
+    /** The target of the board as dealt, whose deal gave `aux` where it was
+     * dealt here, or `null` where no line good enough is found. */
+    of(dealt: State, aux?: string): MoveTarget | null;
+  };
 
   /** The game's user preferences (upstream `get_prefs`/`set_prefs`),
    * declarative: each entry maps a labeled config item to a field on

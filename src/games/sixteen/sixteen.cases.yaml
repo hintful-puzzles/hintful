@@ -45,11 +45,11 @@ positions:
     moves: [{slide: 3, by: -1}]
     holds: {position.value: [2, 1, 3, 5, 8, 6, 4, 7, 9]}
   - id: "3x3m10:4,1,3,2,8,6,5,7,9"
-    statusbar: "Moves: 0 (target 10)"
+    statusbar: "Moves: 0 (min 7)"
   - id: "3x3m10:4,1,3,2,8,6,5,7,9"
     solve: true
     status: solved
-    statusbar: "Moves: 1 (target 10)"
+    statusbar: "Moves: 1"
 
   # One slide off the finished board: the hint is to slide it back, though it
   # undoes the player's own.

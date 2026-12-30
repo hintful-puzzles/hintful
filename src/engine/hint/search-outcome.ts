@@ -64,7 +64,7 @@ export function solveBySearch<State, Step, Move>(
   finish: (from: State, line: readonly Step[]) => Move,
 ): SolveResult<Move> {
   let lost = false;
-  for (const s of [curr, orig]) {
+  for (const s of new Set([curr, orig])) {
     const outcome = find(s);
     if (outcome.kind === "found") {
       const move = finish(s, outcome.line);

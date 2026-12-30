@@ -255,6 +255,7 @@ function build<
   };
   return {
     finds: true,
+    aims: "fewest",
     plan(s) {
       const planner = on(s);
       const { outcome } = planner.search(s.position);

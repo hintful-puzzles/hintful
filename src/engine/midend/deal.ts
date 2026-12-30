@@ -84,11 +84,15 @@ export function dealBoard<Params>(
     | "newDesc"
     | "newState"
     | "status"
+    | "moveTarget"
   >,
   params: EncodedParams,
 ): DealtBoard | null {
   const decoded = game.decodeParams(params);
   if (paramsError(game, decoded, true) !== null) return null;
   const dealt = generate(game, decoded, randomNew(freshSeed()));
-  return dealt && { params, desc: dealt.desc, aux: dealt.aux ?? null };
+  if (dealt === null) return null;
+  const { desc, aux } = dealt;
+  const target = game.moveTarget?.of(game.newState(decoded, desc), aux) ?? null;
+  return { params, desc, aux: aux ?? null, target };
 }

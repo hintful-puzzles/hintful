@@ -208,9 +208,9 @@ describe("an ID of movers", () => {
     expect(() => game.newState(params, `0,2,${rest}`)).toThrow();
   });
 
-  it("may leave out the fewest moves", () => {
+  it("may end with the fewest moves, which older ones state", () => {
     const s = game.newState(params, `0,2,3,2,${rest}`);
-    expect(s.board.par).toBeNull();
+    expect(game.newState(params, `0,2,3,2,${rest},7`)).toEqual(s);
     expect(game.statusbarText(s, game.newUi(s))).toBe("Moves: 0");
   });
 });

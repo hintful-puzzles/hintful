@@ -34,10 +34,10 @@ params:
 
 positions:
   - id: "3x3b1:26dh2vhb49cv1"
-    statusbar: "Moves: 0   Active: 2/9"
+    statusbar: "Moves: 0 (par 5)   Active: 2/9"
     status: ongoing
   - id: "3x3b1m7:26dh2vhb49cv1"
-    statusbar: "Moves: 0 (target 7)   Active: 2/9"
+    statusbar: "Moves: 0 (par 5)   Active: 2/9"
   # A row goes right, and its last tile comes back on the left.
   - id: "3x3b1:26dh2vhb49cv1"
     moves: [{slide: 0, by: 1}]

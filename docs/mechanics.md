@@ -79,6 +79,7 @@ engine code.
 | Ui that must survive a save | a `Ui` field is set in `interpretMove` and is in no move |
 | Preferences | your game has a setting of its own |
 | Timed games | a board nobody can play on still reads `ongoing` |
+| Games solved in few moves | the challenge is to finish in few moves |
 | A board decided at first click | the board is not determined until the first move |
 | A deduction's notation is a mark the player can make | a tier needs a kind of mark the game lacks |
 | Mistake checking is part of done | your game has one answer |
@@ -851,6 +852,18 @@ runs while the board is undecided").
   ([`fill/probe-game.ts`](../src/engine/fill/probe-game.ts)).
 - **Verify the tick, the hold and the resume in a browser.** The frame loop
   and the page-visibility pause run in no unit tier.
+
+## Games solved in few moves
+
+Write nothing to get a move target beside the moves. The midend works it out
+from the game's planner, says it in the status bar and in the solved message,
+and offers the preference that hides it (`Midend.findTarget`; `ts-engine`, "A
+board has a move target where its engine finds one worth aiming at"). Which
+planners give one is in [`descriptions.md`](./descriptions.md) § "A planning
+game's position and moves".
+
+- **Never lose a board on its count of moves.** A player over the target plays
+  on, and compares at the end.
 
 ## A board decided at first click
 
