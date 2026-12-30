@@ -131,12 +131,14 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
 
   /** Work the board's target out where it came with none, in a task of its own:
    * a search may take a second, and the board is drawn first. */
-  private findTargetSoon(): void {
+  private findTargetSoon(wait = TARGET_WAIT_MS): void {
     if (this.targetWait !== null || !this.engine.targetDue()) return;
     this.targetWait = setTimeout(() => {
       this.targetWait = null;
       this.engine.findTarget();
-    }, TARGET_WAIT_MS);
+      // Worked on a little at a time, so that a press is answered between.
+      this.findTargetSoon(0);
+    }, wait);
   }
 
   getStaticProperties(): PuzzleStaticAttributes {

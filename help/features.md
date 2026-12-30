@@ -561,20 +561,21 @@ nothing wrong does not count, so saving a sound board is always free.
 
 ## Aiming for few moves {#move-target}
 
-In some puzzles finishing is the easy part, and the challenge is to do it in few
-moves. There the count of your moves has a target beside it:
+Beneath the board is a count of your moves, with a target to aim at beside it:
 
 * **min** is the fewest moves the board can be finished in. Nobody can beat it.
 * **par** is a good score, as in golf, for when the app can’t be sure of the
-  fewest. It’s the best the app managed in a quick search, or on the largest
-  boards about what a board of that size takes. Some pars are tough, and some
-  you can beat.
+  fewest. It’s how many moves the [hints](#hint) take to finish the board, so
+  you can often beat it.
+
+A board that takes guesswork, as on *Unreasonable*, has no target: the hints
+can’t finish it either.
 
 Going over the target costs you nothing. The board plays on, and once you have
 solved it the message says how you did. The target is worked out for each board,
 and appears a moment after a board you open. Nothing is kept from one board to the next.
 
-If you would rather not see it, turn off *Show move target* in that puzzle’s
+If you would rather not see it, turn off *Show move target* in the puzzle’s
 <command-link command="settings:puzzle">preferences</command-link>.
 
 ## Autosave {#autosave}

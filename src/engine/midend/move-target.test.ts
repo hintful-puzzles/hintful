@@ -5,7 +5,8 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import type { Game } from "../contract/game.ts";
+import { DRAFT_HINT, type Game } from "../contract/game.ts";
+import { PUZZLE_NOT_REASONABLE } from "../contract/hint-refusal.ts";
 import type { MoveTarget } from "../contract/types.ts";
 import { LEFT_BUTTON } from "../input/pointer.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
@@ -23,12 +24,18 @@ const PAR: MoveTarget = { moves: 2, proved: false };
 
 /** The fake game with a target, on a board opened by its ID, which gives
  * none. */
-function aimed(target: MoveTarget | null = PAR) {
+function aimed(target: MoveTarget | null = PAR, over: Partial<Fake> = {}) {
   const of = vi.fn(() => target);
   const game: Fake = {
     ...fakeGame,
     statusbarText: (s, _ui, t = null) => `count ${s.count} of ${t?.moves ?? "none"}`,
-    moveTarget: { called: ["step", "steps"], count: (s) => s.count, of },
+    moveTarget: {
+      called: ["step", "steps"],
+      count: (s) => s.count,
+      of,
+      within: () => null,
+    },
+    ...over,
   };
   const h = driveMidend(game);
   h.midend.newGameFromId(BOARD);
@@ -63,7 +70,7 @@ describe("the move target", () => {
   });
 
   it("is not looked for again where the board has none", () => {
-    const h = aimed(null);
+    const h = aimed(null, { hint: DRAFT_HINT });
     h.midend.findTarget();
     expect(h.midend.targetDue()).toBe(false);
     expect(h.moves()).toBeNull();
@@ -130,9 +137,65 @@ describe("the move target", () => {
       name: "Show move target",
     });
     expect(h.midend.getPreferences()[SHOW_TARGET_PREF]).toBe(true);
-    const none = driveMidend(fakeGame).midend;
+    const none = driveMidend({ ...fakeGame, hint: DRAFT_HINT }).midend;
     none.newGameFromId(BOARD);
     expect(none.getPreferencesConfig().items).not.toHaveProperty(SHOW_TARGET_PREF);
     expect(none.targetDue()).toBe(false);
+  });
+
+  describe("of a game that has no line of its own", () => {
+    /** The fake game as it is, whose hint is asked again after each step. */
+    const hinted = (over: Partial<Fake> = {}) => {
+      const h = driveMidend({ ...fakeGame, statusbarText: undefined, ...over });
+      h.midend.newGameFromId(BOARD);
+      return {
+        ...h,
+        bar: () => h.last("status-bar-change")?.statusBarText,
+        press: () => h.midend.processInput(0, 0, LEFT_BUTTON),
+      };
+    };
+    const find = (midend: { targetDue(): boolean; findTarget(): void }) => {
+      while (midend.targetDue()) midend.findTarget();
+    };
+
+    it("is as many moves as the hint takes, said in a bar of the engine's", () => {
+      const h = hinted();
+      expect(h.midend.getStaticProperties().wantsStatusbar).toBe(true);
+      expect(h.bar()).toBe("");
+      find(h.midend);
+      expect(h.bar()).toBe("Moves: 0 (par 3)");
+      h.press();
+      expect(h.bar()).toBe("Moves: 1 (par 3)");
+      h.midend.undo();
+      expect(h.bar()).toBe("Moves: 0 (par 3)");
+    });
+
+    it("is said after the words the game has", () => {
+      const h = hinted({ statusbarText: (s) => `At ${s.count}` });
+      find(h.midend);
+      expect(h.bar()).toBe("At 0   Moves: 0 (par 3)");
+    });
+
+    it("counts from the start again after a restart", () => {
+      const h = hinted();
+      find(h.midend);
+      h.press();
+      h.midend.restartGame();
+      expect(h.bar()).toBe("Moves: 0 (par 3)");
+      h.press();
+      expect(h.bar()).toBe("Moves: 1 (par 3)");
+    });
+
+    it("is none on a board the hint cannot finish", () => {
+      const plan: Fake["hint"]["plan"] = () => ({
+        ok: false,
+        error: PUZZLE_NOT_REASONABLE,
+      });
+      const h = hinted({ hint: { ...fakeGame.hint, plan } });
+      find(h.midend);
+      expect(h.midend.targetDue()).toBe(false);
+      expect(h.bar()).toBe("");
+      expect(h.last("moves-change")?.moves ?? null).toBeNull();
+    });
   });
 });

@@ -1029,16 +1029,21 @@ export interface Game<
    * player may aim at, where the board has one and they have it shown. */
   statusbarText?(s: State, ui: Ui, target?: MoveTarget | null): string;
 
-  /** The moves the player may aim to make few of, in a game solved by
-   * moves. When the target is worked out and shown is the
-   * midend's. */
+  /** The moves as the game counts them, and says them in its status bar.
+   * Without it the engine counts every move and says them after the game's
+   * words. */
   moveTarget?: {
     /** What is counted, one and several. */
     readonly called: readonly [one: string, many: string];
     count(s: State): number;
-    /** The target of the board as dealt, whose deal gave `aux` where it was
-     * dealt here, or `null` where it is finished or nothing finishes it. */
+    /** The target of a board as dealt, neither finished nor lost, where the
+     * game has a line of its own to give one by; `null` leaves it to the hint
+     * (`midend/hint-target.ts`). `aux` is what the deal gave, where it was
+     * dealt here. */
     of(dealt: State, aux?: string): MoveTarget | null;
+    /** The moves of some line known to finish the board, which no par is over:
+     * the shuffle that made it. */
+    within(dealt: State): number | null;
   };
 
   /** The game's user preferences (upstream `get_prefs`/`set_prefs`),

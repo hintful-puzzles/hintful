@@ -16,12 +16,12 @@ import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
 import { fakeGame, NOTHING_PLAYED } from "../testing/fake-game.ts";
 import { Midend } from "./midend.ts";
-import { SHOW_TIMER_PREF } from "./midend-prefs.ts";
+import { SHOW_TARGET_PREF, SHOW_TIMER_PREF } from "./midend-prefs.ts";
 
 /** The game's own preferences: every game also carries the engine's timer
  * preference, which `midend.test.ts` covers. */
 function gamePrefs(m: { getPreferences(): ConfigValues }): ConfigValues {
-  const { [SHOW_TIMER_PREF]: _, ...rest } = m.getPreferences();
+  const { [SHOW_TIMER_PREF]: _, [SHOW_TARGET_PREF]: __, ...rest } = m.getPreferences();
   return rest;
 }
 
@@ -156,10 +156,13 @@ describe("engine preferences hook", () => {
     expect(gamePrefs(m)).toEqual({ highlight: false, style: 1 });
   });
 
-  it("offers only the engine's own preference for a game that declares none", () => {
+  it("offers only the engine's own preferences for a game that declares none", () => {
     const m = new Midend(fakeGame);
     m.newGame();
-    expect(Object.keys(m.getPreferencesConfig().items)).toEqual([SHOW_TIMER_PREF]);
+    expect(Object.keys(m.getPreferencesConfig().items)).toEqual([
+      SHOW_TIMER_PREF,
+      SHOW_TARGET_PREF,
+    ]);
     expect(gamePrefs(m)).toEqual({});
     expect(m.setPreferences({ anything: true })).toBeUndefined();
   });

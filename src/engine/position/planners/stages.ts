@@ -11,7 +11,6 @@
  */
 
 import { SEARCH_OUT_OF_REACH } from "../../contract/hint-refusal.ts";
-import { arrangementLength, shuffleOf } from "../../solve/arrangement-line.ts";
 import {
   linedUp,
   type Part,
@@ -33,7 +32,7 @@ import {
 import type { BlockGesture } from "../block-input.ts";
 import { turnedOf } from "../desc.ts";
 import type { Planned, PlannerFacts } from "../planners.ts";
-import { type Builder, parOf } from "./planner.ts";
+import type { Builder } from "./planner.ts";
 
 /** The move the planner plans as its generator, its gesture's `back` the
  * inverse, and the layer of the pieces it puts in place. */
@@ -174,29 +173,6 @@ function toldRun<P extends Layers, M extends { readonly move: string }>(
   });
 }
 
-/** How many moves a good line from `p` has. The staged plan is some two and a
- * half times as long. */
-function stagesLength<P extends Layers, M extends { readonly move: string }>(
-  { layer }: StagesMove,
-  rules: PositionRules<P, M>,
-  goal: Layers[string],
-  turned: { readonly layer: string; readonly ways: number } | null,
-  p: P,
-): number {
-  const size = p[layer].length;
-  return arrangementLength({
-    start: p[layer],
-    goal,
-    ways: turned?.ways ?? 1,
-    facing: turned === null ? new Uint8Array(size) : p[turned.layer],
-    shuffles: rules.moves(p).map((m) => {
-      const { src, spin } = moveEffect(rules, Object.keys(p), size, m, layer, turned);
-      return shuffleOf(src, spin);
-    }),
-    hole: null,
-  });
-}
-
 /**
  * The moves of the staged plan from `p` toward `goal`, the finished board's
  * `layer`, each with its facts; `null` where the plan has none. `turned` is
@@ -277,39 +253,19 @@ function plannedStages<P extends Layers, M extends { readonly move: string }>(
   return out;
 }
 
-/** The layer that turns the pieces and how many ways each faces, where they
- * turn. */
-function turningOf(
-  id: Parameters<typeof turnedOf>[0],
-  { layer }: StagesMove,
-  variations: Parameters<typeof turnedOf>[2],
-): { readonly layer: string; readonly ways: number } | null {
-  const turned = turnedOf(id, layer, variations);
-  return turned === null ? null : { layer: turned.layer, ways: turned.letters.length };
-}
-
 export const stagesPlanner: Builder<StagesMove> = (cx, how) => ({
-  aims: (s) =>
-    parOf(
-      stagesLength(
-        how,
-        cx.rulesOf(s),
-        cx.finishedOf(s, how.layer),
-        turningOf(cx.id, how, s.board.variations),
-        s.position,
-      ),
-    ),
   plan(s) {
     const { gesture } = cx;
     if (!("block" in gesture))
       throw new Error("position: a hint's staged plan, and no block moves");
+    const turned = turnedOf(cx.id, how.layer, s.board.variations);
     return (
       plannedStages(
         how,
         gesture,
         cx.rulesOf(s),
         cx.finishedOf(s, how.layer),
-        turningOf(cx.id, how, s.board.variations),
+        turned === null ? null : { layer: turned.layer, ways: turned.letters.length },
         s.position,
       ) ?? { ok: false, error: SEARCH_OUT_OF_REACH }
     );

@@ -1,5 +1,6 @@
 import type { Game } from "../contract/game.ts";
 import type { ConfigDescription, ConfigValues } from "../contract/types.ts";
+import { hasTarget } from "./hint-target.ts";
 import { asChecked } from "./midend-params.ts";
 import { RULES_OUT_PREF } from "./rules-out.ts";
 
@@ -14,7 +15,7 @@ export const SHOW_TARGET_PREF = "show-target";
 /** What of a game its preferences are read with. */
 type PrefsGame<Ui> = Pick<
   Game<unknown, unknown, unknown, Ui, unknown>,
-  "prefs" | "rulesOut" | "moveTarget"
+  "prefs" | "rulesOut" | "moveTarget" | "hint"
 >;
 
 /**
@@ -51,7 +52,7 @@ export class Preferences<Ui> {
     const rulesOut = this.game.rulesOut;
     if (rulesOut) items[RULES_OUT_PREF] = { type: "boolean", name: rulesOut.name };
     items[SHOW_TIMER_PREF] = { type: "boolean", name: "Show timer" };
-    if (this.game.moveTarget)
+    if (hasTarget(this.game))
       items[SHOW_TARGET_PREF] = { type: "boolean", name: "Show move target" };
     return { items };
   }
@@ -65,7 +66,7 @@ export class Preferences<Ui> {
     }
     if (this.game.rulesOut) values[RULES_OUT_PREF] = this.bringRuledOut;
     values[SHOW_TIMER_PREF] = this.showTimer;
-    if (this.game.moveTarget) values[SHOW_TARGET_PREF] = this.showTarget;
+    if (hasTarget(this.game)) values[SHOW_TARGET_PREF] = this.showTarget;
     return values;
   }
 

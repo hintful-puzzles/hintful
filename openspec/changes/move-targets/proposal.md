@@ -11,12 +11,12 @@ proved minimum where there is one, and no hard limit anywhere.
 
 ## What Changes
 
-- The engine works out a target for a board from its game's own planner and
-  says it beside the moves: `min` where the planner proves its line shortest,
-  `par` where the line is good and unproved. No game declares anything.
-- Every board of such a game has one, as the owner asked on seeing the first
-  version (2026-12-30): where a planner's line is long, a search made for the
-  purpose gives the par. Inertia says its moves, beside the gems.
+- The engine works out a target for every board its hint can finish and says it
+  beside the moves: `min` where the game's planner proves its line shortest,
+  `par` otherwise, the moves the hint takes to the end. No game declares
+  anything, and every game has one but on its Unreasonable boards.
+- A game that did not count its moves now has them counted by the engine, in
+  the status bar, after any words of its own.
 - Passing the target changes nothing on the board.
 - The solved message gives the moves beside the time, against the target.
 - A `show-target` preference, on by default, in every game that has a target.

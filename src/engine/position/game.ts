@@ -24,7 +24,7 @@ import type { MarkedDeadEnd } from "../contract/hint-refusal.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { GATED, LISTED } from "../contract/sections.ts";
 import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
-import type { GameStatus, MoveTarget, Point, Size } from "../contract/types.ts";
+import type { MoveTarget, Point, Size } from "../contract/types.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
@@ -1035,21 +1035,28 @@ const calledOf = ({
 
 /** How far the player is, as the status bar says it. */
 function progress<P extends Layers, M extends Named, B, D extends string>(
-  { play, paths, pieces }: PartsCx<P, M, B, D>,
+  cx: PartsCx<P, M, B, D>,
   { count, position }: PositionState<P, B>,
   target: MoveTarget | null,
 ): string {
-  if (play.left !== undefined && paths !== null)
-    return `${play.left} left: ${pathsLeft(paths, position)}`;
-  if (play.left !== undefined && pieces !== null)
-    return `${play.left} left: ${pieces.keys(position).size}`;
+  const { play } = cx;
   const score = play.score === undefined ? "" : `   Score: ${position[play.score][0]}`;
   const [, many] = calledOf(play);
   const aim =
     target === null ? "" : ` (${target.proved ? "min" : "par"} ${target.moves})`;
-  const left = play.left === undefined ? 0 : gemsLeft(play.draw, position);
-  const gems = left === 0 ? "" : `${play.left}: ${left}   `;
-  return `${gems}${many[0].toUpperCase()}${many.slice(1)}: ${count}${aim}${score}`;
+  return `${leftSaid(cx, position)}${many[0].toUpperCase()}${many.slice(1)}: ${count}${aim}${score}`;
+}
+
+/** What is left to take, as the status bar says it before the moves. */
+function leftSaid<P extends Layers, M extends Named, B, D extends string>(
+  { play, paths, pieces }: PartsCx<P, M, B, D>,
+  position: P,
+): string {
+  if (play.left === undefined) return "";
+  if (paths !== null) return `${play.left} left: ${pathsLeft(paths, position)}   `;
+  if (pieces !== null) return `${play.left} left: ${pieces.keys(position).size}   `;
+  const gems = gemsLeft(play.draw, position);
+  return gems === 0 ? "" : `${play.left}: ${gems}   `;
 }
 
 /** How many gems a drawing of cells shows. */
@@ -1631,7 +1638,7 @@ export function positionGame<
     newDesc: positionDeal(module),
     ...hinted,
     solve,
-    ...targetsOf(play, on.status, targetOf),
+    ...targetsOf(play, targetOf),
     // A pasted board is held to the tiers where there are any.
     deal:
       difficulty === null
@@ -1641,30 +1648,21 @@ export function positionGame<
   };
 }
 
-/** The moves a game's player may aim at: the planner's line from the board as
- * dealt, or the shuffle that made it where that is shorter. */
+/** The moves counted, and what the player may aim at: the planner's line, or
+ * fewer where the shuffle that made the board is. */
 function targetsOf<P extends Layers, B>(
   play: PlayedPosition<P, Named, B, string>["play"],
-  status: (s: PositionState<P, B>) => GameStatus,
   planned?: (dealt: PositionState<P, B>, aux?: string) => MoveTarget | null,
 ): Pick<
   Game<BoardParams, PositionState<P, B>, unknown, unknown, unknown>,
   "moveTarget"
 > {
-  if (planned === undefined && play.shuffles === undefined) return {};
   return {
     moveTarget: {
       called: calledOf(play),
       count: (s) => s.count,
-      of(dealt, aux) {
-        // A board typed in may start finished, or lost.
-        if (status(dealt) !== "ongoing") return null;
-        const line = planned?.(dealt, aux) ?? null;
-        const { shuffled } = dealt.board;
-        return shuffled === null || (line !== null && line.moves <= shuffled)
-          ? line
-          : { moves: shuffled, proved: false };
-      },
+      of: (dealt, aux) => planned?.(dealt, aux) ?? null,
+      within: (dealt) => dealt.board.shuffled,
     },
   };
 }

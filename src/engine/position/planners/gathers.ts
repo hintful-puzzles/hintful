@@ -44,17 +44,15 @@
  * the board the roll is made from.
  */
 
-import type { MoveTarget } from "../../contract/types.ts";
 import { hashWords, PositionStore } from "../../hint/position-store.ts";
 import type { SearchOutcome } from "../../hint/search-outcome.ts";
 import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
-import { beamLength, keyOfWords, type Reached } from "../../solve/beam.ts";
 import { perBoard } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import { rollTables, type SolidTiled } from "../rolls.ts";
 import { SOLIDS } from "../solids.ts";
 import { SIDE_WAYS } from "../tiling.ts";
-import { type Builder, parOf } from "./planner.ts";
+import type { Builder } from "./planner.ts";
 
 /** The move `gathers` plans, the game's one: its binders, the tile the solid
  * rolls from (`at`) and the side it crosses (`toward`); the layers of the
@@ -421,45 +419,6 @@ function positionsOf(
   return out;
 }
 
-/** The boards kept at each roll in the search for a par. */
-const BEAM = 200;
-
-/** The positions one roll from `at`, by how much paint is left to pick up. */
-function rolled(packer: Packer, at: Int32Array): Reached<Int32Array>[] {
-  const out: Reached<Int32Array>[] = [];
-  for (let r = 0; r < WAYS; r++) {
-    if (!packer.roll(at, r)) continue;
-    const words = packer.buf.slice();
-    const left = paintedOf(words) - packer.floor;
-    out.push({ key: keyOfWords(words), left, board: () => words });
-  }
-  return out;
-}
-
-/** What a plan from `here` gives to aim at. A search that reaches the finish at
- * once finds a shortest line. Each further one it is joined of adds rolls, 8%
- * on the octahedron and 51% on the icosahedron (2026-12-30), so there it is the
- * line a beam finds, where that is shorter. */
-function aimsOf(
-  packer: Packer,
-  here: Int32Array,
-  plan: {
-    readonly line: readonly Roll[];
-    readonly finished: boolean;
-    readonly searches: number;
-  },
-): MoveTarget | null {
-  const own = plan.finished ? plan.line.length : null;
-  if (own !== null && plan.searches === 1) return { moves: own, proved: true };
-  const found = beamLength<Int32Array>({
-    start: { board: here, key: keyOfWords(here) },
-    next: (at) => rolled(packer, at),
-    width: BEAM,
-    most: ROLLS_PER_TILE * packer.rolls.nfaces,
-  });
-  return parOf(found === null || own === null ? (found ?? own) : Math.min(found, own));
-}
-
 /** The planner of board `base`, whose solid and tiles `tiled` gives. */
 export function gatherer<
   P extends Layers,
@@ -567,7 +526,7 @@ export function gatherer<
 
   const agrees = (): void => assertAgrees(packer, here, how, base, rules, moveOf);
 
-  return { find, plan, aims: () => aimsOf(packer, here, planned()), agrees };
+  return { find, plan, planned, agrees };
 }
 
 /** The hint is the plan told in legs; Solve is the whole plan, where it
@@ -579,7 +538,12 @@ export const gathersPlanner: Builder<GathersMove> = (cx, how) => {
     gatherer(how, tiledOf(s), s.position, cx.rulesOf(s));
   return {
     finds: true,
-    aims: (dealt) => on(dealt).aims(),
+    // A search that reaches the finish at once finds a shortest line. Each
+    // further one it is joined of adds rolls.
+    aims(dealt) {
+      const { line, finished, searches } = on(dealt).planned();
+      return finished && searches === 1 ? line.length : null;
+    },
     plan(s) {
       const planner = on(s);
       planner.agrees();

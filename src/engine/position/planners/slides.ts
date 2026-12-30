@@ -13,14 +13,13 @@ import {
   type SlidePuzzle,
   toroidalDist,
 } from "../../hint/slide-planner.ts";
-import { arrangementLength, shuffleOf } from "../../solve/arrangement-line.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import { likeTravel } from "../like-travel.ts";
 import type { LineSlide, SlidingMove } from "../line-slide.ts";
 import type { Planned } from "../planners.ts";
 import { followHomes, followPlan } from "../slide-follow.ts";
-import { type Builder, parOf } from "./planner.ts";
+import type { Builder } from "./planner.ts";
 
 /** How far a board is from finished: its pieces' travel round the edges to
  * their places, and `tangles` more for each cycle of misplaced pieces beyond
@@ -212,27 +211,6 @@ export function slideLeft(made: LineSlide, step: LineSlide, n: number): number |
   return short ? left : null;
 }
 
-/** How many slides a good line has. */
-const slidesLength = ({ w, h, start, goal, moves }: SlidePuzzle): number =>
-  arrangementLength({
-    start,
-    goal,
-    ways: 1,
-    facing: new Uint8Array(start.length),
-    shuffles: moves.map(({ axis, index, delta }) =>
-      shuffleOf(
-        Array.from(start, (_, c) => {
-          const [x, y] = [c % w, Math.floor(c / w)];
-          if ((axis === "row" ? y : x) !== index) return c;
-          return axis === "row"
-            ? y * w + ((((x - delta) % w) + w) % w)
-            : ((((y - delta) % h) + h) % h) * w + x;
-        }),
-      ),
-    ),
-    hole: null,
-  });
-
 export const slidesPlanner: Builder<SlidesMove> = (cx, how) => {
   type State = Parameters<typeof cx.rulesOf>[0];
   const slidingOf = (): SlidingMove => {
@@ -247,12 +225,10 @@ export const slidesPlanner: Builder<SlidesMove> = (cx, how) => {
     return layers && { goal: layers[how.layer], stated };
   };
   return {
-    // The heuristic's plans are about twice as long as a 4x4 board needs, so
-    // past the exact search's reach the line is another's. A network may be
-    // finished by another tree than the one found, and nearer.
+    // A network may be finished by another tree than the one found, and nearer.
     aims(s, aux) {
       const to = goalOf(s, aux);
-      if (to === null) return null;
+      if (to === null || !to.stated) return null;
       const { puzzle } = puzzleOf(
         how,
         slidingOf(),
@@ -261,10 +237,7 @@ export const slidesPlanner: Builder<SlidesMove> = (cx, how) => {
         to,
         s.position,
       );
-      const good = slidesLength(puzzle);
-      // The exact search is worth its cost only where it can end.
-      const exact = good > how.budget.exact.depth ? null : fewestSlides(puzzle);
-      return exact === null ? parOf(good) : { moves: exact, proved: to.stated };
+      return fewestSlides(puzzle);
     },
     plan(s, aux) {
       const sliding = slidingOf();

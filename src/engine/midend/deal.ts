@@ -16,6 +16,7 @@ import {
 import type { DealtBoard, EncodedParams } from "../contract/types.ts";
 import { paramsError } from "../game-id/params.ts";
 import { type RandomState, randomNew } from "../random/index.ts";
+import { targetOf } from "./hint-target.ts";
 
 /** A random 128-bit seed string for a fresh game (upstream seeds from system
  * entropy; `random.ts` makes the id reproducible from it). */
@@ -85,6 +86,9 @@ export function dealBoard<Params>(
     | "newState"
     | "status"
     | "moveTarget"
+    | "hint"
+    | "newUi"
+    | "executeMove"
   >,
   params: EncodedParams,
 ): DealtBoard | null {
@@ -93,6 +97,6 @@ export function dealBoard<Params>(
   const dealt = generate(game, decoded, randomNew(freshSeed()));
   if (dealt === null) return null;
   const { desc, aux } = dealt;
-  const target = game.moveTarget?.of(game.newState(decoded, desc), aux) ?? null;
+  const target = targetOf(game, { state: game.newState(decoded, desc), made: 0, aux });
   return { params, desc, aux: aux ?? null, target };
 }

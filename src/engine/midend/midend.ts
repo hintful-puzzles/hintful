@@ -71,6 +71,7 @@ import { CallLog } from "../render/call-log.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { completionStatus } from "./completion-status.ts";
 import { freshSeed, generate } from "./deal.ts";
+import { findingTarget, hasTarget, movesSaid } from "./hint-target.ts";
 import { type AnimationFrame, MoveAnimation } from "./midend-animation.ts";
 import { type HintHost, HintSession } from "./midend-hints.ts";
 import { cursorOf, type InputHost, InputSession } from "./midend-input.ts";
@@ -331,8 +332,8 @@ export interface EngineCore {
   /** Whether the board in play may have a target nobody has worked out yet,
    * which the player wants shown. */
   targetDue(): boolean;
-  /** Work it out, where it is due, and say it. A search, so the caller chooses
-   * when. */
+  /** Work on it, where it is due, and say it once it is found. A search, so the
+   * caller chooses when, and calls again while it is still due. */
   findTarget(): void;
   /** Whether the player's system asks for reduced motion, which makes the win
    * flash a still one. */
@@ -369,6 +370,12 @@ export interface EngineCore {
   keysActIn(): Rect | "cursor" | null;
   delete(): void;
 }
+
+/** How long one call works on a target before the caller has its turn. */
+const FINDING_MS = 40;
+
+/** What is counted, in a game that does not say. */
+const MOVES = ["move", "moves"] as const;
 
 export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   /** The params the next New game deals at. */
@@ -472,6 +479,10 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   /** What the player may aim at on the board in play, `null` where it has none
    * and `"due"` until it is worked out. */
   private target: MoveTarget | "due" | null = "due";
+  /** The work on it, where it was begun and not ended, and the step of the
+   * board it is worked out from. */
+  private finding: Generator<undefined, MoveTarget | null> | null = null;
+  private aimFrom = 0;
   /** The last `moves-change` sent. */
   private lastMoves: MovesReadout | null = null;
   /** The last `timer-change` sent, as a comparable key, so the per-frame tick
@@ -583,7 +594,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       referenceTitle: this.game.reference?.title ?? null,
       canMarkAll: this.game.markAll !== undefined,
       ignoresSecondaryButton: this.game.input.ignoresSecondaryButton ?? false,
-      wantsStatusbar: this.game.statusbarText !== undefined,
+      wantsStatusbar: this.game.statusbarText !== undefined || hasTarget(this.game),
       paletteScheme: paletteSchemeOf(this.game),
     };
   }
@@ -602,7 +613,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     const params = this.paramsToDeal(fitTo);
     if (kept !== null && kept.params === this.game.encodeParams(params, true)) {
       this.begin(params, kept.desc, kept.aux, this.chosen.params);
-      this.target = kept.target;
+      // An earlier build kept boards with none in games that had no target.
+      this.target = kept.target ?? "due";
       this.sayTarget();
       return null;
     }
@@ -877,7 +889,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     this.hints.clearOverlays();
     this.timerElapsed = 0;
     this.helped = false;
-    this.target = "due";
+    this.aimAgain(0);
     this.clearAnimation();
     this.emitIdChange();
     this.emitParamsChange();
@@ -1572,7 +1584,10 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     // request) invalidates a displayed mistake overlay — the board has
     // changed, so the old "wrong here" marks no longer describe it.
     this.hints.clearOverlays();
-    if (this.boardId !== this.announcedId) this.emitIdChange();
+    const settled = this.boardId !== this.announcedId;
+    if (settled) this.emitIdChange();
+    // What was worked out was of a board not settled yet.
+    if (settled && this.game.moveTarget === undefined) this.aimAgain(this.pos);
     this.emitStateChange();
     this.emitStatusBar();
     // A non-animated transition paints immediately (the C frontend
@@ -1778,7 +1793,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   /** Say the timer and the move target as the preferences now have them. */
   private showReadouts(): void {
     this.syncTimer();
-    if (this.history.length > 0 && this.game.moveTarget) this.emitStatusBar();
+    if (this.history.length > 0 && hasTarget(this.game)) this.emitStatusBar();
   }
 
   /** Put the retained preferences on the board in play, if there is one. */
@@ -2088,14 +2103,43 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       this.target === "due" &&
       this.prefs.showTarget &&
       this.history.length > 0 &&
-      this.game.moveTarget !== undefined
+      hasTarget(this.game)
     );
   }
 
   findTarget(): void {
     if (!this.targetDue()) return;
-    this.target = this.game.moveTarget?.of(this.dealt, this.aux) ?? null;
-    this.sayTarget();
+    this.finding ??= findingTarget(this.game, {
+      state: this.aimFrom === 0 ? this.dealt : this.history[this.aimFrom],
+      made: this.aimFrom === 0 ? 0 : this.madeAt(this.aimFrom),
+      aux: this.aux,
+    });
+    const until = performance.now() + FINDING_MS;
+    do {
+      const { done, value } = this.finding.next();
+      if (!done) continue;
+      this.finding = null;
+      this.target = value;
+      this.sayTarget();
+      return;
+    } while (performance.now() < until);
+  }
+
+  /** Forget the target, to be worked out from step `from` of the board in
+   * play. */
+  private aimAgain(from: number): void {
+    this.target = "due";
+    this.finding = null;
+    this.aimFrom = from;
+  }
+
+  /** The moves made on the board in play up to step `at`, a restart's before it
+   * left out. */
+  private madeAt(at: number): number {
+    const restart = this.moveLog
+      .slice(0, at)
+      .findLastIndex((m) => m instanceof Restart);
+    return at - (restart + 1);
   }
 
   /** The target the player is shown: none while they have it switched off, and
@@ -2115,12 +2159,12 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     const { moveTarget } = this.game;
     const target = this.shownTarget();
     const moves: MovesReadout | null =
-      target === null || moveTarget === undefined
+      target === null
         ? null
         : {
-            count: moveTarget.count(this.state),
+            count: moveTarget?.count(this.state) ?? this.madeAt(this.pos),
             target,
-            called: moveTarget.called,
+            called: moveTarget?.called ?? MOVES,
             assisted: this.helped,
           };
     if (sameValue(moves, this.lastMoves)) return;
@@ -2414,6 +2458,15 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return false;
   }
 
+  /** The game's words, and the moves where it does not count them itself. */
+  private statusWords(): string {
+    const target = this.shownTarget();
+    const own = this.game.statusbarText?.(this.state, this.ui, target) ?? "";
+    if (this.game.moveTarget !== undefined || target === null) return own;
+    const moves = movesSaid(this.madeAt(this.pos), target);
+    return own === "" ? moves : `${own}   ${moves}`;
+  }
+
   private emitStatusBar(): void {
     // The notification carries both the status-bar text and the hint banner.
     // A game may want the banner without a status bar (Range), so a
@@ -2422,14 +2475,12 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     if (!this.game.statusbarText && !hasHint(this.game)) return;
     // The completion words are the engine's, read off the two facts it holds
     // (the board's status and whether the solver was used), so they are the
-    // same words in every game that has a status bar.
-    const text = this.game.statusbarText
-      ? completionStatus(
-          this.statusOf(this.state) === "solved",
-          this.cheated,
-          this.game.statusbarText(this.state, this.ui, this.shownTarget()),
-        )
-      : "";
+    // same words in every game.
+    const text = completionStatus(
+      this.statusOf(this.state) === "solved",
+      this.cheated,
+      this.statusWords(),
+    );
     const looking = this.hints.looking;
     const narrated = this.hints.narratedStep;
     const words = looking ? undefined : narrated?.words;

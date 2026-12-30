@@ -3238,16 +3238,10 @@ moves never listed).
 - **A board's move target is its planner's to give** (`Planner.aims`,
   [`planner.ts`](../src/engine/position/planners/planner.ts)), and a
   description says nothing of it. The status bar says `min` where the planner
-  proves its line a shortest one and `par` where the line is only good, and no
-  board is lost on it. Every board has one. A new planner claims `few` once
-  its line is measured against the shortest on boards small enough to exhaust:
-  those that have it were within a tenth or so. One whose line is longer, as a
-  hint's often is that brings pieces home one at a time, reads the par off a
-  search of its own: [`beam.ts`](../src/engine/solve/beam.ts) for any moves, and
-  [`arrangement-line.ts`](../src/engine/solve/arrangement-line.ts) where each
-  move shuffles a full board's pieces, which caps it by what a board of its
-  size takes. Only `follows` gives none (`null`), since the pieces left are
-  the moves left. A move that weighs 0 (`weighs`)
+  proves its line a shortest one, and `par` for the line it gives Solve
+  otherwise, and no board is lost on it. A planner that gives Solve no line
+  leaves the par to the hint played to the end, as in every fill game
+  ([`hint-target.ts`](../src/engine/midend/hint-target.ts)). A move that weighs 0 (`weighs`)
   needs `counted`, what the others are called: count what the planner plans,
   as Sokoban counts pushes. `src/guards/move-target-games.test.ts` holds each
   game's line to its target.

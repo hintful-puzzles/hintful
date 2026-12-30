@@ -1,14 +1,13 @@
 ## ADDED Requirements
 
-### Requirement: A planner says how good a move target its line gives
+### Requirement: A planner's line is its game's move target
 
-A planner SHALL say whether the line it finishes a dealt board by is a
-shortest one, or is close to one, or SHALL work the target out by a search of
-its own. A par SHALL be the same for the same board on every device. A planner
-SHALL give none only where the player is told how many pieces are left and each
-takes one move. A board
-shuffled by a number of moves its params state SHALL have for target the lesser
-of that number and the planner's line. No description SHALL state a target.
+The target of a dealt board SHALL be the length of the line its planner gives
+Solve, said to be the fewest only where the planner proves it (`Planner.aims`).
+A planner that gives Solve no line SHALL leave the target to the hint. A board
+shuffled by a number of moves its params state SHALL have a target no more than
+that number. A target SHALL be the same for the same board on every device. No
+description SHALL state one.
 
 #### Scenario: A planner of a proved line and one of a good line
 
@@ -19,14 +18,9 @@ of that number and the planner's line. No description SHALL state a target.
 
 #### Scenario: A board as its own line finishes it
 
-- **WHEN** a dealt board of any game with a target is finished by Solve's line,
-  or by its hint where Solve has none
-- **THEN** that takes as many moves as a `min` says, and no fewer than a `par`
-
-#### Scenario: A board too large to search
-
-- **WHEN** the target of a 6×7 Twiddle board turned by 4×4 blocks is asked
-- **THEN** it is a par of about what the count of its arrangements takes
+- **WHEN** a dealt board is finished by Solve's line
+- **THEN** that takes as many moves as the target says, or more only where the
+  board's shuffle was shorter
 
 ### Requirement: A start dealt at random has any of its values
 

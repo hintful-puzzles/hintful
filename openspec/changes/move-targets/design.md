@@ -1,40 +1,35 @@
 # Design
 
-## Which planner gives a target
+## Where the number comes from
 
-Measured 2026-12-30: each planner's line against an exact search on boards
-small enough to exhaust, or a floor or a beam on larger ones.
+In order, and the first that a board has:
 
-| Planner (game) | Against the best known | Target |
-| --- | --- | --- |
-| toggles, brings, journeys, reaches, mends, folds | shortest by construction | `min` |
-| gathers (Cube), tetrahedron and cube | shortest: 6 of 6 | `min` |
-| gathers, octahedron and icosahedron | 8% and 51% over a beam | `par`, the beam's |
-| slides, exact search, stated finish (Sixteen) | shortest: 60 of 60 at 3x3 | `min` |
-| slides, exact search, a grown network (Netslide) | 20 of 20 at 3x3, but to one network of several | `par` |
-| slides, stages, homing (Sixteen, Twiddle, Fifteen) | 2, 2.7 and 1.6 times | `par`, the arrangement beam's |
-| looks (Flood) | 4 to 6% over a beam | `par` |
-| pushes (Sokoban) | 2% over exact at 7x7; 9 to 14% over a floor at menu sizes | `par` |
-| unhooks (Knots) | at most one move over on the four 4x4 boards settled | `par` |
-| tours (Inertia) | 40% over exact | `par`, a beam's |
-| untangles (Untangle) | 2 to 3 times a floor | `par`, from the points that can stay put |
-| clears (Same Game) | 1.3 to 2 times a beam | `par`, the beam's |
-| finishes, merges (Pegs, Pair Down) | every line is as long | `min` |
-| follows (Mikado, Skein, Thrums) | a move a piece, and the pieces left are said | none |
+1. A shortest line, where the planner proves one: `min`.
+2. The line the planner gives Solve: `par`. It is the hint's own line. Measured
+   2026-12-30 on three boards of every menu entry, the two were as long in all
+   but Sokoban and Inertia, whose hint asked again sometimes finds shorter, and
+   the line costs milliseconds where the hint asked after every move took 12
+   seconds on a 15x20 Same Game.
+3. The hint played to the end: `par`. Under a second on nearly every other
+   board of a menu, 5 seconds on the largest Untangle.
 
-The arrangement beam met the exact answer on all 16 3x3 boards tried of Fifteen
-and Twiddle. Past 4x4 it strays (a 5x6 Fifteen from 151 to 277 moves), so its
-line is capped at 1.4 times the least that tells the arrangements apart, fitted
-to Fifteen's known means (53 at 4x4, about 101 at 5x5: it gives 57 and 102).
-Twiddle's 6x7 board, and most of the largest Sixteen and Fifteen boards, say
-the cap. Knots is measured on small boards alone.
+A par by 2 or 3 is no more than the board's shuffle, where the params state one.
+
+The first version pushed had a beam search and a cap of its own for each game
+whose hint is far from shortest (Fifteen's par was 57 where its hint takes
+about 120). The owner asked for them to go (2026-12-30): one rule for every
+game is worth more than a tight par in five.
 
 ## Decisions
 
-- **A planner says how good its line is** (`Planner.aims`), beside the search
-  that makes it so. No description states it: a game could not want it different.
-- **A shuffled board's own shuffle is a line too**, so its target is the lesser
-  of that count and the planner's. This replaces `(target N)`.
+- **Every game has one**, as the owner asked on finding none in Lamps. The
+  exception is a board the hint cannot finish, an Unreasonable one, which the
+  owner agreed to: a count that padded out the missing part would be made up.
+- **The midend counts the moves of a game that does not.** A hint's step is a
+  move, so the count and the par are of the same things.
+- **No description states any of it**: a game could not want it different.
+- **A shuffled board's own shuffle is a line too**, so no target is over it.
+  This replaces `(target N)`.
 - **One number, never a padded one.** `min` cannot be beaten and `par` can, and
   the word says which.
 - **It is worked out after the deal, never stored.** The worker that deals

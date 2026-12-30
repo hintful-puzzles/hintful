@@ -161,7 +161,7 @@ export const togglesPlanner: Builder<TogglesMove> = (cx, { cell, layer, relation
       const { toggling } = togglingOf(s);
       if ((eliminate(toggling)?.free.length ?? 0) > MOST_FREE) return null;
       const answer = fewestToggles(toggling);
-      return answer && { moves: answer.presses.length, proved: true };
+      return answer?.presses.length ?? null;
     },
     canFinish: (s) => canToggle(togglingOf(s).toggling),
   };

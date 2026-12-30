@@ -70,17 +70,11 @@ export interface Planner<S, M> {
     | Extract<HintResult<PositionMove<M>>, { ok: false }>;
   /** Solve's whole line, from a planner that gives Solve one. */
   solve?(start: S, s: S): SolveResult<PositionMove<M>>;
-  /**
-   * What the player may aim at on a board as dealt. `fewest` where Solve's line
-   * is a shortest one and `few` where it is close to one; a planner whose line
-   * is neither works out a better one, or `null` where the number of moves is
-   * no more than the pieces the player is told are left.
-   */
-  readonly aims:
-    | "fewest"
-    | "few"
-    | null
-    | ((dealt: S, aux?: string) => MoveTarget | null);
+  /** That Solve's line from a board as dealt is a shortest one, or how many
+   * moves a shortest one has, `null` where that is not known. A line not said
+   * to be a shortest is the player's par, and a planner that gives Solve none
+   * leaves the par to the hint played to the end (`midend/hint-target.ts`). */
+  readonly aims?: "fewest" | ((dealt: S, aux?: string) => number | null);
   /** That whatever `plan` gives is the start of a line the planner has found
    * to the finish, so a state it plans for can be finished. */
   readonly finds?: true;
@@ -113,25 +107,19 @@ export interface Planner<S, M> {
   ): readonly PointerAction[];
 }
 
-/** The par a line of `moves` gives, where one was found. */
-export const parOf = (moves: number | null): MoveTarget | null =>
-  moves === null || moves === Infinity ? null : { moves, proved: false };
-
 /** What `planner` gives the player to aim at on a board as dealt, which is
- * neither finished nor lost. */
+ * neither finished nor lost, or `null` where it has no line of its own. */
 export function targetBy<S, M>(
   { aims, solve }: Pick<Planner<S, M>, "aims" | "solve">,
   dealt: S,
   aux?: string,
 ): MoveTarget | null {
-  if (aims === null) return null;
-  if (typeof aims === "function") return aims(dealt, aux);
+  const fewest = typeof aims === "function" ? aims(dealt, aux) : null;
+  if (fewest !== null) return { moves: fewest, proved: true };
   const solved = solve?.(dealt, dealt);
-  if (solved === undefined) throw new Error("position: aims, and no line for Solve");
-  if (!solved.ok) return null;
+  if (!solved?.ok) return null;
   const { move } = solved;
-  if (typeof move !== "object" || move === null || !("line" in move))
-    throw new Error("position: aims, and Solve makes no line");
+  if (typeof move !== "object" || move === null || !("line" in move)) return null;
   return { moves: move.line.length, proved: aims === "fewest" };
 }
 
@@ -153,7 +141,7 @@ export const cellOf = (m: object, name: string): number =>
 /** A planner whose hint shows its whole line. */
 export const whollyShown = <S, M>(
   line: (s: S) => readonly Planned<M, PlannerName>[] | null,
-): Omit<Planner<S, M>, "aims"> => ({
+): Planner<S, M> => ({
   // No board that loads has none: one nothing finishes is refused at load,
   // and every move can be taken back.
   plan: (s) =>

@@ -3940,7 +3940,7 @@ export const MODULES = [
       {
         within: "Midend.afterTransition",
         why: "a step onto another desc is not announced, so the game ID names a board no longer in play",
-        find: "    if (this.boardId !== this.announcedId) this.emitIdChange();\n",
+        find: "    if (settled) this.emitIdChange();\n",
         replace: "",
       },
       {

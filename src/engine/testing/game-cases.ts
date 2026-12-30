@@ -93,6 +93,7 @@ import { describeParams } from "../game-id/param-label.ts";
 import { paramsError, UnreadableParams } from "../game-id/params.ts";
 import { statedSentence } from "../hint/stated.ts";
 import type { Voice } from "../hint/step-voice.ts";
+import { targetOf } from "../midend/hint-target.ts";
 import { Midend } from "../midend/midend.ts";
 import type { PositionState } from "../position/board.ts";
 import { type ColorsDraw, colorWordOf } from "../position/colors-draw.ts";
@@ -1252,7 +1253,7 @@ function saidAt<S>(
   dealt: S,
   { solve }: Pick<PositionCase, "solve">,
 ): string | null {
-  const target = solve ? null : (game.moveTarget?.of(dealt) ?? null);
+  const target = solve ? null : targetOf(game, { state: dealt, made: 0 });
   return game.statusbarText?.(state, game.newUi(state), target) ?? null;
 }
 

@@ -221,7 +221,6 @@ function build<
   };
   return {
     finds: true,
-    aims: "few",
     plan(s) {
       const { found, facts } = find(s);
       if (found.kind !== "found") return searchRefusal(found);

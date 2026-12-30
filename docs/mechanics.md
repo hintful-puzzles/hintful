@@ -856,9 +856,9 @@ runs while the board is undecided").
 ## Games solved in few moves
 
 Write nothing to get a move target beside the moves. The midend works it out
-from the game's planner, says it in the status bar and in the solved message,
+from the game's planner, or by playing its hint to the end, says it in the status bar and in the solved message,
 and offers the preference that hides it (`Midend.findTarget`; `ts-engine`, "A
-board solved by moves has a move target"). How a
+board its hint can finish has a move target"). How a
 planner finds one is in [`descriptions.md`](./descriptions.md) § "A planning
 game's position and moves".
 
