@@ -25,6 +25,7 @@ import { NO_FLASH } from "../render/win-wave.ts";
 import { clueList } from "../solve/describe-runtime.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import type { FillMistake } from "./answer.ts";
 import { type FillBoard, newBoard, paramSpaceOf, washedValues } from "./board.ts";
 import { fillInput } from "./buttons/buttons.ts";
@@ -323,7 +324,7 @@ describe("a wash, and a number drawn plain", () => {
     expect(washing.isAnswer(board.values, sp, clues)).toBe(false);
   });
 
-  it("never draws a plain number faint, and counts none as a clue left", () => {
+  it("never draws a plain number faint, and counts it left until it is met", () => {
     const ink = (ops: readonly DrawOp[]) =>
       ops.flatMap((o) => (o.op === "text" && o.text === "1" ? [o.color] : []));
     const open = ink(frame({}));
@@ -332,7 +333,14 @@ describe("a wash, and a number drawn plain", () => {
     expect(ink(frame({ [TOP]: SHADED, 3: CROSSED, 5: CROSSED, 7: CROSSED }))).toEqual(
       open,
     );
-    expect(fillGame("washing", washing).statusParts).toBeUndefined();
+    const game = fillGame("washing", washing);
+    const left = (value: number) => {
+      const b = newBoard(washing, N, N, clues);
+      b.values[TOP] = value;
+      return statusAt(game, b, game.newUi(b));
+    };
+    expect(left(0)).toBe("Clues left: 1");
+    expect(left(SHADED)).toBe("");
   });
 });
 

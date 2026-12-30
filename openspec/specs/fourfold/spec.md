@@ -108,6 +108,18 @@ only that way takes it in, shaded where every other way does.
 - **WHEN** either region has more than four ways left
 - **THEN** no such step is offered of them
 
+### Requirement: Status bar: Fourfold counts the pieces left
+
+The status bar SHALL read `Pieces left: {n}`, n being the regions without four
+shaded squares, whatever the piece's shape. It SHALL say nothing once none is
+left or the board is solved.
+
+#### Scenario: A board as dealt, played and solved
+
+- **WHEN** the board `6x6dn:e1ababb1j5ia5a4` is opened
+- **THEN** the status bar reads "Pieces left: 6", then "Pieces left: 5" once
+  the first is placed, and nothing of its own once the board is solved
+
 ### Requirement: Look: A region's shaded squares are drawn as one piece
 
 The board SHALL draw a region's shaded squares that lie side by side as one body, apart

@@ -43,6 +43,7 @@ clues:
     means: "forall x in through(at, joined) where x != at: clue(letter, x) != v"
 freedom: { kind: fill }
 play:
+  uncounted: a fixture, which no player follows
   values:
     1: { does: build a wall, key: W, paint: wall }
     2: { does: mark no wall, key: X, paint: cross }

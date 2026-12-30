@@ -2484,7 +2484,8 @@ refuses a game string that says the words.
 Read it when a game has something of its own to say in the status bar. The
 game returns it from `statusParts`, a part each, and an empty string for one
 that has nothing to say now. The engine says the moves and the target before
-them and puts the same gap between any two.
+them and puts the same gap between any two. A fill game writes none: what is
+left on its board is counted by `fill/left.ts`.
 
 ### `rules-out.ts` — the key and help words of `Game.rulesOut`'s preference
 

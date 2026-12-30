@@ -126,6 +126,15 @@ params:
   - {read: "27s1de", refused: "Grid size must be at most 26."}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "5s1de:c2aacbca1bb2dc"
+    statusbar: "Stars left: 5"
+  - id: "5s1de:c2aacbca1bb2dc"
+    moves: [{set: [20, 1]}]
+    statusbar: "Stars left: 4"
+  - id: "5s1de:c2aacbca1bb2dc"
+    solve: true
+    statusbar: ""
   # A board of two stars a line solves, every line and region holding its
   # two.
   - id: "8s2de:eeca1caab3c3e1ebeb3h3caj2ah1a"

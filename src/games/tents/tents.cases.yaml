@@ -104,6 +104,15 @@ params:
   - {read: "9x7de", full: "9x7de"}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "4x4de:cdcc,1,1,1,0,1,1,0,1"
+    statusbar: "Tents left: 3"
+  - id: "4x4de:cdcc,1,1,1,0,1,1,0,1"
+    moves: [{set: [13, 1]}]
+    statusbar: "Tents left: 2"
+  - id: "4x4de:cdcc,1,1,1,0,1,1,0,1"
+    solve: true
+    statusbar: ""
   # Upstream's text format, the last line's trailing spaces its
   # `game_text_format`'s.
   - id: "4x4de:cdcc,1,1,1,0,1,1,0,1"

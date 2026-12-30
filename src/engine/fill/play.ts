@@ -455,6 +455,9 @@ export interface FillPlay {
   /** The status line, each `{name}` in it the board's size of that name
    * (`Region size: {k}`). */
   readonly status?: string;
+  /** What the pieces the player places are called, which the status line
+   * counts (`FillModule.piecesLeft`). */
+  readonly toPlace?: string;
   /** Washes the player switches on and off (`highlighted`), in the order
    * the first that holds at a cell paints it: each one's paint, its
    * preference, and whether that is on by default. */

@@ -109,3 +109,18 @@ params:
   - {read: "1db", refused: "/is Normal/"}
   - {read: "2dh", refused: "/is Tricky/"}
   - {read: "2db", refused: false}
+
+positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "4dt:401110342210234030414234130223"
+    statusbar: "Dominoes left: 15"
+  - id: "4dt:401110342210234030414234130223"
+    moves: [{set: [47, 1]}]
+    statusbar: "Dominoes left: 14"
+  - id: "4dt:401110342210234030414234130223"
+    solve: true
+    statusbar: ""
+  # A domino where the answer has none counts all the same.
+  - id: "4dt:401110342210234030414234130223"
+    moves: [{set: [1, 1]}]
+    statusbar: "Dominoes left: 14"

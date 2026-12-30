@@ -70,6 +70,13 @@ import "../puzzle/components/end-notification.ts";
 /** How many times larger one press of Zoom in draws the board. */
 const ZOOM_STEP = 1.5;
 
+/** A status line's words, drawn so that a line breaks between two of its parts
+ * before inside one (`midend/status-line.ts` puts the gap between them). */
+const statusParts = (status: string) =>
+  status
+    .split(/( {3})/)
+    .map((part, i) => (i % 2 === 1 ? part : html`<span>${part}</span>`));
+
 @customElement("puzzle-screen")
 export class PuzzleScreen extends SignalWatcher(Screen) {
   /** The puzzle type, e.g. "blackbox" */
@@ -528,7 +535,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
           // one is dragged, and its line coming in shrank the board under
           // the pointer mid-drag, a square off by the drag's end.
           wantsStatus
-            ? html`<div class="status" role="status">${status || " "}</div>`
+            ? html`<div class="status" role="status">${statusParts(status || " ")}</div>`
             : nothing
         }
         ${

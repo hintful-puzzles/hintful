@@ -10,13 +10,14 @@ import { givesWidth } from "../game-id/settings/number.ts";
 import { byIndex, drawnAs, rulesCallouts } from "../hint/callouts.ts";
 import { turnsOver } from "../solve/describe-runtime/outline.ts";
 import { inHexagon } from "../solve/describe-runtime.ts";
-import type { rulesOf } from "./answer.ts";
+import type { AnswerReading, rulesOf } from "./answer.ts";
 import type { FillBoard } from "./board.ts";
 import { checkStatus } from "./check.ts";
 import { claimSize } from "./claim-drag.ts";
 import type { BornModule, FillGame } from "./game.ts";
 import { type FillDeal, turnedParams } from "./game-id.ts";
 import { markedSorts } from "./hint.ts";
+import { countOf, leftSaid } from "./left.ts";
 import type { ModeBoard } from "./mode.ts";
 import { type FillUi, newFillUi, panelLights } from "./play.ts";
 import type { probePlay } from "./probe-game.ts";
@@ -127,18 +128,20 @@ export function referenceOf(
 }
 
 /** The status line, where the board has anything to say there: the size of
- * the box a claim drag spans while one does, the stated line, then the numbers
- * not yet done, while any is left. */
+ * the box a claim drag spans while one does, the stated line, then what is
+ * left to do. */
 export function statusbarOf(
   module: BornModule,
   render: FillRender,
+  reading: AnswerReading,
   rowed: Rowed,
   { counting, opening }: ReturnType<typeof probePlay>,
   numbersCounted: boolean,
 ): Pick<FillGame, "statusParts"> {
   const { play, deal } = module;
+  const count = countOf(module, reading, numbersCounted ? render.numbersLeft : null);
   if (
-    !numbersCounted &&
+    count === null &&
     play.status === undefined &&
     play.claims === undefined &&
     !counting &&
@@ -147,12 +150,11 @@ export function statusbarOf(
     return {};
   return {
     statusParts: (b, ui) => {
-      const left = numbersCounted ? render.numbersLeft(b) : 0;
       const size = claimSize(ui);
       return [
         ...(size === null ? [] : [size]),
         ...(play.status === undefined ? [] : [statusLine(play.status, deal, b)]),
-        ...(left > 0 ? [`Clues left: ${left}`] : []),
+        ...(count === null ? [] : leftSaid(module, reading, count, b)),
         ...(play.check !== undefined ? checkStatus(module, b, ui.deaths ?? 0) : []),
         ...(opening
           ? openingStatus(b, module.probed?.opens as number, ui.deaths ?? 0)

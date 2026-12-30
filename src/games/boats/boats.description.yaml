@@ -265,6 +265,10 @@ play:
   straight: true
   boards: [6x6f3, 7x9, 10x10]
   default: 10x10
+  # A boat is placed once it is closed, as the list crosses it off.
+  toPlace:
+    called: Boats
+    count: "sum(k in clues(fleet) where boats(k) > done(length(k)) of boats(k) - done(length(k)))"
   hintMarks:
     ring: >-
       the squares the step decides: a boat segment, or water. Where it decides

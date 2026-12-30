@@ -3617,6 +3617,20 @@
               "type": "string",
               "description": "The status line, each `{name}` in it replaced by the board's size of that name (Palisade's `Region size: {k}`) or a `range` setting's field (`3-6`), and each `{#v}` by the number of cells holding the value `v`. It comes before the count of clues left, where the board has one."
             },
+            "toPlace": {
+              "type": "object",
+              "required": ["called", "count"],
+              "additionalProperties": false,
+              "description": "Where the player places a known set of pieces, what the status line counts in place of the clues left (`Tents left: 7`): what the pieces are `called`, a capitalized plural, and the `count` of them still to place, a number of the values on the board. It is said until the board is solved, while it is above 0.",
+              "properties": {
+                "called": { "type": "string", "pattern": "^[A-Z][a-z]+$" },
+                "count": { "$ref": "#/$defs/formula" }
+              }
+            },
+            "uncounted": {
+              "type": "string",
+              "description": "Why the status line counts nothing left, owed by a board whose player may leave a square open (`blank`) and that has neither pieces (`toPlace`) nor clues to count."
+            },
             "highlights": {
               "type": "array",
               "minItems": 1,
@@ -3809,7 +3823,7 @@
             },
             "plain": {
               "type": "array",
-              "description": "The clue kinds written as a number on their cell that are drawn plain: a number whose meaning reads no block of cells (Range's, which sees along its row and column), so it has no block to outline, never turns faint, and is not counted in the status bar.",
+              "description": "The clue kinds written as a number on their cell that are drawn plain: a number whose meaning reads no block of cells (Range's, which sees along its row and column), so it has no block to outline and never turns faint.",
               "items": {
                 "type": "string"
               }

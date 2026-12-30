@@ -268,6 +268,15 @@ params:
   - {read: "20x10dn", refused: false}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "5x5:FdLkW"
+    statusbar: "Regions left: 5"
+  - id: "5x5:FdLkW"
+    moves: [{set: [25, 1, 26, 1, 31, 1, 32, 1, 37, 1]}]
+    statusbar: "Regions left: 4"
+  - id: "5x5:FdLkW"
+    solve: true
+    statusbar: ""
   - id: "5x5:UkFbFaTaTYaYY"
     solve: true
     status: solved

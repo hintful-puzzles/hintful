@@ -376,6 +376,18 @@ read through a mark wherever one is there to read.
   empty square elsewhere slants alike with a drawn one by a mark
 - **THEN** the plan's first step is the clue's
 
+### Requirement: Status bar: Slant counts the clues left
+
+The status bar SHALL read `Clues left: {n}`, n being the numbers not yet met.
+A number is met once every square round it is filled and that many lines touch
+it. It SHALL say nothing once none is left or the board is solved.
+
+#### Scenario: A board as dealt, played and solved
+
+- **WHEN** the board `5x5de:1a0a11a22a3b22b1a1g330a1b1a` is opened
+- **THEN** the status bar reads "Clues left: 16", then "Clues left: 15" once
+  the first is met, and nothing of its own once the board is solved
+
 ### Requirement: Look: Slant draws its squares on the collection's quiet surface
 
 `redraw` SHALL draw every square of the grid on the collection's cell surface,

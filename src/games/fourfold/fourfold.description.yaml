@@ -149,6 +149,9 @@ play:
   # A region's shaded squares are one piece, so its shape is seen at a glance.
   pieces: { in: region, letters: LITS }
   boards: [6x6, 6x8, 8x10, 10x10]
+  toPlace:
+    called: Pieces
+    count: "count(r in region where |on(cells(r))| != 4)"
   hintMarks:
     ring: the squares the step decides. The sentence says what they must be.
     stripes: the region whose piece the step is about.

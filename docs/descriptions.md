@@ -618,6 +618,11 @@ function it does not have, naming it. What a description author acts on:
   § "Live errors are the rules'"), and so do the finish test and Check &
   save: a ladder that has placed every wall has finished, its open edges
   inside regions none. `play.status` states a size on the status line (`Region size: {k}`), a range as its field writes it, or the number of cells holding a value (`{#1}`).
+  **What is left is counted by the engine** ([`left.ts`](../src/describe/fill/left.ts)):
+  the clues not yet met, or, where the player places a known set of pieces, the
+  pieces the description names and counts (`play.toPlace`). A count goes down for
+  a wrong piece too, and never says it is wrong. A board that may be left open
+  and would count nothing does not compile until it says why (`play.uncounted`).
   A numbered square is the given's surface with no disc, which marks an
   island lines run in to, unless every square holds a number: then there
   is nothing to tell the clues from, and none is lifted. A clue whose

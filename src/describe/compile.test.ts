@@ -3493,3 +3493,24 @@ describe("a board has one mode", () => {
     ).toThrow(/one board has one mode, not turning and follow/);
   });
 });
+
+describe("what the status line counts down", () => {
+  const compiling = (name: string, from: string, to: string) => () => {
+    const source = `src/engine/testing/fixtures/${name}/${name}.description.yaml`;
+    const text = texts[`../${source.slice("src/".length)}`];
+    expect(text.split(from).length).toBe(2);
+    const changed = loadDescriptionFile(text.replace(from, to), source);
+    return compileSource(source, new Map([...sources, [source, changed]]));
+  };
+  const UNCOUNTED = "  uncounted: a fixture, which no player follows\n";
+
+  it("is owed by a board that may be left open, or a reason", () => {
+    expect(compiling("parting", UNCOUNTED, "")).toThrow(/`toPlace`.*`uncounted`/);
+  });
+
+  it("is refused a reason where it counts", () => {
+    expect(compiling("skirting", "play:\n", `play:\n${UNCOUNTED}`)).toThrow(
+      /play uncounted/,
+    );
+  });
+});

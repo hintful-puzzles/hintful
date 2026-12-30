@@ -68,6 +68,7 @@ rules:
   count: "sum(k in clues(lengths) of num(k)) = words"
 freedom: { kind: fill }
 play:
+  uncounted: a fixture, which no player follows
   values:
     1: { does: draw a line, key: L, paint: line }
     2: { does: cross it out, key: X, paint: cross }

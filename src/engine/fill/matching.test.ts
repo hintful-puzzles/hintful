@@ -26,6 +26,7 @@ import { expectPieceRing } from "../testing/mark-shape.ts";
 import { preferredDrawState } from "../testing/preferred-draw-state.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { winFlashRun } from "../testing/win-flash.ts";
 import { encodeAnswer } from "./answer.ts";
 import { newBoard, paramSpaceOf, ruledValues } from "./board.ts";
@@ -557,5 +558,29 @@ describe("a number written in the ID, bracketed from 10 up", () => {
     for (const first of ["[9]", "[12]", "[10", "a"])
       expect(read(first + rest).ok, first).toBe(false);
     expect(read(`[10]${rest}`).ok).toBe(true);
+  });
+});
+
+describe("the pieces left", () => {
+  const game = fillGame("matching", matching);
+  const { board, aux } = dealt(3, matching.TIER.easy, "matching-left");
+  const answer = Array.from(aux, Number);
+  const said = (values: readonly number[]) => {
+    const b = { ...board, values: Int16Array.from(values) };
+    return statusAt(game, b, game.newUi(b));
+  };
+  const alone = (v: number) => answer.map((_, e) => (e === answer.indexOf(v) ? 1 : 0));
+
+  it("goes down for a piece placed, right or wrong", () => {
+    expect(said(answer.map(() => 0))).toBe("Dominoes left: 10");
+    expect(said(alone(1))).toBe("Dominoes left: 9");
+    expect(said(alone(2))).toBe("Dominoes left: 9");
+  });
+
+  it("is gone from a solved board, whatever its count says", () => {
+    expect(said(answer)).toBe("");
+    const never = fillGame("matching", { ...matching, piecesLeft: () => 3 });
+    const b = { ...board, values: Int16Array.from(answer) };
+    expect(statusAt(never, b, never.newUi(b))).toBe("");
   });
 });

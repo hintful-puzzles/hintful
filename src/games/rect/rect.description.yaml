@@ -293,6 +293,13 @@ play:
       Unreasonable:
         shorter: { min: 2 }
         none: [2x2, 2x3, 2x4, 2x5, 2x6, 2x7, 2x8, 3x3, 3x4]
+  # A clue's rectangle is placed once lines close it off at the clue's size.
+  toPlace:
+    called: Rectangles
+    count: >-
+      count(q in clues(number) where
+      (forall R = through(at(q), {e in edges where value(e) != 1}):
+      (v(q) > 0 and |R| != v(q)) or count(x in R where clue(number, x) != none) != 1))
   hintMarks:
     ring: what the step draws, the rectangle it decides or the one edge it makes a line.
     outline: >-

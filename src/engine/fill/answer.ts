@@ -207,7 +207,7 @@ function decodeAnswer(aux: string, n: number): Int16Array | null {
 
 /** The values the answer check reads: an open cell as `blank`, where the
  * reading has one. */
-function checked(reading: AnswerReading, board: FillBoard): Int16Array {
+export function checked(reading: AnswerReading, board: FillBoard): Int16Array {
   const { blank } = reading;
   return blank === null
     ? board.values

@@ -125,7 +125,10 @@ export function numbersOf(
 /** The clue kinds written as a number on their cell, each with its kind:
  * at a cell, of more than one value, and drawn no other way
  * ({@link numbersOf}). */
-function numberKinds(json: DescriptionJson, d: Description): [string, DescribedClue][] {
+export function numberKinds(
+  json: DescriptionJson,
+  d: Description,
+): [string, DescribedClue][] {
   if (json.play === undefined) return [];
   const oneValued = (value: Expr | null): boolean => {
     const [lo, hi] = value?.k === "call" ? value.args : [];

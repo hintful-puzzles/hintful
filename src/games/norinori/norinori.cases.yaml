@@ -38,6 +38,15 @@ ids:
     refused: DESC_MALFORMED
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "6x6dn:1c2aabeb2b2b2aa1c3daf"
+    statusbar: "Dominoes left: 7"
+  - id: "6x6dn:1c2aabeb2b2b2aa1c3daf"
+    moves: [{set: [29, 1, 35, 1]}]
+    statusbar: "Dominoes left: 6"
+  - id: "6x6dn:1c2aabeb2b2b2aa1c3daf"
+    solve: true
+    statusbar: ""
   # Three along the bottom row's region: a breach of the region that lies in
   # a line and is no run, so each square is red and no bar is drawn.
   - id: "6x6dn:1c2aabeb2b2b2aa1c3daf"

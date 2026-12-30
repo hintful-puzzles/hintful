@@ -134,6 +134,15 @@ ids:
   - {id: "6x6de:f6pCkC,2,3,3,2,3,3,3,S3,S3,3,2,2", refused: "/contradict/"}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
+    statusbar: "Clues left: 9"
+  - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
+    moves: [{set: [2, 1]}]
+    statusbar: "Clues left: 8"
+  - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
+    solve: true
+    statusbar: ""
   - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
     solve: true
     status: solved

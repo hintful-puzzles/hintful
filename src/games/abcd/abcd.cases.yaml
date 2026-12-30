@@ -55,6 +55,15 @@ params:
   - {read: "6x6n5DRdu", label: "6x6 Unreasonable, 5 letters, no diagonal, clues hidden"}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "4x4n4de:0,2,1,1,1,1,1,1,0,1,1,2,1,1,2,0,0,0,2,2,1,1,1,1,0,2,1,1,1,2,1,0,"
+    statusbar: "Clues left: 32"
+  - id: "4x4n4de:0,2,1,1,1,1,1,1,0,1,1,2,1,1,2,0,0,0,2,2,1,1,1,1,0,2,1,1,1,2,1,0,"
+    moves: [{set: [12, 3, 13, 1, 14, 2, 15, 3]}]
+    statusbar: "Clues left: 28"
+  - id: "4x4n4de:0,2,1,1,1,1,1,1,0,1,1,2,1,1,2,0,0,0,2,2,1,1,1,1,0,2,1,1,1,2,1,0,"
+    solve: true
+    statusbar: ""
   # A line struck in one step, the letter it holds no more of struck from
   # each of its cells.
   - id: "4x4n4de:0,2,1,1,1,1,1,1,0,1,1,2,1,1,2,0,0,0,2,2,1,1,1,1,0,2,1,1,1,2,1,0,"

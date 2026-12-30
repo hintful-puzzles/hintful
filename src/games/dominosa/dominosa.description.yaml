@@ -148,6 +148,9 @@ play:
       Normal: { none: [3x2, 2x3] }
       Tricky: { none: [3x2, 2x3, 4x3, 3x4] }
       Unreasonable: { none: [3x2, 2x3, 4x3, 3x4] }
+  toPlace:
+    called: Dominoes
+    count: "|cells| / 2 - count(e in edges where value(e) = 1)"
   hintMarks:
     ring: >-
       the spot the step is about, round its two squares: where a domino must

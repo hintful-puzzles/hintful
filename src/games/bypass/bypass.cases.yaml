@@ -122,6 +122,15 @@ params:
   - {read: "20x12", refused: "/225/"}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "6x6dt:D1R1nD1dU0mU2"
+    statusbar: "Clues left: 5"
+  - id: "6x6dt:D1R1nD1dU0mU2"
+    moves: [{set: [5, 1, 6, 1]}]
+    statusbar: "Clues left: 4"
+  - id: "6x6dt:D1R1nD1dU0mU2"
+    solve: true
+    statusbar: ""
   - id: "6x6de:R2hL0dL1hD0cU0cU2d"
     solve: true
     status: solved

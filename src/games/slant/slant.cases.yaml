@@ -114,6 +114,15 @@ params:
   - {read: "1x5", refused: "/at least 2/"}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "5x5de:1a0a11a22a3b22b1a1g330a1b1a"
+    statusbar: "Clues left: 16"
+  - id: "5x5de:1a0a11a22a3b22b1a1g330a1b1a"
+    moves: [{set: [23, 1, 24, 1]}]
+    statusbar: "Clues left: 15"
+  - id: "5x5de:1a0a11a22a3b22b1a1g330a1b1a"
+    solve: true
+    statusbar: ""
   # A loop's diagonals are red where it closes, and no other.
   - id: "5x5de:1a0a11a22a3b22b1a1g330a1b1a"
     moves:

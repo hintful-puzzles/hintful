@@ -130,6 +130,15 @@ params:
   - {read: "2x8du", loads: true}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "5x5:5d5d5d5d5d"
+    statusbar: "Rectangles left: 5"
+  - id: "5x5:5d5d5d5d5d"
+    moves: [{set: [28, 1, 30, 1, 32, 1, 34, 1, 35, 1]}]
+    statusbar: "Rectangles left: 4"
+  - id: "5x5:5d5d5d5d5d"
+    solve: true
+    statusbar: ""
   # A column as wide as the widest number, so a 10 keeps its row in line.
   - id: "5x2:10i"
     text: |

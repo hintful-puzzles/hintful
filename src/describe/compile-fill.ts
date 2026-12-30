@@ -55,6 +55,7 @@ import {
   outlineOf,
   segmentNames,
 } from "./fill/id-checks.ts";
+import { leftOf } from "./fill/left.ts";
 import { Letters } from "./fill/letters.ts";
 import {
   partsOfKinds,
@@ -129,6 +130,7 @@ export function fillOf(
     ...probedRowScoreOf(json, d, env, measured),
     ...dealOf(json, d, env, measured, letters, settings),
     ...numbersOf(json, d, env, measured),
+    ...leftOf(json, d, env, measured),
   ];
   // After the refusals above, each of which says more of its own case.
   refuseUnjudgedMarks(d.json);

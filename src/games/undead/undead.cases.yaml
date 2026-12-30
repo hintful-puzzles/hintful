@@ -103,6 +103,15 @@ params:
   - {read: "6x9de", refused: false}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "3x3dn:1,1,1,LRLRLRc,0,,0,0,1,2,1,2,0,2,0,0"
+    statusbar: "Clues left: 6"
+  - id: "3x3dn:1,1,1,LRLRLRc,0,,0,0,1,2,1,2,0,2,0,0"
+    moves: [{set: [8, 3]}]
+    statusbar: "Clues left: 4"
+  - id: "3x3dn:1,1,1,LRLRLRc,0,,0,0,1,2,1,2,0,2,0,0"
+    solve: true
+    statusbar: ""
   # The board solved.
   - id: "3x3dn:1,1,1,LRLRLRc,0,0,0,0,1,2,1,2,0,2,0,0"
     solve: true

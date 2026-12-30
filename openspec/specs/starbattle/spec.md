@@ -234,6 +234,18 @@ each mark in one click.
 - **THEN** the step is still shown after the first click and is completed by
   the second
 
+### Requirement: Status bar: Star Battle counts the stars left
+
+The status bar SHALL read `Stars left: {n}`, n being the stars the board takes
+less those placed, right or wrong. It SHALL say nothing once none is left or
+the board is solved.
+
+#### Scenario: A board as dealt, played and solved
+
+- **WHEN** the board `5s1de:c2aacbca1bb2dc` is opened
+- **THEN** the status bar reads "Stars left: 5", then "Stars left: 4" once
+  the first is placed, and nothing of its own once the board is solved
+
 ### Requirement: Look: A star is drawn as a star, and a region's border by the cells on each side
 
 A star SHALL be drawn as a five-pointed star in the collection's color for a

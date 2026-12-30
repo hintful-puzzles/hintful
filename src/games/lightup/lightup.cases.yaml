@@ -63,6 +63,15 @@ params:
   - {read: "7x7b4s0d0", refused: "/at least 5/"}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "7x7:c2mBc2a1a4aBc2m1c"
+    statusbar: "Clues left: 6"
+  - id: "7x7:c2mBc2a1a4aBc2m1c"
+    moves: [{set: [44, 1]}]
+    statusbar: "Clues left: 5"
+  - id: "7x7:c2mBc2a1a4aBc2m1c"
+    solve: true
+    statusbar: ""
   # A bulb at the right of the second row washes its row and the crossed
   # square under it: four squares. The cross is drawn there, or not, as the
   # player prefers, and the wash is drawn either way.

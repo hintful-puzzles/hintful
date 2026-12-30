@@ -277,6 +277,9 @@ export const puzzleScreenStyles = [
       /* A game parts its status line's pieces by runs of spaces. */
       white-space: pre-wrap;
     }
+    .status > span {
+      display: inline-block;
+    }
 
     /* The room the longest hint takes at this width, kept in a game with a
      * hint so that showing one leaves the board where it was: an unseen

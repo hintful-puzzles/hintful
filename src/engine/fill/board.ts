@@ -203,6 +203,18 @@ export interface FillModule {
   /** Whether cell `c` is washed on the values `g` (`play.wash`): an open one
    * then reads as the secondary value, which a piece there would break. */
   washed?(g: ArrayLike<number>, sp: GridSpace, cl: Clues, c: number): boolean;
+  /** How many pieces are still to place on the values `g` (`play.toPlace`). */
+  piecesLeft?(g: ArrayLike<number>, sp: GridSpace, cl: Clues): number;
+  /** By clue kind the status line counts, whether clue `k` of it holds of
+   * the values `g`. */
+  readonly clueMet?: Readonly<
+    Record<
+      string,
+      {
+        met(g: ArrayLike<number>, sp: GridSpace, cl: Clues, k: number): boolean;
+      }["met"]
+    >
+  >;
   /** Whether a wall is drawn across edge `e` on the values `g`
    * (`play.walls`). */
   walled?(g: ArrayLike<number>, sp: GridSpace, cl: Clues, e: number): boolean;

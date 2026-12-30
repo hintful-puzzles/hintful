@@ -123,6 +123,7 @@ play:
   # measured 2026-10-05).
   bounds:
     tiers: { Normal: { longer: { min: 4 } } }
+  uncounted: which squares repeat, and so how many to shade, is what the player works out
   hintMarks:
     ring: "the square the step decides. It is drawn empty: the sentence says whether to shade it or circle it."
     outline: >-

@@ -31,6 +31,15 @@ hint:
         - {set: [8, 2]}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "4x4:4,9,1,4,4,2,3,6"
+    statusbar: "Clues left: 8"
+  - id: "4x4:4,9,1,4,4,2,3,6"
+    moves: [{set: [15, 1]}]
+    statusbar: "Clues left: 7"
+  - id: "4x4:4,9,1,4,4,2,3,6"
+    solve: true
+    statusbar: ""
   # Rows 4, 9, 1, 4 and columns 4, 2, 3, 6: the answer is
   #   # . # .
   #   . # # #

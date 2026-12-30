@@ -298,7 +298,7 @@ function answerHooks(
 /** The hooks that draw the board and say things beside it. */
 function shownHooks(
   module: BornModule,
-  { board, rowed, probing, along, rulesOut, walk }: Parts,
+  { reading, board, rowed, probing, along, rulesOut, walk }: Parts,
 ) {
   const { render } = board;
   const numbered = module.numbers ?? [];
@@ -310,7 +310,7 @@ function shownHooks(
   return {
     ...(prefs.length === 0 ? {} : { prefs }),
     ...referenceOf(module, along),
-    ...statusbarOf(module, render, rowed, probing, numbersCounted),
+    ...statusbarOf(module, render, reading, rowed, probing, numbersCounted),
     ...(rulesOut === undefined ? {} : { rulesOut }),
     hint: hintOf(module, board, rowed, walk),
     colors: render.colors,

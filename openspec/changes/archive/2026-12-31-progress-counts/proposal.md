@@ -13,7 +13,9 @@ not already show how far along it is.
   Range, Light Up, Slant, Towers.
 - **Nothing** in a game where the player fills the grid (Solo, Keen, Unequal and
   their like): the empty squares show it.
-- The engine counts. A game at most names its pieces.
+- The engine counts. A game at most names its pieces and states how many are left.
+- A solved board says nothing is left, and a status line on a narrow screen breaks
+  between its parts.
 
 The games with no count today: abcd adjacent ascent boats bypass clusters
 crossing dominosa filling fourfold galaxies group kakurasu keen lamps lightup

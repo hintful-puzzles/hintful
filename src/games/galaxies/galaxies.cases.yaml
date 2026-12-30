@@ -173,3 +173,14 @@ params:
   - {read: "2x7", refused: "/at least 3/"}
   - {read: "3x3du", refused: "No 3x3 puzzle is Unreasonable."}
   - {read: "3x4du", refused: false}
+
+positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "4x4:idxD"
+    statusbar: "Galaxies left: 4"
+  - id: "4x4:idxD"
+    moves: [{set: [12, 1, 13, 1, 16, 1, 22, 1]}]
+    statusbar: "Galaxies left: 3"
+  - id: "4x4:idxD"
+    solve: true
+    statusbar: ""

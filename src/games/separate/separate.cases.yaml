@@ -99,10 +99,18 @@ params:
   - {read: "2x3n3du", refused: "/No 2x3 puzzle.* is Unreasonable/"}
 
 positions:
-  # The status line states the letters; a letter counts nothing, so no
-  # clues are left to count.
+  # What is left to do, as dealt, as played and as solved.
+  - id: "3x3n3:AABCBABCC"
+    statusbar: "3 letters per region   Regions left: 3"
+  - id: "3x3n3:AABCBABCC"
+    moves: [{set: [2, 1, 7, 1, 11, 1]}]
+    statusbar: "3 letters per region   Regions left: 2"
+  - id: "3x3n3:AABCBABCC"
+    solve: true
+    statusbar: "3 letters per region"
+  # The status line states the letters, then the regions left.
   - id: "4x4n4:ABAADBBDCADCCDCB"
-    statusbar: "4 letters per region"
+    statusbar: "4 letters per region   Regions left: 4"
   - id: "4x4n4:ABAADBBDCADCCDCB"
     solve: true
     status: solved

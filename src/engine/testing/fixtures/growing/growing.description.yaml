@@ -26,6 +26,7 @@ shape:
   - "forall c in cells where value(c) = 1: lit(c) = 1"
 freedom: { kind: fill }
 play:
+  uncounted: a fixture, which no player follows
   values:
     1: { does: shade it, key: S, glyph: "###", paint: shade }
     2: { does: cross it out, key: X, glyph: " x ", paint: cross }

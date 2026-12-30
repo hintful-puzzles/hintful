@@ -172,6 +172,11 @@ play:
     tiers:
       # Measured 2026-10-06: none in 600,000 boards built. A 3x4 has them.
       Unreasonable: { none: [3x3] }
+  toPlace:
+    called: Galaxies
+    count: >-
+      count(q in clues(dot) where
+      not finished(nth(cells(at(q)), 0), {e in edges where value(e) != 1}))
   hintMarks:
     ring: the lines and arrows the step decides.
     outline: the squares, dot or line the step reasons from.

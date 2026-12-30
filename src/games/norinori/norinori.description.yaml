@@ -110,6 +110,12 @@ play:
   # twelve lines. A 10x10 board deals in a median of 0.5 s at worst and a
   # 12x12 one, left as a Custom size, in 1 to 2 s (2026-11-16).
   boards: [6x6, 6x8, 8x10, 10x10]
+  # Two shaded squares a region come to a domino a region.
+  toPlace:
+    called: Dominoes
+    count: >-
+      |region| - count(c in cells where value(c) = 1 and lit(c) = 1
+      and (forall d in adj4(c) where value(d) = 1: lit(d) = 1)) / 2
   hintMarks:
     ring: the squares the step decides. The sentence says what they must be.
     stripes: >-

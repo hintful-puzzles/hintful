@@ -1,8 +1,7 @@
 # Range's cases, which the engine's tests read
 # (src/engine/testing/game-cases.ts): a position for every kind of step its
 # hint takes, upstream's IDs read as the right numbers and what it never
-# writes refused, the size bounds, and the plain numbers the hint and the
-# status bar leave alone.
+# writes refused, the size bounds, and the numbers the status bar counts.
 
 values:
   shaded: 1
@@ -66,9 +65,16 @@ params:
   - {read: "1x5du", refused: "/No 1x5 puzzle is Unreasonable/"}
 
 positions:
-  # A number is never faded or counted, and the board solves.
-  - id: "9x6de:a4d6a4_9e7e7j6e10e4_6a5d8a"
-    statusbar: null
+  # What is left to do, as dealt, as played and as solved.
+  - id: "9x6:9a9g2c7k12_5k3c5g4a6"
+    statusbar: "Clues left: 10"
+  - id: "9x6:9a9g2c7k12_5k3c5g4a6"
+    moves: [{set: [52, 1]}]
+    statusbar: "Clues left: 9"
+  - id: "9x6:9a9g2c7k12_5k3c5g4a6"
+    solve: true
+    statusbar: ""
+  # The board solves.
   - id: "9x6de:a4d6a4_9e7e7j6e10e4_6a5d8a"
     solve: true
     status: solved

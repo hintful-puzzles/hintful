@@ -144,6 +144,15 @@ params:
   - {read: "61x6de", full: "61x6de"}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "5x6de:23322,213222,23232,212322,TTLRTBBLRBTLRTTBTTBBTBBLRBLRLR"
+    statusbar: "Tiles left: 15"
+  - id: "5x6de:23322,213222,23232,212322,TTLRTBBLRBTLRTTBTTBBTBBLRBLRLR"
+    moves: [{set: [0, 1]}]
+    statusbar: "Tiles left: 14"
+  - id: "5x6de:23322,213222,23232,212322,TTLRTBBLRBTLRTTBTTBBTBBLRBLRLR"
+    solve: true
+    statusbar: ""
   # The board solved.
   - id: "6x5de:212212,13132,122203,12223,LRLRLRLRLRTTLRLRBBLRTTTTLRBBBB"
     solve: true

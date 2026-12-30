@@ -213,6 +213,12 @@ play:
   variants: [{ board: 6x10, with: [Each once], tier: Normal }]
   bounds:
     area: { max: 200 }
+  # Every five squares are a region, placed once walls close it off.
+  toPlace:
+    called: Regions
+    count: >-
+      count(c in cells where on(c)
+      and |through(c, {e in edges where value(e) != 1})| != 5) / 5
   hintMarks:
     ring: the edges the step decides.
     outline: a second region, or the squares the sentence names.

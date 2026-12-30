@@ -166,6 +166,10 @@ play:
   askBefore: [lineCount]
   # Upstream's 15x15, made an upright board of about its area.
   boards: [8x8, 10x10, 13x17]
+  # A tent a tree.
+  toPlace:
+    called: Tents
+    count: "count(q in clues(tree)) - count(c in cells where value(c) = 1)"
   hintMarks:
     ring: >-
       the squares the step decides. Where it decides tents and grass

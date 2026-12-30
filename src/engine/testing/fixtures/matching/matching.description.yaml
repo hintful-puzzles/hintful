@@ -76,6 +76,9 @@ clues:
       same(edge(at, y), f)
 freedom: { kind: fill }
 play:
+  toPlace:
+    called: Dominoes
+    count: "|cells| / 2 - count(e in edges where value(e) = 1)"
   values:
     1: { does: place a domino, key: D, paint: domino }
     2: { does: mark no domino, key: X, paint: cross }

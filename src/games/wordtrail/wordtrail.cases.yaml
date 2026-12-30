@@ -57,6 +57,15 @@ params:
   - {read: "8x8n4de", refused: "/words/"}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "5x5n4dn:3445,eak1tw2ge1per2ow2dlig1"
+    statusbar: "Words left: 4"
+  - id: "5x5n4dn:3445,eak1tw2ge1per2ow2dlig1"
+    moves: [{set: [36, 3, 37, 3, 38, 3]}]
+    statusbar: "Words left: 3"
+  - id: "5x5n4dn:3445,eak1tw2ge1per2ow2dlig1"
+    solve: true
+    statusbar: ""
   - id: "4x3n2de:45,namedlgo3p"
     solve: true
     status: solved

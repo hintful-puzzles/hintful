@@ -54,6 +54,7 @@ clues:
       (forall c in cells(at): c in R) and (forall c in R: opp(c, at) in R)
 freedom: { kind: fill }
 play:
+  uncounted: a fixture, which no player follows
   values:
     1: { does: build a wall, key: W, paint: wall }
     2: { does: mark no wall, key: X, paint: cross }

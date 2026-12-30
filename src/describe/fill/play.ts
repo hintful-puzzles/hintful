@@ -411,6 +411,20 @@ function tracePlayOf({ trace, carries, lattice }: PlayJson) {
   };
 }
 
+/** `numbers` as the engine reads it where its values have features: the
+ * features' words alone, their formula being compiled to `featuresOf`. */
+function featuresPlayOf(numbers: PlayJson["numbers"]) {
+  const features = numbers?.features;
+  if (features === undefined) return {};
+  const { names, none } = features;
+  return {
+    numbers: {
+      ...numbers,
+      features: { names, ...(none === undefined ? {} : { none }) },
+    },
+  };
+}
+
 /** The play the engine reads: the description's `play:`, less what the
  * compiler checks or compiles to functions of its own, and with the notes,
  * dots and noted marks it found. */
@@ -437,6 +451,8 @@ function plainPlayOf(
     boardNames,
     bounds,
     plain: _plain,
+    toPlace,
+    uncounted: _uncounted,
     wash,
     walls,
     finished,
@@ -449,23 +465,10 @@ function plainPlayOf(
     lattice: _lattice,
     ...rest
   } = withoutTiling(p);
-  const features = rest.numbers?.features;
   return {
     ...rest,
     ...tilingPlayOf(p, marks),
-    // A feature's formula is compiled to `featuresOf`; the engine reads the
-    // words alone.
-    ...(features === undefined
-      ? {}
-      : {
-          numbers: {
-            ...rest.numbers,
-            features: {
-              names: features.names,
-              ...(features.none === undefined ? {} : { none: features.none }),
-            },
-          },
-        }),
+    ...featuresPlayOf(rest.numbers),
     ...(whole === undefined ? {} : { whole: { part: whole.part } }),
     ...(notes ? { notes } : {}),
     ...(fullNotes ? { fullNotes } : {}),
@@ -474,6 +477,8 @@ function plainPlayOf(
       ? {}
       : { wash: wash.pref === undefined ? {} : { pref: wash.pref } }),
     ...(walls === undefined ? {} : { walls: true }),
+    // Its count is compiled to `piecesLeft`.
+    ...(toPlace === undefined ? {} : { toPlace: toPlace.called }),
     // A formula is compiled: `takes` to `takesOf`, `exits` to `exitsOf`,
     // `ordered` to `ordersLines`.
     ...(lines === undefined

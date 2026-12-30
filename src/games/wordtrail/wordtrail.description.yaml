@@ -237,6 +237,11 @@ play:
   boards: [4x4n3, 4x6n4, 5x5n4, 5x7n5, 7x7n6]
   default: 5x5n4
   defaultTier: Normal
+  toPlace:
+    called: Words
+    count: >-
+      words - count(k in clues(trail) where fits(k)
+      and (forall x in cells, y in adj4(x) where follows(k, x, y): runs(x, y)))
   hintMarks:
     ring: the edges the step decides, drawn as the line or cross it asks for.
     outline: the letter it reasons from.

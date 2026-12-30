@@ -254,6 +254,26 @@ export const clueMax = {
   },
 };
 
+/** By clue kind the status line counts, whether clue `k` of it holds of the
+ * values `g`. */
+export const clueMet = {
+  runs(g: ArrayLike<number>, sp: GridSpace, cl: Dealt, k: number): boolean {
+    const at = cl.runs.at[k];
+    const v = cl.runs.lists[k];
+    const _g7: number[] = [];
+    _g7.length = 0;
+    G8: {
+      const _a11 = sp.lineCells[at];
+      for (let _i12 = 0; _i12 < _a11.length; _i12++) {
+        const v_c = _a11[_i12];
+        if (!(((g[v_c] || -1) === 1))) continue;
+        _g7.push(v_c);
+      }
+    }
+    return sameList(runsOf(sp.lineCells[at], _g7), v);
+  },
+};
+
 /** Each callout's words, and the sort of each element it marks, by role
  * and name. */
 export const CALLOUTS = [

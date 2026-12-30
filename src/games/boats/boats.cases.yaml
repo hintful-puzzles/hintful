@@ -261,6 +261,15 @@ params:
   - {read: "3x3f1de,1", refused: false}
 
 positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "6x6f3deS,3,2,1:0,4,0,3,1,2,-,1,0,3,-,3,uW"
+    statusbar: "Boats left: 6"
+  - id: "6x6f3deS,3,2,1:0,4,0,3,1,2,-,1,0,3,-,3,uW"
+    moves: [{set: [29, 2, 34, 2, 35, 1]}]
+    statusbar: "Boats left: 5"
+  - id: "6x6f3deS,3,2,1:0,4,0,3,1,2,-,1,0,3,-,3,uW"
+    solve: true
+    statusbar: ""
   # Five boats of one square, where the fleet holds three, on a board with
   # every square decided: the fleet is broken, and the redraw strikes the
   # tally's boats through in error.

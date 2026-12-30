@@ -96,6 +96,9 @@ play:
   # a region does.
   closed: "|G| <= k"
   status: "{k} letters per region"
+  toPlace:
+    called: Regions
+    count: "count(c in cells where |through(c, {e in edges where value(e) != 1})| != k) / k"
   boards: [4x4n4, 5x5n5, 6x7n6, 6x8n4]
   default: 5x5n5
   bounds:

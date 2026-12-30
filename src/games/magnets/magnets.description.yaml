@@ -178,6 +178,9 @@ play:
     longer: { min: 3 }
     tiers:
       Normal: { longer: { min: 5 }, none: [3x6] }
+  toPlace:
+    called: Tiles
+    count: "count(t in tile where |cells(t)| = 2 and not known(nth(cells(t), 0)))"
   hintMarks:
     ring: the square the step decides, or whose notes it crosses out.
     strike: the notes the step crosses out.

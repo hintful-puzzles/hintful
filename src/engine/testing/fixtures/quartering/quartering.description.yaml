@@ -47,6 +47,7 @@ shape:
     where value(d) = 1 and region(d) != region(c): pieceAt(c) != pieceAt(d)
 freedom: { kind: fill }
 play:
+  uncounted: a fixture, which no player follows
   values:
     1: { does: shade it, key: "1", glyph: "###", paint: domino }
     2: { does: cross it out, key: X, glyph: " x ", paint: cross }

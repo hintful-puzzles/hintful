@@ -301,6 +301,7 @@ play:
   # The first board needs both rungs, so that its hint draws every mark the
   # legend lists.
   defaultTier: Normal
+  uncounted: the lines fill the grid, so the squares with none show it
   hintMarks:
     ring: the edges the step decides, drawn as the line or cross it asks for.
     outline: the squares it reasons from, and the edges it tries lines on.

@@ -68,3 +68,14 @@ hint:
         - {set: [1, 1, 2, 1]}
         - {set: [4, 1, 5, 1]}
         - {set: [14, 1, 20, 1]}
+
+positions:
+  # What is left to do, as dealt, as played and as solved.
+  - id: "6x6dn:e1ababb1j5ia5a4"
+    statusbar: "Pieces left: 6"
+  - id: "6x6dn:e1ababb1j5ia5a4"
+    moves: [{set: [26, 1, 27, 1, 28, 1, 29, 1]}]
+    statusbar: "Pieces left: 5"
+  - id: "6x6dn:e1ababb1j5ia5a4"
+    solve: true
+    statusbar: ""

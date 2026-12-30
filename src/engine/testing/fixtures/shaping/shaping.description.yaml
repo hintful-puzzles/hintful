@@ -61,6 +61,7 @@ clues:
     means: "pentomino(through(at, joined)) = v"
 freedom: { kind: fill }
 play:
+  uncounted: a fixture, which no player follows
   values:
     1: { does: build a wall, key: "1", paint: wall }
     2: { does: mark no wall, key: "2", paint: cross }
