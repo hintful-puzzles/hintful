@@ -5,13 +5,14 @@
 In order, and the first that a board has:
 
 1. A shortest line, where the planner proves one: `min`.
-2. The line the planner gives Solve: `par`. It is the hint's own line. Measured
-   2026-12-30 on three boards of every menu entry, the two were as long in all
-   but Sokoban and Inertia, whose hint asked again sometimes finds shorter, and
-   the line costs milliseconds where the hint asked after every move took 12
-   seconds on a 15x20 Same Game.
+2. The line the planner gives Solve, where the hint follows it
+   (`Planner.finds`): `par`. It costs milliseconds, where the hint asked after
+   every move took 12 seconds on a 15x20 Same Game. Measured 2026-12-30 on
+   three boards of every menu entry, the two were as long in all but Sokoban,
+   whose hint asked again sometimes finds shorter.
 3. The hint played to the end: `par`. Under a second on nearly every other
-   board of a menu, 5 seconds on the largest Untangle.
+   board of a menu, 5 seconds on the largest Untangle. Inertia's is here: its
+   Solve plans a round trip, and its hint goes to the nearest gem.
 
 A par by 2 or 3 is no more than the board's shuffle, where the params state one.
 

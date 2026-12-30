@@ -71,12 +71,13 @@ export interface Planner<S, M> {
   /** Solve's whole line, from a planner that gives Solve one. */
   solve?(start: S, s: S): SolveResult<PositionMove<M>>;
   /** That Solve's line from a board as dealt is a shortest one, or how many
-   * moves a shortest one has, `null` where that is not known. A line not said
-   * to be a shortest is the player's par, and a planner that gives Solve none
-   * leaves the par to the hint played to the end (`midend/hint-target.ts`). */
+   * moves a shortest one has, `null` where that is not known. */
   readonly aims?: "fewest" | ((dealt: S, aux?: string) => number | null);
   /** That whatever `plan` gives is the start of a line the planner has found
-   * to the finish, so a state it plans for can be finished. */
+   * to the finish, so a state it plans for can be finished. Solve's line is
+   * then the hint's own, and the player's par where none is known to be a
+   * shortest; without it the par is the hint played to the end
+   * (`midend/hint-target.ts`), which may go another way (`tours`). */
   readonly finds?: true;
   /** Whether a state can be finished, from a planner that knows it at the cost
    * of a hint. */
@@ -108,14 +109,15 @@ export interface Planner<S, M> {
 }
 
 /** What `planner` gives the player to aim at on a board as dealt, which is
- * neither finished nor lost, or `null` where it has no line of its own. */
+ * neither finished nor lost, or `null` where that is the hint's to give. */
 export function targetBy<S, M>(
-  { aims, solve }: Pick<Planner<S, M>, "aims" | "solve">,
+  { aims, finds, solve }: Pick<Planner<S, M>, "aims" | "finds" | "solve">,
   dealt: S,
   aux?: string,
 ): MoveTarget | null {
   const fewest = typeof aims === "function" ? aims(dealt, aux) : null;
   if (fewest !== null) return { moves: fewest, proved: true };
+  if (aims !== "fewest" && !finds) return null;
   const solved = solve?.(dealt, dealt);
   if (!solved?.ok) return null;
   const { move } = solved;

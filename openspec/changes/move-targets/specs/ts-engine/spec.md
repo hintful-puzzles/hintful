@@ -3,8 +3,8 @@
 ### Requirement: A board its hint can finish has a move target
 
 The midend SHALL say a target beside the moves made: `min` where the game's
-planner proves no line shorter, and otherwise `par`, the moves of the planner's
-line, or where it has none the moves the hint takes from the board as dealt to
+planner proves no line shorter, and otherwise `par`, the moves the hint
+takes from the board as dealt to
 the end. A board with neither SHALL have none, but where its deal states its
 shuffle.
 

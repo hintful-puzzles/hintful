@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as pouring from "../../../generated/engine/testing/fixtures/pouring/pouring.compiled.ts";
+import { targetOf } from "../../midend/hint-target.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
 import { seeded } from "../../testing/dealt.ts";
 import { bindingDefects } from "../../testing/hint-binding.ts";
@@ -52,7 +53,10 @@ describe("a planner that looks ahead, on `pouring`", () => {
           s.position,
         );
         expect(finished).toBe(true);
-        expect(game.moveTarget?.of(s)).toEqual({ moves: line.length, proved: false });
+        expect(targetOf(game, { state: s, made: 0 })).toEqual({
+          moves: line.length,
+          proved: false,
+        });
       }
   });
 
@@ -61,7 +65,7 @@ describe("a planner that looks ahead, on `pouring`", () => {
     for (const p of boards)
       for (let n = 0; n < 6; n++) {
         const start = seeded(game, p, `hint-${n}`).state;
-        const par = game.moveTarget?.of(start)?.moves ?? 0;
+        const par = targetOf(game, { state: start, made: 0 })?.moves ?? 0;
         let s = start;
         for (let made = 0; game.status(s) === "ongoing"; made++) {
           expect(made).toBeLessThan(par);
@@ -114,7 +118,7 @@ describe("a planner that looks ahead, on `pouring`", () => {
     for (let n = 0; n < 16; n++) {
       const s = seeded(game, p, `even-${n}`).state;
       expect(s.position.tint[0]).not.toBe(s.position.tint[1]);
-      expect(game.moveTarget?.of(s)?.moves).toBe(1);
+      expect(targetOf(game, { state: s, made: 0 })?.moves).toBe(1);
     }
   });
 

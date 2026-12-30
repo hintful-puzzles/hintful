@@ -2,9 +2,10 @@
 
 ### Requirement: A planner's line is its game's move target
 
-The target of a dealt board SHALL be the length of the line its planner gives
-Solve, said to be the fewest only where the planner proves it (`Planner.aims`).
-A planner that gives Solve no line SHALL leave the target to the hint. A board
+The target of a dealt board SHALL be the fewest moves where its planner proves
+them (`Planner.aims`), and else the length of the line it gives Solve where its
+hint follows that line (`Planner.finds`). Any other planner SHALL leave the
+target to the hint. A board
 shuffled by a number of moves its params state SHALL have a target no more than
 that number. A target SHALL be the same for the same board on every device. No
 description SHALL state one.
@@ -14,11 +15,11 @@ description SHALL state one.
 - **WHEN** the targets of a dealt `stopping` board and a dealt `pouring` board
   are asked
 - **THEN** the first is proved and is the slides its deal asked for, and the
-  second is the length of its planner's own line, not proved
+  second is as many fills as its hint takes, not proved
 
 #### Scenario: A board as its own line finishes it
 
-- **WHEN** a dealt board is finished by Solve's line
+- **WHEN** a dealt board whose hint follows Solve's line is finished by it
 - **THEN** that takes as many moves as the target says, or more only where the
   board's shuffle was shorter
 
