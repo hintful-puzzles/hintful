@@ -108,6 +108,7 @@ type Steps = {
   field?: Step;
   fieldMark?: Step;
   bold?: Step;
+  glint?: Step;
 };
 
 /**
@@ -163,8 +164,10 @@ const DESIGN: Record<string, { h: number; light: Steps; dark: Steps }> = {
   ORANGE: {
     h: 62,
     // No wash step: nothing needs one.
-    light: { base: [0.72, 0.156], bold: [0.42, 0.091] },
-    dark: { base: [0.69, 0.149], bold: [0.84, 0.076] },
+    light: { base: [0.72, 0.156], bold: [0.42, 0.091], glint: [0.8, 0.12] },
+    // The glint is white in the dark scheme: a light off a surface, at its
+    // brightest where there is room above the board for it.
+    dark: { base: [0.69, 0.149], bold: [0.84, 0.076], glint: [1, 0] },
   },
   YELLOW: {
     h: 100,
@@ -266,6 +269,8 @@ export const RED_BOLD: Color = of("RED", "bold");
 export const ORANGE: Color = of("ORANGE", "base");
 /** @see ORANGE */
 export const ORANGE_BOLD: Color = of("ORANGE", "bold");
+/** @see ORANGE — what runs ahead of a highlight in {@link YELLOW}. */
+export const ORANGE_GLINT: Color = of("ORANGE", "glint");
 
 /** Yellow. */
 export const YELLOW: Color = of("YELLOW", "base");

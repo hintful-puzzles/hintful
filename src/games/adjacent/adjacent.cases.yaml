@@ -71,7 +71,7 @@ positions:
   # and no outline where there is none.
   - id: "3dt:0RD,0DL,1,0UR,0URDL,0DL,0,1UR,2UL,"
     text: "+---+---+---+\n| . | .   1 |\n+ -   -     +\n| . | . | . |\n+     -   - +\n| .   1 | 2 |\n+---+---+---+\n"
-    draws: {rect black: 8, polygon error: 0}
+    draws: {rect ink: 8, polygon error: 0}
   # A 2 beside the given 1 with no bar between them breaks the missing bar,
   # drawn as the bar's red outline.
   - id: "3dt:0RD,0DL,1,0UR,0URDL,0DL,0,1UR,2UL,"

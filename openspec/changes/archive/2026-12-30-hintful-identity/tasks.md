@@ -1,8 +1,3 @@
-## Next
-
-3.2, the gate and the push. The archive waits for the owner's acceptance of how
-the boards, the logo and the icons look.
-
 ## 1. The boards
 
 - [x] 1.1 The engine owns the board's color, and its surfaces, ink and bevels follow; the palette tests pass
@@ -18,4 +13,4 @@ the boards, the logo and the icons look.
 ## 3. Finish
 
 - [x] 3.1 `docs/rendering.md` and the comments say what now holds
-- [ ] 3.2 The gate passes, the change is pushed, and it is archived once the owner accepts it
+- [x] 3.2 The gate passes, the change is pushed, and it is archived once the owner accepts it

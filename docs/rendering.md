@@ -917,7 +917,7 @@ of the player's violet in an amber bubble, the hint speaking.
 | pale blue, deep navy in dark | the board, and the surfaces that are steps off it | `BOARD`, `cellSurface`, `surfaceGrid`, `wallFill` |
 | navy ink, near-white in dark | what the puzzle gives, and every line | `INK` |
 | violet | what the player makes: a piece, an entry, a finished region | `SHADED`, `PLAYER_ENTRY`, `REGION_DONE` |
-| amber | a light, a goal, the win | `TWO[1]`, `GOAL`, `FLASH` |
+| amber | a light, a goal, the win (led by a glint, orange in light and white in dark) | `TWO[1]`, `GOAL`, `FLASH`, `FLASH_LEAD` |
 | the region fills | areas the puzzle defines | `REGION_FILLS` |
 | red | a mistake | `ERROR` |
 | green | where you are, or what you hold | `CURSOR` |

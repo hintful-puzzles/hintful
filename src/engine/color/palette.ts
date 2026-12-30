@@ -39,6 +39,7 @@ import {
   GREEN,
   GREEN_WASH,
   HINT_REFERENCE_COLORS,
+  ORANGE_GLINT,
   PURPLE_BED,
   PURPLE_BOLD,
   RED,
@@ -46,7 +47,6 @@ import {
   REGION_FILLS,
   TWO,
   TWO_WASH,
-  WHITE,
   YELLOW,
   YELLOW_FIELD,
   YELLOW_FIELD_MARK,
@@ -495,10 +495,11 @@ export const FLASH: Color = GOAL;
  * **Solved, the leading edge** — the color of the front of the highlight, a
  * glint running ahead of the yellow.
  *
- * White in both schemes, pinned: it is the one color the yellow is never
- * mistaken for, so an element lost under one tone shows under the other.
+ * Orange on the light board, whose printed cells are white and would hide a
+ * white glint; white on the dark one. Neither is mistaken for the yellow, so an
+ * element lost under one tone shows under the other.
  */
-export const FLASH_LEAD: Color = WHITE;
+export const FLASH_LEAD: Color = ORANGE_GLINT;
 
 /**
  * **This clue is used up** — a row count, column count or clue number the board

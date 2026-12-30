@@ -256,6 +256,9 @@ header {
     "logo title    controls"
     "logo subtitle controls";
   grid-template-columns: auto 1fr auto;
+  /* The tagline's row is a share of its content, so the shrinking animation can
+   * take it to nothing however many lines the tagline wraps to. */
+  grid-template-rows: auto minmax(0, 1fr);
   align-items: start;
 
   .logo {
@@ -280,6 +283,7 @@ header {
 
     /* crop, bottom-aligned, during shrinking header animation */
     max-height: 100%;
+    min-height: 0;
     overflow: hidden;
     display: flex;
     align-items: end;
@@ -394,6 +398,12 @@ header {
    * of the layout rules for the same elements above (Biome's
    * noDescendingSpecificity). The properties never overlap, so this changes
    * nothing rendered. */
+  [part="header-inner"] {
+    animation: scroll-rows var(--scroll-animation-options);
+    animation-timeline: scroll();
+    animation-range: 0 var(--scroll-range-end);
+  }
+
   [part="header-inner"] .logo {
     animation: scroll-logo var(--scroll-animation-options);
     animation-timeline: scroll();
@@ -424,6 +434,15 @@ header {
   }
 }
 
+@keyframes scroll-rows {
+  from {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  to {
+    grid-template-rows: auto minmax(0, 0fr);
+  }
+}
+
 @keyframes scroll-logo {
   from {
     height: 3.5em;
@@ -434,7 +453,7 @@ header {
     align-self: start;
   }
   to {
-    height: 1.25em;
+    height: 1.5em;
     margin-inline-end: var(--wa-space-m);
     align-self: center;
   }

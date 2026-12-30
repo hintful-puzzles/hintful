@@ -72,6 +72,7 @@ import {
   parseDocument,
 } from "yaml";
 import * as collection from "../color/colors.ts";
+import { INK } from "../color/palette.ts";
 import * as roles from "../color/roles.ts";
 import * as descErrors from "../contract/desc-error.ts";
 import { loadDesc, readBoard } from "../contract/desc-error.ts";
@@ -299,9 +300,9 @@ const COLORS: Readonly<Record<string, number>> = Object.fromEntries(
 
 /** The collection's colors a `draws` key may name instead (`yellow-wash`),
  * for a surface a game paints in one with no role: matched by the palette
- * slot holding that very color. */
+ * slot holding that very color. The board's ink is one of them. */
 const NAMED: Readonly<Record<string, Color>> = Object.fromEntries(
-  Object.entries(collection).flatMap(([k, v]) =>
+  Object.entries({ ...collection, INK }).flatMap(([k, v]) =>
     /^[A-Z_]+$/.test(k) &&
     Array.isArray(v) &&
     v.length === 3 &&

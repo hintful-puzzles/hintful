@@ -9,28 +9,6 @@ the collection to in both schemes.
 
 ## Requirements
 
-### Requirement: The bevel trio comes from the shared mkhighlight helpers
-
-The engine SHALL provide the bevel trio once. `mkhighlightBackground` shifts a
-background lying too near pure white or pure black away from that extreme,
-treating one within rounding drift of an extreme as lying on it. `mkhighlight`
-returns that background with a highlight shifted toward white and a lowlight
-shifted toward black, each saturating at its extreme when the background is
-too near it. A game SHALL take the shift and the trio from these helpers and
-SHALL NOT re-derive either locally.
-
-#### Scenario: A game derives its palette from the shared helper
-
-- **WHEN** a game's `colors()` method calls `mkhighlight(defaultBackground)`
-- **THEN** it receives a background, a highlight strictly brighter than it and a lowlight strictly darker than it
-- **AND** the game contains no local copy of the highlight and lowlight math
-
-#### Scenario: Light host backgrounds get a pure-white highlight
-
-- **WHEN** the host background is white or near-white
-- **THEN** the background is shifted away from pure white, so that a pure-white tile color is visibly brighter
-- **AND** the highlight saturates to pure white and does not collapse into the adjusted background
-
 ### Requirement: Adapting a color to another scheme preserves its relation to the board
 
 A calculated per-scheme value SHALL preserve the color's relationship to its
@@ -113,19 +91,15 @@ game's own meaning and SHALL be preserved.
 
 ### Requirement: A shared role is an absolute color or a function of the background
 
-A role SHALL be declared in one of two forms, chosen by whether it must
-survive the app's dark-mode adaptation: an absolute color, for a role whose
-purpose is to be unmistakable regardless of the board (the error color); or a
-function of the frontend background, for any role that must stay legible
-against the board. The second is required, not stylistic: the app
-supplies pure white as the host background in dark mode, so a fixed pale
-color that reads in light mode can land on the board there.
+A role SHALL be declared in one of two forms: an absolute color, for a role
+whose purpose is to be unmistakable regardless of the board (the error color);
+or a function of the board's color, for a role that must stay a stated step
+off it (a cell, a grid line, a retired clue).
 
 #### Scenario: A role that must stay legible is derived from the background
 
-- **WHEN** a background-derived role is resolved against a light host background and
-  against the pure white the app supplies in dark mode
-- **THEN** the resulting color is visibly distinct from the board in both cases
+- **WHEN** a board-derived role is resolved in the light and the dark scheme
+- **THEN** the resulting color is visibly distinct from the board in both
 
 ### Requirement: A game contains no color value
 
@@ -160,15 +134,15 @@ table alone, with no change to any game.
 
 ### Requirement: A game's palette depends on nothing but the frontend background
 
-A game's palette SHALL depend on nothing but the frontend background: no game
-computes a color from its parameters or its state. A game that picks which
+A game's palette SHALL depend on nothing but the board's color it is handed: no
+game computes a color from its parameters or its state. A game that picks which
 token to draw with by its state is selecting, not computing, and this
 requirement does not forbid it.
 
 #### Scenario: A state picks between two tokens
 
 - **WHEN** a game draws a cell in one color or another according to its state
-- **THEN** both colors are entries of the one palette built from the background
+- **THEN** both colors are entries of the one palette built from the board's color
 - **AND** the palette is the same for every parameter set and every position
 
 ### Requirement: A color token defines a value per color scheme
@@ -216,9 +190,9 @@ names to the player.
 
 A meaning SHALL be defined in terms of a color from the named set and SHALL
 hold no value of its own, so that changing a color changes every meaning built
-on it. Two kinds of meaning are outside this: ink and paper, which are adapted
-by the scheme and so cannot be named colors, and a meaning that is a function
-of the background.
+on it. Three kinds of meaning are outside this: the board, which every other
+surface is a step off; ink and paper, which are contrast against it; and a
+meaning that is a function of the board.
 
 #### Scenario: A meaning resolves to a named color
 
@@ -307,47 +281,6 @@ pair.
 - **WHEN** a declared pair is resolved for the light scheme and for the dark scheme
 - **THEN** the color that is lighter in one is lighter in the other
 - **AND** this fails for every declared pair when the exchange is not applied
-
-### Requirement: Every game's board sits at one tone
-
-The engine SHALL hand a game's `colors()` a background already shifted off
-pure white and pure black, from a single resolution point (`resolvePalette`)
-that whatever paints a board for a player goes through. The color a game
-paints its board with SHALL resolve to the same value across the collection
-for a given host background, whether or not the game's own `colors()` calls
-`mkhighlight`: on the backgrounds the app hands, a game that calls it SHALL
-get back the background it received.
-
-#### Scenario: A raw-background game and a mkhighlight game paint one board
-
-- **WHEN** a game that assigns the background it receives as its board, and a
-  game that assigns `mkhighlight(...).background`, are both resolved against pure
-  white
-- **THEN** the two board colors are equal
-
-#### Scenario: Every registered game paints the collection's board
-
-- **WHEN** every registered game's palette is resolved against pure white and
-  against the light host
-- **THEN** the color at each game's board index equals the shifted host in both
-  cases
-- **AND** the check looks at every game the app lists and fails if the shift did
-  not fire
-
-#### Scenario: A tinted host the app does not hand
-
-- **WHEN** a background that is not gray, and lies within the shift's reach of
-  white or black, is shifted and then shifted again
-- **THEN** the second result MAY differ from the first in a channel's last
-  binary place, which is the bound of the equality: the app hands pure white
-  and one gray, and for those the two are the same value
-
-#### Scenario: A test that names the colors of a draw record
-
-- **WHEN** a test calls a game's `colors()` with a background of its own, to
-  label what a recorded frame drew
-- **THEN** it paints no board for a player and is not held to the resolution
-  point
 
 ### Requirement: A solved flash drawn as a color takes a shared color
 
@@ -981,3 +914,50 @@ at full strength in both.
 
 - **WHEN** an unfinished piece takes the indigo of the twelve in the dark scheme
 - **THEN** it is nearer the surface than the finished piece's indigo is
+
+### Requirement: What the player enters is the color of what the player places
+
+A digit, letter or arrow the player enters SHALL be drawn in the strong step of
+the two-state pair's first hue, the hue of a placed piece, and a given one in
+ink, so that one hue says "you made this" on every board. A line the player
+draws stays in ink, since beside a hint's line of the same width a hue alone
+would not tell the two apart.
+
+#### Scenario: An entry on each surface
+
+- **WHEN** an entry is drawn on a plain cell in either scheme
+- **THEN** it has the contrast body text needs against the cell
+
+### Requirement: The bevel trio is the engine's
+
+The engine SHALL provide the bevel trio once. `mkhighlight` returns the board
+it is given with a highlight shifted toward white and a lowlight shifted toward
+black, each saturating at its extreme when the board is too near it. A game
+SHALL take the trio from this helper, from `bevelOn` for a face that authors
+both its values, or from `mkhighlightSpecific` for any other base, and SHALL NOT re-derive either locally.
+
+#### Scenario: A board near white
+
+- **WHEN** the board is too near white for a full step toward it
+- **THEN** the highlight is pure white
+- **AND** the lowlight keeps its full step, so the bevel is still seen
+
+### Requirement: The engine owns the board's color
+
+The engine SHALL own the board's color, one authored value for each scheme:
+pale blue paper in the light one and deep navy in the dark one. It SHALL hand
+that color to every game's `colors()` from a single resolution point
+(`resolvePalette`), and the color a game paints its board with SHALL be it. The
+page a board is shown on SHALL NOT change it.
+
+#### Scenario: Every registered game paints the collection's board
+
+- **WHEN** every registered game's palette is resolved in either scheme
+- **THEN** the color at each game's board index is the engine's board color in
+  that scheme
+
+#### Scenario: A game that takes the bevel trio
+
+- **WHEN** a game assigns `mkhighlight(...).background` as its board
+- **THEN** its board is the same color as that of a game that assigns the color
+  it was handed
