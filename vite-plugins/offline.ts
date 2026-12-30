@@ -3,6 +3,8 @@
  * checks on both. `scripts/offline-smoke.ts` starts its reach here, so a
  * change to how the offline download is built is a change it guards.
  */
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { Preset } from "@vite-pwa/assets-generator/config";
 import type { PluginOption } from "vite";
 import { type ManifestOptions, VitePWA } from "vite-plugin-pwa";
@@ -29,7 +31,7 @@ const ON_NAVY = { fit: "contain", background: "#1f3f73" } as const;
 /** The icons an installed app shows, each the mark with a margin, which is a
  * share of the icon. The maskable one's keeps the whole mark inside the circle
  * a phone may cut (0.4 of the width from the middle). */
-const ICONS: Preset = {
+const LOOKS = {
   transparent: {
     sizes: [64, 192, 512],
     favicons: [[48, "favicon.ico"]],
@@ -37,6 +39,30 @@ const ICONS: Preset = {
   },
   maskable: { sizes: [512], padding: 0.31, resizeOptions: ON_NAVY },
   apple: { sizes: [180], padding: 0.18, resizeOptions: ON_NAVY },
+} satisfies Preset;
+
+/** The mark every icon is drawn from. */
+const MARK = "public/favicon.svg";
+
+const ICON_NAMES = {
+  transparent: "pwa",
+  maskable: "maskable-icon",
+  apple: "apple-touch-icon",
+} as const;
+
+/** What the icons look like, as a few letters of their names. Chrome's newer
+ * rule for an installed app's icon is that a new picture is one at a new
+ * address, so an icon redrawn under its old name would never reach a phone. */
+const LOOK_ID = createHash("sha256")
+  .update(readFileSync(MARK))
+  .update(JSON.stringify(LOOKS))
+  .digest("hex")
+  .slice(0, 8);
+
+const ICONS: Preset = {
+  ...LOOKS,
+  assetName: (type, { width, height }) =>
+    `${ICON_NAMES[type]}-${width}x${height}-${LOOK_ID}.png`,
 };
 
 /** The service worker's plugins, given the web app manifest's fields. */
@@ -47,7 +73,7 @@ export function offlinePlugins(manifest: Partial<ManifestOptions>): PluginOption
       manifest,
       registerType: "prompt",
       pwaAssets: {
-        image: "public/favicon.svg",
+        image: MARK,
         preset: ICONS,
       },
       strategies: "injectManifest",
