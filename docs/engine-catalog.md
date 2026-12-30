@@ -205,16 +205,21 @@ boards and compiler are built from.
 
 Read this part before you write, extract or promote a helper, and check the
 catalog before writing a union-find, a sorted collection, a loop finder or a
-random partition. **A game-local helper that gains a second consumer is
-promoted to `src/engine/`.** A helper with one consumer stays in its game:
-the rule is a trigger, not a mandate to abstract ahead of need.
+random partition.
+
+**A module lives by its vocabulary, whatever the count of its users (owner,
+2026-12-31).** One that speaks a family's (`fill/`'s moves and marks,
+`position/`'s layers and moves) lives in that family. One that speaks only the
+engine's (a board's geometry, a graph, a random division) lives below both,
+with one user or many: that is where the next game finds it. A helper only one
+module uses stays beside that module, and is promoted when a second needs it.
 
 ### What decides whether something is shared
 
-Read it when two games hold the same code. A shared helper is right when
+Read it when two capabilities or both families hold the same code. A shared helper is right when
 the thing shared is a fact. A module owning a
-mechanic is right when the thing shared is a shape. Something stays per-game
-only when you can say what a game would legitimately want to do differently.
+mechanic is right when the thing shared is a shape. Two copies stay apart
+only when you can say what one would legitimately want to do differently.
 
 - **The test is "would a change here have to happen in every copy at
   once?"**, not "is this the same text". The headers of `border-grid.ts`
@@ -1577,8 +1582,8 @@ game born from its description registers. **What differs between kinds of
 board is a mode**: one record (`mode.ts`'s `FillMode`) in a directory of its
 own, saying which boards it claims and building their input, picture and
 whatever hint, reveal or `Ui` is its own, and listed in `modes.ts`. A new
-kind of board is a new mode; `fillGame` and the modules every mode shares
-name none. What a mode alone keeps in the `Ui`, a drag or a preference, is
+kind of board is a new mode; `fillGame` names none, and a module every mode
+shares is to name none either, which nothing checks. What a mode alone keeps in the `Ui`, a drag or a preference, is
 under its key, typed by the mode (`slot.ts`): it goes in the mode's slot and
 never on `FillUi`, and its preferences are the mode's `prefs`.
 

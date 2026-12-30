@@ -1,0 +1,5 @@
+# An internal refactor: nothing a player or a description relies on changes, so
+# it states no requirement.
+schema: spec-driven
+created: 2026-12-31
+skip_specs: true

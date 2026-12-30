@@ -1,0 +1,5 @@
+# What a description may state is the compiler's refusal, and no requirement
+# lists the keys. A requirement whose wording must change drops skip_specs.
+schema: spec-driven
+created: 2026-12-31
+skip_specs: true
