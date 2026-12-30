@@ -1,7 +1,3 @@
-## Next
-
-4.2: the gate, the push, and the owner's look at the icons in both schemes.
-
 ## 1. The command
 
 - [x] 1.1 Two or three games store a position and a square, and the command draws their four files; each is laid beside the present icon and beside the board in the app
@@ -20,4 +16,4 @@
 ## 4. Finish
 
 - [x] 4.1 `docs/new-game.md` gives the new steps
-- [ ] 4.2 The gate passes, the change is pushed, and it is archived once the owner accepts the icons
+- [x] 4.2 The gate passes, the change is pushed, and it is archived once the owner accepts the icons

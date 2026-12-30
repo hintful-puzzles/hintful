@@ -1,39 +1,26 @@
 # puzzle-icons Specification
 
 ## Purpose
-The per-puzzle thumbnail icons the catalog shows: two committed PNGs a puzzle,
-never a generated asset; the procedure a new puzzle follows to capture its
-pair from the running app; and the dev-only capture mode that procedure uses.
+The per-puzzle thumbnail icons the catalog shows: committed PNGs in both color
+schemes, drawn by one command from a position each game stores, and held to how
+the game is drawn now.
 
 ## Requirements
 
 ### Requirement: Per-puzzle thumbnail icons are committed PNGs
 
-The repository SHALL hold two committed PNG files for every cataloged puzzle
-in `src/assets/icons/`: `<puzzleId>-64d8.png`, which is 64×64, and
-`<puzzleId>-128d8.png`, which is 128×128. For every `puzzleId` in the catalog
-(each game's description's `catalog:` entry) both files SHALL be present and
-tracked in git: the directory is a committed snapshot, not a generated one.
+The repository SHALL hold four committed PNG files for every cataloged puzzle
+in `src/assets/icons/`, tracked in git and written by no build:
+`<puzzleId>-64d8.png`, which is 64×64, and `<puzzleId>-128d8.png`, which is
+128×128, in the light scheme's colors, and `<puzzleId>-dark-64d8.png` and
+`<puzzleId>-dark-128d8.png`, the same pictures in the dark scheme's.
 
 #### Scenario: A cataloged puzzle lacks an icon
 
-- **WHEN** a puzzle is in the catalog and either `<puzzleId>-64d8.png` or
-  `<puzzleId>-128d8.png` is absent from `src/assets/icons/`
+- **WHEN** a puzzle is in the catalog and one of its four files is absent from
+  `src/assets/icons/`
 - **THEN** the test suite fails
 - **AND** the failure names the missing file's path
-
-### Requirement: The catalog card reads only the two icon files
-
-The two files SHALL be the only icon-asset shapes the home-screen catalog
-reads: the catalog card offers `<puzzleId>-64d8.png` as the 1× image and
-`<puzzleId>-128d8.png` as the 2× image.
-
-#### Scenario: A card renders its icon
-
-- **WHEN** a catalog card renders for a `puzzleId`
-- **THEN** its image's `srcset` offers the 64×64 file at 1× and the 128×128
-  file at 2×
-- **AND** it reads no other icon file for that puzzle
 
 ### Requirement: The d8 suffix stays in the icon filenames
 
@@ -59,58 +46,52 @@ no rule for any directory under `src/`.
 - **THEN** `src/assets/icons/` is not ignored
 - **AND** no directory under `src/` is ignored as generated output
 
-### Requirement: Adding a new puzzle's icons is a manual screenshot workflow
+### Requirement: An icon is drawn from a stored position
 
-A contributor adding a puzzle SHALL produce its two PNGs, before merge, by
-capturing them from the running app; the work SHALL NOT require an
-icon-generation script or an image toolchain. The procedure, in order:
-register and catalog the puzzle and run `npm run dev`; open
-`/<puzzleId>?screenshot`, accept the default preset and re-roll with
-**New game** until the board is representative; activate **Capture icons**
-and commit the two downloads to `src/assets/icons/`.
+Every cataloged game SHALL store the position its icon shows and the square of
+the board the icon is cut from. One command SHALL draw all four of a game's icon
+files from them in the running app, for a named game or for every game.
 
-#### Scenario: The contributor follows the procedure
+#### Scenario: The collection is restyled
 
-- **WHEN** a contributor has registered and cataloged a puzzle, opened it with
-  the `screenshot` param under `npm run dev` and re-rolled to a representative
-  board
-- **THEN** activating **Capture icons** downloads `<puzzleId>-64d8.png` and
-  `<puzzleId>-128d8.png`, ready to commit to `src/assets/icons/`
+- **WHEN** a shared color changes and the command is run for every game
+- **THEN** every icon file shows its stored position in the new color
+- **AND** no position or square has changed
 
-### Requirement: Dev-only screenshot capture mode
+### Requirement: An icon that is out of date is refused
 
-The puzzle page SHALL accept a `screenshot` URL query param that, in a
-development build (`import.meta.env.DEV`), puts the screen into a capture
-mode: the normal header and footer chrome is hidden, and only the puzzle
-canvas and a minimal capture bar are shown. In a production build the param
-SHALL have no effect: the page renders exactly as it does without the param.
+The test suite SHALL fail when a game draws its icon's position differently from
+when the icon was made, or when a cataloged game stores no position. The failure
+SHALL name the game and the command that mends it.
 
-#### Scenario: Capture mode in a dev build
+#### Scenario: A game's look changes and its icon does not
 
-- **WHEN** a developer opens `/<puzzleId>?screenshot` on `npm run dev`
-- **THEN** the page shows the puzzle canvas and the capture bar, with no
-  header and no footer
+- **WHEN** a game's drawing of its stored position changes and its icon is not
+  drawn again
+- **THEN** the suite fails, naming the game and the command
 
-#### Scenario: Param is inert in production
+### Requirement: A command stores the position an icon shows
 
-- **WHEN** the production build serves `/<puzzleId>?screenshot`
-- **THEN** the normal puzzle screen renders (header, footer, interactive
-  view) with no capture bar and no capture behavior
+The icon command SHALL store a new position for a game, from a game ID and a
+number of the hint's steps taken on it or from a save the app wrote to a file,
+with the square to show, and SHALL draw the game's icon from it.
 
-### Requirement: The capture bar re-rolls the board and captures both icons
+#### Scenario: A new game's icon
 
-The capture bar SHALL offer a **New game** action, which re-rolls the board
-toward a representative state, and a **Capture icons** action. **Capture
-icons** SHALL capture the live canvas, center-crop it to its largest centered
-square, downscale that square to 64×64 and to 128×128, and download both
-results as PNGs named `<puzzleId>-64d8.png` and `<puzzleId>-128d8.png`, the
-exact filenames `src/assets/icons/` requires.
+- **WHEN** a developer gives the command a new game, a game ID, a number of
+  steps and a square
+- **THEN** the position and the square are stored, and the game's four icon
+  files are drawn from them
 
-#### Scenario: Capturing the default-preset board
+### Requirement: The catalog shows the icon of the player's color scheme
 
-- **WHEN** a developer opens `/<puzzleId>?screenshot` on `npm run dev`
-- **AND** the default-preset board has rendered
-- **AND** the developer activates **Capture icons**
-- **THEN** two PNG files download: `<puzzleId>-64d8.png` (64×64) and
-  `<puzzleId>-128d8.png` (128×128)
-- **AND** each is a centered-square downscale of the puzzle canvas
+The home-screen catalog SHALL show a puzzle's dark icon while the app is in the
+dark scheme and its light icon while it is in the light one, whether the scheme
+comes from the app's setting or from the system, and SHALL offer the 64×64 file
+at 1× and the 128×128 file at 2×. It SHALL read no other icon file.
+
+#### Scenario: The player changes the scheme
+
+- **WHEN** the catalog is on screen and the app's scheme changes from light to
+  dark
+- **THEN** every card shows its dark icon, with no reload
