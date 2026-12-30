@@ -38,7 +38,7 @@ help:
 
     {{wing:cell}}
 
-    If you've turned on the preference that removes a number from pencil marks in its row and column when you place it, the hint leaves that tidying to the placement rather than spelling it out as a step of its own. On an Unreasonable board, deduction can run out before the grid is full; the hint says so rather than guessing.
+    If you've turned on the preference that removes a number from pencil marks in its row and column when you place it, the hint leaves that tidying to the placement rather than spelling it out as a step of its own.
   callouts:
     - for: "k in corners where arithmetic(k), c in cells(k)"
       marks: { outline: { pair: "{c, across(k, c)}" }, stripes: { four: "cells(k)" } }

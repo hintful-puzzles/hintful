@@ -332,7 +332,7 @@ describe("a wash, and a number drawn plain", () => {
     expect(ink(frame({ [TOP]: SHADED, 3: CROSSED, 5: CROSSED, 7: CROSSED }))).toEqual(
       open,
     );
-    expect(fillGame("washing", washing).statusbarText).toBeUndefined();
+    expect(fillGame("washing", washing).statusParts).toBeUndefined();
   });
 });
 

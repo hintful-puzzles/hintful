@@ -41,11 +41,6 @@ help:
     * **Every fit agrees.** Try every way a line's runs can fit around what
       is already marked: a square that comes out the same in all of them is
       settled.
-
-    On an Unreasonable board there comes a point where no row or column
-    settles another square on its own, and the hint says that nothing further
-    follows by deduction instead of choosing for you. Save your position,
-    try a square, and it carries on from whatever you mark.
   callouts:
     - for: "L in lines, S = {c in cells(L) where value(c) = 1} where |S| > 1"
       marks: { outline: { shaded: "S" }, stripes: { line: "cells(L)" } }

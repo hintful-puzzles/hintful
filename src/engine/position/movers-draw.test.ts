@@ -27,6 +27,7 @@ import {
   rgbLabel,
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { positionParts } from "./game.ts";
 import type { PositionUi } from "./input.ts";
 import { border } from "./render.ts";
@@ -211,6 +212,6 @@ describe("an ID of movers", () => {
   it("may end with the fewest moves, which older ones state", () => {
     const s = game.newState(params, `0,2,3,2,${rest}`);
     expect(game.newState(params, `0,2,3,2,${rest},7`)).toEqual(s);
-    expect(game.statusbarText(s, game.newUi(s))).toBe("Moves: 0");
+    expect(statusAt(game, s, game.newUi(s))).toBe("Moves: 0");
   });
 });

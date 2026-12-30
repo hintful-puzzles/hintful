@@ -18,6 +18,7 @@ import { randomNew } from "../random/index.ts";
 import { seeded } from "../testing/dealt.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { dig as digOf } from "./dig.ts";
 import { fillGame } from "./game.ts";
 import { probedList } from "./probe.ts";
@@ -102,7 +103,7 @@ describe("a probed clue kind at cells", () => {
     expect(ui.deaths).toBe(1);
     const dead = dig(15);
     expect(press(CURSOR_SELECT2, dead)).toBeNull();
-    expect(game.statusbarText?.(dead, ui)).toBe("Stakes: 0 / 1 · DEAD! · Deaths: 1");
+    expect(statusAt(game, dead, ui)).toBe("Stakes: 0 / 1   DEAD!   Deaths: 1");
   });
 
   it("opens with the primary button and stakes with the secondary", () => {
@@ -281,9 +282,9 @@ describe("a probed clue kind at cells", () => {
     const board = game.executeMove(game.executeMove(fresh(), { set: [5, 1] }), {
       set: [6, 1],
     });
-    const said = (b: typeof board) => game.statusbarText?.(b, game.newUi(b));
+    const said = (b: typeof board) => statusAt(game, b, game.newUi(b));
     expect(said(board)).toBe("Stakes: 2 / 1");
-    expect(said(dig(0, board))).toBe("Stakes: 2 / 1 · 2 safe squares remain");
+    expect(said(dig(0, board))).toBe("Stakes: 2 / 1   2 safe squares remain");
     expect(said(dig(11))).toBe("Stakes: 0 / 1");
   });
 
@@ -328,7 +329,7 @@ describe("an answer dealt at the first probe", () => {
     expect(game.solve(board, board).ok).toBe(false);
     const flagged = game.executeMove(board, { set: [0, 1] });
     expect(game.mistakes?.find?.(flagged)).toEqual([]);
-    expect(game.statusbarText?.(flagged, game.newUi(flagged))).toBe("Stakes: 1 / 3");
+    expect(statusAt(game, flagged, game.newUi(flagged))).toBe("Stakes: 1 / 3");
   });
 
   it("deals round whichever square is dug first, which floods", () => {
@@ -469,8 +470,8 @@ describe("an answer dealt at the first probe", () => {
   it("reads a layout's own count, and one left unmasked", () => {
     const board = game.newState(THREE, "0,0,u0007");
     expect(stakesOf(board)).toEqual([13, 14, 15]);
-    expect(game.statusbarText?.(board, game.newUi(board))).toBe(
-      "Stakes: 0 / 3 · 1 safe square remains",
+    expect(statusAt(game, board, game.newUi(board))).toBe(
+      "Stakes: 0 / 3   1 safe square remains",
     );
     expect(game.newState(THREE, desc(15)).undealt).toBeNull();
   });

@@ -144,7 +144,7 @@ export const DIFFICULTY_KW = "difficulty";
 
 /** What the help says of every difficulty field, before a game's own words. */
 const DIFFICULTY_DOC =
-  'Determine the difficulty of the generated puzzle; see <a href="../features#difficulty">what the names mean</a>.';
+  'Determine the difficulty of the generated puzzle; see <a href="features#difficulty">what the names mean</a>.';
 
 /**
  * The Custom dialog's difficulty field, which every tiered game has and none

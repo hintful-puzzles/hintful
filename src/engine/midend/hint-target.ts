@@ -84,7 +84,3 @@ export function targetOf<State, Move, Ui>(
     if (done) return value;
   }
 }
-
-/** How a status bar says moves against a target. */
-export const movesSaid = (made: number, { moves, proved }: MoveTarget): string =>
-  `Moves: ${made} (${proved ? "min" : "par"} ${moves})`;

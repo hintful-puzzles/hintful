@@ -9,6 +9,7 @@ import * as sounding from "../../generated/engine/testing/fixtures/sounding/soun
 import { DIFFICULTY_KW } from "../contract/difficulty.ts";
 import type { ParamConfigItem } from "../contract/game.ts";
 import { seeded } from "../testing/dealt.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { fillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 
@@ -71,8 +72,6 @@ describe("a range setting", () => {
     const p = read("w4h4m1M3");
     const board = seeded(game, p, "status").state;
     const marked = game.executeMove(board, { set: [0, 1, 5, 2] });
-    expect(game.statusbarText?.(marked, game.newUi(marked))).toContain(
-      "Stones: 1 / 1-3",
-    );
+    expect(statusAt(game, marked, game.newUi(marked))).toContain("Stones: 1 / 1-3");
   });
 });

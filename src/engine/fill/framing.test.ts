@@ -29,6 +29,7 @@ import { wallGroups } from "../solve/described-rules.ts";
 import { hintFinishes } from "../solve/hint-finishes.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { encodeAnswer } from "./answer.ts";
 import {
   type FillBoard,
@@ -849,7 +850,7 @@ describe("a part claimed by a drag", () => {
         : [RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE];
     game.interpretMove(b, ui, ds, at(b, ...from), down);
     game.interpretMove(b, ui, ds, at(b, ...to), move);
-    const size = game.statusbarText?.(b, ui) ?? "";
+    const size = statusAt(game, b, ui) ?? "";
     const made = game.interpretMove(b, ui, ds, at(b, ...to), up);
     return { made, size, ui };
   }

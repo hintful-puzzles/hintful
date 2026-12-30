@@ -130,7 +130,7 @@ export const fakeGame: Game<FakeParams, FakeState, FakeMove, null, FakeDrawState
     play: { gesture: () => [click({ x: 0, y: 0 })] },
   },
   textFormat: (s) => `count=${s.count}`,
-  statusbarText: (s) => `count ${s.count}/${s.target}`,
+  statusParts: (s) => [`count ${s.count}/${s.target}`],
 
   colors: () => [
     [1, 1, 1],

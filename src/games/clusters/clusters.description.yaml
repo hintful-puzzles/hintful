@@ -27,11 +27,11 @@ help:
 
     On Normal boards a step reads two tiles' counts together, over the empty squares both touch: one tile must touch so many more of a piece, and the other allows at most so many of that piece beside it. When the first tile's other empty neighbors are only just enough to make up the difference, they all take that piece, and the second tile's other empty neighbors take the other piece. The hint outlines both tiles and stripes the squares they share.
 
-    On Unreasonable boards there may come a point where no deduction is left and the only way on is to try a piece and see whether it works. The hint says so rather than guessing for you: save your position, try it, and undo if it breaks.
-
     The rules a step shows breaking are the ones the puzzle states: a dot touches exactly one square of its own kind, and every other square touches at least two. A square whose neighbors all hold the other piece, or that can only ever match one of them, can't hold that piece.
 
     If a square you filled holds the wrong piece, the hint asks you to fix the highlighted mistakes first, and the square is outlined, as it is for **Check & save**, whether or not it breaks a rule yet. The red mark on a piece is a different one: it is drawn as you play, on a piece or dot whose rule is broken, and that one may itself be right.
+  tryFirst: >-
+    a piece
   parameters:
     after: |-
       Normal needs a board with room for the deeper reasoning, so it is not offered on very small grids.

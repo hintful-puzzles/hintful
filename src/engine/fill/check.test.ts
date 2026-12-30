@@ -14,6 +14,7 @@ import {
   RIGHT_BUTTON,
 } from "../input/pointer.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { findMistakes, rulesOf, solve } from "./answer.ts";
 import { offersCheck } from "./check.ts";
 import { fillGame } from "./game.ts";
@@ -94,8 +95,8 @@ describe("an explicit check", () => {
     expect(ui.cursor).toMatchObject({ x: -1, y: -1 });
     expect(press(CURSOR_SELECT)).toEqual({ check: [] });
     expect(ui.deaths).toBe(1);
-    expect(game.statusbarText?.(check(board), ui)).toBe(
-      "Stones: 1 / 1-16 · Wrong! Guess again. · Errors: 1",
+    expect(statusAt(game, check(board), ui)).toBe(
+      "Stones: 1 / 1-16   Wrong! Guess again.   Errors: 1",
     );
     const restored = game.newUi(board);
     game.uiCodec?.decode(restored, game.uiCodec.encode(ui), board);

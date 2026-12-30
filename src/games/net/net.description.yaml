@@ -89,13 +89,9 @@ help:
 
     When a square has to turn before it can be locked, the hint turns it and
     then locks it, as one step.
-
-    On an Unreasonable board there comes a point where none of this settles a
-    square or a side. The hint then says that nothing further follows by
-    deduction instead of choosing for you. Save your position, lock a square
-    with two ways left one way, and carry on: if it was wrong, some square a
-    few steps later has no way left. The hint carries on from whatever you
-    lock.
+  tryFirst: >-
+    locking a square with two ways left one way: if it is wrong, some square a few
+    steps later has no way left
   callouts:
     - for: "c in cells, J = set(other(e, c) over e in edges(c) where value(e) = 1) where |J| > 1 and |J| = arms(c)"
       marks: { outline: { square: "{c}" }, stripes: { joined: "J" } }

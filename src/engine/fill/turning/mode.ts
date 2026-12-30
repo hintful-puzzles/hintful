@@ -23,7 +23,7 @@ export const turning: FillMode = {
         targetVerbs: input.targetVerbs,
         interpretMove: input.interpretMove,
         input: { requestKeys: input.requestKeys },
-        statusbarText: input.statusbarText,
+        statusParts: input.statusParts,
         uiCodec: input.uiCodec,
       },
       prefs: turningPrefs(module.play),

@@ -82,13 +82,6 @@ help:
       them is teal, so a region touching both can't be. If the middle region
       could be teal as well, the same holds for a region touching all three.
 
-    Every hint is a deduction you could have made from what is on the board.
-    On an **Unreasonable** board there may come a point where no deduction is
-    left and the only way on is to try something and see whether it works —
-    that is what [the difficulty name means](features#difficulty). The
-    hint says so rather than guessing for you: save your position, try it,
-    and undo if it breaks.
-
     A hint is refused while a color or a set of dots on the board
     contradicts the solution; those regions light up instead, exactly as
     they do for **Check & save**.

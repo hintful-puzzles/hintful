@@ -35,6 +35,7 @@ import { seeded } from "../testing/dealt.ts";
 import { bindingDefects } from "../testing/hint-binding.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import type { PositionState } from "./board.ts";
 import { decodePosition, encodePosition } from "./desc.ts";
 import { positionDeal, positionGame, positionParts } from "./game.ts";
@@ -403,7 +404,7 @@ describe("a planning game from its description", () => {
     ])
       s = game.executeMove(s, { move: "step", a, b });
     expect(game.status(s)).toBe("solved");
-    expect(game.statusbarText(s, game.newUi(s))).toBe("Moves: 3");
+    expect(statusAt(game, s, game.newUi(s))).toBe("Moves: 3");
   });
 });
 
@@ -574,7 +575,7 @@ describe("the status bar of a board shuffled by a number of moves", () => {
     [null, "Moves: 0"],
   ])("says a target as par, or as the least where it is proved", (target, said) => {
     const s = mixed.newState(mixed.decodeParams("3x2b2"), "80,00");
-    expect(mixed.statusbarText(s, mixed.newUi(s), target)).toBe(said);
+    expect(statusAt(mixed, s, mixed.newUi(s), target)).toBe(said);
   });
 });
 
@@ -687,7 +688,7 @@ describe("a score of the board, on `scoring`", () => {
     // Three squares of color 1 and two of color 2: under (n-1)², taking the
     // first color scores 4, and the second 1.
     const start = scored.newState(scored.decodeParams("3x2c3s1"), "1,1,2,1,2,3");
-    const bar = (s: typeof start) => scored.statusbarText(s, scored.newUi(s));
+    const bar = (s: typeof start) => statusAt(scored, s, scored.newUi(s));
     expect(bar(start)).toBe("Moves: 0   Score: 0");
     const once = scored.executeMove(start, { move: "take", s: 0 });
     const twice = scored.executeMove(once, { move: "take", s: 2 });

@@ -607,8 +607,8 @@ export function positionParts<P extends Layers, M extends Named, B, D extends st
       ...(play.noMistakes === undefined ? {} : { "mistakes.find": play.noMistakes }),
       ...(unturned === null ? {} : { transposeParams: unturned }),
     },
-    statusbarText: (s, ui, target = null) =>
-      `${progress(cx, s, target)}${powered(cx, s)}${selectedText(cx, s, ui)}${ui.deaths ? `   ${play.losses}: ${ui.deaths}` : ""}${ui.refused ? `   ${ui.refused}` : ""}`,
+    ...targetsOf(play),
+    statusParts: (s, ui) => partsSaid(cx, s, ui),
     textFormat: (s) =>
       positionText(play.draw, s, turnedOn(s.board), status(s) === "lost"),
     preferredTileSize: preferredTileOf(play.draw),
@@ -656,9 +656,9 @@ function selectedText<P extends Layers, M extends Named, B, D extends string>(
   const found = selectingAt(gesture, rulesOf, selection, s, selected.at);
   const { score } = play;
   if (found === null || score === undefined)
-    return `   Selected: ${selected.cells.length}`;
+    return `Selected: ${selected.cells.length}`;
   const gain = rulesOf(s).play(s.position, found.made)[score][0] - s.position[score][0];
-  return `   Selected: ${selected.cells.length} (${gain})`;
+  return `Selected: ${selected.cells.length} (${gain})`;
 }
 
 /** Where a board of cards lays its cards and a pick's buttons. */
@@ -1033,30 +1033,33 @@ const calledOf = ({
 }: Pick<PlayedPosition<Layers, Named, object, string>["play"], "counted">) =>
   counted ?? (["move", "moves"] as const);
 
-/** How far the player is, as the status bar says it. */
-function progress<P extends Layers, M extends Named, B, D extends string>(
+/** What the status bar says beside the moves. */
+const partsSaid = <P extends Layers, M extends Named, B, D extends string>(
   cx: PartsCx<P, M, B, D>,
-  { count, position }: PositionState<P, B>,
-  target: MoveTarget | null,
-): string {
-  const { play } = cx;
-  const score = play.score === undefined ? "" : `   Score: ${position[play.score][0]}`;
-  const [, many] = calledOf(play);
-  const aim =
-    target === null ? "" : ` (${target.proved ? "min" : "par"} ${target.moves})`;
-  return `${leftSaid(cx, position)}${many[0].toUpperCase()}${many.slice(1)}: ${count}${aim}${score}`;
-}
+  s: PositionState<P, B>,
+  ui: PositionUi,
+): readonly string[] => {
+  const { score, losses } = cx.play;
+  return [
+    leftSaid(cx, s.position),
+    score === undefined ? "" : `Score: ${s.position[score][0]}`,
+    powered(cx, s),
+    selectedText(cx, s, ui),
+    ui.deaths ? `${losses}: ${ui.deaths}` : "",
+    ui.refused ?? "",
+  ];
+};
 
-/** What is left to take, as the status bar says it before the moves. */
+/** What is left to take, as the status bar says it. */
 function leftSaid<P extends Layers, M extends Named, B, D extends string>(
   { play, paths, pieces }: PartsCx<P, M, B, D>,
   position: P,
 ): string {
   if (play.left === undefined) return "";
-  if (paths !== null) return `${play.left} left: ${pathsLeft(paths, position)}   `;
-  if (pieces !== null) return `${play.left} left: ${pieces.keys(position).size}   `;
+  if (paths !== null) return `${play.left} left: ${pathsLeft(paths, position)}`;
+  if (pieces !== null) return `${play.left} left: ${pieces.keys(position).size}`;
   const gems = gemsLeft(play.draw, position);
-  return gems === 0 ? "" : `${play.left}: ${gems}   `;
+  return gems === 0 ? "" : `${play.left}: ${gems}`;
 }
 
 /** How many gems a drawing of cells shows. */
@@ -1076,7 +1079,7 @@ function powered<P extends Layers, M extends Named, B, D extends string>(
 ): string {
   if (!("network" in play.draw) || module.network === undefined) return "";
   const lit = module.network.lit(s.position, on.spaceOf(s), s.board.dealt);
-  return `   ${play.draw.network.count}: ${lit.length}/${s.board.w * s.board.h}`;
+  return `${play.draw.network.count}: ${lit.length}/${s.board.w * s.board.h}`;
 }
 
 /** Throws where the board has more pieces told apart by color than there are

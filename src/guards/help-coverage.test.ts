@@ -39,7 +39,7 @@ import {
   modifiersMarkdown,
   modifiersOf,
 } from "../engine/game-id/modifier.ts";
-import { expandChoices } from "../engine/game-id/param-help.ts";
+import { expandChoices, parametersMarkdown } from "../engine/game-id/param-help.ts";
 import {
   RULESETS_PLACEHOLDER,
   rulesetField,
@@ -215,11 +215,10 @@ describe("every game's page has the one skeleton", () => {
   // so from a game's page `../x` is the game `x` and a site-level help page is
   // its bare name. A link written to the source tree's shape (`../features`)
   // renders and leads nowhere.
-  const linked = [MARK_ALL_HELP];
   it.each(puzzleIds)("%s: a link out of the help names a game", (id) => {
-    const page = helpPage(id);
-    for (const source of [page, ...linked])
-      for (const [, target] of source.matchAll(/\]\(\.\.\/([^)#]*)/g))
+    const parameters = parametersMarkdown(getTsGame(id)?.paramConfig ?? []);
+    for (const source of [helpPage(id), MARK_ALL_HELP, parameters])
+      for (const [, target] of source.matchAll(/(?:\]\(|href=")\.\.\/([^)#"]*)/g))
         expect(puzzleIds, `${descriptionPath(id)} links ../${target}`).toContain(
           target,
         );
@@ -687,7 +686,7 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
 
   // --- the original collection's, covered by the manual features.md links to ---
   prefs: { kind: "upstream", why: "per-game preferences" },
-  statusbarText: { kind: "upstream", why: "the status line" },
+  statusParts: { kind: "upstream", why: "the status line" },
 
   // --- no player-visible surface of their own ---
   "mistakes.noSolution": {

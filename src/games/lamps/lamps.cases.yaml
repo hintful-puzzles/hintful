@@ -30,10 +30,12 @@ ids:
 
 params:
   - {read: "s8dt", full: "s8dt", label: "8 switches Tricky"}
+  # A link from when Hard was called Unreasonable.
+  - {read: "s8du", full: "s8dh"}
   - {read: "s2de", refused: "/at least 3/"}
   - {read: "s11de", refused: "/at most 10/"}
   # No board so small takes that many notes.
-  - {read: "s5du", refused: "No 5 switches puzzle is Unreasonable."}
+  - {read: "s5du", refused: "No 5 switches puzzle is Hard."}
 
 positions:
   - id: "s4dn:aBd.AB.bD.aBc.bd"

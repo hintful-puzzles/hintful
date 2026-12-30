@@ -99,7 +99,8 @@ game has a `hint()`.
 - **The Hints section goes on from the engine's first sentence**, that a hint
   explains its step (`HINT_HELP`), so write what this hint reads and how it
   chooses: "It reasons only from the numbers…". What a dead end is, the
-  engine says too. The section is checked for presence, not content. It says what
+  engine says too, and so what an Unreasonable level means: a game with one
+  gives only its advice on what to try there (`help.tryFirst`). The section is checked for presence, not content. It says what
   the hint's marks mean in that game, which are the player's own notation,
   and the words its sentences use for them
   ([`hints.md`](./hints.md) § "The help teaches the marks").

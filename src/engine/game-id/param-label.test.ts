@@ -184,6 +184,6 @@ describe("parametersMarkdown, over the same fields", () => {
   });
 
   it("says what the tier names mean for every tiered game", () => {
-    expect(md).toContain('href="../features#difficulty"');
+    expect(md).toContain('href="features#difficulty"');
   });
 });

@@ -38,7 +38,7 @@ export const lamps: FillMode = {
           interpretTargetVerbs(targetVerbs, b, ui, ds, p, button),
         // The board shows which lamps are lit, so it says only why the last
         // two lamps pressed made no note.
-        statusbarText: (_, ui) => lampsUi.of(ui).said,
+        statusParts: (_, ui) => [lampsUi.of(ui).said],
         input: { ignoresSecondaryButton: true },
       },
       start(ui) {

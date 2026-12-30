@@ -73,13 +73,13 @@ play:
   # hundreds at 5.
   bounds:
     tiers:
-      Unreasonable: { longer: { min: 6 } }
+      Hard: { longer: { min: 6 } }
   hintMarks:
     ring: what the step acts on.
     outline: what the step reads.
 id:
   - { shown: lamp, wires: wire }
-tiers: [Easy, Normal, Tricky, Unreasonable]
+tiers: [Easy, Normal, Tricky, Hard]
 # A board is solved by the line of `engine/fill/lamps/plan.ts`, which grades it
 # too, and by no ladder.
 techniques: []

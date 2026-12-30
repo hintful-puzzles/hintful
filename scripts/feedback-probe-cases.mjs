@@ -1248,16 +1248,16 @@ export const MODULES = [
         replace: "hinted.solve ?? parts.solve;",
       },
       {
-        within: "progress",
+        within: "partsSaid",
         why: "the score the moves add to goes unsaid",
-        find: 'play.score === undefined ? "" : `   Score: ${position[play.score][0]}`;',
-        replace: '"";',
+        find: 'score === undefined ? "" : `Score: ${s.position[score][0]}`,',
+        replace: '"",',
       },
       {
         within: "selectedText",
         why: "what the selected cells would score goes unsaid",
-        find: "return `   Selected: ${selected.cells.length} (${gain})`;",
-        replace: "return `   Selected: ${selected.cells.length}`;",
+        find: "return `Selected: ${selected.cells.length} (${gain})`;",
+        replace: "return `Selected: ${selected.cells.length}`;",
       },
       {
         within: "positionParts",
@@ -1265,17 +1265,29 @@ export const MODULES = [
         find: 'dir > 0 && status(from) === "ongoing" && status(to) === "lost" ? LOSS_BLINK_S : 0,',
         replace: 'status(to) === "lost" ? LOSS_BLINK_S : 0,',
       },
+    ],
+  },
+
+  {
+    module: "src/engine/midend/status-line.ts",
+    cases: [
       {
-        within: "progress",
+        within: "movesSaid",
         why: "a par is said to be the fewest there are",
         find: 'target.proved ? "min" : "par"',
         replace: '"min"',
       },
       {
-        within: "progress",
+        within: "movesSaid",
         why: "the target is not said",
-        find: "${count}${aim}${score}",
-        replace: "${count}${score}",
+        find: "${made}${aim}",
+        replace: "${made}",
+      },
+      {
+        within: "statusWords",
+        why: "a part with nothing to say leaves a gap",
+        find: 'part !== ""',
+        replace: "true",
       },
     ],
   },

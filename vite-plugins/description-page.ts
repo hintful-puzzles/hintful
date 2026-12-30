@@ -40,6 +40,7 @@ export const withDescription: Transform = async (data, addWatchFile) => {
     rulesets: code.rulesetField(game) !== null,
     parameters: code.PARAMETERS_PLACEHOLDER,
     touch: code.TOUCH_PLACEHOLDER,
+    searchTier: code.SEARCH_TIER,
   });
   return { ...data, sourceFile, source };
 };

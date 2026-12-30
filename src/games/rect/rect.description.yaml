@@ -80,14 +80,10 @@ help:
     mistake for being too small, only for taking a square the clue's
     rectangle does not have. Where the hint finds that one is the whole of
     its clue's already, it moves on without a step.
-
-    On an Unreasonable board there comes a point where none of these settles
-    a rectangle or a line. The hint then says that nothing further follows by
-    deduction instead of choosing for you. Save your position and try one of
-    the fits of a clue that has only two or three left: if it is wrong, a
-    few forced rectangles later some clue has no fit left, or a square has
-    no rectangle that can cover it. The hint carries on from whatever you
-    draw.
+  tryFirst: >-
+    one of the fits of a clue that has only two or three left: if it is wrong, a few
+    forced rectangles later some clue has no fit left, or a square has no rectangle
+    that can cover it
   sections:
     - heading: The clues in {{choice:ruleset:1}}
       body: |-

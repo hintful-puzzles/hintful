@@ -193,6 +193,7 @@ boards and compiler are built from.
 | – `ui-snapshot.ts` — a `Ui` kept to be put back |
 | – `same-value.ts` — whether two values hold the same thing |
 | – `completion-status.ts` — the status bar's completion words |
+| – `status-line.ts` — the status bar's moves, target and parts |
 | – `rules-out.ts` — the key and help words of `Game.rulesOut`'s preference |
 | Libraries: `color/`, `random/` and `points/` |
 | – `color/` — the palette |
@@ -2471,12 +2472,19 @@ changed what the `Ui` shows ([`mechanics.md`](./mechanics.md) §
 
 ### `completion-status.ts` — the status bar's completion words
 
-Read it when you write `statusbarText`. **A game never writes
+Read it when you write `statusParts`. **A game never writes
 `COMPLETED!`, `Auto-solved.` or `Auto-solver used.`**
 The midend calls `completionStatus` and prefixes the words to whatever
-`statusbarText` returns. An outcome that is not completion ("DEAD!",
+the status bar says. An outcome that is not completion ("DEAD!",
 "FAILED!") is the game's own phrase. `lint/no-game-completion-words.grit`
 refuses a game string that says the words.
+
+### `status-line.ts` — the status bar's moves, target and parts
+
+Read it when a game has something of its own to say in the status bar. The
+game returns it from `statusParts`, a part each, and an empty string for one
+that has nothing to say now. The engine says the moves and the target before
+them and puts the same gap between any two.
 
 ### `rules-out.ts` — the key and help words of `Game.rulesOut`'s preference
 

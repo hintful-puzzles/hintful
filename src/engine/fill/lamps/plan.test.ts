@@ -92,7 +92,7 @@ describe("the tier", () => {
     [3, "a.Ab.BC", "Easy"],
     [3, "ac.Ac.bC.AB", "Normal"],
     [4, "bC.Bc.bd.BCD.bcD.aB", "Tricky"],
-    [5, "AbD.abE.CDe.ce.ade.BE.ACd", "Unreasonable"],
+    [5, "AbD.abE.CDe.ce.ade.BE.ACd", "Hard"],
   ])("of %i switches and %s is %s", (switches, text, tier) => {
     expect(answersOf(switches, lampsOfText(text), 2)).toHaveLength(1);
     expect(tierOf(switches, text)).toBe(tier);

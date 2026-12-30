@@ -40,8 +40,6 @@ help:
     * **Each domino is used once.** A domino here that would force a second copy of itself somewhere else can't go here.
     * **Every remaining spot overlaps.** If another domino's spot overlaps every spot left for some domino, putting a domino there would leave that one nowhere to go, so the spot is ruled out. The spots left need not share a square for one spot to overlap them all.
     * On harder boards, **odd regions**: a domino that would cut the empty squares into regions with an odd number of squares can't go there, because dominoes can't fill them.
-
-    On an Unreasonable board the hint may stop and say that nothing further follows by deduction.
   parameters:
     after: |-
       The smallest sets have no harder boards: a highest number of 1 is always Easy, and one of 2 is Easy or Normal.

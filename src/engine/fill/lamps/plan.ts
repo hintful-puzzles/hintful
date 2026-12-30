@@ -238,7 +238,7 @@ export function onlyWantedMet(switches: number, dealt: readonly Lamp[]): boolean
 
 /** The tiers a board of lamps is graded in, by the notes it takes: none, notes
  * that each settle a switch, a few of two wires, and any. */
-export const LAMP_TIERS = ["Easy", "Normal", "Tricky", "Unreasonable"] as const;
+export const LAMP_TIERS = ["Easy", "Normal", "Tricky", "Hard"] as const;
 
 /** The most notes a Tricky board takes, so that it stays a puzzle and does not
  * become bookkeeping (owner, 2026-12-29). */

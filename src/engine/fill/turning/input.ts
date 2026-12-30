@@ -94,7 +94,7 @@ export interface TurningInput<Draw> {
   ): Edit | UiUpdate | null;
   requestKeys(): KeyLabel[];
   /** How many of the wired squares are lit, and what Source mode waits for. */
-  statusbarText(b: FillBoard, ui: FillUi): string;
+  statusParts(b: FillBoard, ui: FillUi): readonly string[];
   /** The view's saving: where it is scrolled and lit from. */
   readonly uiCodec: {
     encode(ui: FillUi): string;
@@ -129,7 +129,7 @@ export function turningInput<Draw extends FillDrawState>(
       { label: "Source", button: KEY_SOURCE },
       { label: "Jumble", button: KEY_JUMBLE },
     ],
-    statusbarText: (b, ui) => statusOf(module, b, ui),
+    statusParts: (b, ui) => statusOf(module, b, ui),
     uiCodec: {
       encode(ui) {
         const { origin, source } = turnedView(ui);
@@ -560,7 +560,7 @@ function interpreted<Draw extends FillDrawState>(
 }
 
 /** How many of the wired squares are lit, and what Source mode waits for. */
-function statusOf(module: FillModule, b: FillBoard, ui: FillUi): string {
+function statusOf(module: FillModule, b: FillBoard, ui: FillUi): readonly string[] {
   const { source } = turnedView(ui);
   const wires = turnedOf(b).tiles.map((t) => t & 0xf);
   let counter = "";
@@ -575,9 +575,8 @@ function statusOf(module: FillModule, b: FillBoard, ui: FillUi): string {
     const wired = wires.reduce((n, t) => n + (t ? 1 : 0), 0);
     if (lit < wired) counter = `Active: ${lit}/${wired}`;
   }
-  return turningUi.of(ui).placingSource
-    ? `Tap a square to light the network from it. ${counter}`.trimEnd()
-    : counter;
+  const placing = turningUi.of(ui).placingSource;
+  return [placing ? "Tap a square to light the network from it." : "", counter];
 }
 
 /*

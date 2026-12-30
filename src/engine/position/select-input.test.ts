@@ -22,6 +22,7 @@ import {
 import { controlsMarkdown } from "../input/target-verb.ts";
 import { opened, seeded } from "../testing/dealt.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { positionGame, positionParts } from "./game.ts";
 import { border } from "./render.ts";
 
@@ -47,7 +48,7 @@ function play() {
     ui,
     at: (x: number, y: number, button: number) => press(middle(x, y), button),
     key,
-    bar: () => game.statusbarText(s, ui),
+    bar: () => statusAt(game, s, ui),
   };
 }
 

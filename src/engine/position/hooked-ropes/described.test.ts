@@ -32,6 +32,7 @@ import {
 } from "../../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../../testing/render-scenario.ts";
 import { anyTangle, randomlyMoved } from "../../testing/ropes.ts";
+import { statusAt } from "../../testing/status-at.ts";
 import { encodePosition } from "../desc.ts";
 import { positionDeal, positionParts } from "../game.ts";
 import type { Lifted } from "../input.ts";
@@ -562,7 +563,7 @@ describe("a rope's end, carried", () => {
     expect(press(at(refused.t), LEFT_DRAG)).toBe(UI_UPDATE);
     expect(press(at(refused.t), LEFT_RELEASE)).toBe(UI_UPDATE);
     expect(ui.refused).toBe(words);
-    expect(game.statusbarText?.(s, ui)).toContain(words);
+    expect(statusAt(game, s, ui)).toContain(words);
     // Said until the next input.
     press(at(refused.f), LEFT_BUTTON);
     expect(ui.refused).toBeNull();

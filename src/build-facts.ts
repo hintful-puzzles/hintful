@@ -9,6 +9,7 @@
 import "./generated/games.ts";
 
 export { expandShapeFigures } from "./engine/board/shape-figures.ts";
+export { SEARCH_TIER } from "./engine/contract/difficulty.ts";
 export { hasHint } from "./engine/contract/game.ts";
 export {
   HINT_MARKS_PLACEHOLDER,

@@ -10,7 +10,6 @@ import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
 import { retryLimit } from "../../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
-import { answerUpToTwo, dealUnreasonable } from "../../solve/answer-search.ts";
 import { encodeAnswer } from "../answer.ts";
 import type { Clues } from "../board.ts";
 import { encodeDesc } from "../desc.ts";
@@ -26,7 +25,7 @@ import {
   wayOf,
   wireOf,
 } from "../lamps/lamps.ts";
-import { answersOf, LAMP_TIERS, onlyWantedMet, tierOfLamps } from "../lamps/plan.ts";
+import { onlyWantedMet, tierOfLamps } from "../lamps/plan.ts";
 import { type DealtFillModule, dealContext } from "./context.ts";
 
 const eitherWay = (rs: RandomState): number => (randomUpto(rs, 2) === 0 ? UP : DOWN);
@@ -96,14 +95,6 @@ interface Drawn {
 
 /** The first board drawn that is of the tier `diff`. */
 function drawnAt(diff: number, switches: number, draw: () => Drawn | null): Drawn {
-  const top = LAMP_TIERS.length - 1;
-  if (diff === top)
-    return dealUnreasonable<Drawn>({
-      label: `fill: lamps on ${switches} switches`,
-      draw,
-      deduced: ({ lamps }) => tierOfLamps(switches, lamps) < top,
-      answer: ({ lamps }) => answerUpToTwo(answersOf(switches, lamps, 2), (g) => g),
-    });
   const attempt = retryLimit("fill: deal");
   for (;;) {
     attempt();

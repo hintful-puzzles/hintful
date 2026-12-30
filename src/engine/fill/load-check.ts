@@ -44,6 +44,10 @@ export function loadCheck(
   // none, or has no answer yet, has nothing to dig from.
   const opening = opensCells(module.probed);
   const verdict = (b: FillBoard, cap: number) => {
+    if (finishes !== undefined && answers !== undefined) {
+      if (finishes(module, b, cap)) return "solved";
+      return answers(module, b).kind === "none" ? "impossible" : "unsolved";
+    }
     if (opening && b.first !== null) return digsOut(module, b) ? "solved" : "unsolved";
     return b.held !== null || b.undealt !== null
       ? "solved"

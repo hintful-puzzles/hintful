@@ -71,7 +71,7 @@ import { CallLog } from "../render/call-log.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { completionStatus } from "./completion-status.ts";
 import { freshSeed, generate } from "./deal.ts";
-import { findingTarget, hasTarget, movesSaid } from "./hint-target.ts";
+import { findingTarget, hasTarget } from "./hint-target.ts";
 import { type AnimationFrame, MoveAnimation } from "./midend-animation.ts";
 import { type HintHost, HintSession } from "./midend-hints.ts";
 import { cursorOf, type InputHost, InputSession } from "./midend-input.ts";
@@ -81,6 +81,7 @@ import { Restart, type RunRecord, readSave, writeSave } from "./midend-save.ts";
 import { RULES_OUT_PREF } from "./rules-out.ts";
 import { sameValue } from "./same-value.ts";
 import type { SaveEnvelope } from "./save.ts";
+import { MOVES, statusWords } from "./status-line.ts";
 
 /** What the status line says while a step shows only where to look: the same
  * in every game, so it gives nothing of the step away. */
@@ -374,9 +375,6 @@ export interface EngineCore {
 /** How long one call works on a target before the caller has its turn. */
 const FINDING_MS = 40;
 
-/** What is counted, in a game that does not say. */
-const MOVES = ["move", "moves"] as const;
-
 export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   /** The params the next New game deals at. */
   private readonly chosen: ChosenParams<Params>;
@@ -594,7 +592,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       referenceTitle: this.game.reference?.title ?? null,
       canMarkAll: this.game.markAll !== undefined,
       ignoresSecondaryButton: this.game.input.ignoresSecondaryButton ?? false,
-      wantsStatusbar: this.game.statusbarText !== undefined || hasTarget(this.game),
+      wantsStatusbar: this.wantsStatusbar,
       paletteScheme: paletteSchemeOf(this.game),
     };
   }
@@ -2458,13 +2456,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return false;
   }
 
-  /** The game's words, and the moves where it does not count them itself. */
-  private statusWords(): string {
-    const target = this.shownTarget();
-    const own = this.game.statusbarText?.(this.state, this.ui, target) ?? "";
-    if (this.game.moveTarget !== undefined || target === null) return own;
-    const moves = movesSaid(this.madeAt(this.pos), target);
-    return own === "" ? moves : `${own}   ${moves}`;
+  private get wantsStatusbar(): boolean {
+    return this.game.statusParts !== undefined || hasTarget(this.game);
   }
 
   private emitStatusBar(): void {
@@ -2472,14 +2465,19 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     // A game may want the banner without a status bar (Range), so a
     // hint-capable game always emits, letting its explanation appear and
     // clear; only a game with neither is skipped.
-    if (!this.game.statusbarText && !hasHint(this.game)) return;
+    if (!this.wantsStatusbar && !hasHint(this.game)) return;
     // The completion words are the engine's, read off the two facts it holds
     // (the board's status and whether the solver was used), so they are the
     // same words in every game.
     const text = completionStatus(
       this.statusOf(this.state) === "solved",
       this.cheated,
-      this.statusWords(),
+      statusWords(this.game, {
+        state: this.state,
+        ui: this.ui,
+        made: this.madeAt(this.pos),
+        target: this.shownTarget(),
+      }),
     );
     const looking = this.hints.looking;
     const narrated = this.hints.narratedStep;

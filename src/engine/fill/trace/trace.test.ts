@@ -36,6 +36,7 @@ import { walkHint } from "../../testing/plan-walk.ts";
 import { preferredDrawState } from "../../testing/preferred-draw-state.ts";
 import { RecordingDrawing } from "../../testing/recording-drawing.ts";
 import { renderScenario } from "../../testing/render-scenario.ts";
+import { statusAt } from "../../testing/status-at.ts";
 import { expectDragRepeatsThePress } from "../../testing/sweep-probe.ts";
 import { winFlashRun } from "../../testing/win-flash.ts";
 import { rulesOf } from "../answer.ts";
@@ -424,9 +425,9 @@ describe("a fill board whose lines are drawn", () => {
       ...solved.state,
       values: solved.state.values.map((v) => (v === 1 ? v : 0)),
     };
-    expect(loops.statusbarText?.(dealt, ui)).toMatch(/Clues left: \d+/);
+    expect(statusAt(loops, dealt, ui)).toMatch(/Clues left: \d+/);
     expect(loops.status(drawn)).toBe("solved");
-    expect(loops.statusbarText?.(drawn, ui)).not.toContain("Clues left");
+    expect(statusAt(loops, drawn, ui)).not.toContain("Clues left");
   });
 
   describe("draws what the rules carry on from a step's lines", () => {

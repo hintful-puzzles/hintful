@@ -28,7 +28,7 @@ function aimed(target: MoveTarget | null = PAR, over: Partial<Fake> = {}) {
   const of = vi.fn(() => target);
   const game: Fake = {
     ...fakeGame,
-    statusbarText: (s, _ui, t = null) => `count ${s.count} of ${t?.moves ?? "none"}`,
+    statusParts: undefined,
     moveTarget: {
       called: ["step", "steps"],
       count: (s) => s.count,
@@ -53,12 +53,12 @@ describe("the move target", () => {
   it("is looked for once the caller asks, and then said beside each move", () => {
     const h = aimed();
     expect(h.of).not.toHaveBeenCalled();
-    expect(h.bar()).toBe("count 0 of none");
+    expect(h.bar()).toBe("Steps: 0");
     expect(h.midend.targetDue()).toBe(true);
     h.midend.findTarget();
-    expect(h.bar()).toBe("count 0 of 2");
+    expect(h.bar()).toBe("Steps: 0 (par 2)");
     h.press();
-    expect(h.bar()).toBe("count 1 of 2");
+    expect(h.bar()).toBe("Steps: 1 (par 2)");
     expect(h.moves()).toEqual({
       count: 1,
       target: PAR,
@@ -94,7 +94,7 @@ describe("the move target", () => {
     expect(h.of).toHaveBeenCalledTimes(1);
     h.midend.newGame(undefined, kept);
     expect(h.midend.targetDue()).toBe(false);
-    expect(h.bar()).toBe("count 0 of 2");
+    expect(h.bar()).toBe("Steps: 0 (par 2)");
     // The next board's is its own.
     h.midend.newGameFromId(BOARD);
     expect(h.moves()).toBeNull();
@@ -107,9 +107,9 @@ describe("the move target", () => {
     expect(h.midend.targetDue()).toBe(false);
     h.midend.setPreferences({ [SHOW_TARGET_PREF]: true });
     h.midend.findTarget();
-    expect(h.bar()).toBe("count 0 of 2");
+    expect(h.bar()).toBe("Steps: 0 (par 2)");
     h.midend.setPreferences({ [SHOW_TARGET_PREF]: false });
-    expect(h.bar()).toBe("count 0 of none");
+    expect(h.bar()).toBe("Steps: 0");
     expect(h.moves()).toBeNull();
   });
 
@@ -119,7 +119,7 @@ describe("the move target", () => {
     h.press();
     h.midend.solve();
     expect(h.moves()).toBeNull();
-    expect(h.bar()).not.toContain("of 2");
+    expect(h.bar()).not.toContain("par 2");
   });
 
   it("is said with the help a hint is", () => {
@@ -146,7 +146,7 @@ describe("the move target", () => {
   describe("of a game that has no line of its own", () => {
     /** The fake game as it is, whose hint is asked again after each step. */
     const hinted = (over: Partial<Fake> = {}) => {
-      const h = driveMidend({ ...fakeGame, statusbarText: undefined, ...over });
+      const h = driveMidend({ ...fakeGame, statusParts: undefined, ...over });
       h.midend.newGameFromId(BOARD);
       return {
         ...h,
@@ -170,10 +170,10 @@ describe("the move target", () => {
       expect(h.bar()).toBe("Moves: 0 (par 3)");
     });
 
-    it("is said after the words the game has", () => {
-      const h = hinted({ statusbarText: (s) => `At ${s.count}` });
+    it("is said before the words the game has", () => {
+      const h = hinted({ statusParts: (s) => [`At ${s.count}`] });
       find(h.midend);
-      expect(h.bar()).toBe("At 0   Moves: 0 (par 3)");
+      expect(h.bar()).toBe("Moves: 0 (par 3)   At 0");
     });
 
     it("counts from the start again after a restart", () => {

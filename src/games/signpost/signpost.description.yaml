@@ -49,15 +49,10 @@ help:
 
     When a number's arrow points at the square holding the next number, the
     board links the two itself, so the hint never asks you for that link.
-
-    On an Unreasonable board there comes a point where every arrow still has
-    more than one square it could lead to, and every square more than one arrow
-    that could lead into it. The hint then says that nothing further follows by
-    deduction instead of choosing for you. Save your position and try a link
-    from an arrow with only two or three squares left to choose from: if it is
-    wrong, before long some square has nothing that can lead into it, or a
-    chain cannot fit between two numbers. The hint carries on from whatever
-    you decide.
+  tryFirst: >-
+    a link from an arrow with only two or three squares left to choose from: if it
+    is wrong, before long some square has nothing that can lead into it, or a chain
+    cannot fit between two numbers
   callouts:
     - for: "c in cells where clue(number, c) = 1"
       marks: { outline: { first: "{c}" }, stripes: { next: "{to(c)}" } }

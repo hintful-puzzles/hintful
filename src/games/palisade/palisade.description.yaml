@@ -66,13 +66,10 @@ help:
     * **A region already joined.** When your "no wall" marks already join
       two squares side by side some other way round, they are in one region,
       so the edge between them can't be a wall.
-
-    On an Unreasonable board there comes a point where none of these settles
-    another edge, and the hint says that nothing further follows by deduction
-    instead of choosing for you. Save your position and try an edge beside a
-    number that has few edges left to decide, as a wall or as no wall: if it is
-    wrong, before long a number has too many walls or a region cannot reach its
-    size. The hint carries on from whatever you decide.
+  tryFirst: >-
+    an edge beside a number that has few edges left to decide, as a wall or as no
+    wall: if it is wrong, before long a number has too many walls or a region cannot
+    reach its size
   callouts:
     - for: "c in cells"
       marks: { stripes: { region: "through(c, joined)" } }

@@ -114,7 +114,7 @@ params:
 positions:
   # The status line states the region size, then the numbers not yet met.
   - id: "5x5n5:a1b2c2a1g22d2"
-    statusbar: "Region size: 5 · Clues left: 7"
+    statusbar: "Region size: 5   Clues left: 7"
   - id: "5x5n5:a1b2c2a1g22d2"
     solve: true
     status: solved

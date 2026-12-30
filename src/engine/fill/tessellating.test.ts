@@ -34,6 +34,7 @@ import { driveMidend } from "../testing/drive-midend.ts";
 import { bindingDefects } from "../testing/hint-binding.ts";
 import { type DrawOp, opsOfKind } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { clearMistakes, findMistakes, solve, status } from "./answer.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
@@ -278,8 +279,8 @@ describe("a board on a tiling, drawn", () => {
     const { board, answer } = solvable("4x4t0");
     const ui = game.newUi(board);
     const clues = (board.dealt as tessellating.Dealt).number.v.length;
-    expect(game.statusbarText?.(board, ui)).toBe(`Clues left: ${clues}`);
-    expect(game.statusbarText?.(draw(board, answer), ui)).toBe("");
+    expect(statusAt(game, board, ui)).toBe(`Clues left: ${clues}`);
+    expect(statusAt(game, draw(board, answer), ui)).toBe("");
   });
 });
 

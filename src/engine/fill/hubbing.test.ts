@@ -20,6 +20,7 @@ import {
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { paramSpaceOf, ruledValues } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
@@ -232,7 +233,7 @@ describe("a fill board of hubs", () => {
 
   it("counts the hubs still short of their lines", () => {
     const left = (board: ReturnType<typeof fresh>) =>
-      game.statusbarText?.(board, game.newUi(board));
+      statusAt(game, board, game.newUi(board));
     expect(left(fresh())).toBe("Clues left: 9");
     const one = game.executeMove(fresh(), { set: [edge(0, 1), LINE] });
     expect(left(one)).toBe("Clues left: 8");

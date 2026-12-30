@@ -142,7 +142,7 @@ describe("a case, checked", () => {
   });
 
   it("reads a null status bar as none shown, and an absent one as not checked", () => {
-    const none = { ...fakeGame, statusbarText: undefined };
+    const none = { ...fakeGame, statusParts: undefined };
     const check = (game: typeof fakeGame, text: string) =>
       read(text).positions.flatMap((c) => checkPosition(game, c));
     const position = "positions:\n  - id: t3:g3-1\n";

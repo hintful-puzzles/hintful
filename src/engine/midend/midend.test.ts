@@ -2140,12 +2140,12 @@ describe("Midend hint plan lifecycle", () => {
     expect(props.canHint).toBe(true);
   });
 
-  it("wantsStatusbar comes from having statusbarText, or a move target to say", () => {
+  it("wantsStatusbar comes from having statusParts, or a move target to say", () => {
     const full = new Midend(fakeGame).getStaticProperties();
     expect(full.wantsStatusbar).toBe(true);
     const aimed = {
       ...fakeGame,
-      statusbarText: undefined,
+      statusParts: undefined,
     };
     expect(new Midend(aimed).getStaticProperties().wantsStatusbar).toBe(true);
     const none = new Midend({ ...aimed, hint: DRAFT_HINT }).getStaticProperties();

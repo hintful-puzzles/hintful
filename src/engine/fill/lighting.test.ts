@@ -14,6 +14,7 @@ import { randomNew } from "../random/index.ts";
 import { gameOf } from "../testing/fixture-games.ts";
 import { lampsOfText } from "../testing/lamps-text.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import type { FillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import { middle, rowsFor } from "./lamps/geometry.ts";
@@ -46,7 +47,7 @@ function seated() {
   return {
     board: () => b,
     shown: () => shownLamps(lampsOf(lighting as never, b)),
-    says: () => game.statusbarText?.(b, ui) ?? "",
+    says: () => statusAt(game, b, ui) ?? "",
     flip: (x: number, way: number) => press(middle(on().side(wireOf(x, way)))),
     lamp: (i: number) => {
       const box = on().bulb(i);

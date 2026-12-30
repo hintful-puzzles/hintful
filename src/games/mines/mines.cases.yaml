@@ -314,7 +314,7 @@ positions:
       - {probe: [38]}
     status: ongoing
     mistakes: 0
-    statusbar: "Marked: 1 / 10 · DEAD!"
+    statusbar: "Marked: 1 / 10   DEAD!"
     recorded: true
   - id: "9x9n10:4,4,m5ad634a5e5a2a51078750"
     solve: true

@@ -95,6 +95,7 @@ import { statedSentence } from "../hint/stated.ts";
 import type { Voice } from "../hint/step-voice.ts";
 import { targetOf } from "../midend/hint-target.ts";
 import { Midend } from "../midend/midend.ts";
+import { statusWords } from "../midend/status-line.ts";
 import type { PositionState } from "../position/board.ts";
 import { type ColorsDraw, colorWordOf } from "../position/colors-draw.ts";
 
@@ -1245,16 +1246,23 @@ function deadEndDiffers(
   return out;
 }
 
-/** What the status bar says at `state` of the board dealt as `dealt`. Where
- * Solve finished it no target is shown. */
+/** What the status bar says at `state` of the board dealt as `dealt`, or `null`
+ * in a game with nothing of its own to say. A target is the engine's where the
+ * game does not count its moves, so a case leaves it out, as it does where
+ * Solve finished the board. */
 function saidAt<S>(
   game: AnyGame,
   state: S,
   dealt: S,
   { solve }: Pick<PositionCase, "solve">,
 ): string | null {
-  const target = solve ? null : targetOf(game, { state: dealt, made: 0 });
-  return game.statusbarText?.(state, game.newUi(state), target) ?? null;
+  const { moveTarget, statusParts } = game;
+  if (moveTarget === undefined && statusParts === undefined) return null;
+  const target =
+    solve || moveTarget === undefined
+      ? null
+      : targetOf(game, { state: dealt, made: 0 });
+  return statusWords(game, { state, ui: game.newUi(state), made: 0, target });
 }
 
 /** What of a position case the game does not do. */

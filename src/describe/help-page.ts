@@ -31,6 +31,8 @@ export interface PageFacts {
   parameters: string;
   /** The placeholder the build replaces with the touch sentence. */
   touch: string;
+  /** The name of the level whose boards may take guesswork. */
+  searchTier: string;
 }
 
 /** The list of a group's rulesets, the same on each of its games' pages but
@@ -54,6 +56,18 @@ export function groupMarkdown(
  * What the hint reads and how it chooses are the game's to say after it. */
 export const HINT_HELP =
   "**Hint** explains the next step rather than simply making it.";
+
+/** What the Hints of every game with an Unreasonable level say of it, last.
+ * `tryFirst` is the game's advice on what to try there, after "try". */
+export const searchHelp = (
+  searchTier: string,
+  tryFirst = "one of the moves still open",
+): string =>
+  `On an **${searchTier}** board there comes a point where nothing further follows
+by deduction, which is [what the name means](features#difficulty). The hint says
+so rather than guessing for you. Save your position and try ${tryFirst.trim()}.
+The hint carries on from whatever you enter, and if it turns out wrong you can go
+back to the position you saved.`;
 
 /** The same said by a page itself, which the renderer refuses. */
 const OWN_HINT_HELP = /rather\s+than\s+(?:simply\s+)?(?:making|drawing|moving)\s+it\b/;
@@ -149,6 +163,25 @@ export function renderHelpPage(
   return `${parts.join("\n\n")}\n`;
 }
 
+/** What the page says of the game's Unreasonable level, where it has one. */
+function searchSection(
+  { hints, tryFirst }: HelpJson,
+  tiers: readonly string[],
+  { searchTier }: PageFacts,
+  where: string,
+): string[] {
+  if (hints?.includes(searchTier))
+    throw new DescriptionError(
+      `${where}: help.hints speaks of ${searchTier}, which the page does itself; what to try there is help.tryFirst`,
+    );
+  if (tiers.includes(searchTier)) return [searchHelp(searchTier, tryFirst)];
+  if (tryFirst !== undefined)
+    throw new DescriptionError(
+      `${where}: help.tryFirst is for a game with an ${searchTier} level`,
+    );
+  return [];
+}
+
 /** The help page of cataloged game `id`, whose description reads `text`. */
 export function gameHelpPage(id: string, text: string, facts: PageFacts): string {
   const where = descriptionPath(id);
@@ -157,9 +190,12 @@ export function gameHelpPage(id: string, text: string, facts: PageFacts): string
     throw new DescriptionError(`${where}: a cataloged game's description carries help`);
   if (file.game !== id) throw new DescriptionError(`${where}: game is "${file.game}"`);
   const { help } = file;
+  if (help.hints === undefined) return renderHelpPage(help, facts, where);
   const says = "steps" in file && file.produces === "position";
-  if (help.hints === undefined || !says || !speaksOfDeadEnds(file.steps))
-    return renderHelpPage(help, facts, where);
-  const hints = `${help.hints.trimEnd()}\n\n${DEAD_END_HELP}`;
+  const hints = [
+    help.hints.trimEnd(),
+    ...(says && speaksOfDeadEnds(file.steps) ? [DEAD_END_HELP] : []),
+    ...searchSection(help, ("tiers" in file && file.tiers) || [], facts, where),
+  ].join("\n\n");
   return renderHelpPage({ ...help, hints }, facts, where);
 }

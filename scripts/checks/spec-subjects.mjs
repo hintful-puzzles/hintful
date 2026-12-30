@@ -52,7 +52,7 @@ const OWED_BY_ALL = ["Rules", "Params", "Description", "Controls"];
 /** The subjects a game's spec holds when its `Game` object has the member. */
 const OWED_BY_MEMBER = [
   ["hint", "Hint"],
-  ["statusbarText", "Status bar"],
+  ["statusParts", "Status bar"],
   ["deal.tiers", "Generation"],
 ];
 

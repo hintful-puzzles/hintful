@@ -417,9 +417,9 @@ preset:6 switches Normal  full=s6dn  brief=s6
 preset:6 switches Tricky  full=s6dt  brief=s6
 preset:8 switches Normal  full=s8dn  brief=s8
 preset:8 switches Tricky  full=s8dt  brief=s8
-preset:8 switches Unreasonable  full=s8du  brief=s8
+preset:8 switches Hard  full=s8dh  brief=s8
 tier:2  full=s5dt  brief=s5
-tier:3  full=s5du  brief=s5
+tier:3  full=s5dh  brief=s5
 bump:h  full=s5de  brief=s5"
 `;
 

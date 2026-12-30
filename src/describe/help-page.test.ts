@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { SEARCH_TIER } from "../engine/contract/difficulty.ts";
 import { PARAMETERS_PLACEHOLDER } from "../engine/game-id/param-help.ts";
 import { TOUCH_PLACEHOLDER } from "../engine/input/touch-help.ts";
 import { parseClause } from "../language/clause-notation.ts";
 import type { HelpJson } from "./description.ts";
 import { parse, parseBinders } from "./expr.ts";
-import { gameHelpPage, groupMarkdown, HINT_HELP, renderHelpPage } from "./help-page.ts";
+import {
+  gameHelpPage,
+  groupMarkdown,
+  HINT_HELP,
+  renderHelpPage,
+  searchHelp,
+} from "./help-page.ts";
 import { gameDescriptions } from "./help-pages.ts";
 import { DEAD_END_HELP } from "./rival-verdicts.ts";
 
@@ -15,6 +22,7 @@ const facts = {
   rulesets: false,
   parameters: PARAMETERS_PLACEHOLDER,
   touch: TOUCH_PLACEHOLDER,
+  searchTier: SEARCH_TIER,
 };
 
 const help: HelpJson = {
@@ -70,6 +78,31 @@ describe("a help page rendered from its description", () => {
       expect(page(id), id).toContain(`\n\n${DEAD_END_HELP}\n\n## Test parameters`);
     for (const id of ["net", "slide"])
       expect(page(id), id).not.toContain(DEAD_END_HELP);
+  });
+
+  describe("of a game with an Unreasonable level", () => {
+    const textOf = (id: string) =>
+      gameDescriptions.get(`src/games/${id}/${id}.description.yaml`) as string;
+
+    it("ends the Hints with what the level means, and the game's advice", () => {
+      const page = (id: string) => gameHelpPage(id, textOf(id), facts);
+      expect(page("map")).toContain(
+        `\n\n${searchHelp(SEARCH_TIER)}\n\n## Test parameters`,
+      );
+      expect(page("clusters")).toContain(searchHelp(SEARCH_TIER, "a piece"));
+      // Lamps' hint finishes every board, so it has no such level.
+      expect(page("lamps")).not.toContain("Unreasonable");
+    });
+
+    it("refuses a page that speaks of the level itself, or advises without one", () => {
+      const hints = textOf("map").replace(
+        "  hints: |-\n",
+        "$&    On an Unreasonable board, guess.\n\n",
+      );
+      expect(() => gameHelpPage("map", hints, facts)).toThrow(/speaks of Unreasonable/);
+      const advice = textOf("lamps").replace("\nhelp:\n", "$&  tryFirst: a switch\n");
+      expect(() => gameHelpPage("lamps", advice, facts)).toThrow(/tryFirst is for/);
+    });
   });
 
   it("lists a group's rulesets between its rules and its Controls", () => {

@@ -238,5 +238,5 @@ positions:
       - {set: [0, 1, 1, 1, 2, 1]}
       - {check: []}
     status: ongoing
-    statusbar: "Balls marked: 3 / 3 · Wrong! Guess again."
+    statusbar: "Balls marked: 3 / 3   Wrong! Guess again."
     recorded: true

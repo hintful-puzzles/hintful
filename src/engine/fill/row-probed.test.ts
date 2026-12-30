@@ -28,6 +28,7 @@ import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { RecordingDrawing, rgbLabel } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { fillGame } from "./game.ts";
 
 const game = fillGame("guessing", guessing);
@@ -292,7 +293,7 @@ describe("the row being written", () => {
       tap,
       moved,
       board: () => board,
-      say: () => game.statusbarText?.(board, ui),
+      say: () => statusAt(game, board, ui),
     };
   };
   const LEFT = 0x200;

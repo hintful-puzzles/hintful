@@ -17,6 +17,7 @@ import {
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { BoxRaster } from "../testing/repaint-differential.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { positionGame } from "./game.ts";
 import { SLIDE_TIME } from "./line-draw.ts";
 import type { LineSlide } from "./line-slide.ts";
@@ -90,7 +91,7 @@ describe("a board of wires at rest", () => {
   });
 
   it("says how many are lit", () => {
-    expect(game.statusbarText?.(chain, game.newUi(chain))).toBe("Moves: 0   Lit: 3/6");
+    expect(statusAt(game, chain, game.newUi(chain))).toBe("Moves: 0   Lit: 3/6");
   });
 
   it("has no light past a barrier", () => {

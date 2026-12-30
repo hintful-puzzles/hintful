@@ -1025,13 +1025,14 @@ export interface Game<
    * separate `game_can_format_as_text_now(params)` entry point). The midend
    * and the app treat an absent rendering as "no text panel". */
   textFormat?(s: State): string | null;
-  /** Having it is what gives the game a status bar. `target` is what the
-   * player may aim at, where the board has one and they have it shown. */
-  statusbarText?(s: State, ui: Ui, target?: MoveTarget | null): string;
+  /** What the game alone has to say in the status bar, a part each, an empty
+   * one left out. The moves, the target and what stands between two parts are
+   * the engine's (`midend/status-line.ts`). */
+  statusParts?(s: State, ui: Ui): readonly string[];
 
-  /** The moves as the game counts them, and says them in its status bar.
-   * Without it the engine counts every move and says them after the game's
-   * words. */
+  /** The moves as the game counts them, which its status bar always says.
+   * Without it the engine counts every move, and says them against a target
+   * alone. */
   moveTarget?: {
     /** What is counted, one and several. */
     readonly called: readonly [one: string, many: string];

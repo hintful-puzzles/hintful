@@ -31,6 +31,7 @@ import { Midend } from "../midend/midend.ts";
 import { randomNew } from "../random/index.ts";
 import { clueList } from "../solve/describe-runtime.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { clearMistakes, findMistakes, rulesOf, solve, status } from "./answer.ts";
 import { type FillBoard, newBoard, ruledValues, spaceOf } from "./board.ts";
 import { applyDone } from "./clues-done.ts";
@@ -463,7 +464,7 @@ describe("a fill board of spans, played", () => {
 
   it("counts the islands still short of their lines", () => {
     const board = played([0, 2], [0, 2], [0, 6], [0, 6]);
-    expect(game.statusbarText?.(board, game.newUi(board))).toBe("Clues left: 3");
+    expect(statusAt(game, board, game.newUi(board))).toBe("Clues left: 3");
   });
 
   it("writes the board as text with its lines", () => {

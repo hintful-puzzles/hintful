@@ -5,6 +5,7 @@
  * build can import it; the registry must be filled before a page is asked for.
  */
 
+import { SEARCH_TIER } from "../engine/contract/difficulty.ts";
 import { PARAMETERS_PLACEHOLDER } from "../engine/game-id/param-help.ts";
 import { rulesetField } from "../engine/game-id/ruleset.ts";
 import { TOUCH_PLACEHOLDER } from "../engine/input/touch-help.ts";
@@ -47,6 +48,7 @@ export function helpPage(id: string): string {
       rulesets: rulesetField(game) !== null,
       parameters: PARAMETERS_PLACEHOLDER,
       touch: TOUCH_PLACEHOLDER,
+      searchTier: SEARCH_TIER,
     });
     pages.set(id, page);
   }

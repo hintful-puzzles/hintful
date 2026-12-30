@@ -1472,6 +1472,12 @@
           "$ref": "#/$defs/prose",
           "description": "Under `## Hints`, after the engine's sentence that a hint explains its step: what this hint reads, what its marks mean here, and its words for them. Present exactly when the game has a hint."
         },
+        "tryFirst": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "[^.\\s]\\s*$",
+          "description": "What to try on an Unreasonable board once deduction runs out, for a game with that level: the words after \"Save your position and try\", with no full stop. The rest of the paragraph is the engine's, which stands without this too."
+        },
         "callouts": {
           "type": "array",
           "minItems": 1,

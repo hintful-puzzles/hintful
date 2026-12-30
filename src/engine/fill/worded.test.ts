@@ -12,6 +12,7 @@ import { NO_FLASH } from "../render/win-wave.ts";
 import { seeded } from "../testing/dealt.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { fillGame } from "./game.ts";
 
 const game = fillGame("wording", wording);
@@ -61,7 +62,7 @@ function play(word = "BALD", spec = "4g2") {
     press,
     draw,
     board: () => board,
-    say: () => game.statusbarText?.(board, ui),
+    say: () => statusAt(game, board, ui),
   };
 }
 

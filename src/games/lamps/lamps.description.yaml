@@ -83,7 +83,7 @@ help:
         - **Easy** needs no notes: some lamp always has only one wire left.
         - **Normal** needs notes with one wire, which each settle a switch.
         - **Tricky** needs a few notes with two wires, to combine in turn.
-        - **Unreasonable** needs longer notes, or more of them.
+        - **Hard** needs longer notes, or more of them.
   hints: |-
     It goes on from wherever you are, as long as no switch is wrong; if one is,
     it asks you to fix the highlighted mistakes first.
@@ -181,18 +181,20 @@ play:
     3x1: [Easy, Easy]
     5x1: [Easy, Normal]
     6x1: [Easy, Tricky]
-    8x1: [Normal, Unreasonable]
+    8x1: [Normal, Hard]
   # Measured 2026-12-29: none in 10,000 draws at 3 and 4 switches, and one in
   # hundreds at 5.
   bounds:
     tiers:
-      Unreasonable: { longer: { min: 6 } }
+      Hard: { longer: { min: 6 } }
   hintMarks:
     ring: "what to press: a side of a switch, or two lamps to combine."
     outline: the lamp or the switch the step is about.
 id:
   - { shown: lamp, wires: wire }
-tiers: [Easy, Normal, Tricky, Unreasonable]
+tiers: [Easy, Normal, Tricky, Hard]
+# What earlier builds wrote for Hard.
+tierAliases: { u: Hard }
 # A board is solved by the line of `engine/fill/lamps/plan.ts`, which grades it
 # too, and by no ladder.
 techniques: []

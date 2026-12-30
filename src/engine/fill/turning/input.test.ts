@@ -26,6 +26,7 @@ import {
   RIGHT_RELEASE,
 } from "../../input/pointer.ts";
 import { preferredDrawState } from "../../testing/preferred-draw-state.ts";
+import { statusAt } from "../../testing/status-at.ts";
 import { expectDragRepeatsThePress } from "../../testing/sweep-probe.ts";
 import { spaceOf } from "../board.ts";
 import type { Edit } from "../edit.ts";
@@ -133,7 +134,7 @@ describe("a board of turned pieces, played", () => {
     const b = fresh();
     const ui = game.newUi(b);
     press(b, ui, "c".charCodeAt(0));
-    expect(game.statusbarText?.(b, ui)).toMatch(/^Tap a square/);
+    expect(statusAt(game, b, ui)).toMatch(/^Tap a square/);
     press(b, ui, LEFT_BUTTON, at(8));
     expect(turnedView(ui).source).toBe(8);
     expect(turningUi.of(ui).placingSource).toBe(false);
@@ -182,8 +183,8 @@ describe("a board of turned pieces, played", () => {
   it("counts the lit squares, and keeps the view in a save", () => {
     const b = fresh();
     const ui = game.newUi(b);
-    expect(game.statusbarText?.(b, ui)).toBe("Active: 8/9");
-    expect(game.statusbarText?.(played(b, { turn: [0, 1] }), ui)).toBe("");
+    expect(statusAt(game, b, ui)).toBe("Active: 8/9");
+    expect(statusAt(game, played(b, { turn: [0, 1] }), ui)).toBe("");
     const wrapped = game.newUi(fresh(1));
     press(fresh(1), wrapped, MOD_SHFT | CURSOR_DOWN);
     press(fresh(1), wrapped, MOD_CTRL | CURSOR_DOWN);

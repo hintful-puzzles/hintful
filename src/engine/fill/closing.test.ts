@@ -17,6 +17,7 @@ import { liveErrors } from "../render/live-errors.ts";
 import { regionsHeld, wallGroups } from "../solve/described-rules.ts";
 import { ladderTechniques, runLadder } from "../solve/ladder-runtime.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import { rulesOf } from "./answer.ts";
 import {
   decidedValues,
@@ -173,10 +174,10 @@ describe("the status line a description states", () => {
     const line = (play: typeof fencing.play & { status?: string }) => {
       const game = fillGame("fencing", { ...fencing, play });
       const b = game.newState({ ...game.defaultParams(), w: 3, h: 4 }, middle(2));
-      return game.statusbarText?.(b, game.newUi(b)) ?? "";
+      return statusAt(game, b, game.newUi(b)) ?? "";
     };
     expect(line({ ...fencing.play, status: "Board {w} by {h}" })).toBe(
-      `Board 3 by 4 · ${line(fencing.play)}`,
+      `Board 3 by 4   ${line(fencing.play)}`,
     );
     expect(line(fencing.play)).toMatch(/^Clues left: 1$/);
   });

@@ -135,7 +135,7 @@ export function statusbarOf(
   rowed: Rowed,
   { counting, opening }: ReturnType<typeof probePlay>,
   numbersCounted: boolean,
-): Pick<FillGame, "statusbarText"> {
+): Pick<FillGame, "statusParts"> {
   const { play, deal } = module;
   if (
     !numbersCounted &&
@@ -146,7 +146,7 @@ export function statusbarOf(
   )
     return {};
   return {
-    statusbarText: (b, ui) => {
+    statusParts: (b, ui) => {
       const left = numbersCounted ? render.numbersLeft(b) : 0;
       const size = claimSize(ui);
       return [
@@ -158,7 +158,7 @@ export function statusbarOf(
           ? openingStatus(b, module.probed?.opens as number, ui.deaths ?? 0)
           : []),
         ...(rowed === null ? [] : [rowed.status(b, ui)]),
-      ].join(" · ");
+      ];
     },
   };
 }

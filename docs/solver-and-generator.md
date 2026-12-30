@@ -210,7 +210,9 @@ not only of the hint.
 
 - **The one exception is a tier named "Unreasonable".** An Unreasonable
   preset may need guess-and-backtrack, and its hint may refuse on those
-  boards. No other tier name may need guessing.
+  boards. No other tier name may need guessing, and a tier whose boards the hint
+  finishes takes the scale's next name, however long the way is
+  (`src/guards/move-target-games.test.ts` deals some and plays the hint).
 - **Movement and objective games are outside the rule.** A sliding puzzle, a
   flood or an untangling is always solvable and has no deductive "why"; its
   hint is heuristic by design (`hints-search.md` § "What every game

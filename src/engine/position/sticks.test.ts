@@ -31,6 +31,7 @@ import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { opsOfKind, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { statusAt } from "../testing/status-at.ts";
 import type { PositionMove } from "./board.ts";
 import { encodePosition } from "./desc.ts";
 import { positionParts } from "./game.ts";
@@ -252,7 +253,7 @@ describe("marks between sticks", () => {
 
   it("leave the sticks left counted", () => {
     const s = played(take(2));
-    expect(game.statusbarText(s, game.newUi(s))).toContain("Sticks left: 2");
+    expect(statusAt(game, s, game.newUi(s))).toContain("Sticks left: 2");
   });
 });
 

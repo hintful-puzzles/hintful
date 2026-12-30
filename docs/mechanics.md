@@ -664,10 +664,12 @@ Exemplar: `status` in [`fill/answer.ts`](../src/engine/fill/answer.ts).
   state and the new.**
 - **The words a player reads are the engine's.** A refused Solve returns a
   `SolveFailure` ([`solve-failure.ts`](../src/engine/contract/solve-failure.ts)). The
-  midend prefixes the completion words to whatever `statusbarText` returns
-  ([`completion-status.ts`](../src/engine/midend/completion-status.ts)), so
-  `statusbarText` returns only the game's own phrase. The engine catalog's
-  entries for both say which failure a solver's verdict entitles it to.
+  midend says the completion words
+  ([`completion-status.ts`](../src/engine/midend/completion-status.ts)), the
+  moves and the target
+  ([`status-line.ts`](../src/engine/midend/status-line.ts)), so `statusParts`
+  returns only the game's own phrases, one an entry and none of what stands
+  between them. The engine catalog's entries for the refusal and the words say which failure a solver's verdict entitles it to.
 
 The solver's side of Solve is
 [`solver-and-generator.md`](./solver-and-generator.md) § "Solve and the
@@ -680,7 +682,7 @@ it.** `Midend.getStaticProperties` derives the app's flags from the methods,
 and the shell's controls follow them; read it for the list. For `hint`
 read [`hints.md`](./hints.md), and for `reference` "The reference aid".
 
-- **`wantsStatusbar` comes from `statusbarText`.** The timer is not in it and
+- **`wantsStatusbar` comes from `statusParts` or a hint.** The timer is not in it and
   has its own chrome.
 - **Every game has `solve`, so there is no `canSolve`.** A solver that
   cannot answer returns a `SolveFailure`. Test it through a real `Midend`

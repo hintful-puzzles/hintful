@@ -25,8 +25,9 @@ export const bands: FillMode = {
       inputs: {
         targetVerbs: input.targetVerbs,
         interpretMove: input.interpretMove,
-        statusbarText: (b) =>
+        statusParts: (b) => [
           `Bands: ${closedBands(spaceOfBands(b), colorsOf(b)).length}/${b.dealt[count] as unknown as number}`,
+        ],
       },
       start(ui) {
         withoutDrag(ui);

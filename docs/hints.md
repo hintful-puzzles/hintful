@@ -1184,7 +1184,7 @@ the latest position the hint, Solve and the mistake check all let stand.
 
 A refusal reaches the player in the transient banner on both the manual and
 the Auto-Hint path ([`src/puzzle/main/puzzle.ts`](../src/puzzle/main/puzzle.ts)), with
-or without a `statusbarText`; both are requirements of
+or without a `statusParts`; both are requirements of
 [`engine-hints`](../openspec/specs/engine-hints/spec.md). A refused Solve uses
 the same banner, so word a `solve` refusal as player-facing text.
 

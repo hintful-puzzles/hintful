@@ -47,7 +47,7 @@ type FillGameOf = Game<
  * game. */
 export type ModeInputs = Pick<
   FillGameOf,
-  "interpretMove" | "statusbarText" | "uiCodec" | "hover"
+  "interpretMove" | "statusParts" | "uiCodec" | "hover"
 > & {
   readonly input?: FillGameOf["input"];
   readonly targetVerbs?: FillGameOf["targetVerbs"];
