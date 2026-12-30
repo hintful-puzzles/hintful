@@ -199,7 +199,6 @@ const BAR_LENGTHS = [4];
  * where intent cannot be observed, attach it to the derived member.)
  */
 const IN_NO_PANEL: Record<string, string> = {
-  "capture-icons": "dev-only, from the ?screenshot icon-capture bar",
   redraw: "dev-only debugging; no player-facing control",
   "change-type": "the parameter chips are a puzzle-type-menu, not a data-command",
   "toggle-pencil-mode":

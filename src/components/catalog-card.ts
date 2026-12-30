@@ -6,10 +6,12 @@
  * `catalog-card` is what `home-screen.ts` renders and `favorite-change` is what
  * it listens for, so both are the app's vocabulary rather than this file's. The
  * `srcset` pair and the lazy `loading`/opacity fade serve the committed 64/128
- * PNGs.
+ * PNGs, of which each puzzle has a pair for each color scheme.
  */
-import { css, html, LitElement, nothing } from "lit";
+import { SignalWatcher } from "@lit-labs/signals";
+import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import { currentColorScheme } from "../color-scheme.ts";
 import { cssWATweaks } from "../utils/css.ts";
 
 // Register components
@@ -23,7 +25,7 @@ interface FavoriteChangeDetail {
 export type FavoriteChangeEvent = CustomEvent<FavoriteChangeDetail>;
 
 @customElement("catalog-card")
-export class CatalogCard extends LitElement {
+export class CatalogCard extends SignalWatcher(LitElement) {
   @property({ type: String, attribute: "puzzleid" })
   puzzleId = "";
 
@@ -51,36 +53,25 @@ export class CatalogCard extends LitElement {
   missing: readonly string[] = [];
 
   @state()
-  private icon1x = "";
-
-  @state()
-  private icon2x = "";
-
-  @state()
   private iconLoaded = false;
 
-  protected override willUpdate(changedProperties: Map<string, unknown>) {
-    if (changedProperties.has("puzzleId")) {
-      // Presence of these PNGs is asserted by src/asset-integrity.test.ts.
-      this.icon1x = new URL(
-        `../assets/icons/${this.puzzleId}-64d8.png?no-inline`,
-        import.meta.url,
-      ).href;
-      this.icon2x = new URL(
-        `../assets/icons/${this.puzzleId}-128d8.png?no-inline`,
-        import.meta.url,
-      ).href;
-      this.iconLoaded = false;
-    }
+  protected override willUpdate(changedProperties: PropertyValues<this>) {
+    // Not on a change of scheme: the picture there stays until the other loads.
+    if (changedProperties.has("puzzleId")) this.iconLoaded = false;
   }
 
   private renderIcon() {
+    // Presence of these PNGs is asserted by src/asset-integrity.test.ts.
+    const icon =
+      currentColorScheme.get() === "dark" ? `${this.puzzleId}-dark` : this.puzzleId;
+    const file = (size: 64 | 128): string =>
+      new URL(`../assets/icons/${icon}-${size}d8.png?no-inline`, import.meta.url).href;
     return html`
       <img
           part="icon"
           class=${this.iconLoaded ? nothing : "loading"}
-          srcset="${this.icon1x}, ${this.icon2x} 2x"
-          src=${this.icon2x}
+          srcset="${file(64)}, ${file(128)} 2x"
+          src=${file(128)}
           alt=""
           loading="lazy"
           @load=${this.handleIconLoaded}

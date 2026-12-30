@@ -44,8 +44,8 @@ without the DOM, so reaching for `document` there is a type error.
   the rest. Add a command here, never to a panel.
 - **`main/layout.ts`** — where the puzzle screen's panels dock: the window shapes,
   each shape's default, and the grid a set of choices produces.
-- **`main/canvas-sizing.ts`, `main/icon-capture.ts`,
-  `main/quick-save-actions.ts`, `worker/engine-surface.ts`** — supporting runtime pieces.
+- **`main/canvas-sizing.ts`, `main/quick-save-actions.ts`,
+  `worker/engine-surface.ts`** — supporting runtime pieces.
 
 ## `src/puzzle/components/` — the puzzle-specific Lit components
 

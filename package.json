@@ -52,6 +52,8 @@
     "fan-in": "node scripts/fan-in.ts",
     "prefan-in:modules": "node scripts/describe.ts --quiet",
     "fan-in:modules": "node scripts/fan-in-modules.ts",
+    "preicons": "node scripts/describe.ts --quiet",
+    "icons": "node scripts/icons.ts",
     "play-smoke": "node scripts/play-smoke.ts",
     "scratch": "node scripts/scratch.ts",
     "offline-smoke": "node scripts/offline-smoke.ts",

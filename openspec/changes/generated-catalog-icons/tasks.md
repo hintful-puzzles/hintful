@@ -1,25 +1,23 @@
 ## Next
 
-1.1, once `hintful-identity` is pushed: its recolored icons are what the first
-drawn ones are compared with.
+4.2: the gate, the push, and the owner's look at the icons in both schemes.
 
 ## 1. The command
 
-- [ ] 1.1 Two or three games store a position and a square, and the command draws their icons in the app; each is laid beside the present icon
-- [ ] 1.2 The capture page opens on the stored position and stores a new one; tried in the browser
+- [x] 1.1 Two or three games store a position and a square, and the command draws their four files; each is laid beside the present icon and beside the board in the app
+- [x] 1.2 The command stores a new position, from a game ID and from a save; the capture page is gone
 
 ## 2. Every game
 
-- [ ] 2.1 A script proposes a position for each game; every icon is looked at at both sizes, and the poor ones composed by hand
-- [ ] 2.2 The owner sees all the new icons beside the old ones
+- [x] 2.1 A position for every game; every icon is looked at in both schemes at the size the catalog shows, and the poor ones composed again
+- [x] 2.2 The main screen shows the dark icons in dark mode, and changes with the setting; looked at in the app in both
 
 ## 3. The check
 
-- [ ] 3.1 Measure over recent commits how often the digest would have moved, and choose where the guard runs by it
-- [ ] 3.2 The guard refuses a stale icon and a game with no position; each defect is planted and seen to fail
+- [x] 3.1 Measure over recent commits how often the digest would have moved, and choose where the guard runs by it
+- [x] 3.2 The guard refuses a stale icon and a game with no position; each defect is planted and seen to fail
 
 ## 4. Finish
 
-- [ ] 4.1 `docs/new-game.md` gives the new steps, and the old capture code is gone
-- [ ] 4.2 With the command there, the owner is shown the catalog with dark icons and asked whether to have them
-- [ ] 4.3 The gate passes, the change is pushed, and it is archived once the owner accepts the icons
+- [x] 4.1 `docs/new-game.md` gives the new steps
+- [ ] 4.2 The gate passes, the change is pushed, and it is archived once the owner accepts the icons

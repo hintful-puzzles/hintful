@@ -82,24 +82,6 @@ export const puzzleScreenStyles = [
       border-block-start: 1px solid var(--app-color-hairline);
     }
 
-    /* Dev-only icon-capture mode (?screenshot). */
-    main.capture-mode {
-      display: flex;
-      flex-direction: column;
-    }
-    .capture-bar {
-      display: flex;
-      align-items: center;
-      gap: var(--wa-space-s);
-      padding: var(--wa-space-xs) var(--wa-space-s);
-      background-color: var(--app-theme-color);
-
-      .capture-title {
-        margin-inline-end: auto;
-        font-weight: var(--wa-font-weight-semibold);
-      }
-    }
-
     .board-area {
       min-width: 0;
       min-height: 0;

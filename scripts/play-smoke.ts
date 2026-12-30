@@ -52,13 +52,10 @@
  * - The dev server serves no `precache-size.json`, which only a build
  *   writes; its 404 is not reported.
  */
-import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync } from "node:fs";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-
-const ROOT = path.resolve(import.meta.dirname, "..");
+import { appInChrome } from "./app-in-chrome.ts";
 
 function usage(why: string): never {
   console.error(`play-smoke: ${why}`);
@@ -91,20 +88,6 @@ if (game === null) usage("name the game");
 if (id !== null && type !== null) usage("--id says the type itself");
 const shots = out ?? mkdtempSync(path.join(tmpdir(), `play-smoke-${game}-`));
 mkdirSync(shots, { recursive: true });
-
-const freePort = (): Promise<number> =>
-  new Promise((resolve, reject) => {
-    const s = createServer();
-    s.once("error", reject);
-    s.listen(0, "127.0.0.1", () => {
-      const address = s.address();
-      s.close(() =>
-        typeof address === "object" && address !== null
-          ? resolve(address.port)
-          : reject(new Error("no port")),
-      );
-    });
-  });
 
 /** The settings a page walk takes. */
 interface WalkOptions {
@@ -611,66 +594,17 @@ const WALK_PARTS = [
   darkScheme,
 ];
 
-function cli(args: readonly string[]): string {
-  const r = spawnSync("playwright-cli", args, { cwd: shots, encoding: "utf8" });
-  if (r.error !== undefined) usage(`playwright-cli: ${r.error.message}`);
-  if (r.status !== 0)
-    throw new Error(`playwright-cli ${args[1]}: ${r.stdout}${r.stderr}`);
-  return r.stdout;
-}
-
 async function main(): Promise<void> {
-  const port = await freePort();
-  const server = spawn(
-    process.execPath,
-    [
-      path.join(ROOT, "node_modules/vite/bin/vite.js"),
-      "--port",
-      String(port),
-      "--strictPort",
-      "--host",
-      "127.0.0.1",
-    ],
-    { cwd: ROOT, stdio: "ignore" },
-  );
-  const session = `play-smoke-${process.pid}`;
-  let opened = false;
-  const stop = () => {
-    if (opened) spawnSync("playwright-cli", [`-s=${session}`, "close"], { cwd: shots });
-    server.kill();
-  };
-  process.on("exit", stop);
-  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
-    process.on(signal, () => process.exit(1));
-
-  const origin = `http://127.0.0.1:${port}`;
-  console.error(`play-smoke: the dev server at ${origin}`);
-  let up = false;
-  for (let t = 0; t < 120 && !up; t++) {
-    up = await fetch(origin).then(
-      (res) => res.ok,
-      () => false,
-    );
-    if (!up) await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  if (!up) throw new Error(`the dev server at ${origin} did not answer in a minute`);
-
+  const { origin, run } = await appInChrome("play-smoke", shots);
   const query = Object.entries({ type, id }).flatMap(([k, v]) =>
     v === null ? [] : [`?${k}=${encodeURIComponent(v)}`],
   );
   const url = `${origin}/${game}${query.join("")}`;
-  cli([`-s=${session}`, "open", "about:blank"]);
-  opened = true;
   console.error(`play-smoke: walking ${url}`);
   const options: WalkOptions = { url, shots, presses: 3000, look: steps, phone };
-  const printed = cli([
-    `-s=${session}`,
-    "run-code",
+  const r = run(
     `async page => { ${WALK_PARTS.join("\n")}\nreturn JSON.stringify(await walk(page, ${JSON.stringify(options)})); }`,
-  ]);
-  const result = /### Result\n(.*)\n/.exec(printed)?.[1];
-  if (result === undefined) throw new Error(`no result from the walk:\n${printed}`);
-  const r = JSON.parse(JSON.parse(result) as string) as WalkReport;
+  ) as WalkReport;
 
   // The server would hold the process open: the exit closes both.
   process.exit(steps === null ? reportWalk(r) : reportLook(r, steps));

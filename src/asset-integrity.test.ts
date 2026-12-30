@@ -2,7 +2,7 @@
  * Static asset-integrity tests: assets that a puzzle or a page needs, whose
  * absence nothing else reports.
  *
- * 1. A puzzle present in the catalog without its corresponding generated icon
+ * 1. A puzzle present in the catalog without its icon's
  *    PNGs in src/assets/icons/. A component's fallback icon masks it.
  * 2. A page template that renders no canonical URL.
  *
@@ -28,7 +28,7 @@ const icons = new Set(
 
 describe("every cataloged puzzle has its committed icons", () => {
   it.each(puzzleIds)("%s", (puzzleId) => {
-    for (const suffix of ["64d8", "128d8"] as const) {
+    for (const suffix of ["64d8", "128d8", "dark-64d8", "dark-128d8"] as const) {
       const path = `./assets/icons/${puzzleId}-${suffix}.png`;
       expect(icons.has(path), `missing icon: src/${path.slice(2)}`).toBe(true);
     }

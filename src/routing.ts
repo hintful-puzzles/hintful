@@ -10,7 +10,6 @@ export interface PuzzleUrlParams {
   puzzleGameId?: string; // from id param
   position?: string; // from at param (what is played on it: position-link.ts)
   chosenParams?: string; // from choose param (the type chosen on another ruleset's page)
-  screenshot?: boolean; // from presence of the `screenshot` param (dev icon capture)
 }
 
 /**
@@ -88,7 +87,6 @@ export function parsePuzzleUrl(href?: string | URL): PuzzleUrlParams | null {
     puzzleGameId: url.searchParams.get("id") ?? undefined,
     position: url.searchParams.get("at") ?? undefined,
     chosenParams: url.searchParams.get("choose") ?? undefined,
-    screenshot: url.searchParams.has("screenshot"),
   };
 }
 

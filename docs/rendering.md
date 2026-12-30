@@ -1238,6 +1238,11 @@ in [`palette.ts`](../src/engine/color/palette.ts), used by
 
 ### When a palette guard names your game
 
+**After a restyle, run `npm run icons`** and look at the pictures: the catalog's
+icons are drawn from stored positions, and
+[`icons-current.test.ts`](../src/puzzle/icons-current.test.ts) fails for every
+game that is drawn differently from its icon.
+
 Each guard reads every game without being told about it.
 
 - [`palette-source.test.ts`](../src/engine/color/palette-source.test.ts)

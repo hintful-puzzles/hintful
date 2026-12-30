@@ -110,7 +110,7 @@ templates under [templates/](templates/). `src/` is organized by role:
 * Page entries, `main.ts`, the old-browser `preflight.ts` gate, the
   `sw.ts` service worker, and cross-cutting modules at `src/` root.
 * `src/assets/` holds only committed files. `src/assets/icons/` is a
-  committed thumbnail snapshot (see
+  committed snapshot of what `npm run icons` draws (see
   [openspec/specs/puzzle-icons/spec.md](openspec/specs/puzzle-icons/spec.md)).
 * `src/generated/` is never committed: `npm run describe` writes it from the
   descriptions, the game catalog (`src/generated/catalog.ts`) included, and

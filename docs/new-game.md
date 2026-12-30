@@ -33,10 +33,13 @@ one set of names.
 6. **Write the help page and the spec**: [`help-pages.md`](./help-pages.md),
    and § "What a game's spec holds". The spec is owed from the first verdict
    on.
-7. **Capture the icons**: two committed PNGs, taken from the running game in
-   the dev-only `?screenshot` mode
-   ([`puzzle-icons`](../openspec/specs/puzzle-icons/spec.md)), and write its
-   first save with `npm run save-fixtures`.
+7. **Draw the icon**: `npm run icons -- <gameId> --id <game ID> --steps <n>`
+   stores a position and draws its four pictures from it (the options are in
+   [`scripts/icons.ts`](../scripts/icons.ts)). Pick the smallest board that
+   looks like the game, about half played, and a square of it four or five
+   tiles wide that cuts through no label: it is shown 48 pixels wide. Look at
+   it in both schemes. Then write the game's first save with
+   `npm run save-fixtures`.
 8. **Run the app and play it**, with pointer, keyboard and touch, and ask for
    a hint at every stage of a board. Have a subagent that did not write the
    game read the hint's words against the running board.
@@ -381,7 +384,7 @@ A game, or a change to one, is done when all of these hold:
 - [ ] A help page in the standard shape, which `src/guards/help-coverage.test.ts`
       holds to the game ([`hints.md`](./hints.md) § "The help teaches the
       marks").
-- [ ] A spec, and two icons.
+- [ ] A spec, and an icon.
 - [ ] The app was run and the game played, and the owner has accepted its
       rendering, animation and input (§ "The acceptance gate").
 - [ ] The openspec change was kept current and is archived on acceptance

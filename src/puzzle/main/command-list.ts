@@ -33,7 +33,6 @@ export type AppCommandId = "about" | "home" | "settings";
 /** The commands of the puzzle screen, offered by this list or by a control of
  * their own. */
 export type PuzzleCommandId =
-  | "capture-icons"
   | "change-type"
   | "check-and-save"
   | "check-only"

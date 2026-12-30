@@ -92,11 +92,6 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   @property({ type: String, attribute: "chosenparams" })
   chosenParams?: string;
 
-  /** Dev-only icon-capture mode (set by `?screenshot`; see
-   * `src/puzzle/main/icon-capture.ts`). Honored only in dev builds. */
-  @property({ type: Boolean })
-  screenshot = false;
-
   @state()
   private puzzleData?: PuzzleData;
 
@@ -289,10 +284,6 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   override render() {
     if (!this.puzzleData) {
       throw new Error("PuzzleScreen.render without puzzleData");
-    }
-
-    if (this.screenshot && import.meta.env.DEV) {
-      return this.renderCaptureMode();
     }
 
     return html`
@@ -588,51 +579,6 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     `;
   }
 
-  /**
-   * Minimal dev-only layout for `?screenshot` icon capture: just the
-   * canvas plus a capture bar (re-roll the board, then capture both
-   * committed icon PNGs). Keeps `puzzle-context` so the puzzle still
-   * loads and renders. See `src/puzzle/main/icon-capture.ts`.
-   */
-  private renderCaptureMode(): TemplateResult {
-    return html`
-      <puzzle-context .puzzle=${this.puzzle}>
-        <main class="capture-mode">
-          <header class="capture-bar">
-            <span class="capture-title">Icon capture · ${
-              this.puzzleData?.name ?? this.puzzleId
-            }</span>
-            <wa-button
-                size="small" appearance="filled" variant="neutral"
-                data-command=${"new-game" satisfies PuzzleCommandId}
-            >
-              <wa-icon slot="start" name="new-game"></wa-icon>
-              New game
-            </wa-button>
-            <wa-button
-                size="small" appearance="filled" variant="brand"
-                data-command=${"capture-icons" satisfies PuzzleCommandId}
-                ?disabled=${!this.session?.loaded}
-            >
-              <wa-icon slot="start" name="copy-image"></wa-icon>
-              Capture icons
-            </wa-button>
-          </header>
-
-          <puzzle-view-interactive
-              role="figure"
-              aria-label="interactive puzzle displayed as an image"
-              max-scale=${settings.maxScale}
-          >
-            <wa-skeleton slot="loading" effect="sheen"></wa-skeleton>
-          </puzzle-view-interactive>
-        </main>
-
-        <dynamic-content></dynamic-content>
-      </puzzle-context>
-    `;
-  }
-
   private renderEndNotification() {
     const otherPuzzlesUrl = homePageUrl().href;
     return html`
@@ -681,7 +627,6 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   protected override registerCommandHandlers() {
     super.registerCommandHandlers();
     Object.assign(this.commandMap, {
-      "capture-icons": this.handleCaptureIcons,
       "change-type": this.showTypeMenu,
       "check-and-save": this.handleCheckAndSave,
       "check-only": this.handleCheckOnly,
@@ -883,16 +828,6 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
       downloadBlob(blob, `${filename}.sav`);
     }
   };
-
-  private async handleCaptureIcons() {
-    // Dev-only: produce the two committed icon PNGs from the live board.
-    // A prototype method, not an arrow field, so it exists when the base-class
-    // constructor calls registerCommandHandlers.
-    const puzzle = this.puzzle;
-    if (!puzzle) return;
-    const { captureIcons } = await import("../puzzle/main/icon-capture.ts");
-    await captureIcons(puzzle, this.puzzleId, currentColorScheme.get());
-  }
 
   /**
    * Combined Check-&-Save (shared with the toolbar button and Cmd/Ctrl+S

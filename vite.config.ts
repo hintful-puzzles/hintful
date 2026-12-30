@@ -77,8 +77,8 @@ function defaultAppVersion(env: Record<string, string>): string {
 // (There was an `insertPuzzleScreenshot` transform here, which floated a
 // thumbnail inside each help page's <h1>. It looked for
 // `src/assets/icons/<puzzleId>-base.png`, and no puzzle has ever had one — the
-// committed snapshot is `-64d8`/`-128d8`, which is what the `?screenshot`
-// capture mode produces and what `asset-integrity.test.ts` asserts. So it never
+// committed snapshot is `-64d8`/`-128d8`, which is what `npm run icons` draws
+// and what `asset-integrity.test.ts` asserts. So it never
 // fired, on any page, and neither did the `img.screenshot` rule it fed.
 // Removed rather than repointed: putting a thumbnail on a help page is a
 // product decision, not a path fix.)

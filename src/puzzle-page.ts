@@ -14,7 +14,6 @@ function initialize({
   puzzleGameId,
   position,
   chosenParams,
-  screenshot,
 }: PuzzleUrlParams) {
   const appRoot = document.getElementById("app");
   if (!appRoot) {
@@ -44,11 +43,6 @@ function initialize({
   }
   if (chosenParams) {
     puzzleScreen.setAttribute("chosenparams", chosenParams);
-  }
-  // Dev-only icon-capture mode (see src/puzzle/main/icon-capture.ts). Left in
-  // the URL so reload / New-game keep capture mode; inert in production.
-  if (screenshot && import.meta.env.DEV) {
-    puzzleScreen.setAttribute("screenshot", "");
   }
   puzzleScreen.replaceChildren(...appRoot.childNodes);
 
