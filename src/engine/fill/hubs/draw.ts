@@ -21,8 +21,8 @@ import { gridText } from "../../board/grid-text.ts";
 import { BLUE, PURPLE } from "../../color/colors.ts";
 import {
   cellSurface,
+  GIVEN_SURFACE,
   GRID_DARK,
-  givenSurface,
   HELD,
   INK,
 } from "../../color/palette.ts";
@@ -99,7 +99,7 @@ function colors(background: Color): Color[] {
   // Purple, since a held hub is green and a ruled-out spoke blue.
   out[COL_PURPLE_CURSOR] = PURPLE;
   out[COL_HUB] = cellSurface(background);
-  out[COL_SATISFIED] = givenSurface(background);
+  out[COL_SATISFIED] = GIVEN_SURFACE;
   return out;
 }
 

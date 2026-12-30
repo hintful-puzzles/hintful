@@ -304,15 +304,14 @@ describe("Magnets under the hatch", () => {
           const under = palette[fill];
           const before = contrast(palette[symbol], under);
           // A stripe may cost a symbol 0.28 of its contrast, or anything that
-          // still leaves it at 4.5:1. The share is a fact about the fill and
-          // the stripe and not about the symbol (both terms carry the symbol's
-          // luminance, which cancels), and on the cell surface it measured
-          // 0.26 (2026-10-07). The `?` there is the weakest: 3.60 under the
-          // stripe.
+          // still leaves it at 4:1, a symbol being as tall as large text, whose
+          // bar is 3:1. The share is a fact about the fill and the stripe and
+          // not about the symbol (both terms carry the symbol's luminance,
+          // which cancels).
           expect(
             contrast(palette[symbol], over(under, stripe)),
             `symbol ${symbol} on fill ${fill} under stripes ${n} in ${scheme}`,
-          ).toBeGreaterThanOrEqual(Math.min(before * 0.72, 4.5));
+          ).toBeGreaterThanOrEqual(Math.min(before * 0.72, 4));
         }
       }
     }

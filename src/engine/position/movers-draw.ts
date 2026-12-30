@@ -56,7 +56,7 @@ const COL_GRID = COL_SYMBOL + FREE.length;
 const COL_WALLS = COL_GRID + 1;
 const COL_AIM = COL_GRID + 2;
 /** The goal's lines, and its symbol. */
-export const COL_RIM = COL_GRID + 3;
+const COL_RIM = COL_GRID + 3;
 
 export function moversColors(background: Color): Color[] {
   const out = tubesColors(background);

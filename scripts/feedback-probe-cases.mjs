@@ -3963,9 +3963,9 @@ export const MODULES = [
       },
       {
         within: "Midend.getColorPalette",
-        why: "getColorPalette swallows the frontend's background, flattening every derived color",
-        find: "    return resolvePalette(this.game, defaultBackground);",
-        replace: "    return resolvePalette(this.game, [1, 1, 1]);",
+        why: "getColorPalette hands on copies, which have lost their authored dark values",
+        find: "    return resolvePalette(this.game);",
+        replace: "    return resolvePalette(this.game).map((c) => [...c]);",
       },
       {
         within: "Midend.darkPalette",
@@ -6455,36 +6455,22 @@ export const MODULES = [
     module: "src/engine/color/color-mkhighlight.ts",
     cases: [
       {
-        within: "mkhighlightBackground",
-        why: "a near-white background is not shifted, so its highlight bevel vanishes",
-        find: "  const dw = colorDistance(out, white);\n  if (dw < K) {",
-        replace: "  const dw = colorDistance(out, white);\n  if (false) {",
-      },
-      {
-        within: "mkhighlightBackground",
-        why: "a near-black background is not shifted, so its lowlight bevel vanishes",
-        find: "  const db = colorDistance(out, black);\n  if (db < K) {",
-        replace: "  const db = colorDistance(out, black);\n  if (false) {",
-      },
-      {
-        within: "mkhighlightBackground",
-        why: "the exact-white epsilon is dropped, so K/dw overflows and shifts the background past white",
-        find: "    if (dw < EPS) out = colorMix(white, black, K / Math.sqrt(3));\n    else out = colorMix(white, out, K / dw);",
-        replace: "    out = colorMix(white, out, K / dw);",
-      },
-      {
-        // EQUIVALENT, and measured rather than argued. `mkhighlightBackground`
-        // shifts the background until it is *exactly* K from the extreme, so
-        // `K / dw` is exactly 1 and `colorMix(bg, white, 1)` already yields
-        // pure white — the `dw < K` arm only exists to absorb float drift.
-        // Swept 9,261 backgrounds over the whole RGB cube at 1/20 steps: the
-        // adjusted background was within K of white or black **zero** times.
-        // Class (b) — unreachable in practice, so record it and keep the code.
         within: "mkhighlight",
-        why: "the highlight's saturate-to-white arm (an unreachable float-drift guard)",
-        equivalent: true,
-        find: "  const highlight: Color = dw < K ? [1, 1, 1] : colorMix(bg, white, K / dw);",
-        replace: "  const highlight: Color = colorMix(bg, white, K / dw);",
+        why: "the highlight of a near-white board is mixed past white and leaves the gamut",
+        find: "  const highlight: Color = dw < K ? [1, 1, 1] : colorMix(background, white, K / dw);",
+        replace: "  const highlight: Color = colorMix(background, white, K / dw);",
+      },
+      {
+        within: "mkhighlight",
+        why: "the lowlight is the board itself, so a bevel has no shaded edge",
+        find: "colorMix(background, black, K / db);",
+        replace: "background;",
+      },
+      {
+        within: "resolvePalette",
+        why: "the board is handed on as a copy, which has lost its authored dark value",
+        find: "game.colors(BOARD)",
+        replace: "game.colors([...BOARD])",
       },
     ],
   },

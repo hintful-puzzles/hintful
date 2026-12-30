@@ -13,7 +13,6 @@ import { lossBlink } from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import {
   blockColors,
-  blockScheme,
   redrawBlocks,
   sideOf,
   type TurningBlocks,
@@ -117,7 +116,6 @@ import {
   redrawTiles,
   type TilesDraw,
   tilesColors,
-  tilesScheme,
 } from "./tiles.ts";
 import {
   redrawTiling,
@@ -360,7 +358,6 @@ function drawnLook(
   if ("tiles" in draw && blocks !== null)
     return {
       moveTime: (board) => turnTime(sideOf(blocks, board)),
-      paletteScheme: blockScheme,
       colors: blockColors,
       newDrawState: newTilesDrawState,
       redraw: (dr, ds, frame) => redrawBlocks(draw, blocks, dr, ds, frame),
@@ -368,7 +365,6 @@ function drawnLook(
   if ("tiles" in draw)
     return {
       moveTime: () => SLIDE_TIME,
-      paletteScheme: tilesScheme,
       colors: tilesColors,
       newDrawState: newTilesDrawState,
       redraw: (dr, ds, frame) => redrawTiles(draw, dr, ds, frame, sliding),

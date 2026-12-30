@@ -15,7 +15,7 @@
 
 import {
   cellSurface,
-  givenSurface,
+  GIVEN_SURFACE,
   INK,
   MOVED,
   surfaceGrid,
@@ -84,7 +84,7 @@ export function tilingColors(background: Color): Color[] {
   // Not CURSOR, though the solid is the figure the player steers: a face
   // shows whether it carries paint, so a plain face is a surface and the
   // paint is the only hue on the solid.
-  ret[COL_SOLID] = givenSurface(background);
+  ret[COL_SOLID] = GIVEN_SURFACE;
   return ret;
 }
 

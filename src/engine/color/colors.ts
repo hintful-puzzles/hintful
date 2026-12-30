@@ -194,12 +194,12 @@ const DESIGN: Record<string, { h: number; light: Steps; dark: Steps }> = {
   BLUE: {
     h: 258,
     light: { base: [0.57, 0.199], wash: [0.81, 0.07], bold: [0.42, 0.091] },
-    dark: { base: [0.62, 0.195], wash: [0.38, 0.075], bold: [0.84, 0.076] },
+    dark: { base: [0.62, 0.195], wash: [0.37, 0.075], bold: [0.84, 0.076] },
   },
   PURPLE: {
     h: 308,
-    light: { base: [0.53, 0.22], wash: [0.9, 0.06] },
-    dark: { base: [0.6, 0.22], wash: [0.46, 0.07] },
+    light: { base: [0.53, 0.22], wash: [0.87, 0.085], bold: [0.42, 0.2] },
+    dark: { base: [0.6, 0.22], wash: [0.46, 0.085], bold: [0.78, 0.14] },
   },
   PINK: {
     h: 350,
@@ -207,9 +207,9 @@ const DESIGN: Record<string, { h: number; light: Steps; dark: Steps }> = {
     dark: { base: [0.75, 0.171], wash: [0.4, 0.12] },
   },
   GRAY: {
-    h: 0,
-    light: { base: [0.6, 0], wash: [0.78, 0], bold: [0.42, 0] },
-    dark: { base: [0.44, 0], wash: [0.3, 0], bold: [0.84, 0] },
+    h: 258,
+    light: { base: [0.6, 0.02], wash: [0.78, 0.02], bold: [0.42, 0.02] },
+    dark: { base: [0.44, 0.02], wash: [0.3, 0.02], bold: [0.84, 0.02] },
   },
   /** Brown is dark, low-chroma orange, and it is its **own** name rather than an
    * intensity of orange for one reason: it must not invert. Orange's bold step
@@ -312,6 +312,7 @@ export const BLUE_BOLD: Color = of("BLUE", "bold");
 export const PURPLE: Color = of("PURPLE", "base");
 /** @see PURPLE */
 export const PURPLE_WASH: Color = of("PURPLE", "wash");
+export const PURPLE_BOLD: Color = of("PURPLE", "bold");
 /** Purple as a bed under a mark: the wash at its dark-scheme value under both
  * schemes. The light wash is paler than the cell and sits beside a given's
  * lifted surface, where the two read as one. */

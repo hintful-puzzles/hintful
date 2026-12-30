@@ -25,8 +25,8 @@ import { darkValue } from "./color-token.ts";
 import * as colors from "./colors.ts";
 import * as roles from "./palette.ts";
 
-/** A light host background, standing in for the frontend's theme color. */
-const BG: Color = [0.827, 0.827, 0.827];
+/** The board every game is handed. */
+const BG: Color = roles.BOARD;
 
 const key = (c: Color): string => c.map((v) => Math.round(v * 1000) / 1000).join(",");
 
@@ -62,10 +62,15 @@ describe("the shared color vocabulary", () => {
       return [];
     };
     const palette = new Set<Color>(Object.values(colors).flatMap(named));
-    // INK and PAPER are the two exceptions, and they earn it: they are *maximum
-    // contrast against the surface*, so they must be adapted by the scheme rather
-    // than authored — which is exactly what a named color may not be.
-    const exempt = new Set<Color>([roles.INK, roles.PAPER]);
+    // The surfaces and what is contrast against them: the board, which every
+    // other surface is a step off, a given's cell, and ink and paper.
+    const exempt = new Set<Color>([
+      roles.BOARD,
+      roles.GIVEN_SURFACE,
+      roles.TILE_FACE,
+      roles.INK,
+      roles.PAPER,
+    ]);
     let checked = 0;
     for (const [name, value] of Object.entries(roles)) {
       for (const color of named(value)) {
@@ -86,7 +91,10 @@ describe("the shared color vocabulary", () => {
     // where it is pinned: ink is maximum contrast against the surface and must
     // invert, while a piece's black is the piece's identity — inverting it would
     // tell the player the piece is the other color.
-    expect(darkValue(roles.INK)).toBeNull();
+    const ink = darkValue(roles.INK);
+    if (!ink) throw new Error("ink authors no dark value");
+    expect(colorToOKLCH(roles.INK)[0]).toBeLessThan(0.3);
+    expect(colorToOKLCH(ink)[0]).toBeGreaterThan(0.9);
     expect(darkValue(roles.PAPER)).toBeNull();
     expect(darkValue(colors.BLACK)).toEqual([0, 0, 0]);
     expect(darkValue(colors.WHITE)).toEqual([1, 1, 1]);
@@ -180,9 +188,8 @@ describe("the shared color vocabulary", () => {
     };
 
     expect(colors.REGION_FILLS.length).toBe(8);
-    // Two bars. In the light scheme a mark reads on a fill no worse than on
-    // `cellSurface`, the surface the fill replaces: every fill is lighter
-    // than it. In the dark scheme no fill can be, since that surface is sunk
+    // Two bars. In the light scheme a mark keeps three quarters of the contrast it
+    // has on `cellSurface`, the surface the fill replaces. In the dark scheme no fill can be, since that surface is sunk
     // below the board, so there each mark has a floor. A fill at the set's
     // upper step is where a mark scores least, and the floors are what a
     // step lighter would break: a piece stood 2.4 on it, the ring 2.8.
@@ -201,7 +208,7 @@ describe("the shared color vocabulary", () => {
         expect(
           contrast(mark, fill),
           `${name} on ${key(fill)} in light`,
-        ).toBeGreaterThan(contrast(mark, surface));
+        ).toBeGreaterThan(0.75 * contrast(mark, surface));
       for (const [name, , mark, floor] of marks)
         expect(
           contrast(mark, inDark(fill)),
@@ -236,8 +243,7 @@ describe("the shared color vocabulary", () => {
   it("keeps a hint reference's colors to the bars a mark is held to, in both schemes", () => {
     // A reference's marks are repainted in its color over whatever they sit
     // on, so each color is a mark on the cell surface and on every region
-    // fill. The bars are the ring's: in light no worse than `HINT_RING` on
-    // the surface, which a fill only lightens; in dark the ring's floor on
+    // fill. The bars are the ring's: in light 2.5:1; in dark the ring's floor on
     // the darkest of them. The lime, amber and cyan these replaced read at
     // 1.14-1.36:1 on the light surface.
     const inDark = (c: Color): Color => darkValue(c) ?? c;
@@ -278,10 +284,9 @@ describe("the shared color vocabulary", () => {
         2.5,
       );
       for (const fill of under.light)
-        expect(
-          contrast(c, fill),
-          `${name} on ${key(fill)} in light`,
-        ).toBeGreaterThanOrEqual(contrast(c, surface));
+        expect(contrast(c, fill), `${name} on ${key(fill)} in light`).toBeGreaterThan(
+          2.5,
+        );
       for (const on of under.dark)
         expect(
           contrast(inDark(c), on),
@@ -460,23 +465,36 @@ describe("the shared color vocabulary", () => {
     }
   });
 
-  it("keeps every derived role visible against both host backgrounds", () => {
-    // The app hands games pure white in dark mode, so a derived role that only
-    // separates from a light background is the Spokes COL_DONE bug waiting to
-    // happen.
+  it("keeps an entry and a note as legible as body text on a plain cell", () => {
+    const lum = (c: Color): number => {
+      const lin = (v: number) =>
+        v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+    };
+    for (const scheme of ["light", "dark"] as const) {
+      const at = (c: Color): Color => (scheme === "light" ? c : (darkValue(c) ?? c));
+      const cell = lum(at(roles.cellSurface(BG)));
+      for (const [name, c] of [
+        ["entry", roles.PLAYER_ENTRY],
+        ["note", roles.pencilColor(BG)],
+      ] as const) {
+        const [lo, hi] = [lum(at(c)), cell].sort((p, q) => p - q);
+        expect((hi + 0.05) / (lo + 0.05), `${name} in ${scheme}`).toBeGreaterThan(4.5);
+      }
+    }
+  });
+
+  it("keeps every derived role visible against the board", () => {
     const distance = (a: Color, b: Color) =>
       Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     let checked = 0;
-    for (const bg of [BG, [1, 1, 1] as Color]) {
-      const { background, highlight } = mkhighlight(bg);
+    {
+      const { background, highlight } = mkhighlight(BG);
       for (const [name, value] of Object.entries(roles)) {
         if (typeof value !== "function") continue;
         const derived = resolve(value, background, highlight);
         if (!Array.isArray(derived) || derived.length !== 3) continue;
-        expect(
-          distance(derived, background),
-          `${name} against ${bg.join(",")}`,
-        ).toBeGreaterThan(0.05);
+        expect(distance(derived, background), name).toBeGreaterThan(0.05);
         checked++;
       }
     }

@@ -20,7 +20,6 @@ import type { Midend } from "../engine/midend/midend.ts";
 import { HINT_GAMES } from "../engine/testing/hint-games.ts";
 import { walkHints } from "../engine/testing/hint-walk.ts";
 import { type DrawOp, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
-import { DEFAULT_BACKGROUND } from "../engine/testing/render-scenario.ts";
 
 /** The palette indices an op paints with. */
 function colorsOf(op: DrawOp): number[] {
@@ -47,7 +46,7 @@ function removed(shown: readonly DrawOp[], hidden: readonly DrawOp[]): DrawOp[] 
 /** What is wrong with the colors of the marks of the steps a game's plans
  * open with, one line each, and how many marked ops were looked at. */
 function inkFaults(game: (typeof HINT_GAMES)[number][1]) {
-  const palette = resolvePalette(game, DEFAULT_BACKGROUND);
+  const palette = resolvePalette(game);
   const role = new Map<number, MarkRole>();
   const inks = new Map<Color, MarkRole>(
     (Object.entries(HINT_INK) as [MarkRole, Color][]).map(([r, c]) => [c, r]),

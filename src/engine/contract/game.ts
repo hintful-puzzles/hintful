@@ -1057,10 +1057,9 @@ export interface Game<
   paramConfig: ParamConfigItem<Params>[];
 
   /** RGB palette (each component 0..1), index 0 is conventionally the
-   * background. Receives the frontend default background so a game can
-   * derive its palette from the host (upstream's
-   * `frontend_default_colour`). */
-  colors(defaultBackground: Color): Color[];
+   * background. Receives the collection's board, the token itself, so a game
+   * can derive its surfaces from it. */
+  colors(board: Color): Color[];
   /** Where this palette departs from the collection's handling of the color
    * schemes: a board that is not color 0, and the bevels dark mode exchanges.
    * It names palette slots with the game's own constants, never a color. */

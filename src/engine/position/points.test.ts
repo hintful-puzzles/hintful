@@ -357,7 +357,7 @@ describe("a preference changed", () => {
     const midend = new Midend(played);
     expect(midend.newGameFromId(`6:${DESC}`)).toBeNull();
     const red = () => {
-      const dr = new RecordingDrawing(midend.getColorPalette(DEFAULT_BACKGROUND));
+      const dr = new RecordingDrawing(midend.getColorPalette());
       midend.redraw(dr);
       return opsOfKind(dr.ops, "line").filter((o) => o.color === COL_ERROR).length;
     };

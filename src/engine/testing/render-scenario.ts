@@ -15,16 +15,14 @@
  * Dev/test-only; never imported by production code.
  */
 
+import { BOARD } from "../color/palette.ts";
 import type { Game, HintStep } from "../contract/game.ts";
 import type { Color, ConfigValues, Point, Size } from "../contract/types.ts";
 import { Midend } from "../midend/midend.ts";
 import { RecordingDrawing } from "./recording-drawing.ts";
 
-/** A neutral light-gray default background, standing in for the
- * frontend's theme color (`puzzle/components/view.ts` derives one per theme).
- * Any fixed value works; it only needs to be stable so palette-derived
- * colors snapshot deterministically. */
-export const DEFAULT_BACKGROUND: Color = [0.827, 0.827, 0.827];
+/** What a test hands `Game.colors()`: the board the app paints. */
+export const DEFAULT_BACKGROUND: Color = BOARD;
 
 /** Longer than any game's animation or flash, so one tick settles the clock. */
 const SETTLE_SECONDS = 60;
@@ -54,9 +52,6 @@ export interface RenderScenario<Params, State, Move, Ui, DrawState, Mistake> {
    * misses anything drawn only once the move has landed (a dead player's
    * splat, a win flash resolving). */
   settle?: boolean;
-  /** Frontend default background fed to the game's palette. Defaults to
-   * {@link DEFAULT_BACKGROUND}. */
-  defaultBackground?: Color;
   /**
    * Buttons to send through `Midend.processInput` before capture, at `at`
    * (default the origin) — the way to reach a frame that only *input* produces.
@@ -115,7 +110,7 @@ export function renderPinnedHint<
   },
   more?: Pick<
     RenderScenario<Params, State, Move, Ui, DrawState, Mistake>,
-    "defaultBackground" | "settle" | "preferences"
+    "settle" | "preferences"
   >,
 ): RenderResult<Params, State, Move, Ui, DrawState> & {
   hint: HintStep<Move>;
@@ -155,7 +150,6 @@ function capture<Params, State, Move, Ui, DrawState, Mistake>(
   legs: number,
 ): RenderResult<Params, State, Move, Ui, DrawState> {
   const { game, id, moves, showMistakes, showHint } = scenario;
-  const defaultBackground = scenario.defaultBackground ?? DEFAULT_BACKGROUND;
 
   const midend = new Midend(game);
   const err = midend.newGameFromId(id);
@@ -194,9 +188,9 @@ function capture<Params, State, Move, Ui, DrawState, Mistake>(
   // is the settled frame.
   if (scenario.settle) midend.timer(SETTLE_SECONDS);
 
-  // Through the midend, so the recording resolves indices against the same
-  // board the app paints (the host background shifted off the extremes).
-  const palette = midend.getColorPalette(defaultBackground);
+  // Through the midend, so the recording resolves indices against the board
+  // the app paints.
+  const palette = midend.getColorPalette();
   const recording = new RecordingDrawing(palette);
   midend.redraw(recording);
 

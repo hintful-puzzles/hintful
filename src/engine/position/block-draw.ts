@@ -7,12 +7,10 @@
  * pivot of the block it turns, with an arrow the way it turns.
  */
 
-import { mkhighlight } from "../color/color-mkhighlight.ts";
-import { gentleHighlight, gentleLowlight } from "../color/palette.ts";
 import { COL_CURSOR, FIRST_GAME_SLOT } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { type MarkKind, stepMarks } from "../contract/hint-words.ts";
-import type { Color, PaletteScheme, Point, Rect } from "../contract/types.ts";
+import type { Color, Point, Rect } from "../contract/types.ts";
 import {
   drawRaisedTile,
   drawRecessedBorder,
@@ -41,6 +39,7 @@ import {
   COL_TEXT,
   COL_TILE,
   COL_WELL,
+  TILE_BEVEL,
   type TilesDraw,
   tilesColors,
 } from "./tiles.ts";
@@ -49,18 +48,10 @@ import {
 const COL_GENTLE_HIGHLIGHT = FIRST_GAME_SLOT + 6;
 const COL_GENTLE_LOWLIGHT = FIRST_GAME_SLOT + 7;
 
-export const blockScheme: Partial<PaletteScheme> = {
-  darkSwaps: [
-    [COL_HIGHLIGHT, COL_LOWLIGHT],
-    [COL_GENTLE_HIGHLIGHT, COL_GENTLE_LOWLIGHT],
-  ],
-};
-
 export function blockColors(defaultBackground: Color): Color[] {
   const out = tilesColors(defaultBackground);
-  const { background } = mkhighlight(defaultBackground);
-  out[COL_GENTLE_HIGHLIGHT] = gentleHighlight(background);
-  out[COL_GENTLE_LOWLIGHT] = gentleLowlight(background);
+  out[COL_GENTLE_HIGHLIGHT] = TILE_BEVEL.gentleHighlight;
+  out[COL_GENTLE_LOWLIGHT] = TILE_BEVEL.gentleLowlight;
   return out;
 }
 

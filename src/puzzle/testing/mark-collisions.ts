@@ -19,6 +19,7 @@
  * Dev/test-only; never imported by production code.
  */
 
+import { BOARD } from "../../engine/color/palette.ts";
 import { hasHint } from "../../engine/contract/game.ts";
 import { Midend } from "../../engine/midend/midend.ts";
 import { dealt } from "../../engine/testing/dealt.ts";
@@ -285,7 +286,7 @@ export interface MarkCensus {
 /** Every pair of a game's slots drawn as one mark in one color. */
 export function markCollisions(of: string | AnyGame): MarkCensus {
   const game = gameOf(of);
-  const defined = game.colors([0.9, 0.9, 0.9]).length;
+  const defined = game.colors(BOARD).length;
   const { light, dark } = schemePalettes(game);
   const { darkSwaps } = schemeOf(game);
   // A slot dark mode exchanges plays its partner's part in the light scheme.

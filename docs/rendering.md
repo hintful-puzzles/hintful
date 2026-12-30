@@ -90,6 +90,7 @@ These steps bind that engine code
 | – A flash that is not a win | the game flashes for a death, a loss or a dead end, or reacts to being solved |
 | Sizing | you write `computeSize` or `newDrawState`, or are tempted to guard on the tile size |
 | The palette: three layers, meaning first | you assign any slot in `colors()` |
+| – The hues, and what each one says | the game wants a color |
 | – What a board looks like: pieces on a quiet surface | you choose how a cell, a state, a given, a wall or a ruled-out mark looks |
 | – A region the puzzle gives takes a fill | the board is divided into regions, the player colors regions, or a color names a group |
 | – Pieces told apart by color, and a color's name | pieces differ by color alone, or a sentence or the help names a color |
@@ -906,6 +907,24 @@ its own, from `FIRST_GAME_SLOT` on. A test names a slot, never its number.
   color, and says why on the assignment's line or the line above**
   (§ "A board that has spent a default").
 
+### The hues, and what each one says
+
+**One hue says one thing on every board**, and the logo says the same: a grid
+of the player's violet in an amber bubble, the hint speaking.
+
+| Hue | What it says | Tokens |
+| --- | --- | --- |
+| pale blue, deep navy in dark | the board, and the surfaces that are steps off it | `BOARD`, `cellSurface`, `surfaceGrid`, `wallFill` |
+| navy ink, near-white in dark | what the puzzle gives, and every line | `INK` |
+| violet | what the player makes: a piece, an entry, a finished region | `SHADED`, `PLAYER_ENTRY`, `REGION_DONE` |
+| amber | a light, a goal, the win | `TWO[1]`, `GOAL`, `FLASH` |
+| the region fills | areas the puzzle defines | `REGION_FILLS` |
+| red | a mistake | `ERROR` |
+| green | where you are, or what you hold | `CURSOR` |
+
+A new game that wants a color looks here first: the hue that already says it is
+the one to take.
+
 ### What a board looks like: pieces on a quiet surface
 
 **Take the look of a board of pieces from the engine, by reference.** These
@@ -948,9 +967,8 @@ names the one it applies.
   followed and marked by their value and not by their cell (but where a
   `block` gesture turns them,
   [`engine/position/block-draw.ts`](../src/engine/position/block-draw.ts),
-  which turns each with its block, its bevel's edges in the `gentleHighlight`
-  and `gentleLowlight` of
-  [`palette.ts`](../src/engine/color/palette.ts) on the way round, and marks
+  which turns each with its block, its bevel's edges in the gentle
+  pair of `bevelOn` on the way round, and marks
   them by their cell), or its pieces of
   several cells as `pieces`
   ([`engine/position/pieces.ts`](../src/engine/position/pieces.ts)), which
@@ -985,7 +1003,7 @@ names the one it applies.
   line takes none of them, since beside the hint's line of the same width it
   is a pair a color-blind player cannot tell; nor does text. A hue that is
   the puzzle's own meaning stays (Map, Flood, Undead).
-- **A given is told by the cell under it** (`givenSurface`), not by a mark
+- **A given is told by the cell under it** (`GIVEN_SURFACE`), not by a mark
   on the piece.
 - **The two surfaces mean one thing everywhere.** The plain cell is "still
   yours to work" and the lifted one is "settled": a given, a locked tile, a
@@ -1133,38 +1151,40 @@ decision removed, and no test catches that in general.
 games declare nothing. It names slots and never a color: a color that is
 wrong in the dark scheme is fixed by authoring the dark value on its token.
 
-- **`darkSwaps` are the pairs dark mode exchanges.** A bevel drawn from
-  `mkhighlight` lists its `[COL_HIGHLIGHT, COL_LOWLIGHT]` to stay lit from
-  one side. A highlight used as a cursor or a selection is not a bevel and
-  stays out. A bevel built with `mkhighlightSpecific` from a base that
-  authors its dark value needs no swap.
+- **`darkSwaps` are the pairs dark mode exchanges.** A bevel whose dark
+  values are calculated lists its highlight and lowlight to stay lit from one
+  side. A highlight used as a cursor or a selection is not a bevel and stays
+  out. A bevel from `bevelOn`, or from `mkhighlightSpecific` on a base that
+  authors its dark value, authors its own and must stay out: the swap would
+  turn it over.
 - **`board` is the color the board is painted in, when it is not color 0.**
   The page around the canvas takes it. Exemplar: Untangle.
 - **A bevel's color that is also a tint or a fill takes two slots holding
   the one color, and only the bevel's is swapped.** A swap changes the dark
   value of every use of the slot, and a tint wants the opposite of what a
-  bevel wants. Exemplar: `COL_ARROW` in
-  [`position/tiles.ts`](../src/engine/position/tiles.ts).
+  bevel wants.
 
 Exemplar: [`position/pieces.ts`](../src/engine/position/pieces.ts).
 
 ### Every board is one tone
 
-**Assign `out[COL_BACKGROUND] = defaultBackground`.** The background
-`colors()` receives is already the board: `resolvePalette`
-([`color-mkhighlight.ts`](../src/engine/color/color-mkhighlight.ts)) has
-shifted it off pure white and pure black. Call `mkhighlight` only for the
-bevel trio; it derives the same background again.
+**Assign the color `colors()` receives to the background slot, and never a
+copy of it.** It is the engine's `BOARD`, handed over by `resolvePalette`
+([`color-mkhighlight.ts`](../src/engine/color/color-mkhighlight.ts)), and its
+dark value rides on the array. The page has no say in it. Call `mkhighlight`
+only for the bevel trio. The board is near white, so a highlight has little
+room above it and the lowlight carries the bevel.
 `src/puzzle/board-background.test.ts` holds every registered game to one
 board.
 
 ### Highlights from a fixed base
 
-**A highlight and lowlight from a color that is not the host background
-come from `mkhighlightSpecific(base)`, not `mkhighlight(bg)`**
-([`color-mkhighlight.ts`](../src/engine/color/color-mkhighlight.ts)). It
-extrapolates a near-extreme base toward the opposite extreme; `mkhighlight`
-never does. Exemplar: Slide's blocks.
+**A highlight and lowlight from a color that is not the board come from
+`bevelOn(face)`, where the face authors both its values and must stay put, or
+from `mkhighlightSpecific(base)`, not `mkhighlight(board)`**
+([`color-mkhighlight.ts`](../src/engine/color/color-mkhighlight.ts)). The
+last extrapolates a near-extreme base toward the opposite extreme; the others
+never do. Exemplars: a sliding tile, and Slide's blocks.
 
 ### A cue that equals the background is a bug
 

@@ -11,7 +11,7 @@
  */
 
 import { hasHint } from "../contract/game.ts";
-import type { Color, ConfigValues, Point, Size } from "../contract/types.ts";
+import type { ConfigValues, Point, Size } from "../contract/types.ts";
 import {
   CURSOR_DOWN,
   CURSOR_LEFT,
@@ -40,7 +40,6 @@ import { type RandomState, randomNew, randomUpto } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import type { AnyGame } from "./enrollment.ts";
 import { RecordingDrawing } from "./recording-drawing.ts";
-import { DEFAULT_BACKGROUND } from "./render-scenario.ts";
 import { sameState } from "./same-state.ts";
 
 export type { AnyGame };
@@ -284,12 +283,12 @@ export function probeBoard(
   reset();
   const ui = () => {
     heard.painted = false;
-    m.redraw(new RecordingDrawing(m.getColorPalette(DEFAULT_BACKGROUND)));
+    m.redraw(new RecordingDrawing(m.getColorPalette()));
     if (!heard.painted) throw new Error(`${id} painted no frame`);
     return heard.seen;
   };
   const stateDigest = () => digestOf(heard.current);
-  const palette = m.getColorPalette(DEFAULT_BACKGROUND);
+  const palette = m.getColorPalette();
   const paint = (state: unknown, ui: unknown) => {
     const dr = new RecordingDrawing(palette);
     game.redraw(dr, game.newDrawState(state, tileSize), {
@@ -589,8 +588,8 @@ export function fingerprint(m: AnyMidend): string {
  * *frame* shows. That is the honest reading of "did anything happen", and it
  * needs nothing from the game beyond the `redraw` every game already has.
  */
-function observable(m: AnyMidend, background: Color): string {
-  const recording = new RecordingDrawing(m.getColorPalette(background));
+function observable(m: AnyMidend): string {
+  const recording = new RecordingDrawing(m.getColorPalette());
   m.redraw(recording);
   return `${fingerprint(m)}|${JSON.stringify(recording.ops)}`;
 }
@@ -875,7 +874,7 @@ export function secondaryAction(game: AnyGame, id: string): SecondaryAction {
   };
   const play = (p: Point, q: Point, steps: Step[]) => {
     send(p, q, steps);
-    return observable(m, DEFAULT_BACKGROUND);
+    return observable(m);
   };
 
   /** Where a drag or a neighbor press lands. More than one direction, because a

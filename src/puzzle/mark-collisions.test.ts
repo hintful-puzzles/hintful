@@ -10,32 +10,28 @@
  * {@link DECLARED} is a ledger, one entry per meaning with its reason: slots
  * that are one meaning, or that the player tells apart by something the stroke
  * alone does not show. It is the guard's tolerance of a look-alike judged and
- * accepted. Every collision on the boards read must be declared, or be one
- * every fill board has ({@link onEveryFillBoard}), and an entry none of whose
- * pairs collides on any of them fails, so it cannot outlive its reason.
+ * accepted. Every collision on the boards read must be declared, and an entry
+ * none of whose pairs collides on any of them fails, so it cannot outlive its reason.
  */
 import { describe, expect, it } from "vitest";
 import "../generated/games.ts";
+import { COL_BACKGROUND } from "../engine/color/roles.ts";
 import type { FillPlay } from "../engine/fill/play.ts";
 import { COL_INK, fillPalette, fillSlots } from "../engine/fill/render/palette.ts";
-import { TILING_COL_PICTURES } from "../engine/fill/tiling/draw.ts";
 import { CHAIN_COLORS } from "../engine/mechanics/line-chains.ts";
 import {
   COL_EDGE,
   MOST_ROPES,
   COL_SYMBOL as ROPE_SYMBOL,
 } from "../engine/position/hooked-ropes/draw.ts";
-import { COL_RIM } from "../engine/position/movers-draw.ts";
 import { POINTS_COL_LINE, POINTS_COL_OUTLINE } from "../engine/position/points-draw.ts";
+import { COL_TILE } from "../engine/position/tiles.ts";
 import { COL_SYMBOL } from "../engine/position/tubes-balls.ts";
 import { FIXTURE_GAMES } from "../engine/testing/fixture-games.ts";
 import type { AnyGame } from "../engine/testing/input-probe.ts";
 import type { DrawOp } from "../engine/testing/recording-drawing.ts";
 import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";
-import * as chaining from "../generated/engine/testing/fixtures/chaining/chaining.compiled.ts";
 import * as framing from "../generated/engine/testing/fixtures/framing/framing.compiled.ts";
-import * as matching from "../generated/engine/testing/fixtures/matching/matching.compiled.ts";
-import * as numbering from "../generated/engine/testing/fixtures/numbering/numbering.compiled.ts";
 import * as tallying from "../generated/engine/testing/fixtures/tallying/tallying.compiled.ts";
 import * as boats from "../generated/games/boats/boats.compiled.ts";
 import * as galaxies from "../generated/games/galaxies/galaxies.compiled.ts";
@@ -70,9 +66,6 @@ const pairsOf = ({ among, against }: Declared): string[] =>
     among.filter((a) => a !== b).map((a) => key([a, b])),
   );
 
-const NUMBER_ON_A_PIECE =
-  "one number, in ink on an open cell and in white on a dark piece; the dark scheme lightens both";
-
 /** The `n` slots from `first` on, one for each of a game's colors. */
 const family = (first: number, n: number): number[] =>
   Array.from({ length: n }, (_, i) => first + i);
@@ -82,13 +75,6 @@ const family = (first: number, n: number): number[] =>
 const BALL_SYMBOLS: Declared = {
   among: family(COL_SYMBOL + 2, 4),
   why: "two colors' symbols, each on a ball or a string's tie of its own color, a square apart from a diamond by its corners and a plus from a cross by its angle",
-};
-
-/** The marked mover's symbol, on it and on its goal. */
-const GOAL_SYMBOL: Declared = {
-  among: [COL_SYMBOL],
-  against: [COL_RIM],
-  why: "one symbol, on the marked mover and in the frame of the square it is bound for, which it says is its own",
 };
 
 /** A rope's symbol, in the corners of its sockets' plates and on its pegs, and
@@ -102,12 +88,6 @@ const countBesideWaves = (play: FillPlay): Declared => ({
   among: [COL_INK],
   against: [fillSlots(play).painted.get("sea")?.slot[1] ?? -1],
   why: "a count beside the grid and the waves of a square the puzzle gave as water: a digit outside the grid, a tilde inside it",
-});
-
-const numberOnAPiece = (play: FillPlay, onEdges = false): Declared => ({
-  among: [COL_INK],
-  against: [fillSlots(play, onEdges).COL_NUMBER_LIGHT],
-  why: NUMBER_ON_A_PIECE,
 });
 
 const frameBesideLine = (play: FillPlay): Declared => ({
@@ -128,27 +108,6 @@ const numberOnALineDisc = (play: FillPlay): Declared => ({
   why: "one number, in ink on an open disc or on a pale filled one, whose color says which pair it is",
 });
 
-/** The compiled module of every game and fixture, for those on the fill
- * board. */
-const MODULES = import.meta.glob<{ play?: FillPlay; answerSort?: string }>(
-  [
-    "../generated/games/*/*.compiled.ts",
-    "../generated/engine/testing/fixtures/*/*.compiled.ts",
-  ],
-  { eager: true },
-);
-
-/** What one meaning on every fill board, by its palette's own making, so no
- * game declares it. The fixtures that do are what fails if it stops
- * colliding. */
-function onEveryFillBoard(id: string): Declared[] {
-  const module = Object.entries(MODULES).find(([path]) =>
-    path.endsWith(`/${id}.compiled.ts`),
-  )?.[1];
-  if (module?.play === undefined || module.answerSort === undefined) return [];
-  return [numberOnAPiece(module.play, module.answerSort === "edge")];
-}
-
 /** A board of points draws its lines and its frame in ink. */
 const lineBesideFrame = {
   among: [POINTS_COL_LINE],
@@ -156,14 +115,14 @@ const lineBesideFrame = {
   why: "a line beside the board's frame: a line ends at a point at each end",
 };
 
-const FLEECE_IN_ITS_RIM: Declared = {
-  among: [TILING_COL_PICTURES],
-  against: [TILING_COL_PICTURES + 3],
-  why: "a sheep's white fleece inside its own ink rim, which is white too in the dark scheme",
+/** The ground an arrow stands on, beside the tiles: both are the paper. */
+const TILE_ON_THE_PAPER: Declared = {
+  among: [COL_BACKGROUND],
+  against: [COL_TILE],
+  why: "a tile and the ground the arrows stand on are one paper; the tile is raised from it by its bevel and sits in a frame",
 };
 
 const DECLARED: Record<string, Declared[]> = {
-  backstop: [GOAL_SYMBOL],
   ballsort: [BALL_SYMBOLS],
   boats: [countBesideWaves(boats.play)],
   galaxies: [
@@ -176,8 +135,6 @@ const DECLARED: Record<string, Declared[]> = {
   knots: [ROPE_SYMBOLS],
   path: [numberOnALineDisc(path.play)],
   rect: [frameBesideLine(rect.play)],
-  penning: [FLEECE_IN_ITS_RIM],
-  sheepfold: [FLEECE_IN_ITS_RIM],
   // A picture board with no numerals, its areas walled.
   rome: [
     {
@@ -189,6 +146,7 @@ const DECLARED: Record<string, Declared[]> = {
       why: "a given arrow's shaft beside an area's wall: the arrow has a head and sits inside a square, the wall on its edge",
     },
   ],
+  sixteen: [TILE_ON_THE_PAPER],
   untangle: [lineBesideFrame],
   // A word's color pale enough in the light scheme that its letters take ink,
   // as an open letter's does.
@@ -200,13 +158,10 @@ const DECLARED: Record<string, Declared[]> = {
   ],
   // The fixtures, each drawing what the game it is cut from draws.
   webbing: [lineBesideFrame],
-  chaining: [numberOnALineDisc(chaining.play)],
   framing: [frameBesideLine(framing.play)],
-  numbering: [numberOnAPiece(numbering.play)],
-  matching: [numberOnAPiece(matching.play, true)],
   hanging: [BALL_SYMBOLS],
-  stopping: [GOAL_SYMBOL],
   reaching: [BALL_SYMBOLS],
+  rolling: [TILE_ON_THE_PAPER],
   tallying: [countBesideWaves(tallying.play)],
   tubing: [BALL_SYMBOLS],
 };
@@ -337,9 +292,7 @@ describe("no two unrelated marks are one color and one shape", () => {
       // Frames that painted next to nothing would pass everything below.
       expect(census.marks.size).toBeGreaterThanOrEqual(3);
       const declarations = DECLARED[id] ?? [];
-      const covered = new Set(
-        [...declarations, ...onEveryFillBoard(id)].flatMap(pairsOf),
-      );
+      const covered = new Set(declarations.flatMap(pairsOf));
       const undeclared = census.collisions
         .filter((c) => !covered.has(key([c.a, c.b])))
         .map(

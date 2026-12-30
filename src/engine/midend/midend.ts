@@ -14,7 +14,6 @@
 
 import { paletteSchemeOf, resolvePalette } from "../color/color-mkhighlight.ts";
 import { darkValue } from "../color/color-token.ts";
-import { WHITE } from "../color/colors.ts";
 import { HINT_INK } from "../color/palette.ts";
 import { DESC_MALFORMED, loadDesc } from "../contract/desc-error.ts";
 import {
@@ -293,10 +292,10 @@ export interface EngineCore {
   /** As {@link setPreferences}, with every preference not in `values` put back
    * to its default. */
   replacePreferences(values: ConfigValues): void;
-  getColorPalette(defaultBackground: Color): Color[];
+  getColorPalette(): Color[];
   /** The authored dark-mode value of each palette index that has one; see
    * the implementation on {@link Midend}. */
-  darkPalette(defaultBackground: Color): Record<number, Color>;
+  darkPalette(): Record<number, Color>;
   preferredSize(): Size;
   /** Pick the largest integer tile size whose board fits `maxSize`, record it,
    * and return the board's pixel size at it.
@@ -1332,9 +1331,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
 
   hintInkIndices(): readonly number[] {
     const inks = new Set<Color>(Object.values(HINT_INK));
-    // Which slot holds an ink does not depend on the background: white is
-    // one the app hands.
-    return resolvePalette(this.game, WHITE).flatMap((c, i) => (inks.has(c) ? [i] : []));
+    return resolvePalette(this.game).flatMap((c, i) => (inks.has(c) ? [i] : []));
   }
 
   hideHintReference(index: number | null): void {
@@ -1790,12 +1787,9 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     this.prefs.applyTo(this.ui);
   }
 
-  /** The game's palette against `defaultBackground` — the host's color, which
-   * `resolvePalette` shifts off the extremes before the game sees it, so every
-   * game's board sits at one tone whether or not its own `colors()` calls
-   * `mkhighlight`. */
-  getColorPalette(defaultBackground: Color): Color[] {
-    return resolvePalette(this.game, defaultBackground);
+  /** The game's palette on the collection's board (`resolvePalette`). */
+  getColorPalette(): Color[] {
+    return resolvePalette(this.game);
   }
 
   /**
@@ -1812,9 +1806,9 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * `utils/color.ts`'s calculation, which lets a scheme be authored token by
    * token.
    */
-  darkPalette(defaultBackground: Color): Record<number, Color> {
+  darkPalette(): Record<number, Color> {
     const out: Record<number, Color> = {};
-    resolvePalette(this.game, defaultBackground).forEach((color, i) => {
+    resolvePalette(this.game).forEach((color, i) => {
       const dark = color && darkValue(color);
       if (dark) out[i] = [...dark] as Color;
     });
@@ -2196,7 +2190,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     at: Pick<AnimationFrame<State>, "prev" | "dir" | "time">,
   ): { calls: readonly string[]; marks: number[][] } {
     // The ring ink is the palette's second-last (`resolvePalette`).
-    const ringInk = resolvePalette(this.game, WHITE).length - 2;
+    const ringInk = resolvePalette(this.game).length - 2;
     const drawn = (hidden: number | null) => {
       const log = new CallLog(ringInk);
       this.drawFrameApart(log, hidden, at);

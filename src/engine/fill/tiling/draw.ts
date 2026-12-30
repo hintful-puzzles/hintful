@@ -106,7 +106,7 @@ const COL_PENCIL_BODY = FIRST_GAME_SLOT + 5;
 /** The washes of a face marked 1 and 2 (`play.faces`), on a board that marks
  * them, and past them the colors of the pictures on its faces. */
 const COL_FACE = FIRST_GAME_SLOT + 6;
-export const TILING_COL_PICTURES = COL_FACE + 2;
+const TILING_COL_PICTURES = COL_FACE + 2;
 
 /** The colors an edge draws in, in paint order: a later one lies over. */
 const PHASES = [

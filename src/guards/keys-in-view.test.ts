@@ -33,7 +33,6 @@ import {
 import { REGISTERED_GAMES } from "../engine/testing/enrollment.ts";
 import { type AnyMidend, probeBoard } from "../engine/testing/input-probe.ts";
 import { type DrawOp, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
-import { DEFAULT_BACKGROUND } from "../engine/testing/render-scenario.ts";
 import { itOverWholeSweep } from "../engine/testing/slow.ts";
 
 const KEYS = [
@@ -94,7 +93,7 @@ function corners(op: DrawOp): (readonly [number, number])[] {
 /** What the board draws of its cursor, or `null` for nothing. */
 function drawnOfCursor(m: AnyMidend): Rect | null {
   const frame = (hidden: "cursor" | null) => {
-    const dr = new RecordingDrawing(m.getColorPalette(DEFAULT_BACKGROUND));
+    const dr = new RecordingDrawing(m.getColorPalette());
     m.drawApart(dr, hidden);
     return new Map(dr.ops.map((op) => [JSON.stringify(op), op]));
   };

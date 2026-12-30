@@ -25,13 +25,13 @@ import { mkhighlight } from "../../color/color-mkhighlight.ts";
 import { PURPLE, YELLOW_WASH } from "../../color/colors.ts";
 import {
   cellSurface,
+  GIVEN_SURFACE,
   GOAL_WASH,
   GRID_DARK,
-  givenSurface,
   highlightWash,
   INK,
+  PLAYER_ENTRY,
   pencilColor,
-  playerEntryColor,
   surfaceGrid,
 } from "../../color/palette.ts";
 import {
@@ -127,7 +127,8 @@ export const SEQUENCE_PATH = FIRST_GAME_SLOT + 5;
 export const SEQUENCE_ARROW = FIRST_GAME_SLOT + 6;
 /** An arrow's number once it is on the board. */
 export const SEQUENCE_DONE = FIRST_GAME_SLOT + 7;
-/** The disc in the ring round the first number. */
+/** The disc in the ring round the first number: the board's own color, a step
+ * off both a plain square and a given's. */
 const COL_START = FIRST_GAME_SLOT + 8;
 /** The square held: a fill under its number, so the wash. */
 export const SEQUENCE_HELD = FIRST_GAME_SLOT + 9;
@@ -140,17 +141,17 @@ export const SEQUENCE_LINK = FIRST_GAME_SLOT + 12;
 export const SEQUENCE_OFFERED = FIRST_GAME_SLOT + 11;
 
 function colors(defaultBackground: Color): Color[] {
-  const { background, highlight, lowlight } = mkhighlight(defaultBackground);
+  const { background, lowlight } = mkhighlight(defaultBackground);
   const out = rolePalette(background);
   out[SEQUENCE_CELL] = cellSurface(background);
-  out[SEQUENCE_GIVEN] = givenSurface(background);
+  out[SEQUENCE_GIVEN] = GIVEN_SURFACE;
   out[COL_GRID] = surfaceGrid(background);
   out[SEQUENCE_INK] = INK;
-  out[SEQUENCE_ENTRY] = playerEntryColor(background);
+  out[SEQUENCE_ENTRY] = PLAYER_ENTRY;
   out[SEQUENCE_PATH] = GRID_DARK;
   out[SEQUENCE_ARROW] = YELLOW_WASH;
   out[SEQUENCE_DONE] = lowlight;
-  out[COL_START] = highlight;
+  out[COL_START] = background;
   out[SEQUENCE_HELD] = highlightWash(background);
   out[SEQUENCE_TARGET] = GOAL_WASH;
   out[SEQUENCE_OFFERED] = pencilColor(background);

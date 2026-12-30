@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mkhighlightBackground } from "../color/color-mkhighlight.ts";
 import { darkValue, token } from "../color/color-token.ts";
-import { HINT_RING, HINT_STRIPES } from "../color/palette.ts";
+import { BOARD, HINT_RING, HINT_STRIPES } from "../color/palette.ts";
 import { ColorWord } from "../contract/color-word.ts";
 import { DESC_MALFORMED } from "../contract/desc-error.ts";
 import { dealGaveUp, difficultyItem } from "../contract/difficulty.ts";
@@ -975,16 +974,10 @@ describe("Midend palette + teardown (adapter-facing)", () => {
     colors: (bg: Color) => [bg, token([0, 0, 0], [1, 1, 1]), [0.5, 0.5, 0.5]],
   } as unknown as typeof fakeGame;
 
-  it("getColorPalette hands the game the frontend's background, shifted off the extremes", () => {
-    // The background is an *input*: a game derives washes from it (the dark
-    // scheme relies on that, passing pure white so `background × 0.9` still
-    // works), so swallowing it would silently flatten every derived color. It
-    // arrives shifted off pure white/black (`resolvePalette`), so every game
-    // paints one board tone; a mid-range color passes through untouched.
-    const m = new Midend(withPalette);
-    expect(m.getColorPalette([0.2, 0.4, 0.6])[0]).toEqual([0.2, 0.4, 0.6]);
-    expect(m.getColorPalette([1, 1, 1])[0]).toEqual(mkhighlightBackground([1, 1, 1]));
-    expect(m.getColorPalette([1, 1, 1])[0][0]).toBeLessThan(1);
+  it("getColorPalette hands the game the engine's board, token and all", () => {
+    // The board is an input: a game derives its surfaces from it, and its dark
+    // value rides on the array, so a copy would lose it.
+    expect(new Midend(withPalette).getColorPalette()[0]).toBe(BOARD);
   });
 
   it("darkPalette reports only the indices whose token authored a dark value", () => {
@@ -992,15 +985,15 @@ describe("Midend palette + teardown (adapter-facing)", () => {
     // the way to the frontend — so it is read off here and sent as plain data.
     // An *absent* index is meaningful: it means "adapt this by calculation",
     // which is what lets the scheme be authored token by token.
-    const dark = new Midend(withPalette).darkPalette([1, 1, 1]);
+    const dark = new Midend(withPalette).darkPalette();
     // Indices 3 and 4 are the ring and stripes inks `resolvePalette` adds
     // after the game's three.
     expect(dark).toEqual({
+      0: [...(darkValue(BOARD) ?? [])],
       1: [1, 1, 1],
       3: [...(darkValue(HINT_RING) ?? [])],
       4: [...(darkValue(HINT_STRIPES) ?? [])],
     });
-    expect(Object.hasOwn(dark, "0")).toBe(false);
     expect(Object.hasOwn(dark, "2")).toBe(false);
   });
 

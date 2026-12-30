@@ -22,8 +22,8 @@
  * around it stepping back rather than by it stepping forward.
  *
  * - the **target** is the palest thing on the board, because it names the goal;
- * - the **floor** is the board itself: a surface earns no contrast, and empty
- *   floor is the thing a player is hunting for, so it reads as space;
+ * - the **floor** is a cell's surface: it earns no contrast, and empty floor is
+ *   the thing a player is hunting for, so it reads as space;
  * - an **ordinary block** is an object resting on that floor;
  * - the **main block** is the object that matters, and carries hue as well as
  *   weight;
@@ -34,8 +34,18 @@
  */
 
 import type { Color } from "../contract/types.ts";
-import { mix, scale } from "./color-token.ts";
+import { darkValue, mix, scale, token } from "./color-token.ts";
 import { GRAY, GRAY_BOLD } from "./colors.ts";
+import { cellSurface } from "./palette.ts";
+
+/** The floor: a step below the paper in the light scheme, where the target has
+ * to be paler than it and a bevel needs room below white. The dark board
+ * itself has that room. */
+export const floorMaterial = (board: Color): Color => {
+  const dark = darkValue(board);
+  const face = cellSurface(board);
+  return dark ? token([...face], dark) : [...face];
+};
 
 export const wallMaterial = (background: Color): Color => scale(background, 0.58);
 
@@ -59,12 +69,10 @@ export const mainBlockMaterial = (background: Color): Color => [
 ];
 
 /** The target: the board with its green channel taken to the board's own
- * highlight. */
-export const goalMaterial = (background: Color, highlight: Color): Color => [
-  background[0],
-  highlight[1],
-  background[2],
-];
+ * highlight. Its dark value is authored: a green standing above the floor, so
+ * the goal is a light in both schemes. */
+export const goalMaterial = (background: Color, highlight: Color): Color =>
+  token([background[0], highlight[1], background[2]], [0.12, 0.36, 0.22]);
 
 /** A held block's color, raised as upstream raises it: two parts `src` to one
  * part `limit`, its own highlight. */

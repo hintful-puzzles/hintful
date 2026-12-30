@@ -1226,14 +1226,14 @@ export class Puzzle {
     return this.workerPuzzle.replacePreferences(values);
   }
 
-  public async getColorPalette(defaultBackground: Color): Promise<Color[]> {
-    return this.workerPuzzle.getColorPalette(defaultBackground);
+  public async getColorPalette(): Promise<Color[]> {
+    return this.workerPuzzle.getColorPalette();
   }
 
   /** The authored dark-mode value (sRGB) of each palette index whose token
    * states one. An absent index is adapted by calculation instead. */
-  public async darkPalette(defaultBackground: Color): Promise<Record<number, Color>> {
-    return this.workerPuzzle.darkPalette(defaultBackground);
+  public async darkPalette(): Promise<Record<number, Color>> {
+    return this.workerPuzzle.darkPalette();
   }
 
   /** The space the fitted board was last sized for; `null` until size() has

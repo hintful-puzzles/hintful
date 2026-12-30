@@ -28,8 +28,8 @@ import { getTsGame } from "../../src/engine/midend/registry.ts";
 import { puzzleIds } from "../../src/puzzle/main/catalog.ts";
 import "../../src/generated/games.ts";
 
-/** The same light host background `palette.test.ts` uses. */
-const BG: Color = [0.827, 0.827, 0.827];
+/** The board every game is handed. */
+const BG: Color = roles.BOARD;
 
 /** A second, deliberately non-gray background, so the report can say whether an
  * entry tracks the board. */
@@ -182,7 +182,7 @@ it("regenerates the color inventory", () => {
       `${sharedCount} (${Math.round((100 * sharedCount) / total)}%) are a token ` +
       `from the table outright; the other ${localCount + derivedCount} are ` +
       `computed from tokens by a shared function — ${derivedCount} of them ` +
-      `relative to the host background, ${localCount} not (a bevel trio built ` +
+      `relative to the board, ${localCount} not (a bevel trio built ` +
       "from a token's own value).\n",
   );
   lines.push("## Per game\n");

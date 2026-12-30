@@ -10,7 +10,7 @@ import * as chaining from "../../../generated/engine/testing/fixtures/chaining/c
 import * as threading from "../../../generated/engine/testing/fixtures/threading/threading.compiled.ts";
 import * as pearl from "../../../generated/games/pearl/pearl.compiled.ts";
 import { BLACK, FREE, WHITE } from "../../color/colors.ts";
-import { DRAG_ADD, DRAG_REMOVE, givenSurface, wallFill } from "../../color/palette.ts";
+import { DRAG_ADD, DRAG_REMOVE, GIVEN_SURFACE, wallFill } from "../../color/palette.ts";
 import { COL_CURSOR, COL_ERROR, COL_FLASH, COL_FLASH_LEAD } from "../../color/roles.ts";
 import { UI_UPDATE } from "../../contract/game.ts";
 import { carrier } from "../../hint/carried.ts";
@@ -599,7 +599,7 @@ describe("a stroke on a board of lines through numbers", () => {
       ),
       /** How many discs have the hollow of a number whose lines are open. */
       open: recording.ops.filter(
-        (o) => o.op === "circle" && inks(o.fill) === String(givenSurface([1, 1, 1])),
+        (o) => o.op === "circle" && inks(o.fill) === String(GIVEN_SURFACE),
       ).length,
     };
   };

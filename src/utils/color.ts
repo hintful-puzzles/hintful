@@ -148,21 +148,3 @@ function adjustChromatic([l, c, h]: OKLCH, bgl: number): OKLCH {
  */
 export const darkModeColor = (lch: OKLCH, bgl: number): OKLCH =>
   isGrayChroma(lch[1]) ? invertLightness(lch, bgl) : adjustChromatic(lch, bgl);
-
-/**
- * If lch is a gray color, apply the hue of the tint color to it,
- * adjusting chroma to approximate the tint color's own "colorfulness".
- * If lch is not a gray color, return it unchanged.
- */
-export function tintGrays(lch: OKLCH, tint: OKLCH): OKLCH {
-  let [l, c, h] = lch;
-  if (isGrayChroma(c)) {
-    // Hunt Effect compensation (see above).
-    const k = 0.5;
-    const epsilon = 0.05;
-    const [tl, tc, th] = tint;
-    c = tc * (tl / (l + epsilon)) ** k;
-    h = th;
-  }
-  return [l, c, h];
-}

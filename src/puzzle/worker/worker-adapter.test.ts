@@ -248,7 +248,7 @@ describe("TsWorkerPuzzle — marks a move carries off", () => {
     Reflect.set(worker, "activateTimer", () => {});
     worker.newGame();
     worker.size({ w: 500, h: 500 });
-    const palette = engine.getColorPalette([1, 1, 1]);
+    const palette = engine.getColorPalette();
     worker.setDrawingPalette(
       palette.map((_, i) => `ink ${i}`),
       "light",

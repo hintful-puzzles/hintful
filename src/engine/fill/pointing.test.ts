@@ -12,8 +12,8 @@ import {
   ERROR_WASH,
   GOAL_WASH,
   INK,
+  PLAYER_ENTRY,
   pencilColor,
-  playerEntryColor,
 } from "../color/palette.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import {
@@ -132,7 +132,7 @@ function tipOf(lines: readonly Line[]): { x: number; y: number } {
 }
 
 describe("a board of numbers drawn as arrows", () => {
-  const entry = slotsOf(playerEntryColor(DEFAULT_BACKGROUND));
+  const entry = slotsOf(PLAYER_ENTRY);
   const pencil = slotsOf(pencilColor(DEFAULT_BACKGROUND));
   const ink = slotsOf(INK);
 
@@ -355,7 +355,7 @@ describe("a board whose every piece points, played by its way", () => {
 
   it("previews the dragged arrow, as the board would be left", () => {
     const { shown } = dragFrom(b, game.newUi(b), open, [0, 1]);
-    const entry = slotsOf(playerEntryColor(DEFAULT_BACKGROUND));
+    const entry = slotsOf(PLAYER_ENTRY);
     const lines = linesIn(shown, open, entry);
     expect(lines).toHaveLength(3);
     // Value 2 points down: its tip is its lowest point.

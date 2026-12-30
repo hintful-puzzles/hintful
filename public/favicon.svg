@@ -1,21 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <!--
-    The Hintful Puzzles mark: a puzzle grid with one cell lit.
+    The Hintful Puzzles mark: a puzzle grid, speaking. The seven cells the
+    player has filled are an H.
     Drawn for this project; not derived from any other logo. Also the source
-    of every generated PWA icon (vite.config.ts, pwaAssets), so it carries its
-    own background and reads at 16 px.
+    of every generated PWA icon (`vite-plugins/offline.ts`, pwaAssets), so its
+    cells are large enough for the H to hold at 16 px.
   -->
   <title>Hintful Puzzles</title>
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="#1f4e8c"/>
-  <g fill="#e8f3ff">
-    <rect x="10"   y="10"   width="13" height="13" rx="3"/>
-    <rect x="25.5" y="10"   width="13" height="13" rx="3"/>
-    <rect x="41"   y="10"   width="13" height="13" rx="3"/>
-    <rect x="10"   y="25.5" width="13" height="13" rx="3"/>
-    <rect x="41"   y="25.5" width="13" height="13" rx="3"/>
-    <rect x="10"   y="41"   width="13" height="13" rx="3"/>
-    <rect x="25.5" y="41"   width="13" height="13" rx="3"/>
-    <rect x="41"   y="41"   width="13" height="13" rx="3"/>
+  <path d="M14 1H50A13 13 0 0 1 63 14V42A13 13 0 0 1 50 55H28L15 63.5V55H14A13 13 0 0 1 1 42V14A13 13 0 0 1 14 1Z" fill="#ffd065"/>
+  <g fill="#6d22cf">
+    <rect x="9.7" y="5.7" width="13.4" height="13.4" rx="2.5"/>
+    <rect x="40.9" y="5.7" width="13.4" height="13.4" rx="2.5"/>
+    <rect x="9.7" y="21.3" width="13.4" height="13.4" rx="2.5"/>
+    <rect x="25.3" y="21.3" width="13.4" height="13.4" rx="2.5"/>
+    <rect x="40.9" y="21.3" width="13.4" height="13.4" rx="2.5"/>
+    <rect x="9.7" y="36.9" width="13.4" height="13.4" rx="2.5"/>
+    <rect x="40.9" y="36.9" width="13.4" height="13.4" rx="2.5"/>
   </g>
-  <rect x="25.5" y="25.5" width="13" height="13" rx="3" fill="#ffc83d"/>
+  <g fill="#ffffff">
+    <rect x="25.3" y="5.7" width="13.4" height="13.4" rx="2.5"/>
+    <rect x="25.3" y="36.9" width="13.4" height="13.4" rx="2.5"/>
+  </g>
 </svg>

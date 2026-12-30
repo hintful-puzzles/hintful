@@ -22,8 +22,8 @@ import {
 import { TWO } from "../../color/colors.ts";
 import {
   cellSurface,
+  GIVEN_SURFACE,
   GRID_DARK,
-  givenSurface,
   INK,
   PENCIL_BODY,
   pencilColor,
@@ -115,7 +115,7 @@ function colors(background: Color): Color[] {
   out[COL_ENDPOINT] = TWO[0];
   out[COL_BORDER] = surfaceGrid(background);
   out[COL_CELL] = cellSurface(background);
-  out[COL_LOCKED] = givenSurface(background);
+  out[COL_LOCKED] = GIVEN_SURFACE;
   out[COL_PENCIL] = pencilColor(background);
   out[COL_PENCIL_BODY] = PENCIL_BODY;
   return out;

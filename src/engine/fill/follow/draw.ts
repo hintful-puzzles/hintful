@@ -14,7 +14,7 @@ import { BLUE_BOLD, PURPLE, WHITE } from "../../color/colors.ts";
 import {
   CHAIN_FILLS,
   cellSurface,
-  givenSurface,
+  GIVEN_SURFACE,
   HELD,
   INK,
   surfaceGrid,
@@ -156,7 +156,7 @@ const emptyArrowDim = (background: Color): Color => mix(background, INK, 0.1);
 
 /** A chain's fill **washed halfway into the board**: how a square shows its
  * chain while something else holds the player's attention. Relative to the
- * board rather than authored, so it stays a wash under any host background. */
+ * board rather than authored, so it stays a wash whatever the board's color. */
 const washedChainFill = (background: Color, fill: Color): Color =>
   mix(background, fill, 0.5);
 
@@ -168,7 +168,7 @@ function buildPalette(background: Color): Color[] {
   const ret = rolePalette(background);
 
   ret[COL_CELL] = cellSurface(background);
-  ret[COL_GIVEN] = givenSurface(background);
+  ret[COL_GIVEN] = GIVEN_SURFACE;
 
   ret[COL_NUMBER] = INK;
   ret[COL_ARROW] = INK;

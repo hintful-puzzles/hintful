@@ -372,7 +372,8 @@ it("declares no shared role fewer than two games take", () => {
     .map((name) => ({
       name,
       games: [...(takenBy.get(name) ?? [])].sort(),
-      owed: name.startsWith("HINT_") ? 0 : 2,
+      // A hint's inks and the board are handed to every game by the engine.
+      owed: name.startsWith("HINT_") || name === "BOARD" ? 0 : 2,
     }))
     .filter(({ games, owed }) => games.length < owed)
     .map(({ name, games }) => `${name}: ${games.join(", ") || "no game"}`);

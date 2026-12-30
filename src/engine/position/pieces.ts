@@ -7,10 +7,11 @@
  */
 
 import { coord } from "../board/geometry.ts";
-import { mkhighlight, mkhighlightSpecific } from "../color/color-mkhighlight.ts";
+import { mkhighlightSpecific } from "../color/color-mkhighlight.ts";
 import { RED } from "../color/colors.ts";
 import {
   blockMaterial,
+  floorMaterial,
   goalMaterial,
   mainBlockMaterial,
   raisedMaterial,
@@ -93,21 +94,18 @@ export const COL_BLOCK = FIRST_GAME_SLOT + 18;
  * value. */
 export const COL_PIECES_CURSOR = FIRST_GAME_SLOT + 21;
 
-/** Every material's bevel but the target's, which is flat. */
+/** The bevels the dark scheme calculates: not the target's, which is flat, nor
+ * the floor's, whose dark values are authored the right way up. */
 export const piecesScheme: Partial<PaletteScheme> = {
-  darkSwaps: [
-    COL_FLOOR,
-    COL_GRABBED,
-    COL_MAIN,
-    COL_MAIN_GRABBED,
-    COL_WALL,
-    COL_BLOCK,
-  ].map((face): [number, number] => [face + 1, face + 2]),
+  darkSwaps: [COL_GRABBED, COL_MAIN, COL_MAIN_GRABBED, COL_WALL, COL_BLOCK].map(
+    (face): [number, number] => [face + 1, face + 2],
+  ),
 };
 
-export function piecesColors(defaultBackground: Color): Color[] {
-  const { background, highlight, lowlight } = mkhighlight(defaultBackground);
-  const out = rolePalette(background);
+export function piecesColors(board: Color): Color[] {
+  const out = rolePalette(board);
+  const floor = mkhighlightSpecific(floorMaterial(board));
+  const background = floor.base;
   type Trio = ReturnType<typeof mkhighlightSpecific>;
   const put = (face: number, trio: Trio): void => {
     const slots = materialAt(face);
@@ -122,7 +120,7 @@ export function piecesColors(defaultBackground: Color): Color[] {
     lowlight: raisedMaterial(trio.lowlight, trio.highlight),
   });
 
-  put(COL_FLOOR, { base: background, highlight, lowlight });
+  put(COL_FLOOR, floor);
   const block = mkhighlightSpecific(blockMaterial(background));
   put(COL_BLOCK, block);
   put(COL_GRABBED, held(block));
@@ -130,7 +128,7 @@ export function piecesColors(defaultBackground: Color): Color[] {
   const main = mkhighlightSpecific(mainBlockMaterial(background));
   put(COL_MAIN, main);
   put(COL_MAIN_GRABBED, held(main));
-  put(COL_TARGET, mkhighlightSpecific(goalMaterial(background, highlight)));
+  put(COL_TARGET, mkhighlightSpecific(goalMaterial(background, floor.highlight)));
 
   // `palette.ts`'s `CURSOR` is green, but green is spent on the target: a
   // green mark elsewhere would read as "the target is here", and one on the

@@ -6,12 +6,12 @@
  * that does goes round the edge, and each has its arrows at its ends.
  */
 
-import { mkhighlight } from "../color/color-mkhighlight.ts";
-import { cellSurface, givenSurface, INK } from "../color/palette.ts";
+import { bevelOn, mkhighlight } from "../color/color-mkhighlight.ts";
+import { cellSurface, INK, TILE_FACE } from "../color/palette.ts";
 import { FIRST_GAME_SLOT, rolePalette } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { type MarkKind, SQUARE, stepMarks } from "../contract/hint-words.ts";
-import type { Color, PaletteScheme, Point, Size } from "../contract/types.ts";
+import type { Color, Point, Size } from "../contract/types.ts";
 import { drawRecessedBorder, raisedBevelWidth } from "../render/draw.ts";
 import {
   drawNumberedTile,
@@ -61,12 +61,10 @@ export const pieceKind = ({ tiles }: TilesDraw): MarkKind<number> => ({
 export const COL_TEXT = FIRST_GAME_SLOT;
 export const COL_HIGHLIGHT = FIRST_GAME_SLOT + 1;
 export const COL_LOWLIGHT = FIRST_GAME_SLOT + 2;
-/** A tile's face: the lifted surface, so what the player moves stands off the
- * well in both schemes. */
+/** A tile's face. */
 export const COL_TILE = FIRST_GAME_SLOT + 3;
 export const COL_WELL = FIRST_GAME_SLOT + 4;
-/** An arrow: the bevel's lowlight in a slot of its own, which the dark
- * scheme's swap leaves alone. */
+/** An arrow: a mid gray in both schemes. */
 const COL_ARROW = FIRST_GAME_SLOT + 5;
 
 const ARROW_INKS = { plain: COL_ARROW, outline: COL_TEXT };
@@ -77,17 +75,16 @@ const INKS = {
   lowlight: COL_LOWLIGHT,
 };
 
-export const tilesScheme: Partial<PaletteScheme> = {
-  darkSwaps: [[COL_HIGHLIGHT, COL_LOWLIGHT]],
-};
+/** A tile's edges, right way up in each scheme. */
+export const TILE_BEVEL = bevelOn(TILE_FACE);
 
 export function tilesColors(defaultBackground: Color): Color[] {
-  const { background, highlight, lowlight } = mkhighlight(defaultBackground);
+  const { background, lowlight } = mkhighlight(defaultBackground);
   const out = rolePalette(background);
   out[COL_TEXT] = INK;
-  out[COL_HIGHLIGHT] = highlight;
-  out[COL_LOWLIGHT] = lowlight;
-  out[COL_TILE] = givenSurface(background);
+  out[COL_HIGHLIGHT] = TILE_BEVEL.highlight;
+  out[COL_LOWLIGHT] = TILE_BEVEL.lowlight;
+  out[COL_TILE] = TILE_FACE;
   out[COL_WELL] = cellSurface(background);
   out[COL_ARROW] = lowlight;
   return out;

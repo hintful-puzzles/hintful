@@ -5,7 +5,7 @@
 import { mkhighlight } from "../../color/color-mkhighlight.ts";
 import {
   cellSurface,
-  givenSurface,
+  GIVEN_SURFACE,
   HELD,
   highlightWash,
   INK,
@@ -37,7 +37,7 @@ export function colors(background: Color): Color[] {
   const out = rolePalette(background);
   out[COL_LINE] = INK;
   out[COL_HELD] = HELD;
-  out[COL_SETTLED] = givenSurface(background);
+  out[COL_SETTLED] = GIVEN_SURFACE;
   out[COL_POSSIBLE] = mkhighlight(background).lowlight;
   // A wash, not the cursor ring: the green a ring takes is an island a line is
   // being drawn from.

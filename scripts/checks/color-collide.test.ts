@@ -26,6 +26,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { it } from "vitest";
+import { BOARD } from "../../src/engine/color/palette.ts";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
 import { puzzleIds } from "../../src/puzzle/main/catalog.ts";
 import { colorToOKLCH, isGrayChroma, type OKLCH } from "../../src/utils/color.ts";
@@ -68,7 +69,7 @@ it("reports palette entries a game cannot tell apart", () => {
   for (const id of [...puzzleIds].sort()) {
     const game = getTsGame(id);
     if (!game) continue;
-    const palette = game.colors([0.827, 0.827, 0.827]);
+    const palette = game.colors(BOARD);
     const label = (i: number): string => names.get(i) ?? `#${i}`;
     const oklch = palette.map((c) => (c ? colorToOKLCH(c) : null));
     const pairs: string[] = [];

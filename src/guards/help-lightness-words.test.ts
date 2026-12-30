@@ -20,9 +20,8 @@
 import { describe, expect, it } from "vitest";
 import "../generated/games.ts";
 import { gameDescriptions, helpProse } from "../describe/help-pages.ts";
-import { mkhighlightBackground } from "../engine/color/color-mkhighlight.ts";
 import { darkValue } from "../engine/color/color-token.ts";
-import { FLASH, FLASH_LEAD, SHADED } from "../engine/color/palette.ts";
+import { BOARD, FLASH, FLASH_LEAD, SHADED } from "../engine/color/palette.ts";
 import type { Color } from "../engine/contract/types.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
 import { colorToOKLCH } from "../engine/testing/oklch.ts";
@@ -88,7 +87,7 @@ describe("a lightness a help page names is pinned in the palette", () => {
       it(`${id}: the ${kind} thing its page names is pinned`, () => {
         const game = getTsGame(id);
         if (!game) throw new Error(`${id} is not registered`);
-        const pinned = holdsPinned(game.colors(mkhighlightBackground([1, 1, 1])), kind);
+        const pinned = holdsPinned(game.colors(BOARD), kind);
         // Exactly one of the two: pinned, or excused with what the word means.
         expect(
           pinned,

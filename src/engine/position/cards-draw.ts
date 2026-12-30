@@ -15,8 +15,8 @@
 import {
   cellSurface,
   clueDoneColor,
+  GIVEN_SURFACE,
   GOAL_WASH,
-  givenSurface,
   highlightWash,
   INK,
   surfaceGrid,
@@ -109,7 +109,7 @@ export function cardsColors(background: Color): Color[] {
   const out = rolePalette(background);
   out[COL_EDGE] = surfaceGrid(background);
   out[COL_BUTTON] = cellSurface(background);
-  out[COL_CARD] = givenSurface(background);
+  out[COL_CARD] = GIVEN_SURFACE;
   out[COL_PICKED] = highlightWash(background);
   out[COL_TEXT] = INK;
   out[COL_DIM] = clueDoneColor(background);

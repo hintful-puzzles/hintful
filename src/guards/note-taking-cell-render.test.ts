@@ -10,16 +10,13 @@
  * What is asserted is the picture the player learns once and meets everywhere:
  * the whole cell in the wash for entry, a right triangle in the wash over half
  * of its top-left corner for notes, and neither once the highlight is put away. The
- * wash is `highlightWash` of the host background, derived here rather than read
+ * wash is `highlightWash` of the board, derived here rather than read
  * off any game's palette, so a game cannot pass by agreeing with itself.
  */
 
 import { describe, expect, it } from "vitest";
 import "../generated/games.ts";
-import {
-  mkhighlightBackground,
-  resolvePalette,
-} from "../engine/color/color-mkhighlight.ts";
+import { resolvePalette } from "../engine/color/color-mkhighlight.ts";
 import { highlightWash } from "../engine/color/palette.ts";
 import { NO_FLASH } from "../engine/render/win-wave.ts";
 import { BORN_GAMES, bornWithoutNotes } from "../engine/testing/born-games.ts";
@@ -43,7 +40,7 @@ const DRAW_CELL_BACKGROUND = {
   name: "drawCellBackground",
 };
 
-const WASH = rgbLabel(highlightWash(mkhighlightBackground(DEFAULT_BACKGROUND)));
+const WASH = rgbLabel(highlightWash(DEFAULT_BACKGROUND));
 
 /** Where to look for a cell the game will highlight, `(1, 1)` first: a border
  * cell is where games put their special cases, and a clue or a wall is where
@@ -68,7 +65,7 @@ interface NoteTakingFields {
 
 function framesAt(g: BuiltGame, at: { x: number; y: number }): Frames {
   const { game, state } = g;
-  const palette = resolvePalette(game, DEFAULT_BACKGROUND);
+  const palette = resolvePalette(game);
   const ds = preferredDrawState(game, state);
   const ui = game.newUi(state) as NoteTakingFields;
   const paint = (): DrawOp[] => {

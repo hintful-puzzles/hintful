@@ -1,16 +1,12 @@
 /**
- * The bevel trio — a background shifted off pure white and pure black, and the
- * highlight and lowlight derived from it — ported from upstream `misc.c`'s
- * `game_mkhighlight` and `game_mkhighlight_specific`.
- *
- * The shift is what makes a pure-white highlight or pure-black lowlight visibly
- * distinct from the board: without it a white host renders
- * `COL_BACKGROUND === COL_WHITEBG`, and a closed white region disappears into
- * the page. {@link resolvePalette} applies it once, for every game.
+ * The bevel trio, a surface with the highlight and lowlight derived from it, as
+ * upstream `misc.c`'s `game_mkhighlight` and `game_mkhighlight_specific` have
+ * it, and the one place a game's palette meets the board ({@link
+ * resolvePalette}).
  */
 import type { Color, PaletteScheme } from "../contract/types.ts";
 import { darkValue, token } from "./color-token.ts";
-import { HINT_RING, HINT_STRIPES } from "./palette.ts";
+import { BOARD, HINT_RING, HINT_STRIPES } from "./palette.ts";
 
 const K = Math.sqrt(3) / 6;
 
@@ -34,88 +30,72 @@ const white: Color = [1, 1, 1];
 const EPS = 1e-9;
 
 /**
- * Shift a background color away from pure white or pure black so that a
- * highlight (pure white) or lowlight (pure black) is visibly distinct, and
- * return the shifted color.
- */
-export function mkhighlightBackground(bg: Color): Color {
-  let out: Color = [bg[0], bg[1], bg[2]];
-  // The lowlight pass first, in upstream's order, so the shifted background is
-  // identical when only one pass fires.
-  const db = colorDistance(out, black);
-  if (db < K) {
-    if (db < EPS) out = colorMix(black, white, K / Math.sqrt(3));
-    else out = colorMix(black, out, K / db);
-  }
-  // Then the highlight pass.
-  const dw = colorDistance(out, white);
-  if (dw < K) {
-    if (dw < EPS) out = colorMix(white, black, K / Math.sqrt(3));
-    else out = colorMix(white, out, K / dw);
-  }
-  return out;
-}
-
-/**
- * Upstream's `game_mkhighlight`: adjust the background via
- * {@link mkhighlightBackground}, then shift it toward white by K for the
- * highlight and toward black by K for the lowlight. A background still within K
- * of an extreme saturates the highlight to pure white / the lowlight to pure
- * black — which also absorbs the floating-point case where the adjusted
- * background sits a hair inside K of the extreme it was shifted away from.
+ * The board with its bevel's two edges: the board shifted toward white by K for
+ * the highlight and toward black by K for the lowlight. A board within K of an
+ * extreme saturates that edge to it: on the light scheme's paper the highlight
+ * is white, and the lowlight carries the bevel.
  *
  * Games wanting the standard bg/highlight/lowlight trio destructure this instead
  * of re-deriving the colors locally; palette index placement stays per-game.
  */
-export function mkhighlight(defaultBackground: Color): {
+export function mkhighlight(background: Color): {
   background: Color;
   highlight: Color;
   lowlight: Color;
 } {
-  const bg = mkhighlightBackground(defaultBackground);
+  const dw = colorDistance(background, white);
+  const highlight: Color = dw < K ? [1, 1, 1] : colorMix(background, white, K / dw);
 
-  const dw = colorDistance(bg, white);
-  const highlight: Color = dw < K ? [1, 1, 1] : colorMix(bg, white, K / dw);
+  const db = colorDistance(background, black);
+  const lowlight: Color = db < K ? [0, 0, 0] : colorMix(background, black, K / db);
 
-  const db = colorDistance(bg, black);
-  const lowlight: Color = db < K ? [0, 0, 0] : colorMix(bg, black, K / db);
+  return { background, highlight, lowlight };
+}
 
-  return { background: bg, highlight, lowlight };
+/** The edges {@link bevelOn} gives a face. */
+interface Bevel {
+  highlight: Color;
+  lowlight: Color;
+  gentleHighlight: Color;
+  gentleLowlight: Color;
 }
 
 /**
- * **The board every game paints sits at the same tone.** A game's `colors()`
- * is handed the host background already shifted off pure white and pure black
- * by {@link mkhighlightBackground}, and whatever paints a board for a player
- * takes the palette from here. A test that only labels a draw record calls
- * `colors()` itself, with a background the shift leaves alone.
+ * The two edges of a **face that authors both its values**, right way up in each
+ * scheme, so the game names no dark swap for them. The face itself stays where
+ * it is, as the board does in {@link mkhighlight}.
  *
- * Upstream shifts the background only in the games that call
- * `game_mkhighlight`; the rest take `frontend_default_colour` as-is. In dark
- * mode, where the frontend hands pure white and the shift always fires, that
- * split put boards at different tones and landed a raw-background game's white
- * flash exactly on its own board. Shifting once here makes the board tone a
- * property of the collection — and a game that calls `mkhighlight` itself gets
- * the identical trio, because shifting a shifted background leaves it alone: it
- * sits K from the extreme, and the shift fires only strictly inside K. That is
- * exact for a gray, which is all the app hands (pure white, and the light
- * host's gray). A tinted background can land a rounding error inside K and
- * move again in a channel's last place.
+ * The gentle pair are the edges **turned halfway**: a tile that turns shows its
+ * edges on the way round between lit and shaded, so the light seems to stay
+ * where it is (as upstream twiddle.c's edges do).
+ */
+export function bevelOn(face: Color): Bevel {
+  const inDark = darkValue(face);
+  if (!inDark) throw new Error("a face with no dark value has no dark bevel");
+  const light = mkhighlight(face);
+  const dark = mkhighlight(inDark);
+  const gentle = (edge: "highlight" | "lowlight"): Color =>
+    token(colorMix(face, light[edge], 0.5), colorMix(inDark, dark[edge], 0.5));
+  return {
+    highlight: token(light.highlight, dark.highlight),
+    lowlight: token(light.lowlight, dark.lowlight),
+    gentleHighlight: gentle("highlight"),
+    gentleLowlight: gentle("lowlight"),
+  };
+}
+
+/**
+ * **A game's palette, on the board every game shares** ({@link BOARD}).
+ * Whatever paints a board for a player takes the palette from here, so the
+ * board's color is a property of the collection and never of a page or a game.
  *
  * The last two entries are the engine's, not the game's: the ring ink every
  * ring is drawn in (`GameDrawing.drawRing`) and the stripes ink every hatch is
  * drawn in (`GameDrawing.drawHatch`), so no game picks either color, and no
  * game can draw a ring in any shape but the engine's.
  */
-export function resolvePalette(
-  game: { colors(defaultBackground: Color): Color[] },
-  hostBackground: Color,
-): Color[] {
-  return [
-    ...game.colors(mkhighlightBackground(hostBackground)),
-    HINT_RING,
-    HINT_STRIPES,
-  ];
+export function resolvePalette(game: { colors(board: Color): Color[] }): Color[] {
+  return [...game.colors(BOARD), HINT_RING, HINT_STRIPES];
 }
 
 /** A game's {@link PaletteScheme}, with what it left out filled in. */
@@ -130,9 +110,8 @@ export function paletteSchemeOf(game: {
  * lowlight (toward black) from an **arbitrary base color**, each a distance `K`
  * from the base.
  *
- * Unlike {@link mkhighlight} (which starts from the frontend background and
- * pre-shifts it away from the extremes), this takes a fixed base — e.g. Slide's
- * blocks or Crossing's walls — and, when that base sits within `K` of white
+ * Unlike {@link mkhighlight}, which leaves the board where it is, this takes a
+ * fixed base (Slide's blocks) and, when that base sits within `K` of white
  * or black, **extrapolates the base itself** along the line to the extreme so
  * the highlight/lowlight stay in gamut (saturating to pure white/black). The
  * returned `base` is therefore the possibly-shifted color the caller should
@@ -151,8 +130,7 @@ export function mkhighlightSpecific(base: Color): {
   const light = mkhighlightSpecificValue(base);
   const darkBase = darkValue(base);
   if (!darkBase) return light;
-  // A base that authors its dark value (Crossing's wall, built on
-  // `GRID_DARK`) hands that decision on to the trio built
+  // A base that authors its dark value hands that decision on to the trio built
   // from it: each member's dark value is the same derivation applied to the
   // dark base. Without this the trio would be three untagged arrays, adapted
   // by calculation, and the pieces would swap colors in dark mode.

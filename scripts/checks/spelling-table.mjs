@@ -352,11 +352,6 @@ export const RULES = [
 export const QUOTATIONS = {
   behaviour: ["src/services/sentry.ts"],
   game_colours: ["openspec/specs/repo-layout/spec.md"],
-  frontend_default_colour: [
-    "src/engine/color/color-mkhighlight.ts",
-    "src/engine/contract/game.ts",
-    "src/puzzle/board-background.test.ts",
-  ],
   midend_serialise: ["openspec/specs/ts-engine/spec.md"],
   midend_deserialise: ["src/puzzle/main/puzzle.ts"],
   has_incentre: ["src/engine/board/grid/grid-core.ts"],

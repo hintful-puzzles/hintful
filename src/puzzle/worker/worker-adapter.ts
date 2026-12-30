@@ -371,12 +371,12 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
 
   // --- rendering --------------------------------------------------
 
-  getColorPalette(defaultBackground: Color): Color[] {
-    return this.engine.getColorPalette(defaultBackground);
+  getColorPalette(): Color[] {
+    return this.engine.getColorPalette();
   }
 
-  darkPalette(defaultBackground: Color): Record<number, Color> {
-    return this.engine.darkPalette(defaultBackground);
+  darkPalette(): Record<number, Color> {
+    return this.engine.darkPalette();
   }
   /** The space the board on the screen was last sized for. */
   private space: Size | null = null;

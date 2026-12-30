@@ -7,14 +7,7 @@ import { classMap } from "lit/directives/class-map.js";
 import { currentColorScheme } from "../../color-scheme.ts";
 import type { Scheme } from "../../engine/contract/color-word.ts";
 import type { FontInfo, Point, Size } from "../../engine/contract/types.ts";
-import {
-  colorToOKLCH,
-  cssColorToOKLCH,
-  isGrayChroma,
-  oklchToColor,
-  oklchToCSSColor,
-  tintGrays,
-} from "../../utils/color.ts";
+import { colorToOKLCH, oklchToCSSColor } from "../../utils/color.ts";
 import { throttle } from "../../utils/timing.ts";
 import {
   AT_REST,
@@ -766,39 +759,13 @@ export class PuzzleView extends SignalWatcher(LitElement) {
 
     const scheme = this.puzzle.paletteScheme;
 
-    // Get our content's (original) CSS background and foreground colors
-    this.contentPart.style.removeProperty("--background-color");
-    const computedStyle = window.getComputedStyle(this.contentPart);
-    const bglch = cssColorToOKLCH(computedStyle.backgroundColor);
-
-    // The puzzle will generate a palette from a default background color, but:
-    // - It doesn't work well for dark background colors. Puzzles often generate
-    //   colors by multiplying the background by a factor < 1.0. This works for
-    //   light backgrounds, but generates near-blacks for dark ones. Instead,
-    //   invert a dark background to generate a light palette, and reverse
-    //   that later.
-    // - Puzzles compute colors in RGB space, which can be ugly for non-gray
-    //   backgrounds. Instead, give the puzzle a gray background of equivalent
-    //   lightness (working in OKLCH space) and then colorize it later.
-    const [bgl, bgc, bgh] = bglch;
-    // In dark mode, generate from pure white; the engine shifts it off the
-    // extreme before any game sees it (`resolvePalette`).
-    const defaultBackgroundColor = isDarkMode
-      ? oklchToColor([1, 0, 0])
-      : oklchToColor([bgl, 0, 0]);
-    const paletteRGB = await this.puzzle.getColorPalette(defaultBackgroundColor);
+    const paletteRGB = await this.puzzle.getColorPalette();
     let palette = paletteRGB.map(colorToOKLCH);
 
-    // Apply dark mode adjustments and overrides — see `dark-palette.ts` for the
-    // rule and for why it is a module rather than a block here.
+    // The games' colors are stated for the light scheme. See `dark-palette.ts`
+    // for how the dark one is made of them.
     if (isDarkMode) {
-      const authored = await this.puzzle.darkPalette(defaultBackgroundColor);
-      palette = darkModePalette(palette, scheme, authored, bgl);
-    }
-
-    // Shift palette grays to the original background hue
-    if (!isGrayChroma(bgc) && !Number.isNaN(bgh)) {
-      palette = palette.map((lch) => tintGrays(lch, bglch));
+      palette = darkModePalette(palette, scheme, await this.puzzle.darkPalette());
     }
 
     // Pass the resulting palette to the drawing API.

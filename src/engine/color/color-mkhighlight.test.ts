@@ -1,85 +1,46 @@
 import { describe, expect, it } from "vitest";
 import type { Color } from "../contract/types.ts";
-import {
-  mkhighlight,
-  mkhighlightBackground,
-  mkhighlightSpecific,
-} from "./color-mkhighlight.ts";
+import { mkhighlight, mkhighlightSpecific } from "./color-mkhighlight.ts";
 import { darkValue, token } from "./color-token.ts";
+import { BOARD } from "./palette.ts";
 
-/**
- * The exact inline derivation Pegs and Sixteen carried before the
- * consolidation into `mkhighlight`. Its dw/db >= K branches match
- * upstream `misc.c` `game_mkhighlight_specific`; its < K fallbacks
- * were a bug (they produced the adjusted background instead of
- * upstream's pure white / pure black saturation), which is why the
- * shared helper must only match it on the correct branches.
- */
-function previousInlineDerivation(defaultBackground: Color): {
-  background: Color;
-  highlight: Color;
-  lowlight: Color;
-} {
-  const bg = mkhighlightBackground(defaultBackground);
-  const K = Math.sqrt(3) / 6;
-  const colorDistance = (a: Color, b: Color) =>
-    Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
-  const colorMix = (a: Color, b: Color, t: number): Color => [
-    a[0] + (b[0] - a[0]) * t,
-    a[1] + (b[1] - a[1]) * t,
-    a[2] + (b[2] - a[2]) * t,
-  ];
-  const black: Color = [0, 0, 0];
-  const white: Color = [1, 1, 1];
-
-  const dw = colorDistance(bg, white);
-  const highlight: Color =
-    dw < K ? colorMix(white, black, K / Math.sqrt(3)) : colorMix(bg, white, K / dw);
-
-  const db = colorDistance(bg, black);
-  const lowlight: Color =
-    db < K ? colorMix(black, white, K / Math.sqrt(3)) : colorMix(bg, black, K / db);
-
-  return { background: bg, highlight, lowlight };
-}
-
-/** Backgrounds far enough from both extremes that the old inline code
- * took its correct (upstream-matching) branches. */
+/** Boards a whole step from white. */
 const MID_RANGE_BACKGROUNDS: [string, Color][] = [
   ["mid gray", [0.5, 0.5, 0.5]],
   ["typical dark host background", [0.13, 0.14, 0.16]],
   ["saturated color", [0.2, 0.4, 0.8]],
 ];
 
-/** Backgrounds whose adjusted form sits at (or a hair inside) K of an
- * extreme, where the old inline fallback was buggy. */
+/** Boards within a step of white. */
 const EXTREME_BACKGROUNDS: [string, Color][] = [
-  ["pure white", [1, 1, 1]],
-  ["near-white with IEEE drift", [1 - 1e-15, 1, 1]],
-  ["typical light host background", [0.9, 0.9, 0.92]],
-  ["pure black", [0, 0, 0]],
+  ["a near white", [0.9, 0.9, 0.92]],
+  ["the paper", BOARD],
 ];
 
 const ALL_BACKGROUNDS = [...MID_RANGE_BACKGROUNDS, ...EXTREME_BACKGROUNDS];
 
 describe("mkhighlight", () => {
-  it.each(MID_RANGE_BACKGROUNDS)(
-    "matches the previous per-game inline derivation on %s",
-    (_name, bg) => {
-      const got = mkhighlight(bg);
-      const want = previousInlineDerivation(bg);
-      expect(got.background).toEqual(want.background);
-      expect(got.highlight).toEqual(want.highlight);
-      expect(got.lowlight).toEqual(want.lowlight);
-    },
-  );
+  it.each(ALL_BACKGROUNDS)("leaves the board where it is on %s", (_name, bg) => {
+    // The very array, so a board's authored dark value goes with it.
+    expect(mkhighlight(bg).background).toBe(bg);
+  });
 
-  it.each(ALL_BACKGROUNDS)(
-    "keeps the background equal to mkhighlightBackground on %s",
-    (_name, bg) => {
-      expect(mkhighlight(bg).background).toEqual(mkhighlightBackground(bg));
-    },
-  );
+  it.each(MID_RANGE_BACKGROUNDS)("steps each edge by K on %s", (_name, bg) => {
+    const { highlight, lowlight } = mkhighlight(bg);
+    const step = (c: Color) => Math.hypot(...c.map((v, i) => v - bg[i]));
+    const K = Math.sqrt(3) / 6;
+    expect(step(lowlight)).toBeCloseTo(Math.min(K, Math.hypot(...bg)), 9);
+    expect(step(highlight)).toBeCloseTo(K, 9);
+  });
+
+  it("keeps the lowlight's whole step on the paper, where the highlight has little", () => {
+    const { highlight, lowlight } = mkhighlight(BOARD);
+    expect(highlight).toEqual([1, 1, 1]);
+    expect(Math.hypot(...lowlight.map((v, i) => v - BOARD[i]))).toBeCloseTo(
+      Math.sqrt(3) / 6,
+      9,
+    );
+  });
 
   it("saturates the highlight to pure white on light backgrounds (upstream misc.c)", () => {
     for (const [, bg] of [

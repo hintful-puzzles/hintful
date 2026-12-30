@@ -18,7 +18,6 @@ import {
 } from "../engine/testing/enrollment.ts";
 import { dealtBoards } from "../engine/testing/presets.ts";
 import { RecordingDrawing } from "../engine/testing/recording-drawing.ts";
-import { DEFAULT_BACKGROUND } from "../engine/testing/render-scenario.ts";
 import { itOverWholeSweep, SLOW_TESTS_ENABLED } from "../engine/testing/slow.ts";
 import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";
 
@@ -161,9 +160,7 @@ describe("a near-miss game ID", () => {
             const midend = new Midend(game);
             if (midend.newGameFromId(gameId) !== null) continue;
             n++;
-            const drawing = new RecordingDrawing(
-              midend.getColorPalette(DEFAULT_BACKGROUND),
-            );
+            const drawing = new RecordingDrawing(midend.getColorPalette());
             midend.redraw(drawing);
             if (drawing.ops.length === 0) failures.push(`${gameId}: drew nothing`);
           } catch (e) {

@@ -5,7 +5,7 @@
  * a rule breaks at it; and its goal, a disc.
  */
 
-import { GOAL, INK, pencilColor, playerEntryColor } from "../../color/palette.ts";
+import { GOAL, INK, PLAYER_ENTRY, pencilColor } from "../../color/palette.ts";
 import { COL_ERROR } from "../../color/roles.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import type { Rect } from "../../contract/types.ts";
@@ -49,7 +49,7 @@ function drawArrow(
  * given is drawn in, and the pencil a note is. One function, so the four
  * arrows share their slots. */
 const arrowColors: Painter["colors"] = (background) => [
-  playerEntryColor(background),
+  PLAYER_ENTRY,
   INK,
   pencilColor(background),
 ];

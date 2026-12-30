@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 import * as linking from "../../generated/engine/testing/fixtures/linking/linking.compiled.ts";
 import * as pairing from "../../generated/engine/testing/fixtures/pairing/pairing.compiled.ts";
-import { givenSurface } from "../color/palette.ts";
+import { GIVEN_SURFACE } from "../color/palette.ts";
 import { COL_ERROR } from "../color/roles.ts";
 import { descValue } from "../contract/desc-error.ts";
 import { UI_UPDATE } from "../contract/game.ts";
@@ -245,12 +245,11 @@ describe("a fill game of two alike pieces, drawn", () => {
 
   it("lifts the surface under a given, and under no piece the player placed", () => {
     const { ops, colors } = draw(board({ 0: BLOCK }), [{ set: [1, BLOCK] }]);
-    const lifted = colors.findIndex(
-      (c) =>
-        JSON.stringify(c) === JSON.stringify([...givenSurface(DEFAULT_BACKGROUND)]),
-    );
     const surfaces = ops.filter(
-      (o) => o.op === "rect" && o.color === lifted && o.w === TS - 1,
+      (o) =>
+        o.op === "rect" &&
+        String(colors[o.color]) === String(GIVEN_SURFACE) &&
+        o.w === TS - 1,
     );
     expect(surfaces).toHaveLength(1);
   });

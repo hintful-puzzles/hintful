@@ -15,8 +15,7 @@
  * A region fill beside the board's margin is close by the fills' design, not
  * by a game's choice, so {@link regionFillAtMargin} exempts it in every game
  * that paints one, known by the fill's token. So is one edge of a bevel whose
- * other edge stands off the same neighbor ({@link bevelCarried}), known by the
- * game's `darkSwaps`.
+ * other edge stands off the same neighbor ({@link bevelCarried}).
  */
 import { describe, expect, it } from "vitest";
 import "../generated/games.ts";
@@ -25,6 +24,7 @@ import { REGION_FILLS } from "../engine/color/colors.ts";
 import type { Color } from "../engine/contract/types.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
 import * as cells from "../engine/position/cells-draw.ts";
+import { TILE_BEVEL } from "../engine/position/tiles.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
 import { inSweep } from "../engine/testing/slow.ts";
 import { puzzleIds } from "./main/catalog.ts";
@@ -64,7 +64,7 @@ function regionFillAtMargin(id: string): (p: SchemeNeighbor) => boolean {
   const game = getTsGame(id);
   if (!game) throw new Error(`${id} is not registered`);
   // The tokens themselves, as `colors` returns them; any host will do.
-  const palette = resolvePalette(game, [1, 1, 1]);
+  const palette = resolvePalette(game);
   const margin = schemeOf(id).board;
   const fills = new Set<Color>(REGION_FILLS);
   return (p) =>
@@ -76,12 +76,22 @@ function regionFillAtMargin(id: string): (p: SchemeNeighbor) => boolean {
 /**
  * Whether a pair is one edge of a bevel beside a color its other edge stands
  * off: a tile's lit edge on its face, its shadow edge beside the gap. A bevel
- * is the two indices dark mode exchanges (`darkSwaps`), drawn as opposite
- * edges of one shape, so where one edge sinks into its neighbor the other
+ * is the two indices dark mode exchanges (`darkSwaps`), or the two that hold
+ * a tile's edges ({@link TILE_BEVEL}), drawn as opposite edges of one shape, so where one edge sinks into its neighbor the other
  * still outlines the shape.
  */
 function bevelCarried(id: string): (p: SchemeNeighbor) => boolean {
-  const swaps = schemeOf(id).darkSwaps;
+  const game = getTsGame(id);
+  if (!game) throw new Error(`${id} is not registered`);
+  const palette = resolvePalette(game);
+  const tileEdges = [
+    [TILE_BEVEL.highlight, TILE_BEVEL.lowlight],
+    [TILE_BEVEL.gentleHighlight, TILE_BEVEL.gentleLowlight],
+  ].map(([lit, shaded]) => [palette.indexOf(lit), palette.indexOf(shaded)] as const);
+  const swaps = [
+    ...schemeOf(id).darkSwaps,
+    ...tileEdges.filter(([lit, shaded]) => lit >= 0 && shaded >= 0),
+  ];
   const { dark } = schemePalettes(id);
   const otherEdge = (i: number): number | null => {
     for (const [x, y] of swaps) {
@@ -134,7 +144,7 @@ describe("neighbors stand apart in the dark scheme", () => {
     expect([...exemptedIn]).toEqual(expect.arrayContaining(["map"].filter(inSweep)));
   });
 
-  // Likewise a bevel's: a swap that stopped being declared would leave it
+  // Likewise a bevel's: edges no longer found would leave it
   // exempting nothing, and the tiles' close edges would fail above instead.
   it("exempts a bevel edge where its other edge clears", () => {
     expect([...bevelIn]).toEqual(

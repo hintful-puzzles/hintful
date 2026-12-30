@@ -30,18 +30,18 @@ import {
   ERROR_TEXT,
   ERROR_WASH,
   fadedPiece,
+  GIVEN_SURFACE,
   GOAL,
   GOAL_WASH,
   GRID_DARK,
-  givenSurface,
   HELD_SQUARE,
   HINT_STRIKE,
   highlightWash,
   INK,
   PAPER,
   PENCIL_BODY,
+  PLAYER_ENTRY,
   pencilColor,
-  playerEntryColor,
   previewInk,
   REGION_DONE,
   RULED_OUT,
@@ -440,7 +440,7 @@ function boardColors(p: PaletteContext, out: Color[], bg: Color): void {
   out[COL_INK] = INK;
   out[COL_ERRTEXT] = ERROR_TEXT;
   out[COL_LABEL] = GRID_DARK;
-  out[COL_GIVEN] = givenSurface(bg);
+  out[COL_GIVEN] = GIVEN_SURFACE;
   if (numbered) {
     // Pinned and not ink: it is read against the piece, whose own
     // lightness barely moves between the schemes.
@@ -506,7 +506,7 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
     // The region wash is tuned to sit among the fills; on the cell surface
     // the cells' own wash stands apart from it.
     out[COL_HIGHLIGHT] = filled ? regionHighlightWash(bg) : highlightWash(bg);
-    out[COL_ENTRY] = playerEntryColor(bg);
+    out[COL_ENTRY] = PLAYER_ENTRY;
     if (marksDone) out[COL_DONE] = clueDoneColor(bg);
     if (along) {
       // A strong fill each way, which the ink on it is paper against in
@@ -627,7 +627,7 @@ function pieceColors(p: PaletteContext, out: Color[], bg: Color): void {
     out[COL_SCORE + 3] = clueDoneColor(cellSurface(bg));
   }
   if (trap !== null) {
-    out[COL_GIVEN] = givenSurface(bg);
+    out[COL_GIVEN] = GIVEN_SURFACE;
     out[COL_BROKEN] = ERROR_WASH;
     COUNT_INKS.forEach((ink, k) => {
       out[COL_COUNT + k] = ink;

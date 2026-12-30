@@ -23,19 +23,14 @@
  * ## Absolute vs background-derived
  *
  * A role is a named color when its job is to be unmistakable regardless of the
- * board, and a **function of the frontend background** when it must stay legible
- * *against* the board. That second form is not a stylistic preference: in dark
- * mode `puzzle/components/view.ts` hands the engine **pure white** as the default
- * background (because upstream games derive colors as `background × 0.9`),
- * `resolvePalette` shifts it to a light gray so every game's board sits at one
- * tone, and the returned palette is adapted afterwards — so a fixed pale color
- * that reads correctly in light mode can land on top of the background in dark
- * mode, as Spokes' pure-white `COL_DONE` once did.
+ * board, and a **function of the board** ({@link BOARD}) when it is a step off
+ * it: restyling the board then restyles its surfaces. A function that authors
+ * no dark value has one calculated by the app (`dark-palette.ts`).
  */
 
 import type { MarkRole } from "../contract/hint-words.ts";
 import type { Color } from "../contract/types.ts";
-import { divide, mix, scale, token } from "./color-token.ts";
+import { divide, scale, token } from "./color-token.ts";
 import {
   BLUE,
   BLUE_WASH,
@@ -45,6 +40,7 @@ import {
   GREEN_WASH,
   HINT_REFERENCE_COLORS,
   PURPLE_BED,
+  PURPLE_BOLD,
   RED,
   RED_WASH,
   REGION_FILLS,
@@ -56,17 +52,29 @@ import {
   YELLOW_FIELD_MARK,
 } from "./colors.ts";
 
+// --- the board ---------------------------------------------------------
+
+/**
+ * **The board**: pale blue paper in the light scheme, deep navy in the dark,
+ * under every game. The page it is shown on has no say in it
+ * (`resolvePalette`), and every other surface is a step off it.
+ *
+ * Near white and not white, so a given's lifted cell stands above it, and in
+ * the hue of the app's own navy, so the boards and the app read as one thing.
+ */
+export const BOARD: Color = token([0.93, 0.953, 0.984], [0.137, 0.18, 0.267]);
+
 // --- ink and paper ----------------------------------------------------
 
 /**
  * Maximum-contrast foreground: grid lines, outlines, glyphs, body text, and the
  * black half of a two-color game.
  *
- * Not the {@link BLACK} color, despite being the same value: this is *contrast
- * against the surface*, so it must invert in dark mode or text ends up darker
- * than the tile it is drawn on. A game object that **is** black imports `BLACK`.
+ * Navy on the light board and near-white on the dark one. Not the
+ * {@link BLACK} color: this is *contrast against the surface*, so it must turn
+ * over in dark mode or text ends up darker than the tile it is drawn on. A game object that **is** black imports `BLACK`.
  */
-export const INK: Color = [0, 0, 0];
+export const INK: Color = token([0.09, 0.141, 0.231], [0.933, 0.953, 0.984]);
 
 /** Maximum-contrast background: a white tile, a white-marked cell, the flash
  * frame. The counterpart to {@link INK}, and likewise not {@link WHITE}. */
@@ -221,11 +229,11 @@ export const PENCIL_BODY: Color = YELLOW;
  * Deeper than upstream's half-and-full, which was tuned to sit on the board
  * itself: a mark is drawn on {@link cellSurface} and on a selected cell
  * ({@link highlightWash}), both darker than the board, and there it measured
- * 2.6:1 and 1.9:1. This is 4.6:1 on a plain cell and 3.5:1 on a selected one,
- * and still a blue no one takes for {@link INK}.
+ * 2.6:1 and 1.9:1. This keeps the 4.5:1 of body text on a plain cell, and is
+ * still a blue no one takes for {@link INK} or for the violet entry.
  */
 export function pencilColor(background: Color): Color {
-  return [0.3 * background[0], 0.3 * background[1], 0.85 * background[2]];
+  return token(tone(background, [0.29, 0.355, 0.66]), [0.561, 0.651, 0.918]);
 }
 
 /**
@@ -233,13 +241,11 @@ export function pencilColor(background: Color): Color {
  * opposed to the clue the puzzle gave you (which is {@link INK}). The single most
  * important distinction in every entry game.
  *
- * Derived because it is a *foreground on the board*: the green tracks the
- * background's own brightness so it stays a readable glyph color rather than a
- * fixed green that the dark-mode pass has to rescue.
+ * The strong step of the pair's first hue, the hue of a piece the player
+ * places ({@link SHADED}), so one hue says "you made this" on every board. The
+ * plain purple is a fill: as a digit it is too faint on a dark cell.
  */
-export function playerEntryColor(background: Color): Color {
-  return [0, 0.6 * background[1], 0];
-}
+export const PLAYER_ENTRY: Color = PURPLE_BOLD;
 
 /** A gently emphasized cell — the "you are here" / "this line is selected" wash
  * that must stay a *background*, not become a foreground: `COL_HIGHLIGHT` in
@@ -248,13 +254,13 @@ export function playerEntryColor(background: Color): Color {
  * In the light scheme it is told from the cells round it **by hue**, a warm
  * tone a little below {@link cellSurface}, because lightness alone has no room
  * left: a gray far enough below the cell to be unmistakable swallows the
- * player's own digit ({@link playerEntryColor} is 1.4:1 on it). Warm, because
- * every glyph drawn on the cell is cool or neutral (ink, the green entry, the
+ * player's own digit. Warm, because
+ * every glyph drawn on the cell is cool or neutral (ink, the violet entry, the
  * blue pencil mark), and so is {@link REGION_DONE}, which Filling paints
  * beside a selected cell. */
 export function highlightWash(background: Color): Color {
   // The dark value is authored, and told by hue as the light one is: a deep
-  // amber. Derived, it rises to the lightness of `givenSurface`, and a
+  // amber. Derived, it rises to the lightness of `GIVEN_SURFACE`, and a
   // selected entry reads as a given; a near-black sinks to the grid line's
   // lightness and is barely told from a plain dark cell.
   return token(
@@ -268,8 +274,8 @@ export function highlightWash(background: Color): Color {
  * dark one a dimmer amber, as the deep amber is the dark yellow fill's own
  * color (0.04 apart, and a selected cell vanished in a yellow cage). It sits
  * between the grid line and the fills, about 0.1 off each and off the margin,
- * where a near-black met the grid line; the green entry and the blue note read
- * better on it than on a fill (5.0 and 5.6 to 1, measured 2026-11-23). */
+ * where a near-black met the grid line; the violet entry and the blue note read
+ * better on it than on a fill. */
 export function regionHighlightWash(background: Color): Color {
   return token(
     [0.86 * background[0], 0.8 * background[1], 0.5 * background[2]],
@@ -295,7 +301,7 @@ export const previewInk = (background: Color): Color => scale(background, 0.55);
  *
  * Darker than the board in both schemes. The dark value is authored because
  * derivation inverts the step and would put the cell above the board, where a
- * given's lifted cell ({@link givenSurface}) has to go.
+ * given's lifted cell ({@link GIVEN_SURFACE}) has to go.
  *
  * The dark board itself stays at the tone the scheme gives it (the owner's
  * decision). The dark scheme's contrast between a cell and what is on it is
@@ -304,38 +310,30 @@ export const previewInk = (background: Color): Color => scale(background, 0.55);
  * the surfaces and a lower board would move every game's.
  */
 export function cellSurface(background: Color): Color {
-  return token(scale(background, 0.92), [0.15, 0.15, 0.15]);
+  return token(tone(background, [0.893, 0.919, 0.949]), [0.075, 0.1, 0.155]);
 }
 
-/**
- * **A bevel's edge turned halfway**: between lit and shaded, as a tile that
- * turns shows its edges on the way round, so the light seems to stay where it
- * is (as upstream twiddle.c's edges do).
- */
-export const gentleHighlight = (background: Color): Color =>
-  inGamut(scale(background, 1.1));
-/** @see gentleHighlight */
-export const gentleLowlight = (background: Color): Color =>
-  inGamut(scale(background, 0.9));
-
-/** A color with each channel held to [0, 1]: a board a tenth lighter than a
- * near-white background would leave the gamut. */
-function inGamut(c: Color): Color {
-  return [
-    Math.max(0, Math.min(1, c[0])),
-    Math.max(0, Math.min(1, c[1])),
-    Math.max(0, Math.min(1, c[2])),
-  ];
-}
+/** A surface a step down from the board, by a factor for each channel: the
+ * blue is held back least, so a deeper surface is a deeper blue and not a
+ * grayer one. */
+const tone = (background: Color, by: Color): Color => [
+  background[0] * by[0],
+  background[1] * by[1],
+  background[2] * by[2],
+];
 
 /**
  * **The puzzle put this piece here**: the cell under a given, lifted toward
  * white from {@link cellSurface} so a given is told from the player's own
  * piece by the cell it sits on and the piece itself stays the same piece.
  */
-export function givenSurface(background: Color): Color {
-  return token(mix(background, PAPER, 0.6), [0.31, 0.31, 0.31]);
-}
+export const GIVEN_SURFACE: Color = token(PAPER, [0.279, 0.314, 0.379]);
+
+/**
+ * **A tile the player slides or turns**: a sheet of the paper, standing over
+ * its well by its bevel. Not white, so the bevel's lit edge is seen on it.
+ */
+export const TILE_FACE: Color = token([0.93, 0.953, 0.984], [0.279, 0.314, 0.379]);
 
 /**
  * **This square holds a line**: the bed under a square marked to hold one, or
@@ -397,7 +395,7 @@ export const GOAL_WASH: Color = TWO_WASH[1];
  * Separate). A wash of the pair's first hue, so a finished board is colored by
  * the player's work and its numbers stay readable on it. A step of gray could
  * not be this: darker is a hole in the dark scheme, and lighter is a given's
- * lifted cell ({@link givenSurface}).
+ * lifted cell ({@link GIVEN_SURFACE}).
  */
 export const REGION_DONE: Color = TWO_WASH[0];
 
@@ -416,7 +414,7 @@ export const outsideWash = (background: Color): Color => scale(background, 0.9);
  * vanishes.
  */
 export function surfaceGrid(background: Color): Color {
-  return token(scale(background, 0.66), [0.06, 0.06, 0.06]);
+  return token(tone(background, [0.663, 0.724, 0.805]), [0.008, 0.014, 0.028]);
 }
 
 // --- edges a line may run along ----------------------------------------
@@ -531,7 +529,7 @@ export function clueDoneColor(background: Color): Color {
  * the pinned `WHITE`.
  */
 export function wallFill(background: Color): Color {
-  return token(scale(background, 0.25), [0.4, 0.4, 0.4]);
+  return token(tone(background, [0.215, 0.276, 0.376]), [0.353, 0.416, 0.533]);
 }
 
 /** **A pit**, a hole in the floor a piece can fill: half the floor's own
