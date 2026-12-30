@@ -283,8 +283,8 @@ A hint asked again after any hinted turn SHALL lead on to the solved board.
 ### Requirement: Status bar: The Twiddle status bar shows a move count that never resets
 
 The status bar SHALL show the move count, which never freezes and never resets,
-with the `(target K)` suffix when a move target is set. It SHALL read
-`Moves: N`, or `Moves: N (target K)`.
+with the ` (par K)` suffix, `K` the turns of the line the engine finds, or of
+the shuffle where the params state one and it is fewer.
 
 #### Scenario: The count keeps running after a win
 

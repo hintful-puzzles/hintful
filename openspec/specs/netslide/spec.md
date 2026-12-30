@@ -469,22 +469,24 @@ that does. A later leg SHALL say the way it slides the same tile on.
 
 ### Requirement: Status bar: Netslide's status bar reads moves, then the target, then the tiles lit
 
-The status bar SHALL read `Moves: {n}`, then ` (target {t})` where the params
-set a move target, then, after three spaces, `Active: {lit}/{w·h}`, the tiles
+The status bar SHALL read `Moves: {n}`, then ` (par {t})`, `t` the slides of
+the line the engine finds, or of the shuffle where the params state one and it
+is fewer, then, after three spaces, `Active: {lit}/{w·h}`, the tiles
 lit from the source over every tile of the grid.
 
 #### Scenario: A game with a move target
 
-- **WHEN** three slides have been made on a game whose move target is 20
-- **THEN** the status bar gives three moves, the target of 20, and the number
+- **WHEN** three slides have been made on a game whose par is 20
+- **THEN** the status bar gives three moves, the par of 20, and the number
   of active tiles out of all the tiles
 
 #### Scenario: A board as dealt, with and without a target
 
 - **WHEN** `26dh2vhb49cv1` is opened on a 3×3 grid
-- **THEN** the status bar reads "Moves: 0   Active: 2/9"
-- **AND** opened under `3x3b1m7`, the same params with a target of 7, it
-  reads "Moves: 0 (target 7)   Active: 2/9"
+- **THEN** the status bar reads "Moves: 0   Active: 2/9" until its par is
+  found, and then gives that after the moves
+- **AND** opened under `3x3b1m7`, the same params shuffled by 7, its
+  par is no more than 7
 
 ### Requirement: Look: Netslide renders wires, barriers, arrows and the slide animation
 

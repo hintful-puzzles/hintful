@@ -367,14 +367,18 @@ would stop that gate opening and replace a complete plan with a partial one.
 ### Requirement: Status bar: Sixteen's status bar counts the moves
 
 `statusbarText` SHALL return "Moves: N", `N` being the moves made on the board
-shown, and "Moves: N (target M)" on a board dealt by `M` shuffling moves. A
-Solve SHALL count as one move.
+shown, with ` (min M)` after it where the exact search finds a shortest line of
+`M` moves from the board as dealt, and ` (par K)` where it finds none, `K` the
+moves of the line the engine finds, or of the shuffle where the params state one
+and it is fewer. A Solve SHALL count as one
+move, and the target SHALL not be said after it.
 
 #### Scenario: A board shuffled by ten moves
 
-- **WHEN** a 3×3 board dealt with `m10` is opened
-- **THEN** the status bar reads "Moves: 0 (target 10)"
-- **AND** after Solve the game's part of it reads "Moves: 1 (target 10)"
+- **WHEN** a 3×3 board dealt with `m10` is opened and its target found
+- **THEN** the status bar gives the moves of a shortest line as `min`, no more
+  than ten
+- **AND** after Solve the game's part of it reads "Moves: 1"
 
 ### Requirement: Look: A Sixteen tile stands off the board
 

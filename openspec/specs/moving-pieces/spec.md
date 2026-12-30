@@ -350,8 +350,7 @@ board as dealt.
 
 A deal that carves its pieces SHALL keep a change to the board only where the
 planner, within the same budget the hint has and within the deal's limit,
-still finishes it. The board's par SHALL be the fewest journeys that finish
-the board dealt.
+still finishes it.
 
 #### Scenario: A merge that blocks the main piece
 
@@ -365,9 +364,9 @@ A description SHALL be able to give each of its rulesets a start of its own.
 A deal that scatters its pieces SHALL start a board from a position that,
 of those its pieces reach, takes the most journeys to finish within the
 deal's limit, and SHALL deal it only where it takes strictly fewer under the
-ruleset the description names. Its par SHALL be what a search forward from
-the board dealt finds; where that is not the count found backward from the
-finish, the deal SHALL throw.
+ruleset the description names. Where a search forward from the board dealt
+does not find the count found backward from the finish, the deal SHALL
+throw.
 
 #### Scenario: A journey that cannot be taken back
 

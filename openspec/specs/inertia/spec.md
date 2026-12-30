@@ -434,11 +434,16 @@ Check & save does not save the position.
 ### Requirement: Status bar: Inertia's status bar
 
 Inertia's `statusbarText` SHALL give the remaining gem count, or `DEAD!` when
-dead, and a running deaths tally, and no gem count once none remains. The
-words that open the bar on a finished board, or after Solve, are the engine's
-and the same in every game. The deaths tally SHALL be incremented only for a
-death caused by a move the player just made on an unfinished board, so that
-undoing and redoing a fatal move does not re-count it.
+dead, then the slides made with their par, and a running deaths tally, and no
+gem count once none remains. The words that open the bar on a finished board, or
+after Solve, are the engine's and the same in every game. The deaths tally SHALL
+be incremented only for a death caused by a move the player just made on an
+unfinished board, so that undoing and redoing a fatal move does not re-count it.
+
+#### Scenario: The slides are counted
+
+- **WHEN** a board of two gems that one slide collects is opened
+- **THEN** the bar reads `Gems: 2   Moves: 0 (par 1)`
 
 #### Scenario: Undo and redo do not re-count a death
 
@@ -448,8 +453,8 @@ undoing and redoing a fatal move does not re-count it.
 #### Scenario: The last gem is collected after a death
 
 - **WHEN** a player who has died once and undone it collects the last gem
-- **THEN** the bar reads the engine's completion words and then `Deaths: 1`,
-  with no gem count
+- **THEN** the bar reads the engine's completion words, the moves and then
+  `Deaths: 1`, with no gem count
 
 ### Requirement: Look: The aim arrow has its own color
 

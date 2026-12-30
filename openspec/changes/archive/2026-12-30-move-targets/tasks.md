@@ -1,6 +1,6 @@
 ## Next
 
-3.3. The owner asked for this by name, so it is archived once they accept it.
+Nothing: accepted by the owner on 2026-12-30.
 
 ## 1. The engine
 
@@ -20,4 +20,4 @@
 
 - [x] 3.1 Help, guides and specs say what holds
 - [x] 3.2 Looked at in the app: Flood past par, a win under and over par, a min, a game with none, the preference off
-- [ ] 3.3 The gate passes, pushed, archived
+- [x] 3.3 The gate passes, pushed, archived

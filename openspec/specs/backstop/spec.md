@@ -47,14 +47,15 @@ missing `m` as 5. Every such board SHALL be dealt, so none is refused for its si
 
 A description SHALL be the column and row of each puck, the marked one first, then the
 target's, all split by commas, then a comma and a digit a square in reading order, 1 for
-a wall on its right and 2 more for one below it, then a comma and the fewest moves,
-which may be left out. It SHALL be refused where no slides bring the marked puck to the
-target.
+a wall on its right and 2 more for one below it. A comma and a number after them, the
+fewest moves older IDs state, SHALL be read, change nothing and never be written. It
+SHALL be refused where no slides bring the marked puck to the target.
 
 #### Scenario: A board with no count
 
-- **WHEN** a description ends after its walls
-- **THEN** it opens, and the status bar says the moves made alone
+- **WHEN** a description ends after its walls, or with a number after them
+- **THEN** it opens as the same board, and the status bar says the fewest moves the
+  engine finds
 
 ### Requirement: Generation: A board is dealt by its fewest moves
 
@@ -130,7 +131,7 @@ position is out of its reach.
 ### Requirement: Status bar: Moves beside the fewest
 
 The game's own words SHALL be `Moves: ` and the slides made, with the fewest that solve
-the board after them where its description says it. How a player compares SHALL NOT be
+the board after them, which the engine finds. How a player compares SHALL NOT be
 kept.
 
 #### Scenario: One slide on a dealt board
