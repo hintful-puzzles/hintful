@@ -4,8 +4,9 @@
 
 `statusbarText` SHALL return "Moves: N", `N` being the moves made on the board
 shown, with ` (min M)` after it where the exact search finds a shortest line of
-`M` moves from the board as dealt, and on a board dealt by `K` shuffling moves
-whose shortest line it does not find, ` (par K)`. A Solve SHALL count as one
+`M` moves from the board as dealt, and ` (par K)` where it finds none, `K` the
+moves of the line the engine finds, or of the shuffle where the params state one
+and it is fewer. A Solve SHALL count as one
 move, and the target SHALL not be said after it.
 
 #### Scenario: A board shuffled by ten moves

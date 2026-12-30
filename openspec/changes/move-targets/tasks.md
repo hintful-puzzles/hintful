@@ -14,6 +14,8 @@
 - [x] 2.1 Flood: no limit, no extra moves; old IDs and saves open
 - [x] 2.2 Sokoban counts pushes; Backstop, Slide, Sixteen, Twiddle and Netslide say the engine's target
 
+- [x] 2.3 Every board has a target: the beam and its cap, and Inertia's moves
+
 ## 3. Finish
 
 - [x] 3.1 Help, guides and specs say what holds

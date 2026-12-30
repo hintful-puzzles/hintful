@@ -1029,15 +1029,15 @@ export interface Game<
    * player may aim at, where the board has one and they have it shown. */
   statusbarText?(s: State, ui: Ui, target?: MoveTarget | null): string;
 
-  /** The moves the player may aim to make few of, in a game whose engine finds
-   * a line worth aiming at. When the target is worked out and shown is the
+  /** The moves the player may aim to make few of, in a game solved by
+   * moves. When the target is worked out and shown is the
    * midend's. */
   moveTarget?: {
     /** What is counted, one and several. */
     readonly called: readonly [one: string, many: string];
     count(s: State): number;
     /** The target of the board as dealt, whose deal gave `aux` where it was
-     * dealt here, or `null` where no line good enough is found. */
+     * dealt here, or `null` where it is finished or nothing finishes it. */
     of(dealt: State, aux?: string): MoveTarget | null;
   };
 

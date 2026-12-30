@@ -160,6 +160,8 @@ boards and compiler are built from.
 | – `deduction-record.ts` — the recorded-firing shape |
 | – `wing.ts` — the XY- and XYZ-wing |
 | – `hint-frontier.ts` — which available firing a plan takes next |
+| – `beam.ts` — how many moves a good line has, where none proves the shortest |
+| – `arrangement-line.ts` — the same, where a move shuffles a full board's pieces |
 | – `permutation-planner.ts` — a staged plan over any permutation moves |
 | `hint/` — the planners, judges and sentences of a hint |
 | – `hint-plan.ts` — the plan-accumulation loop |
@@ -2094,6 +2096,22 @@ A deduction ladder's hint takes it through `singleFirings`' `continuing`,
 which keeps the frontier, a fresh one a plan, over the firings a compiled
 technique makes available
 ([`hints.md`](./hints.md) § "Recording the deduction").
+
+### `beam.ts` — how many moves a good line has, where none proves the shortest
+
+Reach for it where a planner's own line is much longer than a board needs and
+the player is owed a par. The caller gives the boards one move on, each with a
+key (`keyOfWords`) and how far from finished it looks. It gives a length and no
+line, the same on every device. Exemplar: `tourLength` in
+[`tours.ts`](../src/engine/position/planners/tours.ts).
+
+### `arrangement-line.ts` — the same, where a move shuffles a full board's pieces
+
+Reach for it where every move permutes the pieces of some cells: a turn, a
+slide, or a hole's swap (`hole`). The caller gives only the moves and the two
+boards. A length past what a count of the arrangements says such a board takes
+is cut to that, so every board has one. Exemplar: `slidesLength` in
+[`slides.ts`](../src/engine/position/planners/slides.ts).
 
 ### `permutation-planner.ts` — a staged plan over any permutation moves
 

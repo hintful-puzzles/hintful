@@ -1,10 +1,11 @@
 ## ADDED Requirements
 
-### Requirement: A board has a move target where its engine finds one worth aiming at
+### Requirement: A board solved by moves has a move target
 
-Where a game has `moveTarget`, the midend SHALL say a target beside the moves
-made: `min` where no line is shorter, `par` where the line is good and not
-proved the shortest. It SHALL be one number, never padded, and passing it SHALL
+Every game that counts the player's moves SHALL have `moveTarget`, and the
+midend SHALL say a target beside the moves made on every unfinished board that
+can be finished: `min` where no line is shorter, `par` where none is proved the
+shortest. It SHALL be one number, never padded, and passing it SHALL
 change nothing on the board. No best count SHALL be kept between boards.
 
 #### Scenario: A player goes over par

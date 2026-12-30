@@ -2,9 +2,9 @@
 
 ### Requirement: Status bar: Netslide's status bar reads moves, then the target, then the tiles lit
 
-The status bar SHALL read `Moves: {n}`, then ` (par {t})` where the exact
-search finds a line of `t` slides or the params say `t` shuffled the board, the
-fewer of the two, then, after three spaces, `Active: {lit}/{w·h}`, the tiles
+The status bar SHALL read `Moves: {n}`, then ` (par {t})`, `t` the slides of
+the line the engine finds, or of the shuffle where the params state one and it
+is fewer, then, after three spaces, `Active: {lit}/{w·h}`, the tiles
 lit from the source over every tile of the grid.
 
 #### Scenario: A game with a move target

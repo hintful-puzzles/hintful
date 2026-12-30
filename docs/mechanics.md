@@ -858,8 +858,8 @@ runs while the board is undecided").
 Write nothing to get a move target beside the moves. The midend works it out
 from the game's planner, says it in the status bar and in the solved message,
 and offers the preference that hides it (`Midend.findTarget`; `ts-engine`, "A
-board has a move target where its engine finds one worth aiming at"). Which
-planners give one is in [`descriptions.md`](./descriptions.md) § "A planning
+board solved by moves has a move target"). How a
+planner finds one is in [`descriptions.md`](./descriptions.md) § "A planning
 game's position and moves".
 
 - **Never lose a board on its count of moves.** A player over the target plays

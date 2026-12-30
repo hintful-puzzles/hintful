@@ -332,7 +332,7 @@ export function positionHint<
     hint,
     ...(proves ? { noSolution: noSolutionBy<P, M, B, D, R>(module, cx, planner) } : {}),
     ...(planner.solve === undefined ? {} : { solve: planner.solve.bind(planner) }),
-    ...(planner.aims === undefined
+    ...(planner.aims === null
       ? {}
       : {
           targetOf: (dealt: PositionState<P, B>, aux?: string) =>

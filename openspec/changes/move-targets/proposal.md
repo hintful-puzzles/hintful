@@ -14,6 +14,9 @@ proved minimum where there is one, and no hard limit anywhere.
 - The engine works out a target for a board from its game's own planner and
   says it beside the moves: `min` where the planner proves its line shortest,
   `par` where the line is good and unproved. No game declares anything.
+- Every board of such a game has one, as the owner asked on seeing the first
+  version (2026-12-30): where a planner's line is long, a search made for the
+  purpose gives the par. Inertia says its moves, beside the gems.
 - Passing the target changes nothing on the board.
 - The solved message gives the moves beside the time, against the target.
 - A `show-target` preference, on by default, in every game that has a target.
@@ -34,7 +37,8 @@ None.
 
 - `ts-engine`: the move target, its preference and the solved message.
 - `described-position`: the limit goes; which planners give a target.
-- `flood`, `backstop`, `slide`, `sokoban`, `sixteen`, `twiddle`, `netslide`:
+- `flood`, `backstop`, `slide`, `sokoban`, `sixteen`, `twiddle`, `netslide`,
+  `inertia`:
   what each one's status bar and ID say.
 - `moving-pieces`, `engine-hints`: wording that named the par or Flood's limit.
 

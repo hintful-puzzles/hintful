@@ -9,21 +9,25 @@ small enough to exhaust, or a floor or a beam on larger ones.
 | --- | --- | --- |
 | toggles, brings, journeys, reaches, mends, folds | shortest by construction | `min` |
 | gathers (Cube), tetrahedron and cube | shortest: 6 of 6 | `min` |
-| gathers, octahedron | 8% over a beam | `par` |
-| gathers, icosahedron | 51% over a beam | none |
+| gathers, octahedron and icosahedron | 8% and 51% over a beam | `par`, the beam's |
 | slides, exact search, stated finish (Sixteen) | shortest: 60 of 60 at 3x3 | `min` |
 | slides, exact search, a grown network (Netslide) | 20 of 20 at 3x3, but to one network of several | `par` |
-| slides, heuristic search | about twice a counting bound at 4x4 | none |
+| slides, stages, homing (Sixteen, Twiddle, Fifteen) | 2, 2.7 and 1.6 times | `par`, the arrangement beam's |
 | looks (Flood) | 4 to 6% over a beam | `par` |
 | pushes (Sokoban) | 2% over exact at 7x7; 9 to 14% over a floor at menu sizes | `par` |
 | unhooks (Knots) | at most one move over on the four 4x4 boards settled | `par` |
-| tours (Inertia) | 40% over exact | none |
-| untangles (Untangle) | 2 to 3 times a floor | none |
-| stages, homing (Twiddle, Fifteen) | 2.7 and 1.6 times exact at 3x3 | none |
-| finishes, merges, follows, clears | the count is fixed, or a score is the aim | none |
+| tours (Inertia) | 40% over exact | `par`, a beam's |
+| untangles (Untangle) | 2 to 3 times a floor | `par`, from the points that can stay put |
+| clears (Same Game) | 1.3 to 2 times a beam | `par`, the beam's |
+| finishes, merges (Pegs, Pair Down) | every line is as long | `min` |
+| follows (Mikado, Skein, Thrums) | a move a piece, and the pieces left are said | none |
 
-A par two or three times the best is no aim, so a planner gives one only where
-it was measured near the best. Knots is measured on small boards alone.
+The arrangement beam met the exact answer on all 16 3x3 boards tried of Fifteen
+and Twiddle. Past 4x4 it strays (a 5x6 Fifteen from 151 to 277 moves), so its
+line is capped at 1.4 times the least that tells the arrangements apart, fitted
+to Fifteen's known means (53 at 4x4, about 101 at 5x5: it gives 57 and 102).
+Twiddle's 6x7 board, and most of the largest Sixteen and Fifteen boards, say
+the cap. Knots is measured on small boards alone.
 
 ## Decisions
 

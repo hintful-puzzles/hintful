@@ -433,6 +433,9 @@ function build<
   const on = (s: PositionState<P, B>) => merger<P, M, D>(how, cx.rulesOf(s));
   return {
     finds: true,
+    // Every merge leaves one number fewer, so every line to the finish is as
+    // long.
+    aims: "fewest",
     plan(s) {
       const planner = on(s);
       const found = planner.find(s.position);

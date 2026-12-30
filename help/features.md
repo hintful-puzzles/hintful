@@ -565,13 +565,14 @@ In some puzzles finishing is the easy part, and the challenge is to do it in few
 moves. There the count of your moves has a target beside it:
 
 * **min** is the fewest moves the board can be finished in. Nobody can beat it.
-* **par** is a good score, as in golf: how many moves the app itself needed, when
-  it can’t be sure that is the fewest. You may well beat it.
+* **par** is a good score, as in golf, for when the app can’t be sure of the
+  fewest. It’s the best the app managed in a quick search, or on the largest
+  boards about what a board of that size takes. Some pars are tough, and some
+  you can beat.
 
 Going over the target costs you nothing. The board plays on, and once you have
 solved it the message says how you did. The target is worked out for each board,
-and boards where the app has no good line to compare you with show your moves
-alone. Nothing is kept from one board to the next.
+and appears a moment after a board you open. Nothing is kept from one board to the next.
 
 If you would rather not see it, turn off *Show move target* in that puzzle’s
 <command-link command="settings:puzzle">preferences</command-link>.

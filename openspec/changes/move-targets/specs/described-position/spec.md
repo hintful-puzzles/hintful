@@ -3,8 +3,10 @@
 ### Requirement: A planner says how good a move target its line gives
 
 A planner SHALL say whether the line it finishes a dealt board by is a
-shortest one, or is close enough to one to be aimed at, or SHALL work the
-target out itself; one that says nothing gives the player no target. A board
+shortest one, or is close to one, or SHALL work the target out by a search of
+its own. A par SHALL be the same for the same board on every device. A planner
+SHALL give none only where the player is told how many pieces are left and each
+takes one move. A board
 shuffled by a number of moves its params state SHALL have for target the lesser
 of that number and the planner's line. No description SHALL state a target.
 
@@ -17,8 +19,14 @@ of that number and the planner's line. No description SHALL state a target.
 
 #### Scenario: A board as its own line finishes it
 
-- **WHEN** a dealt board of a game with a target is played by its hint
-- **THEN** it is finished in the moves the target says
+- **WHEN** a dealt board of any game with a target is finished by Solve's line,
+  or by its hint where Solve has none
+- **THEN** that takes as many moves as a `min` says, and no fewer than a `par`
+
+#### Scenario: A board too large to search
+
+- **WHEN** the target of a 6×7 Twiddle board turned by 4×4 blocks is asked
+- **THEN** it is a par of about what the count of its arrangements takes
 
 ### Requirement: A start dealt at random has any of its values
 

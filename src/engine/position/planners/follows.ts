@@ -199,6 +199,8 @@ export const followsPlanner: Builder<FollowsMove> = (cx, { follows: name, head }
   if (waiting === null) throw new Error("position: follows, and no pieces that wait");
   const { pieces, blockersOf } = waiting;
   return {
+    // Each piece leaves once, and the pieces left are what the player is told.
+    aims: null,
     plan(s) {
       const rules = cx.rulesOf(s);
       if (rules.lost(s.position)) return { ok: false, error: GAME_OVER };

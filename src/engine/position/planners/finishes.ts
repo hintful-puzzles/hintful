@@ -792,6 +792,8 @@ function build<
     );
   return {
     finds: true,
+    // Every jump takes one piece, so every line to the finish is as long.
+    aims: "fewest",
     plan(s) {
       const planner = on(s);
       const found = planner.find();

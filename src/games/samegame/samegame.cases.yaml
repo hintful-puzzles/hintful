@@ -40,12 +40,12 @@ positions:
   - id: "3x3c3s1:1,1,2,3,3,3,1,2,2"
     status: ongoing
     text: "112\n333\n122\n"
-    statusbar: "Moves: 0   Score: 0"
+    statusbar: "Moves: 0 (par 3)   Score: 0"
   # The three 3s go, the squares above fall, and (n-1)² = 4 scores.
   - id: "3x3c3s1:1,1,2,3,3,3,1,2,2"
     moves: [{move: remove, s: 3}]
     holds: {position.tile: [0, 0, 0, 1, 1, 2, 1, 2, 2], position.score: [4]}
-    statusbar: "Moves: 1   Score: 4"
+    statusbar: "Moves: 1 (par 3)   Score: 4"
   # Under (n-2)² the same group scores 1.
   - id: "3x3c3s2:1,1,2,3,3,3,1,2,2"
     moves: [{move: remove, s: 3}]
@@ -61,7 +61,7 @@ positions:
   - id: "4x2c3s2:1,1,2,2,3,1,1,3"
     moves: [{move: remove, s: 0}]
     status: lost
-    statusbar: "Moves: 1   Score: 4"
+    statusbar: "Moves: 1 (par 3)   Score: 4"
 
   # Solve plays a line that clears the board.
   - id: "10x15c4s2:3,2,3,4,2,3,2,3,4,2,4,2,1,1,4,1,2,3,4,1,4,3,3,4,4,4,3,1,1,4,3,4,1,1,1,4,3,1,2,4,4,2,3,2,2,1,4,2,2,1,4,1,4,4,1,1,2,4,1,4,3,3,2,1,3,2,2,4,2,3,1,1,3,3,3,3,3,1,2,3,2,4,4,1,4,3,2,4,3,1,2,1,3,3,2,1,2,3,3,4,1,4,2,4,2,1,3,4,2,4,3,4,4,3,3,4,3,2,1,3,4,2,4,2,1,3,4,3,2,3,4,1,3,2,3,3,4,1,2,2,1,4,4,3,2,3,3,1,1,2"

@@ -1,9 +1,8 @@
 /**
- * A game's move target is one its own play reaches: the line it was read off
- * finishes the board in that many moves, counted as the status bar counts them.
- * A target counted in one unit and played in another (Sokoban's walks and
- * pushes) would never be met. And no line of the game's own is shorter than a
- * target it calls proved.
+ * Every game that counts the player's moves has a move target on every board,
+ * and no target is more moves than the game's own line takes, counted as the
+ * status bar counts them: one counted in another unit (Sokoban's walks and
+ * pushes) would be. A target it calls proved is as many exactly.
  */
 
 import { describe, expect, it } from "vitest";
@@ -45,21 +44,32 @@ describe("a game's move target", () => {
   /** What each kind of target was met by, over every game. */
   const met = { proved: 0, par: 0 };
 
-  it.each(AIMING)("%s: is a count its own line meets", (_, game) => {
+  it.each(AIMING)("%s: is no more than its own line takes", (_, game) => {
     const p = game.menu?.boards[0] ?? game.defaultParams();
     for (let n = 0; n < BOARDS; n++) {
       const { desc, aux } = game.newDesc(p, randomNew(`target ${n}`));
       const s = game.newState(p, desc);
       expect(game.moveTarget?.count(s)).toBe(0);
       const target = game.moveTarget?.of(s, aux) ?? null;
-      // None where the search is out of reach, or the deal states no shuffle.
-      if (target === null) continue;
+      if (target === null) throw new Error(`no target: ${desc}`);
       expect(target.moves).toBeGreaterThan(0);
       const [line, played] = [solved(game, s, aux), hinted(game, s, aux)];
-      expect(line ?? played).toBe(target.moves);
-      if (target.proved) expect(played).toBe(target.moves);
+      const own = line ?? played;
+      if (own !== null) expect(own).toBeGreaterThanOrEqual(target.moves);
+      if (target.proved)
+        expect([line ?? played, played]).toEqual([target.moves, target.moves]);
       met[target.proved ? "proved" : "par"]++;
     }
+  });
+
+  it("is had by every game that counts moves", () => {
+    const counting = REGISTERED_GAMES.filter(([, game]) => {
+      const p = game.defaultParams();
+      const s = game.newState(p, game.newDesc(p, randomNew("counts")).desc);
+      return /\b(Moves|Pushes): 0/.test(game.statusbarText?.(s, game.newUi(s)) ?? "");
+    });
+    expect(counting.map(([id]) => id)).toEqual(AIMING.map(([id]) => id));
+    expect(counting.length).toBeGreaterThan(15);
   });
 
   it("was met by boards of both kinds", () => {

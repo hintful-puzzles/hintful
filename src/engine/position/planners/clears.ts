@@ -18,6 +18,7 @@
  */
 
 import type { Relation } from "../../contract/hint-words.ts";
+import type { MoveTarget } from "../../contract/types.ts";
 import { type Plan, searchFinish } from "../../hint/finish-search.ts";
 import {
   judgeRivals,
@@ -31,10 +32,11 @@ import {
   searchVerdict,
   solveBySearch,
 } from "../../hint/search-outcome.ts";
+import { beamLength, keyOfWords, type Reached } from "../../solve/beam.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
-import type { Builder, Planner, PlannerContext } from "./planner.ts";
+import { type Builder, type Planner, type PlannerContext, parOf } from "./planner.ts";
 
 /** The move `clears` plans, the game's one; the layer it removes from; the
  * definition of a cell whose cells it prefers the fewest of after a move; and
@@ -313,12 +315,8 @@ export function clearer<
    * within the budget. */
   const find = (
     values: Int32Array = Int32Array.from(base[how.layer]),
-  ): SearchOutcome<Group> =>
-    search(values, {
-      budget: how.budget.states,
-      restart: how.budget.restart,
-      tries: how.budget.tries,
-    });
+    { states, restart, tries }: ClearsMove["budget"] = how.budget,
+  ): SearchOutcome<Group> => search(values, { budget: states, restart, tries });
 
   /** Whether the board `values` can still be cleared, from a search costing
    * at most `proof` positions of its own and no more than `allowance` holds. */
@@ -373,6 +371,7 @@ function build<
     ({ move: how.clears, [how.cell]: g[0] }) as unknown as M;
   return {
     finds: true,
+    aims: (s) => aimOf(on(s), Int32Array.from(s.position[how.layer]), spaceOf(s)),
     plan(s) {
       const planner = on(s);
       const found = planner.find();
@@ -396,6 +395,65 @@ function build<
         },
       ),
   };
+}
+
+/** The squares gone over in the search for a par, at most, and the boards kept
+ * at each removal of a small board. */
+const GONE_OVER = 60_000_000;
+/** The positions a line from partway may take to find. */
+const SHORT = 400;
+const BEAM = 100;
+
+/** Whether some value is on one square alone. */
+function hasOneOf(values: Int32Array): boolean {
+  const many: number[] = [];
+  for (const v of values) many[v] = (many[v] ?? 0) + 1;
+  return many.some((n, v) => v !== 0 && n === 1);
+}
+
+/** How many removals a good line that empties the board has, those that leave
+ * the fewest blocks of one value kept at each. */
+function clearsLength(
+  start: Layers[string],
+  { w, h, adj4 }: GridSpace,
+  rest: (values: Int32Array) => number | null,
+): number | null {
+  const next = (values: Int32Array): Reached<Int32Array>[] =>
+    groupsOf(values, adj4).flatMap((g) => {
+      const after = removal(values, w, h, g);
+      const groups = groupsOf(after, adj4);
+      const alone = groups.reduce((n, { length }) => n - length, after.length);
+      const empty = after.reduce((n, v) => n + (v === 0 ? 1 : 0), 0);
+      // One square of a value has nothing left to go with.
+      if (hasOneOf(after)) return [];
+      return {
+        key: keyOfWords(after),
+        left: groups.length + alone - empty,
+        board: () => after,
+      };
+    });
+  const board = Int32Array.from(start);
+  return beamLength({
+    start: { board, key: keyOfWords(board) },
+    next,
+    rest,
+    width: Math.min(BEAM, Math.ceil(GONE_OVER / board.length ** 3)),
+    most: board.length,
+  });
+}
+
+/** The par of the board `start`: the beam's line, or Solve's where that finds
+ * none. */
+function aimOf(
+  planner: Pick<ReturnType<typeof clearer>, "find">,
+  start: Int32Array,
+  sp: GridSpace,
+): MoveTarget | null {
+  const line = (found: SearchOutcome<Group>): number | null =>
+    found.kind === "found" ? found.line.length : null;
+  const short = { states: SHORT, restart: SHORT >> 2, tries: 2 };
+  const found = clearsLength(start, sp, (values) => line(planner.find(values, short)));
+  return parOf(found ?? line(planner.find(start)));
 }
 
 export const clearsPlanner: Builder<ClearsMove> = build;

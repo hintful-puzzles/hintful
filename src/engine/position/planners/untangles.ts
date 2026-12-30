@@ -5,13 +5,14 @@
  */
 
 import { NO_MOVE_WORTH_MAKING } from "../../contract/hint-refusal.ts";
+import { dropsLength } from "../../points/drops-line.ts";
 import { extentOf, linesOf, pointsOf, type Rational } from "../../points/points.ts";
 import { followsSpot, type Untangling, untanglePlan } from "../../points/untangle.ts";
 import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
 import type { PositionGesture } from "../input.ts";
 import type { PositionDraw } from "../look.ts";
-import type { Builder } from "./planner.ts";
+import { type Builder, parOf } from "./planner.ts";
 
 export interface UntanglesMove {
   readonly untangles: string;
@@ -57,6 +58,10 @@ export const untanglesPlanner: Builder<UntanglesMove> = <
     throw new Error("position: untangles, and no point is put");
   const [bx, by, bd] = gesture.at;
   return {
+    // The hint's line is two or three times as long as a board needs.
+    aims(s: PositionState<P, B>, aux?: string) {
+      return parOf(dropsLength(boardOf(draw.points, s), aux));
+    },
     plan(s: PositionState<P, B>, aux?: string, snap?: boolean) {
       const plan = untanglePlan(boardOf(draw.points, s), aux, snap);
       if (plan === null) return { ok: false, error: NO_MOVE_WORTH_MAKING } as const;

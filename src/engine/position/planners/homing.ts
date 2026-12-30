@@ -11,9 +11,11 @@
  */
 
 import type { Size } from "../../contract/types.ts";
+import { arrangementLength } from "../../solve/arrangement-line.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import type { Planned } from "../planners.ts";
-import { type Builder, whollyShown } from "./planner.ts";
+import { type Builder, parOf, whollyShown } from "./planner.ts";
 
 /** The move `homing`, which takes the hole of the arranged `layer` from its
  * binder `hole` to its binder `to`. */
@@ -273,7 +275,43 @@ function cornerStep(
   return null;
 }
 
-export const homingPlanner: Builder<HomingMove> = (cx, how) =>
-  whollyShown((s) =>
+/** How many moves a good line has. Bringing the pieces home one at a time
+ * takes half as many again. */
+function homingLength<P extends Layers, M extends { readonly move: string }>(
+  { homing, layer, hole }: HomingMove,
+  rules: PositionRules<P, M>,
+  goal: Layers[string],
+  { adj4 }: GridSpace,
+  p: P,
+): number | null {
+  const open = rules.moves(p).find((m) => m.move === homing);
+  if (open === undefined) return null;
+  return arrangementLength({
+    start: p[layer],
+    goal,
+    ways: 1,
+    facing: new Uint8Array(goal.length),
+    shuffles: Array.from(adj4, (beside, c) =>
+      beside
+        .filter((d) => d > c)
+        .map((d) => ({ cells: [c, d], from: [d, c], spin: [0, 0] })),
+    ).flat(),
+    hole: p[layer][(open as Readonly<Record<string, unknown>>)[hole] as number],
+  });
+}
+
+export const homingPlanner: Builder<HomingMove> = (cx, how) => ({
+  ...whollyShown((s) =>
     homingLine(how, cx.rulesOf(s), cx.finishedOf(s, how.layer), s.board, s.position),
-  );
+  ),
+  aims: (s) =>
+    parOf(
+      homingLength(
+        how,
+        cx.rulesOf(s),
+        cx.finishedOf(s, how.layer),
+        cx.spaceOf(s),
+        s.position,
+      ),
+    ),
+});

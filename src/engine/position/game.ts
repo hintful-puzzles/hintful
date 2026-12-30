@@ -1043,22 +1043,23 @@ function progress<P extends Layers, M extends Named, B, D extends string>(
     return `${play.left} left: ${pathsLeft(paths, position)}`;
   if (play.left !== undefined && pieces !== null)
     return `${play.left} left: ${pieces.keys(position).size}`;
-  if (play.left !== undefined && "cells" in play.draw) {
-    const gems = play.draw.cells.layers
-      .map(
-        ({ layer, painters }) =>
-          Array.from(position[layer] as ArrayLike<number>).filter(
-            (v) => painters[v] === "gem",
-          ).length,
-      )
-      .reduce((a, n) => a + n, 0);
-    return `${play.left}: ${gems}`;
-  }
   const score = play.score === undefined ? "" : `   Score: ${position[play.score][0]}`;
   const [, many] = calledOf(play);
   const aim =
     target === null ? "" : ` (${target.proved ? "min" : "par"} ${target.moves})`;
-  return `${many[0].toUpperCase()}${many.slice(1)}: ${count}${aim}${score}`;
+  const left = play.left === undefined ? 0 : gemsLeft(play.draw, position);
+  const gems = left === 0 ? "" : `${play.left}: ${left}   `;
+  return `${gems}${many[0].toUpperCase()}${many.slice(1)}: ${count}${aim}${score}`;
+}
+
+/** How many gems a drawing of cells shows. */
+function gemsLeft(draw: PositionDraw, position: Layers): number {
+  if (!("cells" in draw)) throw new Error("position: what is left, and no gems");
+  return draw.cells.layers.reduce(
+    (n, { layer, painters }) =>
+      n + Array.from(position[layer]).filter((v) => painters[v] === "gem").length,
+    0,
+  );
 }
 
 /** How much of a network is lit, as the status bar says it. */

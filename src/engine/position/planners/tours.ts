@@ -26,10 +26,11 @@ import { judgeRivals } from "../../hint/rival-judging.ts";
 import type { SearchOutcome, Unfinished } from "../../hint/search-outcome.ts";
 import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import { OCTANTS } from "../../input/octants.ts";
+import { beamLength, keyOfWords, type Reached } from "../../solve/beam.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import { COMPASS } from "../planners.ts";
-import type { Builder } from "./planner.ts";
+import { type Builder, parOf } from "./planner.ts";
 
 /** The move `tours` plans, the game's one; its binders, the token's cell
  * (`from`) and the neighbor it is sent through (`to`); the once layer of the
@@ -555,6 +556,57 @@ function exhaustive<M>(
   return "none";
 }
 
+/** The boards kept at each slide in the search for a par. */
+const BEAM = 200;
+
+/** Where the token rests, and the cells it has yet to collect as a bit set. */
+interface Partway {
+  readonly at: number;
+  readonly left: Int32Array;
+  readonly count: number;
+}
+
+/** How many slides a good tour of `gems` has. The one Solve makes is 20 to 40%
+ * longer (2026-12-30). */
+function tourLength<M>(
+  rests: Map<number, Edge<M>[]> | null,
+  gems: readonly number[],
+  start: number,
+): number | null {
+  if (rests === null) return null;
+  const bitOf = new Map(gems.map((c, i) => [c, i]));
+  const left = new Int32Array(Math.ceil(gems.length / 32));
+  gems.forEach((_, i) => {
+    left[i >> 5] |= 1 << (i & 31);
+  });
+  const next = (s: Partway): Reached<Partway>[] =>
+    (rests.get(s.at) ?? []).map(({ to, gems: crossed }) => {
+      const after = s.left.slice();
+      let { count } = s;
+      for (const g of crossed) {
+        const i = bitOf.get(g) as number;
+        const bit = 1 << (i & 31);
+        if ((after[i >> 5] & bit) === 0) continue;
+        after[i >> 5] ^= bit;
+        count--;
+      }
+      return {
+        key: keyOfWords([to, ...after]),
+        left: count,
+        board: () => ({ at: to, left: after, count }),
+      };
+    });
+  return beamLength<Partway>({
+    start: {
+      board: { at: start, left, count: gems.length },
+      key: keyOfWords([start, ...left]),
+    },
+    next,
+    width: BEAM,
+    most: rests.size * gems.length,
+  });
+}
+
 /** The tours from `start`, the heuristic's, else the one the search finds;
  * or that there is none, or that the budget was spent finding out. */
 function toursOf<M>(
@@ -736,6 +788,8 @@ export function tourer<
       return found.kind === "found" ? { kind: "found", line: found.tours[0] } : found;
     },
     leg: () => legOf(t),
+    /** How many slides to aim at. */
+    length: () => tourLength(rests, gemsOf(how, base), tokenAt(how, base)),
     /** How many moves it played to find where the token can come to rest. */
     get plays() {
       return played;
@@ -749,6 +803,12 @@ export const toursPlanner: Builder<ToursMove> = (cx, how) => {
   const on = (s: Parameters<typeof cx.rulesOf>[0]) =>
     tourer(how, cx.spaceOf(s), s.position, cx.rulesOf(s));
   return {
+    aims(s) {
+      const tours = on(s);
+      const [found, own] = [tours.length(), tours.find()];
+      const line = own.kind === "found" ? own.line.length : Infinity;
+      return parOf(Math.min(found ?? Infinity, line));
+    },
     plan(s) {
       if (cx.rulesOf(s).lost(s.position)) return { ok: false, error: GAME_OVER };
       const found = on(s).leg();
