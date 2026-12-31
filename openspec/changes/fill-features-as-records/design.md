@@ -113,3 +113,30 @@ of the board (`play.trace` where a press is asked what it means).
 each with more than one file gets a directory, and the 16 modules of probing
 (`probe*`, `row-*`, `dig*`, `check`) form one. Moving files before that is only
 filing.
+
+## The check
+
+It belongs in `scripts/checks/module-layering.ts`, as a rule on edges, which
+reads imports and not words. An owner is a mode or an extra: its directory, or
+its one module, found from what the registries import (`modes.ts`, `extras.ts`,
+`states.ts`), so that a new one is held without being named in the check. The
+rule: a module of `fill/` that no owner has imports from none, but for the
+registries.
+
+What it would refuse, read off the imports on 2026-12-31:
+
+- `hint.ts` takes from `turning`, `sequence` and `spans`, and `mode-spaces.ts`
+  from `turning` and `bands`.
+- `play.ts` takes types from `sequence`, `tiling` and `lamps`.
+- `space.ts` and `game-id.ts` take from `parts`, as does `deal/partition.ts`;
+  and `render/layers/layer.ts` and `mode.ts` take from `numbers`.
+- `features.ts` takes from `band`.
+- `deal/gaps.ts` takes `squareSlot`, to deal a board with squares marked; and
+  `deal/turned.ts`, `deal/bands.ts`, `deal/lamps.ts` and their like under
+  `segments/` are a mode's own deal, kept with the deals: those are the owner's
+  files in another place, which grouping by owner (3.2) settles.
+
+An owner may name another it acts on or is built from (`shaping` on `buttons`,
+`parts` on `numbers`, `order` on `dividers`), as "The record" says. A read of a
+mode's `play` key is a separate matter, and an import rule does not see it: the
+palette, the chains and the text read `play.trace` as a fact of the board.

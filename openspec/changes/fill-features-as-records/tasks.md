@@ -1,7 +1,7 @@
 ## Next
 
-Task 3.1. No open questions. Every feature named in 2.1 and 2.2 has moved, so the
-check's population is what is registered: `EXTRAS`, `PARTS` and `FILL_MODES`. The record and what the pilot settled are in
+Task 3.1: design.md § "The check" says where it goes and what it would refuse
+today. Weigh doing 3.2 first, which settles some of those. No open questions. The record and what the pilot settled are in
 design.md § "The record".
 
 ## 1. The pilot
