@@ -120,6 +120,8 @@ export interface Gesture<P extends Layers, M, B> {
   readonly takes?: { readonly move: string; readonly anywhere: boolean };
   /** The move that puts a point. */
   readonly puts?: PointMove;
+  /** Whether the player's drops land on the snap grid. */
+  snaps?(ui: PositionUi): boolean;
   /** The move each button chooses, in their row. */
   readonly buttons?: readonly string[];
   /** What the player has selected, `null` where nothing is. */

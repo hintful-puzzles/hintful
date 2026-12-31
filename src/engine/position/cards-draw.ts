@@ -45,7 +45,7 @@ import {
   middleOf,
 } from "./cards-layout.ts";
 import type { PositionUi } from "./input.ts";
-import { BUTTON, dimmedBy, type PickingMove } from "./pick-input.ts";
+import { BUTTON, dimmedBy, PICK, type PickingMove } from "./pick-input.ts";
 import type { PositionDrawState } from "./render.ts";
 
 /** One term of the line beneath a card: a carried layer's value, written as
@@ -406,7 +406,7 @@ export function redrawCards<P extends Layers, B, M>(
     cursor?.visible === true && cursor.y === y ? cursor.x : -1;
   const values = position[layer];
   // Mid-merge the pick has been put down with the move.
-  const pick = moving === null ? (ui.pick ?? null) : null;
+  const pick = moving === null ? (PICK.peek(ui).pick ?? null) : null;
   const dimmed =
     picking === null
       ? new Set<number>()

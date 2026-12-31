@@ -12,6 +12,7 @@ import type { Point } from "../contract/types.ts";
 import { liveDrag } from "../input/pointer.ts";
 import { connection, type Outline, type Segment } from "../render/path-arrow.ts";
 import type { PositionUi } from "./input.ts";
+import { WAITS } from "./wait-input.ts";
 import { WAIT, type Wait } from "./waits.ts";
 
 /** A mark's arrow, where it runs in pixels. */
@@ -62,24 +63,22 @@ export function marksShown(
 }
 
 /** The mark a drag let go where it is would make, or take off. */
-function aimedMark({ pressed: press = null }: PositionUi): readonly Wait[] {
-  const pressed = liveDrag(press);
+function aimedMark(ui: PositionUi): readonly Wait[] {
+  const pressed = liveDrag(WAITS.peek(ui).pressed);
   if (pressed === null || pressed.of.aim === null) return [];
   return [{ wait: pressed.of.path, on: pressed.of.aim }];
 }
 
 /** The piece held for a mark: the one dragged from, or picked. */
-export function heldPiece({
-  picked = null,
-  pressed: press = null,
-}: PositionUi): number | null {
+export function heldPiece(ui: PositionUi): number | null {
+  const { picked = null, pressed: press = null } = WAITS.peek(ui);
   const pressed = liveDrag(press);
   return pressed?.dragged ? pressed.of.path : picked;
 }
 
 /** The piece the player holds a press on and has not dragged from, which
  * its board traces so it can be followed. */
-export function pressedPiece({ pressed: press = null }: PositionUi): number | null {
-  const pressed = liveDrag(press);
+export function pressedPiece(ui: PositionUi): number | null {
+  const pressed = liveDrag(WAITS.peek(ui).pressed);
   return pressed === null || pressed.dragged ? null : pressed.of.path;
 }

@@ -42,6 +42,7 @@ import { NOTHING_TO_CLEAR, textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import { AIM } from "./aim-input.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import {
   crossingTime,
@@ -54,6 +55,7 @@ import {
 } from "./crossing.ts";
 import type { PositionUi } from "./input.ts";
 import { border, type PositionDrawState } from "./render.ts";
+import { RUN } from "./run-input.ts";
 
 export const PAINTERS = [
   "floor",
@@ -762,7 +764,7 @@ function aimOf<P extends Layers, B, M>(
   const settled = frame.prev === null;
   const at = token === null ? -1 : tokenAt(token);
   const [ring] = settled && at >= 0 ? stepMarks(hint).of("ring", CELL) : [];
-  const aiming = liveDrag(ui.aim);
+  const aiming = liveDrag(AIM.peek(ui).aim);
   const hinted =
     ring === undefined || aiming !== null
       ? -1
@@ -783,7 +785,7 @@ function tokenFlags(lost: boolean, aim: number, hinted: number): number {
 
 /** The run a drag aims, from the square it drags to the one it ends on. */
 function aimedRun(ui: PositionUi, settled: boolean) {
-  const run = liveDrag(ui.run)?.of ?? null;
+  const run = liveDrag(RUN.peek(ui).run)?.of ?? null;
   return settled && run !== null && run.from >= 0 ? run : null;
 }
 

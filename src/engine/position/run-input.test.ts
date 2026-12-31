@@ -29,7 +29,7 @@ import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { COL_AIM, COL_BARREL } from "./cells-draw.ts";
 import { positionParts } from "./game.ts";
 import { border } from "./render.ts";
-import { runLine } from "./run-input.ts";
+import { RUN, runLine } from "./run-input.ts";
 
 const game = positionParts("walking", walking);
 const TS = 32;
@@ -64,15 +64,15 @@ describe("a press and a drag", () => {
     const p = play();
     expect(p.at(middle(4, 2), LEFT_BUTTON)).toMatchObject({ move: "walk", t: 16 });
     expect(p.at(middle(2, 0), LEFT_BUTTON)).toMatchObject({ move: "walk", t: 2 });
-    expect(p.ui.run).toBeNull();
+    expect(RUN.of(p.ui).run).toBeNull();
   });
 
   it("pushes a crate dragged the way it goes, a square for each square dragged", () => {
     const p = play();
     expect(p.at(middle(2, 1), LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(p.ui.run?.of).toEqual({ at: 8, from: -1, onto: -1 });
+    expect(RUN.of(p.ui).run?.of).toEqual({ at: 8, from: -1, onto: -1 });
     expect(p.at(middle(4, 1), LEFT_DRAG)).toBe(UI_UPDATE);
-    expect(p.ui.run?.of).toEqual({ at: 8, from: 8, onto: 10 });
+    expect(RUN.of(p.ui).run?.of).toEqual({ at: 8, from: 8, onto: 10 });
     const made = p.at(middle(4, 1), LEFT_RELEASE);
     expect(made).toMatchObject({
       line: [
@@ -80,7 +80,7 @@ describe("a press and a drag", () => {
         { move: "push", s: 8, o: 9 },
       ],
     });
-    expect(p.ui.run).toBeNull();
+    expect(RUN.of(p.ui).run).toBeNull();
     const after = game.executeMove(p.s, made as never);
     expect(where(after)).toEqual({ man: 9, crates: [10] });
     expect(after.count).toBe(2);
@@ -91,14 +91,14 @@ describe("a press and a drag", () => {
     p.at(middle(2, 1), LEFT_BUTTON);
     // Three squares dragged; the wall stops the crate after two.
     p.at(middle(5, 1), LEFT_DRAG);
-    expect(p.ui.run?.of).toEqual({ at: 8, from: 8, onto: 10 });
+    expect(RUN.of(p.ui).run?.of).toEqual({ at: 8, from: 8, onto: 10 });
   });
 
   it("pushes the crate beside the man, dragged from him toward it", () => {
     const p = play(["ssssss", "suBssw", "ssssss", "ssssss"]);
     expect(p.at(middle(1, 1), LEFT_BUTTON)).toBe(UI_UPDATE);
     p.at(middle(2, 1), LEFT_DRAG);
-    expect(p.ui.run?.of).toEqual({ at: 7, from: 8, onto: 9 });
+    expect(RUN.of(p.ui).run?.of).toEqual({ at: 7, from: 8, onto: 9 });
     expect(p.at(middle(2, 1), LEFT_RELEASE)).toMatchObject({
       move: "push",
       s: 7,
@@ -111,7 +111,7 @@ describe("a press and a drag", () => {
     p.at(middle(2, 1), LEFT_BUTTON);
     p.at(middle(4, 1), LEFT_DRAG);
     p.at({ x: B + 6 * TS + 4, y: middle(4, 1).y }, LEFT_DRAG);
-    expect(p.ui.run?.of).toEqual({ at: 8, from: -1, onto: -1 });
+    expect(RUN.of(p.ui).run?.of).toEqual({ at: 8, from: -1, onto: -1 });
   });
 
   it("is made by the drag a hint draws: one square from the crate", () => {
@@ -132,7 +132,7 @@ describe("a press and a drag", () => {
     p.at(middle(2, 1), LEFT_BUTTON);
     p.at(middle(3, 1), LEFT_DRAG);
     expect(p.at(middle(2, 1), LEFT_DRAG)).toBe(UI_UPDATE);
-    expect(p.ui.run?.of).toEqual({ at: 8, from: -1, onto: -1 });
+    expect(RUN.of(p.ui).run?.of).toEqual({ at: 8, from: -1, onto: -1 });
     expect(p.at(middle(2, 1), LEFT_RELEASE)).toBe(UI_UPDATE);
   });
 
@@ -141,7 +141,7 @@ describe("a press and a drag", () => {
     const p = play(["ssssss", "suwBss", "ssssss", "ssssss"]);
     p.at(middle(3, 1), LEFT_BUTTON);
     expect(p.at(middle(2, 1), LEFT_DRAG)).toBeNull();
-    expect(p.ui.run?.of).toEqual({ at: 9, from: -1, onto: -1 });
+    expect(RUN.of(p.ui).run?.of).toEqual({ at: 9, from: -1, onto: -1 });
   });
 
   it("does not outlast a change of the board", () => {
@@ -149,7 +149,7 @@ describe("a press and a drag", () => {
     p.at(middle(2, 1), LEFT_BUTTON);
     // What the midend does when the board is replaced.
     cancelDrags(p.ui);
-    expect(liveDrag(p.ui.run)).toBeNull();
+    expect(liveDrag(RUN.of(p.ui).run)).toBeNull();
   });
 });
 

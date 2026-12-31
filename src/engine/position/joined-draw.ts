@@ -29,6 +29,7 @@ import type { PositionState } from "./board.ts";
 import type { WaveSource } from "./colors-draw.ts";
 import { waveStep } from "./colors-draw.ts";
 import type { PositionUi } from "./input.ts";
+import { SELECT } from "./input.ts";
 import { border, type PositionDrawState } from "./render.ts";
 
 /** The gap between two tiles at a full tile size. */
@@ -158,7 +159,7 @@ export function redrawJoined<P extends Layers, B, M>(
     if (x >= 0 && x < w && y >= 0 && y < h) ds.tiles.forget(y * w + x);
   });
 
-  const selected = new Set(ui.selected?.cells ?? []);
+  const selected = new Set(SELECT.peek(ui).selected?.cells ?? []);
   for (let x = 0; x < w; x++) {
     for (let y = 0; y < h; y++) {
       const i = y * w + x;

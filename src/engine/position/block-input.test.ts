@@ -18,6 +18,7 @@ import {
 } from "../input/pointer.ts";
 import { controlsMarkdown } from "../input/target-verb.ts";
 import { opened } from "../testing/dealt.ts";
+import { HOVER } from "./block-input.ts";
 import { positionParts } from "./game.ts";
 
 const game = positionParts("whirling", whirling);
@@ -117,18 +118,18 @@ describe("a press on a block", () => {
 describe("a mouse over a board of blocks", () => {
   it("is over the block a press would take, until it leaves", () => {
     const { ui, hover } = play();
-    expect(ui.hovered).toBeNull();
+    expect(HOVER.of(ui).hovered).toBeNull();
     expect(hover({ x: 2, y: 2 })).toBe(UI_UPDATE);
-    expect(ui.hovered).toEqual({ x: 1, y: 1 });
+    expect(HOVER.of(ui).hovered).toEqual({ x: 1, y: 1 });
     // Within one block's reach nothing is painted again.
     expect(hover({ x: 2.2, y: 1.8 })).toBeNull();
     expect(hover({ x: 3.5, y: 2 })).toBe(UI_UPDATE);
-    expect(ui.hovered).toEqual({ x: 2, y: 1 });
+    expect(HOVER.of(ui).hovered).toEqual({ x: 2, y: 1 });
     expect(hover({ x: 4.2, y: 2 })).toBe(UI_UPDATE);
-    expect(ui.hovered).toBeNull();
+    expect(HOVER.of(ui).hovered).toBeNull();
     hover({ x: 2, y: 2 });
     expect([hover(null), hover(null)]).toEqual([UI_UPDATE, null]);
-    expect(ui.hovered).toBeNull();
+    expect(HOVER.of(ui).hovered).toBeNull();
   });
 });
 

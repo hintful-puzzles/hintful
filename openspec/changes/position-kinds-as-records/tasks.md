@@ -1,6 +1,6 @@
 ## Next
 
-Task 3.2. No open questions.
+Task 4.1. No open questions.
 
 ## 1. Starts
 
@@ -17,7 +17,7 @@ Task 3.2. No open questions.
 ## 3. Gestures
 
 - [x] 3.1 One record a kind; the accidental reads in design.md go.
-- [ ] 3.2 Each gesture's part of the `Ui` is in its slot.
+- [x] 3.2 Each gesture's part of the `Ui` is in its slot.
 
 ## 4. The compiler
 

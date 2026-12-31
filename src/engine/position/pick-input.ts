@@ -28,6 +28,7 @@ import {
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import { gestureSlot } from "./slot.ts";
 
 /** One button of a pick's row: the move it chooses, what it shows, and the
  * characters whose keys choose it. */
@@ -56,6 +57,10 @@ export interface Picked {
   readonly at: number;
   readonly button: number | null;
 }
+
+/** The card picked and the button chosen, until a move or Escape puts them
+ * down. */
+export const PICK = gestureSlot<{ pick: Picked | null }>("pick");
 
 /** The legal moves of a pick, read off the rules. */
 function pickedMoves<P extends Layers, M extends { readonly move: string }>(
@@ -119,16 +124,16 @@ export function pickInput<
   type State = PositionState<P, B>;
   const movesOf = (s: State) => pickedMoves(gesture, rulesOf(s), s.position);
   const putDown = (ui: PositionUi): UiUpdate | null => {
-    if (ui.pick === null || ui.pick === undefined) return null;
-    ui.pick = null;
+    if (PICK.of(ui).pick === null) return null;
+    PICK.of(ui).pick = null;
     return UI_UPDATE;
   };
   /** Button `k` chosen, or unchosen where it was; only once a card is
    * picked. */
   const choose = (ui: PositionUi, k: number): UiUpdate | null => {
-    const { pick } = ui;
-    if (pick === null || pick === undefined) return null;
-    ui.pick = { at: pick.at, button: pick.button === k ? null : k };
+    const { pick } = PICK.of(ui);
+    if (pick === null) return null;
+    PICK.of(ui).pick = { at: pick.at, button: pick.button === k ? null : k };
     return UI_UPDATE;
   };
   const verbs: TargetVerbs<State, PositionUi, Ds, Point, PositionMove<M>> = {
@@ -142,10 +147,10 @@ export function pickInput<
         if (y === 1) return choose(ui, x);
         const { joining, pickable } = movesOf(s);
         if (!pickable.has(x)) return null;
-        const { pick } = ui;
+        const { pick } = PICK.of(ui);
         if (pick?.at === x) return putDown(ui);
-        if (pick === null || pick === undefined || pick.button === null) {
-          ui.pick = { at: x, button: null };
+        if (pick === null || pick.button === null) {
+          PICK.of(ui).pick = { at: x, button: null };
           return UI_UPDATE;
         }
         return joining(pick.button, pick.at, x);
@@ -159,10 +164,10 @@ export function pickInput<
     ),
   );
   return {
-    newUi: (): PositionUi => ({ cursor: newCursor(), pick: null }),
+    newUi: (): PositionUi => PICK.start({ cursor: newCursor() }, { pick: null }),
     /** A pick names cards of the board it was made on. */
     changedState(ui: PositionUi): void {
-      ui.pick = null;
+      PICK.of(ui).pick = null;
     },
     targetVerbs: verbs,
     interpretMove(
@@ -175,9 +180,9 @@ export function pickInput<
       const k = keyed.get(stripModifiers(button));
       if (k !== undefined) {
         const { cursor } = ui;
-        if ((ui.pick === null || ui.pick === undefined) && cursor?.visible === true) {
+        if (PICK.of(ui).pick === null && cursor?.visible === true) {
           if (cursor.y !== 0 || !movesOf(s).pickable.has(cursor.x)) return null;
-          ui.pick = { at: cursor.x, button: null };
+          PICK.of(ui).pick = { at: cursor.x, button: null };
         }
         return choose(ui, k);
       }

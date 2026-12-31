@@ -202,7 +202,7 @@ export const MODULES = [
         within: "hover",
         why: "the block a mouse was over stays outlined once it has left",
         find: "p === null ? null : blockAt(s, ds, p)",
-        replace: "p === null ? (ui.hovered ?? null) : blockAt(s, ds, p)",
+        replace: "p === null ? HOVER.of(ui).hovered : blockAt(s, ds, p)",
       },
     ],
   },
@@ -232,8 +232,9 @@ export const MODULES = [
       {
         within: "changedState",
         why: "the undo after a drag has no animation",
-        find: "ui.settled = ui.dragged?.of.released === true;",
-        replace: "ui.settled = ui.settled || ui.dragged?.of.released === true;",
+        find: "ui.settled = SLIDE.of(ui).dragged?.of.released === true;",
+        replace:
+          "ui.settled = ui.settled || SLIDE.of(ui).dragged?.of.released === true;",
       },
       {
         within: "pointerMove",
@@ -310,7 +311,7 @@ export const MODULES = [
       {
         within: "outlinedSides",
         why: "the mouse's block is not outlined",
-        find: "...(ui.hovered ? [ui.hovered] : []),",
+        find: "...(hovered === null ? [] : [hovered]),",
         replace: "",
       },
       {
@@ -786,13 +787,13 @@ export const MODULES = [
       {
         within: "holdInput",
         why: "a press on no piece leaves the keyboard's piece held, and the next drag moves it",
-        find: "const hid = hideCursor(cursor);\n      ui.held = null;",
+        find: "const hid = hideCursor(cursor);\n      HOLD.of(ui).held = null;",
         replace: "const hid = hideCursor(cursor);",
       },
       {
         within: "changedState",
         why: "a piece held through an undo is still held on the board it left",
-        find: "changedState(ui: PositionUi): void {\n      ui.held = null;",
+        find: "changedState(ui: PositionUi): void {\n    HOLD.of(ui).held = null;",
         replace: "changedState(_ui: PositionUi): void {",
       },
       {
@@ -829,20 +830,20 @@ export const MODULES = [
       {
         within: "release",
         why: "a tap on the piece already picked up picks it up again, and never puts it back",
-        find: "ui.lifted = lifted.again\n      ? null\n      :",
-        replace: "ui.lifted = false\n      ? null\n      :",
+        find: "LIFT.of(ui).lifted = lifted.again\n      ? null\n      :",
+        replace: "LIFT.of(ui).lifted = false\n      ? null\n      :",
       },
       {
         within: "press",
         why: "a tap that cannot put the piece down leaves it lifted, and the next drag moves it",
-        find: "ui.lifted = null;\n  return hid || lifted !== null ? UI_UPDATE : null;",
+        find: "LIFT.of(ui).lifted = null;\n  return hid || lifted !== null ? UI_UPDATE : null;",
         replace: "return hid || lifted !== null ? UI_UPDATE : null;",
       },
       {
         within: "letGo",
         why: "a piece lifted through an undo is still lifted on the board it left",
-        find: "  ui.lifted = null;\n  ui.traced = null;",
-        replace: "  ui.traced = null;",
+        find: "  lift.lifted = null;\n  lift.traced = null;",
+        replace: "  lift.traced = null;",
       },
       {
         within: "carryArrow",
@@ -2002,7 +2003,7 @@ export const MODULES = [
       {
         within: "pickInput",
         why: "a button's key with nothing picked does not pick the card at the cursor",
-        find: "ui.pick = { at: cursor.x, button: null };",
+        find: "PICK.of(ui).pick = { at: cursor.x, button: null };",
         replace: "",
       },
       {
@@ -2309,8 +2310,8 @@ export const MODULES = [
       {
         within: "picks",
         why: "Enter past the last token picks none",
-        find: "((ui.mover ?? 1) % most) + 1",
-        replace: "(ui.mover ?? 1) + 1",
+        find: "(AIM.of(ui).mover % most) + 1",
+        replace: "AIM.of(ui).mover + 1",
       },
       {
         within: "keysBeside",
@@ -2692,13 +2693,13 @@ export const MODULES = [
       {
         within: "waitInput",
         why: "the first path again does not call the mark off",
-        find: "ui.picked = picked === null ? path : null;",
-        replace: "ui.picked = path;",
+        find: "WAITS.of(ui).picked = picked === null ? path : null;",
+        replace: "WAITS.of(ui).picked = path;",
       },
       {
         within: "changedState",
         why: "a path picked before a change of the board is still picked after it",
-        find: "ui.picked = null;",
+        find: "WAITS.of(ui).picked = null;",
         replace: "",
       },
       {
@@ -2787,9 +2788,9 @@ export const MODULES = [
         replace: "",
       },
       {
-        within: "tapInput",
+        within: "changedState",
         why: "a move, Undo and Redo keep what was selected",
-        find: "ui.selected = null;",
+        find: "SELECT.of(ui).selected = null;",
         replace: "",
       },
       {
@@ -2801,7 +2802,7 @@ export const MODULES = [
       {
         within: "selectingVerbs",
         why: "a press where no move is keeps what was selected",
-        find: "if (!ui.selected) return null;",
+        find: "if (!SELECT.of(ui).selected) return null;",
         replace: "return null;",
       },
       {
@@ -2923,7 +2924,7 @@ export const MODULES = [
       {
         within: "selectStep",
         why: "the hint presses once where its move's cells are not yet selected",
-        find: "return ui.selected?.cells.includes(cell) === true",
+        find: "return SELECT.peek(ui).selected?.cells.includes(cell) === true",
         replace: "return true",
       },
     ],

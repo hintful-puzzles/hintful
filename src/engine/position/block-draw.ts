@@ -29,6 +29,7 @@ import {
   type PositionRules,
 } from "../solve/position-runtime.ts";
 import type { BlockGesture } from "./block-input.ts";
+import { HOVER } from "./block-input.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { MOVING, SLIDE_TIME } from "./line-draw.ts";
@@ -436,9 +437,10 @@ function drawPivotDots(
 /** The sides of the outlines a square draws, of the cursor's block and of the
  * one a press would take, both `n` squares across. */
 function outlinedSides(ui: PositionUi, n: number): (x: number, y: number) => number {
+  const { hovered = null } = HOVER.peek(ui);
   const shown = [
     ...(ui.cursor?.visible === true ? [ui.cursor] : []),
-    ...(ui.hovered ? [ui.hovered] : []),
+    ...(hovered === null ? [] : [hovered]),
   ];
   return (x, y) => {
     let sides = 0;

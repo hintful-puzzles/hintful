@@ -20,6 +20,7 @@ import {
 } from "../input/pointer.ts";
 import { opened } from "../testing/dealt.ts";
 import type { PositionMove } from "./board.ts";
+import { LIFT } from "./carry-input.ts";
 import { positionParts } from "./game.ts";
 import { tubeCenter, tubeFoot } from "./tubes-layout.ts";
 
@@ -52,20 +53,25 @@ describe("a tube carried by the pointer", () => {
   it("is dragged to its target tube, anywhere in it", () => {
     const { s, ui, at } = play();
     expect(at(2, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.lifted?.from).toBe(2);
+    expect(LIFT.of(ui).lifted?.from).toBe(2);
     expect(at(5, LEFT_DRAG)).toBe(UI_UPDATE);
     const made = at(5, LEFT_RELEASE);
     expect(made).toEqual(pour(2, 5, H - 1));
     // The tube is let go of as the pour lands.
     game.changedState?.(ui, s, game.executeMove(s, made as Move));
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 
   it("is tapped and then put down by a tap on its target", () => {
     const { ui, at } = play();
     at(2, LEFT_BUTTON);
     expect(at(2, LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(ui.lifted).toEqual({ from: 2, dragged: false, pointer: null, again: false });
+    expect(LIFT.of(ui).lifted).toEqual({
+      from: 2,
+      dragged: false,
+      pointer: null,
+      again: false,
+    });
     expect(at(5, LEFT_BUTTON)).toEqual(pour(2, 5, H - 1));
   });
 
@@ -75,7 +81,7 @@ describe("a tube carried by the pointer", () => {
     at(2, LEFT_RELEASE);
     at(2, LEFT_BUTTON);
     expect(at(2, LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 
   it("is replaced by the tube a tap that cannot pour into is on", () => {
@@ -84,7 +90,7 @@ describe("a tube carried by the pointer", () => {
     at(2, LEFT_RELEASE);
     // Tube 0's top ball is not the one on tube 1's top, and neither is empty.
     expect(at(0, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.lifted?.from).toBe(0);
+    expect(LIFT.of(ui).lifted?.from).toBe(0);
   });
 
   it("makes no move where it is dropped between the tubes", () => {
@@ -92,7 +98,7 @@ describe("a tube carried by the pointer", () => {
     at(2, LEFT_BUTTON);
     const out = game.interpretMove(s, ui, ds, { x: 1, y: 1 }, LEFT_RELEASE);
     expect(out).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 });
 
@@ -103,11 +109,11 @@ describe("a tube carried by the keyboard", () => {
     expect(ui.cursor?.visible).toBe(true);
     expect(ui.cursor?.x).toBe(2);
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
-    expect(ui.lifted?.from).toBe(2);
+    expect(LIFT.of(ui).lifted?.from).toBe(2);
     for (let i = 0; i < 3; i++) key(CURSOR_RIGHT);
     expect(ui.cursor?.x).toBe(5);
     expect(key(CURSOR_SELECT)).toEqual(pour(2, 5, H - 1));
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
     expect(game.input.keysActAt?.(s, ui, ds)).toEqual(tubeFoot(s.board, TS, 5));
   });
 
@@ -128,10 +134,10 @@ describe("a tube carried by the keyboard", () => {
     const { ui, key } = play();
     key(CURSOR_RIGHT);
     key(CURSOR_SELECT);
-    expect(ui.lifted?.from).toBe(1);
+    expect(LIFT.of(ui).lifted?.from).toBe(1);
     // Tube 0 holds a different color on top.
     key(CURSOR_LEFT);
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 });

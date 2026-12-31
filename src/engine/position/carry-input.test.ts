@@ -19,6 +19,7 @@ import {
 } from "../input/pointer.ts";
 import { opened } from "../testing/dealt.ts";
 import type { PositionMove } from "./board.ts";
+import { LIFT } from "./carry-input.ts";
 import { positionParts } from "./game.ts";
 import { border } from "./render.ts";
 
@@ -53,16 +54,16 @@ describe("a piece carried by the pointer", () => {
   it("is dragged to its target and makes that move", () => {
     const { s, ui, at } = play();
     expect(at(0, 0, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.lifted?.from).toBe(0);
+    expect(LIFT.of(ui).lifted?.from).toBe(0);
     expect(at(1, 0, LEFT_DRAG)).toBe(UI_UPDATE);
-    expect(ui.lifted?.pointer).toEqual(middle(1, 0));
+    expect(LIFT.of(ui).lifted?.pointer).toEqual(middle(1, 0));
     const made = at(2, 0, LEFT_RELEASE);
     expect(made).toEqual(hop(0, 1, 2));
     const end = game.executeMove(s, made as Move);
     expect([...end.position.grid]).toEqual([0, 0, 1, 1, 0, 0, 0, 0, 0]);
     // The piece is let go of as the move lands.
     game.changedState?.(ui, s, end);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
     expect(ui.returned).toBe(false);
   });
 
@@ -71,7 +72,7 @@ describe("a piece carried by the pointer", () => {
     at(0, 0, LEFT_BUTTON);
     at(1, 0, LEFT_DRAG);
     expect(at(1, 1, LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
     expect(ui.returned).toBe(true);
     // Said of that input alone.
     at(2, 2, LEFT_BUTTON);
@@ -82,9 +83,14 @@ describe("a piece carried by the pointer", () => {
     const { ui, at } = play();
     expect(at(0, 0, LEFT_BUTTON)).toBe(UI_UPDATE);
     expect(at(0, 0, LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(ui.lifted).toEqual({ from: 0, dragged: false, pointer: null, again: false });
+    expect(LIFT.of(ui).lifted).toEqual({
+      from: 0,
+      dragged: false,
+      pointer: null,
+      again: false,
+    });
     expect(at(0, 2, LEFT_BUTTON)).toEqual(hop(0, 3, 6));
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 
   it("is put back by a tap on itself", () => {
@@ -93,7 +99,7 @@ describe("a piece carried by the pointer", () => {
     at(0, 0, LEFT_RELEASE);
     expect(at(0, 0, LEFT_BUTTON)).toBe(UI_UPDATE);
     expect(at(0, 0, LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 
   it("is replaced by the piece a tap that cannot put it down is on", () => {
@@ -102,7 +108,7 @@ describe("a piece carried by the pointer", () => {
     at(0, 0, LEFT_RELEASE);
     // The peg on (2, 0) only hops to (1, 1), which the first cannot go to.
     expect(at(2, 0, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.lifted?.from).toBe(2);
+    expect(LIFT.of(ui).lifted?.from).toBe(2);
     at(2, 0, LEFT_RELEASE);
     expect(at(1, 1, LEFT_BUTTON)).toEqual(hop(2, 1, 4));
   });
@@ -112,7 +118,7 @@ describe("a piece carried by the pointer", () => {
     at(0, 0, LEFT_BUTTON);
     at(0, 0, LEFT_RELEASE);
     expect(at(2, 2, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
     // Nothing lifted, nothing there to press: nothing happens.
     expect(at(2, 2, LEFT_BUTTON)).toBeNull();
   });
@@ -121,11 +127,11 @@ describe("a piece carried by the pointer", () => {
     const { s, ui, ds, at } = play();
     at(0, 0, LEFT_BUTTON);
     expect(at(2, 2, LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
     at(0, 0, LEFT_BUTTON);
     const off = { x: -50, y: -50 };
     expect(game.interpretMove(s, ui, ds, off, LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 
   it("makes no move where two legal moves fit its source and target", () => {
@@ -133,21 +139,21 @@ describe("a piece carried by the pointer", () => {
     at(0, 0, LEFT_BUTTON);
     // `(1, 1)` is two hops away over either neighbor.
     expect(at(1, 1, LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 
   it("is not lifted from a hole", () => {
     const { ui, at } = play();
     expect(at(2, 2, LEFT_BUTTON)).toBeNull();
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 
   it("is lifted with no hop to make, and goes back where it is let go", () => {
     const { ui, at } = play();
     expect(at(1, 0, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.lifted?.from).toBe(1);
+    expect(LIFT.of(ui).lifted?.from).toBe(1);
     expect(at(1, 2, LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 });
 
@@ -155,10 +161,15 @@ describe("a piece carried by the keyboard", () => {
   it("is picked up and put down by the arrow that goes its way", () => {
     const { s, ui, key } = play();
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
-    expect(ui.lifted).toEqual({ from: 0, dragged: false, pointer: null, again: false });
+    expect(LIFT.of(ui).lifted).toEqual({
+      from: 0,
+      dragged: false,
+      pointer: null,
+      again: false,
+    });
     const made = key(CURSOR_RIGHT);
     expect(made).toEqual(hop(0, 1, 2));
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
     expect([ui.cursor?.x, ui.cursor?.y]).toEqual([2, 0]);
     expect(game.executeMove(s, made as Move).count).toBe(1);
   });
@@ -176,10 +187,10 @@ describe("a piece carried by the keyboard", () => {
     const { ui, key } = play();
     key(CURSOR_SELECT);
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
     key(CURSOR_SELECT);
     expect(key(ESCAPE)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 
   it("is put down where it was by an arrow that goes where no hop does", () => {
@@ -187,7 +198,7 @@ describe("a piece carried by the keyboard", () => {
     key(CURSOR_SELECT);
     // Up, off the board: no hop that way.
     expect(key(CURSOR_UP)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 
   it("walks the cursor while nothing is lifted, and lifts nothing from a hole", () => {
@@ -197,17 +208,17 @@ describe("a piece carried by the keyboard", () => {
     expect(key(CURSOR_RIGHT)).toBe(UI_UPDATE);
     // `(1, 0)` is a peg with no hop of its own, which comes up all the same.
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
-    expect(ui.lifted?.from).toBe(1);
+    expect(LIFT.of(ui).lifted?.from).toBe(1);
     key(CURSOR_SELECT);
     key(CURSOR_DOWN);
     expect(key(CURSOR_SELECT)).toBeNull();
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 
   it("is let go of when the board changes under it", () => {
     const { s, ui, key } = play();
     key(CURSOR_SELECT);
     game.changedState?.(ui, null, s);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 });

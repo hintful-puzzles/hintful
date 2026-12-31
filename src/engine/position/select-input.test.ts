@@ -24,6 +24,7 @@ import { opened, seeded } from "../testing/dealt.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
 import { statusAt } from "../testing/status-at.ts";
 import { positionGame, positionParts } from "./game.ts";
+import { SELECT } from "./input.ts";
 import { border } from "./render.ts";
 
 const game = positionParts("scoring", scoring);
@@ -56,10 +57,10 @@ describe("a press that selects", () => {
   it("selects the view's cells, and a second press on any of them makes the move", () => {
     const { at, ui, bar } = play();
     expect(at(2, 0, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.selected).toEqual({ at: 2, cells: [0, 2, 3] });
+    expect(SELECT.of(ui).selected).toEqual({ at: 2, cells: [0, 2, 3] });
     expect(bar()).toBe("Moves: 0   Score: 0   Selected: 3 (4)");
     expect(at(0, 1, LEFT_BUTTON)).toEqual(TAKE_ONES);
-    expect(ui.selected).toBeNull();
+    expect(SELECT.of(ui).selected).toBeNull();
     expect(bar()).toBe("Moves: 0   Score: 0");
   });
 
@@ -67,7 +68,7 @@ describe("a press that selects", () => {
     const { at, ui, bar } = play();
     at(0, 0, LEFT_BUTTON);
     expect(at(1, 0, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.selected?.cells).toEqual([1, 5]);
+    expect(SELECT.of(ui).selected?.cells).toEqual([1, 5]);
     expect(bar()).toBe("Moves: 0   Score: 0   Selected: 2 (1)");
   });
 
@@ -76,15 +77,15 @@ describe("a press that selects", () => {
     expect(at(1, 1, LEFT_BUTTON)).toBeNull();
     at(0, 0, LEFT_BUTTON);
     expect(at(1, 1, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.selected).toBeNull();
+    expect(SELECT.of(ui).selected).toBeNull();
   });
 
   it("is let go by the other button, which elsewhere selects", () => {
     const { at, ui } = play();
     expect(at(0, 0, RIGHT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.selected?.cells).toEqual([0, 2, 3]);
+    expect(SELECT.of(ui).selected?.cells).toEqual([0, 2, 3]);
     expect(at(2, 0, RIGHT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.selected).toBeNull();
+    expect(SELECT.of(ui).selected).toBeNull();
     expect(at(1, 1, RIGHT_BUTTON)).toBeNull();
   });
 
@@ -93,15 +94,15 @@ describe("a press that selects", () => {
     // The first key shows the cursor.
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
-    expect(ui.selected?.cells).toEqual([0, 2, 3]);
+    expect(SELECT.of(ui).selected?.cells).toEqual([0, 2, 3]);
     expect(key(CURSOR_SELECT2)).toBe(UI_UPDATE);
-    expect(ui.selected).toBeNull();
+    expect(SELECT.of(ui).selected).toBeNull();
     // Left of the first column is the last, and above the top row the bottom.
     expect(key(CURSOR_LEFT)).toBe(UI_UPDATE);
     expect(key(CURSOR_UP)).toBe(UI_UPDATE);
     expect(ui.cursor).toMatchObject({ x: 2, y: 1 });
     expect(key(CURSOR_SELECT2)).toBe(UI_UPDATE);
-    expect(ui.selected?.cells).toEqual([1, 5]);
+    expect(SELECT.of(ui).selected?.cells).toEqual([1, 5]);
     expect(key(CURSOR_DOWN)).toBe(UI_UPDATE);
     expect(ui.cursor).toMatchObject({ x: 2, y: 0 });
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
@@ -112,7 +113,7 @@ describe("a press that selects", () => {
     const { at, s, ui } = play();
     at(0, 0, LEFT_BUTTON);
     game.changedState?.(ui, s, s);
-    expect(ui.selected).toBeNull();
+    expect(SELECT.of(ui).selected).toBeNull();
   });
 
   it("leaves the other button its own meaning, and says both", () => {
@@ -190,7 +191,7 @@ describe("the hint's presses, where a press selects", () => {
 
   it("are one where they are", () => {
     const ui = selecting.newUi(s);
-    ui.selected = { at: 4, cells: [4] };
+    SELECT.of(ui).selected = { at: 4, cells: [4] };
     expect(pressed(ui)).toEqual({ count: 1, made: move });
   });
 });

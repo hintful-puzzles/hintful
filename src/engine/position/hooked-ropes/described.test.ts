@@ -33,10 +33,10 @@ import {
 import { DEFAULT_BACKGROUND } from "../../testing/render-scenario.ts";
 import { anyTangle, randomlyMoved } from "../../testing/ropes.ts";
 import { statusAt } from "../../testing/status-at.ts";
+import { LIFT, type Lifted } from "../carry-input.ts";
 import { positionDeal } from "../deal.ts";
 import { encodePosition } from "../desc.ts";
 import { positionParts } from "../game.ts";
-import type { Lifted } from "../input.ts";
 import { border } from "../render.ts";
 import { type HookedBoard, liesOn } from "./board.ts";
 import { pixelOn } from "./draw.ts";
@@ -208,7 +208,7 @@ function frame(desc: string, lifted: Lifted | null = null, ropes = 2) {
 /** The ops of one frame of the state `s`, with `lifted` held. */
 function frameOf(s: ReturnType<typeof opened>, lifted: Lifted | null = null) {
   const ui = game.newUi(s);
-  ui.lifted = lifted;
+  LIFT.of(ui).lifted = lifted;
   const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
   game.redraw(dr, game.newDrawState(s, TS), {
     prev: null,
@@ -574,21 +574,21 @@ describe("a rope's end, carried", () => {
     const { ui, at } = play();
     at(3, 3, LEFT_BUTTON);
     at(3, 3, LEFT_RELEASE);
-    expect(ui.lifted?.from).toBe(15);
+    expect(LIFT.of(ui).lifted?.from).toBe(15);
     expect(at(1, 1, LEFT_BUTTON)).toEqual(carry(15, 5));
   });
 
   it("is carried by the keyboard: the arrows walk the cursor, and Enter puts it down", () => {
     const { ui, key } = play();
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
-    expect(ui.lifted?.from).toBe(0);
+    expect(LIFT.of(ui).lifted?.from).toBe(0);
     // An arrow walks the cursor with the end still lifted, past the empty
     // hole beside it and any other its way.
     for (const arrow of [CURSOR_RIGHT, CURSOR_DOWN, CURSOR_DOWN])
       expect(key(arrow)).toBe(UI_UPDATE);
-    expect(ui.lifted?.from).toBe(0);
+    expect(LIFT.of(ui).lifted?.from).toBe(0);
     expect(key(CURSOR_SELECT)).toEqual(carry(0, 9));
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 
   it("takes out a free rope by a tap anywhere along it, or Enter on its end", () => {
@@ -602,12 +602,12 @@ describe("a rope's end, carried", () => {
       y: (hole(2, 1).y * 3 + hole(1, 2).y) / 4,
     };
     expect(board.press(along, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(board.ui.traced).toBe(3);
+    expect(LIFT.of(board.ui).traced).toBe(3);
     expect(board.press(along, LEFT_RELEASE)).toEqual(takeOut);
     // Let go off the rope, the press takes nothing.
     board.press(along, LEFT_BUTTON);
     expect(board.press(hole(0, 1), LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(board.ui.traced).toBeNull();
+    expect(LIFT.of(board.ui).traced).toBeNull();
     // A tap on either end, or Enter on it.
     board.press(hole(0, 3), LEFT_BUTTON);
     expect(board.press(hole(0, 3), LEFT_RELEASE)).toEqual(takeOut);
@@ -619,7 +619,7 @@ describe("a rope's end, carried", () => {
     const board = openedIn(game, "4x4r2", "0-15;3-12/0", TS);
     board.press(hole(0, 0), LEFT_BUTTON);
     expect(board.press(hole(0, 0), LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(board.ui.lifted?.from).toBe(0);
+    expect(LIFT.of(board.ui).lifted?.from).toBe(0);
   });
 
   it("stays put where it cannot be moved: dragged, tapped, or picked by the keyboard", () => {
@@ -627,12 +627,12 @@ describe("a rope's end, carried", () => {
     const board = openedIn(game, "4x4r2", "0f-15;3-12/0", TS);
     for (const to of [hole(1, 1), hole(0, 0)]) {
       board.press(hole(0, 0), LEFT_BUTTON);
-      expect(board.ui.lifted).toBeNull();
+      expect(LIFT.of(board.ui).lifted).toBeNull();
       board.press(to, LEFT_DRAG);
       expect([UI_UPDATE, null]).toContain(board.press(to, LEFT_RELEASE));
     }
     board.key(CURSOR_SELECT);
-    expect(board.ui.lifted).toBeNull();
+    expect(LIFT.of(board.ui).lifted).toBeNull();
     // The rope's other end moves as any does.
     board.press(hole(3, 3), LEFT_BUTTON);
     expect(board.press(hole(1, 2), LEFT_RELEASE)).toEqual(carry(15, 9));
@@ -654,11 +654,11 @@ describe("a rope's end, carried", () => {
     const { ui, key } = play();
     key(CURSOR_SELECT);
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
     key(CURSOR_SELECT);
     for (let i = 0; i < 3; i++) key(CURSOR_RIGHT);
     // `(3, 0)` holds the rope's other end.
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 });

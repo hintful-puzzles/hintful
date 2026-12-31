@@ -20,7 +20,7 @@ import {
   slideBetween,
 } from "./line-slide.ts";
 import { arrowBorder, type PositionDrawState } from "./render.ts";
-import { draggedBy } from "./slide-input.ts";
+import { draggedBy, SLIDE } from "./slide-input.ts";
 
 /** What drawing a board whose lines slide asks of its rules. */
 export interface SlidingLines {
@@ -55,16 +55,11 @@ interface LineMotion {
  * shown slid. */
 export function motionOf<P extends Layers, B, M>(
   sliding: SlidingLines,
-  {
-    prev,
-    state,
-    dir,
-    ui: { dragged },
-    animTime,
-  }: Frame<PositionState<P, B>, PositionUi, M>,
+  { prev, state, dir, ui, animTime }: Frame<PositionState<P, B>, PositionUi, M>,
   ts: number,
 ): LineMotion | null {
   const sp = sliding.spaceOf(state);
+  const { dragged = null } = SLIDE.peek(ui);
   const line = dragged?.of.line ?? null;
   if (dragged && line !== null && sliding.slides(state, line)) {
     const offset = draggedBy(dragged, line, state.board);

@@ -252,7 +252,8 @@ function planBy<P extends Layers, M, B, D extends string, R extends string>(
     return shorter === null ? whole : sayOf(shorter);
   };
   return (start, aux, ui) => {
-    const plan = planner.plan(start, aux, ui?.snap === true);
+    const snaps = ui !== undefined && cx.gesture.snaps?.(ui) === true;
+    const plan = planner.plan(start, aux, snaps);
     if ("ok" in plan) return plan;
     // A finished board, which the midend answers before asking.
     if (plan.length === 0) return { ok: false, error: NO_MOVE_WORTH_MAKING };

@@ -1,7 +1,7 @@
 /** The gesture that puts a point anywhere (`points-input.ts`). */
 
 import { drag } from "../../input/hint-gesture.ts";
-import { type PointGesture, pointMove, pointsInput } from "../points-input.ts";
+import { POINTS, type PointGesture, pointMove, pointsInput } from "../points-input.ts";
 import { COMPILED_ALONE, type GestureKind, SHOWS_NOTHING } from "./gesture.ts";
 
 export const putsGesture: GestureKind<PointGesture> = {
@@ -28,6 +28,7 @@ export const putsGesture: GestureKind<PointGesture> = {
       press: null,
       secondary: false,
       puts,
+      snaps: (ui) => POINTS.of(ui).snap,
     };
   },
 };

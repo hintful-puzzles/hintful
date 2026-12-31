@@ -23,6 +23,7 @@ import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { border } from "./render.ts";
+import { gestureSlot } from "./slot.ts";
 
 /** The move `move` of a block, whose binder `block` is the block's first cell,
  * and the move `back`, by the same binder, that undoes it. Each `does` is what
@@ -35,6 +36,10 @@ export interface BlockGesture {
   readonly does: string;
   readonly back: { readonly move: string; readonly does: string };
 }
+
+/** The first cell of the block a press would take, while a mouse is over the
+ * board. */
+export const HOVER = gestureSlot<{ hovered: Point | null }>("hover");
 
 /** The keys of the corner blocks, in reading order. A capital is the move
  * back. */
@@ -120,7 +125,7 @@ export function blockInput<
   return {
     targetVerbs,
 
-    newUi: (): PositionUi => ({ cursor: newCursor(), hovered: null }),
+    newUi: (): PositionUi => HOVER.start({ cursor: newCursor() }, { hovered: null }),
 
     interpretMove: (
       s: State,
@@ -135,9 +140,9 @@ export function blockInput<
     /** The block a press would take. */
     hover(s: State, ui: PositionUi, ds: Ds, p: Point | null): UiUpdate | null {
       const next = p === null ? null : blockAt(s, ds, p);
-      const was = ui.hovered ?? null;
+      const was = HOVER.of(ui).hovered;
       if (next?.x === was?.x && next?.y === was?.y) return null;
-      ui.hovered = next;
+      HOVER.of(ui).hovered = next;
       return UI_UPDATE;
     },
   };

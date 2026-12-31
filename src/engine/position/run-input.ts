@@ -11,6 +11,7 @@
 import { coord, fromCoord } from "../board/geometry.ts";
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
+import type { GridDrag } from "../input/pointer.ts";
 import {
   beginDrag,
   LEFT_BUTTON,
@@ -23,6 +24,7 @@ import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { border } from "./render.ts";
+import { gestureSlot } from "./slot.ts";
 
 /** The move `runs`, whose binder `drag` is the cell dragged and `behind` the
  * one beside it on the side it comes from. Its other binders are the ones the
@@ -35,11 +37,14 @@ export interface RunningMove {
 
 /** What a run being dragged holds: the cell pressed, and the cell the first
  * move drags and the one the last leaves it on, each -1 while none is aimed. */
-export interface Run {
+interface Run {
   readonly at: number;
   from: number;
   onto: number;
 }
+
+/** The run a drag is aiming while the pointer is down. */
+export const RUN = gestureSlot<{ run: GridDrag<Run> | null }>("run");
 
 const cellOf = (m: object, name: string): number =>
   (m as Readonly<Record<string, unknown>>)[name] as number;
@@ -169,11 +174,11 @@ export function runInput<
 
   return {
     ...inner,
-    newUi: (s: State): PositionUi => ({ ...inner.newUi(s), run: null }),
+    newUi: (s: State): PositionUi => RUN.start(inner.newUi(s), { run: null }),
     interpretMove(s: State, ui: PositionUi, ds: Ds, p: Point, rawButton: number) {
       const button = stripModifiers(rawButton);
       const ts = ds.tileSize;
-      const run = liveDrag(ui.run);
+      const run = liveDrag(RUN.of(ui).run);
       if (button === LEFT_BUTTON) {
         const inset = border(ts);
         const sq = { x: fromCoord(p.x, ts, inset), y: fromCoord(p.y, ts, inset) };
@@ -181,7 +186,7 @@ export function runInput<
         const on = sq.x >= 0 && sq.y >= 0 && sq.x < w && sq.y < h;
         const at = sq.y * w + sq.x;
         if (on && !taps(s, sq, ui) && starts(s, at)) {
-          ui.run = beginDrag({ at, from: -1, onto: -1 }, p, button);
+          RUN.of(ui).run = beginDrag({ at, from: -1, onto: -1 }, p, button);
           return UI_UPDATE;
         }
       }
@@ -194,7 +199,7 @@ export function runInput<
         return UI_UPDATE;
       }
       if (button === LEFT_RELEASE) {
-        ui.run = null;
+        RUN.of(ui).run = null;
         const { from, onto } = run.of;
         if (from < 0) return UI_UPDATE;
         const { w } = s.board;

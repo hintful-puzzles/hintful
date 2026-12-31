@@ -19,6 +19,7 @@ import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { colorWordOf } from "./colors-draw.ts";
 import { positionParts } from "./game.ts";
 import type { PositionUi } from "./input.ts";
+import { SELECT } from "./input.ts";
 import { gapOf, joinedSize } from "./joined-draw.ts";
 import { border } from "./render.ts";
 
@@ -118,7 +119,7 @@ describe("a board of joined tiles", () => {
 
   it("paints a selected tile white with its color at its middle", () => {
     const ui = game.newUi(start);
-    ui.selected = { at: 0, cells: [0, 2, 3] };
+    SELECT.of(ui).selected = { at: 0, cells: [0, 2, 3] };
     const ops = frame(fresh(), start, { ui });
     const tile = at(ops, 0, 0);
     expect(tile.some((o) => palette[o.color] === WHITE && o.w === INNER)).toBe(true);

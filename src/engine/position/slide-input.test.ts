@@ -28,7 +28,7 @@ import { opened } from "../testing/dealt.ts";
 import { type PositionMove, positionPlay } from "./board.ts";
 import { positionParts } from "./game.ts";
 import { compiledSlide } from "./line-slide.ts";
-import { slideInput } from "./slide-input.ts";
+import { SLIDE, slideInput } from "./slide-input.ts";
 
 const game = positionParts("rolling", rolling);
 /** The same game, whose squares slide nothing. */
@@ -229,7 +229,7 @@ describe("a line dragged by a square", () => {
     at(1, 0, LEFT_DRAG);
     const next = game.executeMove(s, { slide: 3, by: 1 });
     game.changedState?.(ui, s, next);
-    expect(ui.dragged).toBeNull();
+    expect(SLIDE.of(ui).dragged).toBeNull();
     expect(game.animLength(s, next, 1, ui)).toBeGreaterThan(0);
   });
 
@@ -307,7 +307,7 @@ describe("the cursor of a board whose squares slide their lines", () => {
     expect(key(CURSOR_DOWN)).toEqual({ slide: 4, by: 1 });
     expect(cursor()).toEqual([1, 0, true]);
     key(CURSOR_SELECT2);
-    expect(ui.lock).toBeNull();
+    expect(SLIDE.of(ui).lock).toBeNull();
     expect(key(CURSOR_DOWN)).toBe(UI_UPDATE);
     expect(cursor()).toEqual([1, 1, true]);
   });

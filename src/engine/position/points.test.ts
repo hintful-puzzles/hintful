@@ -49,7 +49,7 @@ import { expectWinFlashTravels, winFlashRun } from "../testing/win-flash.ts";
 import { encodePosition } from "./desc.ts";
 import { positionGame, positionParts } from "./game.ts";
 import type { PositionUi } from "./input.ts";
-import { droppedAt, snappedAt } from "./points-input.ts";
+import { droppedAt, POINTS, snappedAt } from "./points-input.ts";
 
 const game = positionParts("webbing", webbing);
 const TS = 64;
@@ -158,7 +158,7 @@ describe("a drag", () => {
 
   it("puts a point on the middle of a snap cell, with the preference on", () => {
     const ui = newUi();
-    ui.snap = true;
+    POINTS.of(ui).snap = true;
     const move = drag(ui, 2, { x: 100, y: 90 });
     const { px, py, pd } = move as unknown as Record<string, number>;
     expect({ x: px, y: py, d: pd }).toEqual(snappedAt(extent, TS, 6, 100, 90));
@@ -178,21 +178,21 @@ describe("the keyboard", () => {
     const ui = newUi();
     press(ui, CURSOR_RIGHT);
     // From the top of the circle, the nearest to the right is its neighbor.
-    expect(ui.points?.cursor).toBe(1);
+    expect(POINTS.of(ui)?.cursor).toBe(1);
     press(ui, CURSOR_LEFT);
-    expect(ui.points?.cursor).toBe(0);
+    expect(POINTS.of(ui)?.cursor).toBe(0);
     press(ui, CURSOR_SELECT2);
-    expect(ui.points?.cursor).toBe(1);
+    expect(POINTS.of(ui)?.cursor).toBe(1);
     press(ui, CURSOR_SELECT2 | MOD_SHFT);
     press(ui, CURSOR_SELECT2 | MOD_SHFT);
-    expect(ui.points?.cursor).toBe(5);
+    expect(POINTS.of(ui)?.cursor).toBe(5);
   });
 
   it("picks a point up, carries it half a unit and puts it down", () => {
     const ui = newUi();
     press(ui, CURSOR_SELECT);
     press(ui, CURSOR_SELECT);
-    expect(ui.points?.held).toBe(0);
+    expect(POINTS.of(ui)?.held).toBe(0);
     press(ui, CURSOR_RIGHT);
     const move = press(ui, CURSOR_SELECT);
     const from = pixel(start, 0);
@@ -203,7 +203,7 @@ describe("the keyboard", () => {
       py: from.y,
       pd: TS,
     });
-    expect(ui.points).toMatchObject({ held: -1, cursor: 0 });
+    expect(POINTS.of(ui)).toMatchObject({ held: -1, cursor: 0 });
   });
 
   it("leaves a point put down where it was picked up exactly as it was", () => {
@@ -224,11 +224,15 @@ describe("the preferences", () => {
       "vertex-style",
     ]);
     const ui = newUi();
-    expect(ui.crossed).toBe(true);
+    expect(POINTS.of(ui).crossed).toBe(true);
     for (const p of prefs)
       if (p.type === "boolean") p.set(ui, !p.get(ui));
       else p.set(ui, 1);
-    expect([ui.snap, ui.crossed, ui.numbers]).toEqual([true, false, true]);
+    expect([POINTS.of(ui).snap, POINTS.of(ui).crossed, POINTS.of(ui).numbers]).toEqual([
+      true,
+      false,
+      true,
+    ]);
   });
 });
 
@@ -264,7 +268,7 @@ describe("a frame", () => {
     expect(
       lineColors(
         frame((ui) => {
-          ui.crossed = false;
+          POINTS.of(ui).crossed = false;
         }),
       ).size,
     ).toBe(1);
@@ -272,7 +276,7 @@ describe("a frame", () => {
 
   it("writes each point's number with that preference", () => {
     const ops = frame((ui) => {
-      ui.numbers = true;
+      POINTS.of(ui).numbers = true;
     });
     expect(opsOfKind(ops, "text").map((o) => o.text)).toEqual([
       "0",
@@ -291,12 +295,8 @@ describe("a frame", () => {
     expect(
       color(
         frame((ui) => {
-          ui.points = {
-            held: 0,
-            cursor: -1,
-            at: { x: 30, y: 30, d: TS },
-            dropped: false,
-          };
+          POINTS.of(ui).held = 0;
+          POINTS.of(ui).at = { x: 30, y: 30, d: TS };
         }),
       ),
     ).toBe(3);

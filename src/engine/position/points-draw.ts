@@ -35,6 +35,7 @@ import {
   linesOf,
   POINT,
   POINT_RADIUS,
+  pixelOf,
   pointsOf,
   type Rational,
   SPOT,
@@ -46,6 +47,7 @@ import { sweepRanks, WIN_NONE, type WinTone, winSlot } from "../render/win-wave.
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import { POINTS } from "./points-input.ts";
 import type { PositionDrawState } from "./render.ts";
 
 /** A preference a planning game declares, by the key the app keeps it under
@@ -153,12 +155,6 @@ const between = (a: Rational, b: Rational, t: number, ts: number): Point => ({
   y: Math.trunc((a.y / a.d + t * (b.y / b.d - a.y / a.d)) * ts),
 });
 
-/** The pixel `p` is drawn at, at `ts` a unit. */
-export const pixelOf = (p: Rational, ts: number): Point => ({
-  x: Math.trunc((p.x * ts) / p.d),
-  y: Math.trunc((p.y * ts) / p.d),
-});
-
 /** The move a step of a board of points makes: the point, and where to. */
 export interface PointsStep {
   readonly point: number;
@@ -217,6 +213,7 @@ export function redrawPoints<P extends Layers, B, M>(
 ): void {
   const ds = base as PointsDrawState;
   const { prev, state: s, ui, animTime, dir, flash, hint } = frame;
+  const inHand = POINTS.peek(ui);
   const n = s.board.w;
   const ts = ds.tileSize;
   const joined = (s.board.dealt as Readonly<Record<string, readonly number[][]>>)[
@@ -224,8 +221,7 @@ export function redrawPoints<P extends Layers, B, M>(
   ];
   const lines = linesOf(joined);
   const pts = pointsOf(s.position, draw.at);
-  const held = ui.points?.held ?? -1;
-  const cursor = ui.points?.cursor ?? -1;
+  const { held = -1, cursor = -1 } = inHand;
 
   // A Solve is a line of moves, which the later of the two states passed
   // through.
@@ -236,7 +232,7 @@ export function redrawPoints<P extends Layers, B, M>(
   const from = was === null ? null : pointsOf(was.position, draw.at);
 
   const moved = placePoints(ds, n, (i) => {
-    const to = held === i && ui.points !== undefined ? ui.points.at : pts[i];
+    const to = held === i && inHand.at !== undefined ? inHand.at : pts[i];
     return from === null
       ? pixelOf(to, ts)
       : between(from[i], to, animTime / length, ts);
@@ -267,7 +263,7 @@ export function redrawPoints<P extends Layers, B, M>(
   drawBoard(dr, size);
 
   const red = crossedLines(shown, draw.at, lines);
-  const showCrossed = draw.crossed !== undefined && ui.crossed === true;
+  const showCrossed = draw.crossed !== undefined && inHand.crossed === true;
   drawLines(dr, ds, lines, middles, rank, showCrossed ? red : null);
 
   // The held point and the cursor's go on top.
@@ -279,7 +275,7 @@ export function redrawPoints<P extends Layers, B, M>(
         : held >= 0 && joined[held].includes(i)
           ? COL_NEIGHBOR
           : COL_POINT;
-  const numbered = ui.numbers === true;
+  const numbered = inHand.numbers === true;
   for (const layer of [COL_POINT, COL_NEIGHBOR, COL_CURSOR, COL_HELD])
     for (let i = 0; i < n; i++)
       if (colorOf(i) === layer)

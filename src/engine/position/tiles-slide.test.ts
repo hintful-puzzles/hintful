@@ -19,6 +19,7 @@ import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { PositionMove } from "./board.ts";
 import { positionParts } from "./game.ts";
 import { SLIDE_TIME } from "./line-draw.ts";
+import { SLIDE } from "./slide-input.ts";
 import { pieceKind } from "./tiles.ts";
 
 const game = positionParts("rolling", rolling);
@@ -216,7 +217,7 @@ describe("a line that is dragged", () => {
       PRESS,
     );
     moveDrag(dragged, from.x + dx, from.y + dy);
-    return { ...game.newUi(start), dragged };
+    return SLIDE.start(game.newUi(start), { lock: null, dragged });
   };
   const y = middle(0, 0).y;
 

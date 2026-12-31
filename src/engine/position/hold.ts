@@ -30,6 +30,10 @@ import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { type CarryingMove, type HeldPiece, type Journey, reachOf } from "./journey.ts";
 import { border } from "./render.ts";
+import { gestureSlot } from "./slot.ts";
+
+/** The piece held, in a game whose pieces are. */
+export const HOLD = gestureSlot<{ held: HeldPiece | null }>("hold");
 
 /** The cell of `reach` the fewest steps from `(x, y)`, which may be off the
  * board; of several, the leftmost and then the upper one. */
@@ -44,7 +48,7 @@ function nearest(reach: HeldPiece["reach"], x: number, y: number, size: Size): n
 
 /** Puts `held` down where it is: no move where it was picked up. */
 function putDown(ui: PositionUi, { from, at }: HeldPiece): Journey | UiUpdate {
-  ui.held = null;
+  HOLD.of(ui).held = null;
   return at === from ? UI_UPDATE : { hold: from, to: at };
 }
 
@@ -72,7 +76,7 @@ function walkHeld(
   const y = first.y + delta.dy;
   const at = y * size.w + x;
   if (x < 0 || x >= size.w || !held.reach.has(at)) return null;
-  ui.held = { ...held, at };
+  HOLD.of(ui).held = { ...held, at };
   // The cursor stays on the cell the piece is held by.
   moveTo(cursor, held, at, size);
   return UI_UPDATE;
@@ -86,6 +90,16 @@ function pointedAt(ds: { readonly tileSize: number }, p: Point): Point {
     y: fromCoord(p.y, ds.tileSize, inset),
   };
 }
+
+const HELD_UI = {
+  newUi: (): PositionUi => HOLD.start({ cursor: newCursor() }, { held: null }),
+
+  /** What a held piece can reach is the replaced board's. The cursor is
+   * only a place on the grid, so it stays. */
+  changedState(ui: PositionUi): void {
+    HOLD.of(ui).held = null;
+  },
+};
 
 /** The input of a game whose pieces are held and taken by `carrying`. */
 export function holdInput<
@@ -112,7 +126,7 @@ export function holdInput<
     if (piece === 0) return false;
     const from = pieces.indexOf(piece);
     const first = squareAt(from, s.board);
-    ui.held = {
+    HOLD.of(ui).held = {
       from,
       at: from,
       grip: { x: at.x - first.x, y: at.y - first.y },
@@ -135,7 +149,7 @@ export function holdInput<
       // The pointer takes over, so what the keyboard held is put back: a
       // drag would move it.
       const hid = hideCursor(cursor);
-      ui.held = null;
+      HOLD.of(ui).held = null;
       return pickUp(s, ui, pointed) || hid || held !== null ? UI_UPDATE : null;
     }
     if (held === null) return null;
@@ -143,18 +157,12 @@ export function holdInput<
     const { grip, reach } = held;
     const at = nearest(reach, pointed.x - grip.x, pointed.y - grip.y, s.board);
     if (at === held.at) return null;
-    ui.held = { ...held, at };
+    HOLD.of(ui).held = { ...held, at };
     return UI_UPDATE;
   };
 
   return {
-    newUi: (): PositionUi => ({ cursor: newCursor(), held: null }),
-
-    /** What a held piece can reach is the replaced board's. The cursor is
-     * only a place on the grid, so it stays. */
-    changedState(ui: PositionUi): void {
-      ui.held = null;
-    },
+    ...HELD_UI,
 
     interpretMove(
       s: State,
@@ -166,7 +174,8 @@ export function holdInput<
       const button = stripModifiers(rawButton);
       const { w, h } = s.board;
       // `newUi` gives one: absent, the `Ui` is another game's.
-      const { cursor, held = null } = ui;
+      const { cursor } = ui;
+      const { held } = HOLD.of(ui);
       if (cursor === undefined) throw new Error("position: a hold with no cursor");
       if (button === LEFT_BUTTON || button === LEFT_DRAG || button === LEFT_RELEASE)
         return pointerHold(s, ui, { cursor, held }, pointedAt(ds, p), button);
@@ -183,7 +192,7 @@ export function holdInput<
         if (held === null) return hideCursor(cursor) ? UI_UPDATE : null;
         // The cursor went with the piece, so it goes back with it.
         moveTo(cursor, held, held.from, s.board);
-        ui.held = null;
+        HOLD.of(ui).held = null;
         return UI_UPDATE;
       }
       return null;

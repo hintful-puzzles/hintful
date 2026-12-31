@@ -9,10 +9,16 @@ import type { Layers } from "../../solve/position-runtime.ts";
 import { aimInput, keysBeside } from "../aim-input.ts";
 import type { NamedMove, PositionState } from "../board.ts";
 import type { Drawing } from "../drawings/drawing.ts";
-import { type PositionUi, selectingAt, type TapGesture, tapInput } from "../input.ts";
+import {
+  type PositionUi,
+  SELECT,
+  selectingAt,
+  type TapGesture,
+  tapInput,
+} from "../input.ts";
 import type { PositionDrawState } from "../render.ts";
 import { type RunningMove, runInput } from "../run-input.ts";
-import { waitInput } from "../wait-input.ts";
+import { WAITS, waitInput } from "../wait-input.ts";
 import type { WaitPieces } from "../waits.ts";
 import {
   COMPILED_ALONE,
@@ -64,11 +70,14 @@ function tapped<P extends Layers, M extends NamedMove, B, D extends string>(
     ...keys,
     ...(waits === null
       ? playedByTargetVerbs(verbs)
-      : waitInput(verbs, waits.pieces, waits.noun, {
-          isLost: (s: State) => rulesOf(s).lost(s.position),
-          play: game.executeMove,
-          snag: snagOf(tap, game, waits.pieces),
-        })),
+      : {
+          newUi: () => WAITS.start(keys.newUi(), { picked: null, pressed: null }),
+          ...waitInput(verbs, waits.pieces, waits.noun, {
+            isLost: (s: State) => rulesOf(s).lost(s.position),
+            play: game.executeMove,
+            snag: snagOf(tap, game, waits.pieces),
+          }),
+        }),
   };
   const keyed =
     tap.keys === undefined
@@ -115,7 +124,7 @@ const selectStep =
   (s, ui, tileSize, m) => {
     const cell = cellOf(compiled(m, "tap at a time"), tap);
     const at = click(middle(s, tileSize, cell));
-    return ui.selected?.cells.includes(cell) === true ? [at] : [at, at];
+    return SELECT.peek(ui).selected?.cells.includes(cell) === true ? [at] : [at, at];
   };
 
 /** A cell whose value of `layer` is the one the tap gives `m`: the first
@@ -144,9 +153,10 @@ function selectedBy<P extends Layers, M extends NamedMove, B, D extends string>(
   tap: TapGesture,
   { rulesOf, selection }: GestureGame<P, M, B, D>,
   s: PositionState<P, B>,
-  { selected }: PositionUi,
+  ui: PositionUi,
 ): SelectedMove<M> | null {
-  if (!selected || selection === null) return null;
+  const { selected = null } = SELECT.peek(ui);
+  if (selected === null || selection === null) return null;
   const found = selectingAt(tap, rulesOf, selection, s, selected.at);
   return { count: selected.cells.length, made: found?.made ?? null };
 }

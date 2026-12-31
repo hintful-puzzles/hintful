@@ -27,6 +27,7 @@ import { drawSymbol } from "../render/symbols.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
+import { AIM } from "./aim-input.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import { crossingTime, drawRun, lineOf, overlapKey, overlapOn } from "./crossing.ts";
 import type { PositionUi } from "./input.ts";
@@ -204,10 +205,10 @@ function movingOf<P extends Layers, B, M>(
 ): Moving {
   const { w } = state.board;
   if (prev === null) {
-    const aiming = liveDrag(ui.aim);
+    const aiming = liveDrag(AIM.peek(ui).aim);
     if (aiming === null || aiming.of.octant < 0) return { passing: null, run: null };
     const at = standingOf(state.position[draw.movers.layer]);
-    const from = at[(ui.mover ?? 1) - 1];
+    const from = at[(AIM.peek(ui).mover ?? 1) - 1];
     const onto = slideTo(floor, at, from, aiming.of.octant / 2);
     const crossed = new Set(lineOf(w, from, onto));
     return { passing: null, run: { from, onto, crossed } };
@@ -291,7 +292,7 @@ function squaresOf<P extends Layers, B, M>(
       goal: state.position[goal][c] === 1,
       mover,
       // A hint's ring says which mover to send, and one ring is plainer than two.
-      picked: mover > 0 && mover === ui.mover && !hinted,
+      picked: mover > 0 && mover === AIM.peek(ui).mover && !hinted,
       tone: flash.win(sweepStep(c % w, Math.floor(c / w))),
     };
   });
@@ -331,7 +332,7 @@ export function redrawMovers<P extends Layers, B, M>(
     if (over !== null && passing !== null) {
       const { value } = passing;
       const box = moverBox({ x: at.x + over.x, y: at.y + over.y }, ts);
-      drawBall(dr, box, value, value === ui.mover);
+      drawBall(dr, box, value, value === AIM.peek(ui).mover);
     }
     if (aimed !== null) drawAimed(dr, ts, w, aimed, c);
     const ringed = marks.targetSides(x, y) !== 0;

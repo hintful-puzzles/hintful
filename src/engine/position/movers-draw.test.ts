@@ -28,6 +28,7 @@ import {
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { statusAt } from "../testing/status-at.ts";
+import { AIM } from "./aim-input.ts";
 import { positionParts } from "./game.ts";
 import type { PositionUi } from "./input.ts";
 import { border } from "./render.ts";
@@ -56,7 +57,7 @@ const slide = (b: number, n: number) => ({ move: "slide", b, n }) as const;
 describe("a mover picked and sent", () => {
   it("is the marked one at first, and the arrow keys send it", () => {
     const { key, ui } = play();
-    expect(ui.mover).toBe(1);
+    expect(AIM.of(ui).mover).toBe(1);
     expect(key(CURSOR_RIGHT)).toEqual(slide(cell(0, 2), cell(1, 2)));
     // The board's edge is on its left.
     expect(key(CURSOR_LEFT)).toBeNull();
@@ -65,17 +66,17 @@ describe("a mover picked and sent", () => {
   it("is the next one after Enter or Space, and round to the first", () => {
     const { key, ui } = play();
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
-    expect(ui.mover).toBe(2);
+    expect(AIM.of(ui).mover).toBe(2);
     expect(key(CURSOR_LEFT)).toEqual(slide(cell(3, 2), cell(2, 2)));
     expect(key(CURSOR_SELECT2)).toBe(UI_UPDATE);
-    expect(ui.mover).toBe(1);
+    expect(AIM.of(ui).mover).toBe(1);
   });
 
   it("is the one a tap is on, and stays picked when it has moved", () => {
     const { at, ui, s } = play();
     at(3, 2, LEFT_BUTTON);
     expect(at(3, 2, LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(ui.mover).toBe(2);
+    expect(AIM.of(ui).mover).toBe(2);
     const moved = game.executeMove(s, slide(cell(3, 2), cell(4, 2)));
     const ds = game.newDrawState(moved, TS);
     expect(game.interpretMove(moved, ui, ds, { x: 0, y: 0 }, CURSOR_LEFT)).toEqual(
@@ -96,7 +97,7 @@ describe("a mover picked and sent", () => {
     at(3, 2, LEFT_BUTTON);
     at(3, 3, LEFT_DRAG);
     expect(at(3, 3, LEFT_RELEASE)).toEqual(slide(cell(3, 2), cell(3, 3)));
-    expect(ui.mover).toBe(2);
+    expect(AIM.of(ui).mover).toBe(2);
   });
 
   it("is not sent by a drag let go of on it", () => {
@@ -147,7 +148,7 @@ describe("a board of movers drawn", () => {
     const near = (ops: readonly DrawOp[]) =>
       discs(ops, colored(HELD)).map((p) => Math.floor((p.x - border(TS)) / TS));
     expect(near(frame())).toEqual([0]);
-    expect(near(frame({ ui: { mover: 2 } }))).toEqual([3]);
+    expect(near(frame({ ui: AIM.start({}, { aim: null, mover: 2 }) }))).toEqual([3]);
   });
 
   it("draws a wall on both squares beside it", () => {

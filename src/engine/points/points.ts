@@ -169,3 +169,9 @@ export const CROSSING: MarkKind<Crossing> = {
   name: "crossing",
   key: (c) => c.lines,
 };
+
+/** The pixel `p` is drawn at, at `ts` a unit. */
+export const pixelOf = (p: Rational, ts: number): Point => ({
+  x: Math.trunc((p.x * ts) / p.d),
+  y: Math.trunc((p.y * ts) / p.d),
+});

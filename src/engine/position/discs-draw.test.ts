@@ -37,9 +37,9 @@ import {
   rgbLabel,
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { LIFT, type Lifted } from "./carry-input.ts";
 import { discsColors } from "./discs-draw.ts";
 import { positionParts } from "./game.ts";
-import type { Lifted } from "./input.ts";
 import { border } from "./render.ts";
 
 const fixture = positionParts("pegging", pegging);
@@ -94,7 +94,7 @@ function drawn(
       cursor === undefined
         ? { x: 0, y: 0, visible: false }
         : { ...cursor, visible: true };
-    ui.lifted = lift(shown);
+    LIFT.of(ui).lifted = lift(shown);
     const words = sentence(shown, CELL, at);
     const dr = new RecordingDrawing(fixture.colors(palette));
     fixture.redraw(dr, ds, {
@@ -371,7 +371,7 @@ describe("a board of numbered discs", () => {
     const ds = numbers.newDrawState(start, TS);
     return frames.map(({ state = start, lift = null, arrows }) => {
       const ui = numbers.newUi(start);
-      ui.lifted = lift;
+      LIFT.of(ui).lifted = lift;
       const dr = new RecordingDrawing(numbers.colors(DEFAULT_BACKGROUND));
       const words =
         arrows === undefined

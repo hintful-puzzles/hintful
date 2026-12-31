@@ -15,6 +15,7 @@ import {
   CURSOR_SELECT,
   CURSOR_SELECT2,
   cursorDelta,
+  type GridDrag,
   isMouseDown,
   isMouseDrag,
   isMouseRelease,
@@ -30,6 +31,7 @@ import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { border } from "./render.ts";
+import { gestureSlot } from "./slot.ts";
 
 /** The move `aims`, which sends the token on its binder `aim`, a cell, to
  * its binder `toward`, a neighbor of it among the eight, or among the four
@@ -52,6 +54,16 @@ export interface AimingMove {
 export interface KeyedMove extends AimingMove {
   readonly otherwise?: AimingMove;
 }
+
+/** The token being aimed. */
+export const AIM = gestureSlot<{
+  /** The direction, 0 to 7 clockwise from north, a swipe on the token is aimed
+   * along while the pointer is held: -1 while it is held on the token and no
+   * way is aimed, `null` otherwise. */
+  aim: GridDrag<{ octant: number }> | null;
+  /** The one picked, by its value, where there are several. */
+  mover: number;
+}>("aim");
 
 /** The step of one of eight ways a key names, or `null`: an arrow, or a
  * number-pad digit. The top row's digits are read as the pad's: a laptop
@@ -86,7 +98,7 @@ const pickedOn = <P extends Layers, B>(
   among: string,
   s: PositionState<P, B>,
   ui: PositionUi,
-): number => s.position[among].indexOf(ui.mover ?? 1);
+): number => s.position[among].indexOf(AIM.of(ui).mover);
 
 /** The octant an offset is aimed along: of the four, the one its longer side
  * lies along. */
@@ -186,11 +198,11 @@ function picks(
 ): boolean {
   if (button === CURSOR_SELECT || button === CURSOR_SELECT2) {
     const most = Math.max(...Array.from(layer));
-    ui.mover = ((ui.mover ?? 1) % most) + 1;
+    AIM.of(ui).mover = (AIM.of(ui).mover % most) + 1;
     return true;
   }
   if (button !== LEFT_BUTTON || x < 0 || y < 0 || x >= w || y >= h) return false;
-  if (layer[y * w + x] > 0) ui.mover = layer[y * w + x];
+  if (layer[y * w + x] > 0) AIM.of(ui).mover = layer[y * w + x];
   return false;
 }
 
@@ -247,8 +259,7 @@ export function aimInput<
   const { among, four = false } = by;
 
   return {
-    newUi: (): PositionUi =>
-      among === undefined ? { aim: null } : { aim: null, mover: 1 },
+    newUi: (): PositionUi => AIM.start({}, { aim: null, mover: 1 }),
 
     /** The token's middle, which a key acts at. */
     keysActAt(s: State, ui: PositionUi, { tileSize }: { readonly tileSize: number }) {
@@ -280,20 +291,20 @@ export function aimInput<
       const token = actedOn(cx, s, ui);
       if (token === null) {
         // No move: nothing to aim, and an aim that was is put away.
-        if (liveDrag(ui.aim) === null) return null;
-        ui.aim = null;
+        if (liveDrag(AIM.of(ui).aim) === null) return null;
+        AIM.of(ui).aim = null;
         return UI_UPDATE;
       }
       const at = squareAt(token, s.board);
       if (button === LEFT_BUTTON) {
         if (cell.x === at.x && cell.y === at.y) {
-          ui.aim = beginDrag({ octant: -1 }, p, button);
+          AIM.of(ui).aim = beginDrag({ octant: -1 }, p, button);
           return UI_UPDATE;
         }
-        ui.aim = null; // Away from the token: the octant of the press.
+        AIM.of(ui).aim = null; // Away from the token: the octant of the press.
         return sending(cx, s, ui, wayOf(four, cell.x - at.x, cell.y - at.y));
       }
-      const held = liveDrag(ui.aim);
+      const held = liveDrag(AIM.of(ui).aim);
       if (button === LEFT_DRAG && held !== null) {
         const now = aimedAt(cx, s, ui, tileSize, p);
         if (now === held.of.octant) return null;
@@ -302,7 +313,7 @@ export function aimInput<
       }
       if (button === LEFT_RELEASE && held !== null) {
         const was = held.of.octant;
-        ui.aim = null;
+        AIM.of(ui).aim = null;
         // Let go on the token, or aimed at a wall: called off, but the arrow
         // comes off the token, so this repaints.
         return was < 0 ? UI_UPDATE : (sending(cx, s, ui, was) ?? UI_UPDATE);
@@ -326,6 +337,7 @@ export function keysBeside<
     newUi(s: S): PositionUi;
   },
   K extends Pick<I, "interpretMove"> & {
+    newUi(s: S): PositionUi;
     keysActAt(s: S, ui: PositionUi, ds: Ds): Point | null;
   },
 >(inner: I, keyed: K): I & Pick<K, "keysActAt"> {
@@ -336,7 +348,7 @@ export function keysBeside<
     ...pressed,
     newUi(s: S): PositionUi {
       const { cursor: _noKeyMovesIt, ...ui } = inner.newUi(s);
-      return ui;
+      return { ...ui, ...keyed.newUi(s) };
     },
     keysActAt: keyed.keysActAt,
     interpretMove(s: S, ui: PositionUi, ds: Ds, p: Point, rawButton: number) {

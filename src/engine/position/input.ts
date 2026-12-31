@@ -4,7 +4,6 @@
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
-import type { GridDrag } from "../input/pointer.ts";
 import { cursorDelta, type GridCursor, newCursor } from "../input/pointer.ts";
 import {
   squareGrid,
@@ -14,12 +13,9 @@ import {
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { KeyedMove } from "./aim-input.ts";
 import type { PositionMove, PositionState } from "./board.ts";
-import type { HeldPiece } from "./journey.ts";
-import type { Picked } from "./pick-input.ts";
-import type { PointsUi } from "./points-input.ts";
 import { border } from "./render.ts";
-import type { Run, RunningMove } from "./run-input.ts";
-import type { LineDrag } from "./slide-input.ts";
+import type { RunningMove } from "./run-input.ts";
+import { gestureSlot } from "./slot.ts";
 
 /** The gesture that makes the move named `move`: a press gives its binder
  * `tap` the pressed cell. `does` is what it does, as the controls say it. */
@@ -81,40 +77,16 @@ export interface LiftingMove {
   readonly takes?: { readonly move: string; readonly does: string };
 }
 
+/** What the engine keeps of any planning game's play beside the board. What one
+ * gesture keeps is in the slot its input exports (`slot.ts`). */
 export interface PositionUi {
   /** The cursor, in a game whose arrow keys move one. */
   cursor?: GridCursor;
-  /** The first cell of the block a press would take, in a game played by
-   * blocks, while a mouse is over the board. */
-  hovered?: Point | null;
-  /** The piece held, in a game whose pieces are. */
-  held?: HeldPiece | null;
-  /** The piece lifted, in a game whose gesture lifts a piece to a cell. */
-  lifted?: Lifted | null;
-  /** Where the pointer let go of the piece whose move made the board, in pixels,
-   * `null` where no drag did. */
-  dropped?: Point | null;
   /** Why the rules refused the piece put down last, until the next input,
    * where the board does not show it (`PositionRules.refusal`). */
   refused?: string | null;
-  /** The cell of the piece a press holds, traced whole over the rest, in a
-   * game whose piece is taken by a tap anywhere along it. */
-  traced?: number | null;
-  /** The path picked as the one that waits, until the other is, in a game
-   * whose player marks paths. */
-  picked?: number | null;
-  /** The path the pointer's press is on, whether the pointer has been off it
-   * since, and the other path a drag is over, in a game whose player marks
-   * paths. */
-  pressed?: GridDrag<{ readonly path: number; aim: number | null }> | null;
-  /** What the plain arrow keys do on a square, in a game whose squares slide
-   * their lines: slide and take the cursor with its piece, slide and leave it,
-   * or, where `null`, move it. */
-  lock?: "tile" | "place" | null;
-  /** The line dragged, in a game whose squares slide their lines. */
-  dragged?: LineDrag | null;
-  /** Whether the last change of the board was a drag let go of, whose line
-   * was there already. */
+  /** Whether the last change of the board was a drag let go of, which had
+   * already drawn it. */
   settled?: boolean;
   /** Whether the last input let go of a dragged piece where it has no move,
    * so that it goes back. */
@@ -122,48 +94,16 @@ export interface PositionUi {
   /** How many boards the player's own move lost, in a game that has a lost
    * position. */
   deaths?: number;
-  /** The direction, 0 to 7 clockwise from north, a swipe on the token is
-   * aimed along while the pointer is held, in a game whose token is aimed:
-   * -1 while it is held on the token and no way is aimed, `null` otherwise. */
-  aim?: GridDrag<{ octant: number }> | null;
-  /** The mover picked, by its value, which the arrow keys and a press send, in
-   * a game whose aim picks one of several. */
-  mover?: number;
-  /** The cell pressed and the cells it selected, in a game whose press
-   * selects first, until a move or the other button lets them go. */
-  selected?: Selected | null;
-  /** The run a drag is aiming while the pointer is down, in a game whose
-   * drag makes one. */
-  run?: GridDrag<Run> | null;
-  /** The cell picked and the button chosen, in a game whose moves are picked
-   * by two cells and a button, until a move or Escape puts them down. */
-  pick?: Picked | null;
-  /** The point held and the cursor's, in a game whose points are put
-   * anywhere. */
-  points?: PointsUi;
-  /** The preferences of a board of points: to put a point on the grid alone,
-   * to see crossed lines, to see each point's number. */
-  snap?: boolean;
-  crossed?: boolean;
-  numbers?: boolean;
 }
 
-/** A piece lifted from the cell `from`: dragged by the pointer, or picked up
- * (by a tap or at the cursor) and waiting to be put down. */
-export interface Lifted {
-  readonly from: number;
-  readonly dragged: boolean;
-  /** Where the pointer is, in pixels, while it drags the piece. */
-  readonly pointer: Point | null;
-  /** Whether the press that lifted it was on a piece already picked up, so
-   * that a tap lets it go. */
-  readonly again: boolean;
-}
-
-export interface Selected {
+interface Selected {
   readonly at: number;
   readonly cells: readonly number[];
 }
+
+/** The cell pressed and the cells it selected, in a game whose press selects
+ * first, until a move or the other button lets them go. */
+export const SELECT = gestureSlot<{ selected: Selected | null }>("select");
 
 /** What a press selects on a board of `P`: the cells of the view with the
  * pressed cell as its first parameter. */
@@ -197,6 +137,14 @@ export function selectingAt<
     );
   return made === undefined ? null : { cells, made };
 }
+
+const SELECTED_UI = {
+  newUi: (): PositionUi => SELECT.start({ cursor: newCursor() }, { selected: null }),
+  // A move, Undo and Redo each let go of what was selected.
+  changedState(ui: PositionUi): void {
+    SELECT.of(ui).selected = null;
+  },
+};
 
 /** What the engine's input of a game played by `gesture` alone is. */
 export function tapInput<
@@ -235,11 +183,7 @@ export function tapInput<
       throw new Error(`position: a press selects ${gesture.selects}, and no selection`);
     return {
       verbs: selectingVerbs(geometry, gesture, rulesOf, selection),
-      newUi: (): PositionUi => ({ cursor: newCursor(), selected: null }),
-      // A move, Undo and Redo each let go of what was selected.
-      changedState(ui: PositionUi) {
-        ui.selected = null;
-      },
+      ...SELECTED_UI,
     };
   }
   const movesOf = (s: State, name = move): M[] =>
@@ -334,25 +278,25 @@ function selectingVerbs<
   const select = (s: State, at: number, ui: PositionUi): UiUpdate | null => {
     const found = selecting(s, at);
     if (found !== null) {
-      ui.selected = { at, cells: found.cells };
+      SELECT.of(ui).selected = { at, cells: found.cells };
       return UI_UPDATE;
     }
-    if (!ui.selected) return null;
-    ui.selected = null;
+    if (!SELECT.of(ui).selected) return null;
+    SELECT.of(ui).selected = null;
     return UI_UPDATE;
   };
   const cellOf = (s: State, { x, y }: Point) => y * s.board.w + x;
   const isSelected = (ui: PositionUi, at: number): boolean =>
-    ui.selected?.cells.includes(at) ?? false;
+    SELECT.of(ui).selected?.cells.includes(at) ?? false;
   return {
     geometry,
     primary: {
       does: `highlight the squares that go with it, or ${gesture.does} once they are highlighted`,
       apply(s, t, ui) {
         const at = cellOf(s, t);
-        const { selected } = ui;
+        const { selected } = SELECT.of(ui);
         if (!selected || !isSelected(ui, at)) return select(s, at, ui);
-        ui.selected = null;
+        SELECT.of(ui).selected = null;
         return selecting(s, selected.at)?.made ?? UI_UPDATE;
       },
     },
@@ -361,7 +305,7 @@ function selectingVerbs<
       apply(s, t, ui) {
         const at = cellOf(s, t);
         if (!isSelected(ui, at)) return select(s, at, ui);
-        ui.selected = null;
+        SELECT.of(ui).selected = null;
         return UI_UPDATE;
       },
     },

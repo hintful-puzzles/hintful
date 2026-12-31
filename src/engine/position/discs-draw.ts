@@ -31,6 +31,7 @@ import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, winSlot } from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
+import { LIFT } from "./carry-input.ts";
 import type { PositionUi } from "./input.ts";
 import { border, type PositionDrawState } from "./render.ts";
 
@@ -343,7 +344,7 @@ export function redrawDiscs<P extends Layers, B, M>(
     stepMarks(hint ?? frame.deadEnd),
     w,
   );
-  const { lifted = null } = ui;
+  const { lifted = null } = LIFT.peek(ui);
   const numberAt = (c: number) => (numbered ? values[c] : null);
 
   eraseDragged(dr, drag, ts);

@@ -33,7 +33,7 @@ import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { MERGE_SECONDS, mergeOf } from "./cards-draw.ts";
 import { cardsLayout, middleOf } from "./cards-layout.ts";
 import { positionParts } from "./game.ts";
-import { BUTTON, type Picked } from "./pick-input.ts";
+import { BUTTON, PICK, type Picked } from "./pick-input.ts";
 
 const fixture = positionParts("summing", summing);
 const TS = 64;
@@ -325,7 +325,7 @@ function ringOn<E>(kind: MarkKind<E>, element: E) {
 
 function picking(shown: PickShown, scheme: Color = DEFAULT_BACKGROUND): DrawOp[] {
   const ui = combined.newUi(dealtSix);
-  ui.pick = shown.pick ?? null;
+  PICK.of(ui).pick = shown.pick ?? null;
   ui.cursor = {
     x: shown.cursor?.x ?? 0,
     y: shown.cursor?.y ?? 0,

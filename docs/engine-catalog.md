@@ -65,6 +65,7 @@ boards and compiler are built from.
 | – `loss-count.ts` — how many times the player has lost |
 | – `hint-gesture.ts` — how the pointer makes a hint step |
 | – `pointer.ts` — button codes and cursor helpers |
+| – `ui-slot.ts` — one input's part of a `Ui` |
 | – `octants.ts` — the way of eight a drag points |
 | – `dot-cursor.ts` — a cursor on a tiling's dots |
 | – `nearest-step.ts` — a cursor among targets that lie anywhere |
@@ -669,6 +670,14 @@ key held with Shift", `input.md` § "The numeric keypad never arrives" and
 - **The cursor**: `GridCursor`, `newCursor`, `moveCursor`, `showCursor`,
   `hideCursor`, and for a traversal of the game's own `isCursorMove`,
   `cursorDelta` and `gridCursorMove`.
+
+### `ui-slot.ts` — one input's part of a `Ui`
+
+What one input keeps between presses is in its own slot of the `Ui`, which only
+the slot it exports reads: a fill mode's by `fill/slot.ts`, a gesture's by
+`position/slot.ts`. A field goes in the family's `Ui` type only where the
+framework itself reads it. A drawing reads a slot with `peek`, since its board
+may be played by another gesture.
 
 ### `octants.ts` — the way of eight a drag points
 

@@ -19,6 +19,7 @@ import {
   LEFT_RELEASE,
   liveDrag,
 } from "../input/pointer.ts";
+import { AIM } from "./aim-input.ts";
 import { positionParts } from "./game.ts";
 import { border } from "./render.ts";
 
@@ -74,20 +75,20 @@ describe("a token aimed by key, press and drag", () => {
     expect(p.at(4, 0, LEFT_BUTTON)).toEqual(slide(3));
     // To its left, where the wall is.
     expect(p.at(0, 1, LEFT_BUTTON)).toBeNull();
-    expect(p.ui.aim).toBeNull();
+    expect(AIM.of(p.ui).aim).toBeNull();
   });
 
   it("is aimed by a drag from the token, and let go sends it", () => {
     const p = play();
     expect(p.at(2, 1, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(p.ui.aim?.of.octant).toBe(-1);
+    expect(AIM.of(p.ui).aim?.of.octant).toBe(-1);
     // Still on the token: no way is aimed, so nothing to repaint.
     expect(p.at(2, 1, LEFT_DRAG)).toBeNull();
     expect(p.at(4, 1, LEFT_DRAG)).toBe(UI_UPDATE);
-    expect(p.ui.aim?.of.octant).toBe(2);
+    expect(AIM.of(p.ui).aim?.of.octant).toBe(2);
     expect(p.at(4, 1, LEFT_DRAG)).toBeNull();
     expect(p.at(4, 1, LEFT_RELEASE)).toEqual(slide(8));
-    expect(p.ui.aim).toBeNull();
+    expect(AIM.of(p.ui).aim).toBeNull();
   });
 
   it("is called off by letting go on the token, or aimed at a wall", () => {
@@ -95,13 +96,13 @@ describe("a token aimed by key, press and drag", () => {
     p.at(2, 1, LEFT_BUTTON);
     p.at(4, 1, LEFT_DRAG);
     expect(p.at(2, 1, LEFT_DRAG)).toBe(UI_UPDATE);
-    expect(p.ui.aim?.of.octant).toBe(-1);
+    expect(AIM.of(p.ui).aim?.of.octant).toBe(-1);
     expect(p.at(2, 1, LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(p.ui.aim).toBeNull();
+    expect(AIM.of(p.ui).aim).toBeNull();
 
     p.at(2, 1, LEFT_BUTTON);
     expect(p.at(0, 1, LEFT_DRAG)).toBeNull();
-    expect(p.ui.aim?.of.octant).toBe(-1);
+    expect(AIM.of(p.ui).aim?.of.octant).toBe(-1);
     expect(p.at(0, 1, LEFT_RELEASE)).toBe(UI_UPDATE);
   });
 
@@ -110,7 +111,7 @@ describe("a token aimed by key, press and drag", () => {
     p.at(2, 1, LEFT_BUTTON);
     // What the midend does when the board is replaced.
     cancelDrags(p.ui);
-    expect(liveDrag(p.ui.aim)).toBeNull();
+    expect(liveDrag(AIM.of(p.ui).aim)).toBeNull();
     // A drag with no press before it aims nothing.
     expect(p.at(4, 1, LEFT_DRAG)).toBeNull();
     expect(p.at(4, 1, LEFT_RELEASE)).toBeNull();

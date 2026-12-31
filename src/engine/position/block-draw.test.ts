@@ -17,6 +17,7 @@ import {
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { blockKind, turnTime } from "./block-draw.ts";
+import { HOVER } from "./block-input.ts";
 import { positionParts } from "./game.ts";
 import type { PositionUi } from "./input.ts";
 import { SLIDE_TIME } from "./line-draw.ts";
@@ -217,10 +218,10 @@ describe("a board of blocks at rest", () => {
       new Set(["1,1", "2,1", "1,2", "2,2"]),
     );
     const hovered = { x: 0, y: 0 };
-    const both = frame(ds, start, { ui: { cursor, hovered } });
+    const both = frame(ds, start, { ui: HOVER.start({ cursor }, { hovered }) });
     // Only the tiles whose outline changed are painted again.
     expect(outlined(both)).toEqual(new Set(["0,0", "1,0", "0,1", "1,1"]));
-    const moved = frame(ds, start, { ui: { hovered } });
+    const moved = frame(ds, start, { ui: HOVER.start({}, { hovered }) });
     expect(outlined(moved)).toEqual(new Set(["1,1"]));
     expect(
       numbers(moved)

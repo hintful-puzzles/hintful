@@ -10,6 +10,7 @@
 
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
+import type { GridDrag } from "../input/pointer.ts";
 import {
   beginDrag,
   isCancelKey,
@@ -29,21 +30,31 @@ import {
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PlayedMove, PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import { gestureSlot } from "./slot.ts";
 import { chainOf, type Wait, type WaitPieces } from "./waits.ts";
+
+/** The marks being made, in a game whose player marks between its pieces. */
+export const WAITS = gestureSlot<{
+  /** The piece picked as the one that waits, until the other is. */
+  picked: number | null;
+  /** The piece the pointer's press is on, whether the pointer has been off it
+   * since, and the other piece a drag is over. */
+  pressed: PressedPiece | null;
+}>("waits");
+
+type PressedPiece = GridDrag<{ readonly path: number; aim: number | null }>;
 
 /** Holds a press on `piece`, or drops the one held where there is none. */
 function pressOn(ui: PositionUi, piece: number | null, p: Point, button: number): void {
-  if (piece !== null) ui.pressed = beginDrag({ path: piece, aim: null }, p, button);
+  if (piece !== null)
+    WAITS.of(ui).pressed = beginDrag({ path: piece, aim: null }, p, button);
   // Only where there is one: a `Ui` change claims the press.
-  else if (ui.pressed) ui.pressed = null;
+  else if (WAITS.of(ui).pressed) WAITS.of(ui).pressed = null;
 }
 
 /** A press's drag over the piece `over`, if any: the mark a release there
  * makes is drawn before it is made. */
-function dragOver(
-  pressed: NonNullable<PositionUi["pressed"]>,
-  over: number | null,
-): UiUpdate | null {
+function dragOver(pressed: PressedPiece, over: number | null): UiUpdate | null {
   const own = over === pressed.of.path;
   // Still on its own piece, the press is no drag yet.
   if (!pressed.dragged && own) return null;
@@ -59,12 +70,12 @@ function dragOver(
  * nothing, so the view may pan by it. */
 function draggedOver(
   ui: PositionUi,
-  pressed: NonNullable<PositionUi["pressed"]>,
+  pressed: PressedPiece,
   over: number | null,
 ): UiUpdate | null {
   if (pressed.button !== LEFT_BUTTON) return dragOver(pressed, over);
   if (over === pressed.of.path && !pressed.dragged) return null;
-  ui.pressed = null;
+  WAITS.of(ui).pressed = null;
   return UI_UPDATE;
 }
 
@@ -180,9 +191,9 @@ export function waitInput<
       apply(s, at, ui) {
         const path = pieceAt(s, at);
         if (path === null) return null;
-        const { picked = null } = ui;
+        const { picked } = WAITS.of(ui);
         if (picked !== null && picked !== path) return mark(picked, path);
-        ui.picked = picked === null ? path : null;
+        WAITS.of(ui).picked = picked === null ? path : null;
         return UI_UPDATE;
       },
     },
@@ -194,7 +205,7 @@ export function waitInput<
 
     /** Either piece may have left the board that replaces this one. */
     changedState(ui: PositionUi): void {
-      ui.picked = null;
+      WAITS.of(ui).picked = null;
     },
 
     interpretMove(
@@ -217,11 +228,11 @@ export function waitInput<
           return UI_UPDATE;
         }
       }
-      const pressed = liveDrag(ui.pressed);
+      const pressed = liveDrag(WAITS.of(ui).pressed);
       if (pressed !== null && isMouseDrag(button))
         return draggedOver(ui, pressed, pieceAt(s, pointed()));
       if (pressed !== null && isMouseRelease(button)) {
-        ui.pressed = null;
+        WAITS.of(ui).pressed = null;
         const at = pointed();
         const on = pieceAt(s, at);
         if (at === null || on === null) return UI_UPDATE;
@@ -233,8 +244,8 @@ export function waitInput<
       }
 
       if (isCancelKey(button)) {
-        if ((ui.picked ?? null) === null) return null;
-        ui.picked = null;
+        if (WAITS.of(ui).picked === null) return null;
+        WAITS.of(ui).picked = null;
         return UI_UPDATE;
       }
       return interpretTargetVerbs(targetVerbs, s, ui, ds, p, rawButton);

@@ -34,6 +34,7 @@ import {
   rgbLabel,
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { LIFT } from "./carry-input.ts";
 import { positionParts } from "./game.ts";
 import { POUR_SECONDS } from "./tubes-draw.ts";
 import { slotRect, tubeAt, tubesSize } from "./tubes-layout.ts";
@@ -91,7 +92,7 @@ function theFixture(
 ): DrawOp[] {
   const ui = fixture.newUi(made);
   ui.cursor = { x: shown.cursor ?? 0, y: 0, visible: shown.cursor !== undefined };
-  ui.lifted =
+  LIFT.of(ui).lifted =
     shown.dragged !== undefined
       ? {
           from: topOf(shown.dragged.from),
@@ -275,7 +276,7 @@ describe("a board of tubes", () => {
     };
     state.position.ball[0] = 0;
     const ui = fixture.newUi(state);
-    ui.lifted = { from, dragged: false, pointer: null, again: false };
+    LIFT.of(ui).lifted = { from, dragged: false, pointer: null, again: false };
     const dr = new RecordingDrawing(fixture.colors(DEFAULT_BACKGROUND));
     fixture.redraw(dr, ds, {
       prev: null,

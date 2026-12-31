@@ -7,6 +7,7 @@ import {
   extentOf,
   POINT,
   POINTS_TILE,
+  pixelOf,
   pointsOf,
   SPOT,
 } from "../../points/points.ts";
@@ -15,7 +16,6 @@ import {
   POINTS_MOVE_TIME,
   POINTS_SOLVE_TIME,
   type PointsDraw,
-  pixelOf,
   pointsColors,
   pointsScheme,
   redrawPoints,

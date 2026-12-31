@@ -2,7 +2,7 @@
 
 import { newCursor } from "../../input/pointer.ts";
 import type { Drawing } from "../drawings/drawing.ts";
-import { type PickingMove, pickGesture, pickInput } from "../pick-input.ts";
+import { PICK, type PickingMove, pickGesture, pickInput } from "../pick-input.ts";
 import {
   COMPILED_ALONE,
   compiled,
@@ -33,7 +33,7 @@ export const picksGesture: GestureKind<PickingMove> = {
     step(drawing) {
       const targets = laidOut(drawing);
       return (s, ui, tileSize, m) =>
-        pickGesture(gesture, compiled(m, "pick"), ui.pick ?? null, (t) =>
+        pickGesture(gesture, compiled(m, "pick"), PICK.of(ui).pick, (t) =>
           targets.pointAt(s, { tileSize }, t, { cursor: newCursor() }),
         );
     },

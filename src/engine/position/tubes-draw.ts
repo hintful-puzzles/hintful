@@ -27,6 +27,7 @@ import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, WIN_NONE, winSlot } from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
+import { LIFT } from "./carry-input.ts";
 import type { PositionUi } from "./input.ts";
 import type { PositionDrawState } from "./render.ts";
 import {
@@ -376,9 +377,10 @@ function dragFlight(
 function pickedUp(
   b: TubeBoard,
   ts: number,
-  { lifted }: PositionUi,
+  ui: PositionUi,
 ): { readonly t: number; readonly y: number; readonly out: Point | null } | null {
-  if (!lifted) return null;
+  const { lifted = null } = LIFT.peek(ui);
+  if (lifted === null) return null;
   const t = lifted.from % b.w;
   const { dragged, pointer } = lifted;
   const out = dragged && pointer !== null && !within(tubeAt(b, ts, t).region, pointer);
@@ -393,9 +395,11 @@ function stringLooks(
   own: readonly number[] | null,
   values: ArrayLike<number>,
   flying: InFlight | null,
-  { cursor, lifted }: PositionUi,
+  ui: PositionUi,
 ): (t: number) => Pick<TubeLook, "own" | "at" | "takenUp"> {
   if (own === null) return () => ({ own: 0, at: -1, takenUp: 0 });
+  const { cursor } = ui;
+  const { lifted = null } = LIFT.peek(ui);
   const up = flying?.takenUp ?? null;
   const gone = goneStrings(own, [
     ...Array.from(flying?.shown ?? values),
@@ -433,7 +437,7 @@ function flyingNow<P extends Layers, B, M>(
           ts,
           prev.position[layer],
           values,
-          { own: own ?? [], dropped: ui.dropped ?? null },
+          { own: own ?? [], dropped: LIFT.peek(ui).dropped ?? null },
           animTime,
         );
   if (moved !== null || source === null || source.out === null) return moved;

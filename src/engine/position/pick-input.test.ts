@@ -21,7 +21,7 @@ import { describedSpace } from "../solve/describe-runtime.ts";
 import { cardsLayout, middleOf } from "./cards-layout.ts";
 import { positionParts } from "./game.ts";
 import type { PositionUi } from "./input.ts";
-import { type Picked, pickGesture } from "./pick-input.ts";
+import { PICK, type Picked, pickGesture } from "./pick-input.ts";
 
 const fixture = positionParts("combining", combining);
 const { gesture } = combining.play;
@@ -70,22 +70,25 @@ describe("a pick", () => {
   it("puts the pick down, chooses and unchooses, and refuses what joins nothing", () => {
     expect(press([atButton(0)]).made).toBeNull();
     const { made, ui } = press([atCard(3), atCard(3)]);
-    expect([made, ui.pick]).toEqual([UI_UPDATE, null]);
-    expect(press([atCard(3), atButton(3), atButton(3)]).ui.pick).toEqual({
+    expect([made, PICK.of(ui).pick]).toEqual([UI_UPDATE, null]);
+    expect(PICK.of(press([atCard(3), atButton(3), atButton(3)]).ui).pick).toEqual({
       at: 3,
       button: null,
     });
     // 7 ÷ 25 is no whole number either way round.
     const refused = press([atCard(3), atButton(3), atCard(0)]);
-    expect([refused.made, refused.ui.pick]).toEqual([null, { at: 3, button: 3 }]);
+    expect([refused.made, PICK.of(refused.ui).pick]).toEqual([
+      null,
+      { at: 3, button: 3 },
+    ]);
     // An emptied place is no card to pick.
     const after = fixture.executeMove(dealt, { move: "add", a: 1, b: 2 });
     const next = fixture.newUi(after);
     expect(fixture.interpretMove(after, next, ds, atCard(2), LEFT_BUTTON)).toBeNull();
     fixture.interpretMove(after, next, ds, atCard(1), LEFT_BUTTON);
-    expect(next.pick).toEqual({ at: 1, button: null });
+    expect(PICK.of(next).pick).toEqual({ at: 1, button: null });
     fixture.changedState?.(next, after, after);
-    expect(next.pick).toBeNull();
+    expect(PICK.of(next).pick).toBeNull();
   });
 
   it("chooses a button by its keys, picking the card at the cursor, and puts down on Escape", () => {
@@ -95,14 +98,14 @@ describe("a pick", () => {
     // The cursor to place 3, the first of the second row.
     key(CURSOR_DOWN);
     expect(key("/".charCodeAt(0))).toBe(UI_UPDATE);
-    expect(ui.pick).toEqual({ at: 3, button: 3 });
+    expect(PICK.of(ui).pick).toEqual({ at: 3, button: 3 });
     expect(key("x".charCodeAt(0))).toBe(UI_UPDATE);
-    expect(ui.pick).toEqual({ at: 3, button: 2 });
+    expect(PICK.of(ui).pick).toEqual({ at: 3, button: 2 });
     key(CURSOR_RIGHT);
     key(CURSOR_RIGHT);
     expect(key(CURSOR_SELECT)).toEqual({ move: "multiply", a: 3, b: 5 });
     expect(key(ESCAPE)).toBe(UI_UPDATE);
-    expect(ui.pick).toBeNull();
+    expect(PICK.of(ui).pick).toBeNull();
     // On the buttons' row, a button's key has no card to pick.
     key(CURSOR_DOWN);
     expect(ui.cursor).toMatchObject({ x: 2, y: 1 });
@@ -148,7 +151,7 @@ describe("a pick", () => {
     for (const m of moves)
       for (const pick of picks) {
         const ui = fixture.newUi(dealt);
-        ui.pick = pick;
+        PICK.of(ui).pick = pick;
         const taps = pickGesture(gesture, m, pick, at);
         const made = press(
           taps.map((a) => (a.kind === "click" ? a.at : { x: -1, y: -1 })),

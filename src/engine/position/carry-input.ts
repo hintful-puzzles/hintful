@@ -59,8 +59,9 @@ import {
 } from "../input/pointer.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
-import type { Lifted, LiftingMove, PositionUi } from "./input.ts";
+import type { LiftingMove, PositionUi } from "./input.ts";
 import { border } from "./render.ts";
+import { gestureSlot } from "./slot.ts";
 import type { OwnColors } from "./tubes-draw.ts";
 import {
   beadNear,
@@ -75,6 +76,29 @@ import {
   tubeFoot,
   tubeUnder,
 } from "./tubes-layout.ts";
+
+/** A piece lifted from the cell `from`: dragged by the pointer, or picked up
+ * (by a tap or at the cursor) and waiting to be put down. */
+export interface Lifted {
+  readonly from: number;
+  readonly dragged: boolean;
+  /** Where the pointer is, in pixels, while it drags the piece. */
+  readonly pointer: Point | null;
+  /** Whether the press that lifted it was on a piece already picked up, so
+   * that a tap lets it go. */
+  readonly again: boolean;
+}
+
+/** The piece lifted, in a game whose gesture lifts a piece to a cell. */
+export const LIFT = gestureSlot<{
+  lifted: Lifted | null;
+  /** Where the pointer let go of the piece whose move made the board, in
+   * pixels, `null` where no drag did. */
+  dropped: Point | null;
+  /** The cell of the piece a press holds, traced whole over the rest, where a
+   * tap anywhere along it takes it. */
+  traced: number | null;
+}>("lift");
 
 /** Where a press lands on a piece the board draws past its cell: a cell
  * that a move taking the piece binds, or `null` where it is on none. */
@@ -111,13 +135,10 @@ export function liftInput<
     /** The cursor starts on the first square the board has. */
     newUi: (s: State): PositionUi => {
       const { x, y } = squareAt(firstSquare(cx, s), s.board);
-      return {
-        cursor: newCursor(x, y),
-        lifted: null,
-        traced: null,
-        refused: null,
-        returned: false,
-      };
+      return LIFT.start(
+        { cursor: newCursor(x, y), refused: null, returned: false },
+        { lifted: null, dropped: null, traced: null },
+      );
     },
 
     ...(columns
@@ -151,10 +172,12 @@ export function liftInput<
 function columnPoint<P extends Layers, M, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
-  { cursor, lifted }: PositionUi,
+  ui: PositionUi,
   { tileSize }: Pointer["ds"],
 ): Point | null {
+  const { cursor } = ui;
   if (cursor?.visible !== true) return null;
+  const { lifted } = LIFT.of(ui);
   const b = tubesOf(cx, s);
   if (cx.strings === undefined) return tubeFoot(b, tileSize, cursor.x);
   const at = stringCursor(s.position[cx.strings], b, cursor, lifted?.from ?? null);
@@ -165,9 +188,10 @@ function columnPoint<P extends Layers, M, B>(
  * it: both go. The cursor is only a place on the grid, so it stays. */
 function letGo(ui: PositionUi): void {
   // Where a drag let go of the piece, from which its move is shown.
-  ui.dropped = ui.lifted?.dragged === true ? ui.lifted.pointer : null;
-  ui.lifted = null;
-  ui.traced = null;
+  const lift = LIFT.of(ui);
+  lift.dropped = lift.lifted?.dragged === true ? lift.lifted.pointer : null;
+  lift.lifted = null;
+  lift.traced = null;
   ui.refused = null;
 }
 
@@ -176,11 +200,11 @@ function letGo(ui: PositionUi): void {
  * go back. */
 function unsaid<M>(ui: PositionUi, made: () => Made<M>): Made<M> {
   const said = ui.refused != null;
-  const dragged = ui.lifted?.dragged === true;
+  const dragged = LIFT.of(ui).lifted?.dragged === true;
   ui.refused = null;
   const out = made();
   // A drag over, the piece neither carried on nor put down by a move.
-  ui.returned = dragged && out === UI_UPDATE && ui.lifted?.dragged !== true;
+  ui.returned = dragged && out === UI_UPDATE && LIFT.of(ui).lifted?.dragged !== true;
   return out === null && said ? UI_UPDATE : out;
 }
 
@@ -376,7 +400,7 @@ const takeAt = <P extends Layers, M, B>(
 
 /** Lifts the piece on `at`, which stays lifted until put down. */
 const pickUp = (ui: PositionUi, at: number, pointer: Point | null) => {
-  ui.lifted = { from: at, dragged: pointer !== null, pointer, again: false };
+  LIFT.of(ui).lifted = { from: at, dragged: pointer !== null, pointer, again: false };
 };
 
 /** A key or a button, made by the game's carry. */
@@ -388,14 +412,15 @@ function interpret<P extends Layers, M, B>(
   button: number,
 ): Made<M> {
   // `newUi` gives one: absent, the `Ui` is another game's.
-  const { cursor, lifted = null } = ui;
+  const { cursor } = ui;
+  const { lifted } = LIFT.of(ui);
   if (cursor === undefined) throw new Error("position: a lift with no cursor");
   const held: Held<P, B> = { s, ui, cursor, lifted };
   if (button === LEFT_BUTTON) return pressAlong(cx, held, { ds, p });
-  if (button === LEFT_RELEASE && ui.traced != null)
+  if (button === LEFT_RELEASE && LIFT.of(ui).traced !== null)
     return releaseTraced(cx, held, { ds, p });
   if (button === LEFT_DRAG && lifted?.dragged) {
-    ui.lifted = { ...lifted, pointer: p };
+    LIFT.of(ui).lifted = { ...lifted, pointer: p };
     return UI_UPDATE;
   }
   if (button === LEFT_RELEASE && lifted?.dragged)
@@ -417,7 +442,7 @@ function interpret<P extends Layers, M, B>(
   if (button === CURSOR_SELECT || button === CURSOR_SELECT2) return select(cx, held);
   if (isCancelKey(button)) {
     if (lifted === null) return hideCursor(cursor) ? UI_UPDATE : null;
-    ui.lifted = null;
+    LIFT.of(ui).lifted = null;
     return UI_UPDATE;
   }
   return null;
@@ -432,10 +457,10 @@ function pressAlong<P extends Layers, M, B>(
 ): Made<M> {
   const { s, ui, lifted } = held;
   const made = press(cx, held, pointedAt(cx, s, ds, p), { ds, p });
-  if (lifted !== null || ui.lifted !== null || cx.along === null) return made;
+  if (lifted !== null || LIFT.of(ui).lifted !== null || cx.along === null) return made;
   const at = cx.along(s, ds, p);
   if (at === null) return made;
-  ui.traced = at;
+  LIFT.of(ui).traced = at;
   return UI_UPDATE;
 }
 
@@ -445,8 +470,8 @@ function releaseTraced<P extends Layers, M, B>(
   { s, ui }: Held<P, B>,
   { ds, p }: Pointer,
 ): Made<M> {
-  const traced = ui.traced ?? null;
-  ui.traced = null;
+  const traced = LIFT.of(ui).traced;
+  LIFT.of(ui).traced = null;
   const at = cx.along?.(s, ds, p) ?? null;
   return (traced !== null && at === traced ? takeAt(cx, s, traced) : null) ?? UI_UPDATE;
 }
@@ -465,7 +490,7 @@ function press<P extends Layers, M, B>(
     // A second tap puts the piece down where it goes.
     const [made, ...rest] = between(cx, s, lifted.from, pointed, ui);
     if (made !== undefined && rest.length === 0) {
-      ui.lifted = null;
+      LIFT.of(ui).lifted = null;
       return made;
     }
   }
@@ -474,11 +499,12 @@ function press<P extends Layers, M, B>(
   if (pointedSource !== null) {
     pickUp(ui, pointedSource, pointer.p);
     // A tap on the piece already picked up puts it back.
-    if (lifted?.from === pointedSource && ui.lifted)
-      ui.lifted = { ...ui.lifted, again: true };
+    const lift = LIFT.of(ui);
+    if (lifted?.from === pointedSource && lift.lifted !== null)
+      lift.lifted = { ...lift.lifted, again: true };
     return UI_UPDATE;
   }
-  ui.lifted = null;
+  LIFT.of(ui).lifted = null;
   return hid || lifted !== null ? UI_UPDATE : null;
 }
 
@@ -532,11 +558,11 @@ function release<P extends Layers, M, B>(
     // A tap takes the piece away where it may be.
     const taken = lifted.again ? null : takeAt(cx, s, lifted.from);
     if (taken !== null) {
-      ui.lifted = null;
+      LIFT.of(ui).lifted = null;
       return taken;
     }
     // A tap: the piece stays lifted for the second, or goes back.
-    ui.lifted = lifted.again
+    LIFT.of(ui).lifted = lifted.again
       ? null
       : { from: lifted.from, dragged: false, pointer: null, again: false };
     return UI_UPDATE;
@@ -548,7 +574,7 @@ function release<P extends Layers, M, B>(
       : null;
   const one = found.length === 1 ? found[0] : (near ?? UI_UPDATE);
   // A move's piece stays lifted until the move lands, which lets it go.
-  ui.lifted = one === UI_UPDATE || one === null ? null : lifted;
+  LIFT.of(ui).lifted = one === UI_UPDATE || one === null ? null : lifted;
   return one;
 }
 
@@ -654,7 +680,7 @@ function carryArrow<P extends Layers, M, B>(
       const t = squareAt(cellOf(m, cx.to), s.board);
       return Math.sign(t.x - at.x) === delta.dx && Math.sign(t.y - at.y) === delta.dy;
     });
-  ui.lifted = null;
+  LIFT.of(ui).lifted = null;
   const [made, ...rest] = going;
   if (made === undefined || rest.length > 0) return UI_UPDATE;
   // The cursor goes with the piece.
@@ -675,7 +701,7 @@ function select<P extends Layers, M, B>(
   const at = cx.columns ? cursor.x : cursor.y * s.board.w + cursor.x;
   if (lifted !== null) {
     const found = cx.columns || cx.walks ? between(cx, s, lifted.from, at, ui) : [];
-    ui.lifted = null;
+    LIFT.of(ui).lifted = null;
     return found.length === 1 ? found[0] : UI_UPDATE;
   }
   // A piece that cannot be lifted may be taken away all the same.

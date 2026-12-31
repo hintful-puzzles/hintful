@@ -41,6 +41,7 @@ import {
   type SlidingMove,
 } from "./line-slide.ts";
 import { arrowBorder } from "./render.ts";
+import { gestureSlot } from "./slot.ts";
 
 /** A line dragged by one of its squares, in pixels. */
 export type LineDrag = GridDrag<{
@@ -50,6 +51,15 @@ export type LineDrag = GridDrag<{
   /** Whether the drag has ended in the move about to be played. */
   released: boolean;
 }>;
+
+/** What the player has in hand on a board whose lines slide. */
+export const SLIDE = gestureSlot<{
+  /** What the plain arrow keys do on a square: slide and take the cursor with
+   * its piece, slide and leave it, or, where `null`, move it. */
+  lock: "tile" | "place" | null;
+  /** The line dragged. */
+  dragged: LineDrag | null;
+}>("slide");
 
 /** How far a drag goes, in pixels, before it takes a line. */
 const DRAG_THRESHOLD = 5;
@@ -116,19 +126,17 @@ export function slideInput<
       const first = squares
         ? undefined
         : arrowPlaces(s.board).find((p) => arrowAt(s, p));
-      return {
-        cursor: newCursor(first?.x ?? 0, first?.y ?? 0),
-        lock: null,
-        dragged: null,
-        settled: false,
-      };
+      return SLIDE.start(
+        { cursor: newCursor(first?.x ?? 0, first?.y ?? 0), settled: false },
+        { lock: null, dragged: null },
+      );
     },
 
     /** A line let go of is already where its move takes it. Any other change
      * of the board ends the drag. */
     changedState(ui: PositionUi): void {
-      ui.settled = ui.dragged?.of.released === true;
-      ui.dragged = null;
+      ui.settled = SLIDE.of(ui).dragged?.of.released === true;
+      SLIDE.of(ui).dragged = null;
     },
 
     interpretMove(
@@ -146,7 +154,8 @@ export function slideInput<
 
       if (
         isMouseDown(button) ||
-        (liveDrag(ui.dragged) && (isMouseDrag(button) || isMouseRelease(button)))
+        (liveDrag(SLIDE.of(ui).dragged) &&
+          (isMouseDrag(button) || isMouseRelease(button)))
       )
         return pointerMove(cx, held, { p, button, tileSize });
 
@@ -255,7 +264,7 @@ function pointerMove<P extends Layers, B>(
   { p, button, tileSize }: Pressed,
 ): LineSlide | UiUpdate | null {
   const { board } = s;
-  const dragged = liveDrag(ui.dragged);
+  const dragged = liveDrag(SLIDE.of(ui).dragged);
   const pointer = { x: Math.round(p.x), y: Math.round(p.y) };
   if (isMouseDown(button)) {
     const inset = arrowBorder(tileSize);
@@ -265,11 +274,11 @@ function pointerMove<P extends Layers, B>(
     };
     const changed = hideCursor(cursor) || dragged !== null;
     // A finger held still becomes the right button, so either drags.
-    ui.dragged =
+    SLIDE.of(ui).dragged =
       cx.squares && onGrid(at, board)
         ? beginDrag({ square: at, line: null, released: false }, pointer, button)
         : null;
-    if (ui.dragged !== null) return UI_UPDATE;
+    if (SLIDE.of(ui).dragged !== null) return UI_UPDATE;
     return press(cx, s, at, button === RIGHT_BUTTON) ?? (changed ? UI_UPDATE : null);
   }
   if (dragged !== null && isMouseDrag(button)) {
@@ -284,7 +293,7 @@ function pointerMove<P extends Layers, B>(
   }
   if (dragged === null) return null;
   const made = dropped(cx, s, dragged, pointer, tileSize);
-  if (made === null) ui.dragged = null;
+  if (made === null) SLIDE.of(ui).dragged = null;
   else dragged.of.released = true;
   return made ?? UI_UPDATE;
 }
@@ -302,7 +311,7 @@ function arrowMove<P extends Layers, B>(
   const button = stripModifiers(rawButton);
   const carries = (rawButton & MOD_CTRL) !== 0;
   const stays = (rawButton & MOD_SHFT) !== 0;
-  const { lock = null } = ui;
+  const { lock } = SLIDE.of(ui);
   if (!cx.squares || !(carries || stays || lock !== null)) {
     const to = step(cx, s, cursor, delta);
     const moved = to.x !== cursor.x || to.y !== cursor.y;
@@ -336,7 +345,7 @@ function selectMove<P extends Layers, B>(
   if (!onGrid(cursor, s.board)) return press(cx, s, cursor, second);
   if (!cx.squares) return null;
   const lock = second ? "place" : "tile";
-  ui.lock = ui.lock === lock ? null : lock;
+  SLIDE.of(ui).lock = SLIDE.of(ui).lock === lock ? null : lock;
   return UI_UPDATE;
 }
 

@@ -30,6 +30,7 @@ import {
   rgbLabel,
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { LIFT } from "./carry-input.ts";
 import { positionParts } from "./game.ts";
 import type { PositionUi } from "./input.ts";
 import { STRING_SECONDS, strungSeconds } from "./strings-draw.ts";
@@ -62,7 +63,7 @@ describe("a run of beads carried by the pointer", () => {
   it("is every bead from the one pressed, dropped on a string anywhere in it", () => {
     const { ui, at } = play();
     expect(at(1, 1, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.lifted?.from).toBe(cell(1, 1));
+    expect(LIFT.of(ui).lifted?.from).toBe(cell(1, 1));
     at(2, 2, LEFT_DRAG);
     expect(at(2, 2, LEFT_RELEASE)).toEqual(hang(cell(1, 1), cell(2, 0)));
   });
@@ -72,11 +73,11 @@ describe("a run of beads carried by the pointer", () => {
       const { ui, at, press } = play();
       at(1, 1, LEFT_BUTTON);
       at(1, 1, LEFT_RELEASE);
-      expect(ui.lifted?.dragged).toBe(false);
+      expect(LIFT.of(ui).lifted?.dragged).toBe(false);
       const p = { x: middle(1, y).x, y: middle(1, y).y + stringDrop(TS) };
       press(p, LEFT_BUTTON);
       expect(press(p, LEFT_RELEASE)).toBe(UI_UPDATE);
-      expect(ui.lifted).toBeNull();
+      expect(LIFT.of(ui).lifted).toBeNull();
     }
   });
 
@@ -86,7 +87,7 @@ describe("a run of beads carried by the pointer", () => {
     at(1, 2, LEFT_RELEASE);
     at(1, 0, LEFT_BUTTON);
     at(1, 0, LEFT_RELEASE);
-    expect(ui.lifted?.from).toBe(cell(1, 0));
+    expect(LIFT.of(ui).lifted?.from).toBe(cell(1, 0));
   });
 
   it("goes to no string that is gone", () => {
@@ -95,7 +96,7 @@ describe("a run of beads carried by the pointer", () => {
       game.interpretMove(done, ui, game.newDrawState(done, TS), middle(t, 0), button);
     // String 0 is finished, and string 1 holds two beads.
     send(1, LEFT_BUTTON);
-    expect(ui.lifted?.from).toBe(cell(1, 0));
+    expect(LIFT.of(ui).lifted?.from).toBe(cell(1, 0));
     expect(send(0, LEFT_RELEASE)).toBe(UI_UPDATE);
     send(1, LEFT_BUTTON);
     expect(send(2, LEFT_RELEASE)).toEqual(hang(cell(1, 0), cell(2, 1)));
@@ -104,22 +105,22 @@ describe("a run of beads carried by the pointer", () => {
   it("begins at the last bead where the press is below it", () => {
     const { ui, at } = play(PARAMS, "ba,bb,aa");
     at(0, 2, LEFT_BUTTON);
-    expect(ui.lifted?.from).toBe(cell(0, 1));
+    expect(LIFT.of(ui).lifted?.from).toBe(cell(0, 1));
   });
 
   it("is picked up at a bead with nowhere to go, and goes back", () => {
     // String 0 has room, under an a, and string 1 has none.
     const { ui, at } = play(PARAMS, "aa,bba,b");
     expect(at(2, 0, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.lifted?.from).toBe(cell(2, 0));
+    expect(LIFT.of(ui).lifted?.from).toBe(cell(2, 0));
     expect(at(1, 0, LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(ui.lifted).toBeNull();
+    expect(LIFT.of(ui).lifted).toBeNull();
   });
 
   it("is nothing on a string with no beads", () => {
     const { ui, at } = play();
     expect(at(2, 0, LEFT_BUTTON)).toBeNull();
-    expect(ui.lifted ?? null).toBeNull();
+    expect(LIFT.of(ui).lifted ?? null).toBeNull();
   });
 });
 
@@ -130,7 +131,7 @@ describe("a run of beads carried by the keyboard", () => {
     key(CURSOR_DOWN);
     expect(game.input.keysActAt?.(s, ui, ds)).toEqual(middle(1, 1));
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
-    expect(ui.lifted?.from).toBe(cell(1, 1));
+    expect(LIFT.of(ui).lifted?.from).toBe(cell(1, 1));
     key(CURSOR_RIGHT);
     // Where the run would land.
     expect(game.input.keysActAt?.(s, ui, ds)).toEqual(middle(2, 0));
@@ -250,7 +251,14 @@ describe("a board of strings, drawn", () => {
 
   it("drops the run picked up, ringed, whatever its colors", () => {
     const ops = drawn(made, {
-      ui: { lifted: { from: cell(1, 1), dragged: false, pointer: null, again: false } },
+      ui: LIFT.start(
+        {},
+        {
+          dropped: null,
+          traced: null,
+          lifted: { from: cell(1, 1), dragged: false, pointer: null, again: false },
+        },
+      ),
     });
     const drop = stringDrop(TS);
     expect(places(ops).slice(3)).toEqual([
@@ -265,7 +273,14 @@ describe("a board of strings, drawn", () => {
   it("hangs a dragged run from the pointer, in its own colors", () => {
     const pointer = middle(2, 1);
     const ops = drawn(made, {
-      ui: { lifted: { from: cell(1, 1), dragged: true, pointer, again: false } },
+      ui: LIFT.start(
+        {},
+        {
+          dropped: null,
+          traced: null,
+          lifted: { from: cell(1, 1), dragged: true, pointer, again: false },
+        },
+      ),
     });
     expect(places(ops).slice(-2)).toEqual([
       { ...pointer, v: 2 },
@@ -301,12 +316,12 @@ describe("a board of strings, drawn", () => {
     const move = at(2, 1, LEFT_RELEASE);
     expect(move).toEqual(hang(cell(0, 2), cell(2, 0)));
     game.changedState?.(ui, made, aside);
-    expect(ui.dropped).toEqual(middle(2, 1));
+    expect(LIFT.of(ui).dropped).toEqual(middle(2, 1));
     const first = places(drawn(aside, { prev: made, time: 1e-6, ui })).at(-1);
     expect(first?.x).toBeCloseTo(middle(2, 1).x, 0);
     expect(first?.y).toBeCloseTo(middle(2, 1).y, 0);
     game.changedState?.(ui, aside, made);
-    expect(ui.dropped).toBeNull();
+    expect(LIFT.of(ui).dropped).toBeNull();
   });
 
   it("takes a finished string up into its square, its beads one by one, and leaves nothing", () => {

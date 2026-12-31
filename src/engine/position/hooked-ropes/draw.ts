@@ -47,7 +47,8 @@ import { TileCache } from "../../render/tile-cache.ts";
 import { sweepStep, WIN_NONE, winSlot } from "../../render/win-wave.ts";
 import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
-import type { Lifted, PositionUi } from "../input.ts";
+import { LIFT, type Lifted } from "../carry-input.ts";
+import type { PositionUi } from "../input.ts";
 import { border, type PositionDrawState } from "../render.ts";
 import type { HookedBoard } from "./board.ts";
 import { HOLE_RADIUS, PEG_RADIUS } from "./drawn.ts";
@@ -453,7 +454,7 @@ export function redrawRopes<P extends Layers, B, M>(
   const ds = drawState as RopesDrawState;
   const scene = sceneOf(draw, ds, state);
   const { board, pegR, pixel } = scene;
-  const lifted = ui.lifted ?? null;
+  const lifted = LIFT.peek(ui).lifted ?? null;
   const pulled = lifted === null ? null : pulledBy(scene, lifted);
   const marks = stepMarks(hint ?? frame.deadEnd);
   const index = (p: Point) => p.y * scene.w + p.x;
@@ -465,7 +466,7 @@ export function redrawRopes<P extends Layers, B, M>(
     paintPeg(dr, scene.task, pegR, at, pulled.rope, pulled.end);
     paintHeld(dr, scene, at);
   } else if (lifted !== null) paintHeld(dr, scene, pixel(board.sockets[lifted.from]));
-  const traced = board.ropes.find((r) => r?.ends.includes(ui.traced ?? -1));
+  const traced = board.ropes.find((r) => r?.ends.includes(LIFT.peek(ui).traced ?? -1));
   for (const s of traced?.ends ?? []) paintHeld(dr, scene, pixel(board.sockets[s]));
   paintMarks(dr, scene, marks, ui);
   const b = border(scene.ts);

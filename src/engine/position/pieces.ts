@@ -49,6 +49,7 @@ import {
 } from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
+import { HOLD } from "./hold.ts";
 import type { PositionUi } from "./input.ts";
 import type { Axis } from "./journey.ts";
 import { border, type PositionDrawState } from "./render.ts";
@@ -316,7 +317,7 @@ export function redrawPieces<P extends Layers, B, M>(
 ): void {
   const { w, h } = state.board;
   const ts = ds.tileSize;
-  const held = ui.held ?? null;
+  const held = HOLD.peek(ui).held ?? null;
   // The board a held piece would leave if it were put down now.
   const shown: Layers = held?.reach.get(held.at) ?? state.position;
   const pieces = shown[draw.layer];

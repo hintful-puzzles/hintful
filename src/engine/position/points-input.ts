@@ -26,18 +26,15 @@ import {
   extentOf,
   GRAB_RADIUS,
   POINT_MARGIN,
+  pixelOf,
   pointsOf,
   type Rational,
 } from "../points/points.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { NamedMove, PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
-import {
-  type PointsDraw,
-  type PointsDrawState,
-  type PointsStep,
-  pixelOf,
-} from "./points-draw.ts";
+import type { PointsDraw, PointsDrawState, PointsStep } from "./points-draw.ts";
+import { gestureSlot } from "./slot.ts";
 
 /** The move `puts`, which takes the point on its binder `point` to the place
  * its binders `at` give, as `x`, `y` and the denominator they share. `does` is
@@ -69,7 +66,7 @@ export const pointMove = ({ puts, point, at: [x, y, d] }: PointGesture): PointMo
 });
 
 /** What the player has in hand on a board of points. */
-export interface PointsUi {
+interface PointsUi {
   /** The point held, or -1. */
   held: number;
   /** The point the cursor is on, or -1: never while one is held. */
@@ -79,7 +76,14 @@ export interface PointsUi {
   /** Whether the drop just made was one the board had drawn, so the point is
    * where it is shown and does not glide there. */
   dropped: boolean;
+  /** The preferences: to put a point on the grid alone, to see crossed lines, to
+   * see each point's number. */
+  snap: boolean;
+  crossed: boolean;
+  numbers: boolean;
 }
+
+export const POINTS = gestureSlot<PointsUi>("points");
 
 /** Where a drop at pixel `(x, y)` puts a point on a square of side `extent`
  * drawn at `ts` a unit: held inside the frame, then rounded, since a pointer's
@@ -120,11 +124,10 @@ function carry(
   y: number,
 ): void {
   const extent = extentOf(s.board.w, draw.density);
-  const held = ui.points as PointsUi;
-  held.at =
-    ui.snap === true
-      ? snappedAt(extent, tileSize, s.board.w, x, y)
-      : droppedAt(extent, tileSize, x, y);
+  const held = POINTS.of(ui);
+  held.at = held.snap
+    ? snappedAt(extent, tileSize, s.board.w, x, y)
+    : droppedAt(extent, tileSize, x, y);
 }
 
 /** An arrow pressed: a held point stepped, or the cursor moved to another. */
@@ -135,7 +138,7 @@ function arrow<P extends Layers, B>(
   ds: { readonly tileSize: number },
   button: number,
 ): UiUpdate | null {
-  const held = ui.points as PointsUi;
+  const held = POINTS.of(ui);
   if (held.held >= 0) {
     // A held point goes half a tile.
     const step = Math.trunc(ds.tileSize / 2);
@@ -156,6 +159,16 @@ function arrow<P extends Layers, B>(
   return shown ? null : UI_UPDATE;
 }
 
+const UNHELD: PointsUi = {
+  held: -1,
+  cursor: -1,
+  at: { x: 0, y: 0, d: 1 },
+  dropped: false,
+  snap: false,
+  crossed: false,
+  numbers: false,
+};
+
 /** The input of a game played by `gesture` on the board `draw` describes. */
 export function pointsInput<
   P extends Layers,
@@ -172,7 +185,7 @@ export function pointsInput<
 
   /** Puts the held point down, the cursor staying on it where `stay`. */
   const putDown = (ui: PositionUi, ds: Ds, to: Rational, stay: boolean): M => {
-    const held = ui.points as PointsUi;
+    const held = POINTS.of(ui);
     const i = held.held;
     held.cursor = stay ? i : -1;
     held.held = -1;
@@ -182,16 +195,12 @@ export function pointsInput<
 
   return {
     prefs: pointsPrefs(gesture, draw),
-    newUi: (): PositionUi => ({
-      points: { held: -1, cursor: -1, at: { x: 0, y: 0, d: 1 }, dropped: false },
-      snap: false,
-      crossed: draw.crossed?.default === true,
-      numbers: false,
-    }),
+    newUi: (): PositionUi =>
+      POINTS.start({}, { ...UNHELD, crossed: draw.crossed?.default === true }),
     // A move, Undo and Redo each let go of the held point. A drop the board
     // had drawn is already where it goes.
     changedState(ui: PositionUi): void {
-      const held = ui.points as PointsUi;
+      const held = POINTS.of(ui);
       held.held = -1;
       ui.settled = held.dropped;
       held.dropped = false;
@@ -203,7 +212,7 @@ export function pointsInput<
       p: Point,
       button: number,
     ): PositionMove<M> | UiUpdate | null {
-      const held = ui.points as PointsUi;
+      const held = POINTS.of(ui);
       const { x, y } = p;
       if (button === LEFT_BUTTON) {
         const i = under(pointsIn(s), ds.tileSize, x, y);
@@ -237,7 +246,7 @@ export function pointsInput<
     },
     /** The held point, where it is held, or else the cursor's. */
     keysActAt(s: State, ui: PositionUi, { tileSize }: Ds): Point | null {
-      const held = ui.points as PointsUi;
+      const held = POINTS.of(ui);
       const p = held.held >= 0 ? held.at : pointsIn(s)[held.cursor];
       return p === undefined ? null : pixelOf(p, tileSize);
     },
@@ -272,9 +281,9 @@ function pointsPrefs(
           {
             ...gesture.snap,
             type: "boolean" as const,
-            get: (ui: PositionUi) => ui.snap === true,
+            get: (ui: PositionUi) => POINTS.of(ui).snap,
             set: (ui: PositionUi, v: boolean) => {
-              ui.snap = v;
+              POINTS.of(ui).snap = v;
             },
           },
         ]),
@@ -285,9 +294,9 @@ function pointsPrefs(
             kw: draw.crossed.kw,
             name: draw.crossed.name,
             type: "boolean" as const,
-            get: (ui: PositionUi) => ui.crossed === true,
+            get: (ui: PositionUi) => POINTS.of(ui).crossed,
             set: (ui: PositionUi, v: boolean) => {
-              ui.crossed = v;
+              POINTS.of(ui).crossed = v;
             },
           },
         ]),
@@ -299,9 +308,9 @@ function pointsPrefs(
             name: draw.numbers.name,
             type: "choices" as const,
             choices: [...draw.numbers.choices],
-            get: (ui: PositionUi) => (ui.numbers === true ? 1 : 0),
+            get: (ui: PositionUi) => (POINTS.of(ui).numbers ? 1 : 0),
             set: (ui: PositionUi, v: number) => {
-              ui.numbers = v === 1;
+              POINTS.of(ui).numbers = v === 1;
             },
           },
         ]),

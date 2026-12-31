@@ -32,12 +32,12 @@ import {
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { positionParts } from "./game.ts";
-
 import type { PositionUi } from "./input.ts";
 import { COL_HELD, COL_PATH, COL_THREAD, COL_WAIT } from "./path-art.ts";
 import { LEAVE_TIME, redrawPaths } from "./path-draw.ts";
 import { pathCells } from "./paths.ts";
 import { border } from "./render.ts";
+import { WAITS } from "./wait-input.ts";
 import { WAIT, type Wait } from "./waits.ts";
 
 const game = positionParts("departing", departing);
@@ -52,6 +52,10 @@ const two = started("rRd2D", "3x2");
 /** Train 1 goes right, down, and then points left along an empty cell; train
  * 2 goes up the last column, and is clear too. */
 const bent = started("rd3L1U3u", "4x3");
+
+/** A `Ui` with `held` of the marks being made in it. */
+const waiting = (held: Partial<Parameters<typeof WAITS.put>[1]>): PositionUi =>
+  WAITS.start({}, { picked: null, pressed: null, ...held });
 
 /** A press held on path `path`, which the pointer has been off or not. */
 function pressedOn(path: number, dragged: boolean) {
@@ -409,8 +413,8 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
     it.each<[string, Shown]>([
       ["the waiting path at the cursor", { cursor: { x: 0, y: 0 } }],
       ["an empty cell at the cursor", { cursor: { x: 2, y: 0 } }],
-      ["the waiting path picked", { ui: { picked: 1 } }],
-      ["a path waited on pressed", { ui: { pressed: pressedOn(3, false) } }],
+      ["the waiting path picked", { ui: waiting({ picked: 1 }) }],
+      ["a path waited on pressed", { ui: waiting({ pressed: pressedOn(3, false) }) }],
     ])("draws every mark's arrow with %s", (_, shown) => {
       const ds = fresh(marked);
       expect(ends(frame(ds, marked, shown), COL_WAIT)).toHaveLength(
@@ -447,16 +451,19 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
       const bentTo = (way: string) =>
         game.executeMove(started(`r${way}1rR8rR`, "5x3"), onTwo);
       const lineOf = (s: State) =>
-        ends(frame(fresh(s), s, { ui: { picked: 1 } }), COL_WAIT);
+        ends(frame(fresh(s), s, { ui: waiting({ picked: 1 }) }), COL_WAIT);
       expect(lineOf(bentTo("D"))).toEqual(lineOf(bentTo("R")));
     });
 
     it("draws a mistake's line in the error's color, whatever path is near", () => {
       const ds = fresh(marked);
-      frame(ds, marked, { ui: { picked: 1 } });
-      const shown = frame(ds, marked, { ui: { picked: 1 }, mistakes: [onThree] });
+      frame(ds, marked, { ui: waiting({ picked: 1 }) });
+      const shown = frame(ds, marked, {
+        ui: waiting({ picked: 1 }),
+        mistakes: [onThree],
+      });
       expect(ends(shown, COL_ERROR)).toHaveLength(1);
-      const after = frame(ds, marked, { ui: { picked: 1 } });
+      const after = frame(ds, marked, { ui: waiting({ picked: 1 }) });
       expect(after.some((o) => paintsWith(o, COL_ERROR))).toBe(false);
       expect(ends(after, COL_WAIT)).not.toHaveLength(0);
     });
@@ -476,9 +483,9 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
     });
 
     it.each<[string, PositionUi, boolean]>([
-      ["picked", { picked: 1 }, true],
-      ["dragged from", { pressed: pressedOn(1, true) }, true],
-      ["only pressed", { pressed: pressedOn(1, false) }, false],
+      ["picked", waiting({ picked: 1 }), true],
+      ["dragged from", waiting({ pressed: pressedOn(1, true) }), true],
+      ["only pressed", waiting({ pressed: pressedOn(1, false) }), false],
     ])("shows whether a path is held: %s", (_, ui, held) => {
       const ds = fresh(three);
       frame(ds, three);
@@ -495,7 +502,7 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
     it("draws the way out of a path only pressed, from its needle to the edge", () => {
       const ds = fresh(three);
       frame(ds, three);
-      const lit = frame(ds, three, { ui: { pressed: pressedOn(1, false) } });
+      const lit = frame(ds, three, { ui: waiting({ pressed: pressedOn(1, false) }) });
       const b = border(ts);
       const middle = (x: number) => b + x * ts + ts / 2;
       // Path 1's needle is on the second cell of the top row, and points right.
@@ -516,15 +523,15 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
     it("draws the mark a drag would make, in the held color, while it is over the other path", () => {
       const drag = pressedOn(1, true);
       const ds = fresh(three);
-      frame(ds, three, { ui: { pressed: drag } });
+      frame(ds, three, { ui: waiting({ pressed: drag }) });
       drag.of.aim = 2;
-      const aimed = frame(ds, three, { ui: { pressed: drag } });
+      const aimed = frame(ds, three, { ui: waiting({ pressed: drag }) });
       // Past the held path's head, toward 2: only the mark's arrow is there.
       const reaches = (ops: readonly DrawOp[]) =>
         arrows(ops, COL_HELD).some((o) => Math.max(o.x1, o.x2) > at(2, 0)[0]);
       expect(reaches(aimed)).toBe(true);
       drag.of.aim = null;
-      expect(reaches(frame(ds, three, { ui: { pressed: drag } }))).toBe(false);
+      expect(reaches(frame(ds, three, { ui: waiting({ pressed: drag }) }))).toBe(false);
     });
 
     it("draws no knot and no line of a path that is coming back", () => {
@@ -533,7 +540,7 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
       const during = frame(fresh(gone), s, {
         prev: gone,
         part: 0.5,
-        ui: { picked: 1 },
+        ui: waiting({ picked: 1 }),
       });
       expect(arrows(during, COL_WAIT)).toEqual([]);
     });

@@ -24,6 +24,7 @@ import {
   RecordingDrawing,
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { AIM } from "./aim-input.ts";
 import { COL_AIM, COL_BARREL, COL_FLOOR, COL_GEM, COL_WALL } from "./cells-draw.ts";
 import { positionParts } from "./game.ts";
 import { border } from "./render.ts";
@@ -67,7 +68,7 @@ function drawn(frames: readonly Shown[]): DrawOp[][] {
   return frames.map((shown) => {
     const state = shown.state ?? made;
     const ui = game.newUi(state);
-    ui.aim =
+    AIM.of(ui).aim =
       shown.aim === undefined
         ? null
         : beginDrag({ octant: shown.aim }, { x: 0, y: 0 }, PRESS);

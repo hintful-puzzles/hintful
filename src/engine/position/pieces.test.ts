@@ -38,6 +38,7 @@ import type { PositionState } from "./board.ts";
 import type { DrawnGame } from "./drawings/drawing.ts";
 import { drawingBy } from "./drawings/registry.ts";
 import { positionParts } from "./game.ts";
+import { HOLD } from "./hold.ts";
 import type { PositionUi } from "./input.ts";
 import {
   COL_BLOCK,
@@ -233,17 +234,20 @@ describe.each(SIZES)("a board of pieces at %i pixels a cell", (ts) => {
     const there = made.position["block"].map((v, c) =>
       c === 11 || c === 12 ? 1 : v === 1 ? 0 : v,
     );
-    const ui: PositionUi = {
-      held: {
-        from: 10,
-        at: 11,
-        grip: { x: 0, y: 0 },
-        reach: new Map([
-          [10, made.position],
-          [11, { ...made.position, block: there }],
-        ]),
+    const ui = HOLD.start(
+      {},
+      {
+        held: {
+          from: 10,
+          at: 11,
+          grip: { x: 0, y: 0 },
+          reach: new Map([
+            [10, made.position],
+            [11, { ...made.position, block: there }],
+          ]),
+        },
       },
-    };
+    );
     const ops = frame(ds, made, { ui });
     expect(cellsOf(ops, COL_MAIN_GRABBED, ts)).toEqual(["1,2", "2,2"]);
     expect(cellsOf(ops, COL_MAIN, ts)).toEqual([]);
@@ -251,7 +255,7 @@ describe.each(SIZES)("a board of pieces at %i pixels a cell", (ts) => {
     expect(cellsOf(ops, COL_TARGET, ts)).toEqual([]);
     expect(frame(ds, made, { ui })).toEqual([]);
 
-    const back = frame(ds, made, { ui: { held: null } });
+    const back = frame(ds, made, { ui: HOLD.start({}, { held: null }) });
     expect(cellsOf(back, COL_MAIN, ts)).toEqual(["0,2", "1,2"]);
     expect(cellsOf(back, COL_MAIN_GRABBED, ts)).toEqual([]);
   });
@@ -545,6 +549,9 @@ describe("a piece its rules keep to one axis", () => {
       grip: { x: 0, y: 0 },
       reach: new Map([[13, { ...s.position, wagon }]]),
     };
-    expect(heads(painted(s, ds, { held }))).toEqual(["1,3 left", "2,3 right"]);
+    expect(heads(painted(s, ds, HOLD.start({}, { held })))).toEqual([
+      "1,3 left",
+      "2,3 right",
+    ]);
   });
 });
