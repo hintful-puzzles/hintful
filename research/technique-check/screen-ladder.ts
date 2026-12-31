@@ -10,7 +10,11 @@
  * ladder would get.
  */
 
-import type { DescriptionJson, LibraryJson } from "../../src/describe/description.ts";
+import {
+  type DescriptionJson,
+  type LibraryJson,
+  loadDescription,
+} from "../../src/describe/description.ts";
 import { decidedValues, type FillBoard } from "../../src/engine/fill/board.ts";
 import type { BornModule } from "../../src/engine/fill/game.ts";
 import { capsOf, ladderOf, marksOf } from "../../src/engine/fill/solving.ts";
@@ -20,7 +24,7 @@ import {
   randomUpto,
 } from "../../src/engine/random/index.ts";
 import { ladderTechniques, runLadder } from "../../src/engine/solve/ladder-runtime.ts";
-import { inCandidateWords, type Source } from "./inherit.ts";
+import { inCandidateWords, readsOf, type Source, unreadParts } from "./inherit.ts";
 import { compiledModule } from "./screen-deal.ts";
 
 /** A technique of another game, stated in the candidate's words. */
@@ -116,11 +120,14 @@ export interface Ladder {
   /** Techniques by what came of each: `source.id`. */
   readonly wrong: string[];
   readonly idle: string[];
-  /** Each that moved something, and the boards it finishes by itself. */
+  /** Each that moved something, and the boards it finishes by itself, the
+   * most first. */
   readonly fires: { readonly id: string; readonly alone: number }[];
   /** Those the engine could not run, and why. */
   readonly refused: string[];
   readonly unstated: number;
+  /** The candidate's rules that none of `fires` reads. */
+  readonly unread: string[];
   /** The boards that all of `fires` together finish. */
   readonly finished: number;
 }
@@ -138,6 +145,7 @@ export async function familyLadder(
   const fires: Ladder["fires"] = [];
   const refused: string[] = [];
   const kept: BornModule[] = [];
+  const read = new Set<string>();
   for (const { from, id, json: one } of lent) {
     const name = `${from}.${id}`;
     try {
@@ -148,6 +156,8 @@ export async function familyLadder(
       else {
         fires.push({ id: name, alone: finished(rules, [module], known) });
         kept.push(module);
+        const { techniques, defs } = loadDescription(one, libraries);
+        for (const t of techniques) for (const n of readsOf(t, defs)) read.add(n);
       }
     } catch (e) {
       refused.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
@@ -156,9 +166,10 @@ export async function familyLadder(
   return {
     wrong,
     idle,
-    fires,
+    fires: fires.sort((a, b) => b.alone - a.alone),
     refused,
     unstated,
+    unread: unreadParts(json, read),
     finished: finished(rules, kept, known),
   };
 }

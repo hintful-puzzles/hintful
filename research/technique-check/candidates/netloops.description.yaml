@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../../src/describe/description.schema.json
+
+# A candidate dropped by the owner (2026-12-24), kept to try the screen on: Net
+# without its rules of one network and no loops, which is to come out shallow.
+# Its board is played as edges, not turned pieces, whose techniques `play` names.
+game: netloops
+produces: lines
+sizes:
+  w: { min: 2, max: 20 }
+  h: { min: 2, max: 20 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  # Each side between two squares: 1 a wire crosses it, 2 none does.
+  value: { sort: edge, domain: "range(1, 2)" }
+define:
+  # The sides of square c.
+  edges(c): "set(edge(c, y) over y in adj4(c))"
+  # The wires of the piece on square c, and whether two sides of it meet at a
+  # corner, as Net has them.
+  arms(c): "clue(piece, c) - count(k in {c} where clue(piece, k) >= 3)"
+  flat(e): "row(end1(e)) = row(end2(e))"
+  bent(e, x): "flat(e) != flat(x)"
+rules:
+  pieces: "forall c in cells: clue(piece, c) != none"
+clues:
+  # 1 a dead end, 2 a straight, 3 a corner, 4 a T, 5 a cross.
+  piece:
+    at: cell
+    value: "range(1, 5)"
+    # Said of `v`, since a sampled answer deals the piece from this.
+    means: >-
+      count(e in edges(at) where value(e) = 1) = v - count(k in {at} where v >= 3)
+      and (forall e in edges(at), x in before(e, edges(at))
+      where (v = 2 or v = 3) and value(e) = 1 and value(x) = 1:
+      bent(e, x) = (v = 3))
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a wire, key: L, paint: line }
+    2: { does: cross it out, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  boards: [5x5]
+deal:
+  answer: a wire across each side or not, at random
+  piece: the piece each square's wires make
+  sample:
+    scatter: { value: 1, share: 0.5, each: true }
+    rest: 2

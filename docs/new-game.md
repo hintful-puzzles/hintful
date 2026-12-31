@@ -229,6 +229,14 @@ another costs its saves and links.
 Where reading the rules does not settle it, the report of
 [`descriptions.md`](./descriptions.md) § "What a candidate inherits" computes it.
 
+**Then screen it, before writing a technique.** State its rules, its play and how
+its answer is drawn in `research/technique-check/candidates/`, and run
+`SCREEN=<game>` ([`research/technique-check/README.md`](../research/technique-check/README.md)).
+Its last line says whether small boards have one answer and whether one
+technique of its family finishes them all, which is a shallow game. It
+cannot say that a game is fun, and a poor share may be the draw's fault and not
+the rules'.
+
 **Triage what the game's author already knew was wrong with it**, where the
 game came from upstream or from an unfinished port. The authors' status notes
 and their triage are in `audit-author-known-issues`'s `audit.md`, and every deleted `.c`'s `TODO` block is in git

@@ -96,8 +96,37 @@ at 3x3 and 2 of 4 at 4x4, too few to judge it by.
 - **The control was wrong here.** With no number shown a Nurikabe board has no
   answer, and "no second answer" was counted as one. It now asks too whether the
   board still allows the answer drawn.
-- **It needs a sampler to go further**: z3 draws few boards, and the family's
-  techniques are tried on the engine's boards alone.
+- **A few lines of deal took it further than z3**: with a `play` and a
+  `deal.sample` stated, the engine draws 60 boards in under a second.
+
+## Two candidates and the calibration, 2026-12-31
+
+By the engine's dealer, twenty boards a size, every clue shown:
+
+| Candidate | Board | One answer as drawn | Its family finishes |
+| --- | --- | --- | --- |
+| Net without "one network" and "no loops" | 3x3 to 5x5 | 19, 18, 17 | 54 of 54, `net.fitNote` alone |
+| Fourfold | 4x4, 5x5 | 6, 0; mended 4, 8 | 0 of 18 |
+| Bypass | 3x3 to 5x5 | 11, 2, 5 | 0 of 18 |
+| Nurikabe | 3x3 to 5x5 | 7, 7, 5 | 0 of 19 |
+| Nurikabe | 6x6 to 8x8 | 1, 2, 0 | 0 of 3 |
+| Kakuro | 3x3 | 0; digits mended, 14 | 0 of 14 |
+
+- **The three known games come out as they should**: Net without its rules is
+  shallow, as 16 million boards said on 2026-12-24, and the other two need ideas
+  of their own.
+- **One technique finishing all is shallow only where the deal hides no clue.**
+  Salad's boards, every clue shown, fall to one hidden single at 4x4 to 8x8. The
+  report says which case it is.
+- **Nurikabe holds up, and its deal needs a mend**: numbered islands at random
+  settle a board less and less often as it grows. No technique of its family
+  finishes one, and four move something.
+- **Kakuro holds up at 3x3 and is dearer.** Digits at random settled 4 boards in
+  300 there, so its deal redraws digits, which the engine cannot yet do. At 4x4
+  the rules refuse nearly every draw: digits have to be drawn so that no run
+  repeats one. No inherited technique reads its sums, so its ladder is all its own.
+- **A layout can sink a candidate by itself.** On Crossing's walls no Kakuro board
+  of 60 had one answer, since most squares lie in one run and trade digits.
 
 ## Decisions
 
@@ -106,3 +135,13 @@ at 3x3 and 2 of 4 at 4x4, too few to judge it by.
   `next-games`, design.md). Planning games stay chosen one at a time.
 - **The engine's own dealer is asked first, and z3 where it draws nothing**: it
   is faster by far and reaches loops and dealt regions.
+- **A candidate states its play and how its answer is drawn**, rather than z3's
+  boards being carried over to the engine (the first plan for 3.2). z3 drew 16
+  and 5 boards in twenty seconds a size, too few to try techniques on, and the
+  game needs both lines anyway. z3 stays for a candidate with neither.
+- **Net itself is not dealt from its rules alone** (4.0, dropped). Its `play.turns`
+  names its techniques, and the screen is for games not built yet: the question
+  4.1 asks is of the variant, which is a candidate played as edges.
+- **Proofs stay `inherit`'s.** The screen refutes on boards of known answer, in
+  seconds, and lists the rules that nothing it kept reads; a proof is up to ten
+  minutes a technique, and is for a game about to be built.

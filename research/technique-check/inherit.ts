@@ -410,3 +410,12 @@ export function ruleParts(json: DescriptionJson): { part: string; reads: string[
       })),
   ];
 }
+
+/** {@link ruleParts} of `json` that none of the names `read` reaches. */
+export const unreadParts = (
+  json: DescriptionJson,
+  read: ReadonlySet<string>,
+): string[] =>
+  ruleParts(json)
+    .filter(({ reads }) => !reads.some((n) => read.has(n)))
+    .map(({ part }) => part);

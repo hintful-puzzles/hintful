@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileGame } from "../../src/describe/compile.ts";
 import type { DescriptionJson, LibraryJson } from "../../src/describe/description.ts";
+import { RetryLimitExceeded } from "../../src/engine/contract/retry-limit.ts";
 import { ARROW_WAYS } from "../../src/engine/fill/arrow-clue.ts";
 import type { Clues } from "../../src/engine/fill/clues.ts";
 import type { DealContext, Grown } from "../../src/engine/fill/deal/context.ts";
@@ -251,6 +252,49 @@ function lay(cx: DealContext, sample: DrawnSample, mend: boolean): Laid | null {
     : { g, grown: { [grow.partition]: partitionOf(parts) }, ...rest };
 }
 
+/** An answer and its clues, a board the rules allow. */
+interface Dealt {
+  readonly g: Int16Array;
+  readonly clues: Clues;
+}
+
+/** The digits a mend may redraw on one board. */
+const REDRAWN = 200;
+
+/** `drawn` with its digits redrawn one at a time, each where another answer
+ * differs and kept where the two then differ no more than before, until its
+ * clues leave it the only answer; `null` where they do not in
+ * {@link REDRAWN}. `deals` is a board of the digits given, where the rules
+ * allow it. */
+function redrawn(
+  cx: DealContext,
+  drawn: Dealt,
+  deals: (g: Int16Array) => Dealt | null,
+): Dealt | null {
+  const { module, sp, rs } = cx;
+  const open = ({ g, clues }: Dealt): number[] | null => {
+    const from = { cap: 0, budget: MEND_BUDGET, last: (c: number) => g[c] };
+    const other = searchedPositions(module, cx.board(clues), from, 1)?.[0];
+    return other === undefined ? null : [...g.keys()].filter((c) => other[c] !== g[c]);
+  };
+  let at = drawn;
+  let differ = open(at);
+  for (let k = 0; k < REDRAWN && differ !== null; k++) {
+    if (differ.length === 0) return at;
+    const c = differ[randomUpto(rs, differ.length)];
+    const mask = module.domainOf(sp, at.clues, c) & ~(1 << at.g[c]);
+    const values = [...Array(32).keys()].filter((v) => (mask >>> v) & 1);
+    if (values.length === 0) continue;
+    const next = deals(at.g.with(c, values[randomUpto(rs, values.length)]));
+    if (next === null) continue;
+    const left = open(next);
+    if (left === null || left.length > differ.length) continue;
+    at = next;
+    differ = left;
+  }
+  return null;
+}
+
 /** What a search found of a board: its one answer, several, or neither in the
  * positions it was given. */
 export type Count = "one" | "several" | "open";
@@ -260,14 +304,34 @@ export type Count = "one" | "several" | "open";
 export function dealer(module: BornModule, w: number, h: number, rs: RandomState) {
   const p = { ...fillPresets(module).defaultParams(), w, h, diff: 0 };
   const { cx, dealt, sample } = fillDraws(module, module.deal, p, rs);
+  const digits = "uniform" in sample;
+  const deals = (laid: Laid): Dealt | null => {
+    try {
+      return dealt(laid.g, laid.grown, 0, laid.blank ?? [], laid.own);
+    } catch (e) {
+      // A deal gives up where its first hundred answers break a rule; the
+      // screen's own bounds say when to.
+      if (e instanceof RetryLimitExceeded) return null;
+      throw e;
+    }
+  };
   return {
-    /** Whether the deal grows regions, which a draw may mend. */
-    grows: module.deal.grow !== undefined,
-    draw(mend: boolean): { g: Int16Array; clues: Clues } | null {
-      const laid = lay(cx, sample, mend);
-      return laid === null
-        ? null
-        : dealt(laid.g, laid.grown, 0, laid.blank ?? [], laid.own);
+    /** What a draw may mend: the regions the deal grows, or the digits it
+     * draws each by itself; `null` where neither. */
+    mends: module.deal.grow !== undefined ? "regions" : digits ? "digits" : null,
+    /** A board drawn, or `null` where the rules refuse what was. */
+    draw(): Dealt | null {
+      const laid = lay(cx, sample, false);
+      return laid === null ? null : deals(laid);
+    },
+    /** A board drawn and mended until it has one answer: `null` where the
+     * rules refuse what was drawn, and `"unmended"` where no mend settled it. */
+    mended(): Dealt | "unmended" | null {
+      const laid = lay(cx, sample, !digits);
+      if (laid === null) return digits ? null : "unmended";
+      const drawn = deals(laid);
+      if (drawn === null || !digits) return drawn;
+      return redrawn(cx, drawn, (g) => deals({ ...laid, g })) ?? "unmended";
     },
     board: (clues: Clues) => cx.board(clues),
     count(g: Int16Array, clues: Clues, budget: number): Count {

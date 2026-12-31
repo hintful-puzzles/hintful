@@ -15,10 +15,12 @@
  * (`screen-deal.ts`), and any other, or one that draws no board so, by z3.
  * The boards the engine drew that have one answer are then given to the
  * techniques of the game's family (`screen-ladder.ts`). One idea that finishes
- * them all by itself says the game is shallow.
+ * them all by itself says the game is shallow, where its deal hides no clue.
+ * The last line of a game's report says which of these it came to.
  *
- * `SCREEN_BY` is `dealer` or `z3` to ask one alone, and `SCREEN_SECONDS` the
- * time each gets. Games run a few at a time, each in a process of its own.
+ * `SCREEN_BY` is `dealer` or `z3` to ask one alone, `SCREEN_SECONDS` the time
+ * each gets, `SCREEN_ORDERS` the sizes (`3,4,5`) and `SCREEN_BOARDS` the boards
+ * a size. Games run a few at a time, each in a process of its own.
  */
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -49,11 +51,11 @@ import {
 } from "./describe-check.ts";
 import { familySources } from "./inherit.ts";
 import { compiledModule, dealer, rulesAlone } from "./screen-deal.ts";
-import { familyLadder, type Known } from "./screen-ladder.ts";
+import { familyLadder, type Known, type Ladder } from "./screen-ladder.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const ORDERS = [3, 4, 5];
-const BOARDS = 20;
+const ORDERS = process.env["SCREEN_ORDERS"]?.split(",").map(Number) ?? [3, 4, 5];
+const BOARDS = Number(process.env["SCREEN_BOARDS"] ?? 20);
 const SECONDS = Number(process.env["SCREEN_SECONDS"] ?? 60);
 const BY = process.env["SCREEN_BY"];
 /** The seconds a game may take beyond its time, to start and to stop. */
@@ -122,7 +124,7 @@ async function screenSize(world: World, order: number, by: number): Promise<stri
 /** The most positions a count of answers tries on one board. */
 const BUDGET = 100_000;
 /** The draws the rules may refuse, a size, before it is given up. */
-const REFUSED = 2_000;
+const REFUSED = 100 * BOARDS;
 
 /** One size of a game's boards by the engine's dealer, as a line of the
  * report; those of one answer are added to `known`. */
@@ -140,7 +142,7 @@ function dealSize(
   let controlled = false;
   let refused = 0;
   while (drawn < BOARDS && refused < REFUSED && performance.now() < by) {
-    const board = d.draw(false);
+    const board = d.draw();
     if (board === null) {
       refused++;
       continue;
@@ -161,34 +163,60 @@ function dealSize(
     `one answer on ${one} of ${drawn}${open > 0 ? `, ${open} not settled` : ""}`,
   ];
   if (controlled) parts.push(`with no clue shown, on ${bare}`);
-  if (d.grows) parts.push(mendedShare(d, by, known));
+  if (d.mends !== null) parts.push(mendedShare(d, by, known));
   return parts.join("; ");
 }
 
-/** How many draws come to a board of one answer once their regions are
- * mended. */
+/** How many draws come to a board of one answer once their regions or digits
+ * are mended. */
 function mendedShare(d: ReturnType<typeof dealer>, by: number, known: Known[]): string {
   let tried = 0;
   let mended = 0;
-  while (tried < BOARDS && performance.now() < by) {
-    const board = d.draw(true);
+  let refused = 0;
+  while (tried < BOARDS && refused < REFUSED && performance.now() < by) {
+    const board = d.mended();
+    if (board === null) {
+      refused++;
+      continue;
+    }
     tried++;
-    if (board === null || d.count(board.g, board.clues, BUDGET) !== "one") continue;
+    if (board === "unmended" || d.count(board.g, board.clues, BUDGET) !== "one")
+      continue;
     mended++;
     known.push({ board: d.board(board.clues), g: board.g });
   }
-  return `its regions mended, on ${mended} of ${tried}`;
+  return `its ${d.mends} mended, on ${mended} of ${tried}`;
 }
 
 /** The module of `file`'s rules, or why the engine deals it no boards. */
 async function dealtBy(file: DescriptionJson): Promise<BornModule | string> {
   if (file.deal?.sample === undefined) return "its deal samples no answer";
+  if (file.play === undefined) return "it states no play";
   try {
-    return await compiledModule(rulesAlone(file), files.filter(isLibrary));
+    const module = await compiledModule(rulesAlone(file), files.filter(isLibrary));
+    return module.menu === undefined ? "its play states no boards" : module;
   } catch (e) {
     if (e instanceof CompileError) return e.message;
     throw e;
   }
+}
+
+/** The share of boards one technique finishes alone from which a game is
+ * called shallow. */
+const NEARLY_ALL = 0.9;
+
+/** What the boards of one answer, `of`, and the techniques that finish them say
+ * of `file`'s game. A deal that hides clues poses harder boards than these,
+ * which show them all: Salad's fall to one hidden single. */
+function verdict(file: DescriptionJson, of: number, ladder: Ladder): string {
+  if (of === 0)
+    return "no board has one answer: its clues do not settle it, unless its deal chooses or mends them in a way the screen does not";
+  const [first] = ladder.fires;
+  if (first !== undefined && first.alone >= NEARLY_ALL * of)
+    return file.deal?.hide === undefined
+      ? `shallow at these sizes: ${first.id} alone finishes ${first.alone} of ${of}`
+      : `${first.id} alone finishes ${first.alone} of ${of} with every clue shown, and its deal hides some: not settled here`;
+  return `boards can be dealt, and its family finishes ${ladder.finished} of ${of}: the rest needs ideas of its own`;
 }
 
 /** What the techniques of `file`'s family make of the boards of one answer. A
@@ -200,22 +228,25 @@ async function sayLadder(
 ): Promise<void> {
   const games = files.filter((f) => !fixtures.has(f));
   const of = known.length;
-  const { wrong, idle, fires, refused, unstated, finished } = await familyLadder(
+  const ladder = await familyLadder(
     rulesAlone(file),
     module,
     familySources(file, games),
     files.filter(isLibrary),
     known,
   );
+  const { wrong, idle, fires, refused, unstated, unread, finished } = ladder;
   const tell = (line: string) =>
     say(`${file.game}, by its family's techniques: ${line}`);
   tell(`${finished} of ${of} boards of one answer finished with no guess`);
-  for (const { id, alone } of fires.sort((a, b) => b.alone - a.alone))
+  for (const { id, alone } of fires)
     tell(`${id} moves some, and alone finishes ${alone}`);
   tell(`never moved: ${idle.join(", ") || "none"}`);
   tell(`wrong here: ${wrong.join(", ") || "none"}`);
   tell(`${unstated} not in its words`);
+  tell(`rules that none of those that move reads: ${unread.join(", ") || "none"}`);
   for (const why of refused) tell(`not run: ${why}`);
+  say(`${file.game}, in short: ${verdict(file, of, ladder)}`);
 }
 
 /** Runs `one` at each size, each with its share of the game's time, and says
