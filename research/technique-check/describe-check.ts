@@ -4290,6 +4290,20 @@ export async function onlyAnswer(
   return r === "unknown" ? null : r === "unsat";
 }
 
+/** Whether the rules allow `s`'s answer beside its clues and regions, which
+ * they need not once a clue is hidden: a rule may count the clues. */
+export async function allowsAnswer(
+  d: Description,
+  size: BoardSize,
+  s: Sample,
+  deadline: number,
+): Promise<boolean> {
+  const { board, solver } = ruledBoard(d, size, s);
+  solver.add(...board.ans.map((x, c) => x.eq(s.ans[c])));
+  solver.set("timeout", Math.max(1, timeLeft(NO_LIMIT, deadline)));
+  return (await solver.check()) === "sat";
+}
+
 /** Check one technique sound against `d`'s rules on an `order` board. */
 export async function checkTechnique(
   d: Description,

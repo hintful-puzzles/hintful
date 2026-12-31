@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../../src/describe/description.schema.json
+
+# A candidate, not a game: its rules alone, for the screen.
+game: nurikabe
+produces: shading
+sizes:
+  w: { min: 2, max: 20 }
+  h: { min: 2, max: 20 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  # 1 is a square of the sea, 2 one of an island.
+  value: { sort: cell, domain: "range(1, 2)" }
+define:
+  # The squares of the island that square c is on.
+  island(c): "through(c, {e in edges where value(end1(e)) = 2 and value(end2(e)) = 2})"
+shape:
+  - "connected({c in cells where value(c) = 1})"
+  - "forall k in corners: exists c in cells(k): value(c) != 1"
+rules:
+  # Every island has one number.
+  numbered: "forall c in cells where value(c) = 2: count(k in clues(number) where at(k) in island(c)) = 1"
+clues:
+  number:
+    at: cell
+    value: "range(1, |cells|)"
+    means: "value(at) = 2 and |island(at)| = v"
+freedom: { kind: fill }

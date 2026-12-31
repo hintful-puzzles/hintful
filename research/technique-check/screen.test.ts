@@ -38,6 +38,7 @@ import type { BornModule } from "../../src/engine/fill/game.ts";
 import { randomNew } from "../../src/engine/random/index.ts";
 import { say } from "../progress.ts";
 import {
+  allowsAnswer,
   drawBoard,
   onlyAnswer,
   regionCells,
@@ -58,7 +59,10 @@ const BY = process.env["SCREEN_BY"];
 /** The seconds a game may take beyond its time, to start and to stop. */
 const GRACE = 60;
 
-const paths = globSync("src/**/*.description.yaml", { cwd: ROOT }).sort();
+const paths = globSync(
+  ["src/**/*.description.yaml", "research/**/candidates/*.description.yaml"],
+  { cwd: ROOT },
+).sort();
 const files: DescriptionFile[] = paths.map((s) =>
   loadDescriptionFile(readFileSync(`${ROOT}${s}`, "utf8"), s),
 );
@@ -104,7 +108,12 @@ async function screenSize(world: World, order: number, by: number): Promise<stri
     drawn++;
     if (only === null) open++;
     else if (only) one++;
-    if ((await onlyAnswer(d, size, unclued(board), by)) === true) bare++;
+    const hidden = unclued(board);
+    if (
+      (await onlyAnswer(d, size, hidden, by)) === true &&
+      (await allowsAnswer(d, size, hidden, by))
+    )
+      bare++;
   }
   if (drawn === 0) return "no board the rules allow, or none in time";
   return `one answer on ${one} of ${drawn}${open > 0 ? `, ${open} not settled` : ""}; with no clue shown, on ${bare}`;

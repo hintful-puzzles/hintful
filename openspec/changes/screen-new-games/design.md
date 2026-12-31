@@ -87,6 +87,18 @@ runs them on the drawn boards that have one answer:
 - A technique that runs on placing (`boats.touch`, `lightup.shine`) is not run,
   and the report names it.
 
+## Nurikabe from its rules alone, 2026-12-31
+
+`candidates/nurikabe.description.yaml` states the rules, with no deal and no
+play, and the screen takes it. By z3, 45 seconds: one answer on 4 of 10 boards
+at 3x3 and 2 of 4 at 4x4, too few to judge it by.
+
+- **The control was wrong here.** With no number shown a Nurikabe board has no
+  answer, and "no second answer" was counted as one. It now asks too whether the
+  board still allows the answer drawn.
+- **It needs a sampler to go further**: z3 draws few boards, and the family's
+  techniques are tried on the engine's boards alone.
+
 ## Decisions
 
 - **Deduction games first.** A planning game needs no single answer, and
