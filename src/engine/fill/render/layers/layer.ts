@@ -41,6 +41,9 @@ export interface TileFrame {
   readonly clue: ShownClue | null;
   /** The cell's walls and fill, where the board deals a partition. */
   readonly part: CellPart | null;
+  /** The walls the cell's text lies inside, its part's and the extras'
+   * (`wallsDrawn`), `null` where it has neither. */
+  readonly walls: number | null;
   /** The notes a hint's step strikes from the cell, bit `v` a value's. */
   readonly struck: number;
   /** The notes a hint's step rings, bit `v` a value's. */

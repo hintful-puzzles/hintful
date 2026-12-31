@@ -286,7 +286,7 @@ export function paintNumber(
     tint,
     chain,
     clue,
-    part,
+    walls,
     piece,
     lay,
     ground,
@@ -295,7 +295,7 @@ export function paintNumber(
   numbered: boolean,
 ): void {
   if (clue === null) return;
-  const full = clueInk(lay, ts, at, part?.walls ?? null, [tx, ty], clue);
+  const full = clueInk(lay, ts, at, walls, [tx, ty], clue);
   if (full.frame !== null)
     drawRectOutline(dr, full.frame, COL_INK, Math.max(1, Math.round(ts / 32)));
   if (clue.n < 0) return;
@@ -488,9 +488,9 @@ function paintStone(
  * difference of hue with little of lightness. */
 export function paintNumberHint(
   pal: FillPalette,
-  { dr, ts, at, tx, ty, hintWord, edgeWord, part, piece, lay }: TileFrame,
+  { dr, ts, at, tx, ty, hintWord, edgeWord, walls, piece, lay }: TileFrame,
 ): void {
-  const band = lay.markBand(ts, at, part?.walls ?? null);
+  const band = lay.markBand(ts, at, walls);
   drawMarkSides(dr, band, (hintWord >> BLOCK_SHIFT) & MARK_ALL, COL_HINT_OUTLINE);
   if (hintWord & HINT_NUMBER) {
     const center = numberText(ts, tx, ty).origin;

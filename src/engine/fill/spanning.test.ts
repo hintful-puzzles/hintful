@@ -512,6 +512,18 @@ describe("a fill board of spans, hinted", () => {
     expect(game.hint.keepTrack(set(span.edges, 2), step, one)).not.toBe("off");
   });
 
+  it("ends a plan the player marks a short island done under", () => {
+    const { step } = first();
+    const board = fresh();
+    const done = { type: "done", kind: "number", k: 0 } as const;
+    // Its lines are locked, whichever step of the plan would draw them.
+    const elsewhere = { ...step, highlights: { targets: [], joins: [] } };
+    expect(game.hint.keepTrack(done, elsewhere, board)).toBe("off");
+    // Taking the mark off again locks nothing.
+    const marked = game.executeMove(board, done);
+    expect(game.hint.keepTrack(done, elsewhere, marked)).toBe("onTrack");
+  });
+
   it("leaves a step the player goes against", () => {
     const { step, span } = first();
     const limit = { limit: span.edges.flatMap((e) => [e, 1]) };

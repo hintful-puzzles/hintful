@@ -377,7 +377,14 @@ class Board {
   /** Are `v`'s crossing pairs where it stands certain, wherever the points a
    * planned step dropped have landed? */
   steadyWhere(v: number): boolean {
-    return this.steady(v, this.pu[v], this.loose[v]);
+    return this.taken(v) && this.steady(v, this.pu[v], this.loose[v]);
+  }
+
+  /** Whether a press where `v` stands takes `v`: of points the player put on
+   * one spot, it takes the first (`points-input.ts`'s `under`). */
+  private taken(v: number): boolean {
+    const here = this.pts[v];
+    return !this.pts.some((p, x) => x < v && samePoint(p, here));
   }
 
   /**

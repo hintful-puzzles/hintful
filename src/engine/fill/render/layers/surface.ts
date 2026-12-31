@@ -50,6 +50,7 @@ import {
   TINT_SHAPE,
   TINT_SHAPE_SHIFT,
   TINT_SHAPED,
+  type TileWords,
   toneOf,
   WASHED,
 } from "../tile-word.ts";
@@ -100,6 +101,16 @@ export const ruledSides = (
 ): number =>
   extras.reduce((sides, { drawn }) => sides | (drawn.walls?.(b, x, y) ?? 0), 0);
 
+/** A part's walls and the sides `ruled` by the extras, `null` where a cell
+ * has neither. */
+const withRuled = (part: number | null, ruled: number): number | null =>
+  part === null ? (ruled === 0 ? null : ruled) : part | ruled;
+
+/** The walls a tile of words `t` draws, as {@link wallsAt} reads them off the
+ * board. */
+export const wallsDrawn = (t: Pick<TileWords, "part" | "lk">): number | null =>
+  withRuled(t.part?.walls ?? null, (t.lk & RULED_SIDES) >> RULED_SHIFT);
+
 /** Cell `(x, y)`'s walls, its part's and the extras', `null` where it has
  * neither. */
 export function wallsAt(
@@ -109,9 +120,7 @@ export function wallsAt(
   x: number,
   y: number,
 ): number | null {
-  const ruled = ruledSides(cx, b, x, y);
-  const part = ds.parts?.walls[y * b.w + x];
-  return part === undefined ? (ruled === 0 ? null : ruled) : part | ruled;
+  return withRuled(ds.parts?.walls[y * b.w + x] ?? null, ruledSides(cx, b, x, y));
 }
 
 /** A cell's selection as drawn: a board that `washes` its cursor shows it as

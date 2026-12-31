@@ -95,12 +95,11 @@ function ringNote(dr: GameDrawing, box: Rect, ts: number): void {
  * of `places` where it has one; where every piece points, each on the side it
  * points to, whatever else the cell notes; else filling the cell in turn. */
 function pictureBoxes(
-  { lay, ts, at, tile, part }: TileFrame,
+  { lay, ts, at, tile, walls }: TileFrame,
   places: number,
   shown: readonly number[],
   pieces: readonly (Placed | null)[],
 ): Rect[] {
-  const walls = part?.walls ?? null;
   if (places > 0) {
     const all = placedSlots(tile, places);
     return shown.map((v) => all[v - 1]);
@@ -157,7 +156,7 @@ export function paintNotes(
     readonly labeled: boolean;
   },
 ): void {
-  const { dr, ts, at, tile, word, lineWord, noteWord, part, struck, ringed, lay } =
+  const { dr, ts, at, tile, word, lineWord, noteWord, walls, struck, ringed, lay } =
     frame;
   if ((word & 0xff) !== 0) return;
   const shown = notesIn(noteWord);
@@ -184,7 +183,7 @@ export function paintNotes(
     return;
   }
   lay
-    .noteSlots(ts, at, part?.walls ?? null, shown.length, (lineWord & BALL) !== 0)
+    .noteSlots(ts, at, walls, shown.length, (lineWord & BALL) !== 0)
     .forEach(({ origin, options }, j) => {
       const strikes = (struck & (1 << shown[j])) !== 0;
       dr.drawText(

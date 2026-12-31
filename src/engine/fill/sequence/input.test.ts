@@ -337,6 +337,27 @@ describe("the ends of the gaps round a number held", () => {
 });
 
 describe("a hint step's gesture", () => {
+  it("passes over a number that a line fills in with the one before it", () => {
+    const g = play("4x4mCde", "1h9f");
+    g.drag(5, 6);
+    const actions = game.hint.play.gesture?.(
+      g.board(),
+      g.ui,
+      g.ds,
+      { set: [5, 2, 6, 3] },
+      null as never,
+    );
+    for (const a of actions ?? []) {
+      if (a.kind === "key") g.key(a.code);
+      else if (a.kind === "click") {
+        g.send(a.at, LEFT_BUTTON);
+        g.send(a.at, LEFT_RELEASE);
+      }
+    }
+    expect(g.moves.slice(1)).toEqual([{ set: [5, 2] }]);
+    expect([g.values()[5], g.values()[6]]).toEqual([2, 3]);
+  });
+
   it("writes any number into any empty square, whatever is held", () => {
     for (const [cell, n, held] of [
       [15, 12, -1],

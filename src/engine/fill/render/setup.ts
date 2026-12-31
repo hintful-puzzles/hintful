@@ -6,6 +6,7 @@
 
 import { need } from "../../contract/need.ts";
 import type { Painter } from "../../render/pieces/index.ts";
+import { hasTail } from "../../render/ring.ts";
 import type { Partition } from "../../solve/describe-runtime.ts";
 import { aimRules } from "../aim-drag.ts";
 import { rulesOf } from "../answer.ts";
@@ -18,6 +19,7 @@ import {
   recordsIn,
 } from "../clues.ts";
 import { discKindsOf, discPlaceOf } from "../discs.ts";
+import { topValue } from "../domain.ts";
 import { endsOf } from "../exits.ts";
 import type { ExtraColors, ExtraOn } from "../extra.ts";
 import {
@@ -35,7 +37,7 @@ import {
   partKindsOf,
 } from "../game-id.ts";
 import { gapKindsOf } from "../gaps.ts";
-import { boardGlyphs, clueDrawn } from "../glyphs.ts";
+import { boardGlyphs, clueDrawn, emptyOf } from "../glyphs.ts";
 import { type ThroughNumbers, throughNumbers } from "../numbered.ts";
 import { tallyIn } from "../params/tally.ts";
 import { type FillPlay, type FillUi, twoValued } from "../play.ts";
@@ -174,15 +176,12 @@ export function fillSetup(
     ...markFields(marks),
     ...beneath,
     ...readers,
+    ...glyphs,
     module,
     play,
     previewed,
-    labelStart: glyphs.labelStart,
-    glyphOf,
-    glyphClues: glyphs.glyphClues,
     /** Whether a hint's step rings notes: one suggesting a row does. */
     ringsNotes: writesRows(module),
-    features,
     pal,
     metrics,
     tallyCounts: tallyCounts,
@@ -359,17 +358,28 @@ function glyphsOf(module: FillRenderModule, look: FillLook, play: FillPlay) {
   const labelText = labels?.start;
   // A board's glyphs are its ruleset's, and one board is drawn frame after
   // frame.
-  const glyphsBy = new WeakMap<object, (v: number) => string>();
-  /** The glyph each value of board `b` is drawn as (`glyphs.ts`). */
-  const glyphOf = (b: FillBoard): ((v: number) => string) => {
+  const glyphsBy = new WeakMap<object, { draw(v: number): string; tailed: boolean }>();
+  const drawnOn = (b: FillBoard) => {
     const key = b.dealt as object;
     let got = glyphsBy.get(key);
     if (got === undefined) {
-      got = boardGlyphs(module, spaceOf(module, b), b.dealt).draw;
+      const sp = spaceOf(module, b);
+      const { draw } = boardGlyphs(module, sp, b.dealt);
+      const top = play.notes === true ? topValue(module, sp, b.dealt) : 0;
+      const empty = emptyOf(module, sp, b.dealt);
+      const noted = Array.from({ length: top }, (_, i) => i + 1).filter(
+        (v) => v !== empty && play.given?.[v] === undefined,
+      );
+      got = { draw, tailed: noted.some((v) => hasTail(draw(v))) };
       glyphsBy.set(key, got);
     }
     return got;
   };
+  /** The glyph each value of board `b` is drawn as (`glyphs.ts`). */
+  const glyphOf = (b: FillBoard): ((v: number) => string) => drawnOn(b).draw;
+  /** Whether a value noted on board `b` is drawn with a tail below its
+   * baseline. */
+  const tailedOn = (b: FillBoard): boolean => drawnOn(b).tailed;
   /** Each line's label on board `b`, by the line's index along its axis: its
    * text, or the glyph of its value (`labels.glyph`). */
   const labelStart: ((b: FillBoard, line: number) => string) | null =
@@ -380,6 +390,7 @@ function glyphsOf(module: FillRenderModule, look: FillLook, play: FillPlay) {
         : (_, line) => labelText(line);
   return {
     glyphOf,
+    tailedOn,
     labelStart,
     /** The clue kinds whose number is a value, drawn as its glyph. */
     glyphClues: look.glyphClues ?? [],

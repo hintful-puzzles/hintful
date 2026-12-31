@@ -14,11 +14,11 @@ export const numeralInk = (word: number, COL_ENTRY: number): number =>
 export function paintNumeral(
   COL_ENTRY: number,
   glyph: (v: number) => string,
-  { dr, ts, at, tx, ty, word, part, lay }: TileFrame,
+  { dr, ts, at, tx, ty, word, walls, lay }: TileFrame,
 ): void {
   const v = word & 0xff;
   if (v === 0) return;
-  const { origin, options } = lay.valueText(ts, at, part?.walls ?? null, tx, ty);
+  const { origin, options } = lay.valueText(ts, at, walls, tx, ty);
   dr.drawText(origin, options, numeralInk(word, COL_ENTRY), glyph(v));
 }
 
@@ -26,8 +26,8 @@ export function paintNumeral(
  * the ink of the value or the note that key will make. */
 export function paintArmed(
   color: number,
-  { dr, ts, at, tx, ty, part, lay }: TileFrame,
+  { dr, ts, at, tx, ty, walls, lay }: TileFrame,
 ): void {
-  const { origin, options } = lay.valueText(ts, at, part?.walls ?? null, tx, ty);
+  const { origin, options } = lay.valueText(ts, at, walls, tx, ty);
   dr.drawText(origin, options, color, "?");
 }

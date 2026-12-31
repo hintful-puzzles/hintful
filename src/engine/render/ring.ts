@@ -74,6 +74,10 @@ const GLYPH_HEIGHT = 0.74;
 export const GLYPH_WIDTH = 0.62;
 const DESCENT = 0.22;
 
+/** Whether `text` has a glyph that drops below the baseline; capitals, digits
+ * and signs sit on it. */
+export const hasTail = (text: string): boolean => /[gjpqyQJ,;]/.test(text);
+
 /**
  * The box `text` inks when drawn at `origin` with `options`, the arguments a
  * game passes `GameDrawing.drawText`: what a game hands a ring to keep clear
@@ -82,8 +86,7 @@ const DESCENT = 0.22;
 export function textBox(origin: Point, options: DrawTextOptions, text: string): Rect {
   const { size, align, baseline } = options;
   const w = text.length * size * GLYPH_WIDTH;
-  // Only these drop below the baseline; capitals, digits and signs sit on it.
-  const descends = /[gjpqyQJ,;]/.test(text) ? size * DESCENT : 0;
+  const descends = hasTail(text) ? size * DESCENT : 0;
   const h = size * GLYPH_HEIGHT;
   const x =
     align === "left" ? origin.x : align === "right" ? origin.x - w : origin.x - w / 2;

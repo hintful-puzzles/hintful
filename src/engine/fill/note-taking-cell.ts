@@ -51,6 +51,7 @@ import {
 } from "../input/pointer.ts";
 import { glyphFont } from "../render/draw.ts";
 import { textBox } from "../render/ring.ts";
+import type { FillUi } from "./play.ts";
 
 /** The player's preferences for notes typed into a cell. */
 export interface NoteTyping {
@@ -395,12 +396,13 @@ export interface NoteEntry {
  * mechanic's own rules: tap a cell the highlight is not already on (a repeat
  * tap would put it away), press the Marks key whenever the mode is wrong for
  * the next entry, and press the symbol's key; then leave the mode as the
- * player had it. `at` is the middle of a cell in pixels. A value entry puts a
+ * player had it. A value typed where a note is `armed` would be a note, so the
+ * Marks key goes on and off first, which puts the arming away. `at` is the middle of a cell in pixels. A value entry puts a
  * tapped highlight away and a note keeps it ({@link releaseHighlightAfterEntry}),
  * so notes in one cell share a tap.
  */
 export function noteEntryGesture(
-  ui: NoteTakingUi,
+  ui: NoteTakingUi & Pick<FillUi, "armed">,
   at: (x: number, y: number) => Point,
   entries: readonly NoteEntry[],
 ): PointerAction[] {
@@ -419,7 +421,8 @@ export function noteEntryGesture(
       if (!sticky) mode = false;
       on = { x: e.x, y: e.y };
       fromKeyboard = false;
-    }
+    } else if (out.length === 0 && ui.armed === "note" && !mode && !e.pencil)
+      out.push(key(PENCIL_MODE_BUTTON), key(PENCIL_MODE_BUTTON));
     if (mode !== e.pencil) {
       out.push(key(PENCIL_MODE_BUTTON));
       mode = e.pencil;
@@ -526,29 +529,21 @@ export interface NoteSlot {
  * it the cell's `ringTextBox`, less any clue it draws there, so a hint's ring
  * goes round all of a cell's notes.
  *
- * The font is the largest that fits `count` notes in every one of `sizedBy`
- * as well. A game whose cells leave its notes areas of more than one shape (a
- * cell with a cage clue, and one without) passes them all, so that a cell's
- * notes are as large as any other cell's with as many notes (the owner,
- * 2026-10-28: "make them all the same").
+ * `tailed` says a glyph of the board's drops below the baseline (a `g`),
+ * which the last row then has room for in every cell, so that a cell's notes
+ * are as large as any other cell's with as many (the owner, 2026-10-28: "make
+ * them all the same").
  */
-export function noteGrid(
-  area: Rect,
-  count: number,
-  sizedBy: readonly Rect[] = [area],
-): NoteSlot[] {
+export function noteGrid(area: Rect, count: number, tailed: boolean): NoteSlot[] {
   if (!count) return [];
   // A glyph's ink per unit of font size.
   const ink = textBox({ x: 0, y: 0 }, glyphFont(1), "0");
+  const last = tailed ? textBox({ x: 0, y: 0 }, glyphFont(1), "g").h : ink.h;
   const rows = (cols: number): number => Math.max(Math.ceil(count / cols), 2);
   let size = 0;
   let cols = 3;
   for (let c = 3; c <= Math.max(count, 3); c++) {
-    const s = Math.min(
-      ...[area, ...sizedBy].map((a) =>
-        Math.min(a.w / (c - 1 + ink.w), a.h / (rows(c) - 1 + ink.h)),
-      ),
-    );
+    const s = Math.min(area.w / (c - 1 + ink.w), area.h / (rows(c) - 1 + last));
     if (s > size) {
       size = s;
       cols = c;
@@ -556,7 +551,7 @@ export function noteGrid(
   }
   size = Math.floor(size);
   const across = size * (cols - 1 + ink.w);
-  const down = size * (rows(cols) - 1 + ink.h);
+  const down = size * (rows(cols) - 1 + last);
   const left = area.x + (area.w - across) / 2 + (size * ink.w) / 2;
   const top = area.y + (area.h - down) / 2 + (size * ink.h) / 2;
   return Array.from({ length: count }, (_, j) => ({

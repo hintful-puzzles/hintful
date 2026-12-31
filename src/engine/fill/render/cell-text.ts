@@ -47,10 +47,11 @@ type InCell<Place, More extends readonly unknown[] = []> = (
 ) => Place;
 
 /** Layout `lay` with the places of a cell's text, on a board of clues at
- * parts where `labeled`; `labelSizes` keeps each clue's size across frames. */
+ * parts where `labeled`, whose notes have a glyph with a tail where `tailed`;
+ * `labelSizes` keeps each clue's size across frames. */
 export function cellLayoutOf(
   lay: Layout,
-  labeled: boolean,
+  { labeled, tailed }: { readonly labeled: boolean; readonly tailed: boolean },
   labelSizes: Map<string, number>,
 ) {
   const { markBand } = lay;
@@ -90,8 +91,8 @@ export function cellLayoutOf(
     count,
     ringed = false,
   ) => {
-    const below = labeled ? belowClue(ts, at, walls) : null;
-    return noteGrid(below ?? noteArea(markBand(ts, at, walls), lay.f, ringed), count);
+    const area = noteArea(markBand(ts, at, walls), lay.f, ringed, labeled ? ts : null);
+    return noteGrid(area, count, tailed);
   };
 
   /** Where `count` notes drawn as pictures go in cell `(x, y)`, in reading
@@ -205,9 +206,16 @@ function ringStepsRound(
   return true;
 }
 
-/** The part of a cell with no clue's line its notes fill, its hint band
- * `band`: inside the ball's ring where it holds one (`ringed`). */
-function noteArea(band: MarkBand, { threeD, top }: Layout["f"], ringed: boolean): Rect {
+/** The part of a cell its notes fill, its hint band `band`: on a board of
+ * clues at parts, of tile size `clued`, below a clue's line; and inside the
+ * ball's ring where the cell holds one (`ringed`). */
+function noteArea(
+  band: MarkBand,
+  { threeD, top }: Layout["f"],
+  ringed: boolean,
+  clued: number | null,
+): Rect {
+  if (clued !== null) return belowClueLine(band, clued);
   // In 3D, clear of where the tallest value next door reaches in.
   if (threeD) return ringTextBox(band, { within: clearOfRises(band.box, top) });
   if (ringed) return ringTextBox(band, { within: ringInterior(surfaceOf(band.box)) });

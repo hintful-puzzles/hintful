@@ -177,7 +177,7 @@ export interface SequenceHint {
   plan(
     board: FillBoard,
   ): { ok: true; steps: SequenceStep[] } | { ok: false; error: HintRefusal };
-  keepTrack(m: FillMove, step: HintStep<FillMove>): HintTrackVerdict;
+  keepTrack(m: FillMove, step: HintStep<FillMove>, board: FillBoard): HintTrackVerdict;
 }
 
 /** What the plans of one game read beside its boards: the module, its play,
@@ -218,7 +218,7 @@ export function sequenceHint(
       if (firings.length === 0) return { ok: false, error: DEDUCTION_EXHAUSTED };
       return { ok: true, steps: firings.map((f) => stepOf(cx, f)) };
     },
-    keepTrack: keepSequenceTrack,
+    keepTrack: (m, step, board) => keepSequenceTrack(module, m, step, board),
   };
 }
 
@@ -781,8 +781,14 @@ function stepOf(cx: SequenceCx, f: SequenceFiring): SequenceStep {
 
 /** A step is followed by placing its numbers in their squares, by any
  * gesture. The hint's own move takes a whole run at once; a player places it a
- * number at a time, in any order, and the step shrinks to what is left. */
-function keepSequenceTrack(m: FillMove, step: HintStep<FillMove>): HintTrackVerdict {
+ * number at a time, in any order, and the step shrinks to what is left: less
+ * than they placed, where a line they drew fills in the numbers along it. */
+function keepSequenceTrack(
+  module: FillRenderModule,
+  m: FillMove,
+  step: HintStep<FillMove>,
+  board: FillBoard,
+): HintTrackVerdict {
   const want = step.move as Edit;
   if (!("set" in m) || m.set === undefined) return "off";
   const pairs = (set: readonly number[]) =>
@@ -790,7 +796,11 @@ function keepSequenceTrack(m: FillMove, step: HintStep<FillMove>): HintTrackVerd
   const wanted = pairs(want.set ?? []);
   const made = pairs(m.set);
   if (!made.every((p) => wanted.includes(p))) return "off";
-  const left = wanted.filter((p) => !made.includes(p));
+  const { values } = applyMove(module, board, m);
+  const left = wanted.filter((p) => {
+    const [cell, n] = p.split(":").map(Number);
+    return values[cell] !== n;
+  });
   if (left.length === 0) return "completed";
   if (made.length > 1) return "off";
   step.move = { set: left.flatMap((p) => p.split(":").map(Number)) };

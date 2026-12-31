@@ -115,7 +115,7 @@ function cellText(
   if (x < 0 || y < 0 || x >= w || y >= h) return NOTHING_TO_CLEAR;
   const ts = ds.tileSize;
   const at = y * w + x;
-  const walls = ds.parts?.walls[at] ?? null;
+  const walls = wallsAt(cx, ds, b, x, y);
   const tile: [number, number] = [lay.cellX(x, y, h, ts), lay.coord(y, ts)];
   // A part's clue is kept outside the ring, which goes round what the
   // cell holds below it.

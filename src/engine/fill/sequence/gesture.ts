@@ -66,6 +66,8 @@ export function sequenceGesture<D>(
   let at = from;
   const set = move.set ?? [];
   for (let k = 0; k < set.length; k += 2) {
+    // A number written at one end of a line writes the rest of the line's.
+    if (at.board.values[set[k]] === set[k + 1]) continue;
     const found = writing(played, layout, at, set[k], set[k + 1]);
     // Nothing here writes the number: the midend reports the step unplayable.
     if (found === null) return [];

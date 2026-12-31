@@ -56,7 +56,7 @@ export function featureTexts(
 export function paintFeatures(
   features: { readonly names: string; readonly of: (d: number) => number },
   COL_ENTRY: number,
-  { dr, ts, at, word, noteWord, edgeWord, part, lay }: TileFrame,
+  { dr, ts, at, word, noteWord, edgeWord, walls, lay }: TileFrame,
 ): void {
   const v = word & 0xff;
   const { all, any } = featureAgreement(
@@ -66,8 +66,8 @@ export function paintFeatures(
   // Check & Save's slots decided against the answer, drawn red.
   const wrong = (edgeWord >> FEATURE_WRONG_SHIFT) & 0xf;
   const ink = v !== 0 ? numeralInk(word, COL_ENTRY) : COL_ENTRY;
-  const slots = lay.featureSlots(ts, at, part?.walls ?? null, features.names.length);
-  const texts = featureTexts(slots, lay.markBand(ts, at, part?.walls ?? null));
+  const slots = lay.featureSlots(ts, at, walls, features.names.length);
+  const texts = featureTexts(slots, lay.markBand(ts, at, walls));
   slots.forEach((box, k) => {
     // The line between two slots, along each one's right and bottom side
     // that another slot is past.

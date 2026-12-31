@@ -27,11 +27,7 @@ import type { Judging } from "../../hint/move-judge.ts";
 import { markAllPress, type PointerAction } from "../../input/hint-gesture.ts";
 import type { CellMarks } from "../../solve/cell-marks.ts";
 import { valuesOf as valuesIn } from "../../solve/describe-runtime.ts";
-import {
-  type NotesMode,
-  type NoteTakingUi,
-  noteEntryGesture,
-} from "../note-taking-cell.ts";
+import { type NotesMode, noteEntryGesture } from "../note-taking-cell.ts";
 import type { FillMove } from "../notes.ts";
 
 /** A board cell. */
@@ -560,7 +556,7 @@ export const MARK_ALL_HELP =
  */
 export function candidateGesture(
   move: FillMove,
-  ui: NoteTakingUi,
+  ui: Parameters<typeof noteEntryGesture>[0],
   at: (x: number, y: number) => Point,
   code: (n: number) => number,
   markAll?: FillMove | null,

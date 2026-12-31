@@ -373,7 +373,7 @@ function layoutFor(cx: FillSetup, b: FillBoard, threeD: boolean, top: number) {
       threeD,
       top,
     }),
-    cx.labeledOn(b),
+    { labeled: cx.labeledOn(b), tailed: cx.tailedOn(b) },
     cx.labelSizes,
   );
 }

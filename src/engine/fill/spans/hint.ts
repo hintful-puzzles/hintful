@@ -27,12 +27,14 @@ import { TIERS } from "../../solve/ladder-runtime.ts";
 import { ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
 import { stepBudget } from "../../solve/step-budget.ts";
 import type { FillBoard, FillModule } from "../board.ts";
+import { applyDone } from "../clues-done.ts";
 import type { Edit } from "../edit.ts";
 import { DEFAULT_PLAN, spokenOf, techniqueOf } from "../hint/described-hint.ts";
 import { type FillHintModule, tierOfBoard } from "../hint.ts";
 import { ASKED_SPAN } from "../marks.ts";
 import type { FillMove } from "../notes.ts";
 import { marksOf } from "../solving.ts";
+import { shortDone } from "./answer.ts";
 import {
   drawnOn,
   limitOn,
@@ -189,14 +191,10 @@ function keepTrack(
   const targets = step.highlights?.targets ?? [];
   const spans = spansOf(module, board);
   if ("type" in m) {
-    // Marking an island done locks its lines, so a step that still asks for
-    // one of them cannot be made.
+    // Marking an island done locks its lines, so where it is short, this step
+    // or a later one asks for a line that cannot be drawn.
     if (m.type !== "done") return "off";
-    const c = spans.clue.indexOf(m.k);
-    const marking = board.done[m.kind]?.[m.k] !== 1;
-    return marking && targets.some((t) => spans.at[c].includes(t.span))
-      ? "off"
-      : "onTrack";
+    return shortDone(module, applyDone(board, m)).includes(m.k) ? "off" : "onTrack";
   }
   const most = spanMost(module, board);
   if (!toward(m, targets, { board, spans, most })) return "off";

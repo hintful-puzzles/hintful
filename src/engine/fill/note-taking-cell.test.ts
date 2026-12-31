@@ -42,6 +42,7 @@ import {
   PENCIL_MODE_BUTTON,
   RIGHT_BUTTON,
 } from "../input/pointer.ts";
+import { ringContentBox, ringFits, textBox } from "../render/ring.ts";
 import {
   builtGames,
   gamesNotUsing,
@@ -64,6 +65,7 @@ import {
   type NoteTyping,
   newNotesMode,
   noOpEntryResult,
+  noteGrid,
   pressNoteTakingCell,
   releaseHighlightAfterEntry,
   toggleNoteTakingMode,
@@ -358,6 +360,27 @@ describe("the picture", () => {
     const ops = paint({ x: 0, y: 0, w: 10, h: 10 }, HIGHLIGHT_WIN);
     expect(ops).toHaveLength(1);
     expect(ops[0]).toMatchObject({ op: "rect", color: FLASH });
+  });
+});
+
+describe("the grid of a cell's notes", () => {
+  /** Whether a ring goes round the first `count` letters noted in a cell of
+   * side `side`, laid out for glyphs `tailed` or not. */
+  const ringed = (side: number, count: number, tailed: boolean): boolean => {
+    const cell = { x: 0, y: 0, w: side, h: side };
+    const thickness = Math.max(2, Math.floor(side / 20));
+    const enclose = noteGrid(ringContentBox(cell, thickness), count, tailed).map(
+      ({ origin, options }, j) => textBox(origin, options, "abcdefghijkl"[j]),
+    );
+    return ringFits(cell, { enclose, avoid: [] }, thickness, cell, true) !== null;
+  };
+  const sides = Array.from({ length: 80 }, (_, i) => 20 + i);
+
+  it("leaves a hint's ring room for a letter's tail in the last row", () => {
+    for (let count = 1; count <= 12; count++)
+      expect(sides.filter((side) => !ringed(side, count, true))).toEqual([]);
+    // Laid out for digits, the g of eight letters is cut.
+    expect(sides.filter((side) => !ringed(side, 8, false)).length).toBeGreaterThan(10);
   });
 });
 

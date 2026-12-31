@@ -60,6 +60,40 @@ const code = (key: string): number => key.charCodeAt(0);
 const holding = (g: ArrayLike<number>, cells: readonly number[], d: number) =>
   cells.filter((c) => g[c] === d).length;
 
+describe("a board whose notes are letters", () => {
+  /** How large the notes of the first open cell are drawn on a board of `k`
+   * letters. */
+  const noteSize = (k: number): number => {
+    const board = dealt("4x4k4", "notes");
+    const c = [...board.fixed].indexOf(0);
+    const pencil = Int32Array.from({ length: 16 }, (_, i) =>
+      i === c ? 0b111111110 : 0,
+    );
+    const lettered = { ...board, dealt: { ...board.dealt, k }, pencil } as Board;
+    const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
+    game.redraw(dr, game.newDrawState(lettered, 40), {
+      state: lettered,
+      prev: null,
+      dir: 1,
+      ui: game.newUi(lettered),
+      animTime: 0,
+      flash: NO_FLASH,
+    } as never);
+    const sizes = dr.ops.flatMap((o) =>
+      o.op === "text" && o.text === "H" ? [o.size] : [],
+    );
+    // The margin names each letter too, larger.
+    expect(sizes.length).toBeGreaterThan(1);
+    return Math.min(...sizes);
+  };
+
+  it("sizes them by the board's letters, so that every cell's are as large", () => {
+    // The tenth letter, J, has a tail, which a cell without one leaves room for.
+    expect(noteSize(9)).toBe(noteSize(8));
+    expect(noteSize(10)).toBeLessThan(noteSize(9));
+  });
+});
+
 describe("a size that is a number", () => {
   it("is written after the grid as its letter and the number", () => {
     const p = game.decodeParams("4x5k4");

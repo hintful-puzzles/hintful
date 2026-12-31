@@ -43,10 +43,10 @@ export function labelsOf(
 
 export function paintPartClue(
   COL_DONE: number,
-  { dr, ts, at, lineWord, part, label, lay }: TileFrame,
+  { dr, ts, at, lineWord, walls, label, lay }: TileFrame,
 ): void {
   if (label === null) return;
-  const { origin, options } = lay.labelText(ts, at, part?.walls ?? null, label);
+  const { origin, options } = lay.labelText(ts, at, walls, label);
   const ink =
     lineWord & LABEL_BROKEN ? COL_ERROR : lineWord & LABEL_DONE ? COL_DONE : COL_INK;
   dr.drawText(origin, options, ink, label);

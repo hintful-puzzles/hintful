@@ -157,9 +157,28 @@ describe("a numbered path's hint", () => {
     const { set } = whole.step.move as { set: number[] };
     const step = { ...whole.step };
     const one = { set: set.slice(0, 2) };
-    expect(planner.keepTrack(one, step)).toBe("onTrack");
+    expect(planner.keepTrack(one, step, whole.board)).toBe("onTrack");
     expect((step.move as { set: number[] }).set).toEqual(set.slice(2));
-    expect(planner.keepTrack({ set: [set[0], set[1] + 1] }, step)).toBe("off");
+    expect(planner.keepTrack({ set: [set[0], set[1] + 1] }, step, whole.board)).toBe(
+      "off",
+    );
+  });
+
+  it("is done with a run of two at the first, where a line fills in the second", () => {
+    const pair = walks
+      .flatMap((w) => w.shown)
+      .find(
+        (s) =>
+          s.step.rung === "wholeRun" &&
+          (s.step.move as { set: number[] }).set.length === 4,
+      );
+    if (!pair) throw new Error("no whole run of two numbers");
+    const { set } = pair.step.move as { set: number[] };
+    const lined = game.executeMove(pair.board, { join: [set[0], set[2]] });
+    const one = { set: set.slice(0, 2) };
+    expect(game.executeMove(lined, one).values[set[2]]).toBe(set[3]);
+    expect(planner.keepTrack(one, { ...pair.step }, lined)).toBe("completed");
+    expect(planner.keepTrack(one, { ...pair.step }, pair.board)).toBe("onTrack");
   });
 });
 

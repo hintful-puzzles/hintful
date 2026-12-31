@@ -39,6 +39,7 @@ import {
   paintCornerCrosses,
   paintLeadingDiagonal,
   paintSurface,
+  wallsDrawn,
 } from "./layers/surface.ts";
 import type { FillSetup } from "./setup.ts";
 import { paintRaised, repainted } from "./three-d.ts";
@@ -232,6 +233,7 @@ function tileFrameOf(
     n: t.n,
     clue: t.clue,
     part: t.part,
+    walls: wallsDrawn(t),
     ...marks,
     label: t.label,
     dark: t.dark,

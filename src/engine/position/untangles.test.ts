@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import * as webbing from "../../generated/engine/testing/fixtures/webbing/webbing.compiled.ts";
 import { stepMarks } from "../contract/hint-words.ts";
 import { Midend } from "../midend/midend.ts";
+import { samePoint } from "../points/geometry.ts";
 import { TS_MIN, withinReach } from "../points/landing.ts";
 import {
   CROSSING,
@@ -181,6 +182,22 @@ function follow(start: Untangling, aux?: string) {
 }
 
 describe("the planner's counts and journeys", () => {
+  it("asks for the point a press takes, of points put on one spot", () => {
+    const start = boardOf(6, "0-1,0-3,0-5,1-3,1-4,1-5,2-3,2-4,3-4");
+    let asked = 0;
+    for (let under = 1; under < 6; under++)
+      for (let over = 0; over < under; over++) {
+        let board = moved(start, under, start.pts[over]);
+        for (const { point, spot } of untanglePlan(board, undefined, true) ?? []) {
+          const there = board.pts[point];
+          expect(board.pts.findIndex((p) => samePoint(p, there))).toBe(point);
+          board = moved(board, point, spot[0]);
+          asked++;
+        }
+      }
+    expect(asked).toBeGreaterThanOrEqual(15);
+  });
+
   it("finishes the owner's board in about as many moves as the owner", () => {
     // The owner followed hints to move 15 and finished in 5 moves of their
     // own, 20 in all; before the journeys, the hint took 31. `aux` is the

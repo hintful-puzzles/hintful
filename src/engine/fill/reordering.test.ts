@@ -226,6 +226,40 @@ describe("a display order of the lines", () => {
     expect([...lit].sort((p, q) => p - q)).toEqual([8, 9, 10, 11]);
   });
 
+  it("lays a square's notes inside a divider, where a hint's ring goes round them", () => {
+    const b = board();
+    const pencil = Int32Array.from(b.fixed, (f) => (f ? 0 : 0b11110));
+    const noted = applyMove(
+      reordering,
+      { ...b, pencil },
+      { type: "divider", a: 0, b: 1 },
+    );
+    const got = game.hint.plan(noted, undefined, game.newUi(noted));
+    if (!got.ok) throw new Error("no hint on a dealt board");
+    const step = got.steps.find((s) =>
+      stepMarks(s)
+        .of("ring", CELL)
+        .some(({ x, y }) => Math.min(x, y) < 2 && noted.values[y * 4 + x] === 0),
+    );
+    if (step === undefined) throw new Error("no step rings a square by the divider");
+    let rings = 0;
+    for (let ts = 24; ts <= 96; ts++) {
+      const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
+      // A ring with no room throws.
+      game.redraw(dr, game.newDrawState(noted, ts), {
+        state: noted,
+        prev: null,
+        dir: 1,
+        ui: game.newUi(noted),
+        animTime: 0,
+        flash: NO_FLASH,
+        hint: step,
+      });
+      rings += dr.ops.filter((op) => op.op === "ring").length;
+    }
+    expect(rings).toBeGreaterThan(0);
+  });
+
   it("marks a hint's cells where the view shows them, its words as they were", () => {
     const b = ordered(asDealt(reordering, board()), [1, 3, 0, 2]);
     const got = game.hint.plan(b, undefined, game.newUi(b));

@@ -180,8 +180,10 @@ round: notes through `noteGrid`
 ([`engine/fill/note-taking-cell.ts`](../src/engine/fill/note-taking-cell.ts)), a clue
 in the same box's corner. A cell with a clue takes its notes on the rows and
 at the size of one without (the owner, 2026-10-28: "make them all the
-same"), as Keen and Killer do; `noteGrid`'s `sizedBy` gives one size to cells
-whose areas differ. Laying the text out only on the ringed cell was refused:
+same"), as Keen and Killer do; and where a letter the board notes has a tail
+(a `g`), every cell's last row leaves room for it. A cell's text lies inside
+the walls its tile draws, a divider the player rules among them, as the ring
+does. Laying the text out only on the ringed cell was refused:
 text that moves with a mark is drawn into the mark when the app measures a
 reference. A clue drawn on a disc painted over the marks (Mathrax) is not
 text a ring keeps clear of: the ring passes under it.

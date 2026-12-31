@@ -36,6 +36,7 @@ import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, newBoard } from "./board.ts";
 import { highlightsUi } from "./extras/highlights.ts";
 import { fillGame } from "./game.ts";
+import { noteEntryGesture } from "./note-taking-cell.ts";
 import type { FillUi } from "./play.ts";
 import { notesModeOf } from "./play.ts";
 
@@ -450,5 +451,25 @@ describe("a board whose every piece points, played by its way", () => {
     press(" ", ui, CURSOR_SELECT2);
     expect(press("2", ui)).toMatchObject({ type: "set", n: 2, pencil: true });
     expect(ui.armed).toBeNull();
+  });
+
+  it("plays a hint's value where a note is armed", () => {
+    const ui = at(open);
+    const [x, y] = [open % b.w, Math.floor(open / b.w)];
+    const move = { type: "set", x, y, n: 2, pencil: false } as const;
+    const played = (as: FillUi) => {
+      const keys = noteEntryGesture(as, () => origin, [
+        { x, y, code: 50, pencil: false },
+      ]);
+      return keys.map((a) => press("", as, a.kind === "key" ? a.code : 0));
+    };
+    const plain = played(ui);
+    expect(plain).toHaveLength(1);
+    expect(plain[0]).toMatchObject(move);
+    const armed = at(open);
+    press(" ", armed, CURSOR_SELECT2);
+    expect(played(armed).at(-1)).toMatchObject(move);
+    // The mode is as the player had it.
+    expect(armed.notes?.on).toBe(false);
   });
 });
