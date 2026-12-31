@@ -14,7 +14,7 @@ import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { asDealt, type FillBoard } from "./board.ts";
-import { KEY_BAR, KEY_MINUS } from "./dividers.ts";
+import { dividersSlot, KEY_BAR, KEY_MINUS } from "./dividers.ts";
 import { fillGame } from "./game.ts";
 import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
 import { numberInput } from "./numbers/numbers.ts";
@@ -82,13 +82,13 @@ describe("a player's divider", () => {
 
   it("is a move: on, off again, held by a save, and taken away by a restart", () => {
     const b = board();
-    expect(Array.from(b.dividers ?? [])).toEqual([-1, -1, -1, -1]);
+    expect(Array.from(dividersSlot.of(b))).toEqual([-1, -1, -1, -1]);
     const on = applyMove(ruling, b, divider(1) as FillMove);
-    expect(Array.from(on.dividers ?? [])).toEqual([-1, 2, -1, -1]);
-    expect(b.dividers?.[1]).toBe(-1);
+    expect(Array.from(dividersSlot.of(on))).toEqual([-1, 2, -1, -1]);
+    expect(dividersSlot.of(b)[1]).toBe(-1);
     const off = applyMove(ruling, on, divider(1) as FillMove);
-    expect(off.dividers?.[1]).toBe(-1);
-    expect(asDealt(ruling, on).dividers?.[1]).toBe(-1);
+    expect(dividersSlot.of(off)[1]).toBe(-1);
+    expect(dividersSlot.of(asDealt(ruling, on))[1]).toBe(-1);
     expect(fillMoveOf(JSON.parse(JSON.stringify(divider(1))), "test")).toEqual(
       divider(1),
     );

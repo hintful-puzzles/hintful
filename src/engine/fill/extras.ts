@@ -5,11 +5,12 @@ import { counts } from "./counts/extra.ts";
 import type { ExtraColors, ExtraLook, ExtraOn, FillExtra } from "./extra.ts";
 import { highlights } from "./highlights.ts";
 import { picks } from "./number-picks.ts";
+import { reorder } from "./order.ts";
 import type { FillPlay } from "./play.ts";
 
 /** In the order a press is offered to them, their preferences to the player,
  * and their washes laid, a later one's over an earlier's. */
-const EXTRAS: readonly FillExtra[] = [highlights, band, counts, picks];
+const EXTRAS: readonly FillExtra[] = [highlights, band, counts, picks, reorder];
 
 /** The extras a board of `play` has. */
 export const extrasOf = (play: FillPlay): readonly FillExtra[] =>

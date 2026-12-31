@@ -23,7 +23,7 @@ import type { FillBoard } from "./board.ts";
 import type { DoneInput, DoneMove } from "./clues-done.ts";
 import { type DividerMove, dividerAt } from "./dividers.ts";
 import type { NumbersCx } from "./numbers/numbers.ts";
-import { dragTo, labelAt, type ReorderMove, type Viewed } from "./order.ts";
+import { dragTo, labelAt, type ReorderMove, reorderUi, type Viewed } from "./order.ts";
 import type { FillUi } from "./play.ts";
 
 /** What a step of the input answers where the button is not its own, so the
@@ -100,12 +100,13 @@ function headerDrag<D extends { readonly tileSize: number }>(
   const ts = ds.tileSize;
   const o = origin(ts, b);
   const pitch = ts + gap(ts);
-  const drag = ui.reorder ?? null;
+  const kept = reorderUi.of(ui);
+  const { drag } = kept;
   if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
     const label = labelAt(b.w, o, pitch, p);
     if (label === null) return PASS;
     const { place, rows } = label;
-    ui.reorder = beginDrag({ line: linesOf(b)[place], rows, to: place }, p, button);
+    kept.drag = beginDrag({ line: linesOf(b)[place], rows, to: place }, p, button);
     return UI_UPDATE;
   }
   if (drag === null) return PASS;
@@ -114,7 +115,7 @@ function headerDrag<D extends { readonly tileSize: number }>(
     return UI_UPDATE;
   }
   if (!isMouseRelease(button)) return PASS;
-  ui.reorder = null;
+  kept.drag = null;
   // One the engine ended does nothing, its click included.
   if (!drag.live) return UI_UPDATE;
   if (drag.dragged) return { type: "reorder", line: drag.of.line, to: drag.of.to };

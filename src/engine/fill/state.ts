@@ -3,7 +3,9 @@
  * board's fields, what an edit writes there, how the player's marks on it are
  * judged, and what else reads it. A mode's record is in its own directory
  * (`<mode>/state.ts`) and `states.ts` lists them; the shared modules ask the
- * one that claims a board, and name none.
+ * one that claims a board, and name none. An extra (`extra.ts`) that keeps
+ * something on the board says so by the part of the record that is any
+ * owner's, {@link BoardPart}.
  *
  * A record imports nothing that imports `states.ts`, which is why it is not
  * part of the mode's record in `modes.ts`: that one draws the board and takes
@@ -24,28 +26,37 @@ import type {
 import type { Edit } from "./edit.ts";
 import type { FillMove } from "./notes.ts";
 
-/** A mode's own field of a board, under the mode's name: `FillBoard` declares
- * none, so the only way to one is through the slot its mode exports. */
+/** A mode's or an extra's own field of a board, under its name: `FillBoard`
+ * declares none, so the only way to one is through the slot its owner
+ * exports. */
 export interface BoardSlot<T extends object> {
-  /** What `board` keeps for the mode. Throws on a board of another. */
+  /** What `board` keeps for the owner. Throws on a board that has none. */
   of(board: FillBoard): T;
+  /** The same, `null` on a board that has none. */
+  peek(board: FillBoard): T | null;
   /** `board` keeping `state`. */
   put(board: FillBoard, state: T): FillBoard;
+  /** `board` keeping nothing for the owner. */
+  drop(board: FillBoard): FillBoard;
 }
 
-/** The field of a board a mode's own field is held in, apart from every
+/** The field of a board an owner's own field is held in, apart from every
  * board's own, a tiling's grid among them. */
 export const modeField = (name: string): string => `mode:${name}`;
 
 export function boardSlot<T extends object>(name: string): BoardSlot<T> {
   const key = modeField(name);
+  const peek = (board: FillBoard): T | null =>
+    (board as unknown as Record<string, T | undefined>)[key] ?? null;
   return {
     of(board) {
-      const state = (board as unknown as Record<string, T | undefined>)[key];
-      if (state === undefined) throw new Error(`fill ${name}: not its board`);
+      const state = peek(board);
+      if (state === null) throw new Error(`fill ${name}: not its board`);
       return state;
     },
+    peek,
     put: (board, state) => ({ ...board, [key]: state }),
+    drop: (board) => ({ ...board, [key]: undefined }),
   };
 }
 
@@ -72,7 +83,7 @@ export interface LadderState {
   narrow?(cands: CellMarks["cands"]): void;
 }
 
-/** How a mode's field is written in a save and read back (`played.ts`). Its
+/** How an owner's field is written in a save and read back (`played.ts`). Its
  * layers' names share the board's, and are held by saves as they are. */
 export interface SlotPlayed<S> {
   write(dealt: S, now: S): Played;
@@ -87,8 +98,9 @@ export const layerPlayed = <T extends Uint8Array | Int32Array>(
   read: (dealt, layer) => withChanges(dealt, layer(name)),
 });
 
-export interface BoardState<S extends object = object> {
-  /** The mode's name (`modes.ts`). */
+/** What a mode or an extra keeps on a board. */
+export interface BoardPart<S extends object = object> {
+  /** The mode's name (`modes.ts`), or the extra's. */
   readonly name: string;
   claims(module: FillModule): boolean;
 
@@ -96,11 +108,28 @@ export interface BoardState<S extends object = object> {
   fresh(module: FillModule, sp: GridSpace, board: FillBoard): S;
   /** What the player did to it, as a save holds it. */
   readonly played: SlotPlayed<S>;
+  /** The field as dealt, where the player's marks are in it. */
+  asDealt?(state: S): S;
+}
+
+/** A move of an extra's own, which writes its part of the board. */
+export interface OwnMove<M extends object = object> {
+  /** Whether `move` has its shape, as a save holds it. */
+  shaped(move: unknown): move is M;
+  /** The board after it. One the engine did not build throws. */
+  apply(board: FillBoard, move: M): FillBoard;
+}
+
+/** What an extra keeps on a board. */
+export interface ExtraPart<S extends object = object, M extends object = object>
+  extends BoardPart<S> {
+  readonly move: OwnMove<M>;
+}
+
+export interface BoardState<S extends object = object> extends BoardPart<S> {
   /** The board with its values read off the field, on one whose values are
    * nothing else: a save then holds none. */
   valued?(board: FillBoard): FillBoard;
-  /** The field as dealt, where the player's marks are in it. */
-  asDealt?(state: S): S;
   /** Whether an element its domain leaves `only` value is held from the
    * start; every such is, without this. */
   holds?(

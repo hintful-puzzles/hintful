@@ -1,13 +1,16 @@
-/** The modes that decide something of a board (`state.ts`), registered. */
+/** The modes that decide something of a board, and the extras that keep
+ * something on one (`state.ts`), registered. */
 
 import { type BandsEdit, bandsState } from "./bands/state.ts";
-import type { FillModule } from "./board.ts";
+import type { FillBoard, FillModule } from "./board.ts";
+import { type DividerMove, dividersPart } from "./dividers.ts";
 import { followState } from "./follow/state.ts";
 import { type LampsEdit, lampsState } from "./lamps/state.ts";
+import { orderPart, type ReorderMove } from "./order.ts";
 import { type SequenceEdit, sequenceState } from "./sequence/state.ts";
 import { type ShapingEdit, shapingState } from "./shaping/state.ts";
 import { type SpansEdit, spansState } from "./spans/state.ts";
-import type { BoardState } from "./state.ts";
+import type { BoardPart, BoardState, ExtraPart } from "./state.ts";
 import { type TilingEdit, tilingState } from "./tiling/state.ts";
 import { type TurningEdit, turningState } from "./turning/state.ts";
 
@@ -43,3 +46,31 @@ export const BOARD_STATES: readonly BoardState[] = STATES;
  * board has two (`mode-keys.ts`). */
 export const stateOf = (module: FillModule): BoardState | null =>
   BOARD_STATES.find((s) => s.claims(module)) ?? null;
+
+/** What extras keep on a board. */
+const EXTRA_PARTS: readonly ExtraPart[] = [dividersPart, orderPart];
+
+/** The extras' own moves. */
+export type ExtraMove = DividerMove | ReorderMove;
+
+/** The extra whose move `move` is, or `null`. */
+const moverOf = (move: unknown): ExtraPart["move"] | null =>
+  EXTRA_PARTS.find((part) => part.move.shaped(move))?.move ?? null;
+
+/** Whether `move` has the shape of an extra's, as a save holds it. */
+export const isExtraMove = (move: unknown): move is ExtraMove => moverOf(move) !== null;
+
+/** The board after an extra's move. */
+export function applyExtraMove(board: FillBoard, move: ExtraMove): FillBoard {
+  const mover = moverOf(move);
+  if (mover === null) throw new Error(`fill: no extra makes ${JSON.stringify(move)}`);
+  return mover.apply(board, move);
+}
+
+/** Everything kept on a board of `module`'s beside every board's fields: the
+ * mode's, then the extras'. */
+export function partsOf(module: FillModule): readonly BoardPart[] {
+  const state = stateOf(module);
+  const extras = EXTRA_PARTS.filter((part) => part.claims(module));
+  return state === null ? extras : [state, ...extras];
+}

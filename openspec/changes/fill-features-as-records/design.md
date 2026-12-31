@@ -39,6 +39,12 @@ What the rest settled, in the order they moved:
 - **An extra's preferences come after the marks' and before the notes'**, where
   the highlights' were: what a game has of its own is offered ahead of what
   every game with notes has. Undead's count style moved up with them.
+- **What an extra keeps on the board is a second record**, as a mode's is, for
+  the same reason: an extra imports the renderer, which imports the answer,
+  which reads the board. The two share `BoardPart` (`state.ts`), and
+  `partsOf` runs them as one list. What a save calls each layer is unchanged.
+- **An extra may name another it acts on**: a line moved in the order takes
+  away the dividers it parts (`order.ts`). Only a shared module may name none.
 
 ## What stays central
 

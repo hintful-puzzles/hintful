@@ -8,7 +8,7 @@ import { type AnswerReading, status } from "./answer.ts";
 import type { FillBoard, FillModule } from "./board.ts";
 import type { FillExtra } from "./extra.ts";
 import { extrasOf } from "./extras.ts";
-import { boardCellOf, followedCursor } from "./order.ts";
+import { followOrder, shownCell } from "./order.ts";
 import { type FillPlay, type FillUi, panelLights } from "./play.ts";
 
 /** Ends what `helped` keep, and a lit item: they helped find the answer, which
@@ -52,20 +52,7 @@ export function fillChanged(
         endHelp(helped, ui);
       // A move ends a gathered selection, an undo's or a hint's too.
       if (gathers) Object.assign(ui, { selected: [], keySweep: false });
-      // The cursor stays on its row and column wherever the order moved
-      // them, and a selection and a header drag end.
-      const before = old?.order ?? null;
-      if (
-        before !== null &&
-        b.order !== null &&
-        before.some((l, i) => l !== b.order?.[i])
-      ) {
-        const { x, y } = followedCursor(before, b.order, cursor);
-        cursor.x = x;
-        cursor.y = y;
-        if (ui.selected !== undefined) ui.selected = [];
-        ui.reorder = null;
-      }
+      followOrder(ui, old, b);
       // A cell selected for notes takes none once a value is on it, unless
       // the keyboard holds the highlight there.
       const at = cursor.y * b.w + cursor.x;
@@ -73,7 +60,7 @@ export function fillChanged(
         cursor.visible &&
         ui.pencilMode === true &&
         ui.cursorFromKeyboard !== true &&
-        b.values[b.order === null ? at : boardCellOf(b.order, b.w, at)] !== 0
+        b.values[shownCell(b, at)] !== 0
       )
         cursor.visible = false;
     },

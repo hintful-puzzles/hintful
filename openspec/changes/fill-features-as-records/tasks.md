@@ -17,12 +17,20 @@ design.md § "The record".
   - [x] `highlights`: an extra's washes are a list, each with its paint.
   - [ ] `check`: a site in the board's rim, words in the status line
         (`game-hooks.ts`), a field of the edit and one of the board (`checked`).
+        It throws on a board that is not probed, and `probe-input.ts`,
+        `probe-hint.ts`, `probe-game.ts` and `sites/slots.ts` read it, so weigh
+        it as part of probing (design.md § "The flat directory") first.
   - [ ] `carry` and `select`: part of the numbers' input, so they answer inside
         `numbers/numbers.ts` and not before it. `carry` is drawn by the parts'
         board too, which has no extras yet.
-  - [ ] `dividers` and `order`: a field of the board, a move of their own
-        (`notes.ts`), and a save's layer. `BoardState` (`state.ts`) has this
-        shape for a mode; weigh sharing it before writing a second.
+  - [x] `dividers` and `order`, their side of the board: an `ExtraPart`
+        (`state.ts`) each, sharing `BoardPart` with a mode's state.
+  - [ ] `dividers` and `order`, their input and drawing. The header drag, then
+        the divider's press and keys, sit inside `numbers/numbers.ts` and
+        `number-lines.ts`, after the clicks its `linesOf` view gives them; a
+        release that never moved a line is the divider's press. The walls are
+        drawn with a part's (`tile-words.ts`, `layers/surface.ts`, `tile.ts`,
+        `palette.ts`).
   - [ ] `claims`: a drag in place of the verbs, tints, and the values the
         answer check reads (`claimedValues`).
   - [ ] `tie`, then `squares`: a `MarkRecord` each, beside the above.

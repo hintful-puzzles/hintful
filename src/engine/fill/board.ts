@@ -35,7 +35,7 @@ import { type FillPlay, isLineValue } from "./play.ts";
 import type { Probed } from "./probe.ts";
 import { listOf, spaceOf } from "./space.ts";
 import { boardSlot } from "./state.ts";
-import { stateOf } from "./states.ts";
+import { partsOf, stateOf } from "./states.ts";
 
 export { boardSizeOf, listOf, paramSpaceOf, type SpaceOf, spaceOf } from "./space.ts";
 
@@ -475,15 +475,6 @@ export interface FillBoard {
    * (`play.squares`), 0 where it has none; `null` on a board that keeps
    * none. */
   readonly squares: Uint8Array | null;
-  /** On a square board the player divides (`play.dividers`, `dividers.ts`),
-   * for each line the line its divider waits for, `-1` where it has none;
-   * `null` on a board that keeps none. */
-  readonly dividers: Int32Array | null;
-  /** On a square board whose lines the player orders (`play.order`,
-   * `order.ts`), the line drawn at each place, rows and columns alike;
-   * `null` on a board that keeps none, and on the view of one drawn in its
-   * order. */
-  readonly order: Int32Array | null;
   /** On a board on a tiling (`tessellation.ts`), its grid, which every state
    * of one game shares; absent on a board of squares. */
   readonly tiling?: Grid;
@@ -558,12 +549,11 @@ export function newBoard(
         new Uint8Array(listOf(dealt, k).at.length),
       ]),
     ),
-    dividers: module.play?.dividers === true ? new Int32Array(w).fill(-1) : null,
-    order:
-      module.play?.order === true ? Int32Array.from({ length: w }, (_, i) => i) : null,
   };
-  if (state === null) return board;
-  return boardSlot(state.name).put(board, state.fresh(module, sp, board));
+  return partsOf(module).reduce(
+    (b, part) => boardSlot(part.name).put(b, part.fresh(module, sp, b)),
+    board,
+  );
 }
 
 /** Whether the player writes rows and never places a value: the board's
@@ -582,7 +572,7 @@ export const notesDealtFull = (module: {
 }): boolean => module.play?.fullNotes === true || writesRows(module);
 
 /** The board as dealt: its fixed cells alone, and no marks, notes, clues
- * marked done, dividers or order of the player's. */
+ * marked done or anything else of the player's. */
 export function asDealt(module: FillModule, board: FillBoard): FillBoard {
   const dealt: FillBoard = {
     ...board,
@@ -597,11 +587,10 @@ export function asDealt(module: FillModule, board: FillBoard): FillBoard {
         new Uint8Array(flags.length),
       ]),
     ),
-    dividers: board.dividers === null ? null : board.dividers.slice().fill(-1),
-    order: board.order === null ? null : board.order.map((_, i) => i),
   };
-  const state = stateOf(module);
-  if (state?.asDealt === undefined) return dealt;
-  const slot = boardSlot(state.name);
-  return slot.put(dealt, state.asDealt(slot.of(board)));
+  return partsOf(module).reduce((b, part) => {
+    if (part.asDealt === undefined) return b;
+    const slot = boardSlot(part.name);
+    return slot.put(b, part.asDealt(slot.of(board)));
+  }, dealt);
 }

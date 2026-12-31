@@ -1,6 +1,7 @@
 /**
  * What was played on a fill board, as a save holds it: every board's layers
- * here, and what a mode keeps by its own record (`BoardState.played`).
+ * here, and what a mode or an extra keeps by its own record
+ * (`BoardPart.played`).
  *
  * What the player has revealed is held as where, or as the rows they wrote,
  * and the clues are read off the board's answer again. A death is left out: a
@@ -22,11 +23,11 @@ import { elementsOf } from "./domain.ts";
 import { probedList, withProbed } from "./probe.ts";
 import { noRows, recordRow, rowsOf, writtenRows } from "./row-probe.ts";
 import { boardSlot } from "./state.ts";
-import { stateOf } from "./states.ts";
+import { partsOf, stateOf } from "./states.ts";
 
 /** The board's own layers of one value a place, each `null` on a board that
  * keeps none. */
-const LAYERS = ["mark", "pencil", "tie", "squares", "dividers", "order"] as const;
+const LAYERS = ["mark", "pencil", "tie", "squares"] as const;
 
 /** The layer of the clues of `kind` marked done. */
 const doneLayer = (kind: string): string => `done ${kind}`;
@@ -115,7 +116,10 @@ const withLayers = (
 
 export function fillPlayed(module: FillModule): PlayedCodec<FillBoard> {
   const state = stateOf(module);
-  const slot = state === null ? null : boardSlot(state.name);
+  const parts = partsOf(module).map(({ name, played }) => ({
+    slot: boardSlot(name),
+    played,
+  }));
   const rows = rowsOf(module);
   return {
     write(dealt, now) {
@@ -129,7 +133,10 @@ export function fillPlayed(module: FillModule): PlayedCodec<FillBoard> {
         values: state?.valued === undefined ? changesOf(from.values, now.values) : [],
         ...layersOf(from, now),
         checked: checkedLayer(now.checked),
-        ...(slot === null ? {} : state?.played.write(slot.of(from), slot.of(now))),
+        ...Object.assign(
+          {},
+          ...parts.map(({ slot, played }) => played.write(slot.of(from), slot.of(now))),
+        ),
       });
     },
     read: (dealt, played) =>
@@ -142,9 +149,11 @@ export function fillPlayed(module: FillModule): PlayedCodec<FillBoard> {
           values: withChanges(from.values, layer("values")),
           checked: checkedOf(layer("checked")),
         };
-        if (state === null || slot === null) return board;
-        const kept = slot.put(board, state.played.read(slot.of(from), layer));
-        return state.valued?.(kept) ?? kept;
+        const kept = parts.reduce(
+          (b, { slot, played }) => slot.put(b, played.read(slot.of(from), layer)),
+          board,
+        );
+        return state?.valued?.(kept) ?? kept;
       }),
   };
 }

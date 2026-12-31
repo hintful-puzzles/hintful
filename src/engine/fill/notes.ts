@@ -25,11 +25,9 @@ import {
   writesRows,
 } from "./board.ts";
 import { applyDone, type DoneMove, isDoneShaped } from "./clues-done.ts";
-import { applyDivider, type DividerMove, isDividerShaped } from "./dividers.ts";
 import { applyEdit, type Edit, editOf } from "./edit.ts";
-import { applyReorder, isReorderShaped, type ReorderMove } from "./order.ts";
 import { ladderOf } from "./solving.ts";
-import { stateOf } from "./states.ts";
+import { applyExtraMove, type ExtraMove, isExtraMove, stateOf } from "./states.ts";
 
 /** A value typed into several cells of a selection at once (`select.ts`),
  * each of them open: `autoElim` as a typed cell's. */
@@ -41,11 +39,9 @@ export interface SetCellsMove {
 }
 
 /** A fill game's move: an edit, on a board of numbers a typed entry, one
- * typed into a selection, or a note move, or a clue marked done, or a
- * divider ruled, or a line moved in the display order. Solve, Clear and
- * Reveal stay edits. */
-export type FillMove =
-  Edit | CandidateMove | SetCellsMove | DoneMove | DividerMove | ReorderMove;
+ * typed into a selection, or a note move, or a clue marked done, or an
+ * extra's own. Solve, Clear and Reveal stay edits. */
+export type FillMove = Edit | CandidateMove | SetCellsMove | DoneMove | ExtraMove;
 
 /** Whether `move` has a typed selection's shape, as a save holds it. */
 function isSetCells(move: unknown): move is SetCellsMove {
@@ -102,13 +98,7 @@ function isCandidate(move: unknown): move is CandidateMove {
 /** `move` as a fill game's move, or refused as `context`'s: a move from a
  * save is read back as whatever it was written as. */
 export function fillMoveOf(move: unknown, context: string): FillMove {
-  if (
-    isDoneShaped(move) ||
-    isSetCells(move) ||
-    isDividerShaped(move) ||
-    isReorderShaped(move)
-  )
-    return move;
+  if (isDoneShaped(move) || isSetCells(move) || isExtraMove(move)) return move;
   return isCandidate(move) ? move : editOf(move, context);
 }
 
@@ -182,11 +172,9 @@ const applyAnyMove = (
       ? applyDone(board, move)
       : move.type === "setCells"
         ? applySetCells(module, board, move)
-        : move.type === "divider"
-          ? applyDivider(board, move)
-          : move.type === "reorder"
-            ? applyReorder(board, move)
-            : applyNoteMove(module, board, move);
+        : isExtraMove(move)
+          ? applyExtraMove(board, move)
+          : applyNoteMove(module, board, move);
 
 /** The board after a value typed into a selection: each cell takes it as a
  * typed cell does (`applyNoteMove`), what each reaches read on the board

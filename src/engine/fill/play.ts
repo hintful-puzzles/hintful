@@ -22,7 +22,6 @@ import type { AimDrag } from "./aim-drag.ts";
 import type { ClaimDrag } from "./claim-drag.ts";
 import type { LampsSays } from "./lamps/hint.ts";
 import type { Way } from "./list-typing.ts";
-import type { ReorderDrag } from "./order.ts";
 import type { SelectShape } from "./select.ts";
 import type { SequencePlay } from "./sequence/hint.ts";
 import type { ClickCycles } from "./square-click.ts";
@@ -572,9 +571,6 @@ export interface FillUi {
   /** Under `select: any`, whether each cell the cursor moves onto joins the
    * selection (Enter's keyboard drag). */
   keySweep?: boolean;
-  /** On a board whose lines the player orders (`FillPlay.order`), the
-   * header drag under way, `null` where none is. */
-  reorder?: ReorderDrag | null;
   /** On a board that keeps notes, how its hint reads a cell with none (the
    * `hint-notes` preference). */
   candidateReading?: CandidateReading;

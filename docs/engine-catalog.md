@@ -1621,6 +1621,11 @@ record because that one imports the renderer, which imports the answer, which
 asks the state: a state imports nothing that imports `states.ts`, and reads
 the board's space from `space.ts`.
 
+An extra that keeps something on the board has the part of that record any
+owner has (`ExtraPart`: the field, how a save holds it, and its own move),
+listed in `states.ts`'s `EXTRA_PARTS`. A new board, a save, a restart and a
+move run what `partsOf` gives, the mode's and the extras' alike.
+
 **A mark a hint reads is judged by Check & Save**, so a kind of mark is one
 `MarkRecord`, its judge and its clear, both required. A mode takes the key of
 its own, and names every other it reads, in `mode-keys.ts`, which is how the

@@ -25,9 +25,10 @@ import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { asDealt, type FillBoard } from "./board.ts";
+import { dividersSlot } from "./dividers.ts";
 import { fillGame } from "./game.ts";
 import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
-import { viewedStep, viewOf } from "./order.ts";
+import { orderSlot, viewedStep, viewOf } from "./order.ts";
 import type { FillUi } from "./play.ts";
 
 type Board = FillBoard;
@@ -116,22 +117,22 @@ describe("a display order of the lines", () => {
     const [x, y] = [open % 4, Math.floor(open / 4)];
     const ui = game.newUi(b);
     ui.cursor.visible = true;
-    ui.cursor.x = b.order?.indexOf(x) ?? -1;
-    ui.cursor.y = b.order?.indexOf(y) ?? -1;
+    ui.cursor.x = orderSlot.of(b).indexOf(x);
+    ui.cursor.y = orderSlot.of(b).indexOf(y);
     expect(move(b, ui, { x: 0, y: 0 }, KEY(1))).toMatchObject({ type: "set", x, y });
   });
 
   it("is a move: held by a save, parting a divider's lines takes it away, and a restart undoes it", () => {
     const b = board();
-    expect(Array.from(b.order ?? [])).toEqual([0, 1, 2, 3]);
+    expect(Array.from(orderSlot.of(b))).toEqual([0, 1, 2, 3]);
     const divided = applyMove(reordering, b, { type: "divider", a: 0, b: 1 });
     const kept = applyMove(reordering, divided, { type: "reorder", line: 3, to: 0 });
-    expect(Array.from(kept.order ?? [])).toEqual([3, 0, 1, 2]);
-    expect(kept.dividers?.[0]).toBe(1);
+    expect(Array.from(orderSlot.of(kept))).toEqual([3, 0, 1, 2]);
+    expect(dividersSlot.of(kept)[0]).toBe(1);
     const parted = applyMove(reordering, kept, { type: "reorder", line: 0, to: 3 });
-    expect(Array.from(parted.order ?? [])).toEqual([3, 1, 2, 0]);
-    expect(parted.dividers?.[0]).toBe(-1);
-    expect(Array.from(asDealt(reordering, parted).order ?? [])).toEqual([0, 1, 2, 3]);
+    expect(Array.from(orderSlot.of(parted))).toEqual([3, 1, 2, 0]);
+    expect(dividersSlot.of(parted)[0]).toBe(-1);
+    expect(Array.from(orderSlot.of(asDealt(reordering, parted)))).toEqual([0, 1, 2, 3]);
     const m = { type: "reorder", line: 3, to: 0 };
     expect(fillMoveOf(JSON.parse(JSON.stringify(m)), "test")).toEqual(m);
     expect(() => fillMoveOf({ type: "reorder", line: "3", to: 0 }, "test")).toThrow();
@@ -152,8 +153,8 @@ describe("a display order of the lines", () => {
     // Each given's numeral lies in the square of the view showing its cell.
     const given = b.values.findIndex((v, c) => v !== 0 && b.fixed[c] === 1);
     const [x, y] = [given % 4, Math.floor(given / 4)];
-    const px = O + (b.order?.indexOf(x) ?? 0) * TS + TS / 2;
-    const py = O + (b.order?.indexOf(y) ?? 0) * TS + TS / 2;
+    const px = O + orderSlot.of(b).indexOf(x) * TS + TS / 2;
+    const py = O + orderSlot.of(b).indexOf(y) * TS + TS / 2;
     expect(
       texts.some(
         (o) =>
@@ -232,7 +233,7 @@ describe("a display order of the lines", () => {
     const step = got.steps.find((s) => stepMarks(s).of("ring", CELL).length > 0);
     if (step === undefined)
       throw new Error(`no step rings a square: ${got.steps.map((s) => s.words?.text)}`);
-    const lines = b.order as Int32Array;
+    const lines = orderSlot.of(b);
     const seen = viewedStep(4, lines, step);
     expect(seen.words?.text).toBe(step.words?.text);
     const rings = stepMarks(step).of("ring", CELL);

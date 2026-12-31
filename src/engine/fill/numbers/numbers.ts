@@ -124,7 +124,6 @@ export function typedUi(
   if (play.select !== undefined) ui.selected ??= [];
   if (play.select === "any") ui.keySweep ??= false;
   if (play.carry === true) ui.carry ??= null;
-  if (play.order === true) ui.reorder ??= null;
   if (play.along !== undefined) {
     ui.way ??= "row";
     ui.held ??= NONE_HELD;

@@ -12,6 +12,7 @@
 import type { Point } from "../contract/types.ts";
 import { BOTTOM, LEFT, RIGHT, TOP } from "../render/region-walls.ts";
 import type { FillBoard } from "./board.ts";
+import { boardSlot, type ExtraPart, layerPlayed } from "./state.ts";
 
 /** Toggles the divider after line `a`, which waits for line `b`. */
 export interface DividerMove {
@@ -25,33 +26,43 @@ export const KEY_BAR = 0x7c;
 /** `-`: the divider after the cursor's row. */
 export const KEY_MINUS = 0x2d;
 
-/** Whether `move` has a divider move's shape, as a save holds it. */
-export function isDividerShaped(move: unknown): move is DividerMove {
+/** For each line, the line its divider waits for, `-1` where it has none. */
+export const dividersSlot = boardSlot<Int32Array>("dividers");
+
+function isDividerShaped(move: unknown): move is DividerMove {
   if (typeof move !== "object" || move === null) return false;
   const m = move as Partial<Record<keyof DividerMove, unknown>>;
   return m.type === "divider" && Number.isInteger(m.a) && Number.isInteger(m.b);
 }
 
 /** The board after `move`: its divider set where it was not, and taken away
- * where it was. A board that keeps none, or a line it lacks, was not built by
- * the engine, and throws. */
-export function applyDivider(board: FillBoard, move: DividerMove): FillBoard {
-  const { dividers } = board;
+ * where it was. */
+function applyDivider(board: FillBoard, move: DividerMove): FillBoard {
+  const dividers = dividersSlot.peek(board);
   const lines = dividers?.length ?? 0;
   if (dividers === null || [move.a, move.b].some((l) => l < 0 || l >= lines))
     throw new Error(`divider: no lines ${move.a} and ${move.b}`);
   const next = dividers.slice();
   next[move.a] = next[move.a] === move.b ? -1 : move.b;
-  return { ...board, dividers: next };
+  return dividersSlot.put(board, next);
 }
+
+export const dividersPart: ExtraPart<Int32Array, DividerMove> = {
+  name: "dividers",
+  claims: (module) => module.play?.dividers === true,
+  fresh: (_module, _sp, board) => new Int32Array(board.w).fill(-1),
+  played: layerPlayed("dividers"),
+  asDealt: (dividers) => dividers.slice().fill(-1),
+  move: { shaped: isDividerShaped, apply: applyDivider },
+};
 
 /** The line drawn after line `a`: the next, since a board in an order is
  * drawn and pressed as its view, each line at its place (`order.ts`). */
 const following = (a: number): number => a + 1;
 
-/** Whether a divider is drawn after line `a` of `board`. */
-const ruledAfter = (board: FillBoard, a: number): boolean =>
-  a >= 0 && board.dividers !== null && board.dividers[a] === following(a);
+/** Whether `dividers` has one drawn after line `a`. */
+const ruledAfter = (dividers: Int32Array, a: number): boolean =>
+  a >= 0 && dividers[a] === following(a);
 
 /** The divider move for the gap after line `a`, of a board `n` lines across. */
 const gapAfter = (a: number, n: number): DividerMove | null =>
@@ -60,12 +71,13 @@ const gapAfter = (a: number, n: number): DividerMove | null =>
 /** The sides of cell `(x, y)` a divider runs along, as `regionWalls` numbers
  * a wall's. */
 export function dividerSides(board: FillBoard, x: number, y: number): number {
-  if (board.dividers === null) return 0;
+  const dividers = dividersSlot.peek(board);
+  if (dividers === null) return 0;
   return (
-    (ruledAfter(board, y - 1) ? TOP : 0) |
-    (ruledAfter(board, x - 1) ? LEFT : 0) |
-    (ruledAfter(board, y) ? BOTTOM : 0) |
-    (ruledAfter(board, x) ? RIGHT : 0)
+    (ruledAfter(dividers, y - 1) ? TOP : 0) |
+    (ruledAfter(dividers, x - 1) ? LEFT : 0) |
+    (ruledAfter(dividers, y) ? BOTTOM : 0) |
+    (ruledAfter(dividers, x) ? RIGHT : 0)
   );
 }
 

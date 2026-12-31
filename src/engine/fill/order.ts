@@ -23,8 +23,15 @@ import type { LiveErrors } from "../render/live-errors.ts";
 import { type ClueList, clueList } from "../solve/describe-runtime.ts";
 import type { FillMistake } from "./answer.ts";
 import type { Clues, FillBoard } from "./board.ts";
+import { dividersSlot } from "./dividers.ts";
+import { extraSlot, type FillExtra } from "./extra.ts";
 import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
+import { boardSlot, type ExtraPart, layerPlayed } from "./state.ts";
+
+/** The line drawn at each place, rows and columns alike. The view of a board
+ * drawn in its order has none. */
+export const orderSlot = boardSlot<Int32Array>("order");
 
 /** Moves line `line` of the board, its row and its column, to place `to`. */
 export interface ReorderMove {
@@ -42,8 +49,17 @@ export type ReorderDrag = GridDrag<{
   to: number;
 }>;
 
-/** Whether `move` has a reorder move's shape, as a save holds it. */
-export function isReorderShaped(move: unknown): move is ReorderMove {
+/** What the order keeps in the `Ui`: the header drag under way. */
+export const reorderUi = extraSlot<{ drag: ReorderDrag | null }>("reorder");
+
+export const reorder: FillExtra = {
+  has: (play) => play.order === true,
+  start: (ui) => {
+    reorderUi.put(ui, { drag: null });
+  },
+};
+
+function isReorderShaped(move: unknown): move is ReorderMove {
   if (typeof move !== "object" || move === null) return false;
   const m = move as Partial<Record<keyof ReorderMove, unknown>>;
   return m.type === "reorder" && Number.isInteger(m.line) && Number.isInteger(m.to);
@@ -57,22 +73,30 @@ function movedIn(order: ArrayLike<number>, line: number, to: number): Int32Array
 }
 
 /** The board after `move`: its line at the place asked, and each divider
- * whose two lines it parted taken away, as upstream Group's. A board that
- * keeps no order, or a line or place it lacks, was not built by the engine,
- * and throws. */
-export function applyReorder(board: FillBoard, move: ReorderMove): FillBoard {
-  const { order } = board;
+ * whose two lines it parted taken away, as upstream Group's. */
+function applyReorder(board: FillBoard, move: ReorderMove): FillBoard {
+  const order = orderSlot.peek(board);
   const n = order?.length ?? 0;
   if (order === null || [move.line, move.to].some((v) => v < 0 || v >= n))
     throw new Error(`reorder: no line ${move.line} or place ${move.to}`);
   const next = movedIn(order, move.line, move.to);
-  if (board.dividers === null) return { ...board, order: next };
-  const dividers = board.dividers.slice();
+  const reordered = orderSlot.put(board, next);
+  const dividers = dividersSlot.peek(board)?.slice();
+  if (dividers === undefined) return reordered;
   next.forEach((l, i) => {
     if (dividers[l] !== (i + 1 < n ? next[i + 1] : -1)) dividers[l] = -1;
   });
-  return { ...board, order: next, dividers };
+  return dividersSlot.put(reordered, dividers);
 }
+
+export const orderPart: ExtraPart<Int32Array, ReorderMove> = {
+  name: "order",
+  claims: (module) => module.play?.order === true,
+  fresh: (_module, _sp, board) => Int32Array.from({ length: board.w }, (_, i) => i),
+  played: layerPlayed("order"),
+  asDealt: (order) => order.map((_, i) => i),
+  move: { shaped: isReorderShaped, apply: applyReorder },
+};
 
 /** The place of the label a press at `p` lands on, on a board `n` lines
  * across whose first cell lies `origin` in from the canvas's top and left, a
@@ -108,7 +132,7 @@ export function dragTo(
 /** The cells of the view the live header drag carries, which are drawn as
  * the selected cell is: the dragged line's at the place it is over. */
 export function draggedCells(ui: FillUi, w: number): number[] {
-  const drag = liveDrag(ui.reorder);
+  const drag = liveDrag(reorderUi.peek(ui).drag);
   if (drag === null || !drag.dragged) return [];
   const { rows, to } = drag.of;
   return Array.from({ length: w }, (_, i) => (rows ? to * w + i : i * w + to));
@@ -118,8 +142,8 @@ export function draggedCells(ui: FillUi, w: number): number[] {
  * header drag is live, with the dragged line at the place the pointer is
  * over. */
 export function orderOf(board: FillBoard, ui: FillUi): Int32Array | null {
-  const { order } = board;
-  const drag = liveDrag(ui.reorder);
+  const order = orderSlot.peek(board);
+  const drag = liveDrag(reorderUi.peek(ui).drag);
   return order === null || drag === null
     ? order
     : movedIn(order, drag.of.line, drag.of.to);
@@ -201,22 +225,24 @@ export function viewOf(board: FillBoard, lines: Int32Array): Viewed {
       viewedClue(v, seen),
     ]),
   ) as Clues;
-  const { dividers } = board;
+  const dividers = dividersSlot.peek(board);
+  const ruled =
+    dividers === null
+      ? board
+      : dividersSlot.put(
+          board,
+          lines.map((l, i) =>
+            i + 1 < lines.length && dividers[l] === lines[i + 1] ? i + 1 : -1,
+          ),
+        );
   return {
-    ...board,
+    ...orderSlot.drop(ruled),
     dealt,
     values: permute(board.values),
     fixed: permute(board.fixed),
     // A cell's mark names an element, which no board with an order keeps.
     mark: board.mark.slice().fill(-1),
     pencil: board.pencil === null ? null : permute(board.pencil),
-    dividers:
-      dividers === null
-        ? null
-        : lines.map((l, i) =>
-            i + 1 < lines.length && dividers[l] === lines[i + 1] ? i + 1 : -1,
-          ),
-    order: null,
     lines,
   };
 }
@@ -271,7 +297,11 @@ export function interpretOnView<M extends FillMove | UiUpdate | null>(
   const made = interpret(viewOf(board, lines));
   if (made === null || made === UI_UPDATE) return made;
   // A line put back at its own place moves nothing.
-  if ("type" in made && made.type === "reorder" && board.order?.[made.to] === made.line)
+  if (
+    "type" in made &&
+    made.type === "reorder" &&
+    orderSlot.peek(board)?.[made.to] === made.line
+  )
     return UI_UPDATE;
   return fromView(board, lines, made);
 }
@@ -280,10 +310,12 @@ export function interpretOnView<M extends FillMove | UiUpdate | null>(
 export const toView = (board: FillBoard, lines: Int32Array, move: FillMove): FillMove =>
   across(move, new Seen(lines, board.w), false);
 
-/** The board cell view cell `c` shows, on a board `w` wide drawn in the
- * order `lines`. */
-export const boardCellOf = (lines: Int32Array, w: number, c: number): number =>
-  new Seen(lines, w).boardCell(c);
+/** The cell of `board` drawn at place `c`: its own, or the one its order
+ * brings there. */
+export function shownCell(board: FillBoard, c: number): number {
+  const order = orderSlot.peek(board);
+  return order === null ? c : new Seen(order, board.w).boardCell(c);
+}
 
 /** The board's mistakes, at the cells of the view drawn in `lines`. */
 export function viewedMistakes(
@@ -340,11 +372,19 @@ export function viewedStep<M, H>(
 
 /** The cursor's place after the board went from the order `before` to
  * `after`: on the row and column it was on, wherever they went. */
-export function followedCursor(
-  before: Int32Array,
-  after: Int32Array,
-  cursor: Point,
-): Point {
+function followedCursor(before: Int32Array, after: Int32Array, cursor: Point): Point {
   const { places } = new Seen(after, after.length);
   return { x: places[before[cursor.x]], y: places[before[cursor.y]] };
+}
+
+/** Where the last change moved the lines, keeps the cursor on its row and
+ * column wherever they went, and ends a selection and a header drag. */
+export function followOrder(ui: FillUi, old: FillBoard | null, b: FillBoard): void {
+  const before = old === null ? null : orderSlot.peek(old);
+  const after = orderSlot.peek(b);
+  if (before === null || after === null) return;
+  if (before.every((l, i) => l === after[i])) return;
+  Object.assign(ui.cursor, followedCursor(before, after, ui.cursor));
+  if (ui.selected !== undefined) ui.selected = [];
+  reorderUi.of(ui).drag = null;
 }

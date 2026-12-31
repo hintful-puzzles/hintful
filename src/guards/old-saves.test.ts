@@ -100,10 +100,12 @@ const PLAYER_FIELDS = [
   "count",
 ] as const;
 
-/** A field a fill mode holds in its own slot of the board, under the name the
- * committed positions call it by. */
+/** A field a fill mode or extra holds in its own slot of the board, under the
+ * name the committed positions call it by. */
 const MODE_FIELDS: Readonly<Record<string, string>> = {
   chain: modeField("follow"),
+  dividers: modeField("dividers"),
+  order: modeField("order"),
   joins: modeField("sequence"),
   turned: modeField("turning"),
 };
