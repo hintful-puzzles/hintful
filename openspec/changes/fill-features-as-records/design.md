@@ -5,6 +5,35 @@ squares, a strip with a cursor of its own, a row of clues). The record is
 settled from them, and the rest follow only if the pilot leaves fewer files
 naming each. If it does not, stop there, say so here, and keep the slots.
 
+**The rest follow** (2026-12-31). Files of `src/engine/fill/` naming each,
+outside its own modules and the tests, before and after: `picks` 9 and 3,
+`band` 11 and 5, `counts` 11 and 3. What is left is `play.ts`, which declares the field,
+`mode-keys.ts`, which says the modes that take it, `extras.ts`, which lists
+the record, and for the band `features.ts` and `numbers/mode.ts`, whose hint
+gesture and arrow keys go into it.
+
+## The record
+
+The record is an **extra** (`FillExtra`, `extra.ts`), listed in `extras.ts`.
+It is not called a feature, because in this directory a feature is already one
+of the letters a set of Subsets has (`play.numbers.features`, `features.ts`).
+
+- Of a board's `play:` alone: `has`, `start`, `won`, `prefs`, `records` (what
+  the text copy prints) and `colors`.
+- On one game's grid, from `drawn(look)`: `beneath`, `overGaps`, `press`,
+  `lit` and `inkOf`. A record's own code reaches further through `drawnOf`,
+  which gives back the type its `drawn` returned (`DrawnBand`).
+- A field is added when a feature that moves needs it, never ahead.
+
+What moving the three settled:
+
+- **A board has one thing beneath it**, so the draw state keeps one lane for
+  it (`ds.beneath`) where five features each had one.
+- **The setup hands an extra's colors to the palette.** `palette.ts` cannot
+  import `extras.ts`: the extras' painters import its slots.
+- **An extra answers a press before the mode sees it**, so `pressReads` puts
+  out a lit item, as the mode's input would have.
+
 ## What stays central
 
 - **The order tiles are painted in**, and the order presses are offered in:

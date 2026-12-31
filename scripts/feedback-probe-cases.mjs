@@ -4423,7 +4423,7 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/number-picks.ts",
-    testedVia: "src/engine/fill/buttons/buttons.ts",
+    testedVia: "src/engine/fill/game.ts",
     cases: [
       {
         within: "toggle",
@@ -4476,10 +4476,10 @@ export const MODULES = [
     testedVia: "src/engine/fill/game.ts",
     cases: [
       {
-        within: "changedState",
+        within: "endHelp",
         why: "the picked numbers stay lit on the solved board",
-        find: "ui.picks = [null, null];",
-        replace: "ui.picks = [...ui.picks];",
+        find: "for (const extra of helped) extra.won?.(ui);",
+        replace: "for (const extra of helped) void extra;",
       },
     ],
   },

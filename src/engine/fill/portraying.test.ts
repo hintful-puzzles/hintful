@@ -18,6 +18,7 @@ import { driveMidend } from "../testing/drive-midend.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";
+import { countsUi } from "./counts/counts.ts";
 import { fillGame } from "./game.ts";
 import type { FillUi } from "./play.ts";
 
@@ -226,7 +227,7 @@ describe("a row of counts read in the player's style", () => {
     const placed = total.item.map((v) => b.values.filter((x) => x === v).length);
     const read = (style: number) => {
       const ui = game.newUi(b);
-      ui.countStyle = style;
+      countsUi.of(ui).style = style;
       return countsOf(b, ui).map((op) => op.text);
     };
     const minus = (n: number) => (n < 0 ? `−${-n}` : String(n));

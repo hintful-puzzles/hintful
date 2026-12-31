@@ -2848,7 +2848,7 @@
             },
             "counts": {
               "type": "object",
-              "description": "Clues at the board the deal derives, each drawn as a row of counts beneath the board (`engine/fill/counts.ts`), by kind the field whose value is a value the player places: each record that value's piece and its last field's number, red where the rules break it. A press on a record's piece or number places its value in the selected square, as its key does. The row is as wide as the board and its right margin, and a record whose value is all placed is gray.",
+              "description": "Clues at the board the deal derives, each drawn as a row of counts beneath the board (`engine/fill/counts/`), by kind the field whose value is a value the player places: each record that value's piece and its last field's number, red where the rules break it. A press on a record's piece or number places its value in the selected square, as its key does. The row is as wide as the board and its right margin, and a record whose value is all placed is gray.",
               "additionalProperties": {
                 "type": "string"
               }
@@ -2859,7 +2859,7 @@
             },
             "band": {
               "const": true,
-              "description": "On a board of `numbers`, every value a square can hold drawn as a band beneath the board (`engine/fill/band.ts`, upstream subsets.c's tally of the sets), laid as a `list`'s records are: each value its glyph, or where the values are `features`, its letters with `_` for each it lacks; gray where a square holds it, red where more than one does. Not beside a `list` or `counts`, which are drawn there too."
+              "description": "On a board of `numbers`, every value a square can hold drawn as a band beneath the board (`engine/fill/band/`, upstream subsets.c's tally of the sets), laid as a `list`'s records are: each value its glyph, or where the values are `features`, its letters with `_` for each it lacks; gray where a square holds it, red where more than one does. Not beside a `list` or `counts`, which are drawn there too."
             },
             "carry": {
               "const": true,

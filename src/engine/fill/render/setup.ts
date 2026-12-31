@@ -8,12 +8,12 @@ import type { Painter } from "../../render/pieces/index.ts";
 import type { Partition } from "../../solve/describe-runtime.ts";
 import { aimRules } from "../aim-drag.ts";
 import { rulesOf } from "../answer.ts";
-import { type BandGrid, bandText, bandValues } from "../band.ts";
 import type { ClueKind } from "../board.ts";
 import { type FillBoard, listOf, spaceOf, writesRows } from "../board.ts";
-import { countedOf } from "../counts.ts";
 import { discKindsOf, discPlaceOf } from "../discs.ts";
 import { endsOf } from "../exits.ts";
+import type { ExtraOn } from "../extra.ts";
+import { drawExtras, extraColors } from "../extras.ts";
 import {
   aimedKind,
   type ClueMax,
@@ -26,7 +26,7 @@ import { boardGlyphs, clueDrawn } from "../glyphs.ts";
 import { tallyIn } from "../params/tally.ts";
 import type { FillPlay, FillUi } from "../play.ts";
 import { opensCells } from "../probe.ts";
-import { LIST_HEIGHT, listedOf, listPixels, listRows } from "../record-list.ts";
+import { listedOf } from "../record-list.ts";
 import type { FillLook } from "../render.ts";
 import type { SearchedFillModule } from "../search.ts";
 import { type MarginSides, marginSidesOf } from "../value-margin.ts";
@@ -34,7 +34,6 @@ import { walledPlayedWhole } from "../walled.ts";
 import {
   type Beneath,
   boxesBeneath,
-  countsBeneath,
   type FillMetrics,
   fillMetrics,
   listBeneath,
@@ -92,22 +91,34 @@ function wallValue(play: FillPlay): number {
   );
 }
 
-/** At most one thing is drawn beneath the board: a row of counts, a tally, a
- * list or a band. */
-function checkBeneath(
-  counted: boolean,
-  tallied: boolean,
-  listed: boolean,
-  banded: boolean,
-): void {
-  if (counted && tallied)
-    throw new Error("play: a tally and a row of counts both beneath the board");
-  if (listed && (counted || tallied))
-    throw new Error("play: a list and a tally or a row of counts beneath the board");
-  if (banded && (listed || counted || tallied))
-    throw new Error(
-      "play: a band and a list, a tally or a row of counts beneath the board",
-    );
+/** At most one of `names` is drawn beneath the board. */
+function checkBeneath(names: readonly (string | null)[]): void {
+  const drawn = names.filter((name) => name !== null);
+  if (drawn.length > 1)
+    throw new Error(`play: ${drawn.join(" and ")} both beneath the board`);
+}
+
+/** The palette of a board that draws the clue kinds `kinds`. */
+function paletteOf(
+  module: FillRenderModule,
+  play: FillPlay,
+  kinds: ClueKinds,
+): FillPalette {
+  const { walled, numbers, centered, disced, discPlace, spelledLetters, opening } =
+    kinds;
+  return fillPalette(play, {
+    numbered: numbers.length > 0,
+    walled: walled !== undefined,
+    onEdges: module.answerSort === "edge",
+    filled: walled !== undefined && !walledPlayedWhole(module),
+    centered,
+    cornered: disced && discPlace === "points",
+    darkSquares: spelledLetters !== null,
+    probed: module.probed !== undefined,
+    trap: opening?.trap ?? null,
+    placed: module.probed?.places !== undefined,
+    extras: extraColors(play),
+  });
 }
 
 export function fillSetup(
@@ -119,24 +130,11 @@ export function fillSetup(
   const kinds = clueKindsOf(module, look);
   const glyphs = glyphsOf(module, look, play);
   const marks = marksOf(module, play);
-  const { walled, numbers, centered, disced, discPlace, spelledLetters, opening } =
-    kinds;
-  const pal: FillPalette = fillPalette(play, {
-    numbered: numbers.length > 0,
-    walled: walled !== undefined,
-    onEdges: module.answerSort === "edge",
-    filled: walled !== undefined && !walledPlayedWhole(module),
-    centered,
-    cornered: disced && discPlace === "points",
-    darkSquares: spelledLetters !== null,
-    probed: module.probed !== undefined,
-    trap: opening?.trap ?? null,
-    placed: module.probed?.places !== undefined,
-  });
+  const pal = paletteOf(module, play, kinds);
   const metrics: FillMetrics = fillMetrics({
     penciled: marks.penciled,
     covers: play.covers !== undefined,
-    pointed: disced && discPlace === "points",
+    pointed: kinds.disced && kinds.discPlace === "points",
     lineLabels: glyphs.labelStart !== null,
     listed: kinds.lineLists.length > 0,
     margined: kinds.margined,
@@ -147,9 +145,19 @@ export function fillSetup(
     gapped: kinds.gapped,
     hexagon: kinds.hexagon,
   });
-  const beneath = beneathSetup(module, { play, kinds, glyphs, pal, metrics });
   const readers = boardReaders(module, kinds);
+  const { glyphOf, features } = glyphs;
+  const extras = drawExtras({
+    module,
+    play,
+    metrics,
+    glyphOf,
+    features,
+    marginValues: readers.marginValues,
+  });
+  const beneath = beneathSetup(module, { play, kinds, pal, extras });
   return {
+    extras,
     ...kindFields(kinds),
     ...markFields(marks),
     ...beneath,
@@ -161,11 +169,11 @@ export function fillSetup(
     /** The board is drawn in the order the player gives its lines
      * (`order.ts`). */
     ordered: play.order === true,
-    glyphOf: glyphs.glyphOf,
+    glyphOf,
     glyphClues: glyphs.glyphClues,
     /** Whether a hint's step rings notes: one suggesting a row does. */
     ringsNotes: writesRows(module),
-    features: glyphs.features,
+    features,
     pal,
     metrics,
     tallyCounts: tallyCounts,
@@ -382,31 +390,29 @@ function tallyCounts(b: FillBoard, kind: ClueKind, count: string): readonly numb
   ];
 }
 
-/** What is drawn beneath a board: its tally, its row of counts, its list, its
- * band or its boxes; and where each broken clue is drawn. */
+/** What is drawn beneath a board: its tally, its list, its boxes or an extra's;
+ * and where each broken clue is drawn. */
 function beneathSetup(
   module: FillRenderModule,
   {
     play,
     kinds,
-    glyphs,
     pal,
-    metrics,
+    extras,
   }: {
     readonly play: FillPlay;
     readonly kinds: ClueKinds;
-    readonly glyphs: ReturnType<typeof glyphsOf>;
     readonly pal: FillPalette;
-    readonly metrics: FillMetrics;
+    readonly extras: readonly ExtraOn[];
   },
 ) {
   const { boxed } = kinds;
-  const { glyphOf, features } = glyphs;
+  const added = extras.flatMap(({ drawn }) =>
+    drawn.beneath === undefined ? [] : [drawn.beneath],
+  );
   /** The board's tally of pieces (`deal.tally`), drawn beneath it as the
    * piece whose painter runs; `null` where it deals none. */
   const tallied = talliedOf(module, pal);
-  /** The clue at the board drawn as a row of counts beneath it, or `null`. */
-  const counted = countedOf(play);
   /** The clue at the board drawn as a list beneath it, or `null`. */
   const listed = listedOf(play);
   const breachPlaces = breachPlacesOf(module.deal ?? null, kinds.onEdges, [
@@ -416,7 +422,12 @@ function beneathSetup(
     // A tally strikes a length found too often in the error color itself.
     [
       "beneath",
-      [counted?.kind ?? null, listed, boxed?.lengths ?? null, tallied?.kind ?? null],
+      [
+        ...added.map(({ breaks }) => breaks),
+        listed,
+        boxed?.lengths ?? null,
+        tallied?.kind ?? null,
+      ],
     ],
     ["line", [...kinds.lineClues, ...kinds.lineLists]],
     ["margin", kinds.valueMargins],
@@ -427,68 +438,28 @@ function beneathSetup(
     ["part", kinds.partKinds],
     ["badge", kinds.numbers],
   ]);
-  /** Whether the board draws the band of every value beneath it
-   * (`band.ts`). */
-  const banded = play.band === true;
-  checkBeneath(counted !== null, tallied !== null, listed !== null, banded);
-  /** Board `b`'s band at tile size `ts`, its margins `depth` deep: its
-   * values, each one's text, and where each lies, which the site draws and
-   * a press reads. */
-  const bandOf = (b: FillBoard, ts: number, depth: number) => {
-    const values = bandValues(module, b);
-    const glyph = glyphOf(b);
-    const texts = values.map((v) => bandText(v, glyph, features));
-    const across = metrics.spanTiles(b.w);
-    const at = metrics.beneathAt(ts, depth, b.h);
-    // A frame reaches past a value's text, the first column's into the
-    // board's left margin, so the area cleared does too.
-    const reach = Math.floor(ts / 4);
-    return {
-      values,
-      texts,
-      area: {
-        x: at.x - reach,
-        y: at.y,
-        w: Math.ceil(across * ts) + 2 * reach,
-        h: Math.ceil(LIST_HEIGHT * ts),
-      },
-      pixels: listPixels(texts, across, ts, at.x, at.y),
-    };
-  };
-  /** Board `b`'s band as the keyboard walks it: its values and its rows,
-   * laid as the site lays them. */
-  const bandGrid = (b: FillBoard): BandGrid => {
-    const values = bandValues(module, b);
-    const glyph = glyphOf(b);
-    const texts = values.map((v) => bandText(v, glyph, features));
-    return { values, rows: listRows(texts, metrics.spanTiles(b.w)) };
-  };
-  /** What a board `w` wide draws beneath it but its tally: its row of counts,
-   * its list, or its band, as wide as the board. */
+  checkBeneath([
+    tallied === null ? null : "a tally",
+    listed === null ? null : "a list",
+    boxed === null ? null : "boxes",
+    ...added.map(({ name }) => name),
+  ]);
+  /** What a board `w` wide draws beneath it but its tally. */
   const untalliedBeneath = (w: number): Beneath | null =>
-    counted !== null
-      ? countsBeneath(w)
-      : listed !== null
-        ? listBeneath(w)
-        : banded
-          ? listBeneath(metrics.spanTiles(w))
-          : boxed !== null
-            ? boxesBeneath(w)
-            : null;
-  /** What board `b` draws beneath it: its tally, its row of counts, or its
-   * list. */
+    listed !== null
+      ? listBeneath(w)
+      : boxed !== null
+        ? boxesBeneath(w)
+        : (added[0]?.size(w) ?? null);
+  /** What board `b` draws beneath it. */
   const beneathOf = (b: FillBoard): Beneath | null =>
     tallied !== null
       ? tallyBeneath(tallyCounts(b, tallied.kind, tallied.count), b.w)
       : untalliedBeneath(b.w);
   return {
     tallied,
-    counted,
     listed,
     breachPlaces,
-    banded,
-    bandOf,
-    bandGrid,
     untalliedBeneath,
     beneathOf,
   };

@@ -54,8 +54,8 @@ export const recordList: FillSite = {
         (k === held ? HELD : 0),
     );
     const key = states.join(",");
-    if (ds.recordList.shown === key) return;
-    ds.recordList.shown = key;
+    if (ds.beneath.shown === key) return;
+    ds.beneath.shown = key;
     const ts = ds.tileSize;
     const texts = recordTexts(b, kind, cx.glyphOf(b));
     const { x, y } = cx.metrics.beneathAt(ts, lay.f.depth, b.h);

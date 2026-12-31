@@ -39,6 +39,7 @@ import { decodeDesc } from "./desc.ts";
 import { pointOfElement } from "./edge-target.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
+import { picksUi } from "./number-picks.ts";
 import { newFillUi } from "./play.ts";
 import { COL_ERRTEXT, fillPalette, fillSlots } from "./render/palette.ts";
 import type { WallsSample } from "./sample.ts";
@@ -395,14 +396,14 @@ describe("the numbers the player picks, two at once", () => {
     expect(press(ui, key(5))).toBeNull();
     press(ui, key(0));
     press(ui, key(2));
-    expect(ui.picks).toEqual([0, 2]);
+    expect(picksUi.of(ui).held).toEqual([0, 2]);
     // With both picks held, a third number picks nothing.
     press(ui, key(1));
-    expect(ui.picks).toEqual([0, 2]);
+    expect(picksUi.of(ui).held).toEqual([0, 2]);
     press(ui, key(0));
-    expect(ui.picks).toEqual([null, 2]);
+    expect(picksUi.of(ui).held).toEqual([null, 2]);
     press(ui, key(1));
-    expect(ui.picks).toEqual([1, 2]);
+    expect(picksUi.of(ui).held).toEqual([1, 2]);
   });
 
   it("picks by a right press on a square's middle, and leaves an edge its verb", () => {
@@ -411,7 +412,7 @@ describe("the numbers the player picks, two at once", () => {
     const x = border + 3.5 * 32;
     const y = border + 16;
     expect(press(ui, RIGHT_BUTTON, { x, y })).toBe(UI_UPDATE);
-    expect(ui.picks).toEqual([1, null]);
+    expect(picksUi.of(ui).held).toEqual([1, null]);
     expect(press(ui, RIGHT_BUTTON, { x: x - 12, y })).toMatchObject({
       set: [expect.any(Number), NONE],
     });
@@ -434,11 +435,11 @@ describe("the numbers the player picks, two at once", () => {
   it("drops the picks when the board is solved", () => {
     const { board: open } = dealt(3, matching.TIER.easy, "picked");
     const ui = game.newUi(open);
-    ui.picks = [1, null];
+    picksUi.of(ui).held = [1, null];
     const answer = game.solve?.(open, open);
     if (answer?.ok !== true) throw new Error("the board has no answer");
     game.changedState?.(ui, open, game.executeMove(open, answer.move));
-    expect(ui.picks).toEqual([null, null]);
+    expect(picksUi.of(ui).held).toEqual([null, null]);
   });
 });
 

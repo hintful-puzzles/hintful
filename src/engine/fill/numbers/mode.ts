@@ -3,7 +3,9 @@
 
 import type { Point } from "../../contract/types.ts";
 import { newCursor } from "../../input/pointer.ts";
+import { band } from "../band/extra.ts";
 import { notesDealtFull } from "../board.ts";
+import { drawnOf } from "../extra.ts";
 import {
   type FillMode,
   type ModeBoard,
@@ -52,9 +54,7 @@ function sitesOf(
           features: {
             slotsOf: render.featureSlots,
             lettersOf: render.featureLetters,
-            bandGrid: render.bandGrid,
-            bandPoint: render.bandPoint,
-            badgePoint: render.badgePoint,
+            band: drawnOf(render.extras ?? [], band),
           },
         }),
     ...(aimed === null ? {} : { parts: aimed }),

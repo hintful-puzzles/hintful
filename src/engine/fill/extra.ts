@@ -1,0 +1,123 @@
+/**
+ * What an extra is: something a description's `play:` puts on a board beside
+ * what the board's mode gives it, the same in every mode drawn on the grid. An
+ * extra is one record, listed in `extras.ts`; the shared modules run the list
+ * and name none. (`play.numbers.features` are something else: the sets a
+ * board's values are, `features.ts`.)
+ */
+
+import type { GamePref, UiUpdate } from "../contract/game.ts";
+import type { Color, Point } from "../contract/types.ts";
+import { type SlotOf, uiSlot } from "../input/ui-slot.ts";
+import type { TileCache } from "../render/tile-cache.ts";
+import type { FillBoard } from "./board.ts";
+import type { FillMove } from "./notes.ts";
+import type { FillPlay, FillUi } from "./play.ts";
+import type { Beneath, FillMetrics } from "./render/geometry.ts";
+import type { FillRenderModule, FillSetup } from "./render/setup.ts";
+import type { SiteFrame } from "./render/sites/site.ts";
+
+/** An extra's part of the `Ui` (`input/ui-slot.ts`), under its own key. */
+export const extraSlot = <T extends object>(key: string): SlotOf<FillUi, T> =>
+  uiSlot<FillUi, T>("fill", key);
+
+/** A record of a clue at the board, as the text copy prints it: a value, and
+ * the number beside it. */
+export interface BoardRecord {
+  readonly value: number;
+  readonly count: number;
+}
+
+/** What an extra colors, each where its slot is in every board's palette
+ * (`render/palette-slots.ts`). */
+export interface ExtraColors {
+  /** The inks {@link DrawnExtra.inkOf} gives numbers. */
+  readonly numberInks?: readonly Color[];
+  /** Whether it draws what is all placed in the done gray. */
+  readonly graysPlaced?: true;
+  /** The wash of the squares {@link DrawnExtra.lit} names. */
+  readonly spotlight?: Color;
+}
+
+/** What an extra is drawn on: one game's look. */
+export interface ExtraLook {
+  readonly module: FillRenderModule;
+  readonly play: FillPlay;
+  readonly metrics: FillMetrics;
+  readonly glyphOf: FillSetup["glyphOf"];
+  readonly features: FillSetup["features"];
+  marginValues(b: FillBoard): number;
+}
+
+/** A press or a key, before the mode sees it: at `p` on the canvas, the board
+ * drawn at tile size `ts`. */
+export interface ExtraPress {
+  readonly b: FillBoard;
+  readonly ui: FillUi;
+  readonly ts: number;
+  readonly p: Point;
+  /** As it came, its modifiers on it. */
+  readonly button: number;
+}
+
+/** What an extra makes of a press: an answer, the key of a value in the
+ * press's place, or `pass`, which leaves it to the rest of the board. */
+export type ExtraAnswer =
+  FillMove | UiUpdate | null | "pass" | { readonly types: number };
+
+/** An extra on one game's grid. */
+export interface DrawnExtra {
+  /** What it draws beneath the board, where a board has at most one thing. */
+  readonly beneath?: {
+    /** What an error calls it. */
+    readonly name: string;
+    /** The clue kind drawn there, whose broken records it marks; `null` where
+     * it draws no clue. */
+    readonly breaks: string | null;
+    /** The room it takes beneath a board `w` wide. */
+    size(w: number): Beneath;
+    paint(f: SiteFrame): void;
+  };
+  /** What it draws over the gaps between squares, which clear theirs whole. */
+  readonly overGaps?: {
+    /** What a new drawing of board `b` keeps of it. */
+    tiles(b: FillBoard): TileCache;
+    paint(f: SiteFrame, tiles: TileCache): void;
+  };
+  press?(press: ExtraPress): ExtraAnswer;
+  /** The squares it lights, over every highlight. */
+  lit?(b: FillBoard, ui: FillUi): Iterable<number>;
+  /** Which of its inks the number on square `c` takes, from 1, or 0. */
+  inkOf?(b: FillBoard, ui: FillUi, c: number): number;
+}
+
+/** An extra. */
+export interface FillExtra<D extends DrawnExtra = DrawnExtra> {
+  /** Whether a board of `play` has it. */
+  has(play: FillPlay): boolean;
+  /** Puts what it keeps in a new `Ui`. */
+  start?(ui: FillUi): void;
+  /** Ends what helped find the answer, which a finished board shows without
+   * it. */
+  won?(ui: FillUi): void;
+  prefs?(play: FillPlay): readonly GamePref<FillUi>[];
+  /** The records the text copy prints beneath the grid. */
+  records?(play: FillPlay): (b: FillBoard) => readonly BoardRecord[];
+  readonly colors?: ExtraColors;
+  drawn?(look: ExtraLook): D;
+}
+
+/** An extra a board has, as its grid draws it. */
+export interface ExtraOn {
+  readonly extra: FillExtra;
+  readonly drawn: DrawnExtra;
+}
+
+/** `extra` as drawn among `on`, `null` where the board has none. */
+export function drawnOf<D extends DrawnExtra>(
+  on: readonly ExtraOn[],
+  extra: FillExtra<D>,
+): D | null {
+  const got = on.find((x) => x.extra === extra);
+  return got === undefined ? null : (got.drawn as D);
+}

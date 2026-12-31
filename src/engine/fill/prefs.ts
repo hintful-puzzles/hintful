@@ -1,7 +1,7 @@
 /**
  * The preferences any born fill game may offer, each from what its `play`
  * declares: a wash, a cover, highlights, the note-taking cell's, pictures
- * against glyphs, typing along a list, the counts' style and the raised look.
+ * against glyphs, typing along a list and the raised look; then each extra's.
  * A mode's own are in its directory.
  */
 
@@ -13,7 +13,7 @@ import {
   stickyPencilPref,
 } from "../hint/pencil-prefs.ts";
 import { notesDealtFull, writesRows } from "./board.ts";
-import { COUNT_STYLES, countStyleOf } from "./counts.ts";
+import { extrasOf } from "./extras.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 
 /** A boolean preference on the Ui, by its field. */
@@ -44,7 +44,12 @@ interface PrefsModule {
 /** The preferences of a board played as `play` says, whose module has the
  * `units` and the techniques run as a value is placed (`placing`) given. */
 export function fillPrefs(module: PrefsModule, play: FillPlay): GamePref<FillUi>[] {
-  return [...markPrefs(play), ...notesPrefs(module, play), ...glyphPrefs(play)];
+  return [
+    ...markPrefs(play),
+    ...notesPrefs(module, play),
+    ...glyphPrefs(play),
+    ...extrasOf(play).flatMap((extra) => extra.prefs?.(play) ?? []),
+  ];
 }
 
 /** The wash, aim rings, button order, cover and highlights. */
@@ -124,8 +129,7 @@ function notesPrefs(module: PrefsModule, play: FillPlay): GamePref<FillUi>[] {
   ];
 }
 
-/** Pictures against glyphs, typing along a list, the counts' style and the
- * raised look. */
+/** Pictures against glyphs, typing along a list and the raised look. */
 function glyphPrefs(play: FillPlay): GamePref<FillUi>[] {
   return [
     ...(play.numbers?.pictures?.pref === undefined
@@ -161,19 +165,6 @@ function glyphPrefs(play: FillPlay): GamePref<FillUi>[] {
             },
           }),
         )),
-    ...(play.countStyle === undefined
-      ? []
-      : [
-          {
-            ...play.countStyle,
-            type: "choices",
-            choices: [...COUNT_STYLES],
-            get: (ui: FillUi) => countStyleOf(play, ui),
-            set: (ui: FillUi, v: number) => {
-              ui.countStyle = v;
-            },
-          } satisfies GamePref<FillUi>,
-        ]),
     ...(play.numbers?.raised !== true
       ? []
       : [

@@ -6,8 +6,17 @@
 
 import { type AnswerReading, status } from "./answer.ts";
 import type { FillBoard, FillModule } from "./board.ts";
+import type { FillExtra } from "./extra.ts";
+import { extrasOf } from "./extras.ts";
 import { boardCellOf, followedCursor } from "./order.ts";
 import { type FillPlay, type FillUi, panelLights } from "./play.ts";
+
+/** Ends what `helped` keep, and a lit item: they helped find the answer, which
+ * the finished board shows without them. */
+function endHelp(helped: readonly FillExtra[], ui: FillUi): void {
+  for (const extra of helped) extra.won?.(ui);
+  if (ui.spotItem !== undefined) ui.spotItem = null;
+}
 
 /** `changedState` for the game of `module`, to spread into it: nothing on a
  * board whose `Ui` holds no such thing. */
@@ -21,12 +30,13 @@ export function fillChanged(
   changedState?: (ui: FillUi, old: FillBoard | null, b: FillBoard) => void;
 } {
   const gathers = play.select === "any";
+  const helped = extrasOf(play).filter((extra) => extra.won !== undefined);
   if (
     play.notes !== true &&
     play.order !== true &&
     !gathers &&
     ended === null &&
-    play.picks === undefined &&
+    helped.length === 0 &&
     !panelLights(play)
   )
     return {};
@@ -38,12 +48,8 @@ export function fillChanged(
         status(module, reading, old) !== "solved" &&
         status(module, reading, b) === "solved";
       ended?.(ui, won);
-      // The picks and a lit item helped find the answer, which the finished
-      // board shows without them.
-      if ((ui.picks !== undefined || ui.spotItem !== undefined) && won()) {
-        if (ui.picks !== undefined) ui.picks = [null, null];
-        if (ui.spotItem !== undefined) ui.spotItem = null;
-      }
+      if ((helped.length > 0 || ui.spotItem !== undefined) && won())
+        endHelp(helped, ui);
       // A move ends a gathered selection, an undo's or a hint's too.
       if (gathers) Object.assign(ui, { selected: [], keySweep: false });
       // The cursor stays on its row and column wherever the order moved

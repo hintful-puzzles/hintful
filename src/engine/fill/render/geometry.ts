@@ -12,7 +12,6 @@ import type { MarkBand } from "../../render/hint-mark.ts";
 import { pencilIndicatorReach } from "../../render/pencil-indicator.ts";
 import { walledBoxes } from "../../render/region-walls.ts";
 import { hexShift, inHexagon } from "../../solve/describe-runtime.ts";
-import { COUNTS_HEIGHT, countsAcross } from "../counts.ts";
 import { BOXES_HEIGHT } from "../record-boxes.ts";
 import { LIST_HEIGHT } from "../record-list.ts";
 import { tallyAcross, tallyHeight } from "../tally-display.ts";
@@ -118,8 +117,7 @@ export function fillMetrics(shape: FillShape) {
    * by exactly half a tile. */
   const tileOf = (ts: number): number => (hexagon ? ts & ~1 : ts);
   /** The canvas a board `w` by `h` whose margin heads `values` values takes
-   * at tile size `ts`, with what is drawn `beneath` it where anything is:
-   * the tally, its pieces as long as they are, or a row of counts. */
+   * at tile size `ts`, with what is drawn `beneath` it where anything is. */
   const canvasOf = (
     { w, h }: { readonly w: number; readonly h: number },
     values: number,
@@ -179,12 +177,6 @@ export interface Beneath {
 export const tallyBeneath = (counts: readonly number[], w: number): Beneath => ({
   across: tallyAcross(counts, w),
   height: tallyHeight(counts, w),
-});
-
-/** A row of counts beneath a board `w` wide. */
-export const countsBeneath = (w: number): Beneath => ({
-  across: countsAcross(w),
-  height: COUNTS_HEIGHT,
 });
 
 /** A list beneath a board `w` wide, as wide as it. */

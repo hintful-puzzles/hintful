@@ -123,12 +123,12 @@ export interface FillPlay {
   readonly done?: Readonly<Record<string, string>>;
   /** The clues at the board drawn as a row of counts beneath it, by kind the
    * field whose value a record's piece shows and a press on it places
-   * (`counts.ts`). */
+   * (`counts/`). */
   readonly counts?: Readonly<Record<string, string>>;
   /** The clue at the board whose records are lists, drawn as a list beneath
    * it (`record-list.ts`). */
   readonly list?: string;
-  /** Whether every value is drawn as a band beneath the board (`band.ts`). */
+  /** Whether every value is drawn as a band beneath the board (`band/`). */
   readonly band?: true;
   /** Whether a drag carries a cell's value, or its notes where it holds
    * none, to the cell it is let go on (`carry.ts`). */
@@ -150,7 +150,7 @@ export interface FillPlay {
     readonly start: readonly number[];
     readonly end: readonly number[];
   };
-  /** The player's preference for how the row of counts reads (`counts.ts`'s
+  /** The player's preference for how the row of counts reads (`counts/`'s
    * `COUNT_STYLES`), by its key and name; absent, each count is its total. */
   readonly countStyle?: { readonly kw: string; readonly name: string };
   /** The sign drawn after the number of each clue kind at a dealt
@@ -507,10 +507,6 @@ export interface FillUi {
   /** On such a board, whether the player has the rings shown
    * (`FillPlay.links.rings`): unset is on. */
   aimRings?: boolean;
-  /** On a board whose numbers the player picks (`FillPlay.picks`), each
-   * pick's number, `null` where it holds none. A pick keeps its place, so
-   * its color, while the other changes. */
-  picks?: [number | null, number | null];
   /** On a board with a reference aid that lights squares ({@link panelLights}),
    * the item picked, by its key in the panel; `null`
    * where none is. */
@@ -597,14 +593,6 @@ export interface FillUi {
   /** On a board whose values are features (`numbers.features`), the slot of
    * the cursor's square the cursor is on (`features.ts`). */
   slot?: number;
-  /** On a board with a band of every value (`band.ts`), the value whose
-   * squares are spotlit, 0 where none is; and the square in focus, by its
-   * badge, whose notes the band strikes from, -1 where none is. */
-  spotlit?: number;
-  focus?: number;
-  /** On a board with a band, the value the keyboard cursor is on in it, by
-   * its index there, -1 where the cursor is on the board. */
-  bandAt?: number;
   /** On a board whose pieces all point (`glyphs.ts`'s `waysOf`), what Enter
    * or Space armed the selection to take from the next arrow key: a value,
    * or a note; `null` where nothing is armed. */
@@ -612,9 +600,6 @@ export interface FillUi {
   /** On a board whose values are carried (`FillPlay.carry`), what the
    * pointer holds, `null` where it holds nothing. */
   carry?: Carried | null;
-  /** On a board whose counts' style is a preference (`FillPlay.countStyle`),
-   * the player's choice, by its index in `COUNT_STYLES`. */
-  countStyle?: number;
   /** On a board typed along its list's sites (`FillPlay.along`): the way a
    * typed value moves the selection; the record of the list picked up,
    * `-1` where none is; and the two preferences, moving the selection and

@@ -20,6 +20,7 @@ import {
 import { INK } from "../../color/palette.ts";
 import type { Color } from "../../contract/types.ts";
 import { CHAIN_COLORS } from "../../mechanics/line-chains.ts";
+import type { ExtraColors } from "../extra.ts";
 import { type FillPlay, lights } from "../play.ts";
 
 /** The fills a dealt partition's parts take: the region palette's first four,
@@ -54,7 +55,12 @@ const pencils = (play: FillPlay): boolean =>
  * selection, typed entries and notes, the done gray, the sites' washes, the
  * highlights, the strikes and the finished shade; with the flags that place
  * them. */
-export function markSlots(play: FillPlay, COL_WASH: number, cornered: boolean) {
+export function markSlots(
+  play: FillPlay,
+  COL_WASH: number,
+  cornered: boolean,
+  extras: ExtraColors,
+) {
   /** On a board of numbers (`play.numbers`), the selected cell's wash and a
    * number the player typed, after the wash's slot where the board has one. */
   const typed = play.numbers !== undefined;
@@ -75,13 +81,12 @@ export function markSlots(play: FillPlay, COL_WASH: number, cornered: boolean) {
   const COL_PENCIL_BODY = COL_PENCIL + 1;
   /** Where the player marks clues done (`play.done`, a board of numbers'),
    * a done clue's gray, after the notes' slots where the board keeps them;
-   * a row of counts grays a value all placed in it too, and a list a record
-   * it strikes, and a band a value placed. */
+   * a list grays a record it strikes in it too, and an extra what is all
+   * placed. */
   const marksDone =
     Object.keys(play.done ?? {}).length > 0 ||
-    Object.keys(play.counts ?? {}).length > 0 ||
     play.list !== undefined ||
-    play.band === true;
+    extras.graysPlaced === true;
   const COL_DONE = notes ? COL_PENCIL_BODY + 1 : COL_ENTRY + 1;
   /** Where typing goes along the list's sites (`play.along`), the washes of
    * the row's site and the column's through the selection, the ink on
@@ -105,12 +110,12 @@ export function markSlots(play: FillPlay, COL_WASH: number, cornered: boolean) {
         ? COL_DONE + 1
         : COL_DONE;
   /** A struck part's glyph (`play.click.strike`), past the highlights and
-   * the band's spotlight. */
+   * the spotlight. */
   const struck = typeof play.click === "object" && play.click.strike !== undefined;
   const COL_STRIKE =
     COL_HIGHLIGHT_PAINT +
     (play.highlights?.length ?? 0) +
-    (play.band === true || lights(play) ? 1 : 0);
+    (extras.spotlight !== undefined || lights(play) ? 1 : 0);
   /** On a board that keeps notes, the ink a hint strikes one in
    * (`HINT_STRIKE`), past the struck part's glyph where the board has one. */
   const COL_HINT_STRIKE = struck ? COL_STRIKE + 1 : COL_STRIKE;
@@ -153,14 +158,16 @@ export const tintFills = (play: FillPlay): readonly Color[] =>
         : [];
 
 /** The slots of the pieces and the scores, from `COL_FINISHED`: the tints,
- * the drag, the picks, strokes, stones, chains, squares, the probe's and
- * the check's, and a score's pegs; with the flags that place them. */
+ * the drag, the extras' number inks (`inks` of them), strokes, stones, chains,
+ * squares, the probe's and the check's, and a score's pegs; with the flags
+ * that place them. */
 export function pieceSlots(
   play: FillPlay,
   COL_FINISHED: number,
   centered: boolean,
   darkSquares: boolean,
   trap: string | null,
+  inks: number,
 ) {
   /** The colored clues' fills (`play.colored`), or the shapes'
    * (`play.shapes`), past the finished shade. */
@@ -181,20 +188,17 @@ export function pieceSlots(
   /** A finished region holding a dark clue at a center (Galaxies' black
    * dot), past the drag's color. */
   const COL_DARK_FINISHED = COL_DRAG + 1;
-  /** The two picks' numbers (`play.picks`), past the slots above it uses. */
-  const COL_PICK =
+  /** The inks an extra gives numbers, past the slots above it uses. */
+  const COL_NUMBER_INK =
     centered && play.closed === true
       ? COL_DARK_FINISHED + 1
       : aiming
         ? COL_DRAG + 1
         : COL_DRAG;
-  /** A board of drawn lines picks no number, so its stroke's colors are
-   * where the picks' would be. */
-  const COL_STROKE = COL_PICK;
-  /** The stones' two colors (`play.stones`), past the stroke's or the
-   * picks' where the board has either. */
-  const COL_STONE =
-    COL_PICK + (play.trace === undefined && play.picks === undefined ? 0 : 2);
+  /** The stroke's two colors, past those inks. */
+  const COL_STROKE = COL_NUMBER_INK + inks;
+  /** The stones' two colors (`play.stones`), past the stroke's. */
+  const COL_STONE = COL_STROKE + (play.trace === undefined ? 0 : 2);
   /** Whether pieces of line take colors: by their numbers, or by the boxes
    * they fill. */
   const chained = play.trace?.numbered !== undefined || play.boxes !== undefined;
@@ -225,7 +229,7 @@ export function pieceSlots(
     aiming,
     COL_DRAG,
     COL_DARK_FINISHED,
-    COL_PICK,
+    COL_NUMBER_INK,
     COL_STROKE,
     COL_STONE,
     chained,

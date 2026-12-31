@@ -25,9 +25,9 @@ import {
   HINT_NUMBER,
   NUMBER_BROKEN,
   NUMBER_DONE,
+  NUMBER_INK_BITS,
+  NUMBER_INK_SHIFT,
   NUMBER_UNDER,
-  PICK_BITS,
-  PICK_SHIFT,
   TONE_SHIFT,
 } from "../tile-word.ts";
 import {
@@ -310,17 +310,17 @@ export function paintNumber(
   const covered = piece !== null || onEdge;
   const dark = piece?.painter.dark === true || onEdge;
   let color = dark ? pal.COL_NUMBER_LIGHT : COL_INK;
-  const pick = (tint >>> PICK_SHIFT) & PICK_BITS;
+  const ink = (tint >>> NUMBER_INK_SHIFT) & NUMBER_INK_BITS;
   // On an opened square a number is read by its own ink all game, and a
   // broken one by the wash under it.
   if (ground === "open") color = pal.COL_COUNT + ((clue.n - 1) % 8);
   else if (lineWord & NUMBER_BROKEN) {
     if (covered) dr.drawCircle(shown.origin, ts * 0.32, COL_ERROR, COL_ERROR);
     color = covered ? COL_ERRTEXT : COL_ERROR;
-  } else if (pick !== 0) {
+  } else if (ink !== 0) {
     // Inside a mistake's outline, which is inset an eighth of the square.
     if (covered) dr.drawCircle(shown.origin, (ts * 5) / 16, COL_CELL, COL_CELL);
-    color = pal.COL_PICK + pick - 1;
+    color = pal.COL_NUMBER_INK + ink - 1;
   } else if (lineWord & NUMBER_DONE)
     color = dark ? pal.COL_NUMBER_LIGHT_DONE : pal.COL_NUMBER_DONE;
   dr.drawText(shown.origin, shown.options, color, clue.text);

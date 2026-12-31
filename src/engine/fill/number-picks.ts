@@ -6,12 +6,18 @@
  */
 
 import { fromCoord } from "../board/geometry.ts";
+import { GREEN, RED } from "../color/colors.ts";
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { digitOf, RIGHT_BUTTON, stripModifiers } from "../input/pointer.ts";
 import type { ClueKind } from "./board.ts";
 import { type FillBoard, listOf } from "./board.ts";
+import { type ExtraPress, extraSlot, type FillExtra } from "./extra.ts";
 import type { FillUi } from "./play.ts";
+
+/** Each pick's number, `null` where it holds none. A pick keeps its place, so
+ * its color, while the other changes. */
+export const picksUi = extraSlot<{ held: [number | null, number | null] }>("picks");
 
 /** A press this near a square's center, as a share of its side, each way, is
  * on its number (upstream dominosa.c). */
@@ -20,11 +26,10 @@ const MIDDLE = 1 / 5;
 /** Picks `n`, or drops it where it is picked; with both picks holding others,
  * neither. */
 function toggle(ui: FillUi, n: number): void {
-  const picks = ui.picks ?? [null, null];
+  const picks = picksUi.of(ui).held;
   const at = picks.indexOf(n);
   const slot = at >= 0 ? at : picks.indexOf(null);
   if (slot >= 0) picks[slot] = at >= 0 ? null : n;
-  ui.picks = picks;
 }
 
 /** The number of kind `kind` on the square whose middle `p` is on, or `null`. */
@@ -44,16 +49,13 @@ function numberUnder(
   return v < 0 ? null : v;
 }
 
-/** A button on a board whose numbers the player picks, drawn `border` in at
- * tile size `ts`: a digit some square shows, or a right press on a square's
+/** A press on a board drawn `border` in, whose numbers of kind `kind` the
+ * player picks: a digit some square shows, or a right press on a square's
  * number. `"pass"` for any other, which is the board's. */
-export function pickArm(
-  b: FillBoard,
+function pickArm(
   kind: ClueKind,
-  ui: FillUi,
-  drawn: { readonly ts: number; readonly border: number },
-  p: Point,
-  button: number,
+  border: number,
+  { b, ui, ts, p, button }: ExtraPress,
 ): UiUpdate | null | "pass" {
   const bare = stripModifiers(button);
   const typed = digitOf(bare);
@@ -63,9 +65,37 @@ export function pickArm(
     return UI_UPDATE;
   }
   if (bare !== RIGHT_BUTTON) return "pass";
-  const n = numberUnder(b, kind, drawn.ts, drawn.border, p);
+  const n = numberUnder(b, kind, ts, border, p);
   if (n === null) return "pass";
   ui.cursor.visible = false;
   toggle(ui, n);
   return UI_UPDATE;
 }
+
+const start = (ui: FillUi): void => {
+  picksUi.put(ui, { held: [null, null] });
+};
+
+export const picks: FillExtra = {
+  has: (play) => play.picks !== undefined,
+  start,
+  won: start,
+  // Upstream Dominosa's two highlight colors.
+  colors: { numberInks: [RED, GREEN] },
+  drawn({ play, metrics, marginValues }) {
+    const kind = play.picks;
+    if (kind === undefined) throw new Error("play picks: the board has none");
+    return {
+      press: (press) => {
+        const { b, ts } = press;
+        const border = metrics.startAt(ts, metrics.depthOf(b, marginValues(b)));
+        return pickArm(kind, border, press);
+      },
+      inkOf(b, ui, c) {
+        const { held } = picksUi.peek(ui);
+        const n = listOf(b.dealt, kind).valueAt[c];
+        return held === undefined || n < 0 ? 0 : held.indexOf(n) + 1;
+      },
+    };
+  },
+};

@@ -27,6 +27,7 @@ import {
 import { randomNew } from "../random/index.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
+import { bandUi } from "./band/band.ts";
 import { paramSpaceOf } from "./board.ts";
 import { fillGame } from "./game.ts";
 import type { FillMove } from "./notes.ts";
@@ -383,7 +384,7 @@ describe("a press on the band", () => {
     const ds = game.newDrawState(b, 32);
     const at = pointOf("A_");
     expect(game.interpretMove(b, ui, ds, at, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(ui.spotlit).toBe(2);
+    expect(bandUi.of(ui).spotlit).toBe(2);
   });
 });
 
@@ -458,8 +459,8 @@ describe("a square in focus", () => {
     expect(badges[0].fill).not.toBe(badges[0].outline);
     const [focused] = badgesOf(pressing("badge").ops);
     expect(focused.fill).toBe(focused.outline);
-    expect(pressing("badge").ui.focus).toBe(0);
-    expect(pressing("badge", "badge").ui.focus).toBe(-1);
+    expect(bandUi.of(pressing("badge").ui).focus).toBe(0);
+    expect(bandUi.of(pressing("badge", "badge").ui).focus).toBe(-1);
   });
 
   it("is where a press on the band strikes a set from, and gives it back", () => {
@@ -469,7 +470,7 @@ describe("a square in focus", () => {
     expect(Array.from(after.board.pencil ?? [])[0]).toBe(0b00110);
     expect(struck(after.ops)).toEqual(["_B", "AB"]);
     // No spotlight: the press was the square's.
-    expect(after.ui.spotlit ?? 0).toBe(0);
+    expect(bandUi.of(after.ui).spotlit).toBe(0);
     const back = pressing("badge", "AB", "AB");
     expect(Array.from(back.board.pencil ?? [])[0]).toBe(0b10110);
     expect(struck(back.ops)).toEqual(["_B"]);
@@ -526,8 +527,8 @@ describe("a square in focus", () => {
   });
 
   it("puts out the spotlight, which a press with no square in focus lights again", () => {
-    expect(pressing("AB", "badge").ui.spotlit).toBe(0);
-    expect(pressing("badge", "badge", "AB").ui.spotlit).toBe(4);
+    expect(bandUi.of(pressing("AB", "badge").ui).spotlit).toBe(0);
+    expect(bandUi.of(pressing("badge", "badge", "AB").ui).spotlit).toBe(4);
   });
 });
 
@@ -547,7 +548,7 @@ describe("the keyboard in the band", () => {
       const made = game.interpretMove(board, ui, ds, { x: 0, y: 0 }, key);
       if (made !== null && made !== UI_UPDATE) board = game.executeMove(board, made);
     };
-    for (let n = 0; enter && (ui.bandAt ?? -1) < 0; n++) {
+    for (let n = 0; enter && bandUi.of(ui).at < 0; n++) {
       if (n > 10) throw new Error("Down never reached the band");
       press(CURSOR_DOWN);
     }
@@ -559,8 +560,7 @@ describe("the keyboard in the band", () => {
 
   it("is entered by Down from the bottom row, its square put in focus", () => {
     const { ui, ops } = keying(true);
-    expect(ui.bandAt).toBe(0);
-    expect(ui.focus).toBe(2);
+    expect(bandUi.of(ui)).toMatchObject({ at: 0, focus: 2 });
     expect(ui.cursor.visible).toBe(false);
     // Its corners about the band's first set, below the board.
     const first = ops.find((o) => o.op === "text" && o.text === "__");
@@ -574,10 +574,10 @@ describe("the keyboard in the band", () => {
   });
 
   it("walks the band, and Up from its top row goes back to the board", () => {
-    expect(keying(true, CURSOR_DOWN, CURSOR_DOWN).ui.bandAt).toBe(2);
-    expect(keying(true, CURSOR_DOWN, CURSOR_UP).ui.bandAt).toBe(0);
+    expect(bandUi.of(keying(true, CURSOR_DOWN, CURSOR_DOWN).ui).at).toBe(2);
+    expect(bandUi.of(keying(true, CURSOR_DOWN, CURSOR_UP).ui).at).toBe(0);
     const back = keying(true, CURSOR_UP).ui;
-    expect(back.bandAt).toBe(-1);
+    expect(bandUi.of(back).at).toBe(-1);
     expect(back.cursor.visible).toBe(true);
   });
 
@@ -979,7 +979,7 @@ describe("a hint's gesture on a board of letters", () => {
       if (move === null) throw new Error("a press made nothing");
       // A badge's press puts a square in focus, and moves nothing.
       if (move === UI_UPDATE) {
-        verdicts.push(`focus ${ui.focus}`);
+        verdicts.push(`focus ${bandUi.of(ui).focus}`);
         continue;
       }
       verdicts.push(keepTrack(move, step, at));
@@ -1044,7 +1044,7 @@ describe("a hint's gesture on a board of letters", () => {
     ]);
     const stepped = game.executeMove(before, struck);
     expect(Array.from(after.pencil ?? [])).toEqual(Array.from(stepped.pencil ?? []));
-    expect(ui.spotlit ?? 0).toBe(0);
+    expect(bandUi.of(ui).spotlit).toBe(0);
   });
 
   it("crosses out on the band each set the step strikes, in its own ink", () => {

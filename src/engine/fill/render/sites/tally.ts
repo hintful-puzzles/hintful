@@ -15,8 +15,8 @@ export const tally: FillSite = {
     const full = tallyPlaced(b.values, t.value, counts);
     const found = wholePieces(b.values, b.w, b.h, t.value, counts.length, full);
     const key = found.join(",");
-    if (ds.tally.shown === key) return;
-    ds.tally.shown = key;
+    if (ds.beneath.shown === key) return;
+    ds.beneath.shown = key;
     const ts = ds.tileSize;
     drawTally(
       dr,

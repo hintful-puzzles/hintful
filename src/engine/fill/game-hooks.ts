@@ -14,6 +14,7 @@ import type { AnswerReading, rulesOf } from "./answer.ts";
 import type { FillBoard } from "./board.ts";
 import { checkStatus } from "./check.ts";
 import { claimSize } from "./claim-drag.ts";
+import { extrasOf } from "./extras.ts";
 import type { BornModule, FillGame } from "./game.ts";
 import { type FillDeal, turnedParams } from "./game-id.ts";
 import { markedSorts } from "./hint.ts";
@@ -59,12 +60,13 @@ export function newUiOf(
   rowed: Rowed,
 ): (b: FillBoard) => FillUi {
   const { play } = module;
+  const extras = extrasOf(play);
   return (b) => {
     const ui = board.newUi?.() ?? newFillUi();
     if (play.highlights !== undefined) ui.highlights = play.highlights.map((h) => h.on);
     board.start?.(ui, b);
     if (counting) ui.deaths = 0;
-    if (play.picks !== undefined) ui.picks = [null, null];
+    for (const extra of extras) extra.start?.(ui);
     if (panelLights(play)) ui.spotItem = null;
     // The app reads a `Ui` with a pencil mode as one that takes notes.
     if (play.tie !== undefined) Object.assign(ui, { pencilMode: false, pin: null });

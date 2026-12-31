@@ -3,15 +3,15 @@
  * takes the same way before its own input.
  */
 
+import { UI_UPDATE } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { LEFT_BUTTON, stripModifiers } from "../input/pointer.ts";
-import { bandKey, pressBadge, pressBand } from "./band.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
-import { countedOf } from "./counts.ts";
+import type { ExtraAnswer, ExtraOn, ExtraPress } from "./extra.ts";
 import type { BornModule } from "./game.ts";
 import { boardGlyphs } from "./glyphs.ts";
 import type { ModeBoard, ModeInputs } from "./mode.ts";
-import type { FillUi } from "./play.ts";
+import { type FillUi, putOutSpot } from "./play.ts";
 import type { FillDrawState, FillRender } from "./render.ts";
 
 /** The key that places value `v` on board `b`: a button board's own key for
@@ -22,13 +22,20 @@ function keyOf(module: BornModule, b: FillBoard, v: number): number {
   return boardGlyphs(module, spaceOf(module, b), b.dealt).keyCode(v);
 }
 
-/** `input`, a left press on a record of the row of counts typing its value's
- * key (`counts.ts`), one on a record of the list taking it where typing goes
- * along the list's sites (`along.ts`), one on a value of the band striking it
- * from the square in focus or spotlighting its squares, and one on a badge
- * putting its square in focus (`band.ts`), whose keys the band takes while the
- * keyboard is in it; a right one is the right button's anywhere, which under
- * the sticky preference switches notes on and off. */
+/** What the first of `extras` to take `press` makes of it. */
+function pressed(extras: readonly ExtraOn[], press: ExtraPress): ExtraAnswer {
+  for (const { drawn } of extras) {
+    if (drawn.press === undefined) continue;
+    const got = drawn.press(press);
+    if (got !== "pass") return got;
+  }
+  return "pass";
+}
+
+/** `input`, after the board's extras have been offered the press, and a left
+ * press on a record of the list has taken it where typing goes along the
+ * list's sites (`along.ts`); a right one there is the right button's anywhere,
+ * which under the sticky preference switches notes on and off. */
 export function pressReads(
   module: BornModule,
   render: FillRender,
@@ -36,20 +43,21 @@ export function pressReads(
   input: ModeInputs["interpretMove"],
 ): ModeInputs["interpretMove"] {
   const take = along?.take ?? null;
-  if (countedOf(module.play) === null && take === null && module.play.band !== true)
-    return input;
+  const extras = (render.extras ?? []).filter(({ drawn }) => drawn.press !== undefined);
+  if (extras.length === 0 && take === null) return input;
   return (b: FillBoard, ui: FillUi, ds: FillDrawState, p: Point, button: number) => {
-    const grid = render.bandGrid(b);
-    const keyed = grid === null ? "pass" : bandKey(b, ui, stripModifiers(button), grid);
-    if (keyed !== "pass") return keyed;
-    const left = stripModifiers(button) === LEFT_BUTTON;
-    const spot = left ? render.bandPressed(b, ds, p) : null;
-    if (spot !== null) return pressBand(b, ui, spot);
-    const badge = left ? render.badgePressed(b, ds, p) : null;
-    if (badge !== null) return pressBadge(ui, badge);
-    const k = left && take !== null ? render.recordPressed(b, ds, p) : null;
-    if (k !== null && take !== null) return take(b, ui, k);
-    const v = left ? render.countPressed(b, ds, p) : null;
-    return input(b, ui, ds, p, v === null ? button : keyOf(module, b, v));
+    const got = pressed(extras, { b, ui, ts: ds.tileSize, p, button });
+    if (got !== null && typeof got === "object" && "types" in got)
+      return input(b, ui, ds, p, keyOf(module, b, got.types));
+    if (got !== "pass") {
+      // A press the board's input does not see puts a lit item out here.
+      const lit = putOutSpot(ui, button);
+      return lit ? (got ?? UI_UPDATE) : got;
+    }
+    if (take !== null && stripModifiers(button) === LEFT_BUTTON) {
+      const k = render.recordPressed(b, ds, p);
+      if (k !== null) return take(b, ui, k);
+    }
+    return input(b, ui, ds, p, button);
   };
 }

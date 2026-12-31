@@ -9,13 +9,13 @@
  * against what is placed. Where the row lies and what it says, for the
  * renderer, the input and the canvas.
  *
- * The row's other parts: the site that draws it, `render/sites/counts.ts`,
- * and the compiler's check of `play.counts`, `describe/fill/beneath.ts`.
+ * The compiler's check of `play.counts` is in `describe/fill/beneath.ts`.
  */
 
-import type { Rect } from "../contract/types.ts";
-import { type FieldClue, type FillBoard, isFieldClue } from "./board.ts";
-import type { FillPlay, FillUi } from "./play.ts";
+import type { Rect } from "../../contract/types.ts";
+import { type FieldClue, type FillBoard, isFieldClue } from "../board.ts";
+import { type BoardRecord, extraSlot } from "../extra.ts";
+import type { FillPlay, FillUi } from "../play.ts";
 
 /** A record's piece, in tiles across and down. */
 const PIECE = 2 / 3;
@@ -41,8 +41,13 @@ export const COUNT_STYLES = [
 const TOTAL = 0;
 const REMAINING = 1;
 const PLACED_TOTAL = 2;
-/** Upstream's default where the player may choose. */
 const LEFT_TOTAL = 3;
+/** Upstream's default where the player may choose. */
+export const DEFAULT_STYLE = LEFT_TOTAL;
+
+/** What the row keeps in the `Ui`: the player's style, its place in
+ * {@link COUNT_STYLES}. */
+export const countsUi = extraSlot<{ style: number }>("counts");
 
 /** A clue at the board drawn as counts: its kind, and the field whose value
  * each record's piece shows. */
@@ -62,7 +67,7 @@ export function countedOf(play: FillPlay): CountedKind | null {
 /** How the counts of a board of `play` read for a player whose Ui is `ui`:
  * the total where the description declares no preference. */
 export const countStyleOf = (play: FillPlay, ui: FillUi): number =>
-  play.countStyle === undefined ? TOTAL : (ui.countStyle ?? LEFT_TOTAL);
+  play.countStyle === undefined ? TOTAL : (countsUi.peek(ui).style ?? DEFAULT_STYLE);
 
 /** The tiles across the row beneath a board `w` wide: the board's, and its
  * right margin's. */
@@ -70,9 +75,7 @@ export const countsAcross = (w: number): number => w + 1;
 
 /** One record of the row: the value its piece shows, its count, and how
  * many of the value the board holds. */
-export interface CountRecord {
-  readonly value: number;
-  readonly count: number;
+export interface CountRecord extends BoardRecord {
   readonly placed: number;
 }
 

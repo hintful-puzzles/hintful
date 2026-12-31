@@ -65,7 +65,6 @@ import {
 import { applyEdit, type Edit } from "../edit.ts";
 import { aimedKind } from "../game-id.ts";
 import { holdsLine } from "../line-room.ts";
-import { pickArm } from "../number-picks.ts";
 import { overGround } from "../off-squares.ts";
 import { type FillPlay, type FillUi, newFillUi, putOutSpot } from "../play.ts";
 import { CHECK_SAYS, probeInput } from "../probe-input.ts";
@@ -702,13 +701,6 @@ function onEdge<D extends Tiled>(
   p: Point,
   raw: number,
 ): Edit | UiUpdate | null {
-  const { play } = cx;
-  if (play.picks !== undefined) {
-    const border = cx.origin(ds.tileSize, b);
-    const kind = play.picks;
-    const picked = pickArm(b, kind, ui, { ts: ds.tileSize, border }, p, raw);
-    if (picked !== "pass") return picked;
-  }
   const claimed = (cx.claim ?? cx.aim)?.interpret(b, ui, ds, p, raw) ?? "pass";
   if (claimed !== "pass") return claimed;
   const marked = cx.marking?.interpret(b, ui, ds, p, raw) ?? "pass";

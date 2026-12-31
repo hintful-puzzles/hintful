@@ -1,12 +1,13 @@
 ## Next
 
-Task 1.1. No open questions.
+Task 2.1. No open questions. The record and what the pilot settled are in
+design.md § "The record".
 
 ## 1. The pilot
 
-- [ ] 1.1 Re-trace `picks`, `band` and `counts`, and settle the record.
-- [ ] 1.2 Move the three onto it, their part of the `Ui` in slots.
-- [ ] 1.3 Count the files naming each again, and decide in design.md whether
+- [x] 1.1 Re-trace `picks`, `band` and `counts`, and settle the record.
+- [x] 1.2 Move the three onto it, their part of the `Ui` in slots.
+- [x] 1.3 Count the files naming each again, and decide in design.md whether
       the rest follow.
 
 ## 2. The rest

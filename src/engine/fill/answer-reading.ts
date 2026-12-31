@@ -6,8 +6,8 @@
 import type { AnswerReading } from "./answer.ts";
 import type { ClueKind } from "./board.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
-import { countedOf, countRecords } from "./counts.ts";
 import { discKindsOf, discPlaceOf, discRange } from "./discs.ts";
+import { extrasOf } from "./extras.ts";
 import type { BornModule } from "./game.ts";
 import { kindsAt, partitionOfKind, partKindsOf } from "./game-id.ts";
 import { gapClueAt, gapKindsOf } from "./gaps.ts";
@@ -154,7 +154,7 @@ function printedReading(module: BornModule): Partial<AnswerReading> {
 
 export function readingOf(module: BornModule): AnswerReading {
   const { play, deal } = module;
-  const counted = countedOf(play);
+  const records = extrasOf(play).flatMap((extra) => extra.records?.(play) ?? []);
   const listed = listedOf(play);
   return {
     blank: play.blank ?? null,
@@ -166,7 +166,9 @@ export function readingOf(module: BornModule): AnswerReading {
     ...(module.lineLists === undefined ? {} : { lineLists: module.lineLists }),
     ...(module.slotClues === undefined ? {} : { slotClues: module.slotClues }),
     ...(module.probed === undefined ? {} : { probed: module.probed }),
-    ...(counted === null ? {} : { counts: (b) => countRecords(b, counted) }),
+    ...(records.length === 0
+      ? {}
+      : { records: (b) => records.flatMap((recordsOf) => recordsOf(b)) }),
     ...(listed === null ? {} : { list: (b) => listRecords(b, listed) }),
     off: (b) =>
       offKinds(deal, b.dealt as Readonly<Record<string, number>>, b.variations),

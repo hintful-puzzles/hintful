@@ -47,8 +47,8 @@ import {
   KEY_CURSOR,
   LABEL_DONE,
   NOTES_MODE,
+  NUMBER_INK_SHIFT,
   NUMBER_UNDER,
-  PICK_SHIFT,
   PICTURED,
   PREVIEWED,
   RAISED,
@@ -86,16 +86,18 @@ function flashTone(
   );
 }
 
-/** One more than the pick cell `i`'s number is, or 0. */
-function pickOf(
-  { play }: FillSetup,
+/** Which of the extras' inks cell `i`'s number takes, from 1, or 0. */
+function numberInkOf(
+  { extras }: FillSetup,
   b: FillBoard,
   ui: FillFrame["ui"],
   i: number,
 ): number {
-  if (play.picks === undefined || ui.picks === undefined) return 0;
-  const n = listOf(b.dealt, play.picks).valueAt[i];
-  return n < 0 ? 0 : ui.picks.indexOf(n) + 1;
+  for (const { drawn } of extras) {
+    const ink = drawn.inkOf?.(b, ui, i) ?? 0;
+    if (ink !== 0) return ink;
+  }
+  return 0;
 }
 
 /** On a board whose squares are marked (`play.squares`), what square `i`
@@ -402,7 +404,7 @@ function noteWordAt(f: TileWordsFrame, i: number, k: number, lk: number): number
   return lk & BALL_BARE ? noted & NOTES_MODE : noted;
 }
 
-/** The word of cell `i`'s tint, square mark, read walls, pick and key
+/** The word of cell `i`'s tint, square mark, read walls, number's ink and key
  * cursor. */
 function tintWordAt(f: TileWordsFrame, x: number, y: number, i: number): number {
   const { cx, shown, words, tints, readWalls, shape, cx0, cy0 } = f;
@@ -411,7 +413,7 @@ function tintWordAt(f: TileWordsFrame, x: number, y: number, i: number): number 
     (tints?.[i] ?? 0) |
     squareBits(cx, shown, i, words.edgeWord[i]) |
     ((readWalls?.[i] ?? 0) << READ_WALLS_SHIFT) |
-    (pickOf(cx, state, ui, i) << PICK_SHIFT) |
+    (numberInkOf(cx, state, ui, i) << NUMBER_INK_SHIFT) |
     (shape === "any" && ui.cursorFromKeyboard === true && cx0 === x && cy0 === y
       ? KEY_CURSOR
       : 0)

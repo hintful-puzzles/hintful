@@ -40,32 +40,22 @@ export function bareDrawState(tileSize: number, tiles: TileCache): FillDrawState
     discs: none,
     centers: none,
     marks: new HintMarks(),
-    tally: { shown: null },
-    counts: { shown: null },
-    recordList: { shown: null },
-    boxes: { shown: null },
-    band: { shown: null },
-    badges: none,
+    beneath: { shown: null },
+    overGaps: new Map(),
     pencilModeShown: null,
     carried: newCarriedSprite(),
   };
 }
 
 /** The hooks of `FillRender` for what such a board has none of: clues at its
- * parts, counts, a list, a band, badges and features. */
+ * parts, a list and features. */
 export const NO_MARGINS = {
   numbersLeft: () => 0,
   partClueBox: () => null,
-  countPressed: () => null,
   recordPressed: () => null,
   recordPoint: (): never => {
     throw new Error("fill: this board has no list");
   },
-  bandPressed: () => null,
-  bandGrid: () => null,
-  bandPoint: () => null,
-  badgePoint: () => null,
-  badgePressed: () => null,
   featureSlots: (): never => {
     throw new Error("fill: this board has no features");
   },

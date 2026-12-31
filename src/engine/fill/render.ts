@@ -21,11 +21,10 @@ import { TileCache } from "../render/tile-cache.ts";
 import { lossBlink } from "../render/win-wave.ts";
 import { perPlace } from "../solve/describe-runtime.ts";
 import type { FillMistake } from "./answer.ts";
-import type { BandGrid } from "./band.ts";
 import type { ClueKind } from "./board.ts";
 import { type Clues, type FillBoard, paramSpaceOf, spaceOf } from "./board.ts";
-import { countPressed, countRecords, countsAcross, countsLayout } from "./counts.ts";
 import { perValuesOf, topValue } from "./domain.ts";
+import type { DrawnExtra, ExtraOn } from "./extra.ts";
 import { type FillParams, givenOf } from "./game-id.ts";
 import type { FillMove } from "./notes.ts";
 import { offSquares } from "./off-squares.ts";
@@ -64,14 +63,12 @@ import { darkOf, partsOf } from "./render/layers/surface.ts";
 import { swatchOf } from "./render/palette.ts";
 import { type FillRenderModule, type FillSetup, fillSetup } from "./render/setup.ts";
 import { aimRings } from "./render/sites/aim-rings.ts";
-import { badged, badgeOf, badges } from "./render/sites/badges.ts";
-import { band } from "./render/sites/band.ts";
 import { boxes } from "./render/sites/boxes.ts";
 import { centers } from "./render/sites/centers.ts";
 import { checkButton } from "./render/sites/check-button.ts";
-import { counts } from "./render/sites/counts.ts";
 import { discs } from "./render/sites/discs.ts";
 import { edgeRings } from "./render/sites/edge-rings.ts";
+import { extrasBeneath, extrasOverGaps } from "./render/sites/extras.ts";
 import { gaps } from "./render/sites/gaps.ts";
 import { hintRings } from "./render/sites/hint-rings.ts";
 import { labels } from "./render/sites/labels.ts";
@@ -186,20 +183,11 @@ export interface FillDrawState {
    * centers. */
   readonly centers: TileCache;
   readonly marks: HintMarks;
-  /** What the tally beneath the board shows found, `null` before it is
+  /** What the one thing drawn beneath the board shows, `null` before it is
    * drawn. */
-  readonly tally: { shown: string | null };
-  /** What the row of counts beneath the board shows, `null` before it is
-   * drawn. */
-  readonly counts: { shown: string | null };
-  /** What the list beneath the board shows, `null` before it is drawn. */
-  readonly recordList: { shown: string | null };
-  /** What the boxes beneath the board show, `null` before it is drawn. */
-  readonly boxes: { shown: string | null };
-  /** What the band beneath the board shows, `null` before it is drawn. */
-  readonly band: { shown: string | null };
-  /** Per square, its badge (`sites/badges.ts`), where the board has them. */
-  readonly badges: TileCache;
+  readonly beneath: { shown: string | null };
+  /** What each extra that draws over the gaps keeps of it. */
+  readonly overGaps: ReadonlyMap<DrawnExtra, TileCache>;
   /** Whether the pencil-mode indicator shows, on a board that keeps notes:
    * `null` before it is drawn. */
   pencilModeShown: boolean | null;
@@ -234,27 +222,13 @@ export interface FillRender {
     board: FillBoard,
     c: number,
   ): { readonly box: Rect; readonly kind: string; readonly k: number } | null;
-  /** The value of the record of the row of counts a press at `p` lands on,
-   * or `null` where it lands on none or the board has no row. */
-  countPressed(board: FillBoard, ds: FillDrawState, p: Point): number | null;
+  /** The board's extras, drawn. Only the grid's render has any. */
+  readonly extras?: readonly ExtraOn[];
   /** The record of the list beneath the board a press at `p` lands on,
    * `null` where it lands on none or the board has no list. */
   recordPressed(board: FillBoard, ds: FillDrawState, p: Point): number | null;
   /** The middle of record `k` of the list, where a press on it lands. */
   recordPoint(board: FillBoard, ds: FillDrawState, k: number): Point;
-  /** The value of the band beneath the board a press at `p` lands on, `null`
-   * where it lands on none or the board has no band. */
-  bandPressed(board: FillBoard, ds: FillDrawState, p: Point): number | null;
-  /** Board `b`'s band as the keyboard walks it, `null` where it has none. */
-  bandGrid(board: FillBoard): BandGrid | null;
-  /** Where a press on value `v` of board `b`'s band lands, `null` where it
-   * has no band. */
-  bandPoint(board: FillBoard, ds: FillDrawState, v: number): Point | null;
-  /** Where a press on square `c`'s badge lands, `null` where it has none. */
-  badgePoint(board: FillBoard, ds: FillDrawState, c: number): Point | null;
-  /** The square whose badge a press at `p` lands on, `null` where it lands
-   * on none or the board has no badges. */
-  badgePressed(board: FillBoard, ds: FillDrawState, p: Point): number | null;
   /** Where cell `c`'s feature slots are drawn, where the values are features
    * (`play.numbers.features`), a slot a feature. */
   featureSlots(board: FillBoard, ds: FillDrawState, c: number): readonly Rect[];
@@ -284,13 +258,13 @@ function viewedFrame(frame: FillFrame, lines: Int32Array): FillFrame {
  * the pencil indicator and the slots after the raised values' margins, whose
  * repaint clears their caches; the discs and the centers after the tiles
  * and the hint's rings, whose words they read and over which their discs
- * lie; the badges
- * after the gaps, which clear the gap a badge sits in.
+ * lie; what an extra draws over the gaps after them, since they clear a gap
+ * whole.
  */
 const SITES: readonly FillSite[] = [
   pencil,
   gaps,
-  badges,
+  extrasOverGaps,
   slots,
   checkButton,
   hintRings,
@@ -300,9 +274,8 @@ const SITES: readonly FillSite[] = [
   linkRings,
   edgeRings,
   tally,
-  counts,
   recordList,
-  band,
+  extrasBeneath,
   boxes,
   lists,
   valueMargins,
@@ -339,7 +312,7 @@ export function fillRender(
         c,
         (first) => partsOf(cx, b)?.walls[first] ?? null,
       ),
-    countPressed: (b, ds, p) => countPressedAt(cx, b, ds, p),
+    extras: cx.extras,
     recordPressed: (b, ds, p) => {
       const at = listPixelsOf(cx, b, ds);
       const k = at === null ? -1 : recordAtPixel(at, p);
@@ -350,22 +323,6 @@ export function fillRender(
       if (at === null) throw new Error("play list: the board has no list");
       return recordMiddle(at, k);
     },
-    bandPressed: (b, ds, p) => {
-      if (!cx.banded) return null;
-      const depth = metrics.depthOf(b, cx.marginValues(b));
-      const { values, pixels } = cx.bandOf(b, ds.tileSize, depth);
-      const k = recordAtPixel(pixels, p);
-      return k < 0 ? null : values[k];
-    },
-    bandGrid: (b) => (cx.banded ? cx.bandGrid(b) : null),
-    bandPoint: (b, ds, v) => bandPointOf(cx, b, ds, v),
-    badgePoint: (b, ds, c) => {
-      if (!badged(cx) || b.fixed[c]) return null;
-      const lay = layoutFor(cx, b, false, 1);
-      const { hit } = badgeOf(lay, ds.tileSize, c % b.w, Math.floor(c / b.w), b.h);
-      return { x: Math.round(hit.x + hit.w / 2), y: Math.round(hit.y + hit.h / 2) };
-    },
-    badgePressed: (b, ds, p) => badgePressedAt(cx, b, ds, p),
     featureSlots: (b, ds, c) => {
       if (cx.features === null) throw new Error("play numbers: no features");
       const at = [c % b.w, Math.floor(c / b.w), b.h] as const;
@@ -590,12 +547,12 @@ function newFillDrawState(
     discs: new TileCache(cx.disced ? spaceOf(module, b)[cx.discPlace].length : 0),
     centers: new TileCache(cx.centered ? spaceOf(module, b).centers.length : 0),
     marks: new HintMarks(),
-    tally: { shown: null },
-    counts: { shown: null },
-    recordList: { shown: null },
-    boxes: { shown: null },
-    band: { shown: null },
-    badges: new TileCache(badged(cx) ? b.w * b.h : 0, { words: 2 }),
+    beneath: { shown: null },
+    overGaps: new Map(
+      cx.extras.flatMap(({ drawn }) =>
+        drawn.overGaps === undefined ? [] : [[drawn, drawn.overGaps.tiles(b)]],
+      ),
+    ),
     pencilModeShown: null,
     carried: newCarriedSprite(),
   };
@@ -613,57 +570,6 @@ function listPixelsOf(
   const ts = ds.tileSize;
   const { x, y } = metrics.beneathAt(ts, metrics.depthOf(b, cx.marginValues(b)), b.h);
   return listPixels(recordTexts(b, cx.listed, cx.glyphOf(b)), b.w, ts, x, y);
-}
-
-/** The value of the count pressed at `p` beneath board `b`, or `null`. */
-function countPressedAt(
-  cx: FillSetup,
-  b: FillBoard,
-  ds: FillDrawState,
-  p: Point,
-): number | null {
-  const { metrics } = cx;
-  if (cx.counted === null) return null;
-  const ts = ds.tileSize;
-  const { x, y } = metrics.beneathAt(ts, metrics.depthOf(b, cx.marginValues(b)), b.h);
-  const records = countRecords(b, cx.counted);
-  const lay = countsLayout(records, countsAcross(b.w));
-  const i = countPressed(lay, x, y, ts, p.x, p.y);
-  return i < 0 ? null : records[i].value;
-}
-
-/** Where value `v` of board `b`'s band is pressed, or `null`. */
-function bandPointOf(
-  cx: FillSetup,
-  b: FillBoard,
-  ds: FillDrawState,
-  v: number,
-): Point | null {
-  const { metrics } = cx;
-  if (!cx.banded) return null;
-  const depth = metrics.depthOf(b, cx.marginValues(b));
-  const { values, pixels } = cx.bandOf(b, ds.tileSize, depth);
-  const o = pixels.origins[values.indexOf(v)];
-  if (o === undefined) return null;
-  return { x: Math.round(o.x + o.w / 2), y: Math.round(o.y - pixels.font * 0.35) };
-}
-
-/** The cell whose badge is pressed at `p`, or `null`. */
-function badgePressedAt(
-  cx: FillSetup,
-  b: FillBoard,
-  ds: FillDrawState,
-  p: Point,
-): number | null {
-  if (!badged(cx)) return null;
-  const lay = layoutFor(cx, b, false, 1);
-  for (let c = 0; c < b.w * b.h; c++) {
-    if (b.fixed[c]) continue;
-    const { hit } = badgeOf(lay, ds.tileSize, c % b.w, Math.floor(c / b.w), b.h);
-    if (p.x >= hit.x && p.x < hit.x + hit.w && p.y >= hit.y && p.y < hit.y + hit.h)
-      return c;
-  }
-  return null;
 }
 
 /** Where the letters of cell `c`'s features are written. */

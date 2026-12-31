@@ -12,9 +12,7 @@ import {
   FREE_TEXT,
   GRAY_WASH,
   GREEN,
-  GREEN_WASH,
   ORANGE_BOLD,
-  RED,
   REGION_LINES,
   WHITE,
   YELLOW_WASH,
@@ -56,6 +54,7 @@ import { CHAIN_COLORS } from "../../mechanics/line-chains.ts";
 import type { PencilIndicatorStyle } from "../../render/pencil-indicator.ts";
 import type { EdgeValuePainter } from "../../render/pieces/edge-value.ts";
 import { PAINTERS, type Painter, type PainterName } from "../../render/pieces/index.ts";
+import type { ExtraColors } from "../extra.ts";
 import { type FillPlay, lights } from "../play.ts";
 import { edgePaintOf, edgeTextOf } from "../text-format.ts";
 import {
@@ -231,7 +230,8 @@ export interface FillPalette {
   readonly COL_DRAG: number;
   /** A finished region holding a dark clue at a center. */
   readonly COL_DARK_FINISHED: number;
-  readonly COL_PICK: number;
+  /** The first of the inks an extra gives numbers (`extra.ts`'s `inkOf`). */
+  readonly COL_NUMBER_INK: number;
   /** A line the line being drawn (`play.trace`) would add, and one past it
    * the line it would take up. */
   readonly COL_STROKE: number;
@@ -273,6 +273,8 @@ export interface PaletteShape {
   readonly trap?: string | null;
   /** A board whose rows are scored by place (`probed.places`). */
   readonly placed?: boolean;
+  /** What the board's extras color. */
+  readonly extras?: ExtraColors;
 }
 
 /** The palette's slots with the shape and flags that place and color them,
@@ -320,7 +322,7 @@ export function fillPalette(play: FillPlay, shape: PaletteShape): FillPalette {
     COL_TINT_LINE: p.COL_TINT_LINE,
     COL_DRAG: p.COL_DRAG,
     COL_DARK_FINISHED: p.COL_DARK_FINISHED,
-    COL_PICK: p.COL_PICK,
+    COL_NUMBER_INK: p.COL_NUMBER_INK,
     COL_STROKE: p.COL_STROKE,
     COL_STONE: p.COL_STONE,
     COL_CHAIN: p.COL_CHAIN,
@@ -338,19 +340,24 @@ export function fillPalette(play: FillPlay, shape: PaletteShape): FillPalette {
   };
 }
 
+/** `shape`, all it leaves out filled in. */
+const wholeShape = (shape: PaletteShape): Required<PaletteShape> => ({
+  ...shape,
+  filled: shape.filled ?? shape.walled,
+  centered: shape.centered ?? false,
+  cornered: shape.cornered ?? false,
+  darkSquares: shape.darkSquares ?? false,
+  probed: shape.probed ?? false,
+  trap: shape.trap ?? null,
+  placed: shape.placed ?? false,
+  extras: shape.extras ?? {},
+});
+
 /** Every slot of a board of `play` shaped as `shape` says. */
 function paletteContext(play: FillPlay, shape: PaletteShape): PaletteContext {
-  const resolved: Required<PaletteShape> = {
-    ...shape,
-    filled: shape.filled ?? shape.walled,
-    centered: shape.centered ?? false,
-    cornered: shape.cornered ?? false,
-    darkSquares: shape.darkSquares ?? false,
-    probed: shape.probed ?? false,
-    trap: shape.trap ?? null,
-    placed: shape.placed ?? false,
-  };
-  const { numbered, walled, onEdges, centered, cornered, darkSquares, trap } = resolved;
+  const resolved = wholeShape(shape);
+  const { numbered, walled, onEdges, centered, cornered, darkSquares, trap, extras } =
+    resolved;
   const { painted, byValue, edgeByValue, COL_GIVEN, COL_NUMBER_LIGHT } = fillSlots(
     play,
     onEdges,
@@ -378,8 +385,15 @@ function paletteContext(play: FillPlay, shape: PaletteShape): PaletteContext {
   /** A washed cell's surface (`play.wash`), after the dots' where the board
    * has them. */
   const COL_WASH = dotted ? COL_DOT + 2 : COL_DOT;
-  const marks = markSlots(play, COL_WASH, cornered);
-  const pieces = pieceSlots(play, marks.COL_FINISHED, centered, darkSquares, trap);
+  const marks = markSlots(play, COL_WASH, cornered, extras);
+  const pieces = pieceSlots(
+    play,
+    marks.COL_FINISHED,
+    centered,
+    darkSquares,
+    trap,
+    extras.numberInks?.length ?? 0,
+  );
   return {
     ...resolved,
     ...marks,
@@ -481,6 +495,7 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
     notes,
     penciled,
     struck,
+    extras,
     COL_WASH,
     COL_HIGHLIGHT,
     COL_ENTRY,
@@ -525,10 +540,9 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
     out[COL_HIGHLIGHT_PAINT + k] =
       paint === "goal" ? GOAL_WASH : paint === "error" ? ERROR_WASH : fadedPiece(bg);
   });
-  // The band's spotlight, one past the highlights, in a hue none of them
-  // or the selection's wash takes.
-  if (play.band === true)
-    out[COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0)] = GREEN_WASH;
+  // An extra's spotlight, one past the highlights.
+  if (extras.spotlight !== undefined)
+    out[COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0)] = extras.spotlight;
   // A lit item's squares (`lights`): where it could go, the goal's
   // color, which neither pick takes.
   if (lights(play))
@@ -552,7 +566,7 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
 const squareColors = (paint?: "shade"): readonly [Color, Color] =>
   paint === "shade" ? [CLEAR, SHADED] : [HELD_SQUARE, RULED_OUT];
 
-/** The pieces' own colors and the scores': picks, strokes, stones,
+/** The pieces' own colors and the scores': number inks, strokes, stones,
  * chains, squares, the drag, the probe's and the check's, and a score's
  * pegs. */
 function pieceColors(p: PaletteContext, out: Color[], bg: Color): void {
@@ -565,7 +579,8 @@ function pieceColors(p: PaletteContext, out: Color[], bg: Color): void {
     probed,
     placed,
     trap,
-    COL_PICK,
+    extras,
+    COL_NUMBER_INK,
     COL_STROKE,
     COL_STONE,
     COL_CHAIN,
@@ -582,11 +597,9 @@ function pieceColors(p: PaletteContext, out: Color[], bg: Color): void {
     COL_BROKEN,
     COL_COUNT,
   } = p;
-  // Upstream Dominosa's two highlight colors.
-  if (play.picks !== undefined) {
-    out[COL_PICK] = RED;
-    out[COL_PICK + 1] = GREEN;
-  }
+  (extras.numberInks ?? []).forEach((ink, k) => {
+    out[COL_NUMBER_INK + k] = ink;
+  });
   if (play.trace !== undefined) {
     out[COL_STROKE] = DRAG_ADD;
     out[COL_STROKE + 1] = DRAG_REMOVE;

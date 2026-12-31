@@ -35,8 +35,8 @@ export const boxes: FillSite = {
     const [len] = lengthFields(listed);
     const broken = new Set([...errors.recordErrors].map((k) => len[k]));
     const key = `${words.join(",")};${[...broken].sort().join(",")}`;
-    if (ds.boxes.shown === key) return;
-    ds.boxes.shown = key;
+    if (ds.beneath.shown === key) return;
+    ds.beneath.shown = key;
     const ts = ds.tileSize;
     const { x, y } = cx.metrics.beneathAt(ts, lay.f.depth, shown.h);
     const across = shown.w * ts;

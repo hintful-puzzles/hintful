@@ -104,7 +104,7 @@ export function textFormat(reading: AnswerReading, board: FillBoard): string {
  * value's glyph, a colon and its count (upstream undead.c's `G: 4 V: 2
  * Z: 3`), or the list. */
 function withBeneath(reading: AnswerReading, board: FillBoard, grid: string): string {
-  const records = reading.counts?.(board) ?? [];
+  const records = reading.records?.(board) ?? [];
   const glyphs = reading.glyphs(board);
   const glyph = (v: number): string => (glyphs[v] ?? String(v)).trim();
   const listed = (reading.list?.(board) ?? []).map((r) =>

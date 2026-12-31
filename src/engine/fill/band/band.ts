@@ -3,27 +3,41 @@
  * the sets): each value a square can hold, laid as the list beneath a board
  * lays its records (`record-list.ts`), a value of features written as its
  * letters with `_` for each it lacks, as upstream subsets.c writes them.
- * What the band holds and where each value lies, for the renderer and the
- * input. A press on a value spotlights the squares that can still hold it,
- * washed as a highlight is (`render/layers/wash.ts`); with a square in
- * focus by its badge (`render/sites/badges.ts`), it strikes the value from
- * the square's notes or gives it back.
- *
- * The band's other part: the site that draws it, `render/sites/band.ts`.
+ * What the band holds and what a press or a key on it does; where it lies is
+ * `extra.ts`'s. A press on a value spotlights the squares that can still hold
+ * it, washed as a highlight is (`render/layers/wash.ts`); with a square in
+ * focus by its badge (`badges.ts`), it strikes the value from the square's
+ * notes or gives it back.
  */
 
-import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
+import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
 import {
   CURSOR_SELECT,
   CURSOR_SELECT2,
   cursorDelta,
   isEraseKey,
   isMouseDown,
-} from "../input/pointer.ts";
-import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
-import { domainMask } from "./domain.ts";
-import type { FillMove } from "./notes.ts";
-import type { FillUi } from "./play.ts";
+} from "../../input/pointer.ts";
+import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
+import { domainMask } from "../domain.ts";
+import { extraSlot } from "../extra.ts";
+import type { FillMove } from "../notes.ts";
+import type { FillUi } from "../play.ts";
+
+interface BandUi {
+  /** The value whose squares are spotlit, 0 where none is. */
+  spotlit: number;
+  /** The square in focus, by its badge, whose notes the band strikes from,
+   * -1 where none is. */
+  focus: number;
+  /** The value the keyboard cursor is on, by its index in the band, -1 where
+   * the cursor is on the board. */
+  at: number;
+}
+
+export const bandUi = extraSlot<BandUi>("band");
+
+export const NO_BAND_UI: Readonly<BandUi> = { spotlit: 0, focus: -1, at: -1 };
 
 /** The values of board `b`'s band, smallest first: every value a square of
  * it can hold. */
@@ -63,23 +77,25 @@ export function pressBand(
   ui: FillUi,
   v: number,
 ): FillMove | UiUpdate | null {
-  const c = ui.focus ?? -1;
+  const s = bandUi.of(ui);
+  const c = s.focus;
   if (c >= 0 && b.values[c] === 0 && !b.fixed[c]) {
     const notes = b.pencil?.[c] ?? 0;
     const marks = [{ x: c % b.w, y: Math.floor(c / b.w), n: v }];
     if (!(notes & (1 << v))) return { type: "pencilAdd", marks };
     return notes === 1 << v ? null : { type: "pencilStrike", marks };
   }
-  ui.spotlit = ui.spotlit === v ? 0 : v;
-  ui.focus = -1;
+  s.spotlit = s.spotlit === v ? 0 : v;
+  s.focus = -1;
   return UI_UPDATE;
 }
 
 /** A press on square `c`'s badge: the square put in focus, or out of it
  * where it was, and the spotlight put out. */
 export function pressBadge(ui: FillUi, c: number): UiUpdate {
-  ui.focus = ui.focus === c ? -1 : c;
-  ui.spotlit = 0;
+  const s = bandUi.of(ui);
+  s.focus = s.focus === c ? -1 : c;
+  s.spotlit = 0;
   return UI_UPDATE;
 }
 
@@ -96,9 +112,11 @@ export interface BandGrid {
 export function enterBand(b: FillBoard, ui: FillUi, c: number, grid: BandGrid): void {
   const cols = Math.ceil(grid.values.length / grid.rows);
   const col = Math.floor(((c % b.w) * cols) / b.w);
-  ui.bandAt = Math.min(grid.values.length - 1, col * grid.rows);
-  ui.focus = b.fixed[c] ? -1 : c;
-  ui.spotlit = 0;
+  bandUi.put(ui, {
+    at: Math.min(grid.values.length - 1, col * grid.rows),
+    focus: b.fixed[c] ? -1 : c,
+    spotlit: 0,
+  });
   ui.cursor.visible = false;
 }
 
@@ -113,30 +131,31 @@ export function bandKey(
   button: number,
   grid: BandGrid,
 ): FillMove | UiUpdate | null | "pass" {
-  const at = ui.bandAt ?? -1;
+  const s = bandUi.of(ui);
+  const { at } = s;
   if (at < 0) return "pass";
   const delta = cursorDelta(button);
   if (delta !== null) {
     const row = at % grid.rows;
     if (delta.dy < 0 && row === 0) {
-      ui.bandAt = -1;
+      s.at = -1;
       ui.cursor.visible = true;
       return UI_UPDATE;
     }
     const cols = Math.ceil(grid.values.length / grid.rows);
     const col = Math.max(0, Math.min(cols - 1, Math.floor(at / grid.rows) + delta.dx));
     const next = col * grid.rows + Math.max(0, Math.min(grid.rows - 1, row + delta.dy));
-    ui.bandAt = Math.min(grid.values.length - 1, next);
+    s.at = Math.min(grid.values.length - 1, next);
     return UI_UPDATE;
   }
   const v = grid.values[at];
   if (button === CURSOR_SELECT || button === CURSOR_SELECT2) return pressBand(b, ui, v);
   if (isEraseKey(button)) {
-    const c = ui.focus ?? -1;
+    const c = s.focus;
     if (c < 0 || b.values[c] !== 0 || canHold(b, c, v)) return null;
     return { type: "pencilAdd", marks: [{ x: c % b.w, y: Math.floor(c / b.w), n: v }] };
   }
-  if (isMouseDown(button)) ui.bandAt = -1;
+  if (isMouseDown(button)) s.at = -1;
   return "pass";
 }
 

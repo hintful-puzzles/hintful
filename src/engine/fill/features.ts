@@ -28,7 +28,7 @@ import {
   type TargetVerbs,
   verbGesture,
 } from "../input/target-verb.ts";
-import { type BandGrid, enterBand } from "./band.ts";
+import type { DrawnBand } from "./band/extra.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
@@ -230,15 +230,18 @@ export interface FeatureInput<D> {
   gesture(board: FillBoard, ui: FillUi, ds: D, move: FillMove): PointerAction[];
 }
 
+/** A board's drawing, as far as its input reads it. */
+interface Tiled {
+  readonly tileSize: number;
+}
+
 /** Where a board of features draws what its input reads: each square's
- * slots, and the band beneath it, `null` where it has none (`band.ts`). */
+ * slots, and the band beneath it, `null` where it has none (`band/`). */
 export interface FeatureSites<D> {
   slotsOf(b: FillBoard, ds: D, c: number): readonly Rect[];
   /** Where each slot's letter is drawn, which a press goes to. */
   lettersOf(b: FillBoard, ds: D, c: number): readonly Point[];
-  bandGrid(b: FillBoard): BandGrid | null;
-  bandPoint(b: FillBoard, ds: D, v: number): Point | null;
-  badgePoint(b: FillBoard, ds: D, c: number): Point | null;
+  readonly band: DrawnBand | null;
 }
 
 /**
@@ -246,7 +249,7 @@ export interface FeatureSites<D> {
  * press lands on and `sites` where its slots and band are drawn; `null`
  * where its values are no features.
  */
-export function featureInput<D extends { readonly tileSize: number }>(
+export function featureInput<D extends Tiled>(
   module: FillModule,
   cellAt: (b: FillBoard, ds: D, p: Point, ui: FillUi) => Point | null,
   sites: FeatureSites<D> | null,
@@ -437,9 +440,9 @@ function moveSlotCursor<D>(
     y += delta.dy;
   } while (inside() && !isSlot(cx, x, y));
   const moved = inside();
-  const grid = cx.sites.bandGrid(b);
-  if (!moved && delta.dy > 0 && ui.cursor.visible && grid !== null) {
-    enterBand(b, ui, ui.cursor.y * b.w + ui.cursor.x, grid);
+  const { band } = cx.sites;
+  if (!moved && delta.dy > 0 && ui.cursor.visible && band !== null) {
+    band.enter(b, ui, ui.cursor.y * b.w + ui.cursor.x);
     return true;
   }
   const shown = !ui.cursor.visible;
@@ -498,14 +501,18 @@ function slotPresses<D>(
 /** A hint's strike as slot presses: on each square, an undecided slot
  * pressed to present or absent wherever the half that strikes is all the
  * step's, the rest struck on the band. */
-function featureGesture<D>(scene: FeatureScene<D>, move: FillMove): PointerAction[] {
+function featureGesture<D extends Tiled>(
+  scene: FeatureScene<D>,
+  move: FillMove,
+): PointerAction[] {
   const { cx, b, ui, ds } = scene;
   const { sites } = cx;
   const marks = struckBy(b, move);
   if (marks.length === 0)
     throw new Error(`play numbers features: no gesture for ${JSON.stringify(move)}`);
   const out: PointerAction[] = [];
-  let focus = ui.focus ?? -1;
+  const had = sites.band?.focusOf(ui) ?? -1;
+  let focus = had;
   for (const c of new Set(marks.map((m) => m.y * b.w + m.x))) {
     let left = 0;
     for (const m of marks) if (m.y * b.w + m.x === c) left |= 1 << m.n;
@@ -518,9 +525,8 @@ function featureGesture<D>(scene: FeatureScene<D>, move: FillMove): PointerActio
     focus = c;
   }
   // The focus the player had is given back.
-  const had = ui.focus ?? -1;
   if (focus !== had) {
-    const back = sites.badgePoint(b, ds, had < 0 ? focus : had);
+    const back = sites.band?.badgePoint(b, ds.tileSize, had < 0 ? focus : had) ?? null;
     if (back !== null) out.push(click(back));
   }
   return out;
@@ -528,16 +534,16 @@ function featureGesture<D>(scene: FeatureScene<D>, move: FillMove): PointerActio
 
 /** Square `c`'s strike of `left` made on the band, the square put in focus
  * by its badge first where `focus` is another. */
-function bandStrike<D>(
+function bandStrike<D extends Tiled>(
   { cx, b, ds }: FeatureScene<D>,
   c: number,
   left: number,
   focus: number,
 ): PointerAction[] {
-  const { sites } = cx;
-  const badge = sites.badgePoint(b, ds, c);
+  const { band } = cx.sites;
+  const badge = band?.badgePoint(b, ds.tileSize, c) ?? null;
   const values = valuesIn(left);
-  const points = values.map((v) => sites.bandPoint(b, ds, v));
+  const points = values.map((v) => band?.valuePoint(b, ds.tileSize, v) ?? null);
   if (badge === null || points.some((p) => p === null))
     throw new Error(
       `play numbers features: square ${c}'s strike of ${values} is no letter's half, and no band's`,

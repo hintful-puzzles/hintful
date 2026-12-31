@@ -180,9 +180,9 @@ export const TINT_INSIDE_SHIFT = 15;
 export const SQUARE_HELD = 1 << 19;
 export const SQUARE_NONE = 1 << 31;
 
-/** One more than the pick the square's number is (`play.picks`), or 0. */
-export const PICK_SHIFT = 29;
-export const PICK_BITS = 0b11;
+/** Which of an extra's inks the square's number takes, from 1, or 0. */
+export const NUMBER_INK_SHIFT = 29;
+export const NUMBER_INK_BITS = 0b11;
 
 /** Where the selection is gathered apart from the cursor (`select: any`),
  * the keyboard's cursor is on the cell: its corners are drawn over the

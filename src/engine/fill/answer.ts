@@ -30,9 +30,9 @@ import {
   writesRows,
 } from "./board.ts";
 import { claimedValues } from "./claims.ts";
-import type { CountRecord } from "./counts.ts";
 import type { DiscPlace } from "./discs.ts";
 import type { Edit } from "./edit.ts";
+import type { BoardRecord } from "./extra.ts";
 import { wrongFeatures } from "./features.ts";
 import { holdsArrow, lineAt } from "./line-room.ts";
 import type { FillMove } from "./notes.ts";
@@ -79,10 +79,9 @@ export interface AnswerReading {
   /** The probed kind among those at slots, whose clues are written their own
    * way (`probedText`). */
   readonly probed?: Probed;
-  /** The records of the clue at the board drawn as counts (`play.counts`),
-   * printed beneath the grid as the board draws them, each its value's
-   * glyph and its count. */
-  readonly counts?: (board: FillBoard) => readonly CountRecord[];
+  /** The records an extra draws beneath the grid (`extra.ts`), printed there
+   * as the board draws them, each its value's glyph and its count. */
+  readonly records?: (board: FillBoard) => readonly BoardRecord[];
   /** The records of the clue at the board drawn as a list (`play.list`),
    * printed beneath the grid a line a length, each its members' glyphs. */
   readonly list?: (board: FillBoard) => readonly ArrayLike<number>[];

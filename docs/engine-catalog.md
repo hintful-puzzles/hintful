@@ -1448,9 +1448,17 @@ on the wrong squares once a line is moved.
 cell layer is a module of `render/layers/`, which `render/tile.ts`'s
 `drawTile` calls in its paint order, and what is drawn after the tiles is a
 site, a module of `render/sites/` and a line of `render.ts`'s `SITES`.
-What a board draws beneath it, the tally or a row of counts (`counts.ts`,
+Something `play:` puts on a board beside what its mode gives it, whatever the
+mode, is an extra (`extra.ts`): one record holding all of it, its part of the
+`Ui` in a slot of its own (`extraSlot`), its preferences, its colors, what it
+draws and what it makes of a press. To add one, write the record and list it
+in `extras.ts`. The list's order is the order a press is offered in, and the
+shared modules run the list and name no extra; one that must (a hint's
+gesture on the band) asks `drawnOf` for it. An extra that needs a part of the
+board no field of the record reaches gives the record that field.
+What a board draws beneath it, the tally or a row of counts (`counts/`,
 `play.counts`), is one `Beneath` the canvas makes room for: a board has
-one of them, and a site placing anything there takes its top left from
+one of them, and whatever draws there takes its top left from
 `metrics.beneathAt`, so the drawing, the press and the canvas agree. A row
 of counts is laid out once for the widest of its styles (`countsLayout`),
 so switching the player's style (`play.countStyle`) never moves a record.
@@ -1478,15 +1486,15 @@ deselects it. Where `play.along.panel` names a record and a site, the list
 is also the game's reference aid (`record-panel.ts`): what it calls fitting
 is `AlongInput.fits`, where `take` would write the record, and a pick is
 `take`, so the panel, the list's press and the board cannot disagree.
-The band of every value (`band.ts`, `play.band`, Subsets' sets) is laid by
+The band of every value (`band/`, `play.band`, Subsets' sets) is laid by
 the list's `listPixels` across the board's width, gaps included
 (`metrics.spanTiles`), so a list and a band share one layout and one press
-geometry (the setup's `bandOf`, which the site draws and a press reads);
+geometry (`BandLaid`, which is drawn and a press reads);
 its values are the board's domain, not a clue. Its spotlight is the last
 of the board's highlights (`render/layers/wash.ts`), so a player's wash
 over the squares is one lane whichever control asks for it. A square is
 put in focus for the band by its badge, in the gap above it
-(`sites/badges.ts`), and a site drawn in a gap keys on what the gap shows
+(`band/badges.ts`), and a site drawn in a gap keys on what the gap shows
 (`ds.gaps.shown`), since the gaps site clears a gap whole. The keyboard
 enters the band down from the board (`bandKey`, `enterBand`), and a
 hint's strike no letters' halves make is pressed there (`FeatureSites`).
