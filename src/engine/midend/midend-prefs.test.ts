@@ -9,12 +9,9 @@
 
 import { describe, expect, it } from "vitest";
 import { game as mapGame } from "../../generated/games/map/map.game.ts";
-import { DRAFT_HINT, type Game } from "../contract/game.ts";
-import { SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import type { ConfigValues } from "../contract/types.ts";
-import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
-import { fakeGame, NOTHING_AT_HAND, NOTHING_PLAYED } from "../testing/fake-game.ts";
+import { blankGame, fakeGame, NOTHING_AT_HAND } from "../testing/fake-game.ts";
 import { Midend } from "./midend.ts";
 import { SHOW_TARGET_PREF, SHOW_TIMER_PREF } from "./midend-prefs.ts";
 
@@ -38,39 +35,18 @@ interface PrefState {
 
 /** Smallest game exercising the prefs hook: a boolean pref defaulting
  * ON and a two-way choice pref defaulting to index 0. */
-const prefGame: Game<{ n: number }, PrefState, "noop", PrefUi> = {
+const prefGame = blankGame<{ n: number }, PrefState, "noop", PrefUi>({
   id: "__pref__",
-  input: {},
-  callouts: () => [],
-  animLength: () => 0,
-  deal: { finishesByDeduction: nothingToDeduce },
   defaultParams: () => ({ n: 1 }),
   menu: { boards: [{ n: 1 }] },
   encodeParams: (p) => `n${p.n}`,
   decodeParams: (s) => ({ n: Number(s.slice(1)) }),
-  validateParams: () => null,
-  newDesc: () => ({ desc: "d" }),
   newState: (p) => ({ n: p.n }),
-  played: NOTHING_PLAYED,
   // Defaults live in newUi (the divergence point, exactly like Untangle):
   // highlight ON, style Circles.
   newUi: () => ({ highlight: true, style: 0, scratch: 0 }),
   atHand: () => NOTHING_AT_HAND,
-  interpretMove: () => null,
   executeMove: (s) => s,
-  status: () => "ongoing",
-  colors: () => [
-    [1, 1, 1],
-    [0, 0, 0],
-  ],
-  computeSize: () => ({ w: 10, h: 10 }),
-  // Required members this double has nothing to say about.
-  newDrawState: () => null,
-  redraw: () => {},
-  paramConfig: [],
-  solve: () => ({ ok: false, error: SOLUTION_UNKNOWN }),
-  hint: DRAFT_HINT,
-  preferredTileSize: 32,
   prefs: [
     {
       kw: "highlight",
@@ -92,7 +68,7 @@ const prefGame: Game<{ n: number }, PrefState, "noop", PrefUi> = {
       },
     },
   ],
-};
+});
 
 function start(
   game = prefGame,

@@ -2580,7 +2580,8 @@ Read it when a test needs a draw record, a dealt board or a hint pin.
 How to use it is [`testing.md`](./testing.md). The modules a game's own
 test or a cross-game guard reaches for:
 
-- **`fake-game.ts`.** The midend test suite's minimal game.
+- **`fake-game.ts`.** The midend test suite's games
+  ([`testing.md`](./testing.md) § "A double of a game").
 - **`recording-drawing.ts`, `render-scenario.ts`, `svg-drawing.ts`.** The
   `RecordingDrawing` every render test drives, with `opsOfKind` and
   `paintsWith` to read its ops ([`testing.md`](./testing.md) § "Render

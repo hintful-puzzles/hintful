@@ -11,12 +11,10 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { DRAFT_HINT, type Game } from "../contract/game.ts";
 import { playedOf, readPlayed } from "../contract/played.ts";
-import { SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
-import { NOTHING_AT_HAND } from "../testing/fake-game.ts";
+import { blankGame, NOTHING_AT_HAND } from "../testing/fake-game.ts";
 import { decodeSave, encodeSave } from "./save.ts";
 
 interface MinesishParams {
@@ -39,11 +37,8 @@ const first = (at: number): MinesishMove => ({ click: at, lays: `L${at}` });
 
 /** The desc of a board laid out: `"<click>,<layout>"`. Before that it is
  * `"blank"`, no layout at all. */
-const minesish: Game<MinesishParams, MinesishState, MinesishMove, null, null> = {
+const minesish = blankGame<MinesishParams, MinesishState, MinesishMove, null>({
   id: "__minesish__",
-  input: {},
-  callouts: () => [],
-  animLength: () => 0,
   defaultParams: () => ({ size: 9 }),
   menu: { boards: [{ size: 9 }] },
   encodeParams: (p) => `s${p.size}`,
@@ -69,7 +64,6 @@ const minesish: Game<MinesishParams, MinesishState, MinesishMove, null, null> = 
   },
   newUi: () => null,
   atHand: () => NOTHING_AT_HAND,
-  interpretMove: () => null,
   executeMove: (s, m) => {
     if (m.click < 0) return { ...s, opened: [...s.opened] };
     if (s.layout === null) {
@@ -82,24 +76,13 @@ const minesish: Game<MinesishParams, MinesishState, MinesishMove, null, null> = 
     finishesByDeduction: nothingToDeduce,
     supersededDesc: (s) => (s.layout === null ? null : `${s.clickedAt},${s.layout}`),
   },
-  status: () => "ongoing",
   textFormat: (s) =>
     `layout=${s.layout} clicked=${s.clickedAt} opened=[${s.opened.join(",")}]`,
-  colors: (bg) => [bg],
-  computeSize: () => ({ w: 10, h: 10 }),
-  // Required members this double has nothing to say about; see
-  // `Game.newDrawState`.
-  paramConfig: [],
-  solve: () => ({ ok: false, error: SOLUTION_UNKNOWN }),
-  hint: DRAFT_HINT,
-  preferredTileSize: 32,
-  newDrawState: () => null,
-  redraw: () => {},
-};
+});
 
 /** The same game with the hook removed — the guard that a game which says
  * nothing keeps the desc it started with. */
-const plain: Game<MinesishParams, MinesishState, MinesishMove, null, null> = {
+const plain: typeof minesish = {
   ...minesish,
   id: "__plain__",
   deal: { finishesByDeduction: nothingToDeduce },

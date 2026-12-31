@@ -25,6 +25,7 @@ import ts from "typescript";
 import "../../generated/games.ts";
 import { type Game, hasHint } from "../contract/game.ts";
 import type { WorkingRow } from "../fill/probe/working-row.ts";
+import { takesNotes } from "../input/key-labels.ts";
 import { getTsGame, registeredGameIds } from "../midend/registry.ts";
 import { linesMatching } from "./code-lines.ts";
 import { dealt } from "./dealt.ts";
@@ -121,15 +122,25 @@ export interface Enrollment {
  * The games a predicate accepts, read off what each game actually is.
  *
  * ```ts
- * const noteTaking = enrolledIn((g) => typeof g.ui.pencilMode === "boolean");
- * expect(noteTaking.population).toBeGreaterThanOrEqual(50); // vacuity guard
- * expect(noteTaking.ids).toEqual([...]);
+ * const hovering = enrolledIn((g) => g.game.hover !== undefined);
+ * expect(hovering.population).toBeGreaterThanOrEqual(50); // vacuity guard
+ * expect(hovering.ids).toEqual([...]);
  * ```
  */
 export function enrolledIn(isMember: (g: BuiltGame) => boolean): Enrollment {
   const all = builtGames();
   return { ids: all.filter(isMember).map((g) => g.id), population: all.length };
 }
+
+/** The games that select a cell and write in it, or in its notes
+ * (`fill/note-taking-cell.ts`): they take notes, and their `Ui` tells a
+ * highlight the keyboard put up from one the pointer did. */
+export const noteTakingCellGames = (): Enrollment =>
+  enrolledIn(
+    ({ game, state, ui }) =>
+      takesNotes(game.atHand(state, ui)) &&
+      typeof ui["cursorFromKeyboard"] === "boolean",
+  );
 
 // --- what each game can do, derived ----------------------------------------
 

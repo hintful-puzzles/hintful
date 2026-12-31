@@ -49,19 +49,13 @@ import {
 } from "../engine/input/pointer.ts";
 import {
   type AnyGame,
-  enrolledIn,
+  noteTakingCellGames,
   REGISTERED_GAMES,
 } from "../engine/testing/enrollment.ts";
 import { fingerprint, probeBoard, probePoints } from "../engine/testing/input-probe.ts";
 import { itOverWholeSweep } from "../engine/testing/slow.ts";
 
-/** The fields that make a game a member — the same derivation
- * `note-taking-cell.test.ts` makes, for the same reason. */
-const noteTaking = enrolledIn(
-  (g) =>
-    typeof g.ui["pencilMode"] === "boolean" &&
-    typeof g.ui["cursorFromKeyboard"] === "boolean",
-);
+const noteTaking = noteTakingCellGames();
 
 /** The highlight as the mechanic keeps it, plus everything else the `Ui` holds
  * — the second of which is only ever compared with itself, to tell "the game
@@ -70,7 +64,7 @@ interface Selection {
   x: number;
   y: number;
   visible: boolean;
-  pencilMode: boolean;
+  notesMode: boolean;
   sticky: boolean;
   /** A digest of the whole `Ui`. */
   all: string;
@@ -90,7 +84,7 @@ function member(game: AnyGame, id: string) {
     const cursor = ui["cursor"] as { x: number; y: number; visible: boolean };
     return {
       ...cursor,
-      pencilMode: ui["pencilMode"] === true,
+      notesMode: game.atHand(board.live().state, ui).notesMode === true,
       sticky: ui["pencilSticky"] === true,
       all: JSON.stringify(ui),
     };
@@ -213,8 +207,8 @@ function stickyRightTaps(game: AnyGame, id: string): RightTaps | null {
       // defect it is measuring. The cell holds something (so it refuses a
       // mark, in every member's vocabulary), and the mode switched (so the
       // sticky branch is the one that ran).
-      if (after.pencilMode !== before.pencilMode) out.switches++;
-      if (filled && after.pencilMode !== before.pencilMode) out.carveOuts++;
+      if (after.notesMode !== before.notesMode) out.switches++;
+      if (filled && after.notesMode !== before.notesMode) out.carveOuts++;
     }
   }
   return out;

@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import "../generated/games.ts";
-import { UI_UPDATE } from "../engine/contract/game.ts";
+import { type Game, UI_UPDATE } from "../engine/contract/game.ts";
 import type { Point } from "../engine/contract/types.ts";
 import { click, drag } from "../engine/input/hint-gesture.ts";
 import {
@@ -31,8 +31,10 @@ import { driveMidend } from "../engine/testing/drive-midend.ts";
 import {
   type FakeDrawState,
   type FakeMove,
+  type FakeParams,
   type FakeState,
   fakeGame,
+  fakeGameWithUi,
   NOTHING_AT_HAND,
 } from "../engine/testing/fake-game.ts";
 
@@ -53,30 +55,26 @@ function dealt(): Ui {
  * `Ui`; Left marks the `Ui` and answers that nothing happened; Down answers
  * that after moving the cursor, shown or not; Right answers it with the `Ui`
  * untouched. */
-function game() {
+function game(): Game<FakeParams, FakeState, Move, Ui, FakeDrawState> {
   const verbs: TargetVerbs<FakeState, Ui, FakeDrawState, Point, Move> = {
     geometry: squareGrid({ size: () => ({ w: 20, h: 1 }), border: () => 0 }),
     primary: { does: "count it", apply: (_s, t) => (t.x % 2 === 1 ? "inc" : "same") },
     sweep: { holds: () => 0 },
   };
-  const g = {
-    ...fakeGame,
-    newUi: (): Ui => {
+  const counter = fakeGameWithUi<Ui>({
+    newUi: () => {
       lastUi = { cursor: newCursor(), held: false, settled: 0 };
       return lastUi;
     },
-    atHand: (_s: FakeState, { cursor }: Ui) => ({ ...NOTHING_AT_HAND, cursor }),
-    changedState: (ui: Ui) => {
+    atHand: (_s, { cursor }) => ({ ...NOTHING_AT_HAND, cursor }),
+    changedState: (ui) => {
       ui.held = false;
       ui.settled++;
     },
-    interpretMove: (
-      s: FakeState,
-      ui: Ui,
-      ds: FakeDrawState,
-      p: Point,
-      button: number,
-    ) => {
+  });
+  return {
+    ...counter,
+    interpretMove: (s, ui, ds, p, button) => {
       if (button === CURSOR_UP) {
         ui.held = true;
         return "same";
@@ -92,15 +90,13 @@ function game() {
       }
       return interpretTargetVerbs(verbs, s, ui, ds, p, button);
     },
-    executeMove: (s: FakeState, m: Move) =>
-      m === "same" ? { ...s } : fakeGame.executeMove(s, m),
+    executeMove: (s, m) => (m === "same" ? { ...s } : fakeGame.executeMove(s, m)),
     hint: {
-      ...fakeGame.hint,
-      keepTrack: (m: Move) => (m === "inc" ? "completed" : "off"),
+      ...counter.hint,
+      keepTrack: (m) => (m === "inc" ? "completed" : "off"),
       play: { gesture: () => [click({ x: 15, y: 5 })] },
     },
   };
-  return g as unknown as typeof fakeGame;
 }
 
 const at = (square: number) => square * 10 + 5;
@@ -188,18 +184,18 @@ describe("a move that leaves the board as it was", () => {
 
   it("never completes a hint's step, so a hint that asks for one is thrown", () => {
     const base = game();
-    const g = {
+    const g: typeof base = {
       ...base,
       hint: { ...base.hint, play: { gesture: () => [click({ x: 5, y: 5 })] } },
     };
-    const m = new Midend(g as unknown as typeof fakeGame);
+    const m = new Midend(g);
     m.newGame();
     expect(() => m.executeHint()).toThrow(/does not complete its step/);
   });
 
   it("is recorded as written when a harness replays it", () => {
     const h = play();
-    h.m.playMoves(["same" as FakeMove, "inc"]);
+    h.m.playMoves(["same", "inc"]);
     expect(h.state()).toMatchObject({ currentMove: 2, totalMoves: 2 });
   });
 });
@@ -243,32 +239,26 @@ describe("an input answered as nothing happened", () => {
   it("has its drag played by a hint, as the view tracks a press it claimed", () => {
     // The press picks up and answers nothing; only a drag that follows counts.
     const base = game();
-    const g = {
+    const g: typeof base = {
       ...base,
       hint: {
         ...base.hint,
         play: { gesture: () => [drag({ x: 5, y: 5 }, { x: 15, y: 5 })] },
       },
-      interpretMove: (
-        _s: FakeState,
-        ui: Ui,
-        _ds: FakeDrawState,
-        _p: Point,
-        b: number,
-      ) => {
+      interpretMove: (_s, ui, _ds, _p, b) => {
         if (b === LEFT_BUTTON) ui.held = true;
         return b === LEFT_DRAG && ui.held ? "inc" : null;
       },
     };
-    const m = new Midend(g as unknown as typeof fakeGame);
+    const m = new Midend(g);
     m.newGame();
     expect(m.executeHint()).toBeNull();
     expect(m.formatAsText()).toBe("count=1");
   });
 
   it("is told from an input the game answered as a change of Ui", () => {
-    const g = { ...game(), interpretMove: () => UI_UPDATE };
-    const d = driveMidend(g as unknown as typeof fakeGame);
+    const g: ReturnType<typeof game> = { ...game(), interpretMove: () => UI_UPDATE };
+    const d = driveMidend(g);
     d.midend.newGame();
     expect(d.midend.processInput(0, 0, CURSOR_UP)).toBe(true);
   });

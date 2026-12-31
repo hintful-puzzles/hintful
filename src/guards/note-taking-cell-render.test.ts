@@ -23,8 +23,8 @@ import { BORN_GAMES, bornWithoutNotes } from "../engine/testing/born-games.ts";
 import {
   type BuiltGame,
   builtGames,
-  enrolledIn,
   gamesNotUsing,
+  noteTakingCellGames,
 } from "../engine/testing/enrollment.ts";
 import { preferredDrawState } from "../engine/testing/preferred-draw-state.ts";
 import {
@@ -127,11 +127,7 @@ function framesOf(
   };
 }
 
-const noteTaking = enrolledIn(
-  (g) =>
-    typeof g.ui["pencilMode"] === "boolean" &&
-    typeof g.ui["cursorFromKeyboard"] === "boolean",
-);
+const noteTaking = noteTakingCellGames();
 
 /**
  * Members whose selection is not a cell, and so cannot take the cell's

@@ -169,7 +169,7 @@ describe("every game that takes notes offers the Marks key", () => {
       const d = observeMidend(b.m);
       const rs = randomNew(`pencil-report-${id}`);
       const reported = () => d.last("game-state-change")?.pencilMode;
-      const held = () => (b.ui() as { pencilMode: boolean }).pencilMode;
+      const held = () => game.atHand(b.live().state, b.ui()).notesMode;
       const flips = { key: 0, other: 0 };
 
       b.reset();

@@ -1,19 +1,12 @@
 import { describe, expect, it } from "vitest";
-import {
-  DRAFT_HINT,
-  type Game,
-  type ParamConfigItem,
-  type PresetMenu,
-} from "../engine/contract/game.ts";
-import { SOLUTION_UNKNOWN } from "../engine/contract/solve-failure.ts";
+import type { Game, ParamConfigItem, PresetMenu } from "../engine/contract/game.ts";
 import { presetMenu } from "../engine/game-id/param-label.ts";
 import { Midend } from "../engine/midend/midend.ts";
-import { nothingToDeduce } from "../engine/solve/hint-finishes.ts";
 import {
   REGISTERED_GAME_COUNT,
   REGISTERED_GAMES,
 } from "../engine/testing/enrollment.ts";
-import { NOTHING_AT_HAND, NOTHING_PLAYED } from "../engine/testing/fake-game.ts";
+import { blankGame, NOTHING_AT_HAND } from "../engine/testing/fake-game.ts";
 
 // A tiny game exercising all three `paramConfig` types (string / boolean
 // / choices) over a params object, so the midend round-trip can be
@@ -61,13 +54,10 @@ const paramConfig: ParamConfigItem<TParams>[] = [
 ];
 
 function makeGame(
-  overrides: Partial<Game<TParams, TState, TMove, null, null>> = {},
-): Game<TParams, TState, TMove, null, null> {
-  return {
+  overrides: Partial<Game<TParams, TState, TMove, null, object>> = {},
+): Game<TParams, TState, TMove, null, object> {
+  return blankGame({
     id: "__cfg__",
-    input: {},
-    callouts: () => [],
-    animLength: () => 0,
     defaultParams: () => ({ w: 5, flag: false, mode: 1 }),
     menu: { boards: [{ w: 5, flag: false, mode: 1 }] },
     encodeParams: (p) => `${p.w}${p.flag ? "f" : ""}m${p.mode}`,
@@ -78,29 +68,12 @@ function makeGame(
     },
     validateParams: (p) => (p.w > 0 ? null : "Width must be at least one"),
     paramConfig,
-    deal: { finishesByDeduction: nothingToDeduce },
-    newDesc: () => ({ desc: "d" }),
     newState: () => ({ done: false }),
-    played: NOTHING_PLAYED,
     newUi: () => null,
     atHand: () => NOTHING_AT_HAND,
-    interpretMove: () => null,
     executeMove: (s) => s,
-    status: () => "ongoing",
-    solve: () => ({ ok: false, error: SOLUTION_UNKNOWN }),
-    hint: DRAFT_HINT,
-    colors: () => [
-      [1, 1, 1],
-      [0, 0, 0],
-    ],
-    preferredTileSize: 32,
-    computeSize: () => ({ w: 10, h: 10 }),
-    // Required on `Game`: a game that draws nothing is not a game. This double
-    // genuinely draws nothing, so its DrawState is `null`.
-    newDrawState: () => null,
-    redraw: () => {},
     ...overrides,
-  };
+  });
 }
 
 describe("Midend custom-params round-trip", () => {

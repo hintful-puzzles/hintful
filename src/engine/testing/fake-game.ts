@@ -14,9 +14,10 @@
  */
 
 import { DESC_MALFORMED, descValue } from "../contract/desc-error.ts";
-import type { AtHand, Game } from "../contract/game.ts";
+import { type AtHand, DRAFT_HINT, type Game } from "../contract/game.ts";
 import { DEDUCTION_EXHAUSTED } from "../contract/hint-refusal.ts";
 import { playedOf, readPlayed } from "../contract/played.ts";
+import { SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import { click } from "../input/hint-gesture.ts";
 import { LEFT_BUTTON, RIGHT_BUTTON } from "../input/pointer.ts";
 import { randomUpto } from "../random/index.ts";
@@ -44,18 +45,19 @@ export interface FakeDrawState {
   instance: number;
 }
 
-/** The codec of a double nothing is played on. */
-export const NOTHING_PLAYED = {
-  write: () => ({}),
-  read: <State>(dealt: State): State => dealt,
-};
-
 /** What a double with no notes and no cursor holds. */
 export const NOTHING_AT_HAND: AtHand = { notes: null, notesMode: null, cursor: null };
 
 let nextInstance = 0;
 
-export const fakeGame: Game<FakeParams, FakeState, FakeMove, null, FakeDrawState> = {
+/** What a double answers from its `Ui`, which no other member can guess. */
+type UiMembers = "newUi" | "atHand";
+
+/** The counter, whose members read nothing of a `Ui` and so serve any. */
+const COUNTER: Omit<
+  Game<FakeParams, FakeState, FakeMove, unknown, FakeDrawState>,
+  UiMembers
+> = {
   id: "__fake__",
   preferredTileSize: 10,
   deal: { finishesByDeduction: nothingToDeduce },
@@ -94,8 +96,6 @@ export const fakeGame: Game<FakeParams, FakeState, FakeMove, null, FakeDrawState
     read: (dealt, played) =>
       readPlayed(played, (layer) => ({ ...dealt, count: layer("count")[0] ?? 0 })),
   },
-  newUi: () => null,
-  atHand: () => NOTHING_AT_HAND,
 
   interpretMove: (_s, _ui, _ds, _p, button) =>
     button === LEFT_BUTTON ? "inc" : button === RIGHT_BUTTON ? "dec" : null,
@@ -156,3 +156,61 @@ export const fakeGame: Game<FakeParams, FakeState, FakeMove, null, FakeDrawState
     flash.win(0);
   },
 };
+
+/** A {@link fakeGame} with a `Ui` of the test's own. What the engine reads of
+ * the `Ui` is asked for with it, so a cursor in it cannot go unsaid. */
+export function fakeGameWithUi<Ui>(
+  own: Pick<Game<FakeParams, FakeState, FakeMove, Ui, FakeDrawState>, UiMembers> &
+    Partial<Game<FakeParams, FakeState, FakeMove, Ui, FakeDrawState>>,
+): Game<FakeParams, FakeState, FakeMove, Ui, FakeDrawState> {
+  return { ...COUNTER, ...own };
+}
+
+export const fakeGame = fakeGameWithUi<null>({
+  newUi: () => null,
+  atHand: () => NOTHING_AT_HAND,
+});
+
+/** The members only a double's own params, state, moves and `Ui` can answer. */
+type OwnMembers =
+  | "id"
+  | "defaultParams"
+  | "menu"
+  | "encodeParams"
+  | "decodeParams"
+  | "newState"
+  | "executeMove"
+  | UiMembers;
+
+/** A double with a board of its own, for a test the counter does not suit: it
+ * gives what its types decide, and the rest is a game that draws nothing,
+ * answers no input, is never finished and has no hint. */
+export function blankGame<Params, State, Move, Ui>(
+  own: Pick<Game<Params, State, Move, Ui, object>, OwnMembers> &
+    Partial<Game<Params, State, Move, Ui, object>>,
+): Game<Params, State, Move, Ui, object> {
+  return {
+    input: {},
+    callouts: () => [],
+    animLength: () => 0,
+    validateParams: () => null,
+    paramConfig: [],
+    deal: { finishesByDeduction: nothingToDeduce },
+    newDesc: () => ({ desc: "d" }),
+    played: { write: () => ({}), read: (dealt) => dealt },
+    interpretMove: () => null,
+    status: () => "ongoing",
+    solve: () => ({ ok: false, error: SOLUTION_UNKNOWN }),
+    hint: DRAFT_HINT,
+    colors: () => [
+      [1, 1, 1],
+      [0, 0, 0],
+    ],
+    preferredTileSize: 32,
+    computeSize: () => ({ w: 10, h: 10 }),
+    // Not `null`, which to the midend is no board, and so no input.
+    newDrawState: () => ({}),
+    redraw: () => {},
+    ...own,
+  };
+}

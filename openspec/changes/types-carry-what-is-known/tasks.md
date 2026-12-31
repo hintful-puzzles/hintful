@@ -1,11 +1,11 @@
 ## Next
 
-Task 1.2. This route is archived with the last change on it. No open questions.
+Task 1.3. This route is archived with the last change on it. No open questions.
 
 ## 1. The route, in order
 
 - [x] 1.1 `needless-casts-go` archived
-- [ ] 1.2 `midend-doubles-are-typed` archived
+- [x] 1.2 `midend-doubles-are-typed` archived
 - [ ] 1.3 `clues-read-by-kind` archived
 - [ ] 1.4 `moves-made-and-read-once` archived
 - [ ] 1.5 `notes-mode-in-its-slot` archived

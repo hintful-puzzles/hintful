@@ -32,13 +32,12 @@ describe("every hint step is one the pointer makes", () => {
           played(_, i, { title, midend, observed }) {
             // The app is told the mode a gesture leaves (Marks switched on
             // for a press and off after, or Guess's row choosing it): its
-            // Marks key shows it. The midend keeps its `Ui` private, so it is
-            // read here as the field it is.
-            const { ui } = midend as unknown as { ui: { pencilMode?: boolean } };
+            // Marks key shows it.
+            const { notesMode } = game.atHand(midend["state"], midend["ui"]);
             expect(
               observed.last("game-state-change")?.pencilMode,
               `${title} step ${i}`,
-            ).toBe(ui.pencilMode === true);
+            ).toBe(notesMode === true);
           },
         },
       );

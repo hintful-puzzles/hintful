@@ -15,8 +15,7 @@ import {
 } from "../contract/hint-refusal.ts";
 import { CELL, mark, phrase, stepMarks, unshaped } from "../contract/hint-words.ts";
 import { RetryLimitExceeded } from "../contract/retry-limit.ts";
-import { SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
-import type { ChangeNotification, Color, Point } from "../contract/types.ts";
+import type { ChangeNotification, Point } from "../contract/types.ts";
 import { endParams } from "../game-id/params.ts";
 import { click, drag, key } from "../input/hint-gesture.ts";
 import {
@@ -25,7 +24,6 @@ import {
   CURSOR_RIGHT,
   CURSOR_SELECT,
   CURSOR_UP,
-  type GridCursor,
   LEFT_BUTTON,
   LEFT_DRAG,
   LEFT_RELEASE,
@@ -48,10 +46,13 @@ import { easeOut } from "../render/easing.ts";
 import { WIN_FLASH_S, WIN_NONE } from "../render/win-wave.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
 import {
+  blankGame,
   type FakeDrawState,
   type FakeMove,
+  type FakeParams,
   type FakeState,
   fakeGame,
+  fakeGameWithUi,
   NOTHING_AT_HAND,
 } from "../testing/fake-game.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
@@ -67,41 +68,45 @@ function recordingDrawing() {
 }
 
 /** A fake game that exposes a reference aid over a tiny mutable Ui, for the
- * midend's `referenceTitle`/`getReference`/`selectReference` paths. The
- * fake's other members ignore `ui`, so the widened Ui type is a test-only cast. */
-function refGame(): typeof fakeGame {
+ * midend's `referenceTitle`/`getReference`/`selectReference` paths. A selection
+ * plays `move`, where there is one. */
+function refGame(move: FakeMove | null = null) {
   type RefUi = { pick: string | null };
-  const g = {
-    ...fakeGame,
-    newUi: (): RefUi => ({ pick: null }),
+  return fakeGameWithUi<RefUi>({
+    newUi: () => ({ pick: null }),
+    atHand: () => NOTHING_AT_HAND,
     reference: {
       title: "Things",
-      model: (_s: unknown, ui: RefUi) => ({
+      model: (_s, ui) => ({
         instructions: "Tap a thing.",
         search: false,
         filters: [],
         sections: [
           {
             heading: null,
+            group: null,
             items: [
-              { key: "a", label: "a", status: "outstanding" as const },
-              { key: "b", label: "b", status: "placed" as const },
+              { key: "a", label: "a", status: "outstanding" },
+              { key: "b", label: "b", status: "placed" },
             ],
           },
         ],
         selected: ui.pick,
         hinted: [],
       }),
-      watches: (ui: RefUi) => ui.pick ?? "",
-      select: (_s: unknown, ui: RefUi, key: string | null) => {
+      watches: (ui) => ui.pick ?? "",
+      select: (_s, ui, key) => {
+        if (move !== null) return move;
         if (ui.pick === key) return null;
         ui.pick = key;
         return UI_UPDATE;
       },
     },
-  };
-  return g as unknown as typeof fakeGame;
+  });
 }
+
+type TieredParams = { target: number; diff: number };
+type TieredGame = Game<TieredParams, FakeState, FakeMove, null, FakeDrawState>;
 
 /**
  * A fake game with a **difficulty**, whose `encodeParams` honors `full` the way
@@ -110,36 +115,36 @@ function refGame(): typeof fakeGame {
  * ignores `full`, so it cannot tell the two game IDs apart — and a test that
  * cannot tell them apart is no guard on which one gets recorded.
  */
-function tieredGame(): typeof fakeGame {
-  type TieredParams = { target: number; diff: number };
-  const g = {
+function tieredGame(): TieredGame {
+  return {
     ...fakeGame,
-    defaultParams: (): TieredParams => ({ target: 3, diff: 0 }),
+    defaultParams: () => ({ target: 3, diff: 0 }),
     menu: {
       boards: [
         { target: 3, diff: 0 },
         { target: 3, diff: 1 },
       ],
-      title: (p: TieredParams) => (p.diff === 0 ? "Easy" : "Hard"),
+      title: (p) => (p.diff === 0 ? "Easy" : "Hard"),
     },
-    encodeParams: (p: TieredParams, full: boolean) =>
-      `t${p.target}${full ? `d${p.diff}` : ""}`,
-    decodeParams: (s: string): TieredParams => {
+    encodeParams: (p, full) => `t${p.target}${full ? `d${p.diff}` : ""}`,
+    decodeParams: (s) => {
       const m = /^t(\d+)(?:d(\d+))?$/.exec(s);
       if (!m) throw new Error(`bad params "${s}"`);
       // No `d` suffix ⇒ the game's default tier, exactly as a real game's
       // decoder does. This is the lossiness the two ids exist to separate.
       return { target: Number(m[1]), diff: m[2] === undefined ? 0 : Number(m[2]) };
     },
-    validateParams: (p: TieredParams) =>
-      p.target > 0 ? null : "target must be positive",
-    newDesc: (p: TieredParams) => ({ desc: `g${p.target}-7` }),
+    validateParams: (p) => (p.target > 0 ? null : "target must be positive"),
+    transposeParams: () => null,
+    newDesc: (p) => ({ desc: `g${p.target}-7` }),
   };
-  return g as unknown as typeof fakeGame;
 }
 
-/** Drive a fresh midend and record every notification it emits. */
-function harness(game: typeof fakeGame = fakeGame) {
+/** Drive a fresh midend over any double and record every notification it
+ * emits. */
+function harnessOf<Params, State, Move, Ui, DrawState>(
+  game: Game<Params, State, Move, Ui, DrawState>,
+) {
   const d = driveMidend(game);
   /** The latest notification of `type`, for a test that needs it to exist. */
   const sent = <T extends ChangeNotification["type"]>(type: T) => {
@@ -148,6 +153,23 @@ function harness(game: typeof fakeGame = fakeGame) {
     return n;
   };
   return { ...d, m: d.midend, state: () => d.last("game-state-change"), sent };
+}
+
+const harness = (game: typeof fakeGame = fakeGame) => harnessOf(game);
+
+/** What a helper that only presses a button needs of a harness, whatever its
+ * double's `Ui`. */
+interface Pressed {
+  m: { processInput(x: number, y: number, button: number): boolean };
+}
+
+/** The draw state `m` holds, which only the midend and its game see. */
+function drawStateOf(
+  m: Midend<FakeParams, FakeState, FakeMove, null, FakeDrawState>,
+): FakeDrawState {
+  const ds = m["drawState"];
+  if (ds === null) throw new Error("the midend holds no draw state");
+  return ds;
 }
 
 describe("Midend lifecycle + notifications", () => {
@@ -245,7 +267,7 @@ describe("Midend completion: the status is the position's, the history is the en
     };
     return { h, flashed };
   }
-  const inc = (h: ReturnType<typeof harness>) => h.m.processInput(0, 0, LEFT_BUTTON);
+  const inc = (h: Pressed) => h.m.processInput(0, 0, LEFT_BUTTON);
   const dec = (h: ReturnType<typeof harness>) => h.m.processInput(0, 0, RIGHT_BUTTON);
 
   it("flashes on the move that solves the board, and on no other", () => {
@@ -399,19 +421,16 @@ describe("Midend completion: the status is the position's, the history is the en
      * apart before it was, where `apart`. */
     const played = (apart: boolean) => {
       const frames: { ds: FakeDrawState; shown: boolean; lit: boolean[] }[] = [];
-      const h = harness({
-        ...fakeGame,
-        newUi: () => ({ cursor: newCursor(0, 0, true) }) as unknown as null,
-        atHand: (_s, ui) => ({
-          ...NOTHING_AT_HAND,
-          cursor: (ui as unknown as { cursor: GridCursor }).cursor,
+      const h = harnessOf(
+        fakeGameWithUi({
+          newUi: () => ({ cursor: newCursor(0, 0, true) }),
+          atHand: (_s, { cursor }) => ({ ...NOTHING_AT_HAND, cursor }),
+          redraw: (_dr, ds, { ui: { cursor }, flash }) => {
+            const lit = [0, 1, 2, 3, 4].map((p) => flash.win(p) !== WIN_NONE);
+            frames.push({ ds, shown: cursor.visible, lit });
+          },
         }),
-        redraw: (_dr, ds, { ui, flash }) => {
-          const { cursor } = ui as unknown as { cursor: { visible: boolean } };
-          const lit = [0, 1, 2, 3, 4].map((p) => flash.win(p) !== WIN_NONE);
-          frames.push({ ds, shown: cursor.visible, lit });
-        },
-      });
+      );
       h.m.newGame();
       h.m.setPreferences({ [SHOW_TIMER_PREF]: false });
       const { dr } = recordingDrawing();
@@ -452,25 +471,21 @@ describe("Midend completion: the status is the position's, the history is the en
 
   it("finds a cursor that the key just taken hid, and no cursor hidden before it", () => {
     const shown: boolean[] = [];
-    const h = harness({
-      ...fakeGame,
-      newUi: () => ({ cursor: newCursor(0, 0, true) }) as unknown as null,
-      atHand: (_s, ui) => ({
-        ...NOTHING_AT_HAND,
-        cursor: (ui as unknown as { cursor: GridCursor }).cursor,
+    const h = harnessOf(
+      fakeGameWithUi({
+        newUi: () => ({ cursor: newCursor(0, 0, true) }),
+        atHand: (_s, { cursor }) => ({ ...NOTHING_AT_HAND, cursor }),
+        interpretMove: (s, { cursor }, ds, p, button) => {
+          if (button === CURSOR_SELECT) cursor.visible = false;
+          return button === CURSOR_SELECT || button === CURSOR_UP
+            ? UI_UPDATE
+            : fakeGame.interpretMove(s, null, ds, p, button);
+        },
+        redraw: (_dr, _ds, { ui }) => {
+          shown.push(ui.cursor.visible);
+        },
       }),
-      interpretMove: (s, ui, ds, p, button) => {
-        const { cursor } = ui as unknown as { cursor: { visible: boolean } };
-        if (button === CURSOR_SELECT) cursor.visible = false;
-        return button === CURSOR_SELECT || button === CURSOR_UP
-          ? UI_UPDATE
-          : fakeGame.interpretMove(s, ui, ds, p, button);
-      },
-      redraw: (_dr, _ds, { ui }) => {
-        const { cursor } = ui as unknown as { cursor: { visible: boolean } };
-        shown.push(cursor.visible);
-      },
-    });
+    );
     h.m.newGame();
     const { dr } = recordingDrawing();
     const drawn = (draw: () => void) => {
@@ -724,19 +739,14 @@ describe("Midend moves / undo / redo", () => {
       sweep: { holds: () => 0 },
     };
     type SweepUi = { cursor: ReturnType<typeof newCursor> };
-    const game = {
-      ...fakeGame,
-      newUi: (): SweepUi => ({ cursor: newCursor() }),
-      atHand: (_s: FakeState, { cursor }: SweepUi) => ({ ...NOTHING_AT_HAND, cursor }),
-      interpretMove: (
-        s: FakeState,
-        ui: SweepUi,
-        ds: FakeDrawState,
-        p: Point,
-        button: number,
-      ) => interpretTargetVerbs(verbs, s, ui, ds, p, button),
-    } as unknown as typeof fakeGame;
-    h = harness(game);
+    const h = harnessOf(
+      fakeGameWithUi<SweepUi>({
+        newUi: () => ({ cursor: newCursor() }),
+        atHand: (_s, { cursor }) => ({ ...NOTHING_AT_HAND, cursor }),
+        interpretMove: (s, ui, ds, p, button) =>
+          interpretTargetVerbs(verbs, s, ui, ds, p, button),
+      }),
+    );
     h.m.newGame();
     const tile = fakeGame.preferredTileSize;
     const at = (square: number) => square * tile + tile / 2;
@@ -926,18 +936,18 @@ describe("Midend params + presets", () => {
   it("the game id carries the tier, so reopening it keeps the difficulty", () => {
     // One id for showing, sharing, saving and reopening: if it dropped the
     // tier, every reopened tiered puzzle would come back at its default.
-    const h = harness(tieredGame());
+    const h = harnessOf(tieredGame());
     expect(h.m.setParams("t3d1")).toBeNull();
     h.m.newGame();
     const id = h.sent("game-id-change").currentGameId;
     expect(id).toMatch(/^t3d1:/);
 
-    const reopened = harness(tieredGame());
+    const reopened = harnessOf(tieredGame());
     expect(reopened.m.newGameFromId(id)).toBeNull();
     expect(reopened.m.getParams()).toBe("t3d1");
 
     // Upstream's game IDs leave the tier out, and still open.
-    const upstream = harness(tieredGame());
+    const upstream = harnessOf(tieredGame());
     expect(upstream.m.newGameFromId(id.replace("t3d1:", "t3:"))).toBeNull();
     expect(upstream.m.getParams()).toBe("t3d0");
   });
@@ -980,10 +990,10 @@ describe("Midend params + presets", () => {
 // The three methods only the worker adapter calls. Each is one line, which is
 // exactly why they are easy to break in a refactor of what they delegate to.
 describe("Midend palette + teardown (adapter-facing)", () => {
-  const withPalette = {
+  const withPalette: typeof fakeGame = {
     ...fakeGame,
-    colors: (bg: Color) => [bg, token([0, 0, 0], [1, 1, 1]), [0.5, 0.5, 0.5]],
-  } as unknown as typeof fakeGame;
+    colors: (bg) => [bg, token([0, 0, 0], [1, 1, 1]), [0.5, 0.5, 0.5]],
+  };
 
   it("getColorPalette hands the game the engine's board, token and all", () => {
     // The board is an input: a game derives its surfaces from it, and its dark
@@ -1054,8 +1064,9 @@ describe("Midend.requestKeys forwards Game.requestKeys", () => {
 });
 
 describe("Midend timer", () => {
-  const readout = (h: ReturnType<typeof harness>) => h.sent("timer-change").timer;
-  const inc = (h: ReturnType<typeof harness>) => h.m.processInput(0, 0, LEFT_BUTTON);
+  const readout = (h: Pick<ReturnType<typeof harness>, "sent">) =>
+    h.sent("timer-change").timer;
+  const inc = (h: Pressed) => h.m.processInput(0, 0, LEFT_BUTTON);
   const dec = (h: ReturnType<typeof harness>) => h.m.processInput(0, 0, RIGHT_BUTTON);
 
   it("is offered, on, in every game as the engine's own preference", () => {
@@ -1178,7 +1189,7 @@ describe("Midend timer", () => {
   });
 
   it("says a time was helped once its reference is shown, and not before", () => {
-    const h = harness(refGame());
+    const h = harnessOf(refGame());
     h.m.newGame();
     h.m.selectReference("a");
     expect(readout(h)).toEqual({ seconds: 0, assisted: false });
@@ -1261,12 +1272,12 @@ describe("Midend.size rebuilds the drawstate only for a new tile size (regressio
   it("does NOT recreate the drawstate when called repeatedly at the same size", () => {
     const m = midend();
     m.size({ w: 200, h: 200 });
-    const ds0 = (m as unknown as { drawState: FakeDrawState }).drawState;
+    const ds0 = drawStateOf(m);
     const instance0 = ds0.instance;
 
     m.size({ w: 200, h: 200 });
     m.size({ w: 200, h: 200 });
-    const ds1 = (m as unknown as { drawState: FakeDrawState }).drawState;
+    const ds1 = drawStateOf(m);
     expect(ds1).toBe(ds0); // same object reference
     expect(ds1.instance).toBe(instance0);
   });
@@ -1274,9 +1285,9 @@ describe("Midend.size rebuilds the drawstate only for a new tile size (regressio
   it("builds a fresh drawstate at the new tile size when the tile size changes", () => {
     const m = midend();
     m.size({ w: 200, h: 200 });
-    const ds0 = (m as unknown as { drawState: FakeDrawState }).drawState;
+    const ds0 = drawStateOf(m);
     m.size({ w: 400, h: 400 });
-    const ds1 = (m as unknown as { drawState: FakeDrawState }).drawState;
+    const ds1 = drawStateOf(m);
     expect(ds1.instance).not.toBe(ds0.instance);
     expect(ds0.tileSize).toBe(66);
     expect(ds1.tileSize).toBe(133); // 3*133 = 399 ≤ 400
@@ -1327,9 +1338,9 @@ describe("Midend.canvasCleared invalidates the drawstate (the only real signal)"
 
   it("recreates the drawstate (different instance)", () => {
     const m = midend();
-    const before = (m as unknown as { drawState: FakeDrawState }).drawState.instance;
+    const before = drawStateOf(m).instance;
     m.canvasCleared();
-    const after = (m as unknown as { drawState: FakeDrawState }).drawState.instance;
+    const after = drawStateOf(m).instance;
     expect(after).not.toBe(before);
   });
 
@@ -1364,10 +1375,10 @@ describe("Midend.forceRedraw is canvasCleared + redraw (palette replacement)", (
 
   it("recreates the drawstate and immediately paints", () => {
     const m = midend();
-    const before = (m as unknown as { drawState: FakeDrawState }).drawState.instance;
+    const before = drawStateOf(m).instance;
     const { dr, ops } = recordingDrawing();
     m.forceRedraw(dr);
-    const after = (m as unknown as { drawState: FakeDrawState }).drawState.instance;
+    const after = drawStateOf(m).instance;
     expect(after).not.toBe(before);
     // The ground is laid as part of the forced redraw.
     expect(ops.some((o) => o.op === "rect" && o.color === 0)).toBe(true);
@@ -1481,16 +1492,9 @@ describe("Midend: a generator that gives up is an answer, not a fault", () => {
 describe("Midend: deduction runs out only on an Unreasonable tier", () => {
   /** {@link tieredGame} with `Easy · Unreasonable` tiers and a hint that has
    * run out of deduction on every board. */
-  function exhaustedGame(): typeof fakeGame {
-    type TieredParams = { target: number; diff: number };
-    const tiered = tieredGame() as unknown as Game<
-      TieredParams,
-      unknown,
-      unknown,
-      unknown,
-      unknown
-    >;
-    const g: typeof tiered = {
+  function exhaustedGame(): TieredGame {
+    const tiered = tieredGame();
+    return {
       ...tiered,
       paramConfig: [difficultyItem<TieredParams>(["Easy", "Unreasonable"], "diff")],
       // A solver that finishes what the hint cannot: the board loads at any
@@ -1498,11 +1502,10 @@ describe("Midend: deduction runs out only on an Unreasonable tier", () => {
       deal: { tiers: { solveAtCap: () => "solved" } },
       hint: { ...tiered.hint, plan: () => ({ ok: false, error: DEDUCTION_EXHAUSTED }) },
     };
-    return g as unknown as typeof fakeGame;
   }
 
   it("an Unreasonable board gets the refusal, and applying it shows the answer", () => {
-    const h = harness(exhaustedGame());
+    const h = harnessOf(exhaustedGame());
     expect(h.m.newGameFromId("t3d1:g3-7")).toBeNull();
     expect(h.m.hint()).toBe(DEDUCTION_EXHAUSTED);
     // The fake game has no element to reveal, so the answer comes whole.
@@ -1512,7 +1515,7 @@ describe("Midend: deduction runs out only on an Unreasonable tier", () => {
   });
 
   it("a board on any other tier is a defect, thrown with the id to reopen it", () => {
-    const h = harness(exhaustedGame());
+    const h = harnessOf(exhaustedGame());
     expect(h.m.newGameFromId("t3d0:g3-7")).toBeNull();
     expect(() => h.m.hint()).toThrow(
       "__fake__: the hint ran out of deduction at move 0, but the board's tier, Easy, does not allow trial and error (t3d0:g3-7)",
@@ -1538,16 +1541,9 @@ describe("Midend: deduction runs out only on an Unreasonable tier", () => {
 describe("Midend: a board carries the tier it needs", () => {
   /** {@link tieredGame} with `Easy · Normal · Hard` tiers, whose desc `g3-<n>`
    * names the lowest tier that solves it. */
-  function gradedGame(): typeof fakeGame {
-    type TieredParams = { target: number; diff: number };
-    const tiered = tieredGame() as unknown as Game<
-      TieredParams,
-      unknown,
-      unknown,
-      unknown,
-      unknown
-    >;
-    const g: typeof tiered = {
+  function gradedGame(): TieredGame {
+    const tiered = tieredGame();
+    return {
       ...tiered,
       paramConfig: [difficultyItem<TieredParams>(["Easy", "Normal", "Hard"], "diff")],
       deal: {
@@ -1557,27 +1553,26 @@ describe("Midend: a board carries the tier it needs", () => {
         },
       },
     };
-    return g as unknown as typeof fakeGame;
   }
-  const gameId = (h: ReturnType<typeof harness>) =>
+  const gameId = (h: Pick<ReturnType<typeof harness>, "sent">) =>
     h.sent("game-id-change").currentGameId;
 
   it("an id pinning a tier below the board's is raised to the tier it needs", () => {
     // What a build that mislabeled a board left in the remembered id.
-    const h = harness(gradedGame());
+    const h = harnessOf(gradedGame());
     expect(h.m.newGameFromId("t3d0:g3-1")).toBeNull();
     expect(h.m.getParams()).toBe("t3d1");
     expect(gameId(h)).toBe("t3d1:g3-1");
   });
 
   it("an id pinning a tier the board solves at keeps it, even above the one it needs", () => {
-    const h = harness(gradedGame());
+    const h = harnessOf(gradedGame());
     expect(h.m.newGameFromId("t3d2:g3-1")).toBeNull();
     expect(h.m.getParams()).toBe("t3d2");
   });
 
   it("a save pinning a tier below the board's is raised on load", () => {
-    const h = harness(gradedGame());
+    const h = harnessOf(gradedGame());
     const stale = encodeSave({
       v: 3,
       puzzleId: fakeGame.id,
@@ -1597,7 +1592,7 @@ describe("Midend: a board carries the tier it needs", () => {
     // The type menu sets the params and then deals; anything that reads the
     // board in between — an autosave, a restart, an id — must still see the
     // board's own tier, or it records the board at one it was never dealt at.
-    const h = harness(gradedGame());
+    const h = harnessOf(gradedGame());
     expect(h.m.newGameFromId("t3d1:g3-1")).toBeNull();
     expect(h.m.setParams("t3d0")).toBeNull();
     expect(h.m.getParams()).toBe("t3d0");
@@ -1858,12 +1853,12 @@ describe("Midend hint plan lifecycle", () => {
     const g = twoMarkGame();
     let whole = 0;
     let kept = 0;
-    h = harness({
+    type Cache = FakeDrawState & { marks: string };
+    const game: Game<FakeParams, FakeState, FakeMove, null, Cache> = {
       ...g.game,
       animLength: () => 1,
-      newDrawState: () => ({ marks: "" }) as never,
-      redraw: (dr, ds, { hint }) => {
-        const cache = ds as unknown as { marks: string };
+      newDrawState: (s, tile) => ({ ...fakeGame.newDrawState(s, tile), marks: "" }),
+      redraw: (dr, cache, { hint }) => {
         const marks = stepMarks(hint);
         const now = `${marks.of("ring", CELL).length},${marks.of("outline", CELL).length}`;
         if (cache.marks === "") whole++;
@@ -1879,7 +1874,8 @@ describe("Midend hint plan lifecycle", () => {
               role,
             );
       },
-    });
+    };
+    const h = harnessOf(game);
     h.m.newGame();
     h.m.hint();
     whole = kept = 0;
@@ -2235,8 +2231,8 @@ describe("Midend hint plan lifecycle", () => {
   });
 
   it("getReference names the displayed hint step's reference items as hinted", () => {
-    const step = {
-      move: { type: "inc" },
+    const step: HintStep<FakeMove> = {
+      move: "inc",
       rung: "r",
       explanation: "x",
       reference: ["b"],
@@ -2244,7 +2240,7 @@ describe("Midend hint plan lifecycle", () => {
     const m = new Midend({
       ...refGame(),
       hint: { ...refGame().hint, plan: () => ({ ok: true, steps: [step] }) },
-    } as unknown as typeof fakeGame);
+    });
     m.newGameFromId("t3:g3-0");
     expect(m.hint()).toBeNull();
     expect(m.getReference()?.hinted).toEqual(["b"]);
@@ -2272,11 +2268,7 @@ describe("Midend hint plan lifecycle", () => {
   });
 
   it("plays a move a reference selection answers with, as the player's own", () => {
-    const base = refGame();
-    const d = driveMidend({
-      ...base,
-      reference: { ...base.reference, select: () => ({ type: "inc" }) },
-    } as unknown as typeof fakeGame);
+    const d = driveMidend(refGame("inc"));
     d.midend.newGameFromId("t3:g3-0");
     expect(d.last("game-state-change")?.canUndo).toBe(false);
     d.midend.selectReference("a");
@@ -2316,24 +2308,16 @@ const present = (s: StrikeState, i: number) => (s.struck & (1 << i)) === 0;
 
 function strikeGame(opts: {
   sideEffect: boolean;
-}): Game<{ n: number }, StrikeState, StrikeMove, null, { started: boolean }> {
-  return {
-    ...(fakeGame as unknown as Game<
-      { n: number },
-      StrikeState,
-      StrikeMove,
-      null,
-      { started: boolean }
-    >),
+}): Game<{ n: number }, StrikeState, StrikeMove, null, object> {
+  return blankGame({
     id: "__strike__",
     defaultParams: () => ({ n: 3 }),
     menu: { boards: [{ n: 3 }] },
     encodeParams: (p) => `n${p.n}`,
     decodeParams: (s) => ({ n: Number(/^n(\d+)$/.exec(s)?.[1] ?? 3) }),
-    validateParams: () => null,
-    newDesc: () => ({ desc: "g0-0" }),
     newState: (p) => ({ n: p.n, struck: 0 }),
     newUi: () => null,
+    atHand: () => NOTHING_AT_HAND,
     // button 100+i strikes candidate i directly (no coordinate mapping needed).
     interpretMove: (_s, _ui, _ds, _p, button) =>
       button >= 100 ? { type: "strike", i: button - 100 } : { type: "noop" },
@@ -2345,7 +2329,6 @@ function strikeGame(opts: {
       return { n: s.n, struck };
     },
     status: (s) => (s.struck === (1 << s.n) - 1 ? "solved" : "ongoing"),
-    solve: () => ({ ok: false, error: SOLUTION_UNKNOWN }),
     hint: {
       plan: (s) => {
         const steps = [];
@@ -2377,13 +2360,13 @@ function strikeGame(opts: {
         step.move.type === "strike" && present(state, step.move.i) ? step : null,
     },
     textFormat: (s) => `struck=${s.struck}`,
-  };
+  });
 }
 
 function strikeInternals(
-  m: Midend<{ n: number }, StrikeState, StrikeMove, null, { started: boolean }>,
+  m: Midend<{ n: number }, StrikeState, StrikeMove, null, object>,
 ) {
-  return (m as unknown as { hints: { hasPlan: boolean } }).hints;
+  return m["hints"];
 }
 
 describe("Midend re-validates a kept plan (a displayed step is never stale)", () => {
@@ -2806,28 +2789,15 @@ describe("Midend changedState hook (upstream game_changed_state)", () => {
    * input that can return UI_UPDATE (RIGHT) or a move (LEFT). */
   function makeRecordingGame() {
     const calls: Array<{ old: number | null; next: number }> = [];
-    const game: Game<
-      { target: number },
-      { count: number; target: number },
-      "inc",
-      { edits: number },
-      FakeDrawState
-    > = {
-      ...(fakeGame as unknown as Game<
-        { target: number },
-        { count: number; target: number },
-        "inc",
-        { edits: number },
-        FakeDrawState
-      >),
+    const game = fakeGameWithUi({
       newUi: () => ({ edits: 0 }),
+      atHand: () => NOTHING_AT_HAND,
       changedState: (_ui, oldState, newState) => {
         calls.push({ old: oldState ? oldState.count : null, next: newState.count });
       },
       interpretMove: (_s, _ui, _ds, _p, button) =>
         button === RIGHT_BUTTON ? UI_UPDATE : button === LEFT_BUTTON ? "inc" : null,
-      executeMove: (s) => ({ ...s, count: s.count + 1 }),
-    };
+    });
     return { game, calls };
   }
 
@@ -2891,18 +2861,13 @@ describe("Midend pointer hover (Game.hover)", () => {
     // event is the cost this return value exists to avoid.
     let seen: { x: number; y: number } | null = null;
     let answer: typeof UI_UPDATE | null = UI_UPDATE;
-    const game = {
+    const game: typeof fakeGame = {
       ...fakeGame,
-      hover(
-        _s: unknown,
-        _ui: unknown,
-        _ds: unknown,
-        p: { x: number; y: number } | null,
-      ) {
+      hover(_s, _ui, _ds, p) {
         seen = p;
         return answer;
       },
-    } as typeof fakeGame;
+    };
 
     const h = harness(game);
     h.m.newGame();
@@ -2923,13 +2888,13 @@ describe("Midend pointer hover (Game.hover)", () => {
     // A game that ignored this would leave its highlight on screen after the
     // pointer is gone, which is the whole failure this argument exists for.
     let seen: unknown = "never called";
-    const game = {
+    const game: typeof fakeGame = {
       ...fakeGame,
-      hover(_s: unknown, _ui: unknown, _ds: unknown, p: unknown) {
+      hover(_s, _ui, _ds, p) {
         seen = p;
         return UI_UPDATE;
       },
-    } as typeof fakeGame;
+    };
 
     const h = harness(game);
     h.m.newGame();

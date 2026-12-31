@@ -42,8 +42,8 @@ import {
 } from "../input/pointer.ts";
 import {
   builtGames,
-  enrolledIn,
   gamesNotUsing,
+  noteTakingCellGames,
   SCANNED_SOURCE_FILES,
 } from "../testing/enrollment.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
@@ -331,11 +331,7 @@ describe("the picture", () => {
 describe("the enrolled population is derived, not listed", () => {
   /** A game is in the mechanic iff its `Ui` carries the fields — a fact about
    * the game, read off what `newUi` actually returns. */
-  const noteTaking = enrolledIn(
-    (g) =>
-      typeof g.ui["pencilMode"] === "boolean" &&
-      typeof g.ui["cursorFromKeyboard"] === "boolean",
-  );
+  const noteTaking = noteTakingCellGames();
 
   it("looked at the whole registry (vacuity guard)", () => {
     // A floor, not an equality: a fifty-eighth game is not this guard's

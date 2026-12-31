@@ -53,6 +53,7 @@ A change to the engine is tested in the engine:
 | – Watching an offline update | a change touches the service worker, `pwa.ts`, the precache's build plugins or the offline status in Preferences: the push runs `npm run offline-smoke` |
 | – A snapshot cannot see a hole | a change moves the canvas geometry: a margin, an origin, `computeSize` |
 | Observing a midend | a test asks what the midend told the app: status bar, timer, repaint requests |
+| – A double of a game | a test needs a game that is none of the real ones |
 | Render-op vocabulary | an op assertion never matches, or you are matching a ring, a circle or a color |
 | What a new game ships | you are writing a new game's tests |
 | A save an earlier build wrote | you add a game, or change the shape of a move, of the save envelope or of what a board holds of the player's |
@@ -458,6 +459,21 @@ argument, or `null` when none was sent; never restate a notification's shape
 in a cast. Clear `notes` to look only at what follows. A test that only needs
 the midend to run passes no callbacks: they are optional. Exemplar:
 `src/engine/midend/midend-prefs.test.ts`.
+
+### A double of a game
+
+Take one from [`fake-game.ts`](../src/engine/testing/fake-game.ts), and never
+cast a game to another's type: the compiler then cannot say that a new member
+of `Game` is missing from it.
+
+- `fakeGame` is a counter that has everything the midend asks for.
+- `fakeGameWithUi` is the counter with a `Ui` of the test's own.
+- `blankGame` is for a board of the test's own. It asks for what only the
+  double's types can answer, and the rest does nothing.
+
+One with more params or moves than the counter spreads it, under its own
+`Game<…>` type. What the midend keeps private is read as `m["drawState"]`,
+which the compiler checks.
 
 ## Render-op vocabulary
 
