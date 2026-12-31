@@ -2,19 +2,20 @@
 
 import { numberKeys } from "../../input/key-labels.ts";
 import { status } from "../answer.ts";
-import type { ModeBoard, ModeContext } from "../mode.ts";
+import type { BornModule } from "../game.ts";
+import type { ModeBoard } from "../mode.ts";
 import { editOf, type FillMode } from "../mode.ts";
-import { hasModeKey } from "../mode-keys.ts";
+import { type Claimed, hasModeKey } from "../mode-keys.ts";
 import { applyMove } from "../notes.ts";
 import type { FillDrawState } from "../render.ts";
-import { type SequencePlay, sequenceHint } from "./hint.ts";
+import { sequenceHint } from "./hint.ts";
 import { sequenceBoard } from "./input.ts";
 import { sequencePrefs } from "./prefs.ts";
 
-export const sequence: FillMode = {
+export const sequence: FillMode<Claimed<BornModule, "sequence">> = {
   name: "sequence",
   claims: (module) => hasModeKey("sequence", module),
-  build(cx: ModeContext): ModeBoard {
+  build(cx): ModeBoard {
     const { id, module, reading } = cx;
     const board = sequenceBoard<FillDrawState>(
       module,
@@ -32,7 +33,7 @@ export const sequence: FillMode = {
       start: (ui, b) => input.start(ui, b),
       changedState: input.changedState,
       gesture: (b, ui, ds, move) => input.gesture(b, ui, ds, editOf(id, move)),
-      hint: sequenceHint(module, module.play.sequence as SequencePlay),
+      hint: sequenceHint(module, module.play.sequence),
       calloutsByIndex: true,
       keysActAt: input.keysActAt,
       // A numbered path's numbers are placed, never done with.

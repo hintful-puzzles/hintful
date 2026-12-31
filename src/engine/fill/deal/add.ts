@@ -12,7 +12,8 @@
  */
 
 import { shuffle } from "../../board/shuffle.ts";
-import { type ClueKind, type Clues, listOf } from "../clues.ts";
+import { need } from "../../contract/need.ts";
+import { type Clues, listOf } from "../clues.ts";
 import { solveBoard } from "../solving.ts";
 import type { DealContext } from "./context.ts";
 import type { Hide } from "./hide.ts";
@@ -25,7 +26,7 @@ export function addUpTo(
   tier: number,
 ): Clues | null {
   const { module, rs, sp, finishes, board } = cx;
-  const kind = cx.hide.kind as ClueKind;
+  const kind = need(cx.hide.kind, "the clue kind the deal hides");
   const list = listOf(clues, kind);
   const lifted = module.play?.lifted === kind;
   const line = module.play?.primary;

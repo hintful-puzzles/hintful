@@ -23,6 +23,7 @@
  * the maps the same way.
  */
 
+import { need, needAt } from "../contract/need.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import type { Line } from "./points.ts";
 
@@ -54,11 +55,11 @@ class Embedding {
   }
 
   cwOf(v: number, w: number): number {
-    return this.cw.get(this.key(v, w)) as number;
+    return needAt(this.cw, this.key(v, w), "the neighbor clockwise");
   }
 
   ccwOf(v: number, w: number): number {
-    return this.ccw.get(this.key(v, w)) as number;
+    return needAt(this.ccw, this.key(v, w), "the neighbor counterclockwise");
   }
 
   /** Insert `v→w` clockwise after `v→ref` (or as `v`'s only half-edge). */
@@ -265,7 +266,7 @@ function lrTest(o: Orientation): { ref: number[]; side: number[] } | null {
   const addConstraints = (ei: number, e: number): boolean => {
     const P: ConflictPair = { left: emptyInterval(), right: emptyInterval() };
     do {
-      const Q = S.pop() as ConflictPair;
+      const Q = need(S.pop(), "a conflict pair");
       if (!isEmpty(Q.left)) swap(Q);
       if (!isEmpty(Q.left)) return false;
       if (lowpt[Q.right.low] > lowpt[e]) {
@@ -279,7 +280,7 @@ function lrTest(o: Orientation): { ref: number[]; side: number[] } | null {
     for (;;) {
       const T = top();
       if (T === null || !(conflicting(T.left, ei) || conflicting(T.right, ei))) break;
-      const Q = S.pop() as ConflictPair;
+      const Q = need(S.pop(), "a conflict pair");
       if (conflicting(Q.right, ei)) swap(Q);
       if (conflicting(Q.right, ei)) return false;
       ref[P.right.low] = Q.right.high;
@@ -354,11 +355,11 @@ function removeBackLines(o: Orientation, t: Sides, e: number): void {
   const { S, ref, side } = t;
   const u = o.src[e];
   while (S.length > 0 && lowest(lowpt, S[S.length - 1]) === height[u]) {
-    const P = S.pop() as ConflictPair;
+    const P = need(S.pop(), "a conflict pair");
     if (P.left.low !== NONE) side[P.left.low] = -1;
   }
   if (S.length > 0) {
-    const P = S.pop() as ConflictPair;
+    const P = need(S.pop(), "a conflict pair");
     trimInterval(o, t, u, P.left, P.right);
     trimInterval(o, t, u, P.right, P.left);
     S.push(P);
@@ -484,8 +485,7 @@ function triangulate(emb: Embedding): number[] {
     reps.push(s);
     const stack = [s];
     comp[s] = s;
-    while (stack.length > 0) {
-      const v = stack.pop() as number;
+    for (let v = stack.pop(); v !== undefined; v = stack.pop()) {
       for (const w of emb.neighborsCw(v)) {
         if (comp[w] === NONE) {
           comp[w] = s;
@@ -673,8 +673,7 @@ function shiftDrawing(
   const pos: { x: number; y: number }[] = new Array(n);
   pos[a] = { x: 0, y: y[a] };
   const stack = [a];
-  while (stack.length > 0) {
-    const p = stack.pop() as number;
+  for (let p = stack.pop(); p !== undefined; p = stack.pop()) {
     for (const child of [left[p], right[p]]) {
       if (child === NONE) continue;
       pos[child] = { x: pos[p].x + dx[child], y: y[child] };

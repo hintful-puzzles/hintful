@@ -7,6 +7,7 @@
  */
 
 import { between, distance, lineDist2, segDist2 } from "../../board/plane.ts";
+import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { type HookedBoard, lineOf } from "./board.ts";
 import {
@@ -186,7 +187,7 @@ export function crowded(board: HookedBoard): string | null {
   const met = board.crossings.map(({ a, i, b, j, over }) => {
     const [p, q] = [lines[a][i], lines[a][i + 1]];
     const [y, z] = [lines[b][j], lines[b][j + 1]];
-    const at = between(p, q, crossedAt(p, q, y, z) as number);
+    const at = between(p, q, need(crossedAt(p, q, y, z), "where two stretches cross"));
     return over ? weaveOf(at, [a, p, q], [b, y, z]) : weaveOf(at, [b, y, z], [a, p, q]);
   });
   const close = met.some((p, i) =>

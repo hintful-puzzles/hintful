@@ -11,11 +11,12 @@
 import { edgeBetween, squareEdges } from "../../../board/square-edges.ts";
 import { COL_ERROR } from "../../../color/roles.ts";
 import type { GameDrawing } from "../../../contract/game.ts";
+import { need } from "../../../contract/need.ts";
 import type { Rect } from "../../../contract/types.ts";
 import { drawThickRectOutline } from "../../../render/draw.ts";
 import type { LiveErrors } from "../../../render/live-errors.ts";
 import type { FillBoard } from "../../board.ts";
-import { type ClueKind, partitionIn, placesIn, recordsIn } from "../../clues.ts";
+import { partitionIn, placesIn, recordsIn } from "../../clues.ts";
 import { recordSquares } from "../../record-boxes.ts";
 import { COL_ERRTEXT, COL_INK } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
@@ -224,8 +225,12 @@ function placeBreaches(
         else if (place === "edge") edgeErrors[at] = 1;
         // A part's clue is red at its part's first cell.
         else if (place === "part")
-          lineWord[partitionIn(state.dealt, labeledBy as ClueKind).cells[at][0]] |=
-            LABEL_BROKEN;
+          lineWord[
+            partitionIn(
+              state.dealt,
+              need(labeledBy, "the partition whose parts are labeled"),
+            ).cells[at][0]
+          ] |= LABEL_BROKEN;
         else sets[place].add(at);
       }
     }

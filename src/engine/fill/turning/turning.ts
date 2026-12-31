@@ -22,6 +22,7 @@ import {
   R,
   U,
 } from "../../board/square-edges.ts";
+import { need } from "../../contract/need.ts";
 import {
   type ClueList,
   clueList,
@@ -199,7 +200,7 @@ export function turnedOf(b: FillBoard): Turned {
  * sides do not meet round it. */
 export function wallsOf(module: FillModule, b: FillBoard): Uint8Array {
   const g = geometryOfBoard(module, b);
-  const kind = module.play?.turns?.wall as string;
+  const kind = need(module.play?.turns, "play turns").wall;
   const out = new Uint8Array(b.w * b.h);
   const walled = new Set(listOf(b.dealt, kind).at);
   for (let i = 0; i < out.length; i++)

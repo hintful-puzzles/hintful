@@ -12,7 +12,7 @@ import type {
   WordsSample,
 } from "../../engine/fill/sample.ts";
 import { bindingLoops } from "../compile-expr.ts";
-import { CompileError, type Env, Out, type Val } from "../compile-sorts.ts";
+import { boundTo, CompileError, type Env, Out } from "../compile-sorts.ts";
 import { kindsRead } from "../compile-terms.ts";
 import {
   type Description,
@@ -554,7 +554,7 @@ export function tourStepsOf(json: DescriptionJson, env: Env): string[] {
     throw new CompileError("deal sample tour: step is one binder of squares");
   out.emit("const steps: number[][] = Array.from(sp.cells, () => []);");
   bindingLoops(binders, new Map(), genv, out, (scope) => {
-    const [from, to] = binders.map((b) => (scope.get(b.name) as Val).code);
+    const [from, to] = binders.map((b) => boundTo(scope, b.name).code);
     out.emit(`steps[${from}].push(${to});`);
   });
   out.emit("return steps;");

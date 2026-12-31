@@ -4,9 +4,9 @@
  * arguments compiled already.
  */
 
+import { needAt } from "../engine/contract/need.ts";
 import {
   BOOL,
-  type ClueKind,
   CompileError,
   type Env,
   elem,
@@ -59,7 +59,7 @@ export function clueField(fn: string, k: Val, env: Env): Val {
   if (k.sort.k !== "elem" || !k.sort.e.startsWith("clue "))
     throw new CompileError(`${fn} of ${show(k.sort)}: not a clue`);
   const kind = k.sort.e.slice("clue ".length);
-  const decl = env.clues.get(kind) as ClueKind;
+  const decl = needAt(env.clues, kind, "the clue kind");
   if (decl.fields)
     throw new CompileError(`${fn} of a clue at the board: read its fields`);
   env.readsClues.yes = true;

@@ -37,10 +37,12 @@ export function readDefinitions(
   const met = new Set<string>();
   const walk = (e: Expr): void => {
     const called = e.k === "call" ? e.fn : e.k === "name" ? e.name : null;
-    const def = called === null ? undefined : defs.get(called);
-    if (def !== undefined && !met.has(called as string)) {
-      met.add(called as string);
-      walk(def.body);
+    if (called !== null && !met.has(called)) {
+      const def = defs.get(called);
+      if (def !== undefined) {
+        met.add(called);
+        walk(def.body);
+      }
     }
     for (const x of children(e)) walk(x);
   };

@@ -647,10 +647,10 @@ function compose(said: Said): Narration {
     premise ? phrase`${premise}. ${rest.capitalized()}` : rest;
   switch (r.kind) {
     case "forced":
-      if (!said.look) throw new Error("hint sentence: forced needs a look");
+      if (!premise) throw new Error("hint sentence: forced needs a look");
       return said.follows
-        ? phrase`${premise as Narration}: ${move}.`
-        : phrase`${said.look}, so ${move}.`;
+        ? phrase`${premise}: ${move}.`
+        : phrase`${premise}, so ${move}.`;
     case "oneOf":
       if (!premise) throw new Error("hint sentence: oneOf needs a look");
       return phrase`${premise}. One of them: ${move}.`;

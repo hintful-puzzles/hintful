@@ -5,6 +5,7 @@
  * (`play.tie`).
  */
 
+import { need } from "../../engine/contract/need.ts";
 import { compileExpr } from "../compile-expr.ts";
 import {
   CompileError,
@@ -29,7 +30,7 @@ export function edgeMarkValuesOf(json: DescriptionJson): string[] {
   // A mark on the squares is a board's only where the player places it.
   const squares = read?.sort === "cell" && json.play?.squares !== undefined;
   if (read === null || (read.sort === "cell" && !squares)) return [];
-  const mark = json.marks?.[read.name] as { notation: string };
+  const mark = need(json.marks?.[read.name], "the mark on the edges");
   const notation = mark.notation;
   const set = parse(notation.replace(/^set of /, ""));
   if (set.k !== "call" || set.fn !== "range")
@@ -125,9 +126,7 @@ export function cornerCountOf(
   measured: (e: Expr) => Expr,
 ): string[] {
   if (notedMarks(json)?.corners !== true && faceMarks(json) === null) return [];
-  const { name, of, sort } = edgeMarkOf(json) as NonNullable<
-    ReturnType<typeof edgeMarkOf>
-  >;
+  const { name, of, sort } = need(edgeMarkOf(json), "the mark on the edges");
   const readsClues = { yes: false };
   const scratch: string[] = [];
   const out = new Out(1);

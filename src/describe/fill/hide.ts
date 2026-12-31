@@ -7,16 +7,10 @@
  */
 
 import { SYMMETRIES, type Symmetry } from "../../engine/board/symmetry.ts";
+import { needAt } from "../../engine/contract/need.ts";
 import type { Under } from "../../engine/game-id/settings/under.ts";
 import { compileExpr } from "../compile-expr.ts";
-import {
-  type ClueKind,
-  CompileError,
-  type Env,
-  isSetOf,
-  Out,
-  type Val,
-} from "../compile-sorts.ts";
+import { CompileError, type Env, isSetOf, Out, type Val } from "../compile-sorts.ts";
 import { kindsRead } from "../compile-terms.ts";
 import type {
   ClueKind as DescribedKind,
@@ -344,7 +338,7 @@ function hideFormulaOf(
   const lines: string[] = [];
   let tiered = false;
   for (const { kind, src } of stated) {
-    const sorts = env.clues.get(kind) as ClueKind;
+    const sorts = needAt(env.clues, kind, "the clue kind");
     /** A formula's code, ending in its return, `depth` deep. */
     const returning = (formula: Expr, depth: number): string[] => {
       const out = new Out(depth);
@@ -444,7 +438,7 @@ export function moveOntoOf(
   const e = compileExpr(
     measured(move.onto),
     new Map<string, Val>([
-      ["at", { code: "at", sort: (env.clues.get(move.from) as ClueKind).at }],
+      ["at", { code: "at", sort: needAt(env.clues, move.from, "the clue kind").at }],
     ]),
     menv,
     out,

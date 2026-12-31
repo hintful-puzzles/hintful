@@ -10,6 +10,7 @@
 
 import { edgeBetween, squareEdges } from "../../board/square-edges.ts";
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
+import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import type { PointerAction } from "../../input/hint-gesture.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
@@ -95,7 +96,7 @@ export function traceInput<D extends Tiled>(
 
   const numbered = trace.numbered?.clue;
   const ahead = (b: FillBoard, i: number, toward: number): number[] =>
-    lineAhead(numberedLines(module, b, numbered as string, primary), i, toward);
+    lineAhead(numberedLines(module, b, need(numbered, "numbered"), primary), i, toward);
 
   const rules: LineRules<FillBoard> = {
     mark: (b, e) => markOf(b.values[spaceEdge(b, e)]),

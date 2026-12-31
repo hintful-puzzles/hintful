@@ -9,6 +9,7 @@
  */
 
 import { between, distance, lengthTo, lineDist2 } from "../../board/plane.ts";
+import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import type { Picture } from "./picture.ts";
 
@@ -61,7 +62,12 @@ function sorted(
       new Set(
         overs
           .filter((o) => holds(p, o.top))
-          .map((o) => pieces.find((q) => holds(q, o.low)) as Piece),
+          .map((o) =>
+            need(
+              pieces.find((q) => holds(q, o.low)),
+              "the stretch a rope lies over",
+            ),
+          ),
       ),
     ]),
   );
@@ -145,7 +151,7 @@ function oversAtPegs(
   return pegs.flatMap((peg) =>
     lines.flatMap((line, rope): Over[] => {
       if (line === null || rope === peg.rope) return [];
-      const own = lines[peg.rope] as readonly Point[];
+      const own = need(lines[peg.rope], "the line of a rope");
       const pegged = { rope: peg.rope, at: lengthTo(own, peg.x) };
       const met = crossings.flatMap(({ top, low }) => {
         if (top.rope === rope && low.rope === peg.rope)
@@ -175,7 +181,7 @@ export function layered(picture: Picture, pegR: number): Piece[] {
   const { lines, meets } = picture;
   const along = (rope: number, x: number) => ({
     rope,
-    at: lengthTo(lines[rope] as readonly Point[], x),
+    at: lengthTo(need(lines[rope], "the line of a rope"), x),
   });
   const crossings = meets.map(({ a, b, x, y, over }): Over => {
     const [p, q] = [along(a, x), along(b, y)];

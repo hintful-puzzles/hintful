@@ -12,6 +12,7 @@
  * a copy of it, so they are simultaneous.
  */
 
+import { needAt } from "../engine/contract/need.ts";
 import { HEADER } from "./compile.ts";
 import { calloutsBlock } from "./compile-callouts.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
@@ -25,6 +26,7 @@ import {
 import { finishedBlock, positionHintBlock } from "./compile-position-hint.ts";
 import { positionPlayBlock, positionWeighsBlock } from "./compile-position-play.ts";
 import {
+  boundTo,
   CompileError,
   type Env,
   expect,
@@ -133,7 +135,7 @@ function legalLines(
 ): void {
   for (const b of bs) {
     const v = `v_${b.name}`;
-    const sort = sorts.get(b.name) as Sort;
+    const sort = needAt(sorts, b.name, "the sort of a binder");
     if (unlisted(b)) {
       // A safe integer, so the binding is an exact value as it is.
       lg.emit(`if (!Number.isSafeInteger(${v})) return false;`);
@@ -197,7 +199,7 @@ function playBody(
       const write = (sc: Map<string, Val> | ReadonlyMap<string, Val>, at: string) => {
         for (const [layer, src] of Object.entries(assign)) {
           if (layer === "for" || src === undefined) continue;
-          const sort = env.position?.get(layer) as LayerSort;
+          const sort = needAt(env.position, layer, "the layer");
           env.carrying = sort.carried ? layer : null;
           const t = compileExpr(src as Expr, sc, env, pl);
           env.carrying = null;
@@ -229,7 +231,7 @@ function playBody(
       if (last === undefined) throw new CompileError(`${where}: no cell assigned`);
       under(on, pl, () => {
         bindingLoops(ebs, scope, env, pl, (sc) => {
-          const c = sc.get(last.name) as Val;
+          const c = boundTo(sc, last.name);
           for (const layer of named) {
             const over = env.position?.get(layer)?.over;
             if (!(c.sort.k === "elem" && c.sort.e === over))
@@ -273,7 +275,7 @@ function compileMove(
       ? ["    // Bound over every integer: checked and played, never listed."]
       : body(env, 2, (en) =>
           bindingLoops(bs, new Map(), env, en, (sc) => {
-            const fieldsOf = fields.map((f) => `${f}: ${(sc.get(f) as Val).code}`);
+            const fieldsOf = fields.map((f) => `${f}: ${boundTo(sc, f).code}`);
             const push = `into.push({ move: ${tag}, ${fieldsOf.join(", ")} });`;
             if (when === null) {
               en.emit(push);
@@ -463,7 +465,7 @@ function claimWitnesses(items: PlanningApplied["deadEnds"], env: Env): string[] 
           out.emit(`if (!(${v.code})) return at;`);
         }
         bindingLoops(last.binders, new Map(), env, out, (sc) => {
-          const x = sc.get(last.binders[0].name) as Val;
+          const x = boundTo(sc, last.binders[0].name);
           if (!(x.sort.k === "elem" && x.sort.e === "cell")) return;
           const v = compileExpr(last.body, sc, env, out);
           expect(v, "bool", `deadEnds ${id}`);

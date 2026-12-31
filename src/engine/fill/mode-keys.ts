@@ -25,8 +25,24 @@ interface Keyed {
   readonly deal?: object;
 }
 
+type KeyOf<N extends keyof typeof MODE_KEYS> = (typeof MODE_KEYS)[N];
+
+/** `M` with the key of the mode `N`: a module of a board the mode claims. */
+export type Claimed<M, N extends keyof typeof MODE_KEYS> = N extends unknown
+  ? M & {
+      readonly [Part in KeyOf<N>["in"] & keyof M]-?: NonNullable<M[Part]> & {
+        readonly [Key in KeyOf<N>["key"] & keyof NonNullable<M[Part]>]-?: NonNullable<
+          NonNullable<M[Part]>[Key]
+        >;
+      };
+    }
+  : never;
+
 /** Whether `of` has the key of the mode `name`. */
-export function hasModeKey(name: keyof typeof MODE_KEYS, of: Keyed): boolean {
+export function hasModeKey<N extends keyof typeof MODE_KEYS, M extends Keyed>(
+  name: N,
+  of: M,
+): of is Claimed<M, N> {
   const { in: part, key } = MODE_KEYS[name];
   return (
     (of[part] as Readonly<Record<string, unknown>> | undefined)?.[key] !== undefined

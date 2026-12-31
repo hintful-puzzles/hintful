@@ -29,7 +29,7 @@ import { drawPiece, type PairIndex, TWO_SHAPES } from "../render/piece.ts";
 import { NOTHING_TO_CLEAR } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
-import type { PositionBoard, PositionState } from "./board.ts";
+import { type PositionBoard, type PositionState, relationOf } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import type { Layers } from "./position-runtime.ts";
 
@@ -77,10 +77,7 @@ export const membersOf = <B>(
   board: PositionBoard<B>,
   relation: string,
   c: number,
-): readonly number[] =>
-  (board.dealt as Readonly<Record<string, readonly (readonly number[])[]>>)[relation][
-    c
-  ];
+): readonly number[] => relationOf(board.dealt, relation)[c];
 
 export function positionColors(background: Color): Color[] {
   const ret = rolePalette(background);

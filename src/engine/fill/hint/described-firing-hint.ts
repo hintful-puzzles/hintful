@@ -33,6 +33,7 @@ import {
   type Noun,
   type Sentence,
 } from "../../contract/hint-words.ts";
+import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { type Judging, judgeWalked, type MovedFact } from "../../hint/move-judge.ts";
 import { claimRelation, judgeRivals } from "../../hint/rival-judging.ts";
@@ -962,7 +963,10 @@ function carriedClauses(
   { at, carried, followed }: Firing,
 ): { clause: string; ring: Point[] }[] {
   const followedAt = (e: number): FillTarget =>
-    followed.find((t) => at.index(t) === e) as FillTarget;
+    need(
+      followed.find((t) => at.index(t) === e),
+      "the target of a line carried on",
+    );
   return Object.entries(spec.carries?.clauses ?? {}).flatMap(([id, clause]) => {
     const lines = carried.get(id);
     return lines === undefined

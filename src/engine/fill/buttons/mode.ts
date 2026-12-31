@@ -2,6 +2,7 @@
 
 import { newCursor } from "../../input/pointer.ts";
 import { aimUi } from "../aim-drag.ts";
+import type { BornModule } from "../game.ts";
 import { aimedKind } from "../game-id.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
@@ -12,7 +13,7 @@ import { buttonGesture } from "./gesture.ts";
 
 export const buttons: FillMode = {
   name: "buttons",
-  claims: () => true,
+  claims: (_module): _module is BornModule => true,
   build(cx: ModeContext): ModeBoard {
     const { id, module } = cx;
     const { play } = module;

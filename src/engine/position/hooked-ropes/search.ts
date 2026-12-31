@@ -5,6 +5,7 @@
  */
 
 import { BucketQueue } from "../../board/bucket-queue.ts";
+import { need } from "../../contract/need.ts";
 import type { SearchOutcome } from "../search/search-outcome.ts";
 import { freeRopes, type HookedBoard } from "./board.ts";
 import {
@@ -84,7 +85,7 @@ interface Node {
  * `null` where the move is refused ({@link moveEnd}). */
 function settled({ from, move }: Node, start: HookedBoard): HookedBoard | null {
   if (from === null || move === null) return start;
-  const before = from.board as HookedBoard;
+  const before = need(from.board, "the board a move is made on");
   if (isTakeOut(move)) return takenOut(before, move.takeOut);
   const after = moveEnd(before, move);
   return typeof after === "string" ? null : after;

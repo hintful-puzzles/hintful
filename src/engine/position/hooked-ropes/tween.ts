@@ -37,9 +37,10 @@ export function tweened(
   to: readonly Point[] | null,
   f: number,
 ): Point[] | null {
-  if (from === null && to === null) return null;
-  const a = resampled(from ?? collapsed(to as readonly Point[]));
-  const b = resampled(to ?? collapsed(from as readonly Point[]));
+  const line = from ?? to;
+  if (line === null) return null;
+  const a = resampled(from ?? collapsed(line));
+  const b = resampled(to ?? collapsed(line));
   return a.map((p, i) => between(p, b[i], f));
 }
 

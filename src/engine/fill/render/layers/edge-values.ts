@@ -13,6 +13,7 @@ import {
   COL_ERROR,
   COL_HINT_OUTLINE,
 } from "../../../color/roles.ts";
+import { need } from "../../../contract/need.ts";
 import type { GridCursor } from "../../../input/pointer.ts";
 import { drawRectCorners } from "../../../render/draw.ts";
 import { drawPathStart, pathStrokeThickness } from "../../../render/path-arrow.ts";
@@ -125,7 +126,7 @@ function outerSides(
   // A line that leaves the board does so by a side no edge is on.
   if (cx.ends !== null)
     for (const { cell, side } of exitsOn(cx.ends, shown))
-      out[cell] |= (cx.play.primary as number) << (EDGE_VALUE_BITS * side);
+      out[cell] |= need(cx.play.primary, "play primary") << (EDGE_VALUE_BITS * side);
 }
 
 /** The ground round the board, where a square is off it, and the grid line of

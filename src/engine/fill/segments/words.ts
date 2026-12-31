@@ -7,6 +7,7 @@
  */
 
 import { DESC_OUT_OF_RANGE } from "../../contract/desc-error.ts";
+import { needAt } from "../../contract/need.ts";
 import { isDigit } from "../../game-id/decimal.ts";
 import { clueList } from "../../solve/describe-runtime.ts";
 import { fieldClue, numbersIn, recordsIn } from "../clues.ts";
@@ -42,7 +43,7 @@ export const repeated: SegmentKind<RepeatedSegment> = {
     const values = [...counts.keys()].sort((a, b) => a - b);
     out[seg.repeated] = fieldClue(values.length, [
       [fields[0], values],
-      [fields[1], values.map((v) => counts.get(v) as number)],
+      [fields[1], values.map((v) => needAt(counts, v, "the count of a value"))],
     ]);
   },
 };

@@ -18,6 +18,7 @@
 import { traitsOf } from "./builtins.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import {
+  boundTo,
   type ClueKind,
   CompileError,
   type Env,
@@ -695,7 +696,7 @@ class Check {
         (sc, g) =>
           out.emit(
             `if (${g} === ${T}) ${list}.push(${binders
-              .map((b) => (sc.get(b.name) as Val).code)
+              .map((b) => boundTo(sc, b.name).code)
               .join(", ")});`,
           ),
         [],
@@ -1803,7 +1804,7 @@ class Check {
           const n = Out.fresh("_n");
           out.emit(`const ${n} = ${READ}.length;`);
           const x = own
-            ? (sc.get(e.binders[0].name) as Val).code
+            ? boundTo(sc, e.binders[0].name).code
             : once(compileExpr(e.term ?? nm(""), sc, env, out), out).code;
           const p = e.where === null ? g : this.verdict(e.where, sc);
           out.open(`if (${p} === ${T} && ${g} === ${T}) {`);

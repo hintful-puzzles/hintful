@@ -8,10 +8,12 @@
  * says (`starts`).
  */
 
+import { need } from "../engine/contract/need.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { bareOf, body, bound, ofGrid, param } from "./compile-position-code.ts";
 import { journeysMove } from "./compile-position-hint.ts";
 import {
+  boundTo,
   CompileError,
   type Env,
   expect,
@@ -19,7 +21,6 @@ import {
   type Scope,
   type Sort,
   show,
-  type Val,
 } from "./compile-sorts.ts";
 import {
   assignedLayers,
@@ -199,7 +200,7 @@ function shuffleBlock(
   { env, bare }: { readonly env: Env; readonly bare: Env },
 ): string[] {
   const { json } = applied;
-  const { times, unset, only = {} } = shuffle as NonNullable<DealJson["shuffle"]>;
+  const { times, unset, only = {} } = need(shuffle, "deal shuffle");
   const where = "deal shuffle";
   if (json.freedom.kind !== "permute")
     throw new CompileError(`${where}: the game's freedom is not permute`);
@@ -283,7 +284,7 @@ function arrangeBlock(
     bindingLoops(parseBinders("c in cells"), new Map(), env, out, (scope) => {
       const holds = compileExpr(swap, scope, env, out);
       expect(holds, "bool", where);
-      out.emit(`if (${holds.code}) out.push(${(scope.get("c") as Val).code});`);
+      out.emit(`if (${holds.code}) out.push(${boundTo(scope, "c").code});`);
     });
     out.emit("return out;");
   });

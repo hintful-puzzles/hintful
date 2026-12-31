@@ -10,6 +10,7 @@
 
 import { fromCoord } from "../../board/geometry.ts";
 import { type Game, UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
+import { need } from "../../contract/need.ts";
 import type { Violation } from "../../contract/rules.ts";
 import type { KeyLabel, Point } from "../../contract/types.ts";
 import { parseLeadingInt } from "../../game-id/decimal.ts";
@@ -203,7 +204,7 @@ function refusal(
   const { draw } = boardGlyphs(module, spaceOf(module, b), b.dealt);
   if (label !== undefined)
     return label.says.map((p) => (typeof p === "number" ? draw(p) : p)).join("");
-  return (words as string).replace("{row}", () => entries.map(draw).join(""));
+  return need(words, "its words").replace("{row}", () => entries.map(draw).join(""));
 }
 
 function readyOn(cx: RowCx, b: FillBoard) {

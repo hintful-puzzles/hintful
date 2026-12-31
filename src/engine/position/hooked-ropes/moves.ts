@@ -6,6 +6,7 @@
  */
 
 import { distance } from "../../board/plane.ts";
+import { need, needAt } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { spreadApart } from "./apart.ts";
 import {
@@ -106,7 +107,7 @@ function laid(board: HookedBoard, { rope: a, end, to }: EndMove): Tangle | Refus
   if (board.ropes[a] === null) return "off";
   if (takenSockets(board)[to] !== false) return "occupied";
   const t = opened(board);
-  const line = t.lines[a] as Line;
+  const line = need(t.lines[a], "the line of a rope");
   const turn = () => {
     if (end === 1) return;
     line.pts.reverse();
@@ -181,7 +182,9 @@ function ropesAbove(t: Tangle): Set<number>[] {
   );
   const above = t.lines.map(() => new Set<number>());
   for (const [pair, lowOver] of t.over) {
-    const [p, q] = segmentsOf(pair).map((id) => ropeOf.get(id) as number);
+    const [p, q] = segmentsOf(pair).map((id) =>
+      needAt(ropeOf, id, "the rope of a stretch"),
+    );
     above[lowOver ? q : p].add(lowOver ? p : q);
   }
   return above;

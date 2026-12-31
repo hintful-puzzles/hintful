@@ -22,6 +22,7 @@
  */
 
 import type { Relation } from "../../contract/hint-words.ts";
+import { need } from "../../contract/need.ts";
 import { bestBy } from "../../hint/best-by.ts";
 import {
   type Allowance,
@@ -400,7 +401,7 @@ function sorts<P extends Layers, M extends { readonly move: string }, D extends 
   const seen = new Set<string>([keyOf(r, r.base)]);
   const stack: P[] = [r.base];
   while (stack.length > 0 && seen.size <= how.budget) {
-    const at = stack.pop() as P;
+    const at = need(stack.pop(), "a position to go on from");
     if (rules.finished(at)) return true;
     for (const move of rules.moves(at)) {
       const child = rules.play(at, move);

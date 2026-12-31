@@ -566,34 +566,35 @@ export function isFormal(file: DescriptionFile): file is DescriptionJson {
 /** What a mark that narrows a number of the answer sits on. */
 export type MarkSort = "edge" | "angle" | "face" | "cell";
 
+type EdgeMark = { name: string; of: Expr; sort: MarkSort };
+
 /** The one mark a description keeps for its techniques to read that narrows
  * a number of the answer (its `of`), its name and what it sits on, or
  * `null`: on the edges, a tiling's angles or faces, or the cells where the answer is
  * on the edges (Tracks' squares). A mark with no `of` is a play aid no
  * technique reads, or the candidates. */
-export function edgeMarkOf(
-  json: DescriptionJson,
-): { name: string; of: Expr; sort: MarkSort } | null {
-  const read = Object.entries(json.marks ?? {}).filter(
-    ([, m]) =>
-      (m.sort === "edge" ||
-        m.sort === "angle" ||
-        m.sort === "face" ||
-        m.sort === "cell") &&
-      m.of !== undefined &&
-      !candidates(json, m),
+export function edgeMarkOf(json: DescriptionJson): EdgeMark | null {
+  const read = Object.entries(json.marks ?? {}).flatMap<EdgeMark>(([name, m]) =>
+    (m.sort === "edge" ||
+      m.sort === "angle" ||
+      m.sort === "face" ||
+      m.sort === "cell") &&
+    m.of !== undefined &&
+    !candidates(json, m)
+      ? [{ name, of: m.of, sort: m.sort }]
+      : [],
   );
   if (read.length > 1)
     throw new Error(
       `${json.game}: one mark that narrows the answer, not ${read.length}`,
     );
   if (read.length === 0) return null;
-  const [name, m] = read[0];
-  if ((m.sort === "angle" || m.sort === "face") && json.space.tiling === undefined)
-    throw new Error(`${name}: a mark on the ${m.sort}s is a tiling's`);
-  if (m.sort === json.answer.value.sort)
+  const { name, sort } = read[0];
+  if ((sort === "angle" || sort === "face") && json.space.tiling === undefined)
+    throw new Error(`${name}: a mark on the ${sort}s is a tiling's`);
+  if (sort === json.answer.value.sort)
     throw new Error(`${name}: a mark that narrows the answer sits off its elements`);
-  return { name, of: m.of as Expr, sort: m.sort as MarkSort };
+  return read[0];
 }
 
 /** Whether a mark is the answer's own candidates: on its elements, its term
@@ -640,17 +641,19 @@ export function relationMarkOf(json: DescriptionJson): string | null {
 export function cellMarkOf(
   json: DescriptionJson,
 ): { name: string; kind: string; means: Expr } | null {
-  const read = Object.entries(json.marks ?? {}).filter(
-    ([, m]) => m.sort === "cell" && m.means !== undefined,
+  const read = Object.entries(json.marks ?? {}).flatMap(([name, m]) =>
+    m.sort === "cell" && m.means !== undefined
+      ? [{ name, notation: m.notation, means: m.means }]
+      : [],
   );
   if (read.length > 1)
     throw new Error(`${json.game}: one mark naming an element, not ${read.length}`);
   if (read.length === 0) return null;
-  const [name, m] = read[0];
-  const kind = /^one of clues\((\w+)\)$/.exec(m.notation)?.[1];
+  const { name, notation, means } = read[0];
+  const kind = /^one of clues\((\w+)\)$/.exec(notation)?.[1];
   if (kind === undefined)
     throw new Error(`${name}: a mark on the cells names one of clues(kind)`);
-  return { name, kind, means: m.means as Expr };
+  return { name, kind, means };
 }
 
 /** The two sets of the rule that is a `matched`, which `paired` asks of:

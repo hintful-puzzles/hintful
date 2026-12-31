@@ -7,11 +7,12 @@
  */
 
 import { between } from "../../board/plane.ts";
+import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { bendPoint } from "./board.ts";
 import { crossedAt } from "./geometry.ts";
 import { MOST_ROOM, roomFor, type Weave, weaveOf } from "./readable.ts";
-import { type Line, pairOf, shift, type Tangle } from "./sweep.ts";
+import { pairOf, shift, type Tangle } from "./sweep.ts";
 
 /** How far a bend is moved at a time, in holes, and in how many directions. */
 const STEPS = [0.12, 0.25, 0.4];
@@ -40,7 +41,7 @@ function crossingsAlong(
   i: number,
   among: (b: number) => boolean,
 ): Met[] {
-  const { pts, ids } = lines[a] as Line;
+  const { pts, ids } = need(lines[a], "the line of a rope");
   const [p, q] = [pts[i], pts[i + 1]];
   const out: Met[] = [];
   for (const [b, r] of lines.entries()) {
@@ -103,7 +104,7 @@ function bendsBy(
       if (!by.some(({ rope }) => stirred.has(rope))) continue;
       for (const { rope, segment } of by)
         for (const k of [segment, segment + 1])
-          if (k > 0 && k < (lines[rope] as Line).pts.length - 1)
+          if (k > 0 && k < need(lines[rope], "the line of a rope").pts.length - 1)
             found.set(`${rope} ${k}`, [rope, k]);
     }
   return [...found.values()];
@@ -115,7 +116,7 @@ function spreadOnce(t: Tangle, stirred: ReadonlySet<number>): boolean {
   const tries: { rope: number; k: number; to: Point; less: number }[] = [];
   const all = allCrossings(t);
   for (const [rope, k] of bendsBy(t, all, stirred)) {
-    const { pts } = t.lines[rope] as Line;
+    const { pts } = need(t.lines[rope], "the line of a rope");
     // Only the two stretches that meet at the bend move with it.
     const moves = (s: Stretch) =>
       s.rope === rope && (s.segment === k - 1 || s.segment === k);

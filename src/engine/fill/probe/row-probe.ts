@@ -5,6 +5,7 @@
  * and lost once it holds as many rows as its size `limit` says.
  */
 
+import { need } from "../../contract/need.ts";
 import type { GameStatus } from "../../contract/types.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
@@ -89,7 +90,7 @@ export function wonGrid(module: FillModule, board: FillBoard): Int16Array {
   const grid = new Int16Array(board.values.length);
   if (rows === null || rowOutcome(rows, board) !== "solved") return grid;
   const cells = elementsOf(module, spaceOf(module, board));
-  const row = writtenRows(rows, board).at(-1) as readonly number[];
+  const row = need(writtenRows(rows, board).at(-1), "the last row written");
   cells.forEach((c, i) => {
     grid[c] = row[i];
   });

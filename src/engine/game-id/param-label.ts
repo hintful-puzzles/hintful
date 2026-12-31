@@ -29,6 +29,7 @@ import type {
   PresetBoards,
   PresetMenu,
 } from "../contract/game.ts";
+import { need } from "../contract/need.ts";
 import { setByRuleset } from "./only.ts";
 import { presetGrid } from "./preset-grid.ts";
 import { rulesetField } from "./ruleset.ts";
@@ -115,7 +116,7 @@ export function presetMenu<P>(game: {
   menu: PresetBoards<P>;
 }): TitledPresetMenu<P> {
   const leaf = (menu: PresetMenu<P>, sectioned: boolean): TitledPresetMenu<P> => {
-    const params = menu.params as P;
+    const params = need(menu.params, "the params of a menu's board");
     const label = menu.title ?? describeParams(game, params);
     const title = sectioned ? (menu.title ?? describeSlots(game, params)) : label;
     return { title, label, params };
@@ -135,7 +136,9 @@ export function presetMenu<P>(game: {
   const sections = item.choices
     .map((title, i) => ({
       title,
-      members: leaves.filter((m) => item.get(m.params as P) === i),
+      members: leaves.filter(
+        (m) => item.get(need(m.params, "the params of a menu's board")) === i,
+      ),
     }))
     .filter((s) => s.members.length > 0);
   if (sections.length < 2) return walk(root);

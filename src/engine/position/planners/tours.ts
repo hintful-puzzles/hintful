@@ -22,6 +22,7 @@
 
 import { GAME_OVER } from "../../contract/hint-refusal.ts";
 import type { Relation } from "../../contract/hint-words.ts";
+import { need } from "../../contract/need.ts";
 import { judgeRivals } from "../../hint/rival-judging.ts";
 import { OCTANTS } from "../../input/octants.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
@@ -706,7 +707,7 @@ function legOf<P extends Layers, M extends { readonly move: string }, D extends 
   const witnessed = toursOf(how, rests, gems, start);
   if (witnessed.kind !== "found") return witnessed;
   const chosen = safeLeg(rests, gems, start, witnessed.tours[0]);
-  const goal = chosen[chosen.length - 1].gems.at(-1) as number;
+  const goal = need(chosen[chosen.length - 1].gems.at(-1), "the last gem of a leg");
   const facts: ToursFacts[] = [];
   let p = base;
   chosen.forEach((edge, i) => {

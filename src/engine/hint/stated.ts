@@ -39,6 +39,7 @@ import {
   whole,
   wordsOf,
 } from "../contract/hint-words.ts";
+import { need } from "../contract/need.ts";
 import type { Point } from "../contract/types.ts";
 import {
   PAIR_NAMES,
@@ -47,7 +48,7 @@ import {
   UNSHADED_NAME,
 } from "../render/piece.ts";
 import { apartByPosition } from "./apart-by-position.ts";
-import { DEFAULT_FORMS, STATED_WORDS } from "./stated-clauses.ts";
+import { DEFAULT_FORMS, STATED_WORDS, wordsIn } from "./stated-clauses.ts";
 
 /** A step's parts as a description states them. */
 export interface Clauses {
@@ -211,31 +212,31 @@ function expand<E>(pieces: readonly Piece[], cx: StatedContext<E>): Piece[] {
       const n = Array.isArray(t) ? t.length : t;
       if (typeof n !== "number")
         throw new Error(`stated clause: {${p.name}: …} is no count term`);
-      return expand((p.words as readonly (readonly Piece[])[])[n === 1 ? 0 : 1], cx);
+      return expand(wordsIn(p)[n === 1 ? 0 : 1], cx);
     }
     // Words that are said only where the squares they name are there.
     if (p.role === "has") {
-      const [yes, no = []] = p.words as readonly (readonly Piece[])[];
+      const [yes, no = []] = wordsIn(p);
       return expand(squaresNamed(p.name, cx).length === 0 ? no : yes, cx);
     }
     if (p.role === "or") {
       const bits = cx.terms[p.name];
       if (typeof bits !== "number")
         throw new Error(`stated clause: {or ${p.name}: …} is no number term`);
-      const said = (p.words as readonly (readonly Piece[])[])
+      const said = wordsIn(p)
         .filter((_, i) => (bits >> i) & 1)
         .map((form) => form.map((q) => ("text" in q ? q.text : "")).join(""));
       return [{ text: joinOr(said) }];
     }
     if (p.role === "fit") {
-      const forms = p.words as readonly (readonly Piece[])[];
+      const forms = wordsIn(p);
       return expand(forms[Math.min(cx.fit ?? 0, forms.length - 1)], cx);
     }
     if (p.role === "if") {
       const flag = cx.terms[p.name];
       if (typeof flag !== "boolean")
         throw new Error(`stated clause: {if ${p.name}} is no flag term`);
-      return expand((p.words as readonly (readonly Piece[])[])[flag ? 0 : 1], cx);
+      return expand(wordsIn(p)[flag ? 0 : 1], cx);
     }
     return [
       p.words === null ? p : { ...p, words: p.words.map((form) => expand(form, cx)) },
@@ -323,6 +324,10 @@ function shownElements<E>(term: string, cx: StatedContext<E>): readonly E[] {
   return els;
 }
 
+/** What each element shows, in words. */
+const showsOf = <E>(cx: StatedContext<E>) =>
+  need(cx.shows, "what an element shows, which a clause says");
+
 /** A `shown` slot's words: each element of its term as the board draws it,
  * marking none, told from another of its name by where it sits; the slot's
  * own word goes before one no other shares its name. */
@@ -330,11 +335,12 @@ function shownOf<E>(
   p: Extract<Piece, { role: string | null }>,
   cx: StatedContext<E>,
 ): string {
+  const shows = showsOf(cx);
   const [lone] = p.words ?? [];
   const word = lone?.map((q) => ("text" in q ? q.text : "")).join("");
   return joinWith(
     shownElements(p.name, cx).map((e) => {
-      const plain = String((cx.shows as (e: E) => number | string)(e));
+      const plain = String(shows(e));
       const name = cx.names?.(e) ?? plain;
       return word !== undefined && name === plain ? `${word} ${name}` : name;
     }),
@@ -357,11 +363,12 @@ function shownNames<E>(
   };
   for (const src of srcs) collect(expand(parseClause(src), cx));
   if (named.length === 0) return null;
+  const shows = showsOf(cx);
   // An element a `shown` names is a square, which has a place.
   return apartByPosition(
     named,
     (e) => e as unknown as Point,
-    (e) => String((cx.shows as (e: E) => number | string)(e)),
+    (e) => String(shows(e)),
   );
 }
 
@@ -468,11 +475,9 @@ function word<E>(name: string, cx: StatedContext<E>, els: readonly E[] | null): 
     case "unshaded":
       return UNSHADED_NAME;
     case "each":
-      if (els === null || !cx.shows)
-        throw new Error("stated clause: {each} needs what an element shows");
-      return joinWith(
-        els.map((e) => String((cx.shows as (e: E) => number | string)(e))),
-      );
+      if (els === null)
+        throw new Error("stated clause: {each} says a reference's elements");
+      return joinWith(els.map((e) => String(showsOf(cx)(e))));
     case "live":
       if (els === null)
         throw new Error("stated clause: {live} counts a reference's elements");
@@ -493,7 +498,7 @@ function word<E>(name: string, cx: StatedContext<E>, els: readonly E[] | null): 
 
 /** The squares a `ring` reference or a `has` slot names (`ringNames`). */
 function squaresNamed<E>(name: string, cx: StatedContext<E>): readonly E[] {
-  return (ringNames(name) as readonly string[]).flatMap((n) => {
+  return need(ringNames(name), "the squares a reference names").flatMap((n) => {
     const els =
       n === "then"
         ? cx.consequences
@@ -551,7 +556,7 @@ function reference<E>(
   p: Extract<Piece, { role: string | null }>,
   cx: StatedContext<E>,
 ): Narration {
-  const role = p.role as string;
+  const role = need(p.role, "the role of a reference");
   let els: readonly E[];
   let kind = role === "ring" ? (cx.ringKind ?? cx.kind) : cx.kind;
   // A ring is in the marks only where a step gives it by sort.

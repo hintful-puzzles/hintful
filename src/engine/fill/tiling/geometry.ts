@@ -6,8 +6,10 @@
 import { clamp } from "../../board/clamp.ts";
 import { type Grid, gridFindIncenter } from "../../board/grid/index.ts";
 import { segDist2 } from "../../board/plane.ts";
+import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { pencilIndicatorReach } from "../../render/pencil-indicator.ts";
+import type { FillBoard } from "../board.ts";
 
 export const dotRadius = (ts: number): number => clamp((ts * 2.5) / 32, 1, 3);
 export const lineThickness = (ts: number): number => clamp((ts * 3) / 32, 1, 3);
@@ -79,3 +81,6 @@ export function faceNear(g: Grid, p: Point): number | null {
   );
   return f < 0 ? null : f;
 }
+
+/** The tiling `b` lies on. */
+export const tilingOf = (b: FillBoard): Grid => need(b.tiling, "a board's tiling");

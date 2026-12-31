@@ -5,6 +5,7 @@
  */
 
 import { type ReferenceAid, UI_UPDATE } from "../../contract/game.ts";
+import { need } from "../../contract/need.ts";
 import type { ReferenceSection } from "../../contract/types.ts";
 import { placedKey } from "../../solve/describe-runtime/placed.ts";
 import type { FillBoard, FillModule } from "../board.ts";
@@ -45,7 +46,10 @@ export function fittingIn(
 ): number[] {
   const len = b.w;
   const written = writtenRows(rows, b);
-  const marks = rowsIn(rowRecords(rows, b), rows.places as string);
+  const marks = rowsIn(
+    rowRecords(rows, b),
+    need(rows.places, "the field the rows' marks are in"),
+  );
   const scored = written.map((_, r) =>
     marks[r].reduceRight((key, mark) => key * 3 + mark, 0),
   );

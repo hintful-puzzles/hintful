@@ -4,6 +4,7 @@
  * read it, so a hook the rules hold is one the board shows.
  */
 
+import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { type Crossing, type HookedBoard, lineOf } from "./board.ts";
 import { crossedAt } from "./geometry.ts";
@@ -93,7 +94,11 @@ export function meetings(s: readonly Point[], t: readonly Point[]): [number, num
     for (let j = 0; j + 1 < t.length; j++) {
       const u = crossedAt(s[i], s[i + 1], t[j], t[j + 1]);
       if (u === null) continue;
-      out.push([i + u, j + (crossedAt(t[j], t[j + 1], s[i], s[i + 1]) as number)]);
+      out.push([
+        i + u,
+        j +
+          need(crossedAt(t[j], t[j + 1], s[i], s[i + 1]), "where two stretches cross"),
+      ]);
     }
   return out;
 }

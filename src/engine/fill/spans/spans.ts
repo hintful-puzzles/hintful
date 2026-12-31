@@ -6,13 +6,14 @@
  * is a floor (more may be to come), and their limit a ceiling.
  */
 
+import { need } from "../../contract/need.ts";
 import {
   type ClueList,
   describedSpace,
   type GridSpace,
 } from "../../solve/describe-runtime.ts";
 import type { FillBoard, FillModule } from "../board.ts";
-import { type ClueKind, listOf } from "../clues.ts";
+import { listOf } from "../clues.ts";
 import type { FillPlay } from "../play.ts";
 import { boardSlot } from "../state.ts";
 
@@ -47,7 +48,7 @@ const found = new WeakMap<ClueList, Spans>();
 
 /** The lines of board `board` of `module`'s. */
 export function spansOf(module: FillModule, board: FillBoard): Spans {
-  const list = listOf(board.dealt, module.play?.spans?.clue as ClueKind);
+  const list = listOf(board.dealt, need(module.play?.spans, "play spans").clue);
   const known = found.get(list);
   if (known !== undefined) return known;
   const spans = linesBetween(spaceFor(module, board), list);
@@ -160,16 +161,16 @@ export function spanReading(
   module: FillModule,
   board: FillBoard,
 ): { values: Int16Array; cands: Int32Array } {
-  const play = module.play as FillPlay;
+  const play = need(module.play, "play");
   const spans = spansOf(module, board);
   const most = spanMost(module, board);
   const values = new Int16Array(board.values.length).fill(1);
   const cands = new Int32Array(board.values.length).fill(1 << 1);
-  const need = Int32Array.from(spans.number);
+  const wants = Int32Array.from(spans.number);
   for (const span of spans.list) {
     const lo = drawnOn(board, span);
-    need[span.a] -= lo;
-    need[span.b] -= lo;
+    wants[span.a] -= lo;
+    wants[span.b] -= lo;
   }
   for (const span of spans.list) {
     const { lo, hi: marked } = spanMarks(board, span, most);
@@ -179,7 +180,7 @@ export function spanReading(
       lockedAt(play, board, span.b);
     const hi = shut
       ? lo
-      : Math.max(lo, Math.min(marked, lo + need[span.a], lo + need[span.b]));
+      : Math.max(lo, Math.min(marked, lo + wants[span.a], lo + wants[span.b]));
     for (const e of span.edges) {
       values[e] = lo === hi ? lo + 1 : 0;
       cands[e] = linesMask(lo, hi);
@@ -199,15 +200,15 @@ export function spanFinish(
 ): Int16Array | null {
   const spans = spansOf(module, board);
   const values = new Int16Array(board.values.length).fill(1);
-  const need = Int32Array.from(spans.number);
+  const wants = Int32Array.from(spans.number);
   for (const span of spans.list) {
     const c = cands[span.edges[0]];
     const v = 31 - Math.clz32(c & -c);
     for (const e of span.edges) values[e] = v;
-    need[span.a] -= v - 1;
-    need[span.b] -= v - 1;
+    wants[span.a] -= v - 1;
+    wants[span.b] -= v - 1;
   }
-  return need.every((n) => n <= 0) ? values : null;
+  return wants.every((n) => n <= 0) ? values : null;
 }
 
 /** Readies a ladder's run on a board of spans, whose drawn count is a floor

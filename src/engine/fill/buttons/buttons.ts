@@ -7,6 +7,7 @@
 
 import { passed } from "../../board/plane.ts";
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
+import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { isDigit } from "../../game-id/decimal.ts";
 import type { PointerAction } from "../../input/hint-gesture.ts";
@@ -46,12 +47,7 @@ import {
   type VerbKey,
 } from "../../input/target-verb.ts";
 import { PAINTERS } from "../../render/pieces/index.ts";
-import {
-  type ClueList,
-  clueAt,
-  hexShift,
-  inHexagon,
-} from "../../solve/describe-runtime.ts";
+import { clueAt, hexShift, inHexagon } from "../../solve/describe-runtime.ts";
 import { type AimInput, aimDragSays, aimInput, aimRules } from "../aim-drag.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import type { ButtonInput, ButtonTargets, Tiled } from "../button-extra.ts";
@@ -598,7 +594,7 @@ function linkKey(play: ButtonPlay, b: FillBoard, ui: FillUi, button: number): Ar
   }
   if (!isL || !ui.cursor.visible) return PASS;
   const c = ui.cursor.y * b.w + ui.cursor.x;
-  const clues = cluesOf(play, b) as ClueList;
+  const clues = need(cluesOf(play, b), "the clues a link starts from");
   if (clueAt(clues, c) < 0 && !linkable(play.primary, b, c)) return null;
   ui.linkArmed = true;
   return UI_UPDATE;

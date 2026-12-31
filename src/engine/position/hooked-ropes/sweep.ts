@@ -21,6 +21,7 @@
  */
 
 import { between, distance, turn } from "../../board/plane.ts";
+import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { crossedAt } from "./geometry.ts";
 
@@ -297,7 +298,7 @@ interface Passed {
  * `null` where it does not, or what holds it: a hook, where it lies over at
  * one place and under at another, or the peg of a rope it lies under. */
 function liesBefore(t: Tangle, step: Step, strand: Strand): boolean | null | Held {
-  const line = t.lines[step.rope] as Line;
+  const line = need(t.lines[step.rope], "the line of a rope");
   const orders = strand.met
     .filter(({ side }) => (side === 2) !== step.straightens)
     .map(({ side, id }) => liesOver(t, line.ids[step.at + (side === 1 ? 1 : 0)], id));
@@ -362,7 +363,7 @@ function take(t: Tangle, step: Step, tried = false): Held | null {
   const past = passing(t, step);
   if (!Array.isArray(past)) return past;
   if (tried) return null;
-  const { pts, ids } = t.lines[step.rope] as Line;
+  const { pts, ids } = need(t.lines[step.rope], "the line of a rope");
   const [gone, made] = step.straightens ? [2, 1] : [1, 2];
   const fresh = Array.from({ length: made }, () => t.next++);
   const old = ids.slice(step.at, step.at + gone);
@@ -387,7 +388,7 @@ export function straighten(
   at: number,
   tried = false,
 ): Held | null {
-  const { pts } = t.lines[rope] as Line;
+  const { pts } = need(t.lines[rope], "the line of a rope");
   const corners = [pts[at - 1], pts[at], pts[at + 1]] as const;
   return take(t, { rope, at: at - 1, corners, straightens: true }, tried);
 }
@@ -405,7 +406,7 @@ const noPlace = ({ last }: Tangle, pts: readonly Point[], to: Point, but: number
 /** Moves the bend `at` of rope `rope` to `to`, or says what holds it: itself
  * where it can have no bend there. */
 export function shift(t: Tangle, rope: number, at: number, to: Point): Held | null {
-  const line = t.lines[rope] as Line;
+  const line = need(t.lines[rope], "the line of a rope");
   if (noPlace(t, line.pts, to, at)) return { by: [rope], at: null };
   const was = { pts: [...line.pts], ids: [...line.ids] };
   const corners = [line.pts[at], to, line.pts[at + 1]] as const;
@@ -425,7 +426,7 @@ export function shift(t: Tangle, rope: number, at: number, to: Point): Held | nu
 
 /** Puts a bend at `to`, a point of segment `segment` of rope `rope`. */
 export function bend(t: Tangle, rope: number, segment: number, to: Point): boolean {
-  const { pts } = t.lines[rope] as Line;
+  const { pts } = need(t.lines[rope], "the line of a rope");
   if (noPlace(t, pts, to, -1)) return false;
   const corners = [pts[segment], to, pts[segment + 1]] as const;
   return take(t, { rope, at: segment, corners, straightens: false }) === null;

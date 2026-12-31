@@ -5,6 +5,7 @@
 
 import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
+import { need } from "../../contract/need.ts";
 import { settingOf } from "../../game-id/settings/settings.ts";
 import { isUnder } from "../../game-id/settings/under.ts";
 import type { MendJudge } from "../../generate/mend-division.ts";
@@ -72,7 +73,7 @@ export function unmerged(deal: FillDeal, sp: GridSpace): Grown {
  */
 function merged(cx: DealContext, g: Int16Array): Grown {
   const { module, deal, sp, given, sizes, variations } = cx;
-  const name = (deal.merge as { partition: string }).partition;
+  const name = need(deal.merge, "deal merge").partition;
   const part = Int32Array.from(sp.cells.keys());
   const members = Array.from(sp.cells.keys(), (c) => [c]);
   // Neighbors share a side, which on a king's space its diagonals do not.

@@ -48,8 +48,7 @@ export function techniqueGrowth(lines: readonly string[]): number {
       saying = indent;
       continue;
     }
-    while (open.length > 0 && (open.at(-1) as { indent: number }).indent >= indent)
-      open.pop();
+    while ((open.at(-1)?.indent ?? -1) >= indent) open.pop();
     const t = line.trim();
     const a = /^const (_a\d+) = (.*);$/.exec(t);
     if (a !== null) arrays.set(a[1], a[2]);

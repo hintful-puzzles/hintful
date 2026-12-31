@@ -3,6 +3,7 @@
  * square to square, and marks on the squares beside them.
  */
 
+import { need } from "../../engine/contract/need.ts";
 import { slotsOf } from "../../engine/hint/stated-clauses.ts";
 import {
   EDGE_VALUE_PAINTERS,
@@ -91,7 +92,7 @@ function checkBack(p: PlayJson): void {
   if (back === undefined) return;
   if (back === p.primary || back === p.secondary)
     throw new CompileError("play trace back: a value of its own, no button's");
-  for (const v of [p.primary as number, back])
+  for (const v of [need(p.primary, "play primary"), back])
     if (p.values?.[v]?.paint !== "line")
       throw new CompileError(`play trace back: value ${v} is painted \`line\``);
   if (p.trace?.loops === true || p.trace?.numbered !== undefined || p.carries)

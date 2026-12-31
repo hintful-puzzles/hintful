@@ -16,6 +16,7 @@
 
 import { squareEdges } from "../board/square-edges.ts";
 import { type ReferenceAid, UI_UPDATE } from "../contract/game.ts";
+import { need } from "../contract/need.ts";
 import type {
   ReferenceItem,
   ReferenceModel,
@@ -89,7 +90,7 @@ export function wordPanel(
   module: LadderedFillModule,
   play: FillPlay,
 ): ReferenceAid<FillBoard, FillUi, Edit> {
-  const spelled = spelledBy(module, (play.dictionary as { of: string }).of);
+  const spelled = spelledBy(module, need(play.dictionary, "play dictionary").of);
   const { commonWords } = module;
   if (commonWords === undefined) throw new Error("play dictionary: no word list");
 
@@ -98,7 +99,7 @@ export function wordPanel(
     ...new Set(slotLengths(recordsIn(b.dealt, spelled.lengths))),
   ];
 
-  function model(b: FillBoard, ui: FillUi): ReferenceModel {
+  const model = (b: FillBoard, ui: FillUi): ReferenceModel => {
     const { squares, words } = recordsOn(b, spelled);
     const sp = spaceOf(module, b);
     const g = squareEdges(b.w, b.h);
@@ -110,7 +111,7 @@ export function wordPanel(
     const sections: ReferenceSection[] = [];
     for (const n of lengthsOn(b)) {
       const group = `${n} letters`;
-      for (const word of (commonWords as (n: number) => readonly string[])(n)) {
+      for (const word of commonWords(n)) {
         const heading = word[0].toUpperCase();
         let section = sections.at(-1);
         if (section?.group !== group || section.heading !== heading) {
@@ -135,7 +136,7 @@ export function wordPanel(
       selected: ui.spotItem ?? null,
       hinted: [],
     };
-  }
+  };
 
   return {
     title: "Dictionary",

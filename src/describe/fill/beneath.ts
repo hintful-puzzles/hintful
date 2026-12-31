@@ -6,6 +6,7 @@
  * cannot draw or play it, and the list's strike is compiled.
  */
 
+import { need, needAt } from "../../engine/contract/need.ts";
 import { compileExpr } from "../compile-expr.ts";
 import {
   CompileError,
@@ -32,7 +33,7 @@ export function checkBeneath(
   d: Description,
   measured: (e: Expr) => Expr,
 ): void {
-  const p = json.play as PlayJson;
+  const p = need(json.play, "play");
   checkCounts(json, d, measured);
   checkAlong(p);
   checkBand(p);
@@ -45,7 +46,7 @@ export function checkBeneath(
  * with another reference aid. With no `fits` it is a board of rows', refused
  * unless the rows are words scored by place. */
 function checkDictionary(json: DescriptionJson, d: Description): void {
-  const p = json.play as PlayJson;
+  const p = need(json.play, "play");
   if (p.dictionary === undefined) return;
   const { of, fits } = p.dictionary;
   if (p.sets !== undefined || p.along?.panel !== undefined)
@@ -77,7 +78,7 @@ function checkDictionary(json: DescriptionJson, d: Description): void {
  * and a count, or on a board with nothing to draw its lines on, with numbers
  * to color them by, or with something else beneath it. */
 function checkBoxes(json: DescriptionJson, d: Description): void {
-  const p = json.play as PlayJson;
+  const p = need(json.play, "play");
   if (p.boxes === undefined) return;
   const spelled = spelledKindsOf(json)[p.boxes];
   if (spelled === undefined)
@@ -104,7 +105,7 @@ function checkCounts(
   d: Description,
   measured: (e: Expr) => Expr,
 ): void {
-  const p = json.play as PlayJson;
+  const p = need(json.play, "play");
   if (p.countStyle !== undefined && Object.keys(p.counts ?? {}).length === 0)
     throw new CompileError("play countStyle: no row of counts to read");
   for (const [k, field] of Object.entries(p.counts ?? {})) {
@@ -118,7 +119,7 @@ function checkCounts(
       throw new CompileError(
         `play counts: ${k}'s records are keyed by ${field} alone, before their count`,
       );
-    const range = measured((c.fields.get(field) as { value: Expr }).value);
+    const range = measured(needAt(c.fields, field, "the field of a count").value);
     const [lo, hi] = range.k === "call" && range.fn === "range" ? range.args : [];
     const placed = (n: number): boolean =>
       p.numbers !== undefined || p.values?.[String(n)] !== undefined;

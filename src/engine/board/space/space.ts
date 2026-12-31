@@ -2,6 +2,7 @@
  * and partitions, a tiling's, and the cells near a cell
  * (`describe-runtime.ts`). */
 
+import { need } from "../../contract/need.ts";
 import { type SpaceKept, spaceKept } from "./space-kept.ts";
 
 /** A partition of the cells the board deals: its parts by index, each
@@ -225,7 +226,7 @@ function waysOut(
     for (const e of faceEdges[f])
       for (const g of edgeFaces[e])
         if (out[g] === null) {
-          out[g] = [e, ...(out[f] as number[])];
+          out[g] = [e, ...need(out[f], "the edges to a face in the queue")];
           queue.push(g);
         }
   return out.map((way) => {

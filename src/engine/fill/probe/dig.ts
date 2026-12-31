@@ -5,10 +5,11 @@
  * (`dig-hint.ts`) all go on this way.
  */
 
+import { need } from "../../contract/need.ts";
 import type { CellMarks } from "../../solve/cell-marks.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import type { Clue } from "../clues.ts";
-import { type Probed, probe, probedList } from "./probe.ts";
+import { probe, probedList } from "./probe.ts";
 
 export interface Dig {
   /** The board as dug so far. Its `dealt` is this dig's own and is written to
@@ -22,9 +23,9 @@ export interface Dig {
 }
 
 export function dig(module: FillModule, start: FillBoard): Dig {
-  const probed = module.probed as Probed;
-  const opens = probed.opens as number;
-  const held = start.held as Int16Array;
+  const probed = need(module.probed, "the probed kind of a board dug");
+  const opens = need(probed.opens, "the value an opened square takes");
+  const held = need(start.held, "the answer of a board dug");
   const dealt: Record<string, Clue> = { ...start.dealt };
   let board: FillBoard = { ...start, dealt };
   return {

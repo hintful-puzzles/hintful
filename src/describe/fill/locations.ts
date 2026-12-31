@@ -7,9 +7,10 @@
  * (`engine/fill/slots.ts`, `engine/fill/value-margin.ts`).
  */
 
+import { needAt } from "../../engine/contract/need.ts";
 import type { FillRecords } from "../../engine/fill/game-id.ts";
 import { EDGE_PAINTERS } from "../../engine/render/pieces/edge.ts";
-import { type ClueKind, CompileError, type Env } from "../compile-sorts.ts";
+import { CompileError, type Env } from "../compile-sorts.ts";
 import { kindsRead } from "../compile-terms.ts";
 import {
   type Description,
@@ -194,7 +195,7 @@ export function checkGaps(p: PlayJson, d: Description, env: Env): void {
  * it is drawn in. */
 export function marginsOf(d: Description, env: Env, labeled: boolean): string[] {
   const atLines = [...d.clueKinds].filter(([, c]) => c.at === "line").map(([k]) => k);
-  const kindOf = (k: string) => env.clues.get(k) as ClueKind;
+  const kindOf = (k: string) => needAt(env.clues, k, "the clue kind");
   const lineClues = atLines.filter((k) => !kindOf(k).list && !kindOf(k).per);
   const lineLists = atLines.filter((k) => kindOf(k).list);
   const valueMargins = atLines.filter((k) => kindOf(k).per);

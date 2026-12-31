@@ -8,6 +8,7 @@
 
 import { type Grid, gridNearestEdge } from "../../board/grid/index.ts";
 import { type HintStep, UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
+import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import {
   type DotCursor,
@@ -52,7 +53,13 @@ import { applyMove, type FillMove } from "../notes.ts";
 import { type FillUi, isLineValue } from "../play.ts";
 import { type Button, clickOf } from "../square-click.ts";
 import { aidedPress } from "./aid.ts";
-import { faceMiddles, faceNear, tilingGridPoint, tilingPoint } from "./geometry.ts";
+import {
+  faceMiddles,
+  faceNear,
+  tilingGridPoint,
+  tilingOf,
+  tilingPoint,
+} from "./geometry.ts";
 import {
   CORNER_NOTES,
   cornerArc,
@@ -68,8 +75,6 @@ import { tilingUi } from "./ui.ts";
 interface Tiled {
   readonly tileSize: number;
 }
-
-const gridOf = (b: FillBoard): Grid => b.tiling as Grid;
 
 /** How a note going round `cycle` gets from `was` to `want`, the shorter way:
  * the left button goes forward and the right back. */
@@ -112,7 +117,7 @@ const faceOf = (g: Grid, t: number): number => (t < g.numEdges ? -1 : t - g.numE
 
 /** What target `t` holds: an edge's value, or a face's mark. */
 function heldAt(b: FillBoard, t: number): number {
-  const f = faceOf(gridOf(b), t);
+  const f = faceOf(tilingOf(b), t);
   return f < 0 ? b.values[t] : (tilingNoteSlot.of(b).faces?.[f] ?? 0);
 }
 
@@ -126,9 +131,9 @@ const cursorOf = (ui: FillUi): DotCursor => tilingUi.of(ui).dotCursor;
 
 const geometry: TargetGeometry<FillBoard, FillUi, Tiled, number> = {
   noun: "edge",
-  pointerTarget: (b, ds, p) => edgeAt(gridOf(b), ds.tileSize, p),
+  pointerTarget: (b, ds, p) => edgeAt(tilingOf(b), ds.tileSize, p),
   pointAt(b, ds, e) {
-    const g = gridOf(b);
+    const g = tilingOf(b);
     const f = faceOf(g, e);
     if (f >= 0) {
       const { x, y } = faceMiddles(g)[f];
@@ -146,7 +151,7 @@ const geometry: TargetGeometry<FillBoard, FillUi, Tiled, number> = {
     tilingUi.of(ui).parked = true;
   },
   moveCursor(b, ui, button) {
-    const g = gridOf(b);
+    const g = tilingOf(b);
     const cursor = cursorOf(ui);
     reseat(g, ui);
     const dot = g.dots[cursor.dot];
@@ -208,7 +213,7 @@ function noteGesture<D extends Tiled>(
 ): PointerAction[] {
   if (move.corner !== undefined) {
     const [angle, mask] = move.corner;
-    const at = cornerPoint(gridOf(b), spaceOf(module, b), ds.tileSize, angle);
+    const at = cornerPoint(tilingOf(b), spaceOf(module, b), ds.tileSize, angle);
     const { button, times } = turns(
       CORNER_NOTES,
       tilingNoteSlot.of(b).corners?.[angle] ?? 0,
@@ -216,7 +221,7 @@ function noteGesture<D extends Tiled>(
     );
     return Array.from({ length: times }, () => tap(at, button));
   }
-  const [key, relation] = move.pair as readonly number[];
+  const [key, relation] = need(move.pair, "the pair a note is of");
   const [from, to] = pairEnds(b.values.length, key).map((e) =>
     geometry.pointAt(b, ds, e, {} as FillUi),
   );
@@ -265,7 +270,7 @@ function stepGesture<D extends Tiled>(
   for (let i = 0; i < set.length; i += 2) wanted.set(set[i], set[i + 1]);
   const face = move.face ?? [];
   for (let i = 0; i < face.length; i += 2)
-    wanted.set(faceTarget(gridOf(b), face[i]), face[i + 1]);
+    wanted.set(faceTarget(tilingOf(b), face[i]), face[i + 1]);
   const pressed = verbClicks(
     input.targetVerbs,
     {
@@ -286,9 +291,9 @@ function stepGesture<D extends Tiled>(
  * and a face anywhere the press is the face's. */
 const SWEEP = {
   holds: (b: FillBoard, e: number): string | number =>
-    faceOf(gridOf(b), e) < 0 ? b.values[e] : `face ${heldAt(b, e)}`,
+    faceOf(tilingOf(b), e) < 0 ? b.values[e] : `face ${heldAt(b, e)}`,
   within(ds: Tiled, b: FillBoard, e: number): number {
-    const g = gridOf(b);
+    const g = tilingOf(b);
     const f = faceOf(g, e);
     if (f >= 0) return (faceMiddles(g)[f].r * ds.tileSize) / g.tileSize;
     const { dot1, dot2 } = g.edges[e];
@@ -324,15 +329,15 @@ function faceKeys(module: BornModule): KeyOnlyVerb<FillBoard, FillUi, number, Ed
   const faces = facesOf(module);
   if (faces === null) return [];
   const at = (b: FillBoard, ui: FillUi): number | null => {
-    const f = cursorFace(gridOf(b), spaceOf(module, b), cursorOf(ui));
-    return f === null ? null : faceTarget(gridOf(b), f);
+    const f = cursorFace(tilingOf(b), spaceOf(module, b), cursorOf(ui));
+    return f === null ? null : faceTarget(tilingOf(b), f);
   };
   return ([1, 2] as const).map((v) => ({
     does: `${faces.values[v].does}, the one outlined beside the cursor`,
     keys: [letterKey(faces.values[v].key)],
     at,
     apply(b, t) {
-      const f = faceOf(gridOf(b), t);
+      const f = faceOf(tilingOf(b), t);
       return faceSet(module, b, f, heldAt(b, t) === v ? 0 : v);
     },
     pointer: { kind: "cycle", button: v === 1 ? "primary" : "secondary" },
@@ -346,7 +351,7 @@ function pointedAt(module: BornModule): typeof geometry {
   return {
     ...geometry,
     pointerTarget(b, ds, p, ui) {
-      const g = gridOf(b);
+      const g = tilingOf(b);
       const f = faceNear(g, tilingGridPoint(g, ds.tileSize, p));
       return f === null ? geometry.pointerTarget(b, ds, p, ui) : faceTarget(g, f);
     },
@@ -365,7 +370,7 @@ export function tilingInput<D extends Tiled>(module: BornModule): TilingInput<D>
     (to: (v: number) => number) =>
     (b: FillBoard, e: number, ui: FillUi): Edit | null => {
       const v = to(heldAt(b, e));
-      const f = faceOf(gridOf(b), e);
+      const f = faceOf(tilingOf(b), e);
       if (f >= 0) return faceSet(module, b, f, v);
       return b.fixed[e] || v === b.values[e]
         ? null
@@ -402,7 +407,7 @@ export function tilingInput<D extends Tiled>(module: BornModule): TilingInput<D>
   return {
     targetVerbs,
     interpretMove(b, ui, ds, p, raw) {
-      const g = gridOf(b);
+      const g = tilingOf(b);
       const button = stripModifiers(raw);
       const noted = notes?.interpret(b, ui, ds, p, raw) ?? "pass";
       if (noted !== "pass") return noted;
@@ -415,7 +420,7 @@ export function tilingInput<D extends Tiled>(module: BornModule): TilingInput<D>
       return interpretTargetVerbs(targetVerbs, b, ui, ds, p, raw);
     },
     hover(b, ui, ds, p) {
-      const e = p === null ? null : edgeAt(gridOf(b), ds.tileSize, p);
+      const e = p === null ? null : edgeAt(tilingOf(b), ds.tileSize, p);
       // Only a drawn line has a run to show.
       const next = e !== null && isLineValue(play, b.values[e]) ? e : -1;
       const slot = tilingUi.of(ui);
@@ -431,7 +436,7 @@ export function tilingInput<D extends Tiled>(module: BornModule): TilingInput<D>
       });
     },
     start(ui, b) {
-      startTiling(ui, gridOf(b));
+      startTiling(ui, tilingOf(b));
       if (notes !== null) ui.notes = newNotesMode(null);
       delete ui.drag;
     },

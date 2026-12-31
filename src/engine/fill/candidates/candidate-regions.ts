@@ -1,3 +1,4 @@
+import { needAt } from "../../contract/need.ts";
 import {
   type GridSpace,
   type Partition,
@@ -70,7 +71,7 @@ export function regionsOf(
     ),
   );
   return sp.cells.map((c) => [
-    ...sp.unitsOf[c].map((L) => unitAt.get(L) as FillRegion),
+    ...sp.unitsOf[c].map((L) => needAt(unitAt, L, "the region of a unit")),
     ...partitions.map((p, k) => parts[k][p.of[c]]),
   ]);
 }

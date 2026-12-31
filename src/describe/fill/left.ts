@@ -4,15 +4,9 @@
  * otherwise the clues whose number is not yet met.
  */
 
+import { needAt } from "../../engine/contract/need.ts";
 import { compileExpr } from "../compile-expr.ts";
-import {
-  type ClueKind,
-  CompileError,
-  type Env,
-  expect,
-  Out,
-  type Val,
-} from "../compile-sorts.ts";
+import { CompileError, type Env, expect, Out, type Val } from "../compile-sorts.ts";
 import type {
   ClueKind as DescribedClue,
   Description,
@@ -68,7 +62,7 @@ function metOf(
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
-  const sorts = env.clues.get(kind) as ClueKind;
+  const sorts = needAt(env.clues, kind, "the clue kind");
   const scratch: string[] = [];
   const out = new Out(2);
   const place = `cl.${kind}.at[k]`;

@@ -6,11 +6,12 @@
  * back, as `aided` values the player is not judged by.
  */
 
-import type { Grid, GridDot, GridEdge } from "../../board/grid/index.ts";
+import type { GridDot, GridEdge } from "../../board/grid/index.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
 import { type ClueKind, listOf } from "../clues.ts";
 import type { BornModule } from "../game.ts";
 import { type FillPlay, type FillUi, isLineValue } from "../play.ts";
+import { tilingOf } from "./geometry.ts";
 import { tilingUi } from "./ui.ts";
 
 /** The automatic follow's choices: off, by the grid's shape, or skipping the
@@ -58,9 +59,10 @@ function settled(
   b: FillBoard,
   values: ArrayLike<number>,
   drawn: readonly GridEdge[],
+  counts: ClueKind,
 ): number[] {
   const { play } = module;
-  const g = b.tiling as Grid;
+  const g = tilingOf(b);
   const sp = spaceOf(module, b);
   const out = new Set<number>();
   const settle = (edges: readonly (GridEdge | null)[], full: number): void => {
@@ -69,7 +71,7 @@ function settled(
     if (at.filter((e) => isLineValue(play, values[e.index])).length !== full) return;
     for (const e of at) if (values[e.index] === 0) out.add(e.index);
   };
-  const clues = listOf(b.dealt, play.tiling?.autoRuleOut?.counts as ClueKind);
+  const clues = listOf(b.dealt, counts);
   for (const e of drawn) {
     for (const dot of [e.dot1, e.dot2]) {
       const takes =
@@ -95,17 +97,14 @@ export function aidedPress(
   e: number,
   value: number,
 ): { set: number[]; aided?: number[] } {
-  const g = b.tiling as Grid;
+  const g = tilingOf(b);
   const slot = tilingUi.of(ui);
   const mode = play.tiling?.autoFollow === undefined ? FOLLOW_OFF : slot.autoFollow;
   const along =
     mode === FOLLOW_OFF ? [e] : followed(b.values, g.edges[e], mode, play.secondary);
   const aided = along.filter((x) => x !== e).flatMap((x) => [x, value]);
-  if (
-    play.tiling?.autoRuleOut !== undefined &&
-    slot.autoRuleOut &&
-    isLineValue(play, value)
-  ) {
+  const ruled = play.tiling?.autoRuleOut;
+  if (ruled !== undefined && slot.autoRuleOut && isLineValue(play, value)) {
     const values = b.values.slice();
     for (const x of along) values[x] = value;
     for (const x of settled(
@@ -113,6 +112,7 @@ export function aidedPress(
       b,
       values,
       along.map((x) => g.edges[x]),
+      ruled.counts,
     ))
       aided.push(x, play.secondary);
   }

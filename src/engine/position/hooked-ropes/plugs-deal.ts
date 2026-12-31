@@ -11,6 +11,7 @@
 import { distance } from "../../board/plane.ts";
 import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
+import { need } from "../../contract/need.ts";
 import { retryLimit } from "../../contract/retry-limit.ts";
 import type { Point } from "../../contract/types.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
@@ -113,7 +114,8 @@ function tangledFrom(
   const away = Math.max(2, Math.round(movable / 2));
   const goesHome = (board: HookedBoard) => (m: EndMove) =>
     homes[m.to] === m.rope &&
-    homes[(board.ropes[m.rope] as Rope).ends[m.end]] !== m.rope;
+    homes[need(board.ropes[m.rope], "a rope with an end to move").ends[m.end]] !==
+      m.rope;
   let board = goal;
   let now = worth(board, homes, away);
   let searched = 0;

@@ -6,6 +6,7 @@
  * share one. A region divided again keeps its size.
  */
 
+import { needAt } from "../contract/need.ts";
 import { DX, DY, outOfBounds } from "../mechanics/border-grid.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 
@@ -108,7 +109,7 @@ export function redivide(
   });
   // The last region is what the others leave.
   for (const id of ids.slice(0, -1)) {
-    const piece = peel(p, pool, sizes.get(id) as number, rng, ringless);
+    const piece = peel(p, pool, needAt(sizes, id, "a size"), rng, ringless);
     if (piece === null) return false;
     for (const i of piece) regions[i] = id;
     pool = pool.filter((i) => !piece.includes(i));

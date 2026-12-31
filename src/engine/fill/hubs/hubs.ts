@@ -4,10 +4,11 @@
  * which is half of the edge to it on a king's space.
  */
 
+import { need } from "../../contract/need.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
-import { type ClueKind, listOf } from "../clues.ts";
-import { type FillPlay, isLineValue } from "../play.ts";
+import { listOf } from "../clues.ts";
+import { isLineValue } from "../play.ts";
 
 /** The eight directions from a hub, clockwise from the right; the opposite of
  * `d` is `d ^ 4`. */
@@ -49,9 +50,9 @@ export interface Hubs {
 
 /** The hubs of board `b` of `module`'s. */
 export function hubsOf(module: FillModule, b: FillBoard): Hubs {
-  const play = module.play as FillPlay;
+  const play = need(module.play, "play");
   const sp = spaceOf(module, b);
-  const list = listOf(b.dealt, play.hubs?.clue as ClueKind);
+  const list = listOf(b.dealt, need(play.hubs, "play hubs").clue);
   const numbers = new Int32Array(sp.cells.length);
   list.at.forEach((c, k) => {
     numbers[c] = list.v[k];

@@ -36,6 +36,7 @@ import {
 } from "../../color/roles.ts";
 import type { Frame, GameDrawing } from "../../contract/game.ts";
 import { CELL, stepMarks } from "../../contract/hint-words.ts";
+import { need } from "../../contract/need.ts";
 import type { Color, Point, Size } from "../../contract/types.ts";
 import { drawRectCorners } from "../../render/draw.ts";
 import { hatchPeriod } from "../../render/hatch.ts";
@@ -235,7 +236,9 @@ function cutEnd(
 ): CutEnd | null {
   const under = before ? ends : starts;
   if (under === undefined) return null;
-  const [line, other] = [rope, under.rope].map((r) => lines[r] as readonly Point[]);
+  const [line, other] = [rope, under.rope].map((r) =>
+    need(lines[r], "the line of a rope"),
+  );
   const gap = widthAt(width, sizes[under.rope]) / 2 + EDGE;
   return { line, under, other, before, gap };
 }
@@ -249,7 +252,7 @@ function paintPiece(
   piece: Piece,
 ): void {
   const { rope, from, to } = piece;
-  const line = picture.lines[rope] as readonly Point[];
+  const line = need(picture.lines[rope], "the line of a rope");
   const wide = widthAt(width, picture.sizes[rope]);
   const head = cutEnd(picture, width, piece, false);
   const tail = cutEnd(picture, width, piece, true);
@@ -284,7 +287,7 @@ function paintRopes(
   for (const piece of layered(picture, reach)) {
     const { rope, from, to } = piece;
     paintPiece(dr, picture, width, piece);
-    const line = picture.lines[rope] as readonly Point[];
+    const line = need(picture.lines[rope], "the line of a rope");
     for (const end of [0, 1] as const) {
       const pegged = end === 0 ? from === 0 : to === Infinity;
       if (pegged && (pulled?.rope !== rope || pulled.end !== end))
@@ -462,7 +465,10 @@ export function redrawRopes<P extends Layers, B, M>(
   const picture = pictured(draw, ds, scene, pulled, frame);
   paintRopes(dr, scene, picture, pulled);
   if (pulled !== null) {
-    const at = endOf(picture.lines[pulled.rope] as readonly Point[], pulled.end);
+    const at = endOf(
+      need(picture.lines[pulled.rope], "the line of a rope"),
+      pulled.end,
+    );
     paintPeg(dr, scene.task, pegR, at, pulled.rope, pulled.end);
     paintHeld(dr, scene, at);
   } else if (lifted !== null) paintHeld(dr, scene, pixel(board.sockets[lifted.from]));

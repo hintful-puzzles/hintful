@@ -8,6 +8,7 @@
  */
 
 import type { GridSpace } from "../../board/space/space.ts";
+import { need } from "../../contract/need.ts";
 
 /** Thrown by a read of an undecided element; caught by the term it stops. */
 const UNDECIDED: unique symbol = Symbol("undecided");
@@ -360,7 +361,7 @@ function cycleLinks(n: number, ends: readonly number[]): Uint8Array {
         continue;
       }
       node.pop();
-      const l = by.pop() as number;
+      const l = need(by.pop(), "the line walked by");
       at.pop();
       if (node.length === 0) continue;
       const parent = node[node.length - 1];
@@ -391,8 +392,7 @@ function short(
     stack.push(start);
     const members: number[] = [];
     let given = 0;
-    while (stack.length > 0) {
-      const c = stack.pop() as number;
+    for (let c = stack.pop(); c !== undefined; c = stack.pop()) {
       if (side[c] === 1) members.push(c);
       else given++;
       for (const p of sp.adj4[c]) {

@@ -1,3 +1,4 @@
+import { need, needAt } from "../../contract/need.ts";
 /**
  * A staged planner for permutation puzzles: put the pieces in place in reading
  * order, keeping every finished piece where it is, the way a person solves one.
@@ -543,7 +544,11 @@ function twistsOf(words: readonly Word[], spins: number, word: Words["word"]): W
   const shortest = shortestByPermutation(words);
   const out: Word[] = [];
   for (const c of words) {
-    const base = shortest.get(permutationKey(c.effect)) as Word;
+    const base = needAt(
+      shortest,
+      permutationKey(c.effect),
+      "the shortest word of a permutation",
+    );
     if (
       base !== c &&
       supportOf(compose(c.effect, inverse(base.effect, spins), spins)).length <=
@@ -958,20 +963,24 @@ class Library {
 
 /** The states a search from one end has reached, by key: the state each was
  * reached from and by which move. */
-type Seen = Map<string, { prev: string | null; move: Move }>;
+interface Reached {
+  readonly prev: string | null;
+  readonly move: Move;
+}
+type Seen = Map<string, Reached>;
 
 /** The moves of a search from both ends that met at `meet`: those from the
  * start to it, then those from it to the goal. */
 function metPath(fwd: Seen, bwd: Seen, meet: string): Move[] {
   const path: Move[] = [];
   for (let c: string | null = meet; c !== null; ) {
-    const e = fwd.get(c) as { prev: string | null; move: Move };
+    const e: Reached = needAt(fwd, c, "the step that reached a position");
     if (e.prev === null) break;
     path.unshift(e.move);
     c = e.prev;
   }
   for (let c: string | null = meet; c !== null; ) {
-    const e = bwd.get(c) as { prev: string | null; move: Move };
+    const e: Reached = needAt(bwd, c, "the step that reached a position");
     if (e.prev === null) break;
     path.push(e.move);
     c = e.prev;
@@ -987,7 +996,8 @@ function libraryFor(generators: readonly Effect[], spins: number): Library {
   let lib = libraries.get(key);
   if (!lib) {
     // A session plays one shape at a time; keep the last couple.
-    if (libraries.size >= 2) libraries.delete(libraries.keys().next().value as string);
+    if (libraries.size >= 2)
+      libraries.delete(need(libraries.keys().next().value, "the oldest library"));
     lib = new Library(generators, spins);
     libraries.set(key, lib);
   }

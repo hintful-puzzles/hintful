@@ -7,6 +7,7 @@
  */
 
 import type { DescParse } from "../contract/desc-error.ts";
+import { need } from "../contract/need.ts";
 import { readDesc } from "../game-id/desc-reader.ts";
 import { type EntryIn, segmentCodec } from "../game-id/segments.ts";
 import { type ClueList, clueList, type GridSpace } from "../solve/describe-runtime.ts";
@@ -206,7 +207,7 @@ export function decodeDesc<D extends Clues = Clues>(
     Object.entries(clueMax).map(([kind, max]) => [
       kind,
       (s: GridSpace, at: number, cl: Clues) =>
-        (max as (s: GridSpace, at: number, cl: Clues) => number)(s, at, {
+        need(max, "the most a clue of the kind can be")(s, at, {
           ...sizes,
           ...cl,
         }),

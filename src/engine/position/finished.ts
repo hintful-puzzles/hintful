@@ -2,8 +2,13 @@
  * its planner both read. */
 
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { PositionBoard, PositionModule, PositionState } from "./board.ts";
-import type { Across, Tree } from "./network.ts";
+import {
+  type PositionBoard,
+  type PositionModule,
+  type PositionState,
+  relationOf,
+} from "./board.ts";
+import type { Tree } from "./network.ts";
 import { networkTree, parityAllows, reachOfMoves } from "./network-finish.ts";
 import { placedBoard } from "./place.ts";
 import { type Layers, moveEffect, type PositionRules } from "./position-runtime.ts";
@@ -51,7 +56,7 @@ export function grownFinish<P extends Layers, M, B>(
       .moves(start)
       .map((m) => moveEffect(rules, [wires], from.length, m, wires).src);
     const reach = reachOfMoves(srcs, from.length);
-    const table = (board.dealt as Readonly<Record<string, Across>>)[across];
+    const table = relationOf(board.dealt, across);
     const on = (tree: Int32Array): P => ({ ...start, [wires]: tree });
     const tree = networkTree(
       from,

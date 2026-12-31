@@ -10,8 +10,9 @@
  */
 
 import { between, distance, lengthTo } from "../../board/plane.ts";
+import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
-import { type HookedBoard, lineOf, pegPoint, type Rope } from "./board.ts";
+import { type HookedBoard, lineOf, pegPoint } from "./board.ts";
 import { type DrawnRope, drawnRopes, meetings, overAt, rounded } from "./drawn.ts";
 import { tweened } from "./tween.ts";
 
@@ -78,8 +79,8 @@ export function pictureOf(
     pulled?.rope === r && i === (pulled.end === 0 ? 0 : last(r));
   const lies = (a: number, x: number, b: number, y: number): boolean | null => {
     const [i, j] = [
-      (drawn[a] as DrawnRope).of[Math.floor(x)],
-      (drawn[b] as DrawnRope).of[Math.floor(y)],
+      need(drawn[a], "a rope that crosses another").of[Math.floor(x)],
+      need(drawn[b], "a rope that crosses another").of[Math.floor(y)],
     ];
     if (aloft(a, i) || aloft(b, j)) return a === b && i === j ? null : aloft(a, i);
     if (a !== b) return overAt(board.crossings, a, i, b, j);
@@ -120,8 +121,8 @@ const placed = ({ lines, meets }: Picture): Placed[] =>
   meets.map(({ a, b, x, y, over }) => ({
     a,
     b,
-    u: partAt(lines[a] as readonly Point[], x),
-    v: partAt(lines[b] as readonly Point[], y),
+    u: partAt(need(lines[a], "the line of a rope"), x),
+    v: partAt(need(lines[b], "the line of a rope"), y),
     over,
   }));
 
@@ -269,7 +270,7 @@ export function wayOf(
     carried = (f) => out.at(f);
   } else {
     const { end, to: hole } = made;
-    const home = (before.ropes[rope] as Rope).ends[end];
+    const home = need(before.ropes[rope], "the rope that moved").ends[end];
     const [p, q] = [home, hole].map((s) => pegPoint(before.sockets, s));
     carried = (f) => pictureOf(before, pixel, { rope, end, at: between(p, q, f) });
   }

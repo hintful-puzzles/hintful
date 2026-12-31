@@ -51,6 +51,7 @@
  */
 
 import type { Relation } from "../../contract/hint-words.ts";
+import { need } from "../../contract/need.ts";
 import {
   type Allowance,
   judgeRivals,
@@ -916,7 +917,7 @@ function searchFrom(
   let work = 0;
   /** Expand `node` on `side`: the search's end where a child finds one. */
   const expand = (side: Side, node: Node): Finish | null => {
-    const here = node.p as Position;
+    const here = need(node.p, "the position of a node not yet expanded");
     node.p = null;
     if (node.push && side.doomed(here, node.push)) return null;
     const far = ranked ? board.farFrom(here.barrels, side.home) : null;

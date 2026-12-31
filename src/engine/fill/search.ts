@@ -139,10 +139,11 @@ function assumedCell(m: CellMarks, cx: Assuming): number {
   let fewest = at < 0 ? Number.POSITIVE_INFINITY : 0;
   for (const group of cx.groups) {
     let open = 0;
-    for (const d of group) if (values[d] === 0) open++;
+    let first = -1;
+    for (const d of group) if (values[d] === 0 && open++ === 0) first = d;
     if (open === 0 || open >= fewest) continue;
     fewest = open;
-    at = group.find((d) => values[d] === 0) as number;
+    at = first;
   }
   if (at >= 0) return at;
   // A random search draws an answer to deal, and takes the first.

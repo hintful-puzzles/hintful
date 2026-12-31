@@ -12,6 +12,7 @@
 import { distance } from "../../board/plane.ts";
 import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
+import { need } from "../../contract/need.ts";
 import { retryLimit } from "../../contract/retry-limit.ts";
 import type { Point } from "../../contract/types.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
@@ -62,7 +63,7 @@ function endsFor(
   shuffle(left, rng);
   const out: [number, number][] = [];
   for (let rope = 0; rope < n; rope++) {
-    const p = left.pop() as number;
+    const p = need(left.pop(), "a socket left for an end");
     const long = randomUpto(rng, LONG_ROPES) === 0;
     const at = left.findIndex((q) => long || within(sockets[p], sockets[q]));
     if (at < 0) return null;
@@ -130,7 +131,9 @@ function worth(board: HookedBoard, hooks: readonly Hook[]): number {
 /** The moves of an end that can be moved that keep its rope's ends in reach. */
 export const movesInReach = (board: HookedBoard, task: RopeTask): EndMove[] =>
   endMoves(board).filter((m) => {
-    const other = (board.ropes[m.rope] as Rope).ends[1 - m.end];
+    const other = need(board.ropes[m.rope], "a rope with an end to move").ends[
+      1 - m.end
+    ];
     return mayMove(task, m) && within(board.sockets[m.to], board.sockets[other]);
   });
 

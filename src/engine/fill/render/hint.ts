@@ -10,6 +10,7 @@
 
 import { COL_HINT_OUTLINE } from "../../color/roles.ts";
 import { CELL, NOTE, type StepMarks, stepMarks } from "../../contract/hint-words.ts";
+import { need } from "../../contract/need.ts";
 import type { Point, Rect } from "../../contract/types.ts";
 import {
   type HintMarkStyle,
@@ -21,7 +22,6 @@ import { wallHalf } from "../../render/region-walls.ts";
 import { NOTHING_TO_CLEAR, type RingClear, textBox } from "../../render/ring.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
-import type { ClueKind } from "../clues.ts";
 import {
   elementAtPoint,
   pointOfElement,
@@ -335,7 +335,7 @@ function markNamedNumbers(
   const sp = spaceOf(cx.module, state);
   for (const c of named) {
     const at = c.y * w + c.x;
-    const { kind } = cx.numberAt(state, at) as { kind: ClueKind };
+    const { kind } = need(cx.numberAt(state, at), "the number a hint names");
     hintWord[at] |= HINT_NUMBER;
     // On an answer on the edges a number counts edges, not cells: the
     // circle round it is all its mark.

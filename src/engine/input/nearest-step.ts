@@ -4,6 +4,7 @@
  * arrow steps to the nearest one that way.
  */
 
+import { need } from "../contract/need.ts";
 import type { Point } from "../contract/types.ts";
 import {
   CURSOR_DOWN,
@@ -27,7 +28,7 @@ function nearest(
   from: number,
   ahead: (dx: number, dy: number) => boolean,
 ): number {
-  const here = at[from] as Point;
+  const here = need(at[from], "the point the cursor is on");
   let best = -1;
   let bestD = Infinity;
   for (const [i, p] of at.entries()) {

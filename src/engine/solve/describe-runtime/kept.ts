@@ -2,6 +2,7 @@
  * edges join, and a definition's values (`describe-runtime.ts`). */
 
 import type { GridSpace } from "../../board/space/space.ts";
+import { need } from "../../contract/need.ts";
 import { keptCheck, keptReadChecked } from "./checks.ts";
 import type { Marks } from "./marks.ts";
 import { mergeSorted } from "./sets.ts";
@@ -206,7 +207,7 @@ class EdgeGroupsKept implements GroupChanges {
 
   /** Join edge `e`'s squares' groups into one new list. */
   join(e: number): void {
-    const sp = this.sp as GridSpace;
+    const sp = need(this.sp, "the space the kept groups are on");
     const p = this.root(sp.edgeEnds[2 * e]);
     const q = this.root(sp.edgeEnds[2 * e + 1]);
     if (p === q) return;
@@ -223,7 +224,7 @@ class EdgeGroupsKept implements GroupChanges {
    * one has left it: only its own squares can come apart, and their parents
    * all lie among them. */
   split(group: readonly number[]): void {
-    const sp = this.sp as GridSpace;
+    const sp = need(this.sp, "the space the kept groups are on");
     this.changed.push(group);
     if (this.mine.length !== this.parent.length)
       this.mine = new Int32Array(this.parent.length);

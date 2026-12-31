@@ -18,6 +18,7 @@ import {
   UI_UPDATE,
 } from "../contract/game.ts";
 import type { MarkedDeadEnd } from "../contract/hint-refusal.ts";
+import { need } from "../contract/need.ts";
 import { LISTED } from "../contract/sections.ts";
 import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import type { MoveTarget } from "../contract/types.ts";
@@ -38,6 +39,7 @@ import {
   type PositionMove,
   type PositionState,
   positionPlay,
+  relationOf,
 } from "./board.ts";
 import { positionDeal } from "./deal.ts";
 import { decodePosition, pathsOf, turnedOf } from "./desc.ts";
@@ -481,7 +483,7 @@ function drawnOf<P extends Layers, M extends NamedMove, B, D extends string>({
   const layoutOf = (s: PositionState<P, B>, aux?: string) => {
     const n = s.board.w;
     const extent = extentOf(n, draw.density);
-    const joined = (s.board.dealt as Record<string, number[][]>)[draw.lines];
+    const joined = relationOf(s.board.dealt, draw.lines);
     return solvedLayout(n, extent, linesOf(joined), aux);
   };
   return {
@@ -649,7 +651,7 @@ function tiersBy<P extends Layers, M extends NamedMove, B, D extends string>(
       const board = {
         position: s.position,
         sp: spaceOf(s),
-        dealt: s.board.dealt as object,
+        dealt: need(s.board.dealt, "what the board is dealt"),
         // The start's kind is type-erased, as the registry holds it.
         rules: rulesOf(s) as unknown as PositionRules<Layers, NamedMove>,
       };

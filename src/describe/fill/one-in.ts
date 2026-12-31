@@ -5,8 +5,9 @@
  * kinds; and the values a kind is never derived as.
  */
 
+import { need } from "../../engine/contract/need.ts";
 import { bindingLoops } from "../compile-expr.ts";
-import { type ClueKind, type Env, Out, type Val } from "../compile-sorts.ts";
+import { boundTo, type ClueKind, type Env, Out, type Val } from "../compile-sorts.ts";
 import type { DescriptionJson } from "../description.ts";
 import type { Expr } from "../expr.ts";
 import { param } from "./emit.ts";
@@ -62,12 +63,19 @@ export function valueLines(
   return Out.own(name, () => {
     const out = new Out(1);
     bindingLoops(
-      [{ name: "v", kind: "in", of: measured(c.value as Expr), where: null }],
+      [
+        {
+          name: "v",
+          kind: "in",
+          of: measured(need(c.value, "the range of a clue's value")),
+          where: null,
+        },
+      ],
       new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
       { ...env, readsClues: { yes: false } },
       out,
       (sc) => {
-        const v = (sc.get("v") as Val).code;
+        const v = boundTo(sc, "v").code;
         const skip = withheld.map((n) => `${v} !== ${n} && `).join("");
         out.emit(
           `if (${skip}clueHolds_${kind}(g, sp, { ...cl, ${kind}: clueList([at], [${v}], sp.cells.length) }, at, ${v})) return ${v};`,
@@ -104,7 +112,7 @@ export function onceOf(
       new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
       { ...env, readsClues: { yes: false } },
       out,
-      (sc) => out.emit(`out.push(${(sc.get("_p") as Val).code});`),
+      (sc) => out.emit(`out.push(${boundTo(sc, "_p").code});`),
     );
     out.emit("return out;");
     return out.text();

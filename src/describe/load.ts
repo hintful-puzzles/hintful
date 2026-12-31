@@ -381,6 +381,17 @@ function withBrokeWords(v: unknown, key: string | null, words: string): unknown 
   );
 }
 
+/** Add to `into` the definitions `e` reads, itself or through those it reads. */
+function reached(e: Expr, bodies: ReadonlyMap<string, Expr>, into: Set<string>): void {
+  const called = e.k === "call" ? e.fn : e.k === "name" ? e.name : null;
+  const body = called === null ? undefined : bodies.get(called);
+  if (called !== null && body !== undefined && !into.has(called)) {
+    into.add(called);
+    reached(body, bodies, into);
+  }
+  for (const x of children(e)) reached(x, bodies, into);
+}
+
 /**
  * `data` with each break clause (`breaks`) put in `define`, where every
  * reader of the file finds the rule it states, and each `{broke}` of a
@@ -411,24 +422,15 @@ function withBreaks(data: DescriptionFile, source: Source): DescriptionFile {
   const termsOf = new Map(
     Object.entries(breaks).map(([h, b]) => [nameOf(h), Object.keys(b.terms ?? {})]),
   );
-  // The definitions `e` reads, itself or through those it reads.
-  const reached = (e: Expr, into: Set<string>): void => {
-    const called = e.k === "call" ? e.fn : e.k === "name" ? e.name : null;
-    if (called !== null && bodies.has(called) && !into.has(called)) {
-      into.add(called);
-      reached(bodies.get(called) as Expr, into);
-    }
-    for (const x of children(e)) reached(x, into);
-  };
   const rewrite = (t: Saying, at: readonly string[]): Saying => {
     if (t.says === undefined || !JSON.stringify(t.says).includes("{broke}")) return t;
     const id = t.id ?? t.as ?? "?";
     const read = new Set<string>();
     for (const b of t.for ?? []) {
-      reached(b.of, read);
-      if (b.where !== null) reached(b.where, read);
+      reached(b.of, bodies, read);
+      if (b.where !== null) reached(b.where, bodies, read);
     }
-    if (t.premise !== undefined) reached(t.premise, read);
+    if (t.premise !== undefined) reached(t.premise, bodies, read);
     const said = names.filter((n) => read.has(n));
     if (said.length === 0)
       throw fault(source, at, `${id} says {broke}, and its formula reads no break`);

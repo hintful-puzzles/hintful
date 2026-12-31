@@ -1,5 +1,6 @@
 /** The `parts` segment: a clue a part of a partition read before it. */
 
+import { need, needAt } from "../../contract/need.ts";
 import { type ClueList, clueList } from "../../solve/describe-runtime.ts";
 import { partitionIn } from "../clues.ts";
 import { codeSaid } from "./code-said.ts";
@@ -54,10 +55,10 @@ export const parts: SegmentKind<PartsSegment> = {
       const code = codes.find((c) => r.accept(c.code));
       // Refused: a character no code begins with, or the end of the desc.
       if (code === undefined) r.char(() => false);
-      const { kind } = code as { kind: string };
+      const { kind } = need(code, "the kind of a part's code");
       const least = deal.least?.[kind] ?? 0;
       const max = maxOf(clueMax, kind, sp, part, out);
-      const got = read.get(kind) as { at: number[]; v: number[] };
+      const got = needAt(read, kind, "the clues read of a kind");
       got.at.push(part);
       got.v.push(r.int(least, max));
     }

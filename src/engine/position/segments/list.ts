@@ -39,10 +39,11 @@ export const list: SegmentKind<ListSegment> = after({
   /** Each piece as many times as the list holds it. */
   decode(seg, { r, size, board, finished, position }) {
     const turned = turnedOn(seg, board.variations ?? []);
+    const { from } = seg;
     const pieces =
-      seg.from === undefined
+      from === undefined
         ? finished()[seg.list]
-        : Array.from({ length: size }, (_, c) => (seg.from as number) + c);
+        : Array.from({ length: size }, (_, c) => from + c);
     // How many of each piece are still to be read.
     const left = new Map<number, number>();
     for (const v of pieces) left.set(v, (left.get(v) ?? 0) + 1);

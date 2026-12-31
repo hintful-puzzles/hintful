@@ -19,6 +19,7 @@ import {
 } from "../mechanics/wires.ts";
 import type { RandomState } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
+import { relationOf } from "./board.ts";
 
 /** Where a board holds its network. */
 export interface Network {
@@ -84,7 +85,7 @@ export const barriersOf = (across: Across): Uint8Array =>
 
 /** The table of `network` in what a board deals. */
 export const acrossIn = (network: Network, dealt: unknown): Across =>
-  (dealt as Readonly<Record<string, Across>>)[network.across];
+  relationOf(dealt, network.across);
 
 const wrapsOf = (sizes: BoardParams["sizes"], { wraps }: Network): boolean =>
   sizes?.[wraps] === 1;

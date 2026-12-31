@@ -27,6 +27,7 @@
  * {@link FactGraph.record} a `Reads` for each.
  */
 
+import { needAt } from "../contract/need.ts";
 import {
   type Facts,
   MARK,
@@ -290,14 +291,14 @@ export function placeNotes(
   };
   // Latest first, so a note's place is final before its parents are moved by it.
   for (const note of [...at.keys()].sort((a, b) => b - a)) {
-    const first = at.get(note) as number;
+    const first = needAt(at, note, "the step a note is placed at");
     if (expired?.(note, steps[first]) === true) {
       // From its own tick on, as late as its sentence still holds.
       let late = Math.min(first, own(note));
       while (late < first && expired(note, steps[late + 1]) !== true) late++;
       at.set(note, late);
     }
-    const here = at.get(note) as number;
+    const here = needAt(at, note, "the step a note is placed at");
     for (const p of restsNotes([graph.facts[note]])) {
       const there = at.get(p);
       if (there === undefined || there > here) at.set(p, here);
@@ -305,6 +306,6 @@ export function placeNotes(
   }
   const before: number[][] = steps.map(() => []);
   for (const note of [...at.keys()].sort((a, b) => a - b))
-    before[at.get(note) as number].push(note);
+    before[needAt(at, note, "the step a note is placed at")].push(note);
   return { steps, before };
 }

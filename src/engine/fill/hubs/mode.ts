@@ -1,18 +1,19 @@
 /** A board of hubs (`play.hubs`). */
 
-import type { ModeBoard, ModeContext } from "../mode.ts";
+import type { BornModule } from "../game.ts";
+import type { ModeBoard } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
-import { hasModeKey } from "../mode-keys.ts";
+import { type Claimed, hasModeKey } from "../mode-keys.ts";
 import type { FillDrawState } from "../render.ts";
 import { hubsRender, hubsText } from "./draw.ts";
 import { hubsInput } from "./input.ts";
 import { hubsPrefs, hubsUi } from "./ui.ts";
 
-export const hubs: FillMode = {
+export const hubs: FillMode<Claimed<BornModule, "hubs">> = {
   name: "hubs",
   claims: (module) => hasModeKey("hubs", module),
   ladderHint: { ringNoun: "spoke" },
-  build(cx: ModeContext): ModeBoard {
+  build(cx): ModeBoard {
     const { id, module } = cx;
     const { play } = module;
     const input = hubsInput<FillDrawState>(module, play);

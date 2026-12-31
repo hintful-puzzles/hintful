@@ -15,6 +15,7 @@
  * modules beside it compile the techniques and terms that go in it.
  */
 
+import { needAt } from "../engine/contract/need.ts";
 import { calloutsBlock } from "./compile-callouts.ts";
 import { compileExpr } from "./compile-expr.ts";
 import { fillOf } from "./compile-fill.ts";
@@ -516,7 +517,8 @@ function sortClues(d: Description, env: Env, clues: Map<string, ClueKind>): void
   }
   const sorted = new Map(clues);
   clues.clear();
-  for (const kind of d.clueKinds.keys()) clues.set(kind, sorted.get(kind) as ClueKind);
+  for (const kind of d.clueKinds.keys())
+    clues.set(kind, needAt(sorted, kind, "the clue kind"));
 }
 
 /**
@@ -984,7 +986,7 @@ function emitClueMeaning(
   // the domain reads) holds of any.
   if (c.means.k === "name" && c.means.name === "true") return;
   w.readsClues.yes = true;
-  const own = openClues(kind, c.means, w.env.clues.get(kind) as ClueKind, w);
+  const own = openClues(kind, c.means, needAt(w.env.clues, kind, "the clue kind"), w);
   const means = compileExpr(
     w.measured(c.means),
     new Map([...w.scope, ...own]),
@@ -1146,7 +1148,7 @@ function violationsOf(json: DescriptionJson, d: Description, env: Env): string[]
     .map(([kind, c]) => ({
       kind,
       means: c.means,
-      sorts: env.clues.get(kind) as ClueKind,
+      sorts: needAt(env.clues, kind, "the clue kind"),
       readsV: reads(c.means, "v"),
     }));
   const statements = [...ruleList(json), ...impliedList(json)];

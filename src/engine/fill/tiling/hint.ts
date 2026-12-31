@@ -28,11 +28,12 @@ import {
   CONTRADICTION_UNLOCALIZED,
   DEDUCTION_EXHAUSTED,
 } from "../../contract/hint-refusal.ts";
+import { need, needAt } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { type Judging, judgeWalked } from "../../hint/move-judge.ts";
 import { type FactGraph, placeNotes } from "../../solve/fact-graph.ts";
 import type { FillBoard } from "../board.ts";
-import { type ClueKind, listOf } from "../clues.ts";
+import { listOf } from "../clues.ts";
 import { ASKED_EDGE } from "../marks.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import { marksOf } from "../solving.ts";
@@ -145,7 +146,7 @@ function deductions(
     const key = (p: number): [number, number] => {
       const n = noteOf(p);
       if (n.kind !== "corner") return [p, 0];
-      return [firstOf.get(n.angle) as number, n.bound === NEEDS_LINE ? 0 : 1];
+      return [needAt(firstOf, n.angle, "a corner"), n.bound === NEEDS_LINE ? 0 : 1];
     };
     return [...parents].sort((x, y) => key(x)[0] - key(y)[0] || key(x)[1] - key(y)[1]);
   };
@@ -216,8 +217,8 @@ function planSteps(
   plan: readonly TilingFiring[],
 ): TilingStep[] {
   // The compiler holds a board that reasons to name its counts.
-  const clue = module.play?.tiling?.autoRuleOut?.counts;
-  const list = listOf(board.dealt, clue as ClueKind);
+  const { counts } = need(module.play?.tiling?.autoRuleOut, "play autoRuleOut");
+  const list = listOf(board.dealt, counts);
   const clueAt = (face: number): number => list.valueAt[face] ?? -1;
   const voice = (module as unknown as TiledWords).voice<Point>({
     kind: ASKED_EDGE,
@@ -233,7 +234,7 @@ function planSteps(
     return note;
   };
   const { graph } = walk;
-  const stepOf = new Map(plan.map((p, i) => [p.firing, i]));
+  const stepOf = new Map(plan.map((p) => [p.firing, p]));
   const factsOf = new Map<number, number[]>();
   for (const f of graph.facts) {
     const list = factsOf.get(f.firing);
@@ -256,7 +257,7 @@ function planSteps(
       const note = noteOf(id);
       return (
         sentenceExpires(clueAt, note) &&
-        !sentenceHolds(walk, note, plan[stepOf.get(step) as number].before, primary)
+        !sentenceHolds(walk, note, needAt(stepOf, step, "a step").before, primary)
       );
     },
   });

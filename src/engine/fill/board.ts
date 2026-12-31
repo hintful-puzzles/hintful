@@ -7,6 +7,7 @@
  */
 
 import type { Grid } from "../board/grid/index.ts";
+import { need } from "../contract/need.ts";
 import type { RandomState } from "../random/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import type { wordList } from "../solve/describe-runtime/worded.ts";
@@ -276,7 +277,8 @@ export function takesAt(module: FillModule, board: FillBoard): (c: number) => nu
   return (c) =>
     allows?.(c) === none
       ? 0
-      : (takesOf?.(sp, board.dealt, c) ?? (stated as number)) -
+      : (takesOf?.(sp, board.dealt, c) ??
+          need(stated, "how many lines a square takes")) -
         (exitsOf?.(sp, board.dealt, c) ?? 0);
 }
 

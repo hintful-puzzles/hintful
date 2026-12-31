@@ -11,9 +11,8 @@ the `engine-helpers` spec and the engine specs an entry names.
 A game is its description and calls none of these: they are what the engine's
 boards and compiler are built from.
 
-1. **Before writing a helper, scan the table below**: each heading names
-   what its module does. An entry's first line says when to reach for it.
-   Read the entry, then the module's header.
+1. **Before writing a helper, scan the table below**. An entry's first
+   line says when to reach for it. Read it, then the module's header.
 2. **Import a shared thing from the module it lives in.** Do not re-export
    it or restate it beside the call.
 3. **Keep a helper only one module uses beside that module.**
@@ -45,6 +44,7 @@ boards and compiler are built from.
 | – `solve-failure.ts` — what Solve says when it will not solve |
 | – `desc-error.ts` — why a game ID will not load |
 | – `assert-never.ts` — refusing a move the dispatch has no arm for |
+| – `need.ts` — a value that must be there |
 | `board/` — a board's structure |
 | – `dsf.ts` — union-find |
 | – `square-edges.ts` — square-grid edges |
@@ -453,6 +453,16 @@ solver established.**
 `assertNever` ends a discriminated dispatch, and `rejectMove` refuses a
 move type with no union to narrow ([`mechanics.md`](./mechanics.md) § "A
 move you do not recognize is refused, never guessed").
+
+### `need.ts` — a value that must be there
+
+`need(value, what)` and `needAt(map, key, what)` are for a value the code
+knows is there and its type cannot say: a key just put in a map, a clue kind
+the compiler holds to be declared. A cast that takes off `undefined` hands it
+on to fail in another file. First ask whether the type can say it, as a mode's
+`claims` says its key is there (`fill/mode-keys.ts`), or whether the loop can
+be written so that the question does not come up:
+`for (let x = stack.pop(); x !== undefined; x = stack.pop())`.
 
 ## `board/` — a board's structure
 
@@ -2107,6 +2117,8 @@ move run what `partsOf` gives, the mode's and the extras' alike.
 `MarkRecord`, its judge and its clear, both required. A mode takes the key of
 its own, and names every other it reads, in `mode-keys.ts`, which is how the
 compiler refuses a board with two modes or with a key its mode ignores.
+Its record is typed by that key (`FillMode<Claimed<BornModule, "turning">>`), so
+its `build` reads the key as there.
 
 The candidate modules (`fill/candidates/candidate-hint.ts`, `latin-hint.ts`,
 `latin-notes.ts`) are what the fill engine's own `candidates.ts` builds a

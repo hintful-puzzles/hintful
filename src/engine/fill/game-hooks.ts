@@ -132,7 +132,7 @@ export function statusbarOf(
   render: FillRender,
   reading: AnswerReading,
   rowed: Rowed,
-  { counting, opening }: ReturnType<typeof probePlay>,
+  { counting, opens }: ReturnType<typeof probePlay>,
   numbersCounted: boolean,
 ): Pick<FillGame, "statusParts"> {
   const { play, deal } = module;
@@ -156,9 +156,7 @@ export function statusbarOf(
       ...(play.status === undefined ? [] : [statusLine(play.status, deal, b)]),
       ...(count === null ? [] : leftSaid(module, reading, count, b)),
       ...(play.check !== undefined ? checkStatus(module, b, ui.deaths ?? 0) : []),
-      ...(opening
-        ? openingStatus(b, module.probed?.opens as number, ui.deaths ?? 0)
-        : []),
+      ...(opens === null ? [] : openingStatus(b, opens, ui.deaths ?? 0)),
       ...(rowed === null ? [] : [rowed.status(b, ui)]),
     ],
   };

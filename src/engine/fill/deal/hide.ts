@@ -7,8 +7,9 @@
 
 import { shuffle } from "../../board/shuffle.ts";
 import { orbitOf } from "../../board/symmetry.ts";
+import { need } from "../../contract/need.ts";
 import type { ClueList } from "../../solve/describe-runtime.ts";
-import { type ClueKind, type Clues, listOf } from "../clues.ts";
+import { type Clues, listOf } from "../clues.ts";
 import { cluesRead } from "./clues-read.ts";
 import type { DealContext } from "./context.ts";
 import { byIndex, keepingAll, offsetsOf } from "./keeping.ts";
@@ -117,7 +118,10 @@ function allShown({ hide }: DealContext, clues: Clues): number[] {
 function dealtShown(cx: DealContext, clues: Clues): number[] {
   const all = allShown(cx, clues);
   if (cx.hide.symmetry === "none") return all;
-  const list = listOf(clues, cx.hide.kind as ClueKind);
+  const list = listOf(
+    clues,
+    need(cx.hide.kind, "the clue kind a symmetric hide is of"),
+  );
   return all.filter((i) => i >= list.at.length || orbitClues(cx, list, i) !== null);
 }
 
@@ -126,7 +130,9 @@ function orbitClues(
   list: ClueList,
   i: number,
 ): number[] | null {
-  if (deal.universes[hide.kind as string] !== "cells")
+  if (
+    deal.universes[need(hide.kind, "the clue kind a symmetric hide is of")] !== "cells"
+  )
     throw new Error("deal: a symmetric hide is of clues at cells");
   const out: number[] = [];
   for (const c of orbitOf(hide.symmetry, sp.w, sp.h, list.at[i])) {
@@ -240,7 +246,7 @@ function unitsOf(
   const kept = keptOf(cx, clues);
   const shown = kept.size === 0 ? allShown : allShown.filter((i) => !kept.has(i));
   if (symmetry === "none") return shown.map((i) => [i]);
-  const list = listOf(clues, kind as ClueKind);
+  const list = listOf(clues, need(kind, "the clue kind a symmetric hide is of"));
   const of = new Set(shown);
   const out: number[][] = [];
   for (const i of shown) {

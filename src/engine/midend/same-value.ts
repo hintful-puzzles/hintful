@@ -1,3 +1,5 @@
+import { need } from "../contract/need.ts";
+
 /**
  * **Whether two values hold the same thing.**
  *
@@ -80,7 +82,7 @@ function sameMap(
   if (a.size !== b.size) return false;
   const theirs = b.entries();
   for (const [k, v] of a) {
-    const [ok, ov] = theirs.next().value as [unknown, unknown];
+    const [ok, ov] = need(theirs.next().value, "an entry of the other map");
     if (!same(k, ok, met, shown) || !same(v, ov, met, shown)) return false;
   }
   return true;

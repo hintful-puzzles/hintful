@@ -7,7 +7,7 @@
 import { NO_MOVE_WORTH_MAKING } from "../../contract/hint-refusal.ts";
 import { extentOf, linesOf, pointsOf } from "../../points/points.ts";
 import { followsSpot, type Untangling, untanglePlan } from "../../points/untangle.ts";
-import type { PositionState } from "../board.ts";
+import { type PositionState, relationOf } from "../board.ts";
 import type { PointsDraw } from "../points-draw.ts";
 import type { Layers } from "../position-runtime.ts";
 import type { Builder, PlannerContext } from "./planner.ts";
@@ -21,7 +21,7 @@ function boardOf<P extends Layers, B>(
   s: PositionState<P, B>,
 ): Untangling {
   const n = s.board.w;
-  const joined = (s.board.dealt as Record<string, number[][]>)[lines];
+  const joined = relationOf(s.board.dealt, lines);
   return {
     n,
     w: extentOf(n, density),

@@ -4,6 +4,7 @@
  * layer and site of the renderer reads it; none reads the module itself.
  */
 
+import { need } from "../../contract/need.ts";
 import type { Painter } from "../../render/pieces/index.ts";
 import type { Partition } from "../../solve/describe-runtime.ts";
 import { aimRules } from "../aim-drag.ts";
@@ -90,9 +91,9 @@ type BreachPlace =
 function openingOf(probed: FillRenderModule["probed"]) {
   if (probed === undefined || !opensCells(probed)) return null;
   return {
-    opens: probed.opens as number,
+    opens: probed.opens,
     floods: probed.floods ?? null,
-    trap: probed.trap as string,
+    trap: need(probed.trap, "the painter of a square that kills"),
   };
 }
 
@@ -312,10 +313,10 @@ function boxedOf(module: FillRenderModule, play: FillPlay) {
     ? null
     : {
         records: play.boxes,
-        ...(module.deal?.spelled?.[play.boxes] as {
-          letters: string;
-          lengths: string;
-        }),
+        ...need(
+          module.deal?.spelled?.[play.boxes],
+          "the kinds the boxes are spelled by",
+        ),
       };
 }
 

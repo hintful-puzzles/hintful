@@ -8,6 +8,7 @@
  */
 
 import { across, squareEdges } from "../../../board/square-edges.ts";
+import { need } from "../../../contract/need.ts";
 import { liveErrors } from "../../../render/live-errors.ts";
 import { type FillBoard, spaceOf } from "../../board.ts";
 import { listOf, recordsIn } from "../../clues.ts";
@@ -72,12 +73,13 @@ export function chainsOf(cx: FillSetup, b: FillBoard): Chains | null {
   return chains;
 }
 
-function chainsFor(
-  { module, play, rules }: FillSetup,
-  b: FillBoard,
-  numbered: string,
-): Chains {
-  const lines = numberedLines(module, b, numbered, play.primary as number);
+/** The lines drawn on `b` through the numbers of the kind `numbered`. */
+const linesOf = ({ module, play }: FillSetup, b: FillBoard, numbered: string) =>
+  numberedLines(module, b, numbered, need(play.primary, "play primary"));
+
+function chainsFor(setup: FillSetup, b: FillBoard, numbered: string): Chains {
+  const { module, play, rules } = setup;
+  const lines = linesOf(setup, b, numbered);
   const { g, numberAt } = lines;
   const sp = spaceOf(module, b);
   const list = listOf(b.dealt, numbered);
@@ -123,7 +125,7 @@ function chainsFor(
 }
 
 function boxedFor({ module, play, boxed }: FillSetup, b: FillBoard): Chains {
-  const { records, lengths } = boxed as NonNullable<FillSetup["boxed"]>;
+  const { records, lengths } = need(boxed, "the boxes a chain of letters is drawn by");
   const g = squareEdges(b.w, b.h);
   const sp = spaceOf(module, b);
   const valueAt = (e: number) => b.values[sp.edgeOf(g.a[e], g.b[e])];
@@ -145,11 +147,7 @@ function boxedFor({ module, play, boxed }: FillSetup, b: FillBoard): Chains {
 
 /** Each square's step along board `b`'s numbered lines, for the win flash;
  * `null` where the board has none, or they do not reach every square. */
-export function chainOrder(
-  { module, play, numbered }: FillSetup,
-  b: FillBoard,
-): Int32Array | null {
-  return numbered === null
-    ? null
-    : chainSteps(numberedLines(module, b, numbered, play.primary as number));
+export function chainOrder(setup: FillSetup, b: FillBoard): Int32Array | null {
+  const { numbered } = setup;
+  return numbered === null ? null : chainSteps(linesOf(setup, b, numbered));
 }

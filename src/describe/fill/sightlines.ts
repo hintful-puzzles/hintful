@@ -6,14 +6,9 @@
  * the tier leaves the build.
  */
 
+import { needAt } from "../../engine/contract/need.ts";
 import { compileExpr } from "../compile-expr.ts";
-import {
-  type ClueKind,
-  CompileError,
-  type Env,
-  Out,
-  type Val,
-} from "../compile-sorts.ts";
+import { CompileError, type Env, Out, type Val } from "../compile-sorts.ts";
 import type { Description, DescriptionJson } from "../description.ts";
 import { type Expr, isTree } from "../expr.ts";
 import { solvedFor } from "./derive.ts";
@@ -70,7 +65,7 @@ export function sightlinesOf(
 function clueOf(kind: string, solved: Expr, env: Env): string[] {
   const scratch: string[] = [];
   const out = new Out(1);
-  const sorts = env.clues.get(kind) as ClueKind;
+  const sorts = needAt(env.clues, kind, "the clue kind");
   const e = compileExpr(
     solved,
     new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),

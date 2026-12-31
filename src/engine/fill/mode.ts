@@ -18,10 +18,10 @@ import type { NumberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
 import type { FillDrawState, FillLook, FillRender, GridRender } from "./render.ts";
 
-/** What `fillGame` hands the mode that builds a board. */
-export interface ModeContext {
+/** What `fillGame` hands the mode that builds a board of module `M`. */
+export interface ModeContext<M extends BornModule = BornModule> {
   readonly id: string;
-  readonly module: BornModule;
+  readonly module: M;
   readonly look: FillLook;
   readonly reading: AnswerReading;
   /** The hint of the ladder alone, which a board with no walk of its own
@@ -96,16 +96,18 @@ export interface ModeBoard {
   readonly done?: NumberInput<FillDrawState>["done"];
 }
 
-/** A fill mode. */
-export interface FillMode {
+/** A fill mode, `M` the module of a board it claims: {@link FillMode.claims}
+ * finds the mode's own key there, so what it builds reads the key and asks
+ * nothing. */
+export interface FillMode<M extends BornModule = BornModule> {
   readonly name: ModeName;
   /** Whether a board of this compiled module is the mode's. Read in the
    * order of `FILL_MODES`, the first that says so taking the board. */
-  claims(module: BornModule): boolean;
+  claims(module: BornModule): module is M;
   /** What the mode's board changes in the walk of the ladder, which is made
    * before the mode is built. */
   readonly ladderHint?: ModeHint;
-  build(cx: ModeContext): ModeBoard;
+  build(cx: ModeContext<M>): ModeBoard;
 }
 
 /** Whether `module` has a clue kind of `numbered` at its cells. */

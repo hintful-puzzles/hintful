@@ -11,6 +11,7 @@
  * reads through, which no formula names.
  */
 
+import { needAt } from "../../contract/need.ts";
 import type { Judging } from "../../hint/move-judge.ts";
 import type { CellMarks } from "../../solve/cell-marks.ts";
 import type { GridSpace, Reads } from "../../solve/describe-runtime.ts";
@@ -212,7 +213,7 @@ class Relations {
         if (r.to === b) {
           const links: Link[] = [];
           for (let e = b; e !== a; ) {
-            const step = via.get(e) as { from: number; link: Link };
+            const step = needAt(via, e, "the link to an edge");
             links.push(step.link);
             e = step.from;
           }
@@ -601,7 +602,7 @@ function noteOf(cx: TilingCx, got: Taken, i: number, id: number): Note {
           kind: "clue",
           face: termOf(said, "f"),
           clue: termOf(said, "n"),
-          witness: (witnesses.get(got) as readonly Witness[])[i],
+          witness: needAt(witnesses, got, "the witnesses of a firing")[i],
         };
       case "cornerAcross":
         return { kind: "acrossTheDot" };

@@ -62,8 +62,9 @@ export const pairs: SegmentKind<PairsSegment> = {
     // Numbered by the parts' first cells, as `partitionOf` reads them.
     const number = new Map<number, number>();
     for (const c of sp.cells) {
-      if (!number.has(part[c])) number.set(part[c], number.size);
-      part[c] = number.get(part[c]) as number;
+      const n = number.get(part[c]) ?? number.size;
+      number.set(part[c], n);
+      part[c] = n;
     }
     out[seg.pairs] = partitionOf(part);
   },

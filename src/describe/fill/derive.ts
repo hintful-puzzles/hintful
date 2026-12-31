@@ -5,8 +5,10 @@
  * group, dealt by no deal, or withheld at some values.
  */
 
+import { need, needAt } from "../../engine/contract/need.ts";
 import { bindingLoops, compileExpr } from "../compile-expr.ts";
 import {
+  boundTo,
   type ClueKind,
   CompileError,
   type Env,
@@ -166,7 +168,7 @@ function listDerived(
   const readsClues = { yes: false };
   const scratch: string[] = [];
   const out = new Out(1);
-  const sorts = env.clues.get(kind) as ClueKind;
+  const sorts = needAt(env.clues, kind, "the clue kind");
   const t = compileExpr(
     measured(term),
     new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
@@ -418,7 +420,7 @@ function deriveKind(x: Deriving, kind: string, c: Declared, rule: Rule | null): 
     );
     return;
   }
-  const sorts = env.clues.get(kind) as ClueKind;
+  const sorts = needAt(env.clues, kind, "the clue kind");
   const universe = parts ? null : UNIVERSE[c.at];
   if (sorts.list && !sorts.per && universe !== undefined && universe !== null) {
     for (const line of listDerived(kind, c.means, universe, env, x.measured))
@@ -456,7 +458,7 @@ function gapKind(x: Deriving, kind: string, c: Declared): void {
   clueHolds(x, {
     kind,
     c,
-    sorts: x.env.clues.get(kind) as ClueKind,
+    sorts: needAt(x.env.clues, kind, "the clue kind"),
     parts: false,
     universe: "cells",
     rule: null,
@@ -550,7 +552,14 @@ function dealtInGroups(x: Deriving, k: DerivedKind, h: Holds): void {
   // A kind a ruleset deals is dealt beside on its boards alone.
   if (rule !== null) x.env.sizes.read.add(rule.size);
   const value = valueLines(`besideValue_${kind}`, dealt, h.henv, x.measured);
-  besideDealt(kind, h.by as string, value, rule, x.holds, x.besides);
+  besideDealt(
+    kind,
+    need(h.by, "the kind a clue is dealt beside"),
+    value,
+    rule,
+    x.holds,
+    x.besides,
+  );
 }
 
 /** Each element in order, then each value in the values' order: a value
@@ -596,11 +605,11 @@ function derivedLoops(x: Deriving, k: DerivedKind, h: Holds): void {
     },
     loops,
     (sc) => {
-      const el = (sc.get("at") as Val).code;
-      const d = per === null ? null : (sc.get(per) as Val).code;
+      const el = boundTo(sc, "at").code;
+      const d = per === null ? null : boundTo(sc, per).code;
       // A clue one a value sits at its element and value's place.
       const a = d === null ? el : `perPlace(${el}, ${d})`;
-      const v = (sc.get("v") as Val).code;
+      const v = boundTo(sc, "v").code;
       // No clue of another kind sits off the board's outline.
       const within =
         x.outside !== null && universe === "cells"
@@ -638,12 +647,15 @@ function derivedBinders(x: Deriving, k: DerivedKind, per: string | null): Binder
   // A meaning `E = v` is solved for `v`: a value at a time would try 9^6
   // products on a cage of six.
   const solved = solvedFor(x.measured(c.means));
-  const value = x.measured(c.value as Expr);
+  const value = x.measured(need(c.value, "the range of a clue's value"));
   return [
     {
       name: "at",
       kind: "in",
-      of: { k: "name", name: parts ? c.at : (universe as string) },
+      of: {
+        k: "name",
+        name: parts ? c.at : need(universe, "the elements a kind is at"),
+      },
       where: null,
     },
     ...(per === null

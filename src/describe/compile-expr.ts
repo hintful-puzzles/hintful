@@ -4,6 +4,7 @@
  * module because each compiles its subterms through `compileExpr`.
  */
 
+import { need, needAt } from "../engine/contract/need.ts";
 import { BUILTINS, traitsOf, walkingCode } from "./builtins.ts";
 import { bindingLoopsOver } from "./compile-binders.ts";
 import { declaredRead, layerRead, NAMES } from "./compile-geometry.ts";
@@ -11,7 +12,7 @@ import { loopDepth, memberTable, SCANNED_SET, walks } from "./compile-growth.ts"
 import {
   answerCount,
   BOOL,
-  type ClueKind,
+  boundTo,
   CompileError,
   candOf,
   type Env,
@@ -1418,7 +1419,7 @@ function projection(
   const cs = fillConjuncts(bnd.where, scope, env);
   const at = cs.findIndex((c) => pinOf(c, f) !== null);
   if (at < 0) return null;
-  const pin = pinOf(cs[at], f) as { x: Expr; t: Expr };
+  const pin = need(pinOf(cs[at], f), "the binder's pin");
   const rest = cs.filter((_, i) => i !== at);
   const names = new Set<string>();
   const own = new Set([f]);
@@ -1836,7 +1837,7 @@ export function keptEdgeSet(
     const readsClues = { yes: false };
     const body = new Out(1);
     const sc = new Map<string, Val>([[bnd.name, { code: v, sort: elem("edge") }]]);
-    if (a !== undefined) sc.set(a, { code: "a", sort: (scope.get(a) as Val).sort });
+    if (a !== undefined) sc.set(a, { code: "a", sort: boundTo(scope, a).sort });
     const own: Env = {
       ...env,
       used: kept.used,
@@ -1873,7 +1874,7 @@ export function keptEdgeSet(
   }
   return {
     fn: made.fn,
-    arg: a === undefined ? "0" : (scope.get(a) as Val).code,
+    arg: a === undefined ? "0" : boundTo(scope, a).code,
     clues: made.clues,
   };
 }
@@ -2537,7 +2538,7 @@ function bentSight(
     throw new CompileError(
       `${fn}(s, M): M names a clue kind of the description${m.k === "name" ? `, and ${m.name} is none` : ""}`,
     );
-  const kind = env.clues.get(m.name) as ClueKind;
+  const kind = needAt(env.clues, m.name, "the clue kind");
   if (!sameSort(kind.at, elem("cell")) || kind.per)
     throw new CompileError(`${fn}(s, ${m.name}): the mirrors sit one a cell`);
   const refused = noGeometry("slots", env);
@@ -2546,7 +2547,7 @@ function bentSight(
   expectElem(s, "slot", fn);
   env.readsClues.yes = true;
   env.used.add("sights");
-  const field = SIGHT_BENT.get(fn) as string;
+  const field = needAt(SIGHT_BENT, fn, "the field of a bent sight");
   return {
     code: `sights(sp, cl.${m.name})[${s.code}].${field}`,
     sort: field === "exit" ? elem("slot") : setOf(elem("cell")),
@@ -2624,7 +2625,7 @@ function clueCall(args: readonly Expr[], scope: Scope, env: Env, out: Out): Val 
     throw new CompileError(
       `clue(kind, x) names a clue kind of the description${a.k === "name" ? `, and ${a.name} is none` : ""}`,
     );
-  const kind = env.clues.get(a.name) as ClueKind;
+  const kind = needAt(env.clues, a.name, "the clue kind");
   if (kind.fields)
     throw new CompileError(`clue(${a.name}, x): a clue at the board sits at nothing`);
   if (args.length !== (kind.per ? 3 : 2))

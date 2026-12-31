@@ -5,6 +5,7 @@
  */
 
 import { between, distance } from "../../board/plane.ts";
+import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import {
   bendPoint,
@@ -35,7 +36,7 @@ export function opened(board: HookedBoard): Tangle {
   });
   const last = board.sockets[board.sockets.length - 1];
   const t: Tangle = { lines, over: new Map(), last, next, undo: null };
-  const id = (r: number, i: number) => (lines[r] as Line).ids[i];
+  const id = (r: number, i: number) => need(lines[r], "the line of a rope").ids[i];
   for (const { a, i, b, j, over } of board.crossings)
     setOver(t, id(a, i), id(b, j), over);
   return t;
@@ -57,7 +58,7 @@ export function closed(
       ? null
       : { ends: e, bends: line.pts.slice(1, -1) };
   });
-  const id = (r: number, i: number) => (t.lines[r] as Line).ids[i];
+  const id = (r: number, i: number) => need(t.lines[r], "the line of a rope").ids[i];
   const crossings = crossed(sockets, ropes).map((c) => {
     const [p, q] = [id(c.a, c.i), id(c.b, c.j)];
     const low = t.over.get(pairOf(p, q));
@@ -146,7 +147,7 @@ function offset(p: Point, q: Point, r: Point, d: number): Point {
 /** Moves bend `k` of rope `r` toward `to` as far as it goes; gives whether it
  * moved by more than a grain. */
 function settle(t: Tangle, r: number, k: number, to: Point): boolean {
-  const from = (t.lines[r] as Line).pts[k];
+  const from = need(t.lines[r], "the line of a rope").pts[k];
   for (const way of WAYS) {
     const goal = bendPoint(r, between(from, to, way));
     if (goal.x === from.x && goal.y === from.y) return false;
@@ -157,7 +158,7 @@ function settle(t: Tangle, r: number, k: number, to: Point): boolean {
 
 /** The points a bend runs on to. */
 const besides = (t: Tangle, r: number, k: number): [Point, Point] => {
-  const { pts } = t.lines[r] as Line;
+  const { pts } = need(t.lines[r], "the line of a rope");
   return [pts[k - 1], pts[k + 1]];
 };
 
@@ -206,7 +207,8 @@ function creep(
   goal: Point,
   mine: Point,
 ): false | "astray" {
-  if (distance((t.lines[r] as Line).pts[k], goal) < ASTRAY) return false;
+  if (distance(need(t.lines[r], "the line of a rope").pts[k], goal) < ASTRAY)
+    return false;
   const [u, w] = besides(t, r, k);
   [mine, u, w].some((p) => settle(t, r, k, p));
   return "astray";
@@ -218,7 +220,7 @@ const FROM_BEND = 0.3;
 /** Gives rope `r`, held at bend `k` by `peg` and by something past it, a bend
  * of its own by the peg, where it runs near it on the way. */
 function split(t: Tangle, r: number, k: number, peg: Point): boolean {
-  const { pts } = t.lines[r] as Line;
+  const { pts } = need(t.lines[r], "the line of a rope");
   if (pts.length - 2 >= MOST_BENDS) return false;
   for (const s of [k - 1, k]) {
     const [p, q] = [pts[s], pts[s + 1]];

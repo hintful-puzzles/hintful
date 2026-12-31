@@ -41,6 +41,7 @@ import {
 } from "../../color/roles.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import { CELL, type StepMarks, stepMarks } from "../../contract/hint-words.ts";
+import { need } from "../../contract/need.ts";
 import type {
   Color,
   DrawTextOptions,
@@ -73,6 +74,7 @@ import {
   faintThickness,
   lineThickness,
   tilingBorder,
+  tilingOf,
   tilingPoint,
 } from "./geometry.ts";
 import { lineRun } from "./input.ts";
@@ -178,11 +180,11 @@ interface FaceClue {
 
 function faceClues(module: FillRenderModule, b: FillBoard): FaceClue[] {
   const rules = rulesOf(module);
-  const g = gridOf(b);
+  const g = tilingOf(b);
   // As the rules read them: once a loop closes, every open edge is none.
   const read = rules.grid(b);
   const { clues } = liveErrors(rules, b);
-  const deal = module.deal as FillDeal;
+  const deal = need(module.deal, "deal");
   return kindsAt("faces", deal).flatMap((kind) => {
     const list = listOf(b.dealt, kind);
     const wrong = clues.get(kind);
@@ -197,11 +199,6 @@ function faceClues(module: FillRenderModule, b: FillBoard): FaceClue[] {
       };
     });
   });
-}
-
-function gridOf(b: FillBoard): Grid {
-  if (b.tiling === undefined) throw new Error("fill: a board with no tiling");
-  return b.tiling;
 }
 
 /** Each edge's step round the finished loop, from the dot nearest the
@@ -522,7 +519,7 @@ function drawFrameNotes(
 
 export function tilingRender(module: FillRenderModule, play: FillPlay): FillRender {
   const rules = rulesOf(module);
-  const deal = module.deal as FillDeal;
+  const deal = need(module.deal, "deal");
   const pictures = picturesOf(module);
   return {
     preferredTileSize: PREFERRED_TILE_SIZE,
@@ -553,7 +550,7 @@ function tilingScene(
   ts: number,
   b: FillBoard,
 ) {
-  const g = gridOf(b);
+  const g = tilingOf(b);
   const dot = (d: GridDot): Point => tilingPoint(g, ts, d.x, d.y);
   // The whole canvas as it was sized, which a trimmed patch falls short of. A
   // board's size settings are among what it was dealt.
@@ -851,7 +848,7 @@ export function tilingText(
   play: FillPlay,
   b: FillBoard,
 ): string | null {
-  const g = gridOf(b);
+  const g = tilingOf(b);
   if (!isSquareLattice(g)) return null;
   const corners = (f: number): GridDot[] =>
     g.faces[f].dots.flatMap((d) => (d === null ? [] : [d]));
@@ -869,7 +866,7 @@ export function tilingText(
     (dot1.y === dot2.y ? top : left).set(at, e);
   });
   const numbers = new Map<number, string>();
-  const deal = module.deal as FillDeal;
+  const deal = need(module.deal, "deal");
   for (const kind of kindsAt("faces", deal)) {
     const list = listOf(b.dealt, kind);
     list.at.forEach((face, k) => {

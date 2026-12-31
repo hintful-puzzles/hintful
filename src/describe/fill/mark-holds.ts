@@ -3,6 +3,7 @@
  * the one cell mark's `means`, by which Check & Save judges each.
  */
 
+import { need } from "../../engine/contract/need.ts";
 import { compileExpr } from "../compile-expr.ts";
 import {
   CompileError,
@@ -102,7 +103,7 @@ export function markHoldsOf(
 ): string[] {
   const mark = env.cellMark;
   if (mark === null || json.play === undefined) return [];
-  const means = json.marks?.[mark.name]?.means as Expr;
+  const means = need(json.marks?.[mark.name]?.means, "the mark's meaning");
   const scratch: string[] = [];
   const reading: Reading = {
     name: mark.name,

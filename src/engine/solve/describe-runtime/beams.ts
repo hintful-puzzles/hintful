@@ -2,6 +2,7 @@
  * sightline through mirrors (`describe-runtime.ts`). */
 
 import type { GridSpace } from "../../board/space/space.ts";
+import { need } from "../../contract/need.ts";
 import type { ClueList } from "./clues.ts";
 import type { Marks } from "./marks.ts";
 import { stopAt } from "./violations.ts";
@@ -141,8 +142,12 @@ export function sightEntry(sp: GridSpace, s: number): SightAt {
  * slot it comes out at (`exit`, `-1` while it stays on the grid). */
 export function sightAhead(sp: GridSpace, at: SightAt): { c: number; exit: number } {
   const { w, h } = sp;
-  const x = (at.c < 0 ? (at.x as number) : at.c % w) + STEPS[2 * at.dir];
-  const y = (at.c < 0 ? (at.y as number) : (at.c / w) | 0) + STEPS[2 * at.dir + 1];
+  const x =
+    (at.c < 0 ? need(at.x, "the column a sight enters by") : at.c % w) +
+    STEPS[2 * at.dir];
+  const y =
+    (at.c < 0 ? need(at.y, "the row a sight enters by") : (at.c / w) | 0) +
+    STEPS[2 * at.dir + 1];
   if (y < 0) return { c: -1, exit: x };
   if (y >= h) return { c: -1, exit: w + x };
   if (x < 0) return { c: -1, exit: 2 * w + y };

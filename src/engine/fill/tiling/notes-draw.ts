@@ -10,6 +10,7 @@ import { clamp } from "../../board/clamp.ts";
 import type { Grid } from "../../board/grid/index.ts";
 import { segDist2, segmentsTouch } from "../../board/plane.ts";
 import type { GameDrawing } from "../../contract/game.ts";
+import { need, needAt } from "../../contract/need.ts";
 import type { DrawTextOptions, Point, Rect } from "../../contract/types.ts";
 import {
   MARK_EDGE_PX,
@@ -257,13 +258,13 @@ export function placePairs(
         }
       }
     }
-    const placed = best as { at: Point; box: Rect };
+    const placed = need<{ at: Point; box: Rect } | null>(best, "a sign's place");
     taken.push(placed.box);
     if (key === first)
       taken.push(boxAround([a, b], lineThickness(ts) + MARK_EDGE_PX + size / 2));
     laid.set(key, { a, b, sign, at: placed.at });
   }
-  return sorted.map(([key]) => laid.get(key) as PairDrawn);
+  return sorted.map(([key]) => needAt(laid, key, "a pair's sign"));
 }
 
 /** The box round a corner note's band. */

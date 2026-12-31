@@ -3881,8 +3881,9 @@ export const MODULES = [
       {
         within: "gridNew",
         why: "Penrose P2 (kite/dart) builds the P3 (rhomb) tiling",
-        find: '      return gridNewPenrose("p2", width, height, desc as string);',
-        replace: '      return gridNewPenrose("p3", width, height, desc as string);',
+        find: '      return gridNewPenrose("p2", width, height, need(desc, RECORD));',
+        replace:
+          '      return gridNewPenrose("p3", width, height, need(desc, RECORD));',
       },
       {
         within: "gridComputeSize",
@@ -4378,9 +4379,9 @@ export const MODULES = [
       {
         within: "redivide",
         why: "a region divided again is grown to the first region's size, not its own",
-        find: "const piece = peel(p, pool, sizes.get(id) as number, rng, ringless);",
+        find: 'const piece = peel(p, pool, needAt(sizes, id, "a size"), rng, ringless);',
         replace:
-          "const piece = peel(p, pool, sizes.get(ids[0]) as number, rng, ringless);",
+          'const piece = peel(p, pool, needAt(sizes, ids[0], "a size"), rng, ringless);',
       },
       {
         within: "withoutRings",
@@ -4685,8 +4686,8 @@ export const MODULES = [
       {
         within: "chainOrder",
         why: "the win flash sweeps the board instead of running along the lines",
-        find: ": chainSteps(numberedLines(module, b, numbered, play.primary as number));",
-        replace: ": null;",
+        find: "chainSteps(linesOf(setup, b, numbered))",
+        replace: "null",
       },
     ],
   },
@@ -7667,7 +7668,7 @@ export const MODULES = [
       {
         within: "outerSides",
         why: "a line leaving the board is not drawn to its edge",
-        find: "out[cell] |= (cx.play.primary as number) << (EDGE_VALUE_BITS * side);",
+        find: 'out[cell] |= need(cx.play.primary, "play primary") << (EDGE_VALUE_BITS * side);',
         replace: "out[cell] |= 0;",
       },
       {
@@ -8183,7 +8184,7 @@ export const MODULES = [
       {
         within: "spanReading",
         why: "a line takes more than its island still needs",
-        find: "lo + need[span.a], ",
+        find: "lo + wants[span.a], ",
         replace: "",
       },
     ],

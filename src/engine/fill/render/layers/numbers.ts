@@ -6,6 +6,7 @@
  */
 
 import { COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
+import { need } from "../../../contract/need.ts";
 import type { DrawTextOptions, Point, Rect } from "../../../contract/types.ts";
 import { drawRectOutline, glyphFont } from "../../../render/draw.ts";
 import { drawMarkSides, MARK_ALL, ringTextBox } from "../../../render/hint-mark.ts";
@@ -350,7 +351,7 @@ function paintArrowed(
   { text, arrow }: ShownClue,
   lineWord: number,
 ): void {
-  const [dx, dy] = arrow as readonly [number, number];
+  const [dx, dy] = need(arrow, "the arrow of a clue drawn with one");
   const color =
     lineWord & NUMBER_BROKEN
       ? COL_ERROR

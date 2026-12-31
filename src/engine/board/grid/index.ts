@@ -42,6 +42,7 @@ export {
 } from "./grid-tilings.ts";
 export { GridTrimmedAwayError } from "./grid-trim.ts";
 
+import { need } from "../../contract/need.ts";
 import type { Grid } from "./grid-core.ts";
 import { assertGridDescValid } from "./grid-desc.ts";
 import {
@@ -72,6 +73,9 @@ import {
 import { gridNewHats } from "./tilings/hat-grid.ts";
 import { gridNewPenrose } from "./tilings/penrose-grid.ts";
 import { gridNewSpectres } from "./tilings/spectre-grid.ts";
+
+/** What {@link gridNew} calls an aperiodic tiling's `desc` where it is missing. */
+const RECORD = "the record of an aperiodic tiling";
 
 /**
  * Build a grid of the given type and size. `desc` is the tiling's description
@@ -121,13 +125,13 @@ export function gridNew(
     // of the generator's random choices, and `assertGridDescValid` above has
     // already rejected a missing or malformed one.
     case "penrose_p2_kite":
-      return gridNewPenrose("p2", width, height, desc as string);
+      return gridNewPenrose("p2", width, height, need(desc, RECORD));
     case "penrose_p3_thick":
-      return gridNewPenrose("p3", width, height, desc as string);
+      return gridNewPenrose("p3", width, height, need(desc, RECORD));
     case "hats":
-      return gridNewHats(width, height, desc as string);
+      return gridNewHats(width, height, need(desc, RECORD));
     case "spectres":
-      return gridNewSpectres(width, height, desc as string);
+      return gridNewSpectres(width, height, need(desc, RECORD));
   }
 }
 

@@ -45,7 +45,7 @@ import { listOf } from "../clues.ts";
 import type { Edit } from "../edit.ts";
 import { type FillUi, notesModeOf } from "../play.ts";
 import { boardSlot } from "../state.ts";
-import { tilingGridPoint } from "./geometry.ts";
+import { tilingGridPoint, tilingOf } from "./geometry.ts";
 import { tilingUi } from "./ui.ts";
 
 export interface TilingNotes {
@@ -286,7 +286,7 @@ export function notesInput<D extends { readonly tileSize: number }>(
 ): NotesInput<D> {
   const released = (b: FillBoard, ds: D, drag: NoteDrag | null): Edit | null => {
     if (drag === null) return null; // one the engine ended notes nothing
-    const g = b.tiling as Grid;
+    const g = tilingOf(b);
     if (!drag.dragged) {
       const at = tilingGridPoint(g, ds.tileSize, { x: drag.sx, y: drag.sy });
       const a = cornerAt(g, spaceOfBoard(b), at.x, at.y);
@@ -343,7 +343,7 @@ export function notesInput<D extends { readonly tileSize: number }>(
       if (isMouseDown(button)) {
         hideCursor(ui.cursor);
         notes.pin = null;
-        const from = edgeUnder(b.tiling as Grid, ds.tileSize, p);
+        const from = edgeUnder(tilingOf(b), ds.tileSize, p);
         tilingUi.of(ui).noteDrag = beginDrag({ from }, p, button);
         return UI_UPDATE;
       }

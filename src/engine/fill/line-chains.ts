@@ -216,8 +216,7 @@ export function chainSteps(lines: ChainedLines): Int32Array | null {
     if (numberAt(i) !== 0) first.set(numberAt(i), i);
   const steps = new Int32Array(g.cells).fill(-1);
   let k = 0;
-  for (let n = 1; first.has(n); n++) {
-    const start = first.get(n) as number;
+  for (let n = 1, start = first.get(1); start !== undefined; start = first.get(++n)) {
     for (let at = steps[start] < 0 ? start : -1; at >= 0; k++) {
       steps[at] = k;
       at = linked(lines, at).find((j) => steps[j] < 0) ?? -1;

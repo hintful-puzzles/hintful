@@ -44,7 +44,7 @@ import { drawRectOutline, glyphFont } from "../render/draw.ts";
 import { textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepRanks, WIN_NONE, type WinTone, winSlot } from "../render/win-wave.ts";
-import type { PositionState } from "./board.ts";
+import { type PositionState, relationOf } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { POINTS } from "./points-input.ts";
 import type { Layers } from "./position-runtime.ts";
@@ -216,9 +216,7 @@ export function redrawPoints<P extends Layers, B, M>(
   const inHand = POINTS.peek(ui);
   const n = s.board.w;
   const ts = ds.tileSize;
-  const joined = (s.board.dealt as Readonly<Record<string, readonly number[][]>>)[
-    draw.lines
-  ];
+  const joined = relationOf(s.board.dealt, draw.lines);
   const lines = linesOf(joined);
   const pts = pointsOf(s.position, draw.at);
   const { held = -1, cursor = -1 } = inHand;

@@ -4,6 +4,7 @@
  * steps (`compile.ts`).
  */
 
+import { need } from "../engine/contract/need.ts";
 import {
   type Slot as ClauseSlot,
   STATED_INNER_WORDS,
@@ -49,11 +50,10 @@ function markedRoles(
   return new Map([
     ...[...new Set(marks.map((m) => m.role))].map(
       (role): [string, ReadonlySet<string> | null] => {
-        const sortsOf = marks.filter((m) => m.role === role && m.sort !== null);
-        return [
-          role,
-          sortsOf.length === 0 ? null : new Set(sortsOf.map((m) => m.sort as string)),
-        ];
+        const sortsOf = marks.flatMap((m) =>
+          m.role === role && m.sort !== null ? [m.sort] : [],
+        );
+        return [role, sortsOf.length === 0 ? null : new Set(sortsOf)];
       },
     ),
     ...(ringSorts === null
@@ -264,15 +264,16 @@ function checkSlot(ck: StatedCheck, at: string, s: ClauseSlot, names: SlotNames)
     for (const n of s.inner) plain(n, true);
     return;
   }
-  if (s.role === null) plain(s.name as string, false);
+  if (s.role === null) plain(need(s.name, "a plain reference's name"), false);
   else if (s.name === null) {
     if (s.role !== "ring" && !roles.has(s.role))
       throw new CompileError(
         `${id}: says ${at} names {${s.role}}, which it marks nothing in`,
       );
-    if (roles.get(s.role) != null)
+    const several = roles.get(s.role);
+    if (several != null)
       throw new CompileError(
-        `${id}: says ${at} names {${s.role}}, which marks several sorts: name one, as {${s.role} ${[...(roles.get(s.role) as ReadonlySet<string>)][0]}}`,
+        `${id}: says ${at} names {${s.role}}, which marks several sorts: name one, as {${s.role} ${[...several][0]}}`,
       );
   } else if (roles.get(s.role)?.has(s.name)) {
     // A role of several sorts, and the reference names one of them.
@@ -645,7 +646,7 @@ export function wordingIndex(
   compiled: (e: Expr) => Val,
 ): string {
   const holds = words.slice(0, -1).map((w, i) => {
-    const v = compiled(w.when as Expr);
+    const v = compiled(need(w.when, "the condition of a wording"));
     expect(v, "bool", `${label} wording ${i} when`);
     return `${v.code} ? ${i} : `;
   });

@@ -7,6 +7,7 @@ import { band } from "../band/extra.ts";
 import { notesDealtFull } from "../board.ts";
 import { drawnOf } from "../extra.ts";
 import { linesDrawn } from "../extras.ts";
+import type { BornModule } from "../game.ts";
 import {
   type FillMode,
   type ModeBoard,
@@ -119,7 +120,7 @@ export function typedBoard(
 
 export const numbers: FillMode = {
   name: "numbers",
-  claims: (module) => module.play.numbers !== undefined,
+  claims: (module): module is BornModule => module.play.numbers !== undefined,
   build: (cx) =>
     typedBoard(
       cx,

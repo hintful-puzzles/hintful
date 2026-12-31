@@ -21,7 +21,8 @@ export class BucketQueue<T> {
   pop(): T | null {
     for (; this.least < this.buckets.length; this.least++) {
       const bucket = this.buckets[this.least];
-      if (bucket !== undefined && bucket.length > 0) return bucket.pop() as T;
+      const item = bucket?.pop();
+      if (item !== undefined) return item;
     }
     return null;
   }

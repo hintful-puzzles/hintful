@@ -24,7 +24,6 @@ import type { FillParams } from "../game-id.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import type { FillUi } from "../play.ts";
 import type { FillDrawState } from "../render.ts";
-import { opensCells } from "./probe.ts";
 
 type Reads = (
   b: FillBoard,
@@ -40,7 +39,7 @@ export function probePlay(
   reads: Reads,
 ) {
   const { play, deal } = module;
-  const opening = opensCells(module.probed);
+  const opens = module.probed?.opens ?? null;
   // The first probe of a board dealt at it carries the answer it deals.
   const deferred = dealsAtProbe(deal);
   const dealing: Reads = !deferred
@@ -52,7 +51,7 @@ export function probePlay(
         return { ...made, deal: dealRound(module, deal, b, made.probe[0]) };
       };
   /** Whether the board's wrong moves are counted on the `Ui`. */
-  const counting = play.check !== undefined || opening;
+  const counting = play.check !== undefined || opens !== null;
   /** The input, each wrong check or death of the player's counted on the
    * `Ui`: a board's history takes one back, and the count stays. A dead board
    * takes no move until it is undone. */
@@ -62,11 +61,7 @@ export function probePlay(
         if (b.dead !== null) return null;
         const made = dealing(b, ui, ds, p, button);
         if (made === null || made === UI_UPDATE) return made;
-        const wrong =
-          "check" in made
-            ? applyMove(module, b, made).checked !== "right"
-            : "probe" in made && opening && applyMove(module, b, made).dead !== null;
-        if (wrong) ui.deaths = (ui.deaths ?? 0) + 1;
+        if (isLoss(module, b, made, opens !== null)) ui.deaths = (ui.deaths ?? 0) + 1;
         return made;
       };
   const hooks: Pick<
@@ -80,15 +75,26 @@ export function probePlay(
     ...(counting ? { uiCodec: lossCodec } : {}),
     // The move that kills a board blinks it: a death is no status, so the
     // engine cannot see it.
-    ...(opening
+    ...(opens !== null
       ? {
           flashLength: (a: FillBoard, b: FillBoard, dir: number) =>
             dir > 0 && a.dead === null && b.dead !== null ? LOSS_BLINK_S : 0,
         }
       : {}),
   };
-  const dealHooks = dealHooksOf(module, opening);
-  return { interpretMove, hooks, dealHooks, counting, opening };
+  const dealHooks = dealHooksOf(module, opens !== null);
+  return { interpretMove, hooks, dealHooks, counting, opens };
+}
+
+/** Whether `made` is a wrong check of `b`, or a probe that kills it. */
+function isLoss(
+  module: BornModule,
+  b: FillBoard,
+  made: FillMove,
+  opening: boolean,
+): boolean {
+  if ("check" in made) return applyMove(module, b, made).checked !== "right";
+  return "probe" in made && opening && applyMove(module, b, made).dead !== null;
 }
 
 function dealHooksOf(module: BornModule, opening: boolean): DealHooks<FillBoard> {

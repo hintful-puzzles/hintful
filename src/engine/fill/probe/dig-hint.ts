@@ -16,6 +16,7 @@ import {
 } from "../../contract/game.ts";
 import { markedDeadEnd } from "../../contract/hint-refusal.ts";
 import { CELL } from "../../contract/hint-words.ts";
+import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { undoWords } from "../../hint/callouts.ts";
 import { statedSentence } from "../../hint/stated.ts";
@@ -25,7 +26,6 @@ import type { FillDeal } from "../game-id.ts";
 import type { FiringFillHint } from "../hint/described-firing-hint.ts";
 import type { FillHintHooks } from "../hint.ts";
 import { applyMove, type FillMove } from "../notes.ts";
-import type { Probed } from "./probe.ts";
 
 /** The rung of the step that opens a board's first square. */
 const FIRST = "first";
@@ -37,10 +37,10 @@ export function digHint(
   deal: FillDeal,
   ladder: FillHintHooks,
 ): FillHintHooks {
-  const probed = module.probed as Probed;
+  const probed = need(module.probed, "the probed kind of a board dug");
   const says = probed.dug;
   if (says === undefined) throw new Error("dig hint: the module says nothing");
-  const opens = probed.opens as number;
+  const opens = need(probed.opens, "the value an opened square takes");
   const deadSaid = undoWords<FillBoard>();
 
   /** The squares a probe step asks to be opened, or `null` of another step. */

@@ -325,8 +325,7 @@ export function computeActive(
   active[cy * w + cx] = activeBit;
   const todo: number[] = [cy * w + cx];
 
-  while (todo.length > 0) {
-    const cur = todo.pop() as number;
+  for (let cur = todo.pop(); cur !== undefined; cur = todo.pop()) {
     const x1 = cur % w;
     const y1 = (cur - x1) / w;
 

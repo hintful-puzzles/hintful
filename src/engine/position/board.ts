@@ -44,12 +44,26 @@ export interface PositionBoard<B> {
   readonly shuffled: number | null;
 }
 
+const dealtAs = (dealt: unknown, name: string): unknown =>
+  (dealt as Readonly<Record<string, unknown>>)[name];
+
 /** The size `name` among what a board deals, which the engine is told by its
  * name alone. */
 export function sizeOf(dealt: unknown, name: string): number {
-  const size = (dealt as Readonly<Record<string, unknown>>)[name];
+  const size = dealtAs(dealt, name);
   if (typeof size === "number") return size;
   throw new Error(`position: a board that deals no size ${name}`);
+}
+
+/** The relation `name` among what a board deals, by element the elements in its
+ * set, told by its name alone as {@link sizeOf} is. */
+export function relationOf(
+  dealt: unknown,
+  name: string,
+): readonly (readonly number[])[] {
+  const sets = dealtAs(dealt, name);
+  if (Array.isArray(sets)) return sets;
+  throw new Error(`position: a board that deals no relation ${name}`);
 }
 
 /** A state: its board, the compiled position itself, and the moves counted. */

@@ -2,9 +2,10 @@
 
 import { newCursor } from "../../input/pointer.ts";
 import { sizeIn } from "../clues.ts";
-import type { FillMode, ModeBoard, ModeContext } from "../mode.ts";
+import type { BornModule } from "../game.ts";
+import type { FillMode, ModeBoard } from "../mode.ts";
 import { editOf, withoutDrag } from "../mode.ts";
-import { hasModeKey } from "../mode-keys.ts";
+import { type Claimed, hasModeKey } from "../mode-keys.ts";
 import type { FillDrawState } from "../render.ts";
 import { closedBands, colorsOf, revealLine, spaceOfBands } from "./bands.ts";
 import { bandsRender } from "./draw.ts";
@@ -12,14 +13,13 @@ import { bandsHint, judgedByPaint } from "./hint.ts";
 import { bandsInput } from "./input.ts";
 import { bandsUi } from "./ui.ts";
 
-export const bands: FillMode = {
+export const bands: FillMode<Claimed<BornModule, "bands">> = {
   name: "bands",
   claims: (module) => hasModeKey("bands", module),
   ladderHint: bandsHint,
-  build(cx: ModeContext): ModeBoard {
+  build(cx): ModeBoard {
     const { id, module } = cx;
-    const count = module.play.bands?.count;
-    if (count === undefined) throw new Error("play: no board of rubber bands");
+    const { count } = module.play.bands;
     const input = bandsInput<FillDrawState>();
     return {
       render: bandsRender(module),

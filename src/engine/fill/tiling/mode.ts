@@ -1,7 +1,8 @@
 /** A board on a tiling (`deal.tiling`). */
 
 import { newCursor } from "../../input/pointer.ts";
-import type { ModeBoard, ModeContext } from "../mode.ts";
+import type { BornModule } from "../game.ts";
+import type { ModeBoard } from "../mode.ts";
 import {
   editOf,
   type FillMode,
@@ -9,7 +10,7 @@ import {
   numberedAtFaces,
   withoutDrag,
 } from "../mode.ts";
-import { hasModeKey } from "../mode-keys.ts";
+import { type Claimed, hasModeKey } from "../mode-keys.ts";
 import { notesModeOf } from "../play.ts";
 import type { FillDrawState } from "../render.ts";
 import { tilingRender, tilingText } from "./draw.ts";
@@ -17,7 +18,7 @@ import { tilingHint } from "./hint.ts";
 import { tilingInput } from "./input.ts";
 import { tilingPrefs, tilingUi } from "./ui.ts";
 
-export const tiling: FillMode = {
+export const tiling: FillMode<Claimed<BornModule, "tiling">> = {
   name: "tiling",
   claims: (module) => hasModeKey("tiling", module),
   // What the player's aids set beside a press (`aid.ts`) is not theirs to be
@@ -26,7 +27,7 @@ export const tiling: FillMode = {
     byBoard: (m, e) =>
       "aided" in m && (m.aided ?? []).some((v, i) => i % 2 === 0 && v === e),
   },
-  build(cx: ModeContext): ModeBoard {
+  build(cx): ModeBoard {
     const { id, module } = cx;
     const { play, deal } = module;
     const input = tilingInput<FillDrawState>(module);

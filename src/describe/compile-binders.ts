@@ -6,6 +6,7 @@
  * loops and they compile terms, so it hands them in ({@link Terms}).
  */
 
+import { need } from "../engine/contract/need.ts";
 import type {
   compileExpr,
   fillLoop,
@@ -14,7 +15,7 @@ import type {
   Recheck,
 } from "./compile-expr.ts";
 import {
-  type Block,
+  boundTo,
   CompileError,
   clueKindArg,
   type Env,
@@ -156,7 +157,7 @@ function boundVal(site: Site, opened: Opened, h: Hoist | null): Val {
  * its filter. */
 function filterBinding(site: Site, opened: Opened, inner: Map<string, Val>): void {
   const { terms, bnd, env, out } = site;
-  const bound = inner.get(bnd.name) as Val;
+  const bound = boundTo(inner, bnd.name);
   if (bnd === env.visitBinder) {
     if (opened.label !== undefined)
       throw new CompileError(`${bnd.name}: a visited binder loops`);
@@ -574,7 +575,7 @@ function keptPin(site: Site): { fn: string; read: string; value: Expr } | null {
 /** A binder's loop, if it opens one, is open: a count may be taken inside. */
 function binderOpened(r: Recheck | null, out: Out, loop: boolean): void {
   if (r === null) return;
-  if (loop) r.loops.push((out.blocks.at(-1) as Block).line);
+  if (loop) r.loops.push(need(out.blocks.at(-1), "the binder's loop").line);
   r.chain.push({ slot: out.slot(0), loops: r.loops.length });
 }
 

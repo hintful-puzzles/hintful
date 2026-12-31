@@ -57,6 +57,7 @@
  */
 
 import { type Piece, printClause } from "../../language/narration.ts";
+import { need } from "../contract/need.ts";
 
 /** The lexicon's words a clause may say anywhere: the noun for one square
  * and for several, the two shading states' names, and how a deduction's cells
@@ -91,6 +92,11 @@ export const STATED_INNER_WORDS: ReadonlySet<string> = new Set([
   "unit",
   "live",
 ]);
+
+/** The words the slot `p` holds, of a role that is nothing without them. */
+export const wordsIn = (
+  p: Extract<Piece, { role: string | null }>,
+): readonly (readonly Piece[])[] => need(p.words, `the words of {${p.role} ${p.name}}`);
 
 /** The words a reference takes when its slot gives none, by role. */
 export const DEFAULT_FORMS: Readonly<Record<string, readonly string[]>> = {
@@ -206,19 +212,19 @@ export function slotsOf(clause: readonly Piece[]): Slot[] {
       if (p.role === "has")
         return [
           { name: p.name, role: "has", inner: [], flags: [] },
-          ...(p.words as readonly (readonly Piece[])[]).flatMap(walk),
+          ...wordsIn(p).flatMap(walk),
         ];
       // What an `if` holds is the clause's own, references and all.
       if (p.role === "if")
         return [
           { name: p.name, role: "if", inner: [], flags: [p.name] },
-          ...(p.words as readonly (readonly Piece[])[]).flatMap(walk),
+          ...wordsIn(p).flatMap(walk),
         ];
       // So is what a `fit` holds.
       if (p.role === "fit")
         return [
           { name: "", role: "fit", inner: [], flags: [] },
-          ...(p.words as readonly (readonly Piece[])[]).flatMap(walk),
+          ...wordsIn(p).flatMap(walk),
         ];
       const into = {
         inner: [] as string[],

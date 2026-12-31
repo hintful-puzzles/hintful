@@ -1,6 +1,7 @@
 /** The `table` segment: a letter a cell for several layers together. */
 
 import { descNeedsOne } from "../../contract/desc-error.ts";
+import { needAt } from "../../contract/need.ts";
 import { readRunEnd, writeCounted } from "./counted.ts";
 import { after, type SegmentKind } from "./segment.ts";
 
@@ -64,7 +65,11 @@ export const table: SegmentKind<TableSegment> = after({
     const held = seg.table.map((name) => seg.once[name] ?? null);
     const counts = seg.table.map(() => 0);
     for (let c = 0; c < size; ) {
-      const tuple = rows.get(r.char((l) => rows.has(l))) as readonly number[];
+      const tuple = needAt(
+        rows,
+        r.char((l) => rows.has(l)),
+        "the row of a letter",
+      );
       const end = readRunEnd(r, c, size);
       for (const [k, layer] of layers.entries()) {
         layer.fill(tuple[k], c, end);

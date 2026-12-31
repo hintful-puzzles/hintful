@@ -9,16 +9,11 @@
  * `clueMax`.
  */
 
+import { needAt } from "../engine/contract/need.ts";
 import { givesWidth } from "../engine/game-id/settings/number.ts";
 import { offByParams } from "../engine/solve/describe-runtime/outline.ts";
 import { compileExpr } from "./compile-expr.ts";
-import {
-  type ClueKind,
-  CompileError,
-  type Env,
-  Out,
-  type Val,
-} from "./compile-sorts.ts";
+import { CompileError, type Env, Out, type Val } from "./compile-sorts.ts";
 import {
   type Description,
   type DescriptionJson,
@@ -690,7 +685,7 @@ function clueMaxOf(
   const least: Record<string, number> = {};
   for (const [kind, c] of d.clueKinds) {
     if (kind === tallyKindOf(json) || kind in spelledKindsOf(json)) continue;
-    const sorts = env.clues.get(kind) as ClueKind;
+    const sorts = needAt(env.clues, kind, "the clue kind");
     // A value that is one of the board's elements (a sign's greater end) is
     // written by where it lies, never as a number.
     if (sorts.v.k === "elem") continue;

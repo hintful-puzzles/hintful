@@ -12,6 +12,7 @@
  */
 
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
+import { need } from "../../contract/need.ts";
 import type { Point, Rect } from "../../contract/types.ts";
 import { drag, type PointerAction } from "../../input/hint-gesture.ts";
 import {
@@ -131,9 +132,9 @@ export function claimInput<D extends Tiled>(on: ButtonsOn<D>): ButtonInput<D> {
   const { play } = on;
   const cx: ClaimCx<D> = {
     ...on,
-    kind: play.claims as ClueKind,
-    wall: play.primary as number,
-    none: play.secondary as number,
+    kind: need(play.claims, "play claims"),
+    wall: need(play.primary, "play primary, a wall's value"),
+    none: need(play.secondary, "play secondary, an open edge's value"),
   };
   return {
     interpret: (b, ui, ds, p, raw) => interpret(cx, b, ui, ds, p, raw),

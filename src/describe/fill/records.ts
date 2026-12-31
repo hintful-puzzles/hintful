@@ -5,8 +5,10 @@
  * derives where no binding is stated (Undead's totals).
  */
 
+import { need } from "../../engine/contract/need.ts";
 import { bindingLoops, compileExpr } from "../compile-expr.ts";
 import {
+  boundTo,
   CompileError,
   type Env,
   expect,
@@ -257,7 +259,7 @@ export function recordsDerived(
   if (fields.some(([, f]) => f.list || f.at !== null))
     refuse("whose fields are numbers");
   const keys = fields.slice(0, -1).map(([n]) => n);
-  const last = (fields.at(-1) as (typeof fields)[number])[0];
+  const last = need(fields.at(-1), "a record's last field")[0];
   const isLast = (e: Expr): boolean =>
     e.k === "call" &&
     e.fn === last &&
@@ -269,7 +271,7 @@ export function recordsDerived(
     m.k !== "bin" || m.op !== "=" ? null : isLast(m.b) ? m.a : isLast(m.a) ? m.b : null;
   if (term === null) refuse(`whose meaning is E = ${last}(k)`);
   const named = (f: string): string => `_r_${f}`;
-  const read = fieldsAsNames(term as Expr, new Set(keys), named);
+  const read = fieldsAsNames(need(term, "a record's term"), new Set(keys), named);
   const free = new Set<string>();
   freeNames(read, free, new Set());
   if (free.has("k")) refuse(`whose meaning reads ${last}(k) of the other fields alone`);
@@ -313,7 +315,7 @@ export function recordsDerived(
     { ...answerEnv(env, { yes: false }, []), readsClues: { yes: false } },
     derive,
     (sc) => {
-      const at = keys.map((f) => (sc.get(named(f)) as Val).code);
+      const at = keys.map((f) => boundTo(sc, named(f)).code);
       for (const [i, f] of keys.entries()) derive.emit(`${kind}_${f}.push(${at[i]});`);
       derive.emit(`${kind}_${last}.push(record_${kind}(g, sp, ${at.join(", ")}));`);
     },

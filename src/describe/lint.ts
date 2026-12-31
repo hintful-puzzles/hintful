@@ -13,6 +13,7 @@
  * one role tell their marks apart.
  */
 
+import { need } from "../engine/contract/need.ts";
 import {
   adjectiveDefect,
   IS_OUT,
@@ -190,7 +191,9 @@ function pieceForms(p: Piece, turn: number, prints: Prints): Item[][] {
   const own = p.words ?? (DEFAULT_FORMS[p.role] ?? []).map((f) => parseClause(f));
   return own
     .flatMap((f) => forms(f, turn, prints))
-    .map((items) => [{ role: p.role as string, words: said(items) }]);
+    .map((items) => [
+      { role: need(p.role, "the role of a reference"), words: said(items) },
+    ]);
 }
 
 const orJoin = (xs: readonly string[]): string =>

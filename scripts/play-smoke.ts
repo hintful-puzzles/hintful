@@ -312,7 +312,7 @@ async function deal(w: Walk): Promise<boolean> {
   // run's open is a first, and on a busy machine the card comes seconds
   // after the deal: a press made before it shows lands on the card.
   const play = page.getByRole("button", { name: "Play", exact: true }).first();
-  for (let t = 0; t < 100 && (await play.count()) === 0; t++)
+  for (let t = 0; t < 300 && (await play.count()) === 0; t++)
     await page.waitForTimeout(100);
   if ((await play.count()) > 0) {
     await play.click();

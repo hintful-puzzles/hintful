@@ -9,6 +9,7 @@
  * resolution reaches whatever follows from the lamps.
  */
 
+import { need } from "../../contract/need.ts";
 import {
   DOWN,
   groupOf,
@@ -179,7 +180,10 @@ function nextStep(
     const [i, j] = pair.map((n) => n.from as number);
     const makes = noteOf(lamps, i, j);
     if (makes === null) throw new Error(`lamps: ${i} and ${j} make nothing new`);
-    const shared = lamps[i].find((s) => !makes.includes(s)) as Wire;
+    const shared = need(
+      lamps[i].find((s) => !makes.includes(s)),
+      "the wire two lamps share",
+    );
     return { does: "note", pair: [i, j], over: switchOf(shared), makes, width };
   }
   throw new Error("lamps: nothing follows, so the board has no one answer");

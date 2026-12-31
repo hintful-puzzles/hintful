@@ -4,6 +4,7 @@
  * another that the compiler (`compile.ts`) reads a binding through.
  */
 
+import { need } from "../engine/contract/need.ts";
 import { traitsOf } from "./builtins.ts";
 import { NAMES } from "./compile-geometry.ts";
 import { loopDepth, walks } from "./compile-growth.ts";
@@ -333,7 +334,7 @@ export function substitute(
       const rest = (x: Expr | null): Expr | null =>
         x === null ? null : substitute(x, inner, avoid);
       return e.k === "quant"
-        ? { ...e, binders, body: rest(e.body) as Expr }
+        ? { ...e, binders, body: need(rest(e.body), "a quantifier's body") }
         : { ...e, binders, where: rest(e.where), term: rest(e.term) };
     }
     case "with":

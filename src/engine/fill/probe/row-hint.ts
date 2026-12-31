@@ -16,6 +16,7 @@ import {
   SEARCH_OUT_OF_REACH,
 } from "../../contract/hint-refusal.ts";
 import { NOTE, type Relation, type Sentence } from "../../contract/hint-words.ts";
+import { need } from "../../contract/need.ts";
 import { claimRelation, judgeRivals } from "../../hint/rival-judging.ts";
 import { type Clauses, statedSentence } from "../../hint/stated.ts";
 import { type FillBoard, type LadderedFillModule, spaceOf } from "../board.ts";
@@ -77,7 +78,10 @@ function counted(chosen: ChosenRow): Suggested {
     terms:
       chosen.fitting === null
         ? {}
-        : { fitting: chosen.fitting, worst: chosen.worst as number },
+        : {
+            fitting: chosen.fitting,
+            worst: need(chosen.worst, "how many rows the worst answer leaves"),
+          },
   };
 }
 

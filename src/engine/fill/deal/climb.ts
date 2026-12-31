@@ -9,6 +9,7 @@
  * 7x7 Normal and seven at 8x8 (measured 2026-10-27).
  */
 
+import { need } from "../../contract/need.ts";
 import { retryLimit } from "../../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import { dealUnreasonable } from "../../solve/answer-search.ts";
@@ -57,7 +58,7 @@ export function climbFill(
    * none. */
   const drawn = (): Clues | null => {
     const whole = ++draws % RESTART_EVERY === 0;
-    const g = sampleAnswer(sample, sp, rs, whole ? null : position) as Int16Array;
+    const g = need(sampleAnswer(sample, sp, rs, whole ? null : position), "a sample");
     const derived =
       sample.mend === true
         ? mended(module, g, sp, given, variations, other)

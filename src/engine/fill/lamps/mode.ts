@@ -2,9 +2,10 @@
 
 import { newCursor } from "../../input/pointer.ts";
 import { interpretTargetVerbs } from "../../input/target-verb.ts";
-import type { FillMode, ModeBoard, ModeContext } from "../mode.ts";
+import type { BornModule } from "../game.ts";
+import type { FillMode, ModeBoard } from "../mode.ts";
 import { editOf, withoutDrag } from "../mode.ts";
-import { hasModeKey } from "../mode-keys.ts";
+import { type Claimed, hasModeKey } from "../mode-keys.ts";
 import type { FillDrawState } from "../render.ts";
 import { lampsRender } from "./draw.ts";
 import { lampsHint } from "./hint.ts";
@@ -22,13 +23,12 @@ const lampText = (lamp: Lamp): string =>
     )
     .join(" ");
 
-export const lamps: FillMode = {
+export const lamps: FillMode<Claimed<BornModule, "lamps">> = {
   name: "lamps",
   claims: (module) => hasModeKey("lamps", module),
-  build(cx: ModeContext): ModeBoard {
+  build(cx): ModeBoard {
     const { id, module } = cx;
     const named = module.play.lamps;
-    if (named === undefined) throw new Error("play: no board of lamps");
     const targetVerbs = lampsVerbs<FillDrawState>(module);
     return {
       render: lampsRender(module),

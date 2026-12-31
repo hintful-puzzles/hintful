@@ -5,6 +5,7 @@ import {
   DESC_OUT_OF_RANGE,
   DESC_REPEATED,
 } from "../../contract/desc-error.ts";
+import { need } from "../../contract/need.ts";
 import { digitValue, isDigit } from "../../game-id/decimal.ts";
 import type { DescReader } from "../../game-id/desc-reader.ts";
 import { after, type SegmentKind } from "./segment.ts";
@@ -60,7 +61,7 @@ function readNumbers(
 ): void {
   for (let c = 0; c < layer.length; c++) {
     if (digits) {
-      layer[c] = digitValue(r.char(isDigit)) as number;
+      layer[c] = need(digitValue(r.char(isDigit)), "the value of a digit");
       if (layer[c] < least || layer[c] > most) r.fail(DESC_OUT_OF_RANGE);
     } else {
       if (c > 0) r.expect(",");

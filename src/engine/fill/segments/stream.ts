@@ -14,6 +14,7 @@ import {
   DESC_OUT_OF_RANGE,
   DESC_TOO_LONG,
 } from "../../contract/desc-error.ts";
+import { need } from "../../contract/need.ts";
 import { isDigit } from "../../game-id/decimal.ts";
 import { c2nUpper, n2cUpper } from "../../game-id/desc-alphabet.ts";
 import type { DescReader } from "../../game-id/desc-reader.ts";
@@ -389,7 +390,7 @@ function readStream(
     own: own ?? null,
     text,
     number,
-    ownMax: (e) => maxOf(clueMax, own as ClueKind, sp, e, out),
+    ownMax: (e) => maxOf(clueMax, need(own, "the segment's own kind"), sp, e, out),
     rim,
     topNumberCode: Math.max(-1, ...codes.numbers.keys()),
   };
@@ -475,7 +476,7 @@ function elementAt(at: StreamRead, e: number, afterClue: boolean): ElementStep {
     // A glyph is one character, a value of the kind's at its element.
     const max = at.ownMax(e);
     if (r.peekIs((x) => glyph(x, max) !== null)) {
-      read.push(String(own), e, glyph(r.char(), max) as number);
+      read.push(String(own), e, need(glyph(r.char(), max), "the value of a glyph"));
       return "glyph";
     }
   }
@@ -501,9 +502,9 @@ function ownNumberAt(at: StreamRead, own: string, e: number): void {
   const ownMax = at.ownMax(e);
   if (at.rim.has(e)) {
     // The off kind's clue beside it, the one its capitals would have been.
-    const kind = seg.rim as string;
+    const kind = need(seg.rim, "the segment's kind off the board");
     read.push(kind, e, at.number(kind, e));
-    read.push(seg.capitals as string, e, 0);
+    read.push(need(seg.capitals, "the segment's kind in capitals"), e, 0);
     return;
   }
   const v = at.number(own, e, Math.max(ownMax, at.topNumberCode), shiftOf(seg));
@@ -716,6 +717,6 @@ export const stream: SegmentKind<StreamSegment> = {
     const cells = readStream(cx, seg, atCell, text, unmarked).get(seg.digits);
     const list = cells === undefined ? null : atParts(cells, parts);
     if (list === null) r.fail(DESC_MALFORMED);
-    out[kind] = list as ClueList;
+    out[kind] = need(list, "the clues at the parts");
   },
 };

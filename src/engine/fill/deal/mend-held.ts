@@ -9,6 +9,7 @@
  * generator, which moves mines the same way.
  */
 
+import { need } from "../../contract/need.ts";
 import { retryLimit } from "../../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import { ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
@@ -96,7 +97,7 @@ export const digsOut = (module: LadderedFillModule, board: FillBoard): boolean =
  * this one: its opened cells opened again, showing their clues of this answer,
  * and the listed cells it held set. */
 function resumed({ module, of }: Mending, board: FillBoard, had: Stopped): FillBoard {
-  const held = board.held as Int16Array;
+  const held = need(board.held, "the answer the board holds");
   const open: number[] = [];
   for (let c = 0; c < held.length; c++)
     if (had.opened[c] && held[c] !== of) open.push(c);

@@ -13,6 +13,7 @@
  * (`chords`).
  */
 
+import { need } from "../../contract/need.ts";
 import {
   type ClueList,
   clueList,
@@ -66,8 +67,12 @@ export interface Probed {
   readonly twins?: { readonly back: string; readonly none: string };
 }
 
+/** A probed kind at cells, which the player opens. */
+export type OpenedProbed = Probed & Required<Pick<Probed, "opens">>;
+
 /** Whether the probed kind is at cells, which the player opens. */
-export const opensCells = (probed?: Probed): boolean => probed?.opens !== undefined;
+export const opensCells = (probed?: Probed): probed is OpenedProbed =>
+  probed?.opens !== undefined;
 
 /** The elements a probed kind's clues sit at. */
 const sites = (probed: Probed, sp: GridSpace): number =>
@@ -91,15 +96,19 @@ export const probe = (
     ? openCells(module, board, at)
     : probeSlots(module, board, at);
 
-/** Every clue the held answer gives of the probed kind. */
-function answered(module: FillModule, board: FillBoard): ClueList {
+/** The probed kind, the answer the board holds, and every clue of the kind it
+ * gives. */
+function answered(
+  module: FillModule,
+  board: FillBoard,
+): { readonly probed: Probed; readonly held: Int16Array; readonly all: ClueList } {
   const { probed, deriveClues } = module;
   const { held } = board;
   if (probed === undefined || deriveClues === undefined || held === null)
     throw new Error("edit: the board probes nothing");
   // The sizes the params give are among the board's clues.
-  const all = deriveClues(held, spaceOf(module, board), {}, board.dealt);
-  return listOf(all, probed.kind);
+  const clues = deriveClues(held, spaceOf(module, board), {}, board.dealt);
+  return { probed, held, all: listOf(clues, probed.kind) };
 }
 
 /** The squares touching cell `c`, by side or corner. */
@@ -143,10 +152,8 @@ function openCells(
   board: FillBoard,
   cells: readonly number[],
 ): FillBoard {
-  const all = answered(module, board);
-  const probed = module.probed as Probed;
-  const opens = probed.opens as number;
-  const held = board.held as Int16Array;
+  const { probed, held, all } = answered(module, board);
+  const opens = need(probed.opens, "the value an opened square takes");
   const had = probedList(probed, board);
   const at = Array.from(had.at);
   const v = Array.from(had.v);
@@ -195,8 +202,7 @@ function probeSlots(
   board: FillBoard,
   slots: readonly number[],
 ): FillBoard {
-  const all = answered(module, board);
-  const probed = module.probed as Probed;
+  const { probed, all } = answered(module, board);
   const sp = spaceOf(module, board);
   const had = probedList(probed, board);
   const at = Array.from(had.at);
@@ -229,8 +235,7 @@ export function withProbed(
   board: FillBoard,
   at: readonly number[],
 ): FillBoard {
-  const all = answered(module, board);
-  const probed = module.probed as Probed;
+  const { probed, all } = answered(module, board);
   const v = at.map((s) => {
     const value = all.valueAt[s] ?? -1;
     if (value < 0) throw new Error(`played: no ${probed.kind} at ${s}`);
@@ -243,7 +248,7 @@ export function withProbed(
   const fixed = board.fixed.slice();
   for (const c of probedList(probed, board).at) values[c] = fixed[c] = 0;
   for (const c of at) {
-    values[c] = probed.opens as number;
+    values[c] = probed.opens;
     fixed[c] = 1;
   }
   return { ...shown, values, fixed };

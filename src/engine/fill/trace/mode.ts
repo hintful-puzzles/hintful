@@ -1,16 +1,17 @@
 /** A board whose lines are drawn from square to square (`play.trace`). */
 
-import type { ModeBoard, ModeContext } from "../mode.ts";
+import type { BornModule } from "../game.ts";
+import type { ModeBoard } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
-import { hasModeKey } from "../mode-keys.ts";
+import { type Claimed, hasModeKey } from "../mode-keys.ts";
 import { type FillDrawState, fillRender, type GridRender } from "../render.ts";
 import { type TraceInput, traceInput } from "./input.ts";
 import { newTraceUi, traceDrawing, tracePrefs, traceUi } from "./ui.ts";
 
-export const trace: FillMode = {
+export const trace: FillMode<Claimed<BornModule, "trace">> = {
   name: "trace",
   claims: (module) => hasModeKey("trace", module),
-  build(cx: ModeContext): ModeBoard {
+  build(cx): ModeBoard {
     const { id, module } = cx;
     const look = { ...cx.look, own: traceDrawing(module.play) };
     // The renderer previews the input's stroke, and the input reads the board

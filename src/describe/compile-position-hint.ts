@@ -5,6 +5,7 @@
  * planner gives.
  */
 
+import { need, needAt } from "../engine/contract/need.ts";
 import { adjectiveDefect, unboundDefect } from "../engine/contract/wording-rules.ts";
 import { calloutPieces } from "../engine/hint/stated-clauses.ts";
 import { BUTTON } from "../engine/position/pick-input.ts";
@@ -19,6 +20,7 @@ import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { bareOf, body, bound, ofGrid, param } from "./compile-position-code.ts";
 import {
   BOOL,
+  boundTo,
   CompileError,
   type Env,
   elem,
@@ -52,13 +54,13 @@ import { carryingOf } from "./position/gestures.ts";
  * definition. */
 function readsLayer(e: Expr, env: Env, seen: ReadonlySet<string> = new Set()): boolean {
   const named = e.k === "call" ? e.fn : e.k === "name" ? e.name : null;
-  if (named !== null && env.position?.has(named)) return true;
-  const def = named === null || seen.has(named) ? undefined : env.defs.get(named);
-  return (
-    (def !== undefined &&
-      readsLayer(def.body, env, new Set([...seen, named as string]))) ||
-    children(e).some((x) => readsLayer(x, env, seen))
-  );
+  if (named !== null) {
+    if (env.position?.has(named)) return true;
+    const def = seen.has(named) ? undefined : env.defs.get(named);
+    if (def !== undefined && readsLayer(def.body, env, new Set([...seen, named])))
+      return true;
+  }
+  return children(e).some((x) => readsLayer(x, env, seen));
 }
 
 /**
@@ -126,7 +128,7 @@ export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
     if (!terms.has(layer)) refuse(`no formula sets ${layer}`);
   const lines = body(env, 1, (out) => {
     for (const [layer, { e, t, on }] of terms) {
-      const sort = env.position?.get(layer) as { open: boolean };
+      const sort = needAt(env.position, layer, "the layer");
       out.emit(
         `const ${layer} = new ${sort.open ? "Float64Array" : "Int32Array"}(sp.cells.length);`,
       );
@@ -134,7 +136,7 @@ export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
       bindingLoops(e.binders, new Map(), env, out, (sc) => {
         const v = compileExpr(t, sc, env, out);
         expect(v, "num", `finish ${layer}`);
-        out.emit(`${layer}[${(sc.get(e.binders[0].name) as Val).code}] = ${v.code};`);
+        out.emit(`${layer}[${boundTo(sc, e.binders[0].name).code}] = ${v.code};`);
       });
       if (on !== null) out.close();
     }
@@ -419,9 +421,9 @@ function finishedJumps(
   const { discs: layer, hole, off } = discs;
   if (off === undefined) refuse("the discs have no off value");
   const piece = [0, 1, 2].find((v) => v !== hole && v !== off);
-  if (piece === undefined || (off as number) > 2 || hole > 2)
+  if (piece === undefined || need(off, "the discs' off value") > 2 || hole > 2)
     return refuse("the layer is not of three values from 0");
-  return { layer, piece, hole, off: off as number };
+  return { layer, piece, hole, off: need(off, "the discs' off value") };
 }
 
 /**

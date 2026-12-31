@@ -4,6 +4,7 @@
  * the firing is made, on the marks before its facts are.
  */
 
+import { need } from "../engine/contract/need.ts";
 import { compileExpr, witnessOf } from "./compile-expr.ts";
 import { drawBrokeSets } from "./compile-growth.ts";
 import {
@@ -91,7 +92,12 @@ export function emitSays(site: SaysSite): SaysVariant[] {
  * others are, on the marks before the facts are made. */
 function emitArmThatHolds({ says, sc, tenv, shared, body }: SaysSite): void {
   const holds = says.variants.map((v) => {
-    const w = compileExpr(v.when as Expr, sc, { ...tenv, shared }, body);
+    const w = compileExpr(
+      need(v.when, "the condition of an arm"),
+      sc,
+      { ...tenv, shared },
+      body,
+    );
     expect(w, "bool", `says ${v.name} when`);
     return w.code;
   });
@@ -223,7 +229,7 @@ function saidTerm(a: ArmReading, x: SaidTerm): string {
   if (x.spells === true) return spelledTerm(a, x);
   if (x.broke !== null) return brokeTerm(a, x.broke, x.name);
   if (x.several === true) return severalField(a, x.name);
-  return readField(a, x.expr as Expr, "terms", x.name);
+  return readField(a, need(x.expr, "the formula of a term"), "terms", x.name);
 }
 
 /** The value a field of `sort` has where nothing holds it. */
@@ -334,7 +340,12 @@ function brokeAt(a: ArmReading): string {
 /** The words a set of a spelled clue's records spell. */
 function spelledTerm(a: ArmReading, x: SaidTerm): string {
   const { t, sc, tenv, body } = a.site;
-  const r = compileExpr(x.expr as Expr, sc, { ...tenv, shared: a.inArm }, body);
+  const r = compileExpr(
+    need(x.expr, "the formula of a term"),
+    sc,
+    { ...tenv, shared: a.inArm },
+    body,
+  );
   const of = r.sort.k === "set" && r.sort.of.k === "elem" ? r.sort.of.e : "";
   const kind = of.startsWith("clue ") ? of.slice("clue ".length) : "";
   const from = tenv.spelled?.[kind];

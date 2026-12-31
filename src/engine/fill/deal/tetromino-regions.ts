@@ -9,6 +9,7 @@
 
 import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
+import { need } from "../../contract/need.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import {
   type GridSpace,
@@ -98,7 +99,12 @@ function layOnce(
     // from all alike are seldom laid.
     const shapes = [...new Set(touching.map((p) => tetrominoShape(sp, p)))];
     const shape = shapes[randomUpto(rs, shapes.length)];
-    lay(touching.find((p) => tetrominoShape(sp, p) === shape) as number);
+    lay(
+      need(
+        touching.find((p) => tetrominoShape(sp, p) === shape),
+        "a place of the shape drawn",
+      ),
+    );
     open = open.filter(fits);
   }
   return pieces;

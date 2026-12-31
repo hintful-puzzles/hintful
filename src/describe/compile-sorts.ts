@@ -4,6 +4,7 @@
  * compiled in, and the reads of the marks that every part of it writes.
  */
 
+import { need, needAt } from "../engine/contract/need.ts";
 import { isClause, printClause } from "../language/narration.ts";
 import type { Recheck, Supposed } from "./compile-expr.ts";
 import type { Definition, MarkSort, Says } from "./description.ts";
@@ -138,7 +139,11 @@ export function sharedReach(out: Out, path: readonly Block[], cur: Out): boolean
   if (now.length < path.length) return false;
   for (let i = 0; i < path.length; i++) if (now[i].id !== path[i].id) return false;
   for (let i = path.length; i < now.length; i++) if (now[i].loop) return false;
-  for (let p: Out = cur; p !== out; p = p.within as Out)
+  for (
+    let p: Out = cur;
+    p !== out;
+    p = need(p.within, "the output one is written within")
+  )
     if (p.blocks.some((b) => b.loop)) return false;
   return true;
 }
@@ -598,6 +603,10 @@ export interface Projection {
 }
 
 export type Scope = ReadonlyMap<string, Val>;
+
+/** What `name` stands for in `scope`, where the caller bound it. */
+export const boundTo = (scope: Scope, name: string): Val =>
+  needAt(scope, name, "a bound name's value");
 
 export function expect(v: Val, k: Sort["k"], what: string): void {
   if (v.sort.k !== k)

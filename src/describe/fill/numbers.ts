@@ -3,16 +3,11 @@
  * (`engine/fill/numbers/numbers.ts`), with the cells each one's meaning reads.
  */
 
+import { needAt } from "../../engine/contract/need.ts";
 import { isSign } from "../../engine/fill/glyphs.ts";
 import { PAINTERS } from "../../engine/render/pieces/index.ts";
 import { compileExpr } from "../compile-expr.ts";
-import {
-  type ClueKind,
-  CompileError,
-  type Env,
-  Out,
-  type Val,
-} from "../compile-sorts.ts";
+import { CompileError, type Env, Out, type Val } from "../compile-sorts.ts";
 import { freeNames } from "../compile-terms.ts";
 import type {
   ClueKind as DescribedClue,
@@ -51,7 +46,7 @@ export function numbersOf(
   const cells: string[] = [];
   for (const [kind, c] of numbers) {
     if (plain.includes(kind)) continue;
-    const sorts = env.clues.get(kind) as ClueKind;
+    const sorts = needAt(env.clues, kind, "the clue kind");
     const sets: Expr[] = [];
     // A set its own binders choose, or one that reads the clue's value, is
     // no set of cells the clue reads.

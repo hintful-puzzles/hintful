@@ -18,6 +18,7 @@
 
 import { Dsf } from "../board/dsf.ts";
 import { drawRejected } from "../contract/deal-census.ts";
+import { need, needAt } from "../contract/need.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 
 /** The rectangle to divide. */
@@ -97,6 +98,7 @@ export function mergeToCount<T>(
 ): Dsf | null {
   const { w, h } = p;
   const [regions, held] = startOf(p, rule);
+  const holds = (r: number) => needAt(held, r, "what a region holds");
 
   while (held.size > count) {
     // For each region, a cell of each neighbor it may join, by the
@@ -106,7 +108,7 @@ export function mergeToCount<T>(
       const r1 = regions.canonify(i1);
       const r2 = regions.canonify(i2);
       if (r1 === r2 || choices.get(r1)?.has(r2)) return;
-      if (rule.join(held.get(r1) as T, held.get(r2) as T) === null) return;
+      if (rule.join(holds(r1), holds(r2)) === null) return;
       for (const [from, to, cell] of [
         [r1, r2, i2],
         [r2, r1, i1],
@@ -134,13 +136,10 @@ export function mergeToCount<T>(
       return drawRejected("divide: no join left before the count of regions");
 
     const root = tightest[randomUpto(rng, tightest.length)];
-    const beside = [...(choices.get(root) as Map<number, number>).values()];
+    const beside = [...needAt(choices, root, "the joins of a region").values()];
     const cell = beside[randomUpto(rng, beside.length)];
-    const joined = rule.join(
-      held.get(root) as T,
-      held.get(regions.canonify(cell)) as T,
-    );
-    join(regions, held, root, cell, joined as T);
+    const joined = rule.join(holds(root), holds(regions.canonify(cell)));
+    join(regions, held, root, cell, need(joined, "the join of two regions"));
   }
 
   return held.size === count ? regions : null;

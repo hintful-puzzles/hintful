@@ -7,6 +7,7 @@
 
 import { PENTOMINO_LETTERS } from "../../engine/board/pentominoes.ts";
 import { TETROMINOES } from "../../engine/board/tetrominoes.ts";
+import { need } from "../../engine/contract/need.ts";
 import { waysOf } from "../../engine/fill/glyphs.ts";
 import { compileExpr } from "../compile-expr.ts";
 import {
@@ -78,7 +79,7 @@ export function markWhileOf(
   const scratch: string[] = [];
   const out = new Out(1);
   const v = compileExpr(
-    measured(m.while as Expr),
+    measured(need(m.while, "a mark's `while`")),
     new Map<string, Val>([["at", { code: "c", sort: elem("cell") }]]),
     answerEnv(env, readsClues, scratch),
     out,

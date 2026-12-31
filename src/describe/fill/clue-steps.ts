@@ -5,15 +5,9 @@
  * each suits a part.
  */
 
+import { needAt } from "../../engine/contract/need.ts";
 import { compileExpr } from "../compile-expr.ts";
-import {
-  type ClueKind,
-  CompileError,
-  type Env,
-  expect,
-  Out,
-  type Val,
-} from "../compile-sorts.ts";
+import { CompileError, type Env, expect, Out, type Val } from "../compile-sorts.ts";
 import {
   type Description,
   type DescriptionJson,
@@ -178,7 +172,7 @@ export function suitsOf(
   const out = new Out(1);
   const henv = answerEnv(env, { yes: false }, scratch);
   const scope = (kind: string) => {
-    const sorts = env.clues.get(kind) as ClueKind;
+    const sorts = needAt(env.clues, kind, "the clue kind");
     return new Map<string, Val>([
       ["at", { code: "at", sort: sorts.at }],
       ["v", { code: "v", sort: sorts.v }],
