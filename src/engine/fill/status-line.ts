@@ -1,6 +1,7 @@
 /** A fill board's status line, as its description states it (`play.status`). */
 
 import type { FillBoard } from "./board.ts";
+import { sizesIn } from "./clues.ts";
 import type { FillDeal } from "./game-id.ts";
 import { rangeText } from "./params/range.ts";
 
@@ -9,7 +10,7 @@ import { rangeText } from "./params/range.ts";
  * the range setting of that name as its field writes it; `{#v}` the number
  * of cells holding the value `v`. */
 export function statusLine(template: string, deal: FillDeal, b: FillBoard): string {
-  const sizes = b.dealt as Readonly<Record<string, number>>;
+  const sizes = sizesIn(b.dealt);
   const ranged = deal.settings.filter((s) => s.kind === "range");
   return template.replace(/\{(#?)([^}]*)\}/g, (_, count: string, name: string) => {
     if (count !== "") return String(b.values.filter((v) => v === Number(name)).length);

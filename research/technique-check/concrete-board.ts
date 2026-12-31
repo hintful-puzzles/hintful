@@ -13,7 +13,7 @@ import {
   relationMarkOf,
 } from "../../src/describe/description.ts";
 import { parse } from "../../src/describe/expr.ts";
-import type { Clues, FieldClue } from "../../src/engine/fill/board.ts";
+import type { Clues, FieldClue } from "../../src/engine/fill/clues.ts";
 import type { ListClues } from "../../src/engine/solve/describe-runtime/clues.ts";
 import type {
   ClueList,

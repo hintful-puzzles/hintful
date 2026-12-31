@@ -4,7 +4,8 @@
  */
 
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Clues, FillModule } from "./board.ts";
+import type { FillModule } from "./board.ts";
+import type { Clues } from "./clues.ts";
 
 /** The elements of `sp` the answer's values sit on, by the module's sort. */
 export const elementsOf = (
@@ -102,7 +103,7 @@ export function keypadTop(
     // The compiler refuses any other domain that differs from cell to cell.
     // A domain read off a size reads it among the clues, where a deal keeps
     // the sizes the params give.
-    return topValue(module, sp, sizes as unknown as Clues);
+    return topValue(module, sp, sizes);
   const { by } = divide;
   const list = divide.sizes[by === undefined ? 0 : (sizes[by.size] ?? by.min) - by.min];
   return Math.max(...(list ?? []));

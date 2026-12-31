@@ -31,12 +31,14 @@ import { TileCache } from "../../render/tile-cache.ts";
 import { type Flash, sweepStep, type WinTone, winSlot } from "../../render/win-wave.ts";
 import { ABSENT, ELSEWHERE, IN_PLACE } from "../../solve/describe-runtime/placed.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
+import { numbersIn, rowsIn, sizesIn } from "../clues.ts";
 import { boardGlyphs } from "../glyphs.ts";
 import type { FillUi } from "../play.ts";
 import {
   type RowProbe,
   rowLimit,
   rowOutcome,
+  rowRecords,
   writtenRows,
 } from "../probe/row-probe.ts";
 import { recordAt } from "../record-list.ts";
@@ -161,7 +163,7 @@ interface Shown {
   /** The rows a hint's step reads. */
   readonly read: ReadonlySet<number>;
   /** The marks of each written row, where rows are scored by place. */
-  readonly marks: readonly unknown[] | null;
+  readonly marks: readonly (readonly number[])[] | null;
   readonly winRow: number;
   readonly ui: FillUi;
   readonly flash: Flash;
@@ -548,10 +550,7 @@ function squareShown(
     ring: hinted !== 0 && s.ringed.has(x),
     held: writing && s.ui.holds?.[x] === true,
     here: writing && s.cursor === x,
-    mark:
-      kind === WRITTEN && s.marks !== null
-        ? (s.marks[r] as readonly number[])[x]
-        : null,
+    mark: kind === WRITTEN && s.marks !== null ? s.marks[r][x] : null,
     refused: writing && s.ui.refused === true,
   };
 }
@@ -596,15 +595,13 @@ function squareKey(s: Square, labeled: boolean): number {
  * row draws it; a value not yet written has none. */
 function keyStatusOf({ placed, rows, cx, module }: RowsCx, b: FillBoard): KeyStatus[] {
   if (placed === undefined) return [];
-  const records = (b.dealt as Readonly<Record<string, unknown>>)[rows.kind] as Readonly<
-    Record<string, readonly (readonly number[])[]>
-  >;
+  const records = rowsIn(rowRecords(rows, b), placed);
   // A value marked in place in one row outranks its mark in another, and only
   // a copy past those the answer has is marked absent.
   const best = new Map<number, number>();
   writtenRows(rows, b).forEach((row, r) => {
     row.forEach((v, x) => {
-      if (v !== 0) best.set(v, Math.max(best.get(v) ?? ABSENT, records[placed][r][x]));
+      if (v !== 0) best.set(v, Math.max(best.get(v) ?? ABSENT, records[r][x]));
     });
   });
   const { COL_SCORE } = cx.pal;
@@ -660,9 +657,7 @@ function redrawRows(
   if (rx.noted)
     redrawGrid(rx, dr, ds, frame, { canvas, suggesting: suggested !== undefined });
   const shown = shownOf(rx, frame, suggested ?? null);
-  const records = (b.dealt as Readonly<Record<string, unknown>>)[rows.kind] as Readonly<
-    Record<string, readonly number[]>
-  >;
+  const records = rowRecords(rows, b);
   const pen: Pen = {
     dr,
     ts,
@@ -676,8 +671,8 @@ function redrawRows(
     paintRowSquares(rx, pen, row, shown);
     if (pegs !== undefined)
       paintRowEnd(rx, pen, row, {
-        exact: kind === WRITTEN ? records[pegs.exact][r] : 0,
-        total: kind === WRITTEN ? records[pegs.total][r] : 0,
+        exact: kind === WRITTEN ? numbersIn(records, pegs.exact)[r] : 0,
+        total: kind === WRITTEN ? numbersIn(records, pegs.total)[r] : 0,
         ready: kind === WRITING && ui.ready === true,
         here: kind === WRITING && shown.cursor === b.w,
         striped: shown.read.has(r),
@@ -697,9 +692,7 @@ function shownOf(
   // The grid is the row below the last, for the win flash's sweep. The cursor
   // is on it in notes mode alone.
   const inNotes = ui.pencilMode === true;
-  const records = (b.dealt as Readonly<Record<string, unknown>>)[rows.kind] as Readonly<
-    Record<string, readonly number[]>
-  >;
+  const records = rowRecords(rows, b);
   return {
     written,
     over: rowOutcome(rows, b) !== "ongoing",
@@ -719,7 +712,7 @@ function shownOf(
         .of("stripes", CELL)
         .map((p) => recordAt(b.h, p)),
     ),
-    marks: placed === undefined ? null : records[placed],
+    marks: placed === undefined ? null : rowsIn(records, placed),
     winRow: rowOutcome(rows, b) === "solved" ? written.length - 1 : -1,
     ui,
     flash,
@@ -727,5 +720,4 @@ function shownOf(
 }
 
 /** The sizes a board's params gave, which its clues hold among them. */
-const sizesOf = (b: FillBoard): Readonly<Record<string, number>> =>
-  b.dealt as Readonly<Record<string, number>>;
+const sizesOf = (b: FillBoard): Readonly<Record<string, number>> => sizesIn(b.dealt);

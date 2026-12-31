@@ -9,7 +9,8 @@
 
 import { across, squareEdges } from "../../../board/square-edges.ts";
 import { liveErrors } from "../../../render/live-errors.ts";
-import { type FieldClue, type FillBoard, listOf, spaceOf } from "../../board.ts";
+import { type FillBoard, spaceOf } from "../../board.ts";
+import { listOf, recordsIn } from "../../clues.ts";
 import {
   brokenEdges,
   brokenPieces,
@@ -129,8 +130,8 @@ function boxedFor({ module, play, boxed }: FillSetup, b: FillBoard): Chains {
   const lines = boxedLines(g, play, valueAt);
   const slots = filledSlots(
     lines,
-    recordSquares(b.dealt[records] as unknown as FieldClue),
-    slotLengths(b.dealt[lengths] as unknown as FieldClue),
+    recordSquares(recordsIn(b.dealt, records)),
+    slotLengths(recordsIn(b.dealt, lengths)),
   );
   const words = new Int32Array(g.cells);
   slots.forEach(({ filled }, s) => {

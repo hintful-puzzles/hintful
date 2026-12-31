@@ -12,7 +12,7 @@
 
 import { edgeBetween, pieceThrough, type SquareEdges } from "../board/square-edges.ts";
 import type { Point } from "../contract/types.ts";
-import type { FieldClue } from "./board.ts";
+import { type FieldClue, fieldsOf, listsIn, numbersIn } from "./clues.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
 
 /** A slot of the boxes: its length, and the squares of the record filling it,
@@ -49,8 +49,8 @@ export function boxedLines(
 /** The squares of each record of `records`, a clue at the board with one field
  * at cells: a square's place along it, from 1, and 0 off it. */
 export function recordSquares(records: FieldClue): number[][] {
-  const [field] = Object.keys(records).filter((f) => f !== "n");
-  return (records[field] as readonly ArrayLike<number>[]).map((places) => {
+  const [field] = fieldsOf(records);
+  return listsIn(records, field).map((places) => {
     const out: number[] = [];
     Array.from(places).forEach((p, c) => {
       if (p > 0) out[p - 1] = c;
@@ -62,9 +62,7 @@ export function recordSquares(records: FieldClue): number[][] {
 /** The clue listing each length: each record's length, and how many records
  * of it the answer has. */
 export const lengthFields = (lengths: FieldClue): ArrayLike<number>[] =>
-  Object.keys(lengths)
-    .filter((f) => f !== "n")
-    .map((f) => lengths[f] as ArrayLike<number>);
+  fieldsOf(lengths).map((f) => numbersIn(lengths, f));
 
 /** The lengths the boxes hold, from the clue listing each length (its first
  * field) and how many records of it the answer has (its second): a slot

@@ -6,6 +6,7 @@ import { DESC_MALFORMED, DESC_OUT_OF_RANGE } from "../../contract/desc-error.ts"
 import { encodeWallRuns, readRegionWalls } from "../../game-id/wall-runs.ts";
 import { regionNumbers } from "../../generate/divide.ts";
 import type { Partition } from "../../solve/describe-runtime.ts";
+import { partitionIn } from "../clues.ts";
 import { equalParts, partitionOf, type SegmentKind } from "./segment.ts";
 
 export type WallsSegment = { readonly walls: string };
@@ -29,7 +30,7 @@ function wallsOf(p: Partition, w: number, h: number): Uint8Array {
 
 export const walls: SegmentKind<WallsSegment> = {
   encode(seg, { sp, dealt }) {
-    return encodeWallRuns(wallsOf(dealt[seg.walls] as Partition, sp.w, sp.h));
+    return encodeWallRuns(wallsOf(partitionIn(dealt, seg.walls), sp.w, sp.h));
   },
   decode(seg, { r, deal, sp, out, grown }) {
     const n = sp.cells.length;

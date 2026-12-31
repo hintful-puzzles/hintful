@@ -8,7 +8,8 @@
 import { drawRuledOutCross } from "../../../render/piece.ts";
 import { surfaceOf } from "../../../render/pieces/painter.ts";
 import { drawRingIn } from "../../../render/pieces/stock.ts";
-import { type FillBoard, listOf, spaceOf } from "../../board.ts";
+import { type FillBoard, spaceOf } from "../../board.ts";
+import { listOf } from "../../clues.ts";
 import { emptyOf } from "../../glyphs.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";

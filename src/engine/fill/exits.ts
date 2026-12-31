@@ -4,7 +4,8 @@
  * what a player calls each.
  */
 
-import { type FillBoard, listOf } from "./board.ts";
+import type { FillBoard } from "./board.ts";
+import { listOf } from "./clues.ts";
 import type { FillDeal } from "./game-id.ts";
 import type { NumbersSegment } from "./segments/numbers.ts";
 

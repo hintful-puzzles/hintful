@@ -3,7 +3,7 @@
  * layouts, as Magnets writes its tiles). */
 
 import { puzzleDescError } from "../../contract/desc-error.ts";
-import type { Partition } from "../../solve/describe-runtime.ts";
+import { partitionIn } from "../clues.ts";
 import { partitionOf, type SegmentKind } from "./segment.ts";
 
 export type PairsSegment = {
@@ -17,7 +17,7 @@ const LETTERS = "LRTB*";
 
 export const pairs: SegmentKind<PairsSegment> = {
   encode(seg, { sp, dealt }) {
-    const { of, cells } = dealt[seg.pairs] as Partition;
+    const { of, cells } = partitionIn(dealt, seg.pairs);
     const { w } = sp;
     let out = seg.before ?? "";
     for (const c of sp.cells) {

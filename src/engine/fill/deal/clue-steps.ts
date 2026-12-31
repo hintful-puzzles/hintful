@@ -9,7 +9,7 @@ import { drawRejected } from "../../contract/deal-census.ts";
 import { isOn } from "../../game-id/settings/settings.ts";
 import type { RandomState } from "../../random/index.ts";
 import { clueList, type GridSpace } from "../../solve/describe-runtime.ts";
-import type { Clues } from "../board.ts";
+import type { Clues } from "../clues.ts";
 import type { FillDeal, FillParams } from "../game-id.ts";
 import { anyKindEach } from "./any-kind.ts";
 import type { DealContext } from "./context.ts";

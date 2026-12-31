@@ -11,9 +11,10 @@
 import { ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
 import { rulesOf } from "../answer.ts";
 import { asDealt, type FillBoard, type LadderedFillModule, spaceOf } from "../board.ts";
+import { numbersIn } from "../clues.ts";
 import { elementsOf } from "../domain.ts";
 import { capsOf, marksOf } from "../solving.ts";
-import { type RowProbe, writtenRows } from "./row-probe.ts";
+import { type RowProbe, rowRecords, writtenRows } from "./row-probe.ts";
 
 /** Past this many rows still fitting, they are not listed. */
 const LIST_CAP = 40_000;
@@ -60,9 +61,8 @@ function scoresOf(
   const { scoreRow } = module;
   if (scoreRow === undefined) throw new Error("row hint: the board scores no rows");
   const sp = spaceOf(module, board);
-  const records = (board.dealt as Readonly<Record<string, unknown>>)[
-    rows.kind
-  ] as Readonly<Record<string, readonly number[]>>;
+  const records = rowRecords(rows, board);
+  const scores = rows.fields.map((f) => numbersIn(records, f));
   return {
     // A board whose hint lists rows scores them by counts.
     of: (answer, row) =>
@@ -70,7 +70,7 @@ function scoresOf(
     fields: rows.fields,
     written: writtenRows(rows, board).map((row, k) => ({
       row,
-      scored: rows.fields.map((f) => records[f][k]),
+      scored: scores.map((s) => s[k]),
     })),
   };
 }

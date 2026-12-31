@@ -7,3 +7,10 @@
   kind enters the engine in one place, the brand is the better answer.
 - **A wrong shape throws.** It can only be the engine's own mistake, never a
   player's board, so it propagates.
+- **The brand was weighed and refused** (2026-12-31). Kinds enter from many
+  keys of `play`, `deal` and `id`, and not in one place, so each would be
+  branded by a cast of its own.
+- **A reader found a claim that was wrong.** The live errors asked `listOf` for
+  where any broken clue sits, which Pattern's runs, a kind of lists, answered
+  only because both shapes have an `at`. `placesIn` takes either, and a case of
+  Pattern's draws a broken line, which no standing test did.

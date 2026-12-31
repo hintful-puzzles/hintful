@@ -17,13 +17,8 @@ import type { Point } from "../contract/types.ts";
 import type { Answer } from "../solve/answer-search.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type {
-  ClueKind,
-  Clues,
-  FillBoard,
-  FillModule,
-  LadderedFillModule,
-} from "./board.ts";
+import type { FillBoard, FillModule, LadderedFillModule } from "./board.ts";
+import type { ClueKind, Clues } from "./clues.ts";
 import type { Edit } from "./edit.ts";
 import type { AskedSides } from "./hint.ts";
 import type { FillMove } from "./notes.ts";

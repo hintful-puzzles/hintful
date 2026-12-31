@@ -2,7 +2,8 @@
  * values: the lamps the player penciled in, and the switches tied together. */
 
 import { type Answer, answerCache, answerUpToTwo } from "../../solve/answer-search.ts";
-import type { FieldClue, FillBoard, FillModule } from "../board.ts";
+import type { FillBoard, FillModule } from "../board.ts";
+import { recordsIn, rowsIn } from "../clues.ts";
 import { hasModeKey } from "../mode-keys.ts";
 import { type BoardState, boardSlot } from "../state.ts";
 import { isOpen, type Lamp, noteOf, type Tie, tied, tieOf, wireOf } from "./lamps.ts";
@@ -27,8 +28,8 @@ const slot = boardSlot<LampsNotes>("lamps");
 export function dealtLamps(module: FillModule, b: FillBoard): readonly Lamp[] {
   const named = module.play?.lamps;
   if (named === undefined) throw new Error("play: no board of lamps");
-  const clue = b.dealt[named.kind] as FieldClue;
-  return (clue[named.wires] as readonly (readonly number[])[]).map((lamp) =>
+  const clue = recordsIn(b.dealt, named.kind);
+  return rowsIn(clue, named.wires).map((lamp) =>
     lamp.flatMap((v, x) => (v === 0 ? [] : [wireOf(x, v)])),
   );
 }

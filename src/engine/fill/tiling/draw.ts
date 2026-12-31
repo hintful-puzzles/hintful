@@ -58,7 +58,8 @@ import { PAINTERS, type Painter, type PainterName } from "../../render/pieces/in
 import { type RingClear, ringFits, textBox } from "../../render/ring.ts";
 import { loopSteps, WIN_NONE, walkLoop, winSlot } from "../../render/win-wave.ts";
 import { rulesOf } from "../answer.ts";
-import { type FillBoard, listOf, spaceOf } from "../board.ts";
+import { type FillBoard, spaceOf } from "../board.ts";
+import { listOf, sizesIn } from "../clues.ts";
 import { type FillDeal, type FillParams, kindsAt } from "../game-id.ts";
 import { clueDrawn } from "../glyphs.ts";
 import { ASKED_EDGE, CORNER, FACE, PAIR, SIDE } from "../marks.ts";
@@ -556,7 +557,7 @@ function tilingScene(
   const dot = (d: GridDot): Point => tilingPoint(g, ts, d.x, d.y);
   // The whole canvas as it was sized, which a trimmed patch falls short of. A
   // board's size settings are among what it was dealt.
-  const sizes = b.dealt as unknown as Readonly<Record<string, number>>;
+  const sizes = sizesIn(b.dealt);
   const size = canvasSize(deal, { w: b.w, h: b.h, diff: 0, sizes }, ts);
   return {
     dr,

@@ -8,7 +8,7 @@ import {
   readBlockStructure,
 } from "../../game-id/block-structure.ts";
 import { regionNumbers } from "../../generate/divide.ts";
-import type { Partition } from "../../solve/describe-runtime.ts";
+import { partitionOrNull } from "../clues.ts";
 import { dividesOn } from "../game-id.ts";
 import { equalParts, partitionOf, type SegmentKind } from "./segment.ts";
 
@@ -24,8 +24,8 @@ export type BlocksSegment = {
 
 export const blocks: SegmentKind<BlocksSegment> = {
   encode(seg, { sp, dealt }) {
-    const partition = dealt[seg.blocks] as Partition | undefined;
-    if (partition === undefined) return "";
+    const partition = partitionOrNull(dealt, seg.blocks);
+    if (partition === null) return "";
     const { of } = partition;
     return (
       (seg.before ?? "") +

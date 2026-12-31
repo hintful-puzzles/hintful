@@ -21,8 +21,8 @@ import { TileCache } from "../render/tile-cache.ts";
 import { lossBlink } from "../render/win-wave.ts";
 import { perPlace } from "../solve/describe-runtime.ts";
 import { type FillMistake, kindsOnSquares } from "./answer.ts";
-import type { ClueKind } from "./board.ts";
-import { type Clues, type FillBoard, paramSpaceOf, spaceOf } from "./board.ts";
+import { type FillBoard, paramSpaceOf, spaceOf } from "./board.ts";
+import type { ClueKind } from "./clues.ts";
 import { perValuesOf, topValue } from "./domain.ts";
 import type { DrawnExtra, ExtraOn, OwnDrawing } from "./extra.ts";
 import { type FillParams, givenOf } from "./game-id.ts";
@@ -504,11 +504,7 @@ function canvasSize(cx: FillSetup, p: FillParams, size: number): Size {
     : (module.play?.ends?.start.length ??
       (module.deal === undefined
         ? 0
-        : perValuesOf(
-            module,
-            paramSpaceOf(module, p),
-            givenOf(module.deal, p) as Clues,
-          )));
+        : perValuesOf(module, paramSpaceOf(module, p), givenOf(module.deal, p))));
   return metrics.canvasOf(
     p,
     values,

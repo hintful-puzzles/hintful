@@ -5,7 +5,7 @@
  */
 
 import { DESC_MALFORMED, DESC_OUT_OF_RANGE } from "../../contract/desc-error.ts";
-import type { FieldClue } from "../board.ts";
+import { recordsIn, rowsIn } from "../clues.ts";
 import type { SegmentKind } from "../segments/segment.ts";
 import { DOWN, UP } from "./lamps.ts";
 
@@ -17,8 +17,7 @@ const isLetter = (c: string): boolean => /^[a-z]$/i.test(c);
 
 export const shown: SegmentKind<ShownSegment> = {
   encode(seg, { dealt }) {
-    const lamps = (dealt[seg.shown] as FieldClue)[seg.wires];
-    return (lamps as readonly (readonly number[])[])
+    return rowsIn(recordsIn(dealt, seg.shown), seg.wires)
       .map((lamp) =>
         lamp
           .flatMap((v, x) => {

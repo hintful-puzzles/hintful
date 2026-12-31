@@ -36,7 +36,8 @@ import {
 } from "../input/pointer.ts";
 import { buttonVerb, pressTarget, type TargetVerbs } from "../input/target-verb.ts";
 import { type GridSpace, opp } from "../solve/describe-runtime.ts";
-import { type FillBoard, type FillModule, listOf, spaceOf } from "./board.ts";
+import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import { listOf } from "./clues.ts";
 import { elementAtPoint } from "./edge-target.ts";
 import type { Edit } from "./edit.ts";
 import type { FillUi } from "./play.ts";

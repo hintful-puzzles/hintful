@@ -8,8 +8,9 @@ import { type ReferenceAid, UI_UPDATE } from "../../contract/game.ts";
 import type { ReferenceSection } from "../../contract/types.ts";
 import { placedKey } from "../../solve/describe-runtime/placed.ts";
 import type { FillBoard, FillModule } from "../board.ts";
+import { rowsIn } from "../clues.ts";
 import type { FillUi } from "../play.ts";
-import { type RowProbe, rowOutcome, writtenRows } from "./row-probe.ts";
+import { type RowProbe, rowOutcome, rowRecords, writtenRows } from "./row-probe.ts";
 
 /** A word's letters as a row holds them, a = 1. */
 export const letterValues = (word: string): number[] =>
@@ -43,11 +44,9 @@ export function fittingIn(
 ): number[] {
   const len = b.w;
   const written = writtenRows(rows, b);
-  const marks = (b.dealt as Readonly<Record<string, unknown>>)[rows.kind] as Readonly<
-    Record<string, readonly (readonly number[])[]>
-  >;
+  const marks = rowsIn(rowRecords(rows, b), rows.places as string);
   const scored = written.map((_, r) =>
-    marks[rows.places as string][r].reduceRight((key, mark) => key * 3 + mark, 0),
+    marks[r].reduceRight((key, mark) => key * 3 + mark, 0),
   );
   const fitting: number[] = [];
   for (let w = 0; w < words.length; w++)

@@ -9,15 +9,10 @@
 import type { DescParse } from "../contract/desc-error.ts";
 import { readDesc } from "../game-id/desc-reader.ts";
 import { type EntryIn, segmentCodec } from "../game-id/segments.ts";
-import {
-  type ClueList,
-  clueList,
-  type GridSpace,
-  type ListClues,
-  type Partition,
-} from "../solve/describe-runtime.ts";
+import { type ClueList, clueList, type GridSpace } from "../solve/describe-runtime.ts";
 import { bands } from "./bands/segment.ts";
-import type { ClueKind, Clues, FillModule, Undealt } from "./board.ts";
+import type { FillModule, Undealt } from "./board.ts";
+import { type Clue, type ClueKind, type Clues, listOf, sizesIn } from "./clues.ts";
 import { perValuesOf } from "./domain.ts";
 import type { ClueMax, FillDeal } from "./game-id.ts";
 import { boardGlyphs, type ValueGlyphs } from "./glyphs.ts";
@@ -133,13 +128,13 @@ export function encodeDesc(
     deal,
     sp,
     dealt,
-    listOf: (kind: string): ClueList => dealt[kind] as ClueList,
+    listOf: (kind: string): ClueList => listOf(dealt, kind),
     values: perValuesOf(module, sp, dealt),
     glyphs: glyphsIn(module, sp, dealt),
   };
   const off = offKinds(
     deal,
-    dealt as unknown as Readonly<Record<string, number>>,
+    sizesIn(dealt),
     // A modifier's kind is written as nothing where the board has none, which
     // the compiler holds its segment to.
     Object.values(deal.variationKinds ?? {}),
@@ -218,7 +213,7 @@ export function decodeDesc<D extends Clues = Clues>(
     ]),
   ) as ClueMax;
   return readDesc(desc, (r) => {
-    const out: Partial<Record<ClueKind, ClueList | ListClues | Partition>> = {};
+    const out: Record<ClueKind, Clue> = {};
     let held: Int16Array | null = null;
     let first: number | null = null;
     let undealt: Undealt | null = null;

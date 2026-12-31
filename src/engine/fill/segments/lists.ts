@@ -2,7 +2,8 @@
  * two. */
 
 import { isDigit } from "../../game-id/decimal.ts";
-import { type ListClues, listAt, listClues } from "../../solve/describe-runtime.ts";
+import { listAt, listClues } from "../../solve/describe-runtime.ts";
+import { listsOf } from "../clues.ts";
 import {
   type Decoding,
   elements,
@@ -15,7 +16,7 @@ export type ListsSegment = { readonly lists: string; readonly order?: "columns" 
 
 export const lists: SegmentKind<ListsSegment> = {
   encode(seg, { deal, sp, dealt }) {
-    const lists = dealt[seg.lists] as ListClues;
+    const lists = listsOf(dealt, seg.lists);
     return elements(sp, universeOf(deal, seg.lists), seg.order)
       .map((e) => Array.from(listAt(lists, e) ?? []).join("."))
       .join("/");

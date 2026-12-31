@@ -4,6 +4,7 @@
  * the way each piece is turned is the board's start. */
 
 import { encodeWireDesc, readWires } from "../../mechanics/wires.ts";
+import { sizeIn } from "../clues.ts";
 import type { SegmentKind } from "../segments/segment.ts";
 import { START, turnedClues, turnedGeometry } from "./turning.ts";
 
@@ -24,7 +25,7 @@ export const turned: SegmentKind<TurnedSegment> = {
   encode(seg, { sp, squares, dealt, listOf }) {
     // A tiling's space counts no rows, so the size is the board's own.
     const { w, h } = squares ?? sp;
-    const wraps = (dealt as Readonly<Record<string, number>>)[wrapsBy(seg)] === 1;
+    const wraps = sizeIn(dealt, wrapsBy(seg)) === 1;
     const g = turnedGeometry(w, h, wraps);
     const start = listOf(START);
     const tiles = Uint8Array.from(start.valueAt, (v) => Math.max(v, 0));

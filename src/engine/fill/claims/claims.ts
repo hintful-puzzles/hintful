@@ -13,7 +13,8 @@ import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { regionsHeld, wallGroups } from "../../solve/described-rules.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import { breaksAlone } from "../breaks-alone.ts";
-import { listOf, spaceOf } from "../space.ts";
+import { listOf } from "../clues.ts";
+import { spaceOf } from "../space.ts";
 import type { ExtraReading } from "../state.ts";
 
 /** What the claims on a board are. */

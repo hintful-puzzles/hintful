@@ -38,7 +38,7 @@ import {
   arrowValue,
   arrowWay,
 } from "../arrow-clue.ts";
-import type { Clues } from "../board.ts";
+import type { Clues } from "../clues.ts";
 import { encodeDesc } from "../desc.ts";
 import type { LoopGaps, LoopSample } from "../sample.ts";
 import { maxOf } from "../segments/segment.ts";

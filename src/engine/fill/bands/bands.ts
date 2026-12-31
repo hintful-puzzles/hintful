@@ -17,6 +17,7 @@ import {
   laidSpace,
 } from "../../solve/describe-runtime.ts";
 import type { FillBoard, FillModule } from "../board.ts";
+import { type Clue, type Clues, isFieldClue } from "../clues.ts";
 import type { Edit } from "../edit.ts";
 import { hasModeKey } from "../mode-keys.ts";
 import { boardSlot } from "../state.ts";
@@ -29,15 +30,21 @@ export const APART = 2;
 /** The name a board's lines are dealt under. */
 export const LINES = "laidLines";
 
-/** The lines of a board dealt `dealt`, none before the deal lays them. */
+const areLaid = (x: Clue): x is LaidLines => isFieldClue(x) && "above" in x;
+
 const NO_LINES: LaidLines = { n: 0, a: [], b: [], above: [] };
-export const linesOf = (dealt: unknown): LaidLines =>
-  (dealt as Readonly<Record<string, LaidLines | undefined>>)[LINES] ?? NO_LINES;
+/** The lines of a board dealt `dealt`, none before the deal lays them. */
+export function linesOf(dealt: Clues): LaidLines {
+  const lines: Clue | null = dealt[LINES] ?? null;
+  if (lines === null) return NO_LINES;
+  if (!areLaid(lines)) throw new Error("bands: the board's lines are not laid");
+  return lines;
+}
 
 /** A board of bands' own space, its lines'; `null` on another board. */
 export const bandsSpace = (
   module: FillModule,
-  b: { readonly w: number; readonly h: number; readonly dealt: unknown },
+  b: { readonly w: number; readonly h: number; readonly dealt: Clues },
 ): GridSpace | null =>
   hasModeKey("bands", module) ? laidSpace(linesOf(b.dealt), b.w, b.h) : null;
 

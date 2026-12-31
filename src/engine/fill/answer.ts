@@ -18,7 +18,6 @@ import type { EdgeValuePainter } from "../render/pieces/edge-value.ts";
 import { type Answer, answerCache, solveFromAnswer } from "../solve/answer-search.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import { describedRules } from "../solve/described-rules.ts";
-import type { ClueKind, Clues } from "./board.ts";
 import {
   asDealt,
   type FillBoard,
@@ -30,6 +29,7 @@ import {
 } from "./board.ts";
 import { entryMistake } from "./candidates/entry-mistakes.ts";
 import { masksHold } from "./cell-masks.ts";
+import type { ClueKind, Clues } from "./clues.ts";
 import type { DiscPlace } from "./discs.ts";
 import type { Edit } from "./edit.ts";
 import type { BoardRecord } from "./extra.ts";

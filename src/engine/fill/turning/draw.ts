@@ -45,6 +45,7 @@ import { TileCache } from "../../render/tile-cache.ts";
 import { WIN_LEAD } from "../../render/win-wave.ts";
 import { rulesOf } from "../answer.ts";
 import type { FillBoard, FillModule } from "../board.ts";
+import { listOf } from "../clues.ts";
 import { ASKED_WIRE, WIRE_SIDE } from "../marks.ts";
 import type { FillDrawState, FillFrame, FillRender } from "../render.ts";
 import {
@@ -164,10 +165,8 @@ function wiresInError(module: FillModule, b: FillBoard, loops: boolean): Uint8Ar
   const out = new Uint8Array(b.w * b.h);
   const pieces = live.clues.get(turns.piece);
   if (pieces !== undefined) {
-    const dealt = b.dealt as Readonly<
-      Record<string, { readonly at: ArrayLike<number> }>
-    >;
-    for (const k of pieces) out[dealt[turns.piece].at[k]] = 0xf;
+    const { at } = listOf(b.dealt, turns.piece);
+    for (const k of pieces) out[at[k]] = 0xf;
   }
   for (let i = 0; i < out.length; i++)
     for (const d of DIRECTIONS) {

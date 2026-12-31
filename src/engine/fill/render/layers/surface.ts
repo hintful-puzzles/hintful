@@ -16,8 +16,8 @@ import {
   regionWalls,
 } from "../../../render/region-walls.ts";
 import { type WinTone, winSlot } from "../../../render/win-wave.ts";
-import type { Partition } from "../../../solve/describe-runtime.ts";
-import { type FillBoard, listOf, spaceOf } from "../../board.ts";
+import { type FillBoard, spaceOf } from "../../board.ts";
+import { listOf, partitionOrNull } from "../../clues.ts";
 import {
   type CellHighlight,
   drawCellBackground,
@@ -81,17 +81,12 @@ export function partsOf(
     for (const c of sp.lineCells[L]) diagonal[c] |= 1 << k;
   });
   // A partition a variation adds is dealt only on a board with it on.
-  const insetParts =
-    inset === undefined
-      ? undefined
-      : ((b.dealt as Readonly<Record<string, unknown>>)[inset] as
-          | Partition
-          | undefined);
+  const insetParts = inset === undefined ? null : partitionOrNull(b.dealt, inset);
   const plain = walledPlayedWhole(module);
   return {
     walls: regionWalls(b.w, b.h, of),
     fills: Uint8Array.from(of, (r) => (plain ? COL_CELL : pal.COL_REGION + fills[r])),
-    inset: insetParts === undefined ? null : regionWalls(b.w, b.h, insetParts.of),
+    inset: insetParts === null ? null : regionWalls(b.w, b.h, insetParts.of),
     diagonal,
   };
 }

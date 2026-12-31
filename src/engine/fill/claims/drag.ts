@@ -34,10 +34,9 @@ import {
   stripModifiers,
 } from "../../input/pointer.ts";
 import { buttonVerb, pressTarget } from "../../input/target-verb.ts";
-import type { ClueList } from "../../solve/describe-runtime.ts";
-import type { ClueKind } from "../board.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
 import type { ButtonInput, ButtonsOn, Tiled } from "../button-extra.ts";
+import { type ClueKind, listOf } from "../clues.ts";
 import { applyEdit, type Edit } from "../edit.ts";
 import { extraSlot } from "../extra.ts";
 import type { FillUi } from "../play.ts";
@@ -175,7 +174,7 @@ function drawn<D extends Tiled>(
 ): void {
   const { module, kind, wall, none } = cx;
   const sp = spaceOf(module, b);
-  const clues = (b.dealt[kind] as ClueList).at;
+  const clues = listOf(b.dealt, kind).at;
   const held = clues.filter((c) => inBox(r, c % b.w, Math.floor(c / b.w))).length;
   for (const e of sp.edges) {
     const a = sp.edgeEnds[2 * e];

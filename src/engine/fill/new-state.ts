@@ -7,13 +7,8 @@
 import { DESC_CONTRADICTORY, descValue } from "../contract/desc-error.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import { type GridSpace, tilingSpace } from "../solve/describe-runtime.ts";
-import {
-  boardSizeOf,
-  type Clues,
-  type FillBoard,
-  newBoard,
-  paramSpaceOf,
-} from "./board.ts";
+import { boardSizeOf, type FillBoard, newBoard, paramSpaceOf } from "./board.ts";
+import type { Clues } from "./clues.ts";
 import { decodeDesc, glyphsIn } from "./desc.ts";
 import { perValuesOf } from "./domain.ts";
 import { openedRound } from "./first-deal.ts";
@@ -36,7 +31,7 @@ function loaded(module: BornModule, p: FillParams, desc: string) {
       : descValue(readTiling(tilingType(deal, p), p.w, p.h, desc));
   const sp = tiled === null ? paramSpaceOf(module, p) : tilingSpace(tiled.grid);
   const sizes = sizesOf(p);
-  const given = givenOf(deal, p) as Clues;
+  const given = givenOf(deal, p);
   const state = stateOf(module);
   const plain = deal.parts === undefined && state?.noSquares !== true;
   const read = descValue(

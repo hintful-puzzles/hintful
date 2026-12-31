@@ -5,7 +5,7 @@
 import type { Point } from "../contract/types.ts";
 import type { GridCursor } from "../input/pointer.ts";
 import type { FillBoard, FillModule } from "./board.ts";
-import { listOf } from "./space.ts";
+import { listOf } from "./clues.ts";
 
 const known = new WeakMap<object, Uint8Array | null>();
 

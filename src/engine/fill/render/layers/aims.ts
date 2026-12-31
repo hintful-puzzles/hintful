@@ -10,7 +10,8 @@
 import { COL_ERROR } from "../../../color/roles.ts";
 import type { GameDrawing } from "../../../contract/game.ts";
 import type { FillMistake } from "../../answer.ts";
-import { type FillBoard, listOf, spaceOf } from "../../board.ts";
+import { type FillBoard, spaceOf } from "../../board.ts";
+import { listOf } from "../../clues.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
 import type { TileFrame } from "./layer.ts";

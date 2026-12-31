@@ -20,8 +20,8 @@ import { topFace } from "../../render/raised.ts";
 import { wallHalf } from "../../render/region-walls.ts";
 import { NOTHING_TO_CLEAR, type RingClear, textBox } from "../../render/ring.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { ClueKind } from "../board.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
+import type { ClueKind } from "../clues.ts";
 import {
   elementAtPoint,
   pointOfElement,

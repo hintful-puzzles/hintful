@@ -30,8 +30,8 @@ import {
   type TargetVerbs,
 } from "../input/target-verb.ts";
 import { type GridSpace, perPlace } from "../solve/describe-runtime.ts";
-import type { ClueKind } from "./board.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import type { ClueKind } from "./clues.ts";
 import { gapClueAt, gapKindsOf } from "./gaps.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import { slotAt, slotClueAt } from "./slots.ts";

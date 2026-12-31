@@ -32,7 +32,7 @@ import { type RandomState, randomUpto } from "../../random/index.ts";
 import { dealUnreasonable } from "../../solve/answer-search.ts";
 import { clueList } from "../../solve/describe-runtime.ts";
 import { encodeAnswer } from "../answer.ts";
-import type { Clues } from "../board.ts";
+import type { Clue, Clues } from "../clues.ts";
 import { encodeDesc } from "../desc.ts";
 import type { PathsSample } from "../sample.ts";
 import { searchAgainst, searches } from "../search.ts";
@@ -119,7 +119,7 @@ function joinedPaths(on: On, start: readonly Path[]): Laid {
       ends.forEach(([s, t], k) => {
         at[s] = at[t] = k + 1;
       });
-      return numberList(on, at) as Clues;
+      return numberList(on, at);
     },
     mend() {
       // Each cut makes one path more, and no board holds more paths than it
@@ -208,7 +208,7 @@ function singlePath(on: On, line: readonly number[]): Laid {
       line.forEach((c, k) => {
         if (marks.has(k)) at[c] = ++n;
       });
-      const out: Record<string, unknown> = numberList(on, at);
+      const out: Record<string, Clue> = numberList(on, at);
       if (walled !== undefined) {
         const list = [...up].sort((a, b) => a - b);
         out[walled.kind] = clueList(
@@ -217,7 +217,7 @@ function singlePath(on: On, line: readonly number[]): Laid {
           cx.sp.edges.length,
         );
       }
-      return out as Clues;
+      return out;
     },
     mend() {
       // Each pass numbers one more cell, and a board with every cell

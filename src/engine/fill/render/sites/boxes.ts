@@ -4,7 +4,7 @@
 
 import { COL_BACKGROUND, COL_ERROR } from "../../../color/roles.ts";
 import { glyphFont } from "../../../render/draw.ts";
-import { type FieldClue, listOf } from "../../board.ts";
+import { listOf, recordsIn } from "../../clues.ts";
 import { CHAIN_COLORS } from "../../line-chains.ts";
 import {
   BOXES_HEIGHT,
@@ -28,7 +28,7 @@ export const boxes: FillSite = {
         .map((c) => cx.numberText(boxed.letters, letters.v[letters.byAt[c]]))
         .join(""),
     );
-    const listed = shown.dealt[boxed.lengths] as unknown as FieldClue;
+    const listed = recordsIn(shown.dealt, boxed.lengths);
     // A broken length's boxes are drawn in error.
     const [len] = lengthFields(listed);
     const broken = new Set([...errors.recordErrors].map((k) => len[k]));

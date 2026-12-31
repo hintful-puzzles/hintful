@@ -4,6 +4,7 @@ import {
   popcount,
 } from "../../solve/describe-runtime.ts";
 import type { FillBoard, LadderedFillModule } from "../board.ts";
+import { partitionIn } from "../clues.ts";
 import { WHOLE_BOARD } from "../walk-steps.ts";
 import type { CellRegion } from "./latin-hint.ts";
 
@@ -57,7 +58,7 @@ export function regionsOf(
   const partition = (name: string): Pick<Partition, "cells" | "of"> =>
     name === WHOLE_BOARD
       ? { cells: [sp.cells], of: new Int32Array(sp.cells.length) }
-      : (board.dealt[name] as Partition);
+      : partitionIn(board.dealt, name);
   const partitions = (module.distinctParts ?? []).map(partition);
   const parts = partitions.map((p, k) =>
     p.cells.map(

@@ -4,9 +4,9 @@
  * which is half of the edge to it on a king's space.
  */
 
-import type { ClueList, GridSpace } from "../../solve/describe-runtime.ts";
-import type { ClueKind } from "../board.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
+import { type ClueKind, listOf } from "../clues.ts";
 import { type FillPlay, isLineValue } from "../play.ts";
 
 /** The eight directions from a hub, clockwise from the right; the opposite of
@@ -51,7 +51,7 @@ export interface Hubs {
 export function hubsOf(module: FillModule, b: FillBoard): Hubs {
   const play = module.play as FillPlay;
   const sp = spaceOf(module, b);
-  const list = b.dealt[play.hubs?.clue as ClueKind] as ClueList;
+  const list = listOf(b.dealt, play.hubs?.clue as ClueKind);
   const numbers = new Int32Array(sp.cells.length);
   list.at.forEach((c, k) => {
     numbers[c] = list.v[k];

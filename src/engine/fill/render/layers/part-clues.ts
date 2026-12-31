@@ -8,8 +8,8 @@
 import { COL_ERROR } from "../../../color/roles.ts";
 import type { Rect } from "../../../contract/types.ts";
 import { textBox } from "../../../render/ring.ts";
-import type { ClueKind } from "../../board.ts";
-import { type FillBoard, listOf } from "../../board.ts";
+import type { FillBoard } from "../../board.ts";
+import { type ClueKind, listOf } from "../../clues.ts";
 import { signedText } from "../../discs.ts";
 import type { CellLayout } from "../cell-text.ts";
 import { COL_INK } from "../palette.ts";

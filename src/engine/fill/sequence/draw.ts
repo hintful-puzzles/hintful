@@ -62,7 +62,8 @@ import {
   outlineStore,
 } from "../../solve/describe-runtime/outline.ts";
 import { rulesOf } from "../answer.ts";
-import type { ClueKind, FillBoard } from "../board.ts";
+import type { FillBoard } from "../board.ts";
+import { type ClueKind, sizesIn } from "../clues.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import type { FillDrawState, FillFrame, FillRender } from "../render.ts";
 import {
@@ -805,7 +806,7 @@ export function sequenceRender(module: FillRenderModule): SequenceRender {
 
   const facts = (b: FillBoard, ts: number): Sequence => {
     const f = sequenceFacts(module, b);
-    const on = outlineFor(b.dealt as unknown as Record<string, number>, b.variations);
+    const on = outlineFor(sizesIn(b.dealt), b.variations);
     const layout = layoutOf(on, f.off, b.w, b.h, ts);
     return {
       facts: f,

@@ -8,8 +8,14 @@ import type { Painter } from "../../render/pieces/index.ts";
 import type { Partition } from "../../solve/describe-runtime.ts";
 import { aimRules } from "../aim-drag.ts";
 import { rulesOf } from "../answer.ts";
-import type { ClueKind } from "../board.ts";
-import { type FillBoard, listOf, spaceOf, writesRows } from "../board.ts";
+import { type FillBoard, spaceOf, writesRows } from "../board.ts";
+import {
+  type ClueKind,
+  listOf,
+  numbersIn,
+  partitionOrNull,
+  recordsIn,
+} from "../clues.ts";
 import { discKindsOf, discPlaceOf } from "../discs.ts";
 import { endsOf } from "../exits.ts";
 import type { ExtraColors, ExtraOn } from "../extra.ts";
@@ -395,9 +401,7 @@ function featuresOf(
 
 /** The counts of a board's tally, the pieces of each length. */
 function tallyCounts(b: FillBoard, kind: ClueKind, count: string): readonly number[] {
-  return (b.dealt[kind] as unknown as Readonly<Record<string, readonly number[]>>)[
-    count
-  ];
+  return numbersIn(recordsIn(b.dealt, kind), count);
 }
 
 /** What is drawn beneath a board: its tally, its list, its boxes or an extra's;
@@ -500,9 +504,7 @@ function boardReaders(module: FillRenderModule, kinds: ClueKinds) {
   /** The partition the part clues sit at on board `b`: absent from a board a
    * variation that deals it is off on. */
   const labelParts = (b: FillBoard): Partition | null =>
-    labeledBy === undefined
-      ? null
-      : ((b.dealt[labeledBy] as Partition | undefined) ?? null);
+    labeledBy === undefined ? null : partitionOrNull(b.dealt, labeledBy);
   /** How board `b`'s margin of clues one a value is laid, nothing at either
    * end where it has none. */
   const marginSides = (b: FillBoard): MarginSides =>

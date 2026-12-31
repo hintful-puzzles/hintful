@@ -9,13 +9,14 @@ import { polyominoOf } from "../../board/polyominoes.ts";
 import { TETROMINOES } from "../../board/tetrominoes.ts";
 import type { Partition } from "../../solve/describe-runtime.ts";
 import type { FillBoard, FillModule } from "../board.ts";
+import { partitionIn } from "../clues.ts";
 import type { FillPlay } from "../play.ts";
 import { type Laying, offGrid, type Way, waysOf } from "./laying.ts";
 
 type Pieces = NonNullable<FillPlay["pieces"]>;
 
 const partsOf = (b: FillBoard, { in: part }: Pieces): Partition =>
-  b.dealt[part] as unknown as Partition;
+  partitionIn(b.dealt, part);
 
 /** The squares of `G`, a part, that hold `shaded`, where they are a whole
  * piece; else `null`. */

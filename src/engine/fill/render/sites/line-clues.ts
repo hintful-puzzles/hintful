@@ -5,8 +5,8 @@
 import { COL_BACKGROUND, COL_ERROR } from "../../../color/roles.ts";
 import { hatchPeriod } from "../../../render/hatch.ts";
 import { clueAt } from "../../../solve/describe-runtime.ts";
-import type { ClueKind } from "../../board.ts";
-import { type FillBoard, listOf } from "../../board.ts";
+import type { FillBoard } from "../../board.ts";
+import { type ClueKind, listOf } from "../../clues.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 

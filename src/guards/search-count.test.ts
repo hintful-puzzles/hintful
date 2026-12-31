@@ -11,13 +11,13 @@
 import { describe, expect, it } from "vitest";
 import type { PresetMenu } from "../engine/contract/game.ts";
 import { RetryLimitExceeded } from "../engine/contract/retry-limit.ts";
-import type { Clues } from "../engine/fill/board.ts";
 import {
   type FillBoard,
   heldValues,
   paramSpaceOf,
   spaceOf,
 } from "../engine/fill/board.ts";
+import type { Clues } from "../engine/fill/clues.ts";
 import type { DealtFillModule } from "../engine/fill/deal/context.ts";
 import { keepingOf, shownOf } from "../engine/fill/deal/keeping.ts";
 import { dealFill, fillDraws } from "../engine/fill/deal.ts";

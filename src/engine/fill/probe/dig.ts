@@ -6,7 +6,8 @@
  */
 
 import type { CellMarks } from "../../solve/cell-marks.ts";
-import type { Clues, FillBoard, FillModule } from "../board.ts";
+import type { FillBoard, FillModule } from "../board.ts";
+import type { Clue } from "../clues.ts";
 import { type Probed, probe, probedList } from "./probe.ts";
 
 export interface Dig {
@@ -24,8 +25,8 @@ export function dig(module: FillModule, start: FillBoard): Dig {
   const probed = module.probed as Probed;
   const opens = probed.opens as number;
   const held = start.held as Int16Array;
-  const dealt = { ...start.dealt } as Record<string, unknown>;
-  let board: FillBoard = { ...start, dealt: dealt as Clues };
+  const dealt: Record<string, Clue> = { ...start.dealt };
+  let board: FillBoard = { ...start, dealt };
   return {
     get board() {
       return board;
@@ -40,7 +41,7 @@ export function dig(module: FillModule, start: FillBoard): Dig {
       // The ladder is sound, so what it proves safe is.
       if (next.dead !== null) throw new Error("dig: the ladder opened a listed cell");
       dealt[probed.kind] = probedList(probed, next);
-      board = { ...next, dealt: dealt as Clues };
+      board = { ...next, dealt };
       for (let c = 0; c < held.length; c++)
         if (board.fixed[c] && !marks.known(c)) marks.placeAt(c, opens);
       return true;

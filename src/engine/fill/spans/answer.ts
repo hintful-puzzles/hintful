@@ -6,8 +6,8 @@
  */
 
 import type { FillBoard, FillModule } from "../board.ts";
+import { listOf } from "../clues.ts";
 import type { Edit } from "../edit.ts";
-import { listOf } from "../space.ts";
 import { drawnOn, limitOn, limitSlot, type Span, spanMost, spansOf } from "./spans.ts";
 
 /** Each island marked done whose lines fall short of its number, by its

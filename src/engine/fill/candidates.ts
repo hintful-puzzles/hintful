@@ -29,11 +29,9 @@ import type { StepTable, StepType } from "../hint/step-voice.ts";
 import { CellMarks } from "../solve/cell-marks.ts";
 import { type GridSpace, PLACE } from "../solve/describe-runtime.ts";
 import type { Firing as LadderFiring, Said } from "../solve/ladder-runtime.ts";
-import type { ClueKind } from "./board.ts";
 import {
   type FillBoard,
   type LadderedFillModule,
-  listOf,
   notesDealtFull,
   spaceOf,
   writesRows,
@@ -79,6 +77,7 @@ import {
   LIBRARY_STRIKES,
   latinStrikeRungs,
 } from "./candidates/latin-notes.ts";
+import { type ClueKind, listOf } from "./clues.ts";
 import { pressTrack } from "./cycles.ts";
 import { wholeWrites } from "./edit.ts";
 import { emptyOf } from "./glyphs.ts";

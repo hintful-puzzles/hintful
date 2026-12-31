@@ -8,6 +8,7 @@
 import { rejectMove } from "../contract/assert-never.ts";
 import type { Partition } from "../solve/describe-runtime.ts";
 import { type FillBoard, type FillModule, spaceOf, writesRows } from "./board.ts";
+import { partitionIn } from "./clues.ts";
 import { emptyBeside, emptyRuledBeside } from "./edge-alone.ts";
 import { edited, indexOf } from "./edit-writes.ts";
 import { firstProbe } from "./first-deal.ts";
@@ -98,7 +99,7 @@ function wholeOf(
   const part = module.play?.whole?.part;
   const others = module.wholeOthers;
   if (part === undefined || others === undefined) return null;
-  const { cells, of } = board.dealt[part] as unknown as Partition;
+  const { cells, of } = partitionIn(board.dealt, part);
   return { cells, of, others };
 }
 

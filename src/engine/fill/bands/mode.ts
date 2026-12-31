@@ -1,6 +1,7 @@
 /** A board of rubber bands (`play.bands`). */
 
 import { newCursor } from "../../input/pointer.ts";
+import { sizeIn } from "../clues.ts";
 import type { FillMode, ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, withoutDrag } from "../mode.ts";
 import { hasModeKey } from "../mode-keys.ts";
@@ -26,7 +27,7 @@ export const bands: FillMode = {
         targetVerbs: input.targetVerbs,
         interpretMove: input.interpretMove,
         statusParts: (b) => [
-          `Bands: ${closedBands(spaceOfBands(b), colorsOf(b)).length}/${b.dealt[count] as unknown as number}`,
+          `Bands: ${closedBands(spaceOfBands(b), colorsOf(b)).length}/${sizeIn(b.dealt, count)}`,
         ],
       },
       start(ui) {

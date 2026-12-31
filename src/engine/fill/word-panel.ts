@@ -22,15 +22,13 @@ import type {
   ReferenceSection,
 } from "../contract/types.ts";
 import { letterChar } from "../generate/word-list/letters.ts";
-import type { ClueKind } from "./board.ts";
 import {
-  type FieldClue,
   type FillBoard,
   type FillModule,
   type LadderedFillModule,
-  listOf,
   spaceOf,
 } from "./board.ts";
+import { type ClueKind, listOf, recordsIn } from "./clues.ts";
 import type { Edit } from "./edit.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import {
@@ -59,7 +57,7 @@ function recordsOn(
   b: FillBoard,
   { records, letters }: Spelled,
 ): { squares: number[][]; words: string[] } {
-  const squares = recordSquares(b.dealt[records] as unknown as FieldClue);
+  const squares = recordSquares(recordsIn(b.dealt, records));
   const { valueAt } = listOf(b.dealt, letters);
   const words = squares.map((s) => s.map((c) => letterChar(valueAt[c])).join(""));
   return { squares, words };
@@ -97,7 +95,7 @@ export function wordPanel(
 
   /** The lengths the answer has a word of, ascending. */
   const lengthsOn = (b: FillBoard): number[] => [
-    ...new Set(slotLengths(b.dealt[spelled.lengths] as unknown as FieldClue)),
+    ...new Set(slotLengths(recordsIn(b.dealt, spelled.lengths))),
   ];
 
   function model(b: FillBoard, ui: FillUi): ReferenceModel {

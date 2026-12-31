@@ -16,10 +16,11 @@ import type { Grid } from "../board/grid/index.ts";
 import { drawRejected } from "../contract/deal-census.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
-import { type ClueList, clueList, type GridSpace } from "../solve/describe-runtime.ts";
+import { clueList, type GridSpace } from "../solve/describe-runtime.ts";
 import { encodeAnswer } from "./answer.ts";
 import { dealLaid } from "./bands/deal.ts";
-import { boardSizeOf, type Clues, spaceOf } from "./board.ts";
+import { boardSizeOf, spaceOf } from "./board.ts";
+import { type Clues, listOf } from "./clues.ts";
 import { refusalOf } from "./deal/accept.ts";
 import { addUpTo } from "./deal/add.ts";
 import { climbBuild } from "./deal/build.ts";
@@ -84,7 +85,7 @@ export function fillDraws(
     let kept = clues;
     for (const k of cx.hide.kinds) {
       if (deal.universes[k] !== "cells") continue;
-      const list = kept[k] as ClueList;
+      const list = listOf(kept, k);
       const shown = shownOf(list).filter((i) => !out.has(list.at[i]));
       kept = keepingOf(kept, k, shown, elementCount(deal, sp, kept, k));
     }

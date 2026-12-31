@@ -12,63 +12,34 @@ import type { CellMarks } from "../solve/cell-marks.ts";
 import type { wordList } from "../solve/describe-runtime/worded.ts";
 import {
   type CalloutMarks,
-  type ClueList,
   describedSpace,
   type EdgeGeometry,
   type GridSpace,
-  type ListClues,
-  type Partition,
   type StatedCallout,
   tilingSpace,
   type Violation,
 } from "../solve/describe-runtime.ts";
 import { linesHeld, regionsHeld } from "../solve/described-rules.ts";
 import type { CompiledLadder } from "../solve/ladder-runtime.ts";
+import { type Clues, listOf } from "./clues.ts";
 import type { Grown } from "./deal/context.ts";
 import { elementsOf, onlyValues } from "./domain.ts";
 import { readBeside } from "./edge-alone.ts";
-import type { FillDeal, Given } from "./game-id.ts";
+import type { FillDeal } from "./game-id.ts";
 import { modeSpace } from "./mode-spaces.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
 import type { Checked } from "./probe/check.ts";
 import type { Probed } from "./probe/probe.ts";
-import { listOf, spaceOf } from "./space.ts";
+import { spaceOf } from "./space.ts";
 import { boardSlot } from "./state.ts";
 import { allowsOf, meantValues, partsOf, stateOf } from "./states.ts";
 
-export { boardSizeOf, listOf, paramSpaceOf, type SpaceOf, spaceOf } from "./space.ts";
+export { boardSizeOf, paramSpaceOf, type SpaceOf, spaceOf } from "./space.ts";
 
 /** What an answer not dealt yet is dealt from. */
 export interface Undealt {
   readonly dealtFrom: RandomState;
 }
-
-/** The name of a kind of clue, or of a dealt partition: a key of
- * {@link Clues}. */
-export type ClueKind = string;
-
-/** A board's clues by kind, a list kind's as lists (Pattern's runs), its
- * dealt partitions by name, the sizes its params give beyond the grid's
- * (Star Battle's `stars`), and a clue at the board with fields, its `n`
- * entries a field (Boats' fleet): a compiled module's `Dealt`. */
-export type Clues = {
-  readonly [K in ClueKind]: ClueList | ListClues | Partition | number | FieldClue;
-};
-
-/** A clue at the board with fields: `n` entries, each field a list of them,
- * a list field's entries each a list (Crossing's digits, a trail's places). */
-export interface FieldClue {
-  readonly n: number;
-  readonly [field: string]:
-    | number
-    | readonly number[]
-    | readonly Int32Array[]
-    | readonly (readonly number[])[];
-}
-
-/** Whether a kind's clues are a clue at the board's records, not a list. */
-export const isFieldClue = (x: ClueList | FieldClue): x is FieldClue =>
-  !(x.at instanceof Int32Array);
 
 /** What a fill game's compiled module offers the engine. Its functions are
  * methods, or a method's type: each takes the module's own `Dealt`, which a
@@ -93,7 +64,7 @@ export interface FillModule {
     g: ArrayLike<number>,
     sp: GridSpace,
     grown: Grown,
-    given: Given,
+    given: Clues,
     pick?: (n: number) => number,
   ): Clues;
   /** The clues read off the dealt ones as a board loads (`deal.spelled`). */
@@ -503,7 +474,7 @@ export function newBoard(
   }
   const kind = module.play?.dealt ?? state?.given?.(module) ?? null;
   if (kind !== null) {
-    const given = dealt[kind] as ClueList;
+    const given = listOf(dealt, kind);
     given.at.forEach((c, k) => {
       values[c] = given.v[k];
       fixed[c] = 1;

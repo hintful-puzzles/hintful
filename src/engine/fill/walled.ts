@@ -3,8 +3,8 @@
  * of it.
  */
 
-import type { Partition } from "../solve/describe-runtime.ts";
 import { type FillModule, type SpaceOf, spaceOf } from "./board.ts";
+import { partitionOrNull } from "./clues.ts";
 
 /** The partition a board draws as walls and fills, by name: its boxes,
  * else the first it deals. */
@@ -22,11 +22,10 @@ export const walledPlayedWhole = (module: FillModule): boolean =>
  * first it deals; null where it has neither, or the partition is one a
  * variation deals and the board is without it. */
 export function walledParts(module: FillModule, b: SpaceOf): ArrayLike<number> | null {
-  const dealt = b.dealt as Readonly<Record<string, unknown>>;
   const name = walledName(module);
   if (name === null) return null;
-  const parts = dealt[name] as Partition | undefined;
-  if (parts !== undefined) return parts.of;
+  const parts = partitionOrNull(b.dealt, name);
+  if (parts !== null) return parts.of;
   if (module.boxes === undefined) return null;
   const sp = spaceOf(module, b);
   return Int32Array.from(sp.cells, (c) => sp.boxes.indexOf(sp.boxOf[c]));

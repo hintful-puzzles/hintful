@@ -36,7 +36,7 @@ import {
   arrowValue,
   arrowWay,
 } from "../arrow-clue.ts";
-import type { ClueKind, Clues } from "../board.ts";
+import { type ClueKind, type Clues, partitionOrNull } from "../clues.ts";
 import {
   type ClueMax,
   type FillDeal,
@@ -372,7 +372,7 @@ function readStream(
   const number = (
     kind: string,
     e: number,
-    max = maxOf(clueMax, kind, sp, e, out as Clues),
+    max = maxOf(clueMax, kind, sp, e, out),
     shift = 0,
   ) => {
     const least = deal.least?.[kind] ?? 0;
@@ -389,7 +389,7 @@ function readStream(
     own: own ?? null,
     text,
     number,
-    ownMax: (e) => maxOf(clueMax, own as ClueKind, sp, e, out as Clues),
+    ownMax: (e) => maxOf(clueMax, own as ClueKind, sp, e, out),
     rim,
     topNumberCode: Math.max(-1, ...codes.numbers.keys()),
   };
@@ -612,8 +612,7 @@ export const stream: SegmentKind<StreamSegment> = {
           ? listOf(seg.digits)
           : atFirstCells(
               listOf(seg.digits),
-              (dealt[partitionOfKind(deal, seg.digits)] as Partition | undefined) ??
-                null,
+              partitionOrNull(dealt, partitionOfKind(deal, seg.digits)),
               sp,
             );
     const codes = codesOf(seg);
@@ -704,8 +703,8 @@ export const stream: SegmentKind<StreamSegment> = {
     // partition (Solo's Killer totals, upstream reading one anywhere in its
     // cage); read at most its part's largest.
     const kind = seg.digits;
-    const parts = out[partitionOfKind(deal, seg.digits)] as Partition | undefined;
-    if (parts === undefined) {
+    const parts = partitionOrNull(out, partitionOfKind(deal, seg.digits));
+    if (parts === null) {
       out[kind] = clueList([], [], 0);
       return;
     }

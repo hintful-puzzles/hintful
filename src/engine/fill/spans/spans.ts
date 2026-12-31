@@ -11,7 +11,8 @@ import {
   describedSpace,
   type GridSpace,
 } from "../../solve/describe-runtime.ts";
-import type { ClueKind, FillBoard, FillModule } from "../board.ts";
+import type { FillBoard, FillModule } from "../board.ts";
+import { type ClueKind, listOf } from "../clues.ts";
 import type { FillPlay } from "../play.ts";
 import { boardSlot } from "../state.ts";
 
@@ -46,7 +47,7 @@ const found = new WeakMap<ClueList, Spans>();
 
 /** The lines of board `board` of `module`'s. */
 export function spansOf(module: FillModule, board: FillBoard): Spans {
-  const list = board.dealt[module.play?.spans?.clue as ClueKind] as ClueList;
+  const list = listOf(board.dealt, module.play?.spans?.clue as ClueKind);
   const known = found.get(list);
   if (known !== undefined) return known;
   const spans = linesBetween(spaceFor(module, board), list);
@@ -114,7 +115,7 @@ export const limitOn = (board: FillBoard, span: Span, most: number): number => {
 /** Whether the island at `c` is marked done, which locks its lines. */
 export function lockedAt(play: FillPlay, board: FillBoard, c: number): boolean {
   const kind = play.spans?.clue ?? "";
-  const list = board.dealt[kind] as ClueList;
+  const list = listOf(board.dealt, kind);
   const k = list.at.indexOf(c);
   return k >= 0 && board.done[kind]?.[k] === 1;
 }

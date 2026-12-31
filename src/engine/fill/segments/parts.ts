@@ -1,11 +1,7 @@
 /** The `parts` segment: a clue a part of a partition read before it. */
 
-import {
-  type ClueList,
-  clueList,
-  type Partition,
-} from "../../solve/describe-runtime.ts";
-import type { Clues } from "../board.ts";
+import { type ClueList, clueList } from "../../solve/describe-runtime.ts";
+import { partitionIn } from "../clues.ts";
 import { codeSaid } from "./code-said.ts";
 import { type Decoding, maxOf, type SegmentKind } from "./segment.ts";
 
@@ -33,7 +29,7 @@ const codesOf = (seg: PartsSegment) =>
 export const parts: SegmentKind<PartsSegment> = {
   encode(seg, { dealt, listOf }) {
     let out = seg.before ?? "";
-    const { cells } = dealt[seg.parts] as Partition;
+    const { cells } = partitionIn(dealt, seg.parts);
     const codes = codesOf(seg);
     for (const r of byFirstCell(cells)) {
       const written = codes.flatMap(({ code, kind }) => {
@@ -49,7 +45,7 @@ export const parts: SegmentKind<PartsSegment> = {
   },
   decode(seg: PartsSegment, { r, deal, sp, clueMax, out }: Decoding) {
     if (seg.before !== undefined) r.expect(seg.before);
-    const { cells } = out[seg.parts] as Partition;
+    const { cells } = partitionIn(out, seg.parts);
     const codes = codesOf(seg);
     const read = new Map<string, { at: number[]; v: number[] }>(
       codes.map((c) => [c.kind, { at: [], v: [] }]),
@@ -60,7 +56,7 @@ export const parts: SegmentKind<PartsSegment> = {
       if (code === undefined) r.char(() => false);
       const { kind } = code as { kind: string };
       const least = deal.least?.[kind] ?? 0;
-      const max = maxOf(clueMax, kind, sp, part, out as Clues);
+      const max = maxOf(clueMax, kind, sp, part, out);
       const got = read.get(kind) as { at: number[]; v: number[] };
       got.at.push(part);
       got.v.push(r.int(least, max));

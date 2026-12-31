@@ -9,7 +9,7 @@ import { within } from "../../game-id/settings/bounds.ts";
 import { choiceOf } from "../../game-id/settings/choice.ts";
 import { isOn } from "../../game-id/settings/settings.ts";
 import { isUnder } from "../../game-id/settings/under.ts";
-import type { ClueKind } from "../board.ts";
+import type { ClueKind } from "../clues.ts";
 import type { FillDeal, FillParams } from "../game-id.ts";
 import { symmetricOf } from "../params/settings.ts";
 

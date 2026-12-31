@@ -15,7 +15,8 @@ import {
   DESC_TOO_SHORT,
 } from "../../contract/desc-error.ts";
 import { regionNumbers } from "../../generate/divide.ts";
-import { type Squares, squares as squaresOf } from "../../solve/describe-runtime.ts";
+import { squares as squaresOf } from "../../solve/describe-runtime.ts";
+import { squaresIn } from "../clues.ts";
 import { partitionOf, type SegmentKind } from "./segment.ts";
 
 export type BordersSegment = { readonly borders: string };
@@ -40,7 +41,7 @@ const letter = (run: number): string => String.fromCharCode(96 + run);
 
 export const borders: SegmentKind<BordersSegment> = {
   encode(seg, { dealt }) {
-    const sq = dealt[seg.borders] as Squares;
+    const sq = squaresIn(dealt, seg.borders);
     const { w, h, of } = sq;
     let out = "";
     let run = 1;

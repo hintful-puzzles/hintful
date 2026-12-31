@@ -7,6 +7,7 @@
 
 import { type AnswerReading, checked, status } from "./answer.ts";
 import { type FillBoard, type FillModule, ruledValues, spaceOf } from "./board.ts";
+import { clueCount } from "./clues.ts";
 import { stateOf } from "./states.ts";
 
 /** How many clues are not yet met. One is met where its meaning holds of the
@@ -30,7 +31,7 @@ function cluesLeft(
   );
   let left = 0;
   for (const [kind, met] of Object.entries(module.clueMet ?? {})) {
-    const { length } = (board.dealt[kind] as { at: ArrayLike<number> }).at;
+    const length = clueCount(board.dealt, kind);
     for (let k = 0; k < length; k++) {
       undecided = false;
       if (!met(g, sp, board.dealt, k) || undecided) left++;

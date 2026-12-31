@@ -6,29 +6,23 @@
 
 import type { Grid } from "../board/grid/index.ts";
 import { outlineOn, outlineStore } from "../solve/describe-runtime/outline.ts";
-import type { ClueList } from "../solve/describe-runtime.ts";
 import {
   blocks,
   describedSpace,
   type GridSpace,
-  type Partition,
   tilingSpace,
 } from "../solve/describe-runtime.ts";
-import type { ClueKind, Clues, FillModule } from "./board.ts";
+import type { FillModule } from "./board.ts";
+import { type Clues, partitionOrNull, sizeIn } from "./clues.ts";
 import { modeSpace } from "./mode-spaces.ts";
 import { partsStore } from "./parts-space.ts";
-
-/** The clues of kind `kind`, which the caller knows is a clue kind and not a
- * partition. */
-export const listOf = (dealt: Clues, kind: ClueKind): ClueList =>
-  dealt[kind] as ClueList;
 
 /** What a board's space is built from: its stored size, its clues, among
  * them the sizes its params give beyond the grid's, and its variations. */
 export interface SpaceOf {
   readonly w: number;
   readonly h: number;
-  readonly dealt: unknown;
+  readonly dealt: Clues;
   readonly variations: readonly string[];
   readonly tiling?: Grid;
 }
@@ -64,20 +58,17 @@ export function spaceOf(module: FillModule, b: SpaceOf): GridSpace {
   const { boxes } = module;
   if (boxes === undefined)
     return describedSpace(units, b.w, b.h, [], module.edgeGeometry);
-  const sizes = b.dealt as Readonly<Record<string, unknown>>;
-  const dealt = sizes[boxes.name] as Partition | undefined;
-  if (dealt !== undefined) return describedSpace(units, b.w, b.h, dealt.cells);
+  const dealt = partitionOrNull(b.dealt, boxes.name);
+  if (dealt !== null) return describedSpace(units, b.w, b.h, dealt.cells);
   // Before the deal divides it, a board has no boxes yet.
   if (
     boxes.blocks === undefined ||
     (boxes.dealtBy !== undefined && b.variations.includes(boxes.dealtBy))
   )
     return describedSpace(units, b.w, b.h);
-  const [bw, bh] = boxes.blocks.map((a) => {
-    const v = typeof a === "number" ? a : sizes[a];
-    if (typeof v !== "number") throw new Error(`boxes: no size ${a} on the board`);
-    return v;
-  });
+  const [bw, bh] = boxes.blocks.map((a) =>
+    typeof a === "number" ? a : sizeIn(b.dealt, a),
+  );
   if (bw * bh !== b.w || b.w !== b.h)
     throw new Error(`boxes: blocks ${bw} by ${bh} do not tile a ${b.w}x${b.h} board`);
   return describedSpace(units, b.w, b.h, blocks(bw, bh));

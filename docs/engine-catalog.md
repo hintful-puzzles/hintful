@@ -1894,6 +1894,11 @@ The board (`board.ts`) holds the description's own
 values in the space's own order, one mark a cell and the dealt clues, so
 the ladder reads it with no adapter. `edit.ts` is the one move, and
 `answer.ts` the hooks that judge a board against its answer and its rules.
+**A clue is read by its shape, through `clues.ts`** (`listOf`, `partitionIn`,
+`recordsIn` and the rest), never by a cast of `board.dealt[kind]`: a reader
+throws naming the kind where the board holds another shape or none, and
+`partitionOrNull` is for a partition the board may be without. Code handed any
+kind of clue asks `placesIn` or `clueCount`.
 `play.ts` is what the description's `play:` declares (`FillPlay`), and the
 engine's `FillUi`; `buttons.ts` is a board of buttons' input built from
 them, and `numbers.ts` a board of numbers'. On a board of numbers, `glyphs.ts` is how a board's values are

@@ -14,8 +14,8 @@
  */
 
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { ClueKind } from "./board.ts";
-import { type Clues, type FillBoard, listOf } from "./board.ts";
+import type { FillBoard } from "./board.ts";
+import { type ClueKind, type Clues, listOf } from "./clues.ts";
 import { type ClueMax, type FillDeal, kindsAt } from "./game-id.ts";
 
 /** Where a board's discs sit; the compiler refuses clues at both. */

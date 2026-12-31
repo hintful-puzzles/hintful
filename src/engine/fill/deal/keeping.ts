@@ -9,15 +9,17 @@ import {
   clueList,
   type GridSpace,
 } from "../../solve/describe-runtime.ts";
-import type { ClueKind } from "../board.ts";
-import { type Clues, type FieldClue, isFieldClue } from "../board.ts";
+import {
+  type ClueKind,
+  type Clues,
+  clueCount,
+  isFieldClue,
+  keptRecords,
+  listOf,
+} from "../clues.ts";
 import { elementCount, type FillDeal } from "../game-id.ts";
 
 export const byIndex = (a: number, b: number): number => a - b;
-
-/** How many clues a kind holds: a list's, or a clue at the board's records. */
-const countOf = (x: ClueList | FieldClue): number =>
-  isFieldClue(x) ? x.n : x.at.length;
 
 /** The indices of a list's clues. */
 export const shownOf = (list: ClueList): number[] => Array.from(list.at.keys());
@@ -26,8 +28,7 @@ export const shownOf = (list: ClueList): number[] => Array.from(list.at.keys());
  * kinds in turn, and after the last where they end. */
 export function offsetsOf(clues: Clues, kinds: readonly string[]): number[] {
   const out = [0];
-  for (const k of kinds)
-    out.push(out[out.length - 1] + countOf(clues[k] as ClueList | FieldClue));
+  for (const k of kinds) out.push(out[out.length - 1] + clueCount(clues, k));
   return out;
 }
 
@@ -64,7 +65,7 @@ function turningTo(
   shown: readonly number[],
   to: number,
 ): Clues {
-  const all = clues[kind] as ClueList;
+  const all = listOf(clues, kind);
   const of = new Set(shown);
   return {
     ...clues,
@@ -84,18 +85,14 @@ export function keepingOf(
   shown: readonly number[],
   elements: number,
 ): Clues {
-  const all = clues[kind] as ClueList | FieldClue;
+  const records = clues[kind];
   // A clue at the board keeps its records shown, each field's entry.
-  if (isFieldClue(all))
+  if (isFieldClue(records))
     return {
       ...clues,
-      [kind]: Object.fromEntries([
-        ["n", shown.length],
-        ...Object.entries(all)
-          .filter(([f]) => f !== "n")
-          .map(([f, xs]) => [f, shown.map((i) => (xs as readonly number[])[i])]),
-      ]),
+      [kind]: keptRecords(records, shown),
     };
+  const all = listOf(clues, kind);
   return {
     ...clues,
     [kind]: clueList(
@@ -113,7 +110,5 @@ export function hidesAny(
   sp: GridSpace,
   kind: string,
 ): boolean {
-  return (
-    countOf(clues[kind] as ClueList | FieldClue) < elementCount(deal, sp, clues, kind)
-  );
+  return clueCount(clues, kind) < elementCount(deal, sp, clues, kind);
 }

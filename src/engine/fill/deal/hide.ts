@@ -8,7 +8,7 @@
 import { shuffle } from "../../board/shuffle.ts";
 import { orbitOf } from "../../board/symmetry.ts";
 import type { ClueList } from "../../solve/describe-runtime.ts";
-import type { ClueKind, Clues } from "../board.ts";
+import { type ClueKind, type Clues, listOf } from "../clues.ts";
 import { cluesRead } from "./clues-read.ts";
 import type { DealContext } from "./context.ts";
 import { byIndex, keepingAll, offsetsOf } from "./keeping.ts";
@@ -117,7 +117,7 @@ function allShown({ hide }: DealContext, clues: Clues): number[] {
 function dealtShown(cx: DealContext, clues: Clues): number[] {
   const all = allShown(cx, clues);
   if (cx.hide.symmetry === "none") return all;
-  const list = clues[cx.hide.kind as ClueKind] as ClueList;
+  const list = listOf(clues, cx.hide.kind as ClueKind);
   return all.filter((i) => i >= list.at.length || orbitClues(cx, list, i) !== null);
 }
 
@@ -142,7 +142,7 @@ function holds({ cx, lasts }: HideCx, clues: Clues, shown: readonly number[]): b
   if (lasts.length === 0) return true;
   const offsets = offsetsOf(clues, kinds);
   return lasts.every((n) => {
-    const list = clues[kinds[n]] as ClueList;
+    const list = listOf(clues, kinds[n]);
     const unseen = new Set(list.v);
     for (const i of shown)
       if (i >= offsets[n] && i < offsets[n + 1]) unseen.delete(list.v[i - offsets[n]]);
@@ -185,7 +185,7 @@ function groupsOf(
   const out: number[][] = [];
   for (const u of units) {
     const k = offsets.findLastIndex((o) => o <= u[0]);
-    const list = clues[kinds[k]] as ClueList;
+    const list = listOf(clues, kinds[k]);
     if (grouped.has(u[0])) continue;
     const group = new Set<number>();
     for (const c of hideTogether(cx.sp, read, kinds[k], list.at[u[0] - offsets[k]])) {
@@ -209,7 +209,7 @@ function keptOf(cx: DealContext, clues: Clues): Set<number> {
   const read = withSizes(cx, clues);
   for (const [n, k] of kinds.entries()) {
     if (whole.includes(k)) continue;
-    const list = clues[k] as ClueList;
+    const list = listOf(clues, k);
     for (const [i, at] of list.at.entries())
       if (hideKeep(cx.sp, read, k, at)) {
         out.add(offsets[n] + i);
@@ -240,7 +240,7 @@ function unitsOf(
   const kept = keptOf(cx, clues);
   const shown = kept.size === 0 ? allShown : allShown.filter((i) => !kept.has(i));
   if (symmetry === "none") return shown.map((i) => [i]);
-  const list = clues[kind as ClueKind] as ClueList;
+  const list = listOf(clues, kind as ClueKind);
   const of = new Set(shown);
   const out: number[][] = [];
   for (const i of shown) {
@@ -266,8 +266,8 @@ function leaderOf(
     const k = offsets.findLastIndex((o) => o <= i);
     const a = afterOf[k];
     if (a < 0) return -1;
-    const at = (clues[kinds[k]] as ClueList).at[i - offsets[k]];
-    const j = (clues[kinds[a]] as ClueList).byAt[at];
+    const at = listOf(clues, kinds[k]).at[i - offsets[k]];
+    const j = listOf(clues, kinds[a]).byAt[at];
     return j < 0 ? -1 : offsets[a] + j;
   };
 }
@@ -309,7 +309,7 @@ function ranked(cx: DealContext, clues: Clues, units: number[][]): number[][] {
     const read = withSizes(cx, clues);
     const rank = (u: readonly number[]): number => {
       const k = kindOf(u);
-      const list = clues[kinds[k]] as ClueList;
+      const list = listOf(clues, kinds[k]);
       // By the tier asked for, at each tier the hide goes through.
       return hideRank(cx.sp, read, kinds[k], list.at[u[0] - offsets[k]], cx.p.diff);
     };

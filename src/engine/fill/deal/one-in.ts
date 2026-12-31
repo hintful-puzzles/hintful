@@ -11,12 +11,8 @@
 
 import { randomUpto } from "../../random/index.ts";
 import { DEALING_BUDGET } from "../../solve/answer-search.ts";
-import {
-  type ClueList,
-  clueList,
-  type GridSpace,
-} from "../../solve/describe-runtime.ts";
-import type { Clues } from "../board.ts";
+import { clueList, type GridSpace } from "../../solve/describe-runtime.ts";
+import { type Clues, listOf } from "../clues.ts";
 import { searchedPositions } from "../search.ts";
 import type { DealContext } from "./context.ts";
 
@@ -57,7 +53,7 @@ function movedClue(
   value: (without: Clues) => number | null,
   n: number,
 ): Clues | null {
-  const list = clues[kind] as ClueList;
+  const list = listOf(clues, kind);
   const i = list.byAt[from];
   if (i < 0) return clues;
   const v = value({ ...clues, [kind]: clueList([], [], n) });
@@ -109,7 +105,7 @@ export function oneInMended(
     // its own group a move may take it to.
     const strayed: { kind: string; i: number; to: number[] }[] = [];
     for (const [kind, { group }] of Object.entries(oneIn)) {
-      const list = clues[kind] as ClueList;
+      const list = listOf(clues, kind);
       for (const [i, at] of list.at.entries()) {
         const theirs = new Set(group(other, sp, at));
         const to = group(g, sp, at).filter((c) => !theirs.has(c));
@@ -118,7 +114,7 @@ export function oneInMended(
     }
     if (strayed.length === 0) return null;
     const { kind, i, to } = strayed[randomUpto(rs, strayed.length)];
-    const from = (clues[kind] as ClueList).at[i];
+    const from = listOf(clues, kind).at[i];
     const at = to[randomUpto(rs, to.length)];
     let next = movedClue(
       clues,

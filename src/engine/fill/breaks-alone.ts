@@ -2,7 +2,7 @@
 
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { FillBoard, FillModule } from "./board.ts";
-import { listOf } from "./space.ts";
+import { listOf } from "./clues.ts";
 
 /**
  * Whether a rule breaks in group `G` of the values `g` on board `b`, its

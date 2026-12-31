@@ -31,7 +31,8 @@ import {
 import type { Point } from "../../contract/types.ts";
 import { type Judging, judgeWalked } from "../../hint/move-judge.ts";
 import { type FactGraph, placeNotes } from "../../solve/fact-graph.ts";
-import type { ClueKind, FillBoard } from "../board.ts";
+import type { FillBoard } from "../board.ts";
+import { type ClueKind, listOf } from "../clues.ts";
 import { ASKED_EDGE } from "../marks.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import { marksOf } from "../solving.ts";
@@ -216,7 +217,7 @@ function planSteps(
 ): TilingStep[] {
   // The compiler holds a board that reasons to name its counts.
   const clue = module.play?.tiling?.autoRuleOut?.counts;
-  const list = board.dealt[clue as ClueKind] as ClueList;
+  const list = listOf(board.dealt, clue as ClueKind);
   const clueAt = (face: number): number => list.valueAt[face] ?? -1;
   const voice = (module as unknown as TiledWords).voice<Point>({
     kind: ASKED_EDGE,
@@ -330,8 +331,6 @@ function firingSteps(
   pl.line(p);
   journey(pl, lineStart);
 }
-
-type ClueList = { readonly valueAt: ArrayLike<number> };
 
 export type TilingHintModule = WalkedModule;
 

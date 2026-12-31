@@ -18,8 +18,8 @@ import {
   clueList,
   type GridSpace,
 } from "../../solve/describe-runtime.ts";
-import { type FillBoard, type FillModule, listOf, spaceOf } from "../board.ts";
-import type { Given } from "../game-id.ts";
+import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
+import { listOf } from "../clues.ts";
 import type { DugSays, ProbedSays } from "./hint.ts";
 import type { RowSays } from "./row-hint.ts";
 
@@ -98,7 +98,7 @@ function answered(module: FillModule, board: FillBoard): ClueList {
   if (probed === undefined || deriveClues === undefined || held === null)
     throw new Error("edit: the board probes nothing");
   // The sizes the params give are among the board's clues.
-  const all = deriveClues(held, spaceOf(module, board), {}, board.dealt as Given);
+  const all = deriveClues(held, spaceOf(module, board), {}, board.dealt);
   return listOf(all, probed.kind);
 }
 

@@ -12,9 +12,10 @@
 import { retryLimit } from "../../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import { dealUnreasonable } from "../../solve/answer-search.ts";
-import type { ClueList, GridSpace } from "../../solve/describe-runtime.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { encodeAnswer } from "../answer.ts";
-import type { ClueKind, Clues, FillBoard } from "../board.ts";
+import type { FillBoard } from "../board.ts";
+import { type ClueKind, type Clues, listOf } from "../clues.ts";
 import { encodeDesc } from "../desc.ts";
 import type { FillDeal, FillParams, givenOf } from "../game-id.ts";
 import { type ScatterSample, sampleAnswer } from "../sample.ts";
@@ -154,7 +155,7 @@ function mended(
  * clusters.c takes them off, so a board's answer need not keep them.
  */
 function unpaired(clues: Clues, kind: ClueKind, sp: GridSpace): Clues {
-  const list = clues[kind] as ClueList;
+  const list = listOf(clues, kind);
   const off = new Set<number>();
   for (const [i, c] of list.at.entries()) {
     if (off.has(i)) continue;

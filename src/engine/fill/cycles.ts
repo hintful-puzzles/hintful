@@ -10,7 +10,6 @@ import type { Point } from "../contract/types.ts";
 import { click, key, markAllPress, type PointerAction } from "../input/hint-gesture.ts";
 import { LEFT_BUTTON, PENCIL_MODE_BUTTON, RIGHT_BUTTON } from "../input/pointer.ts";
 import { joinToward } from "../render/piece.ts";
-import type { Partition } from "../solve/describe-runtime.ts";
 import {
   type FillBoard,
   type FillModule,
@@ -22,6 +21,7 @@ import {
   isCandidateMove,
   type Mark,
 } from "./candidates/candidate-hint.ts";
+import { partitionIn } from "./clues.ts";
 import { applyEdit, type Edit, wholeWrites } from "./edit.ts";
 import { boardGlyphs } from "./glyphs.ts";
 import type { NoteTakingUi } from "./note-taking-cell.ts";
@@ -70,7 +70,7 @@ const isStruck = (b: FillBoard, c: number, bit: number): boolean => {
 export function partOf(module: FillModule, b: FillBoard, c: number): readonly number[] {
   const part = module.play?.whole?.part;
   if (part === undefined) return [c];
-  const { cells, of } = b.dealt[part] as unknown as Partition;
+  const { cells, of } = partitionIn(b.dealt, part);
   return cells[of[c]] ?? [c];
 }
 

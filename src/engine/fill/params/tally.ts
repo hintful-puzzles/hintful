@@ -10,6 +10,7 @@ import type {
   SettingField,
   SettingKind,
 } from "../../game-id/settings/setting.ts";
+import type { FieldClue } from "../clues.ts";
 import type { FillDeal, FillParams } from "../game-id.ts";
 
 /**
@@ -56,10 +57,7 @@ export const tallyIn = (deal: FillDeal): TallySetting | null =>
   deal.settings.find((s): s is TallySetting => s.kind === "tally") ?? null;
 
 /** The board clue the tally of `p` is: each length and its count. */
-export const tallyClue = (
-  t: TallySetting,
-  p: FillParams,
-): Readonly<Record<string, number | readonly number[]>> => {
+export const tallyClue = (t: TallySetting, p: FillParams): FieldClue => {
   const counts = tallyOf(t, p);
   return {
     n: counts.length,

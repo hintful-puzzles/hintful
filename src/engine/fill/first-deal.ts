@@ -10,12 +10,12 @@
 import { type RandomState, randomCopy } from "../random/index.ts";
 import {
   boardSizeOf,
-  type Clues,
   type FillBoard,
   type FillModule,
   type LadderedFillModule,
   paramSpaceOf,
 } from "./board.ts";
+import { sizeIn } from "./clues.ts";
 import { mendedAnswer } from "./deal/mend-held.ts";
 import { encodeDesc } from "./desc.ts";
 import { type FillDeal, type FillParams, givenOf } from "./game-id.ts";
@@ -37,7 +37,7 @@ export function seedDesc(
   from: RandomState,
 ): string {
   const sp = paramSpaceOf(module, p);
-  const given = givenOf(deal, p) as Clues;
+  const given = givenOf(deal, p);
   return encodeDesc(module, deal, sp, given, {
     squares: boardSizeOf(module, p),
     undealt: { dealtFrom: from },
@@ -58,7 +58,7 @@ export function dealRound(
   const { count, of, rest } = segmentOf(deal);
   if (of === undefined || rest === undefined)
     throw new Error("first deal: the deal names no values to deal");
-  const n = (board.dealt as Readonly<Record<string, number>>)[count];
+  const n = sizeIn(board.dealt, count);
   const clear = new Set([c, ...touching(w, h, c)]);
   const open = Array.from(board.values.keys()).filter((p) => !clear.has(p));
   if (n > open.length) throw new Error(`first deal: no room for ${n} round ${c}`);

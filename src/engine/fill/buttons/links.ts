@@ -4,7 +4,8 @@
 
 import { type GridDrag, LEFT_BUTTON } from "../../input/pointer.ts";
 import { type ClueList, clueAt } from "../../solve/describe-runtime.ts";
-import { type FillBoard, listOf } from "../board.ts";
+import type { FillBoard } from "../board.ts";
+import { listOf } from "../clues.ts";
 import type { Edit } from "../edit.ts";
 import type { ButtonPlay } from "./buttons.ts";
 

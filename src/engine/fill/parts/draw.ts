@@ -36,9 +36,9 @@ import {
 import { type RingClear, textBox } from "../../render/ring.ts";
 import { TileCache } from "../../render/tile-cache.ts";
 import { sweepRanks, WIN_LEAD, WIN_NONE } from "../../render/win-wave.ts";
-import type { Squares } from "../../solve/describe-runtime.ts";
 import { rulesOf } from "../answer.ts";
 import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
+import { squaresIn } from "../clues.ts";
 import { encodeDesc } from "../desc.ts";
 import { pointerHolds } from "../extras.ts";
 import type { FillParams } from "../game-id.ts";
@@ -305,7 +305,7 @@ export function geometryOfParts(
     const key = b.dealt as object;
     let got = made.get(key);
     if (got === undefined) {
-      const map = b.dealt[parts.of] as unknown as Squares;
+      const map = squaresIn(b.dealt, parts.of);
       // Upstream seeds the smoothing with the ID, which the board's clues
       // write again.
       got = partsGeometry(map, encodeDesc(module, deal, spaceOf(module, b), b.dealt));

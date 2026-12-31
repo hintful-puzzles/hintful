@@ -21,8 +21,7 @@ import type { StatedKinds } from "../hint/stated.ts";
 import type { PairIndex } from "../render/piece.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
-import { type ClueList, MARK, PLACE, STRIKE_EDGE } from "../solve/describe-runtime.ts";
-import type { Clues } from "./board.ts";
+import { MARK, PLACE, STRIKE_EDGE } from "../solve/describe-runtime.ts";
 import {
   asDealt,
   type FillBoard,
@@ -32,6 +31,7 @@ import {
   spaceOf,
 } from "./board.ts";
 import type { CandidateFillHint } from "./candidates.ts";
+import { type Clues, listOf } from "./clues.ts";
 import { discPoint } from "./discs.ts";
 import { besideAlone } from "./edge-alone.ts";
 import { elementAtPoint, pointOfElement } from "./edge-target.ts";
@@ -127,7 +127,7 @@ export function linkedCell(
   links: { readonly clue: string },
   q: number,
 ): number {
-  return (board.dealt[links.clue] as ClueList).at[q];
+  return listOf(board.dealt, links.clue).at[q];
 }
 
 /** The member of the pair each value's piece is, where every value's piece
@@ -666,7 +666,7 @@ function showsOf(
   const said = module.deal?.said;
   const at = y * b.w + x;
   const values = (module.numbers ?? []).flatMap((kind) => {
-    const list = b.dealt[kind] as ClueList;
+    const list = listOf(b.dealt, kind);
     const v = list.valueAt[at];
     return v < 0 ? [] : [{ kind, v }];
   });

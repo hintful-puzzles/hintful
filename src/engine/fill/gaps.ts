@@ -13,8 +13,8 @@ import {
   type EdgePainter,
 } from "../render/pieces/edge.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { ClueKind } from "./board.ts";
-import { type FillBoard, listOf } from "./board.ts";
+import type { FillBoard } from "./board.ts";
+import { type ClueKind, listOf } from "./clues.ts";
 import type { FillPlay } from "./play.ts";
 
 /** The clue in the gap of edge `e`: the index of its kind among `play.gaps`'

@@ -10,7 +10,7 @@
 import { isUnder } from "../../game-id/settings/under.ts";
 import { type ClueList, clueList } from "../../solve/describe-runtime.ts";
 import { matching } from "../../solve/latin.ts";
-import type { Clues } from "../board.ts";
+import { type Clues, listOf } from "../clues.ts";
 import type { DealContext } from "./context.ts";
 import type { Hide } from "./hide.ts";
 import { offsetsOf } from "./keeping.ts";
@@ -64,7 +64,7 @@ export function movedOut(
   const { moveOnto } = module;
   if (move === undefined || moveOnto === undefined)
     throw new Error("deal move: nothing says where a clue may go");
-  const from = clues[move.from] as ClueList;
+  const from = listOf(clues, move.from);
   const offsets = offsetsOf(clues, cx.hide.kinds);
   const k = cx.hide.kinds.indexOf(move.from);
   const kept = hide.keptOf(clues);

@@ -12,13 +12,14 @@ import type { Point } from "../../contract/types.ts";
 import { throughWhere } from "./lines.ts";
 
 /** The lines of a board, each by the pegs at its ends, the lesser first, and
- * the lines that cross over it. A peg is `y * w + x` on a board `w` wide. */
-export interface LaidLines {
+ * the lines that cross over it. A peg is `y * w + x` on a board `w` wide. A
+ * type and not an interface, which a clue at the board's fields would refuse. */
+export type LaidLines = {
   readonly n: number;
   readonly a: readonly number[];
   readonly b: readonly number[];
   readonly above: readonly (readonly number[])[];
-}
+};
 
 /** The peg `i` of a board `w` pegs wide. */
 export const pegPoint = (w: number, i: number): Point => ({

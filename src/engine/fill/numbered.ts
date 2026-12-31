@@ -6,9 +6,10 @@
 
 import { pieceThrough, squareEdges } from "../board/square-edges.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
-import { type ClueList, PLACE } from "../solve/describe-runtime.ts";
+import { PLACE } from "../solve/describe-runtime.ts";
 import { cellsOfFacts, type Taken } from "../solve/ladder-walk.ts";
 import { type FillBoard, type FillModule, spaceOf, takesAt } from "./board.ts";
+import { listOf } from "./clues.ts";
 import type { NumberedLines } from "./line-ahead.ts";
 
 /** Board `b`'s lines, the edges holding `line`, through the numbers of the
@@ -21,7 +22,7 @@ export function numberedLines(
 ): NumberedLines {
   const g = squareEdges(b.w, b.h);
   const sp = spaceOf(module, b);
-  const list = b.dealt[clue] as ClueList;
+  const list = listOf(b.dealt, clue);
   return {
     g,
     lined: (e) => b.values[sp.edgeOf(g.a[e], g.b[e])] === line,
@@ -49,7 +50,7 @@ export function lineContinuity(
   writes(taken: Taken): number[];
 } {
   const g = squareEdges(b.w, b.h);
-  const list = b.dealt[clue] as ClueList;
+  const list = listOf(b.dealt, clue);
   const lined = (e: number) => m.grid[m.sp.edgeOf(g.a[e], g.b[e])] === line;
   /** The lowest number on each cell's piece of line. */
   const numbersOf = (cells: readonly number[]): number[] =>

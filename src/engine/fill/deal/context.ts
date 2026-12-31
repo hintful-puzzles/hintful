@@ -16,18 +16,12 @@ import {
 } from "../../solve/describe-runtime/outline.ts";
 import type { GridSpace, Partition } from "../../solve/describe-runtime.ts";
 import { clueList, tilingSpace } from "../../solve/describe-runtime.ts";
-import {
-  boardSizeOf,
-  type Clues,
-  type FillBoard,
-  newBoard,
-  paramSpaceOf,
-} from "../board.ts";
+import { boardSizeOf, type FillBoard, newBoard, paramSpaceOf } from "../board.ts";
+import type { Clue, Clues } from "../clues.ts";
 import {
   type ClueMax,
   type FillDeal,
   type FillParams,
-  type Given,
   givenOf,
   sizesOf,
 } from "../game-id.ts";
@@ -53,7 +47,7 @@ export type DealtFillModule = SearchedFillModule &
       g: ArrayLike<number>,
       sp: GridSpace,
       grown: Grown,
-      given: Given,
+      given: Clues,
       /** A random one of `n`, which a kind dealt one in each group is put at
        * (`deal.oneIn`). */
       pick?: (n: number) => number,
@@ -135,7 +129,7 @@ export interface DealBase {
    * `sp` is; absent on a board of squares. */
   readonly tiling?: Grid;
   readonly variations: readonly string[];
-  readonly given: Given;
+  readonly given: Clues;
   board(clues: Clues): FillBoard;
   /** Whether the ladder up to `cap` finishes the board of `clues`. */
   finishes(clues: Clues, cap: number | Parameters<typeof solveBoard>[2]): boolean;
@@ -173,8 +167,8 @@ export function givenBy(
   deal: FillDeal,
   p: FillParams,
   sp: GridSpace,
-): Given {
-  let given: Record<string, unknown> = { ...givenOf(deal, p) };
+): Clues {
+  let given: Record<string, Clue> = { ...givenOf(deal, p) };
   const { outline } = deal;
   if (outline !== undefined && offByParams(outline) !== null) {
     const on = outlineOn(outline, sizesOf(p), variationsOf(p));
@@ -186,8 +180,8 @@ export function givenBy(
     );
   }
   if (module.readSizes !== undefined)
-    given = { ...given, ...module.readSizes(sp, given as unknown as Clues) };
-  return given as Given;
+    given = { ...given, ...module.readSizes(sp, given) };
+  return given;
 }
 
 export function dealBase(

@@ -30,6 +30,7 @@ import {
 } from "../../solve/describe-runtime.ts";
 import { type SquareTiling, squareTiling } from "../../solve/square-tiling.ts";
 import type { FillBoard, FillModule } from "../board.ts";
+import { type Clues, listOf, sizeIn } from "../clues.ts";
 import type { Edit } from "../edit.ts";
 import { boardSlot } from "../state.ts";
 
@@ -95,22 +96,22 @@ export function turnedGeometry(w: number, h: number, wraps: boolean): TurnedGeom
 }
 
 /** Whether the sides of a board dealt `dealt` meet round its edge. */
-export function wrapsOf(module: FillModule, dealt: unknown): boolean {
+export function wrapsOf(module: FillModule, dealt: Clues): boolean {
   const name = module.play?.turns?.wraps;
   if (name === undefined) throw new Error("play turns: no board of turned pieces");
-  return (dealt as Readonly<Record<string, number>>)[name] === 1;
+  return sizeIn(dealt, name) === 1;
 }
 
 export const geometryOfBoard = (
   module: FillModule,
-  b: { readonly w: number; readonly h: number; readonly dealt: unknown },
+  b: { readonly w: number; readonly h: number; readonly dealt: Clues },
 ): TurnedGeometry => turnedGeometry(b.w, b.h, wrapsOf(module, b.dealt));
 
 /** A board of turned pieces' own space, its squares as a tiling whether or not
  * they wrap; `null` on another board. */
 export const turnedSpace = (
   module: FillModule,
-  b: { readonly w: number; readonly h: number; readonly dealt: unknown },
+  b: { readonly w: number; readonly h: number; readonly dealt: Clues },
 ): GridSpace | null =>
   module.play?.turns === undefined ? null : geometryOfBoard(module, b).sp;
 
@@ -181,8 +182,8 @@ export function turnedClues(
 }
 
 /** A board's pieces as dealt, none turned or locked. */
-export function startTurned(dealt: unknown): Turned {
-  const start = (dealt as Readonly<Record<string, ClueList>>)[START];
+export function startTurned(dealt: Clues): Turned {
+  const start = listOf(dealt, START);
   return { tiles: Uint8Array.from(start.valueAt, (v) => Math.max(v, 0)), spun: null };
 }
 
@@ -199,9 +200,8 @@ export function turnedOf(b: FillBoard): Turned {
 export function wallsOf(module: FillModule, b: FillBoard): Uint8Array {
   const g = geometryOfBoard(module, b);
   const kind = module.play?.turns?.wall as string;
-  const dealt = b.dealt as Readonly<Record<string, { readonly at: ArrayLike<number> }>>;
   const out = new Uint8Array(b.w * b.h);
-  const walled = new Set(Array.from(dealt[kind].at));
+  const walled = new Set(listOf(b.dealt, kind).at);
   for (let i = 0; i < out.length; i++)
     for (const d of DIRECTIONS) {
       const e = g.sideEdge[i * 16 + d];

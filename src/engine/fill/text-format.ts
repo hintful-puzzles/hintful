@@ -9,15 +9,10 @@ import {
   type EdgeValuePainter,
   type EdgeValuePainterName,
 } from "../render/pieces/edge-value.ts";
-import {
-  clueAt,
-  type ListClues,
-  listAt,
-  type Partition,
-  perPlace,
-} from "../solve/describe-runtime.ts";
+import { clueAt, listAt, perPlace } from "../solve/describe-runtime.ts";
 import type { AnswerReading } from "./answer.ts";
-import { type FillBoard, listOf } from "./board.ts";
+import type { FillBoard } from "./board.ts";
+import { listOf, listsOf, partitionOrNull } from "./clues.ts";
 import { discClueAt, signedText } from "./discs.ts";
 import { BALL_GLYPH } from "./glyphs.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
@@ -74,7 +69,7 @@ export function textFormat(reading: AnswerReading, board: FillBoard): string {
   const { w, h, dealt } = board;
   const listOfLine = (k: number): number[] => {
     for (const kind of kinds) {
-      const l = listAt(dealt[kind] as ListClues, k);
+      const l = listAt(listsOf(dealt, kind), k);
       if (l !== null) return Array.from(l);
     }
     return [];
@@ -273,8 +268,8 @@ function withPartClues(reading: AnswerReading, board: FillBoard, grid: string): 
   const { w, dealt } = board;
   // A board a variation's partition is not dealt on (Solo's cages, Killer's
   // alone) has no part clue.
-  const dealtParts = dealt[partition] as Partition | undefined;
-  if (dealtParts === undefined) return grid;
+  const dealtParts = partitionOrNull(dealt, partition);
+  if (dealtParts === null) return grid;
   const { cells } = dealtParts;
   const byFirst = new Map<number, string>();
   for (const kind of partClues.kinds) {

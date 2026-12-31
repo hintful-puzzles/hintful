@@ -6,7 +6,6 @@
 import type { DifficultyVerdict } from "../contract/difficulty.ts";
 import { CellMarks, WideCellMarks } from "../solve/cell-marks.ts";
 import type { FiringTally } from "../solve/deduction-fixpoint.ts";
-import type { ClueList } from "../solve/describe-runtime.ts";
 import {
   type Caps,
   type CompiledLadder,
@@ -25,6 +24,7 @@ import {
   type LadderedFillModule,
   spaceOf,
 } from "./board.ts";
+import { listOf } from "./clues.ts";
 import { domainMask, wideMost, wideOf } from "./domain.ts";
 import { aimedKind } from "./game-id.ts";
 import { meantValues, partsOf, stateOf } from "./states.ts";
@@ -72,7 +72,7 @@ export function marksOf(
   // the player draws none there, and it is the clue's.
   const aimed = aimedKind(module);
   if (aimed !== null)
-    (board.dealt[aimed] as ClueList).at.forEach((p, q) => {
+    listOf(board.dealt, aimed).at.forEach((p, q) => {
       const under = sp.centerCells[p];
       if (under.length === 1) marks.marked[under[0]] = q;
     });

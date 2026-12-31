@@ -15,6 +15,7 @@ import {
 import type { GridSpace, Partition } from "../../../solve/describe-runtime.ts";
 import { answerOf } from "../../answer.ts";
 import { type FillBoard, spaceOf } from "../../board.ts";
+import { partitionIn } from "../../clues.ts";
 import { shutAt, tallyPlaced } from "../../tally-display.ts";
 import type { FillSetup } from "../setup.ts";
 import {
@@ -70,7 +71,7 @@ export function joinsOf(cx: FillSetup, b: FillBoard): Int16Array {
   if (!keys.some(joins) && !keys.some(runs)) return out;
   const sp = spaceOf(module, b);
   const partOf = (name?: string) =>
-    name === undefined ? null : (b.dealt[name] as unknown as Partition);
+    name === undefined ? null : partitionIn(b.dealt, name);
   const pieces = partOf(module.play?.pieces?.in);
   if (pieces !== null) return partJoins(b, sp, pieces, joins);
   const whole = partOf(module.play?.whole?.part);

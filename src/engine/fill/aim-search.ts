@@ -12,9 +12,10 @@
 import { shuffle } from "../board/shuffle.ts";
 import type { RandomState } from "../random/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
-import { type ClueList, type GridSpace, opp } from "../solve/describe-runtime.ts";
+import { type GridSpace, opp } from "../solve/describe-runtime.ts";
 import { wallGroups } from "../solve/described-rules.ts";
 import type { FillBoard } from "./board.ts";
+import { listOf } from "./clues.ts";
 import { aimedKind } from "./game-id.ts";
 import type { FillPlay } from "./play.ts";
 
@@ -49,7 +50,7 @@ export function aimBranch(
   const kind = aimedKind(module);
   if (kind === null) return null;
   const mirrored = module.play?.links?.mirrored === true;
-  const at = (board.dealt[kind] as ClueList).at;
+  const at = listOf(board.dealt, kind).at;
   const lastOwner = ownersIn(module, sp, at, order.last);
   // The clue each square lies under, `-1` for none: a square under a clue
   // is that clue's, which the ladder marks, and no other's.

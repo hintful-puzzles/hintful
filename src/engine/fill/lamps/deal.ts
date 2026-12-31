@@ -11,7 +11,7 @@ import { drawRejected } from "../../contract/deal-census.ts";
 import { retryLimit } from "../../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import { encodeAnswer } from "../answer.ts";
-import type { Clues } from "../board.ts";
+import type { Clues } from "../clues.ts";
 import { type DealtFillModule, dealContext } from "../deal/context.ts";
 import { encodeDesc } from "../desc.ts";
 import type { FillDeal, FillParams } from "../game-id.ts";
@@ -135,9 +135,9 @@ export function dealLamps(
     for (const s of lamp) values[switchOf(s)] = wayOf(s);
     return values;
   });
-  const clues = {
+  const clues: Clues = {
     ...cx.given,
     [named.kind]: { n: wired.length, [named.wires]: wired },
-  } as unknown as Clues;
+  };
   return { desc: encodeDesc(module, deal, cx.sp, clues), aux: encodeAnswer(answer) };
 }

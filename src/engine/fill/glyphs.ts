@@ -14,7 +14,8 @@ import { digitOf, stripModifiers } from "../input/pointer.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import { arrowText } from "./arrow-clue.ts";
-import type { Clues, FillModule } from "./board.ts";
+import type { FillModule } from "./board.ts";
+import type { Clues } from "./clues.ts";
 import type { FillDeal } from "./game-id.ts";
 
 /** How a board of numbers' values are drawn, said and typed. */

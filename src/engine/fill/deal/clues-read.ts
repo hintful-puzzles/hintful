@@ -3,9 +3,9 @@
  * hide keeps while it tries the rest (`hide.ts`).
  */
 
-import type { ClueList } from "../../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder, type Said } from "../../solve/ladder-runtime.ts";
 import type { FillBoard } from "../board.ts";
+import { listOf } from "../clues.ts";
 import type { SearchedFillModule } from "../search.ts";
 import { capsOf, marksOf } from "../solving.ts";
 import { offsetsOf } from "./keeping.ts";
@@ -40,7 +40,7 @@ export function readingRun(
   kinds: readonly string[],
 ): { read: ReadonlySet<number>; values: Int16Array; impossible: boolean } {
   const offsets = offsetsOf(board.dealt, kinds);
-  const lists = kinds.map((k) => board.dealt[k] as ClueList);
+  const lists = kinds.map((k) => listOf(board.dealt, k));
   const reads = module.techniques as unknown as Readonly<
     Record<string, { readonly reads?: Reads }>
   >;

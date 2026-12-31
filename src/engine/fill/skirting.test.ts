@@ -30,7 +30,8 @@ import {
   arrowValue,
   arrowWay,
 } from "./arrow-clue.ts";
-import { type FillBoard, listOf, paramSpaceOf } from "./board.ts";
+import { type FillBoard, paramSpaceOf } from "./board.ts";
+import { listOf } from "./clues.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import { solveBoard } from "./solving.ts";

@@ -22,7 +22,7 @@ import {
 } from "../../mechanics/wires.ts";
 import { DEALING_BUDGET } from "../../solve/answer-search.ts";
 import { ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
-import type { Clues } from "../board.ts";
+import type { Clues } from "../clues.ts";
 import type { DealContext } from "../deal/context.ts";
 import type { Drawn } from "../deal/samplers.ts";
 import type { TurnedSample } from "../sample.ts";
@@ -59,7 +59,7 @@ export function drawTurned(sample: TurnedSample, cx: DealContext): Drawn {
 }
 
 /** `own` beside the clues the params give. */
-const withGiven = (cx: DealContext, own: object) => ({ ...cx.given, ...own }) as Clues;
+const withGiven = (cx: DealContext, own: Clues): Clues => ({ ...cx.given, ...own });
 
 /**
  * The wires of a tree through every square that the ladder settles with no

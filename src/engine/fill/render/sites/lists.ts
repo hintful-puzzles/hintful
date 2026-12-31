@@ -10,8 +10,9 @@
 import { COL_BACKGROUND, COL_CURSOR, COL_ERROR } from "../../../color/roles.ts";
 import { glyphFont } from "../../../render/draw.ts";
 import { hatchPeriod } from "../../../render/hatch.ts";
-import { type ListClues, listAt } from "../../../solve/describe-runtime.ts";
-import type { ClueKind, FillBoard } from "../../board.ts";
+import { listAt } from "../../../solve/describe-runtime.ts";
+import type { FillBoard } from "../../board.ts";
+import { type ClueKind, listsOf } from "../../clues.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 
@@ -23,7 +24,7 @@ const listOfLine = (
   k: number,
 ): ArrayLike<number> => {
   for (const kind of lineLists) {
-    const l = listAt(b.dealt[kind] as ListClues, k);
+    const l = listAt(listsOf(b.dealt, kind), k);
     if (l !== null) return l;
   }
   return [];

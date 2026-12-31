@@ -35,6 +35,7 @@ import {
   randomStateDecode,
   randomStateEncode,
 } from "../../random/index.ts";
+import { sizeIn } from "../clues.ts";
 import type { Decoding, Encoding, SegmentKind } from "./segment.ts";
 
 /** The values the answer's cells hold, which the compiler writes from `play`:
@@ -129,7 +130,7 @@ function encodeBitmap(seg: Bitmap, cx: Encoding): string {
   const before = seg.before ?? "";
   if (answer === null) {
     if (undealt === null) throw new Error("id: held, on a board holding no answer");
-    const n = (cx.dealt as Readonly<Record<string, number>>)[seg.count];
+    const n = sizeIn(cx.dealt, seg.count);
     return `${before}r${n},u,${randomStateEncode(undealt.dealtFrom)}`;
   }
   const { of } = valuesOf(seg);

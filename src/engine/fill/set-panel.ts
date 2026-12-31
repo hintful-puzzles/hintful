@@ -10,7 +10,8 @@
 import { type ReferenceAid, UI_UPDATE } from "../contract/game.ts";
 import type { ReferenceItem, ReferenceModel } from "../contract/types.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import { type FillBoard, type FillModule, listOf, spaceOf } from "./board.ts";
+import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import { listOf } from "./clues.ts";
 import type { DealtFillModule } from "./deal/context.ts";
 import { setsOf } from "./deal/every-set.ts";
 import type { Edit } from "./edit.ts";

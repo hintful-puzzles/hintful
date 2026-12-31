@@ -12,8 +12,8 @@
  */
 
 import type { Point } from "../contract/types.ts";
-import type { ClueKind } from "./board.ts";
-import { type FillBoard, listOf } from "./board.ts";
+import type { FillBoard } from "./board.ts";
+import { type ClueKind, listOf } from "./clues.ts";
 
 /** Where slot `s` of a `w` by `h` board lies: a square off the grid, a step
  * beyond its line's end. */

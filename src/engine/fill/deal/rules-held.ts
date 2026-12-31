@@ -7,7 +7,8 @@
 
 import { RetryLimitExceeded } from "../../contract/retry-limit.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { Clues, FillModule } from "../board.ts";
+import type { FillModule } from "../board.ts";
+import type { Clues } from "../clues.ts";
 
 /**
  * The answers the rules refuse in a row, none having held, before the deal

@@ -11,7 +11,8 @@
  */
 
 import type { Point } from "../contract/types.ts";
-import { type FieldClue, type FillBoard, isFieldClue } from "./board.ts";
+import type { FillBoard } from "./board.ts";
+import { fieldsOf, listsIn, recordsIn } from "./clues.ts";
 import type { FillPlay } from "./play.ts";
 
 /** The tiles the list's rows take down, upstream crossing.c's panel. */
@@ -32,10 +33,9 @@ export const listedOf = (play: FillPlay): string | null => play.list ?? null;
 /** The members of each record of board `b`'s clue `kind`, in the order
  * dealt. */
 export function listRecords(b: FillBoard, kind: string): readonly ArrayLike<number>[] {
-  const clue = b.dealt[kind] as unknown as FieldClue;
-  if (!isFieldClue(clue)) throw new Error(`play list: ${kind} is no clue at the board`);
-  const [field] = Object.keys(clue).filter((f) => f !== "n");
-  return clue[field] as readonly ArrayLike<number>[];
+  const clue = recordsIn(b.dealt, kind);
+  const [field] = fieldsOf(clue);
+  return listsIn(clue, field);
 }
 
 /** Where one record lies, in tiles from the list's top left: its text's

@@ -9,8 +9,8 @@
  * counted from `offset`. 0 is a square in no chain.
  */
 
-import type { ClueList } from "../../solve/describe-runtime.ts";
 import type { FillBoard, FillModule } from "../board.ts";
+import { listOf } from "../clues.ts";
 import { spaceOf } from "../space.ts";
 import { boardSlot } from "../state.ts";
 
@@ -41,15 +41,10 @@ export function chainsOf(module: FillModule, board: FillBoard): Chains {
     throw new Error("follow: the board links no chains");
   const sp = spaceOf(module, board);
   const n = board.values.length;
-  const listOf = (kind: string) => board.dealt[kind] as ClueList;
-  const given = Int32Array.from(
-    { length: n },
-    (_, c) => listOf(follow.number).valueAt[c],
-  );
-  const arrow = Int32Array.from(
-    { length: n },
-    (_, c) => listOf(follow.arrow).valueAt[c],
-  );
+  const numbers = listOf(board.dealt, follow.number);
+  const arrows = listOf(board.dealt, follow.arrow);
+  const given = Int32Array.from({ length: n }, (_, c) => numbers.valueAt[c]);
+  const arrow = Int32Array.from({ length: n }, (_, c) => arrows.valueAt[c]);
   const target = (c: number, d: number): number =>
     d > 0 ? toOf(sp, board.dealt, c, d) : -1;
   const next = Int32Array.from(board.values, (d, c) => target(c, d));

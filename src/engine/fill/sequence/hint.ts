@@ -46,11 +46,11 @@ import {
   runLadder,
 } from "../../solve/ladder-runtime.ts";
 import type { FillBoard } from "../board.ts";
+import { listOf } from "../clues.ts";
 import type { Edit } from "../edit.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import { capsOf, isAnswerOf, ladderOf, marksOf } from "../solving.ts";
-import { listOf } from "../space.ts";
 import { linesAt, linesCost, pointersAt } from "./arrows.ts";
 import { fewestLinks, linkedRoute, whyLinked } from "./links.ts";
 import { type PathRead, readPath } from "./premises.ts";

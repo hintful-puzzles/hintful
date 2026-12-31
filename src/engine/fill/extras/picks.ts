@@ -10,8 +10,8 @@ import { GREEN, RED } from "../../color/colors.ts";
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
 import type { Point } from "../../contract/types.ts";
 import { digitOf, RIGHT_BUTTON, stripModifiers } from "../../input/pointer.ts";
-import type { ClueKind } from "../board.ts";
-import { type FillBoard, listOf } from "../board.ts";
+import type { FillBoard } from "../board.ts";
+import { type ClueKind, listOf } from "../clues.ts";
 import { type ExtraPress, extraSlot, type FillExtra } from "../extra.ts";
 import type { FillUi } from "../play.ts";
 

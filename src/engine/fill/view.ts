@@ -14,25 +14,24 @@
 import { type HintStep, UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import type { LiveErrors } from "../render/live-errors.ts";
-import { type ClueList, clueList } from "../solve/describe-runtime.ts";
+import { clueList } from "../solve/describe-runtime.ts";
 import type { FillMistake } from "./answer.ts";
-import type { Clues, FillBoard } from "./board.ts";
+import type { FillBoard } from "./board.ts";
+import { type Clue, isClueList } from "./clues.ts";
 import { Seen, type Viewed } from "./lines.ts";
 import type { FillMove } from "./notes.ts";
 import { extraMoveAcross, isExtraMove, withPartsViewed } from "./states.ts";
 
 /** A clue of the board, permuted with its cells: a clue list's elements
  * moved, each clue keeping its index; a size beyond the grid's as it is. */
-function viewedClue(clue: unknown, seen: Seen): unknown {
+function viewedClue(clue: Clue, seen: Seen): Clue {
   if (typeof clue === "number") return clue;
-  if (typeof clue === "object" && clue !== null && "valueAt" in clue) {
-    const list = clue as ClueList;
+  if (isClueList(clue))
     return clueList(
-      Array.from(list.at, seen.viewCell),
-      Array.from(list.v),
-      list.byAt.length,
+      Array.from(clue.at, seen.viewCell),
+      Array.from(clue.v),
+      clue.byAt.length,
     );
-  }
   // The compiler offers an order only where every clue sits at a cell.
   throw new Error("order: a clue off the cells is not drawn in an order");
 }
@@ -45,11 +44,8 @@ export function viewOf(board: FillBoard, lines: Int32Array): Viewed {
   const permute = <A extends Uint8Array | Int16Array | Int32Array>(a: A): A =>
     a.map((_, c) => a[seen.boardCell(c)]) as A;
   const dealt = Object.fromEntries(
-    Object.entries(board.dealt as Readonly<Record<string, unknown>>).map(([k, v]) => [
-      k,
-      viewedClue(v, seen),
-    ]),
-  ) as Clues;
+    Object.entries(board.dealt).map(([k, v]) => [k, viewedClue(v, seen)]),
+  );
   return {
     ...withPartsViewed(board, lines),
     dealt,

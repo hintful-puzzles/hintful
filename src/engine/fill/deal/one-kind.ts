@@ -14,9 +14,8 @@ import {
   type ClueList,
   clueList,
   type GridSpace,
-  type Partition,
 } from "../../solve/describe-runtime.ts";
-import type { Clues } from "../board.ts";
+import { type Clues, listOf, partitionIn } from "../clues.ts";
 import type { FillDeal } from "../game-id.ts";
 
 /** A module whose deal keeps one clue a part: how well a kind's clue suits a
@@ -54,8 +53,8 @@ export function oneKindEach(
   if (module.suits === undefined) throw new Error("deal: oneKind with no suits");
   const suits = module.suits;
   const kinds = only && one.alone !== undefined ? one.alone.kinds : one.kinds;
-  const parts = (derived[one.partition] as Partition).parts.length;
-  const lists = kinds.map((k) => derived[k] as ClueList);
+  const parts = partitionIn(derived, one.partition).parts.length;
+  const lists = kinds.map((k) => listOf(derived, k));
   /** How well kind `n` suits part `r`, 0 where the answer derives none. */
   const howWell = (n: number, r: number): number => {
     const i = lists[n].byAt[r];
@@ -78,7 +77,7 @@ export function oneKindEach(
   const out: Record<string, ClueList> = {};
   for (const k of one.kinds) {
     const n = kinds.indexOf(k);
-    const list = derived[k] as ClueList;
+    const list = listOf(derived, k);
     const at: number[] = [];
     const v: number[] = [];
     for (let r = 0; r < parts; r++)

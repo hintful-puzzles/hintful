@@ -10,13 +10,13 @@ import type { SegmentKind as KindOf } from "../../game-id/segments.ts";
 import {
   type ClueList,
   type GridSpace,
-  type ListClues,
   type Partition,
   partition,
   perElement,
   perPlace,
 } from "../../solve/describe-runtime.ts";
-import type { ClueKind, Clues, FieldClue, Undealt } from "../board.ts";
+import type { Undealt } from "../board.ts";
+import type { Clue, ClueKind, Clues } from "../clues.ts";
 import {
   type ClueMax,
   type FillDeal,
@@ -55,7 +55,7 @@ export interface Decoding {
   readonly deal: FillDeal;
   readonly sp: GridSpace;
   readonly clueMax: ClueMax;
-  readonly out: Partial<Record<ClueKind, ClueList | ListClues | Partition | FieldClue>>;
+  readonly out: Record<ClueKind, Clue>;
   /** What the grown partition's parts hold on this board, where the deal
    * grows one. */
   readonly grown: GrowSizes | null;

@@ -4,14 +4,9 @@
  * (`play.closed`), with no rule broken in it. */
 
 import { wallGroups } from "../../../solve/described-rules.ts";
-import {
-  type FillBoard,
-  type FillModule,
-  listOf,
-  ruledValues,
-  spaceOf,
-} from "../../board.ts";
+import { type FillBoard, type FillModule, ruledValues, spaceOf } from "../../board.ts";
 import { breaksAlone } from "../../breaks-alone.ts";
+import { listOf } from "../../clues.ts";
 import { kindsAt } from "../../game-id.ts";
 
 /** Each board's finished cells, a board being immutable. */

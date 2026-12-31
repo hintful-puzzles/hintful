@@ -9,7 +9,7 @@
 import { DESC_OUT_OF_RANGE } from "../../contract/desc-error.ts";
 import { isDigit } from "../../game-id/decimal.ts";
 import { clueList } from "../../solve/describe-runtime.ts";
-import type { FieldClue } from "../board.ts";
+import { fieldClue, numbersIn, recordsIn } from "../clues.ts";
 import { recordsOf } from "../game-id.ts";
 import { type Decoding, maxOf, type SegmentKind } from "./segment.ts";
 
@@ -22,10 +22,10 @@ export type LetterRunsSegment = {
 
 export const repeated: SegmentKind<RepeatedSegment> = {
   encode(seg, { deal, dealt }) {
-    const clue = dealt[seg.repeated] as FieldClue;
+    const clue = recordsIn(dealt, seg.repeated);
     const [value, count] = recordsOf(deal, seg.repeated).fields;
-    const counts = clue[count] as readonly number[];
-    return (clue[value] as readonly number[])
+    const counts = numbersIn(clue, count);
+    return numbersIn(clue, value)
       .flatMap((v, i) => new Array<number>(counts[i]).fill(v))
       .sort((a, b) => a - b)
       .join("");
@@ -40,11 +40,10 @@ export const repeated: SegmentKind<RepeatedSegment> = {
       counts.set(v, (counts.get(v) ?? 0) + 1);
     } while (r.peekIs(isDigit));
     const values = [...counts.keys()].sort((a, b) => a - b);
-    out[seg.repeated] = {
-      n: values.length,
-      [fields[0]]: values,
-      [fields[1]]: values.map((v) => counts.get(v) as number),
-    } as FieldClue;
+    out[seg.repeated] = fieldClue(values.length, [
+      [fields[0], values],
+      [fields[1], values.map((v) => counts.get(v) as number)],
+    ]);
   },
 };
 

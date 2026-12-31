@@ -7,8 +7,8 @@
  */
 
 import type { Grid, GridDot, GridEdge } from "../../board/grid/index.ts";
-import type { ClueKind } from "../board.ts";
-import { type FillBoard, listOf, spaceOf } from "../board.ts";
+import { type FillBoard, spaceOf } from "../board.ts";
+import { type ClueKind, listOf } from "../clues.ts";
 import type { BornModule } from "../game.ts";
 import { type FillPlay, type FillUi, isLineValue } from "../play.ts";
 import { tilingUi } from "./ui.ts";

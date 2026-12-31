@@ -7,8 +7,9 @@
 
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { FillBoard, FillModule } from "./board.ts";
+import { listOf } from "./clues.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
-import { listOf, spaceOf } from "./space.ts";
+import { spaceOf } from "./space.ts";
 
 /** Whether a line of `play`'s runs to square `c` on the values `grid`. */
 export const lineAt = (

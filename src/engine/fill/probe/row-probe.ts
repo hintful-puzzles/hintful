@@ -7,7 +7,15 @@
 
 import type { GameStatus } from "../../contract/types.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import { type FieldClue, type FillBoard, type FillModule, spaceOf } from "../board.ts";
+import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
+import {
+  type FieldClue,
+  fieldClue,
+  numbersIn,
+  recordsIn,
+  rowsIn,
+  sizeIn,
+} from "../clues.ts";
 import { elementsOf, wideOf } from "../domain.ts";
 
 /** What a probe by rows says: the kind's field the player writes, the size
@@ -50,20 +58,20 @@ export function rowsOf(module: FillModule): RowProbe | null {
 
 /** A board's records of no row yet. */
 export const noRows = (rows: RowProbe): FieldClue =>
-  Object.fromEntries([
-    ["n", 0],
-    ...[rows.row, ...rows.fields].map((f) => [f, []]),
-  ]) as unknown as FieldClue;
+  fieldClue(
+    0,
+    [rows.row, ...rows.fields].map((f) => [f, []]),
+  );
 
-const recordsOf = (rows: RowProbe, board: FillBoard): FieldClue =>
-  (board.dealt as Readonly<Record<string, unknown>>)[rows.kind] as FieldClue;
+/** The rows written so far with their scores, a record each. */
+export const rowRecords = (rows: RowProbe, board: FillBoard): FieldClue =>
+  recordsIn(board.dealt, rows.kind);
 
 /** The rows written so far, in the order they were written. */
 export const writtenRows = (
   rows: RowProbe,
   board: FillBoard,
-): readonly (readonly number[])[] =>
-  recordsOf(rows, board)[rows.row] as readonly (readonly number[])[];
+): readonly (readonly number[])[] => rowsIn(rowRecords(rows, board), rows.row);
 
 /** Whether a written row is the answer, or the rows are used up without one. */
 export function rowOutcome(rows: RowProbe, board: FillBoard): GameStatus {
@@ -90,7 +98,7 @@ export function wonGrid(module: FillModule, board: FillBoard): Int16Array {
 
 /** How many rows the board takes. */
 export const rowLimit = (rows: RowProbe, board: FillBoard): number =>
-  (board.dealt as Readonly<Record<string, number>>)[rows.limit];
+  sizeIn(board.dealt, rows.limit);
 
 /** Whether element `c` may hold `v`. */
 export function mayHold(
@@ -152,12 +160,18 @@ export function recordRow(
   const { held } = board;
   if (rows === null || scoreRow === undefined || held === null)
     throw new Error("probed row: the board takes no rows");
-  const records = recordsOf(rows, board);
+  const records = rowRecords(rows, board);
   const scored = scoreRow(held, spaceOf(module, board), board.dealt, row);
-  const appended = Object.fromEntries([
-    ["n", records.n + 1],
+  const appended = fieldClue(records.n + 1, [
     [rows.row, [...writtenRows(rows, board), [...row]]],
-    ...rows.fields.map((f) => [f, [...(records[f] as readonly number[]), scored[f]]]),
-  ]) as unknown as FieldClue;
+    ...rows.fields.map((f) => {
+      const score = scored[f];
+      const scores =
+        typeof score === "number"
+          ? [...numbersIn(records, f), score]
+          : [...rowsIn(records, f), score];
+      return [f, scores] as const;
+    }),
+  ]);
   return { ...board, dealt: { ...board.dealt, [rows.kind]: appended } };
 }

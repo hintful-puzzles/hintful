@@ -8,8 +8,8 @@
 
 import type { ClueList } from "../../solve/describe-runtime.ts";
 import { rulesOf } from "../answer.ts";
-import { type FillBoard, type FillModule, listOf, spaceOf } from "../board.ts";
-import type { Given } from "../game-id.ts";
+import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
+import { listOf } from "../clues.ts";
 import { probe, probedList } from "./probe.ts";
 
 /** What the last change said of the board, where it was a check: that it is
@@ -66,7 +66,7 @@ export function checkBoard(module: FillModule, board: FillBoard): FillBoard {
   const sp = spaceOf(module, board);
   const values = claimed(module, board);
   const cluesOf = (g: Int16Array): ClueList =>
-    listOf(deriveClues(g, sp, {}, board.dealt as Given), probed.kind);
+    listOf(deriveClues(g, sp, {}, board.dealt), probed.kind);
   const theirs = cluesOf(values);
   const answers = cluesOf(board.held);
   const shown = probedList(probed, board);

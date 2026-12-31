@@ -14,9 +14,8 @@ import type { GameDrawing } from "../../../contract/game.ts";
 import type { Rect } from "../../../contract/types.ts";
 import { drawThickRectOutline } from "../../../render/draw.ts";
 import type { LiveErrors } from "../../../render/live-errors.ts";
-import type { Partition } from "../../../solve/describe-runtime.ts";
-import type { ClueKind } from "../../board.ts";
-import { type FieldClue, type FillBoard, listOf } from "../../board.ts";
+import type { FillBoard } from "../../board.ts";
+import { type ClueKind, partitionIn, placesIn, recordsIn } from "../../clues.ts";
 import { recordSquares } from "../../record-boxes.ts";
 import { COL_ERRTEXT, COL_INK } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
@@ -220,12 +219,12 @@ function placeBreaches(
       else if (place === "badge" || place === "never") {
         // A broken number is drawn as a badge (`numberStates`).
       } else {
-        const at = listOf(state.dealt, kind).at[q];
+        const at = placesIn(state.dealt, kind)[q];
         if (place === "cell") word[at] |= ERR_AT;
         else if (place === "edge") edgeErrors[at] = 1;
         // A part's clue is red at its part's first cell.
         else if (place === "part")
-          lineWord[(state.dealt[labeledBy as ClueKind] as Partition).cells[at][0]] |=
+          lineWord[partitionIn(state.dealt, labeledBy as ClueKind).cells[at][0]] |=
             LABEL_BROKEN;
         else sets[place].add(at);
       }
@@ -243,7 +242,7 @@ function breachRecord(
   word: Int32Array,
   edgeErrors: Uint8Array,
 ): void {
-  const squares = recordSquares(state.dealt[kind] as unknown as FieldClue)[q];
+  const squares = recordSquares(recordsIn(state.dealt, kind))[q];
   if (edgeErrors.length === 0) {
     for (const c of squares) word[c] |= ERR_AT;
     return;

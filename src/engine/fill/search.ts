@@ -17,10 +17,9 @@ import {
   solvedPositions,
 } from "../solve/answer-search.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
-import type { ClueList, GridSpace, Partition } from "../solve/describe-runtime.ts";
+import type { GridSpace } from "../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder } from "../solve/ladder-runtime.ts";
 import { aimBranch } from "./aim-search.ts";
-import type { Clues } from "./board.ts";
 import {
   asDealt,
   decidedValues,
@@ -29,6 +28,7 @@ import {
   type LadderedFillModule,
   spaceOf,
 } from "./board.ts";
+import { type Clues, listOf, partitionOrNull } from "./clues.ts";
 import type { FillDeal } from "./game-id.ts";
 import { capsOf, isAnswerOf, marksOf } from "./solving.ts";
 import { stateOf } from "./states.ts";
@@ -79,12 +79,12 @@ function groupsOf(
   for (const kind of module.numbers ?? []) {
     const cellsOf = clueCells?.[kind];
     if (cellsOf === undefined) continue;
-    for (const c of (board.dealt[kind] as ClueList).at) out.push(cellsOf(sp, c));
+    for (const c of listOf(board.dealt, kind).at) out.push(cellsOf(sp, c));
   }
   out.push(...(stateOf(module)?.clueCells?.(sp) ?? []));
   // A partition a variation deals is absent from a board it is off on.
   for (const kind of module.deal?.partitions ?? [])
-    out.push(...((board.dealt[kind] as Partition | undefined)?.cells ?? []));
+    out.push(...(partitionOrNull(board.dealt, kind)?.cells ?? []));
   return out;
 }
 

@@ -5,14 +5,8 @@
 
 import { regionFills } from "../../../generate/region-fill.ts";
 import { wallGroups } from "../../../solve/described-rules.ts";
-import type { ClueKind } from "../../board.ts";
-import {
-  type FillBoard,
-  type FillModule,
-  listOf,
-  ruledValues,
-  spaceOf,
-} from "../../board.ts";
+import { type FillBoard, type FillModule, ruledValues, spaceOf } from "../../board.ts";
+import { type ClueKind, listOf } from "../../clues.ts";
 import type { ExtraOn, WholePiece } from "../../extra.ts";
 import type { FillPlay } from "../../play.ts";
 import { TINT_DARK, TINT_PIECE, TINT_SHAPE_SHIFT, TINT_SHAPED } from "../tile-word.ts";

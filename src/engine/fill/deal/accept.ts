@@ -5,7 +5,7 @@
 
 import { isOn } from "../../game-id/settings/settings.ts";
 import { type Caps, ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
-import type { Clues } from "../board.ts";
+import type { Clues } from "../clues.ts";
 import { capsOf, isAnswerOf, marksOf } from "../solving.ts";
 import type { DealContext } from "./context.ts";
 import { hidesAny } from "./keeping.ts";

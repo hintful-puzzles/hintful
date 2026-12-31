@@ -12,7 +12,7 @@ import type { RandomState } from "../../random/index.ts";
 import { linesCross } from "../../solve/describe-runtime/laid.ts";
 import type { LaidLines } from "../../solve/describe-runtime.ts";
 import { encodeAnswer } from "../answer.ts";
-import { type Clues, spaceOf } from "../board.ts";
+import { spaceOf } from "../board.ts";
 import { refusalOf } from "../deal/accept.ts";
 import { type DealtFillModule, dealContext } from "../deal/context.ts";
 import { encodeDesc } from "../desc.ts";
@@ -66,7 +66,7 @@ export function dealLaid(
       continue;
     }
     const { lines, band } = pictureOf(bands, w);
-    const clues = { ...cx.given, [LINES]: lines } as unknown as Clues;
+    const clues = { ...cx.given, [LINES]: lines };
     const sp = spaceOf(module, { w, h, dealt: clues, variations: cx.variations });
     const answer = Int16Array.from(sp.edges, (e) =>
       band[sp.edgeEnds[2 * e]] === band[sp.edgeEnds[2 * e + 1]] ? JOINED : APART,

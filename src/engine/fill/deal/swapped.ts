@@ -11,9 +11,9 @@
  */
 
 import { dealUnreasonable } from "../../solve/answer-search.ts";
-import { type ClueList, clueList } from "../../solve/describe-runtime.ts";
+import { clueList } from "../../solve/describe-runtime.ts";
 import { encodeAnswer } from "../answer.ts";
-import type { Clues } from "../board.ts";
+import { type Clues, listOf } from "../clues.ts";
 import { encodeDesc } from "../desc.ts";
 import { searchAgainst } from "../search.ts";
 import type { DealContext } from "./context.ts";
@@ -38,7 +38,7 @@ export function dealSwapped(
     label: `fill: ${module.tiers[p.diff]} deal (${p.w}x${p.h})`,
     draw: () => draw(from),
     strip(b, one) {
-      const list = b.clues[kind] as ClueList;
+      const list = listOf(b.clues, kind);
       const v = Array.from(list.v);
       const swap = (moves: Exchange) => {
         for (const [x, y] of moves) {

@@ -20,8 +20,9 @@
 import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { FillBoard } from "../board.ts";
+import { listOf, sizesIn } from "../clues.ts";
 import type { FillRenderModule } from "../render/setup.ts";
-import { listOf, spaceOf } from "../space.ts";
+import { spaceOf } from "../space.ts";
 import { boardSlot } from "../state.ts";
 
 /** The lines the player drew between squares. */
@@ -91,11 +92,7 @@ export function sequenceFacts(
   const on =
     deal?.outline === undefined
       ? null
-      : outlineOn(
-          deal.outline,
-          board.dealt as unknown as Record<string, number>,
-          board.variations,
-        );
+      : outlineOn(deal.outline, sizesIn(board.dealt), board.variations);
   const off = new Set(on === null ? [] : offOutline(on, w, h));
   const wallKind = deal?.outline?.off;
   // A description with no outline states its walls in the number kind's

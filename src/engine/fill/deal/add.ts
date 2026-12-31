@@ -12,8 +12,7 @@
  */
 
 import { shuffle } from "../../board/shuffle.ts";
-import type { ClueList } from "../../solve/describe-runtime.ts";
-import type { ClueKind, Clues } from "../board.ts";
+import { type ClueKind, type Clues, listOf } from "../clues.ts";
 import { solveBoard } from "../solving.ts";
 import type { DealContext } from "./context.ts";
 import type { Hide } from "./hide.ts";
@@ -27,7 +26,7 @@ export function addUpTo(
 ): Clues | null {
   const { module, rs, sp, finishes, board } = cx;
   const kind = cx.hide.kind as ClueKind;
-  const list = clues[kind] as ClueList;
+  const list = listOf(clues, kind);
   const lifted = module.play?.lifted === kind;
   const line = module.play?.primary;
   /** Whether some square given no clue of `shown` shows two lines. */

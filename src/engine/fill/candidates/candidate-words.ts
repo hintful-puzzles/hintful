@@ -12,7 +12,6 @@ import type { Point } from "../../contract/types.ts";
 import { variationFlags } from "../../game-id/settings/settings.ts";
 import { type StepTable, type StepType, stepVoice } from "../../hint/step-voice.ts";
 import type { DupReason } from "../../solve/cell-marks.ts";
-import type { Partition } from "../../solve/describe-runtime.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
 import type {
   CandidateCx,
@@ -21,6 +20,7 @@ import type {
   Repeat,
   WalkVoice,
 } from "../candidates.ts";
+import { partitionIn } from "../clues.ts";
 import { featuresSaid, strikePressesSaid } from "../features.ts";
 import { boardGlyphs, spokenOf } from "../glyphs.ts";
 import type { WalkStep } from "../walk-steps.ts";
@@ -211,7 +211,7 @@ export function regionsSaid(
 ): WalkRegions {
   const shared = (module.sharedParts ?? [])
     .filter(({ variation: v }) => v === undefined || board.variations.includes(v))
-    .map(({ name }) => ({ name, part: board.dealt[name] as Partition }));
+    .map(({ name }) => ({ name, part: partitionIn(board.dealt, name) }));
   const cells = regions.map((of, c) => {
     const lines = (["row", "col"] as const)
       .filter((line) => of.some((r) => r.line === line))

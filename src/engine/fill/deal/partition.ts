@@ -13,7 +13,8 @@ import {
   type Partition,
   squares as squaresOf,
 } from "../../solve/describe-runtime.ts";
-import { type Clues, spaceOf } from "../board.ts";
+import { spaceOf } from "../board.ts";
+import type { Clues } from "../clues.ts";
 import { type DivisionAsked, dividePartition } from "../divide.ts";
 import { dividesOn, type FillDeal } from "../game-id.ts";
 import { growPartition } from "../grow.ts";

@@ -58,13 +58,8 @@ import {
   outlineRefusal,
   turnsOver,
 } from "../solve/describe-runtime/outline.ts";
-import {
-  type ClueList,
-  type GridSpace,
-  type Partition,
-  perPlace,
-} from "../solve/describe-runtime.ts";
-import type { ClueKind, Clues } from "./board.ts";
+import { type GridSpace, perPlace } from "../solve/describe-runtime.ts";
+import { type ClueKind, type Clues, partitionOrNull } from "./clues.ts";
 import type { IdSegment } from "./desc.ts";
 import { equalSize } from "./divide.ts";
 import type { Lettered } from "./glyphs.ts";
@@ -137,9 +132,7 @@ export function elementCount(
       : sp[u].length;
   // A board its partition is not dealt on has no part for it (Solo's
   // cages, Killer's alone).
-  return (
-    (clues[partitionOfKind(deal, kind)] as Partition | undefined)?.parts.length ?? 0
-  );
+  return partitionOrNull(clues, partitionOfKind(deal, kind))?.parts.length ?? 0;
 }
 
 /** The records a clue at the board the deal derives may hold. */
@@ -424,19 +417,9 @@ export interface FillParams extends BoardParams {
 export const sizesOf = (p: FillParams): Readonly<Record<string, number>> =>
   p.sizes ?? {};
 
-/** What a board is handed as it is dealt, beside its partitions: the sizes
- * and the tally the params give, and the clues of the squares off its
- * outline. */
-export type Given = Readonly<
-  Record<
-    string,
-    number | ClueList | Readonly<Record<string, number | readonly number[]>>
-  >
->;
-
 /** The clues the params give a board of `p`: its sizes beyond the grid's,
  * and its tally. */
-export const givenOf = (deal: FillDeal, p: FillParams): Given => {
+export const givenOf = (deal: FillDeal, p: FillParams): Clues => {
   const t = tallyIn(deal);
   return t === null ? sizesOf(p) : { ...sizesOf(p), [t.id]: tallyClue(t, p) };
 };

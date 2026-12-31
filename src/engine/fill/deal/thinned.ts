@@ -13,7 +13,7 @@ import { type RandomState, randomUpto } from "../../random/index.ts";
 import { DEALING_BUDGET, dealUnreasonable } from "../../solve/answer-search.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { encodeAnswer } from "../answer.ts";
-import type { Clues } from "../board.ts";
+import type { Clues } from "../clues.ts";
 import { encodeDesc } from "../desc.ts";
 import type { ThinnedSample } from "../sample.ts";
 import { searchAgainst, searches } from "../search.ts";

@@ -9,9 +9,10 @@ import type { Point } from "../../contract/types.ts";
 import { clueAt, type GridSpace } from "../../solve/describe-runtime.ts";
 import { wallGroups } from "../../solve/described-rules.ts";
 import type { FillBoard, FillModule } from "../board.ts";
+import { listOf } from "../clues.ts";
 import type { Edit } from "../edit.ts";
 import { offSquares } from "../off-squares.ts";
-import { listOf, spaceOf } from "../space.ts";
+import { spaceOf } from "../space.ts";
 import { type Laying, offGrid, waysOf } from "./laying.ts";
 import { letterSlot, wallOf } from "./state.ts";
 

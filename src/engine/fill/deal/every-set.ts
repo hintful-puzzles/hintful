@@ -16,7 +16,8 @@ import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
 import { randomUpto } from "../../random/index.ts";
 import { clueList } from "../../solve/describe-runtime.ts";
-import { type Clues, heldValues } from "../board.ts";
+import { heldValues } from "../board.ts";
+import type { Clues } from "../clues.ts";
 import type { WallsSample } from "../sample.ts";
 import { maxOf } from "../segments/segment.ts";
 import { solveBoard } from "../solving.ts";
@@ -84,13 +85,7 @@ export function everySetDealt(
   const parts = partsOf(sample, sp, g);
   const k = parts[0].length;
   const least = cx.deal.least?.[kind] ?? 0;
-  const most = maxOf(
-    module.clueMax,
-    kind,
-    sp,
-    sp.cells[0],
-    cx.sizes as unknown as Clues,
-  );
+  const most = maxOf(module.clueMax, kind, sp, sp.cells[0], cx.sizes);
   const sets = setsOf(least, most, k);
   if (sets.length !== parts.length || parts.some((p) => p.length !== k))
     throw new Error(

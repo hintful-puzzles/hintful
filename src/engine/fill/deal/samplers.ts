@@ -20,7 +20,7 @@ import {
   outlineOn,
 } from "../../solve/describe-runtime/outline.ts";
 import { clueList } from "../../solve/describe-runtime.ts";
-import type { Clues } from "../board.ts";
+import { type Clues, fieldClue } from "../clues.ts";
 import { dividePartition } from "../divide.ts";
 import { elementsOf, topValue } from "../domain.ts";
 import { sampleGroup } from "../group-table.ts";
@@ -76,7 +76,7 @@ const ANSWER_SEARCH_CAP = 0;
 export interface Drawn {
   readonly g: Int16Array;
   /** The clue kinds the sample laid itself, over those the answer derives. */
-  readonly own?: object;
+  readonly own?: Clues;
   readonly grown: Grown | null;
   readonly blank?: readonly number[];
 }
@@ -153,7 +153,7 @@ const SAMPLERS: {
   areas(_: AreasSample, cx: DealContext) {
     if (cx.sp.cells.length !== cx.sp.w * cx.sp.h)
       throw new Error("deal sample areas: a board with holes");
-    const top = topValue(cx.module, cx.sp, cx.sizes as unknown as Clues);
+    const top = topValue(cx.module, cx.sp, cx.sizes);
     return answer(Int16Array.from(unlikeAreas(cx.sp, top, cx.rs)));
   },
   word(_, cx) {
@@ -222,11 +222,11 @@ const SAMPLERS: {
   // The domain is read off the sizes, which the clues hold where a deal
   // keeps them.
   latin(_: LatinSample, cx: DealContext) {
-    const top = topValue(cx.module, cx.sp, cx.sizes as unknown as Clues);
+    const top = topValue(cx.module, cx.sp, cx.sizes);
     return answer(sampleLatin(cx.sp, cx.rs, top));
   },
   once(_: OnceSample, cx: DealContext) {
-    const top = topValue(cx.module, cx.sp, cx.sizes as unknown as Clues);
+    const top = topValue(cx.module, cx.sp, cx.sizes);
     return answer(sampleOnce(cx.sp.cells.length, top, cx.rs));
   },
   spans(sample: SpansSample, cx: DealContext) {
@@ -242,7 +242,7 @@ const SAMPLERS: {
         share: set(islands),
         expansion: set(expansion),
         // An edge's values are one more than the lines it may carry.
-        most: topValue(cx.module, sp, cx.sizes as unknown as Clues) - 1,
+        most: topValue(cx.module, sp, cx.sizes) - 1,
         loops: unlooped === undefined || !cx.variations.includes(unlooped),
       },
       cx.rs,
@@ -285,7 +285,7 @@ const SAMPLERS: {
     const off = new Set(offCells(cx));
     const open = cx.sp.cells.filter((c) => !off.has(c));
     // What the deal holds before it draws: the sizes and the off squares.
-    const before = cx.given as unknown as Parameters<typeof tourSteps>[1];
+    const before = cx.given;
     const path = growTour(tourSteps(cx.sp, before), open, cx.rs);
     if (path === null) return answer(null);
     // A square off the board holds one past the path's last number.
@@ -368,7 +368,7 @@ const SAMPLERS: {
       }
     }
     const open = sp.cells.filter((c) => laid.letters[c] !== 0);
-    const len = [...long.keys()].sort((a, b) => a - b);
+    const listed = [...long].sort(([a], [b]) => a - b);
     return {
       g,
       grown: null,
@@ -378,7 +378,10 @@ const SAMPLERS: {
           open.map((c) => laid.letters[c]),
           sp.cells.length,
         ),
-        [lengths]: { n: len.length, len, num: len.map((n) => long.get(n)) },
+        [lengths]: fieldClue(listed.length, [
+          ["len", listed.map(([len]) => len)],
+          ["num", listed.map(([, num]) => num)],
+        ]),
       },
     };
   },
@@ -389,10 +392,7 @@ const SAMPLERS: {
         : firstLaid(sample.first, cx.deal, cx.p, cx.rs, cx.layouts++);
     // The domain may read what the first cells deal (Crossing's digits, on
     // squares that are no wall), so its top is read with them.
-    const laid =
-      first === null
-        ? (cx.sizes as unknown as Clues)
-        : firstClues(cx, sample.reads ?? [], first);
+    const laid = first === null ? cx.sizes : firstClues(cx, sample.reads ?? [], first);
     if (first !== null && cx.module.firstKeeps?.(cx.sp, laid, cx.p.diff) === false)
       return drawRejected("fill: the first cells' keep refuses them");
     const top = topValue(cx.module, cx.sp, laid);

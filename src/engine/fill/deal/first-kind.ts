@@ -6,8 +6,8 @@
  * and add in pairs to 6 are a sum and never Odd).
  */
 
-import { type ClueList, clueList } from "../../solve/describe-runtime.ts";
-import type { Clues } from "../board.ts";
+import { clueList } from "../../solve/describe-runtime.ts";
+import { type Clue, type Clues, listOf } from "../clues.ts";
 import type { FillDeal, FillParams } from "../game-id.ts";
 import { kindsOn } from "../params/set.ts";
 
@@ -23,8 +23,8 @@ export function firstKindEach(deal: FillDeal, p: FillParams, derived: Clues): Cl
   if (members.length === 0 && order.length === 0) return derived;
   const on = new Set(kindsOn(deal, p) ?? members);
   const off = new Set(members.filter((k) => !on.has(k)));
-  const out: Record<string, unknown> = { ...derived };
-  const list = (k: string) => derived[k] as ClueList;
+  const out: Record<string, Clue> = { ...derived };
+  const list = (k: string) => listOf(derived, k);
   /** The elements an earlier kind of `order` holds. */
   const taken = new Set<number>();
   for (const k of order) {
@@ -41,5 +41,5 @@ export function firstKindEach(deal: FillDeal, p: FillParams, derived: Clues): Cl
   }
   for (const k of off)
     if (!order.includes(k)) out[k] = clueList([], [], list(k).byAt.length);
-  return out as Clues;
+  return out;
 }

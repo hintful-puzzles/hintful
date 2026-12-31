@@ -6,8 +6,8 @@
  */
 
 import { type RandomState, randomUpto } from "../../random/index.ts";
-import { type ClueList, type GridSpace, sights } from "../../solve/describe-runtime.ts";
-import type { Clues } from "../board.ts";
+import { type GridSpace, sights } from "../../solve/describe-runtime.ts";
+import { type Clues, listOf } from "../clues.ts";
 import { type FillParams, sizesOf } from "../game-id.ts";
 import type { DealtFillModule } from "./context.ts";
 
@@ -49,7 +49,7 @@ export function sightlinesLaid(
   const read = { ...clues, ...sizesOf(p) };
   let open = sp.cells.filter((c) => g[c] === 0).length;
   const most = sightlinesOpen(sp, read, p.diff, open);
-  const sets = sights(sp, clues[kinds.through] as ClueList);
+  const sets = sights(sp, listOf(clues, kinds.through));
   const lines: Sightline[] = [];
   for (const [i, s] of sp.slots.entries()) {
     const to = sets[i].exit;

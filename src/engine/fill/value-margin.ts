@@ -18,8 +18,8 @@
 
 import type { Point } from "../contract/types.ts";
 import { perElement, perPlace, perValue } from "../solve/describe-runtime.ts";
-import type { ClueKind } from "./board.ts";
-import { type FillBoard, type FillModule, listOf, spaceOf } from "./board.ts";
+import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import { type ClueKind, listOf } from "./clues.ts";
 import { perValuesOf } from "./domain.ts";
 
 /** Which values' clues a margin draws before each line's start, the

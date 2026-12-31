@@ -9504,8 +9504,8 @@ export const MODULES = [
       {
         within: "keyStatusOf",
         why: "a key shows its last mark and not its best",
-        find: "best.set(v, Math.max(best.get(v) ?? ABSENT, records[placed][r][x]));",
-        replace: "best.set(v, records[placed][r][x]);",
+        find: "best.set(v, Math.max(best.get(v) ?? ABSENT, records[r][x]));",
+        replace: "best.set(v, records[r][x]);",
       },
     ],
   },

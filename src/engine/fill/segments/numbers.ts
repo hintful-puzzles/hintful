@@ -15,7 +15,7 @@ import {
   compareLists,
   type GridSpace,
 } from "../../solve/describe-runtime.ts";
-import type { FieldClue } from "../board.ts";
+import { type FieldClue, fieldClue, listsIn, numbersIn, recordsIn } from "../clues.ts";
 import { type FillDeal, recordsOf } from "../game-id.ts";
 import {
   type Decoding,
@@ -129,10 +129,10 @@ function alphabetDecoded(
  * hold, in turn, the last field of the one dealt, or `-1`. */
 function recordValues(deal: FillDeal, kind: string, clue: FieldClue): number[] {
   const { fields, keys } = recordsOf(deal, kind);
-  const field = (f: number): readonly number[] => clue[fields[f]] as readonly number[];
+  const read = fields.map((f) => numbersIn(clue, f));
   return keys.map((key) => {
     for (let i = 0; i < clue.n; i++)
-      if (key.every((v, f) => field(f)[i] === v)) return field(fields.length - 1)[i];
+      if (key.every((v, f) => read[f][i] === v)) return read[fields.length - 1][i];
     return -1;
   });
 }
@@ -145,19 +145,19 @@ function recordsRead(
   read: readonly (readonly [number, number])[],
 ): FieldClue {
   const { fields, keys } = recordsOf(deal, kind);
-  return Object.fromEntries([
-    ["n", read.length],
-    ...fields.map((f, i) => [
+  return fieldClue(
+    read.length,
+    fields.map((f, i) => [
       f,
       read.map(([k, v]) => (i < fields.length - 1 ? keys[k][i] : v)),
     ]),
-  ]) as FieldClue;
+  );
 }
 
 /** The records read a binding (`FillRecords.bound`), each written whole, a
  * digit a member, between commas (or `between`). */
 function boundEncoded(seg: NumbersSegment, clue: FieldClue, field: string): string {
-  const lists = clue[field] as unknown as readonly ArrayLike<number>[];
+  const lists = listsIn(clue, field);
   return (
     (lists.length > 0 ? (seg.before ?? "") : "") +
     lists.map((l) => Array.from(l).join("")).join(seg.between ?? ",")
@@ -183,7 +183,7 @@ function boundDecoded(
     lists.push(Int32Array.from(members));
   } while (r.accept(seg.between ?? ","));
   lists.sort(compareLists);
-  return { n: lists.length, [field]: lists } as unknown as FieldClue;
+  return fieldClue(lists.length, [[field, lists]]);
 }
 
 function alphabetClues(seg: NumbersSegment, cx: Decoding) {
@@ -242,10 +242,10 @@ function endClues(r: DescReader, sp: GridSpace, ended: [number, number][]) {
 
 export const numbers: SegmentKind<NumbersSegment> = {
   encode(seg, { deal, sp, dealt, listOf, values }) {
-    const clue = dealt[seg.numbers] as FieldClue;
     const bound =
       deal.universes[seg.numbers] === "board" ? recordsOf(deal, seg.numbers) : null;
-    if (bound?.bound !== undefined) return boundEncoded(seg, clue, bound.fields[0]);
+    if (bound?.bound !== undefined)
+      return boundEncoded(seg, recordsIn(dealt, seg.numbers), bound.fields[0]);
     if (seg.alphabet === true)
       return alphabetEncoded(
         seg,
@@ -258,7 +258,7 @@ export const numbers: SegmentKind<NumbersSegment> = {
         : placesOf(deal, sp, seg.numbers, values, seg.order, seg.sides);
     const vs =
       bound !== null
-        ? recordValues(deal, seg.numbers, clue)
+        ? recordValues(deal, seg.numbers, recordsIn(dealt, seg.numbers))
         : places.map((e) => listOf(seg.numbers).valueAt[e]);
     let out = "";
     vs.forEach((v, i) => {

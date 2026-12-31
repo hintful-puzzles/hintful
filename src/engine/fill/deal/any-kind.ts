@@ -5,8 +5,8 @@
  */
 
 import { type RandomState, randomUpto } from "../../random/index.ts";
-import { type ClueList, clueList } from "../../solve/describe-runtime.ts";
-import type { Clues } from "../board.ts";
+import { clueList } from "../../solve/describe-runtime.ts";
+import { type Clues, listOf } from "../clues.ts";
 import type { FillDeal } from "../game-id.ts";
 
 /** `derived` with one clue of `deal.anyKind`'s kinds at each element that has
@@ -14,7 +14,7 @@ import type { FillDeal } from "../game-id.ts";
 export function anyKindEach(deal: FillDeal, derived: Clues, rs: RandomState): Clues {
   const kinds = deal.anyKind;
   if (kinds === undefined) return derived;
-  const lists = kinds.map((k) => derived[k] as ClueList);
+  const lists = kinds.map((k) => listOf(derived, k));
   const places = lists[0].byAt.length;
   const kept = kinds.map(() => ({ at: [] as number[], v: [] as number[] }));
   for (let e = 0; e < places; e++) {

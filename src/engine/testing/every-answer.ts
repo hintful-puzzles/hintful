@@ -17,7 +17,8 @@ import {
   lowestSolvingCap,
   tierOf,
 } from "../contract/difficulty.ts";
-import { type Clues, type FillBoard, type FillModule, spaceOf } from "../fill/board.ts";
+import { type FillBoard, type FillModule, spaceOf } from "../fill/board.ts";
+import type { Clues } from "../fill/clues.ts";
 import type { DealtFillModule } from "../fill/deal/context.ts";
 import { hiddenKinds } from "../fill/deal/hide-settings.ts";
 import { encodeDesc } from "../fill/desc.ts";

@@ -23,9 +23,9 @@ import {
   status,
 } from "./answer.ts";
 import { readingOf } from "./answer-reading.ts";
-import type { ClueKind } from "./board.ts";
 import { type FillBoard, notesDealtFull, writesRows } from "./board.ts";
 import { type CandidateFillModule, candidateFill } from "./candidates.ts";
+import type { ClueKind } from "./clues.ts";
 import type { DealtFillModule } from "./deal/context.ts";
 import { extrasOf } from "./extras.ts";
 import {

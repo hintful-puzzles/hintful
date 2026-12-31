@@ -13,7 +13,8 @@
  */
 
 import type { Rect } from "../../contract/types.ts";
-import { type FieldClue, type FillBoard, isFieldClue } from "../board.ts";
+import type { FillBoard } from "../board.ts";
+import { fieldsOf, numbersIn, recordsIn } from "../clues.ts";
 import { type BoardRecord, extraSlot } from "../extra.ts";
 import type { FillPlay, FillUi } from "../play.ts";
 
@@ -81,12 +82,10 @@ export interface CountRecord extends BoardRecord {
 
 /** The records of board `b`'s clue `counted`, in the order dealt. */
 export function countRecords(b: FillBoard, counted: CountedKind): CountRecord[] {
-  const clue = b.dealt[counted.kind] as unknown as FieldClue;
-  if (!isFieldClue(clue))
-    throw new Error(`play counts: ${counted.kind} is no clue at the board`);
-  const fields = Object.keys(clue).filter((f) => f !== "n" && f !== counted.field);
-  const values = clue[counted.field] as readonly number[];
-  const counts = clue[fields[0]] as readonly number[];
+  const clue = recordsIn(b.dealt, counted.kind);
+  const fields = fieldsOf(clue).filter((f) => f !== counted.field);
+  const values = numbersIn(clue, counted.field);
+  const counts = numbersIn(clue, fields[0]);
   return values.map((value, i) => ({
     value,
     count: counts[i],
