@@ -245,6 +245,43 @@ function floretSize(width: number, height: number): GridSize {
   };
 }
 
+/** {@link gridSizeFor} of the aperiodic tilings. Note both Penrose variants
+ * report the *same* extent despite their different internal x/y units: the
+ * unit difference only changes how many tiles land inside the fixed
+ * 100·w × 100·h box. */
+function aperiodicSize(
+  type: "penrose_p2_kite" | "penrose_p3_thick" | "hats" | "spectres",
+  width: number,
+  height: number,
+): GridSize {
+  switch (type) {
+    case "penrose_p2_kite":
+    case "penrose_p3_thick":
+      return {
+        tileSize: PENROSE_TILE_SIZE,
+        xExtent: PENROSE_TILE_SIZE * width,
+        yExtent: PENROSE_TILE_SIZE * height,
+      };
+    // Hats is the one tiling whose built grid is NOT re-centered into the
+    // extent reported here: Penrose and spectres both force their bounding box
+    // to match, hats keeps whatever survived trimming. So a hat grid's bbox
+    // will generally differ from this. That asymmetry is upstream's and is
+    // deliberate — don't "fix" it by adding a recentering step.
+    case "hats":
+      return {
+        tileSize: HATS_TILE_SIZE,
+        xExtent: width * HATS_XUNIT * HATS_XSQUARELEN,
+        yExtent: height * HATS_YUNIT * HATS_YSQUARELEN,
+      };
+    case "spectres":
+      return {
+        tileSize: SPECTRE_TILE_SIZE,
+        xExtent: width * SPECTRE_UNIT * SPECTRE_SQUARELEN,
+        yExtent: height * SPECTRE_UNIT * SPECTRE_SQUARELEN,
+      };
+  }
+}
+
 /**
  * The natural tile size and extent of a tiling, as a pure function of
  * `(type, width, height)`. Mirrors the `grid_size_*` family; the app sizes its
@@ -307,33 +344,11 @@ export function gridSizeFor(type: GridType, width: number, height: number): Grid
     case "greatgreatdodecagonal":
     case "compassdodecagonal":
       return dodecagonalSize(type, width, height);
-    // The aperiodic tilings. Note both Penrose variants report the *same*
-    // extent despite their different internal x/y units: the unit difference
-    // only changes how many tiles land inside the fixed 100·w × 100·h box.
     case "penrose_p2_kite":
     case "penrose_p3_thick":
-      return {
-        tileSize: PENROSE_TILE_SIZE,
-        xExtent: PENROSE_TILE_SIZE * width,
-        yExtent: PENROSE_TILE_SIZE * height,
-      };
-    // Hats is the one tiling whose built grid is NOT re-centered into the
-    // extent reported here: Penrose and spectres both force their bounding box
-    // to match, hats keeps whatever survived trimming. So a hat grid's bbox
-    // will generally differ from this. That asymmetry is upstream's and is
-    // deliberate — don't "fix" it by adding a recentering step.
     case "hats":
-      return {
-        tileSize: HATS_TILE_SIZE,
-        xExtent: width * HATS_XUNIT * HATS_XSQUARELEN,
-        yExtent: height * HATS_YUNIT * HATS_YSQUARELEN,
-      };
     case "spectres":
-      return {
-        tileSize: SPECTRE_TILE_SIZE,
-        xExtent: width * SPECTRE_UNIT * SPECTRE_SQUARELEN,
-        yExtent: height * SPECTRE_UNIT * SPECTRE_SQUARELEN,
-      };
+      return aperiodicSize(type, width, height);
   }
 }
 

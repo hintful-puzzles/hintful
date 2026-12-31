@@ -129,6 +129,31 @@ export function cellsOfFacts(m: CellMarks, facts: readonly number[]): number[] {
   return out;
 }
 
+/** Records what the builder wrote to the marks since `shot` as the last
+ * firing's: facts the graph has not got already (a placement's cull), which
+ * say nothing of what they read. Gives the marks as they are now. */
+function adoptWritten<S extends CellMarks>(
+  m: S,
+  graph: FactGraph,
+  walked: Walked<S>[],
+  shot: Shot,
+): Shot {
+  const last = walked.at(-1);
+  if (last === undefined) return shot;
+  const kept = new Set(
+    graph.facts.slice(last.from).map((g) => `${g.kind},${g.about.at},${g.value}`),
+  );
+  const facts = writtenSince(shot, m);
+  const left: number[] = [];
+  for (let i = 0; i < facts.length; i += 3)
+    if (!kept.has(`${facts[i]},${facts[i + 1]},${facts[i + 2]}`))
+      left.push(facts[i], facts[i + 1], facts[i + 2]);
+  if (left.length > 0) graph.record(left, null);
+  if (graph.facts.length !== last.to)
+    walked[walked.length - 1] = { ...last, to: graph.facts.length };
+  return shotOf(m);
+}
+
 /**
  * A hint's walk over a compiled ladder at `caps`, one firing a call: of every
  * firing the ladder could make, the one that continues from what the walk's
@@ -180,24 +205,8 @@ export function ladderWalk<S extends CellMarks>(
   // The marks as the last firing left them, kept once a check traces the
   // walk.
   let shot: Shot | null = null;
-  // What the builder wrote to the marks since the last firing, recorded as
-  // that firing's: facts the graph has not got already (a placement's cull),
-  // which say nothing of what they read.
   const adopt = (): void => {
-    const last = walked.at(-1);
-    if (shot === null || last === undefined) return;
-    const kept = new Set(
-      graph.facts.slice(last.from).map((g) => `${g.kind},${g.about.at},${g.value}`),
-    );
-    const facts = writtenSince(shot, m);
-    const left: number[] = [];
-    for (let i = 0; i < facts.length; i += 3)
-      if (!kept.has(`${facts[i]},${facts[i + 1]},${facts[i + 2]}`))
-        left.push(facts[i], facts[i + 1], facts[i + 2]);
-    if (left.length > 0) graph.record(left, null);
-    if (graph.facts.length !== last.to)
-      walked[walked.length - 1] = { ...last, to: graph.facts.length };
-    shot = shotOf(m);
+    if (shot !== null) shot = adoptWritten(m, graph, walked, shot);
   };
   const techniques = entries
     .filter((e) => admits(e, caps))

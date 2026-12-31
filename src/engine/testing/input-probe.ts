@@ -777,6 +777,54 @@ function followUpsOf(
 }
 
 /**
+ * The secondary gestures to try. A press alone is not enough: Rome's
+ * secondary button starts a **pencil drag** and Signpost's grabs a chain
+ * backwards, so both are invisible until the drag happens — and scoring them
+ * meaningless would demand a flag that turns off the very gesture they have.
+ */
+const SECONDARY_GESTURES: { label: string; steps: Step[] }[] = [
+  { label: "a secondary press", steps: [at(RIGHT_BUTTON), at(RIGHT_RELEASE)] },
+  {
+    label: "a secondary drag",
+    steps: [at(RIGHT_BUTTON), to(RIGHT_DRAG), to(RIGHT_RELEASE)],
+  },
+];
+
+/**
+ * How the board is set up before the secondary gesture. A secondary meaning
+ * is very often "undo what the primary one did", so it has nothing to act on
+ * until something is there — and *how much* setup it needs varies: Ascent
+ * places a number with two presses (pick a placed number, then an adjacent
+ * empty cell), and its right-click erase is invisible until one is on the
+ * board. With a one-press prime Ascent is credited only by an incidental
+ * cursor hide it shares with the primary press, which is the right verdict
+ * reached on evidence that would not survive the game changing.
+ *
+ * The drag to another neighbor is Rectangles': its secondary drag erases the
+ * edges inside the box it spans, and the primary drag draws that box's
+ * outline and erases the same edges. Over a box the prime drew, or over an
+ * empty board, the two leave one board or the secondary leaves none; over a
+ * larger box with one of the prime's edges inside it, the eraser leaves a
+ * board of its own.
+ */
+const PRIMES: { label: string; steps: Step[] }[] = [
+  { label: "", steps: [] },
+  { label: " after a primary press", steps: [at(LEFT_BUTTON), at(LEFT_RELEASE)] },
+  {
+    label: " after two primary presses",
+    steps: [at(LEFT_BUTTON), at(LEFT_RELEASE), to(LEFT_BUTTON), to(LEFT_RELEASE)],
+  },
+  {
+    label: " after a primary drag",
+    steps: [at(LEFT_BUTTON), to(LEFT_DRAG), to(LEFT_RELEASE)],
+  },
+  {
+    label: " after a primary drag to another neighbor",
+    steps: [at(LEFT_BUTTON), aside(LEFT_DRAG), aside(LEFT_RELEASE)],
+  },
+];
+
+/**
  * **Does the secondary button do anything of its own in this game?**
  *
  * The probe asks the game itself, with its `ignoresSecondaryButton` taken off,
@@ -814,54 +862,6 @@ export function secondaryAction(game: AnyGame, id: string): SecondaryAction {
   );
   const followUps = followUpsOf(game.input.requestKeys?.(params) ?? []);
 
-  /**
-   * The secondary gestures to try. A press alone is not enough: Rome's
-   * secondary button starts a **pencil drag** and Signpost's grabs a chain
-   * backwards, so both are invisible until the drag happens — and scoring them
-   * meaningless would demand a flag that turns off the very gesture they have.
-   */
-  const gestures: { label: string; steps: Step[] }[] = [
-    { label: "a secondary press", steps: [at(RIGHT_BUTTON), at(RIGHT_RELEASE)] },
-    {
-      label: "a secondary drag",
-      steps: [at(RIGHT_BUTTON), to(RIGHT_DRAG), to(RIGHT_RELEASE)],
-    },
-  ];
-
-  /**
-   * How the board is set up before the secondary gesture. A secondary meaning
-   * is very often "undo what the primary one did", so it has nothing to act on
-   * until something is there — and *how much* setup it needs varies: Ascent
-   * places a number with two presses (pick a placed number, then an adjacent
-   * empty cell), and its right-click erase is invisible until one is on the
-   * board. With a one-press prime Ascent is credited only by an incidental
-   * cursor hide it shares with the primary press, which is the right verdict
-   * reached on evidence that would not survive the game changing.
-   *
-   * The drag to another neighbor is Rectangles': its secondary drag erases the
-   * edges inside the box it spans, and the primary drag draws that box's
-   * outline and erases the same edges. Over a box the prime drew, or over an
-   * empty board, the two leave one board or the secondary leaves none; over a
-   * larger box with one of the prime's edges inside it, the eraser leaves a
-   * board of its own.
-   */
-  const primes: { label: string; steps: Step[] }[] = [
-    { label: "", steps: [] },
-    { label: " after a primary press", steps: [at(LEFT_BUTTON), at(LEFT_RELEASE)] },
-    {
-      label: " after two primary presses",
-      steps: [at(LEFT_BUTTON), at(LEFT_RELEASE), to(LEFT_BUTTON), to(LEFT_RELEASE)],
-    },
-    {
-      label: " after a primary drag",
-      steps: [at(LEFT_BUTTON), to(LEFT_DRAG), to(LEFT_RELEASE)],
-    },
-    {
-      label: " after a primary drag to another neighbor",
-      steps: [at(LEFT_BUTTON), aside(LEFT_DRAG), aside(LEFT_RELEASE)],
-    },
-  ];
-
   /** Replay `steps` from the opening position. */
   const send = (p: Point, q: Point, steps: Step[]) => {
     reset();
@@ -894,7 +894,7 @@ export function secondaryAction(game: AnyGame, id: string): SecondaryAction {
   let asPrimary: string | null = null;
   for (const p of probePoints(size)) {
     for (const q of targets(p)) {
-      for (const prime of primes) {
+      for (const prime of PRIMES) {
         // A press the game did not even consume cannot have changed anything,
         // so there is nothing to compare — and this is what keeps the sweep
         // cheap for the games that genuinely ignore the button.
@@ -903,7 +903,7 @@ export function secondaryAction(game: AnyGame, id: string): SecondaryAction {
         m.processInput(p.x, p.y, RIGHT_RELEASE);
         if (!consumed) continue;
 
-        for (const g of gestures) {
+        for (const g of SECONDARY_GESTURES) {
           const primary = g.steps.map((s) => ({
             ...s,
             button: PRIMARY_OF.get(s.button) ?? s.button,

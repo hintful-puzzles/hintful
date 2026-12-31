@@ -69,6 +69,67 @@ function polygonSpans(
   return spans;
 }
 
+/** A canvas of one palette index per pixel. */
+class IndexCanvas {
+  readonly buf: Int16Array;
+  clip: { x0: number; y0: number; x1: number; y1: number } | null = null;
+
+  constructor(
+    private readonly size: Size,
+    background: number,
+  ) {
+    this.buf = new Int16Array(size.w * size.h).fill(background);
+  }
+
+  set(x: number, y: number, index: number): void {
+    const { w, h } = this.size;
+    const { clip } = this;
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    if (clip && (x < clip.x0 || y < clip.y0 || x >= clip.x1 || y >= clip.y1)) return;
+    this.buf[y * w + x] = index;
+  }
+
+  private stamp(x: number, y: number, side: number, index: number): void {
+    const lo = -Math.floor((side - 1) / 2);
+    for (let dy = lo; dy < lo + side; dy++)
+      for (let dx = lo; dx < lo + side; dx++)
+        this.set(Math.round(x) + dx, Math.round(y) + dy, index);
+  }
+
+  line(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    side: number,
+    index: number,
+  ): void {
+    const steps = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 2));
+    for (let i = 0; i <= steps; i++)
+      this.stamp(
+        x1 + ((x2 - x1) * i) / steps,
+        y1 + ((y2 - y1) * i) / steps,
+        side,
+        index,
+      );
+  }
+
+  fillPolygon(pts: readonly (readonly [number, number])[], index: number): void {
+    for (const [from, to, y] of polygonSpans(pts))
+      for (let x = from; x <= to; x++) this.set(x, y, index);
+  }
+
+  circle(op: Extract<DrawOp, { op: "circle" }>): void {
+    const r = op.r;
+    for (let y = Math.floor(op.cy - r - 1); y <= op.cy + r + 1; y++)
+      for (let x = Math.floor(op.cx - r - 1); x <= op.cx + r + 1; x++) {
+        const d = Math.hypot(x - op.cx, y - op.cy);
+        if (op.outline >= 0 && Math.abs(d - r) <= 0.5) this.set(x, y, op.outline);
+        else if (op.fill >= 0 && d <= r) this.set(x, y, op.fill);
+      }
+  }
+}
+
 /** The record painted as one palette index per pixel, `background` where
  * nothing drew. */
 function paintIndices(
@@ -76,65 +137,22 @@ function paintIndices(
   size: Size,
   background: number,
 ): Int16Array {
-  const { w, h } = size;
-  const buf = new Int16Array(w * h).fill(background);
-  let clip: { x0: number; y0: number; x1: number; y1: number } | null = null;
-
-  const set = (x: number, y: number, index: number): void => {
-    if (x < 0 || y < 0 || x >= w || y >= h) return;
-    if (clip && (x < clip.x0 || y < clip.y0 || x >= clip.x1 || y >= clip.y1)) return;
-    buf[y * w + x] = index;
-  };
-  const stamp = (x: number, y: number, side: number, index: number): void => {
-    const lo = -Math.floor((side - 1) / 2);
-    for (let dy = lo; dy < lo + side; dy++)
-      for (let dx = lo; dx < lo + side; dx++)
-        set(Math.round(x) + dx, Math.round(y) + dy, index);
-  };
-  const line = (
-    x1: number,
-    y1: number,
-    x2: number,
-    y2: number,
-    side: number,
-    index: number,
-  ): void => {
-    const steps = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 2));
-    for (let i = 0; i <= steps; i++)
-      stamp(x1 + ((x2 - x1) * i) / steps, y1 + ((y2 - y1) * i) / steps, side, index);
-  };
-
-  const fillPolygon = (
-    pts: readonly (readonly [number, number])[],
-    index: number,
-  ): void => {
-    for (const [from, to, y] of polygonSpans(pts))
-      for (let x = from; x <= to; x++) set(x, y, index);
-  };
-  const circle = (op: Extract<DrawOp, { op: "circle" }>): void => {
-    const r = op.r;
-    for (let y = Math.floor(op.cy - r - 1); y <= op.cy + r + 1; y++)
-      for (let x = Math.floor(op.cx - r - 1); x <= op.cx + r + 1; x++) {
-        const d = Math.hypot(x - op.cx, y - op.cy);
-        if (op.outline >= 0 && Math.abs(d - r) <= 0.5) set(x, y, op.outline);
-        else if (op.fill >= 0 && d <= r) set(x, y, op.fill);
-      }
-  };
+  const canvas = new IndexCanvas(size, background);
 
   for (const op of ops) {
     switch (op.op) {
       case "clip":
-        clip = { x0: op.x, y0: op.y, x1: op.x + op.w, y1: op.y + op.h };
+        canvas.clip = { x0: op.x, y0: op.y, x1: op.x + op.w, y1: op.y + op.h };
         break;
       case "unclip":
-        clip = null;
+        canvas.clip = null;
         break;
       case "rect":
         for (let y = op.y; y < op.y + op.h; y++)
-          for (let x = op.x; x < op.x + op.w; x++) set(x, y, op.color);
+          for (let x = op.x; x < op.x + op.w; x++) canvas.set(x, y, op.color);
         break;
       case "line":
-        line(
+        canvas.line(
           op.x1,
           op.y1,
           op.x2,
@@ -144,23 +162,23 @@ function paintIndices(
         );
         break;
       case "polygon":
-        if (op.fill >= 0) fillPolygon(op.points, op.fill);
+        if (op.fill >= 0) canvas.fillPolygon(op.points, op.fill);
         if (op.outline >= 0)
           for (let i = 0; i < op.points.length; i++) {
             const [ax, ay] = op.points[i];
             const [bx, by] = op.points[(i + 1) % op.points.length];
-            line(ax, ay, bx, by, 1, op.outline);
+            canvas.line(ax, ay, bx, by, 1, op.outline);
           }
         break;
       case "circle":
-        circle(op);
+        canvas.circle(op);
         break;
       case "text":
       case "hatch":
         break;
     }
   }
-  return buf;
+  return canvas.buf;
 }
 
 /** Whether each pixel belongs to a run of its own index at least

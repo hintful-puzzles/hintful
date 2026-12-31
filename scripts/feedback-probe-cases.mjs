@@ -7091,7 +7091,7 @@ export const MODULES = [
         replace: "  f.ix = Math.trunc(xBest + 0.5);",
       },
       {
-        within: "gridFindIncenter",
+        within: "farthestInside",
         why: "a face with no interior point found silently reports the origin instead of failing",
         find: "  if (!(bestDist > 0)) {",
         replace: "  if (false) {",
@@ -7169,7 +7169,7 @@ export const MODULES = [
         replace: "  if (false) return null;\n\n  const inv = [",
       },
       {
-        within: "gridFindIncenter",
+        within: "farthestInside",
         why: "the 3-subset enumeration never starts at a vertex, so vertex-led candidate points are missed",
         find: "  for (let i = 0; i + 2 < 2 * order; i++) {",
         replace: "  for (let i = 0; i + 2 < order; i++) {",
@@ -8225,7 +8225,7 @@ export const MODULES = [
     module: "src/engine/generate/islands.ts",
     cases: [
       {
-        within: "growIslands",
+        within: "lineEnd",
         why: "a new island is placed right beside another",
         find: "if (isIsland(nx + dy, ny + dx) || isIsland(nx - dy, ny - dx)) return null;",
         replace: "",

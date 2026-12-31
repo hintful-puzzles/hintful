@@ -84,12 +84,39 @@ function measureLadderContinuity(): {
   return { tally, restore: () => spy.mockRestore() };
 }
 
+/** Whether any admitted technique offers a firing reading `from`, asked rung by
+ * rung so a dear rung is reached only when the cheaper ones offer none. */
+function continuable(opts: SingleFiringOptions, from: ReadonlySet<number>): boolean {
+  let offeredBefore = false;
+  let prerequisiteBefore = false;
+  // The tier of the first rung with a firing: nothing harder is taken for
+  // continuing.
+  let ceiling = Number.POSITIVE_INFINITY;
+  for (const t of opts.techniques) {
+    // A fallback offers nothing while a rung before it has something, nor
+    // any rung while a prerequisite before it does.
+    if ((t.fallback && offeredBefore) || prerequisiteBefore || t.tier > ceiling)
+      continue;
+    // As the driver asks: a game clears its recorder here, and a firing
+    // that records nothing would otherwise read as the last one's.
+    opts.beforeTechnique?.(t);
+    const offered = t.available?.();
+    if (offered === undefined || offered === "contradiction") continue;
+    if (offered.some((c) => meets(c.reads(), from))) return true;
+    if (offered.length > 0) {
+      if (!offeredBefore) ceiling = t.tier;
+      offeredBefore = true;
+      if (t.prerequisite) prerequisiteBefore = true;
+    }
+  }
+  return false;
+}
+
 function measured(
   real: typeof fixpoint.singleFirings,
   opts: SingleFiringOptions,
   tally: LadderContinuity,
 ): fixpoint.SingleFirings {
-  const admitted = opts.techniques;
   let wrote: Set<number> | null = null;
   let taken: { reads: readonly number[]; writes: readonly number[] } | null = null;
   const wrap = (t: DeductionTechnique): DeductionTechnique => {
@@ -114,40 +141,13 @@ function measured(
       },
     };
   };
-  // Whether any admitted technique offers a firing reading `from`, asked rung
-  // by rung so a dear rung is reached only when the cheaper ones offer none.
-  const continuable = (from: ReadonlySet<number>): boolean => {
-    let offeredBefore = false;
-    let prerequisiteBefore = false;
-    // The tier of the first rung with a firing: nothing harder is taken for
-    // continuing.
-    let ceiling = Number.POSITIVE_INFINITY;
-    for (const t of admitted) {
-      // A fallback offers nothing while a rung before it has something, nor
-      // any rung while a prerequisite before it does.
-      if ((t.fallback && offeredBefore) || prerequisiteBefore || t.tier > ceiling)
-        continue;
-      // As the driver asks: a game clears its recorder here, and a firing
-      // that records nothing would otherwise read as the last one's.
-      opts.beforeTechnique?.(t);
-      const offered = t.available?.();
-      if (offered === undefined || offered === "contradiction") continue;
-      if (offered.some((c) => meets(c.reads(), from))) return true;
-      if (offered.length > 0) {
-        if (!offeredBefore) ceiling = t.tier;
-        offeredBefore = true;
-        if (t.prerequisite) prerequisiteBefore = true;
-      }
-    }
-    return false;
-  };
   // Each technique wrapped is a compiled one, so the ladder stays compiled.
   const wrapped = opts.techniques.map(wrap) as readonly DeductionTechnique[];
   const driver = real({ ...opts, techniques: wrapped as CompiledTechniques });
   return {
     next() {
       // Asked before the driver runs, of the board the choice is made on.
-      const could = wrote !== null && continuable(wrote);
+      const could = wrote !== null && continuable(opts, wrote);
       taken = null;
       const fired = driver.next();
       // A firing whose take this wrapper did not see (none offered, or the

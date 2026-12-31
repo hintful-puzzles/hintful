@@ -633,6 +633,21 @@ function orderMoves(
   return out;
 }
 
+/** Takes the culprit set to try next off `queue`: ranked by the points a set
+ * adds to the ones in the `wrong` order, then by size, since those will likely
+ * have to move anyway. */
+function takeSoonest(queue: number[][], wrong: readonly number[]): number[] {
+  const extra = (set: readonly number[]): number =>
+    set.filter((v) => !wrong.includes(v)).length;
+  const sooner = (a: readonly number[], b: readonly number[]): boolean =>
+    extra(a) < extra(b) || (extra(a) === extra(b) && a.length < b.length);
+  let next = 0;
+  for (let i = 1; i < queue.length; i++) {
+    if (sooner(queue[i], queue[next])) next = i;
+  }
+  return queue.splice(next, 1)[0];
+}
+
 /**
  * A journey from this board: moves that leave every mover's lines crossing
  * nothing, or `null` when there are too many crossings for it or no culprit set
@@ -690,18 +705,8 @@ export function planEndgame(
     }
   }
 
-  // Ranked by the points a set adds to the ones in the wrong order, then by
-  // size: those will likely have to move anyway.
-  const extra = (set: readonly number[]): number =>
-    set.filter((v) => !wrong.includes(v)).length;
-  const sooner = (a: readonly number[], b: readonly number[]): boolean =>
-    extra(a) < extra(b) || (extra(a) === extra(b) && a.length < b.length);
   while (queue.length > 0 && placer.work < WORK_BUDGET) {
-    let next = 0;
-    for (let i = 1; i < queue.length; i++) {
-      if (sooner(queue[i], queue[next])) next = i;
-    }
-    const [culprits] = queue.splice(next, 1);
+    const culprits = takeSoonest(queue, wrong);
     const got = placer.place(culprits, WORK_BUDGET - placer.work);
     if ("stuck" in got) {
       for (const s of got.stuck.slice(0, 2)) {

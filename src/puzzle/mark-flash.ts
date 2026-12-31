@@ -306,6 +306,35 @@ interface Reach {
  * content, whose neighbors are that content. */
 export type EdgeSide = "outside" | "inside";
 
+/** Outside: pixel `p`, `c` along the pass, spreads its coverage over its
+ * reach, from `lo` to `hi`. */
+function spreadMost(
+  from: Uint8ClampedArray,
+  to: Uint8ClampedArray,
+  step: number,
+  { p, c, lo, hi }: Reach,
+): void {
+  const v = from[p];
+  for (let i = lo; i <= hi; i++) {
+    const q = p + (i - c) * step;
+    if (to[q] < v) to[q] = v;
+  }
+}
+
+/** Inside: pixel `p`, `c` along the pass, takes the least within its reach,
+ * from `lo` to `hi`; a reach cut short by the canvas's side takes none. */
+function takeLeast(
+  from: Uint8ClampedArray,
+  to: Uint8ClampedArray,
+  step: number,
+  reach: number,
+  { p, c, lo, hi }: Reach,
+): void {
+  let v = lo > c - reach || hi < c + reach ? 0 : 255;
+  for (let i = lo; i <= hi; i++) v = Math.min(v, from[p + (i - c) * step]);
+  to[p] = v;
+}
+
 /** The marks as RGBA in `color`, edged `reach` pixels wide in the color
  * {@link edgeFor} gives it. A mark
  * in one color vanishes on content of its own lightness, and a game may draw
@@ -339,32 +368,6 @@ export function edged(
   // reach; inside, only the mark's own pixels look round them.
   const across = new Uint8ClampedArray(alpha.length);
   const near = new Uint8ClampedArray(alpha.length);
-  /** Outside: pixel `p`, `c` along the pass, spreads its coverage over its
-   * reach, from `lo` to `hi`. */
-  const spreadMost = (
-    from: Uint8ClampedArray,
-    to: Uint8ClampedArray,
-    step: number,
-    { p, c, lo, hi }: Reach,
-  ) => {
-    const v = from[p];
-    for (let i = lo; i <= hi; i++) {
-      const q = p + (i - c) * step;
-      if (to[q] < v) to[q] = v;
-    }
-  };
-  /** Inside: pixel `p`, `c` along the pass, takes the least within its reach,
-   * from `lo` to `hi`; a reach cut short by the canvas's side takes none. */
-  const takeLeast = (
-    from: Uint8ClampedArray,
-    to: Uint8ClampedArray,
-    step: number,
-    { p, c, lo, hi }: Reach,
-  ) => {
-    let v = lo > c - reach || hi < c + reach ? 0 : 255;
-    for (let i = lo; i <= hi; i++) v = Math.min(v, from[p + (i - c) * step]);
-    to[p] = v;
-  };
   const spread = (
     from: Uint8ClampedArray,
     to: Uint8ClampedArray,
@@ -384,7 +387,7 @@ export function edged(
           hi: Math.min(size - 1, c + reach),
         };
         if (side === "outside") spreadMost(from, to, step, r);
-        else takeLeast(from, to, step, r);
+        else takeLeast(from, to, step, reach, r);
       }
   };
   spread(alpha, across, 1, (p) => p % width, width);

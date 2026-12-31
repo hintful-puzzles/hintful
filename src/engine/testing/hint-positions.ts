@@ -389,11 +389,67 @@ function standIn<T>(): T {
   return absorb as T;
 }
 
+type PinnedScan<P, S, M, U, D, H, R extends string> = KindScan<P, S, M, U, D, H, R> & {
+  pins: Partial<Record<string, HintPin<M>>>;
+  unreached: readonly string[];
+};
+
+/** The position pinned for `kind` if it still fires it, or why it does not. */
+function loadPin<P, S, M, U, D, H, R extends string>(
+  spec: PinnedScan<P, S, M, U, D, H, R>,
+  kind: string,
+): PinnedPosition<S, M, H, R> | string {
+  const pin = spec.pins[kind];
+  if (pin === undefined) return `no position is pinned for "${kind}"`;
+  if (!(kind in spec.kinds)) return `"${kind}" is not a kind of this scan`;
+  const id = typeof pin === "string" ? pin : pin.id;
+  const played = typeof pin === "string" ? [] : pin.moves;
+  const moves: readonly M[] =
+    typeof played === "string" ? (JSON.parse(played) as M[]) : played;
+  // A board the game no longer accepts is a stale pin like any other, which
+  // the scan replaces; thrown from here it would end the scan instead.
+  let position: ReturnType<typeof loadPosition<P, S, M, U, D, H, R>>;
+  try {
+    position = loadPosition(spec, id, moves);
+  } catch (e) {
+    return `the position pinned for "${kind}" no longer loads (${String(e)})`;
+  }
+  const { state, plan } = position;
+  const steps = plan?.ok ? plan.steps : [];
+  const index = stepOfKind(spec.kinds[kind], steps, state);
+  if (index < 0) {
+    const said = plan?.ok
+      ? `"${plan.steps[0].explanation}" (${plan.steps.map((s) => s.rung).join(", ")})`
+      : (plan?.error ?? "none");
+    return `the position pinned for "${kind}" no longer fires it (the hint there: ${said})`;
+  }
+  return { id, moves, state, step: steps[index], index, steps };
+}
+
+/** What a scan for the spec's kinds found, `kept` saying which pins still
+ * fire theirs. */
+function scanReport<P, S, M, U, D, H, R extends string>(
+  spec: PinnedScan<P, S, M, U, D, H, R>,
+  kept: (kind: string) => boolean,
+): string {
+  // The excused rungs are scanned too, so one that fires is reported.
+  const excused = Object.fromEntries(spec.unreached.map((r) => [r, r as R]));
+  const scanned = scanHintPositions({
+    ...spec,
+    kinds: { ...spec.kinds, ...excused },
+  });
+  const kinds: HintScanReport["kinds"] = {};
+  const unreached: HintScanReport["unreached"] = {};
+  for (const [name, kind] of Object.entries(scanned.kinds)) {
+    if (name in excused) unreached[name] = kind;
+    else kinds[name] = { ...kind, kept: kept(name) };
+  }
+  const { walked, boards } = scanned;
+  return reportText({ game: spec.game.id, walked, boards, kinds, unreached });
+}
+
 function declarePins<P, S, M, U, D, H, R extends string>(
-  spec: KindScan<P, S, M, U, D, H, R> & {
-    pins: Partial<Record<string, HintPin<M>>>;
-    unreached: readonly string[];
-  },
+  spec: PinnedScan<P, S, M, U, D, H, R>,
 ): (kind: string) => PinnedPosition<S, M, H, R> {
   const { game } = spec;
   const again = (): string => {
@@ -402,34 +458,7 @@ function declarePins<P, S, M, U, D, H, R extends string>(
     return `npm run hint-scan -- ${path.slice(path.indexOf("src/"))}`;
   };
 
-  /** The pin's position if it still fires its kind, or why it does not. */
-  const load = (kind: string): PinnedPosition<S, M, H, R> | string => {
-    const pin = spec.pins[kind];
-    if (pin === undefined) return `no position is pinned for "${kind}"`;
-    if (!(kind in spec.kinds)) return `"${kind}" is not a kind of this scan`;
-    const id = typeof pin === "string" ? pin : pin.id;
-    const played = typeof pin === "string" ? [] : pin.moves;
-    const moves: readonly M[] =
-      typeof played === "string" ? (JSON.parse(played) as M[]) : played;
-    // A board the game no longer accepts is a stale pin like any other, which
-    // the scan replaces; thrown from here it would end the scan instead.
-    let position: ReturnType<typeof loadPosition<P, S, M, U, D, H, R>>;
-    try {
-      position = loadPosition(spec, id, moves);
-    } catch (e) {
-      return `the position pinned for "${kind}" no longer loads (${String(e)})`;
-    }
-    const { state, plan } = position;
-    const steps = plan?.ok ? plan.steps : [];
-    const index = stepOfKind(spec.kinds[kind], steps, state);
-    if (index < 0) {
-      const said = plan?.ok
-        ? `"${plan.steps[0].explanation}" (${plan.steps.map((s) => s.rung).join(", ")})`
-        : (plan?.error ?? "none");
-      return `the position pinned for "${kind}" no longer fires it (the hint there: ${said})`;
-    }
-    return { id, moves, state, step: steps[index], index, steps };
-  };
+  const load = (kind: string) => loadPin(spec, kind);
 
   // A pin is loaded once: its hint may be a search, and every test that reads
   // it would otherwise pay for the plan again.
@@ -469,20 +498,7 @@ function declarePins<P, S, M, U, D, H, R extends string>(
     });
 
     it.runIf(SCANNING)("scan (HINT_SCAN): the report is the failure", () => {
-      // The excused rungs are scanned too, so one that fires is reported.
-      const excused = Object.fromEntries(spec.unreached.map((r) => [r, r as R]));
-      const scanned = scanHintPositions({
-        ...spec,
-        kinds: { ...spec.kinds, ...excused },
-      });
-      const kinds: HintScanReport["kinds"] = {};
-      const unreached: HintScanReport["unreached"] = {};
-      for (const [name, kind] of Object.entries(scanned.kinds)) {
-        if (name in excused) unreached[name] = kind;
-        else kinds[name] = { ...kind, kept: typeof load(name) !== "string" };
-      }
-      const { walked, boards } = scanned;
-      throw new Error(reportText({ game: game.id, walked, boards, kinds, unreached }));
+      throw new Error(scanReport(spec, (kind) => typeof load(kind) !== "string"));
     });
   });
 

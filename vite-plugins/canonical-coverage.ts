@@ -63,9 +63,74 @@ function asResource(url: string): string {
   return url.replace(/\/+$/, "");
 }
 
+/** The pages with no canonical link, and those that name one the sitemap does
+ * not advertise. */
+function strayPages(
+  outDir: string,
+  pages: readonly string[],
+  advertised: ReadonlySet<string>,
+): { missing: string[]; disagreeing: string[] } {
+  const missing: string[] = [];
+  const disagreeing: string[] = [];
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(outDir, page), "utf8");
+    const canonical = CANONICAL_RE.exec(html)?.[1];
+    if (!canonical) {
+      missing.push(page);
+    } else if (!advertised.has(asResource(canonical))) {
+      disagreeing.push(`${page} -> ${canonical}`);
+    }
+  }
+  return { missing, disagreeing };
+}
+
+function checkCanonicals(outDir: string, excluded: ReadonlySet<string>): void {
+  const sitemapPath = path.join(outDir, "sitemap.xml");
+  if (!fs.existsSync(sitemapPath)) {
+    // No VITE_CANONICAL_BASE_URL: nothing to check, by design.
+    return;
+  }
+
+  const sitemap = fs.readFileSync(sitemapPath, "utf8");
+  const advertised = new Set(
+    [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => asResource(m[1])),
+  );
+  const pages = globSync("**/*.html", { cwd: outDir }).filter(
+    (p) => !excluded.has(`/${p.replace(/\.html$/, "")}`),
+  );
+
+  // Vacuity guards, both directions: an empty glob or an empty sitemap
+  // would let every assertion below pass over nothing and report health.
+  if (pages.length < 50 || advertised.size < 50) {
+    throw new Error(
+      `canonical-coverage: found ${pages.length} pages and ` +
+        `${advertised.size} sitemap entries under ${outDir}/ — far too ` +
+        "few to be the real build, so this check would assert nothing",
+    );
+  }
+  const { missing, disagreeing } = strayPages(outDir, pages, advertised);
+  if (missing.length > 0) {
+    throw new Error(
+      `canonical-coverage: ${missing.length} page(s) are in the build ` +
+        'with no <link rel="canonical">, so nothing anchors them to ' +
+        "the canonical origin. Their template needs the tag; " +
+        "`withCanonicalUrl` in vite.config.ts already supplies the " +
+        `value to every page set:\n  ${missing.slice(0, 8).join("\n  ")}`,
+    );
+  }
+  if (disagreeing.length > 0) {
+    throw new Error(
+      `canonical-coverage: ${disagreeing.length} page(s) name a ` +
+        "canonical URL that the sitemap does not advertise. One of the " +
+        "two is wrong about the URL the server actually serves — check " +
+        "which form redirects before deciding which to change:\n  " +
+        disagreeing.slice(0, 8).join("\n  "),
+    );
+  }
+}
+
 export function canonicalCoverage(options: CanonicalCoverageOptions = {}): Plugin {
-  const outDir = options.outDir ?? "dist";
-  const excluded = new Set(options.excluded ?? []);
+  const { outDir = "dist", excluded = [] } = options;
   let bundled = false;
   return {
     name: "canonical-coverage",
@@ -79,61 +144,7 @@ export function canonicalCoverage(options: CanonicalCoverageOptions = {}): Plugi
       handler() {
         // Never report someone else's failure as this one's: `closeBundle`
         // runs even when an earlier plugin threw, and `dist/` is half-written.
-        if (!bundled) return;
-        const sitemapPath = path.join(outDir, "sitemap.xml");
-        if (!fs.existsSync(sitemapPath)) {
-          // No VITE_CANONICAL_BASE_URL: nothing to check, by design.
-          return;
-        }
-
-        const sitemap = fs.readFileSync(sitemapPath, "utf8");
-        const advertised = new Set(
-          [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => asResource(m[1])),
-        );
-        const pages = globSync("**/*.html", { cwd: outDir }).filter(
-          (p) => !excluded.has(`/${p.replace(/\.html$/, "")}`),
-        );
-
-        // Vacuity guards, both directions: an empty glob or an empty sitemap
-        // would let every assertion below pass over nothing and report health.
-        if (pages.length < 50 || advertised.size < 50) {
-          throw new Error(
-            `canonical-coverage: found ${pages.length} pages and ` +
-              `${advertised.size} sitemap entries under ${outDir}/ — far too ` +
-              "few to be the real build, so this check would assert nothing",
-          );
-        }
-
-        const missing: string[] = [];
-        const disagreeing: string[] = [];
-        for (const page of pages) {
-          const html = fs.readFileSync(path.join(outDir, page), "utf8");
-          const canonical = CANONICAL_RE.exec(html)?.[1];
-          if (!canonical) {
-            missing.push(page);
-          } else if (!advertised.has(asResource(canonical))) {
-            disagreeing.push(`${page} -> ${canonical}`);
-          }
-        }
-
-        if (missing.length > 0) {
-          throw new Error(
-            `canonical-coverage: ${missing.length} page(s) are in the build ` +
-              'with no <link rel="canonical">, so nothing anchors them to ' +
-              "the canonical origin. Their template needs the tag; " +
-              "`withCanonicalUrl` in vite.config.ts already supplies the " +
-              `value to every page set:\n  ${missing.slice(0, 8).join("\n  ")}`,
-          );
-        }
-        if (disagreeing.length > 0) {
-          throw new Error(
-            `canonical-coverage: ${disagreeing.length} page(s) name a ` +
-              "canonical URL that the sitemap does not advertise. One of the " +
-              "two is wrong about the URL the server actually serves — check " +
-              "which form redirects before deciding which to change:\n  " +
-              disagreeing.slice(0, 8).join("\n  "),
-          );
-        }
+        if (bundled) checkCanonicals(outDir, new Set(excluded));
       },
     },
   };

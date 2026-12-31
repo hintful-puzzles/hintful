@@ -360,6 +360,114 @@ export type Judged =
   | { kind: "chained"; technique: string | null }
   | { kind: "shown" };
 
+/** The judging {@link judgeByWalk} hands its walk, and what it has seen. */
+class WalkJudging implements Judging {
+  readonly made: number[][] = [];
+  readonly techniques: (string | null)[] = [];
+  traced: Traced | null = null;
+  holds?: NonNullable<Judging["holds"]>;
+  /** How many firings the walk had taken when its marks first held each
+   * fact. */
+  private readonly at: number[];
+  /** Per fact, whether striking may place it, read the first time asked. */
+  private struck: boolean[] | null = null;
+  /** The walked marks, which `done` is handed before each firing. */
+  private marks: CellMarks | null = null;
+  /** The facts of firings that showed no step, since the last that did. */
+  private carried: number[] = [];
+  /** Whether the last firing taken showed a step, so its facts are in
+   * `made`. */
+  private lastShown = false;
+  /** The technique of the first firing in `carried`. */
+  private carriedName: string | null = null;
+  /** Each technique offered before the first firing that makes the move. */
+  private readonly whole = new Set<string>();
+
+  constructor(private readonly moved: readonly MovedFact[]) {
+    this.at = moved.map(() => -1);
+  }
+
+  took(
+    graph: FactGraph | null,
+    known: number,
+    name: string | null,
+    shown: boolean,
+  ): void {
+    if (graph !== null)
+      for (let id = known; id < graph.facts.length; id++) this.carried.push(id);
+    this.lastShown = shown;
+    if (!shown) {
+      this.carriedName ??= name;
+      return;
+    }
+    this.carriedName = null;
+    this.made.push(this.carried);
+    this.techniques.push(name);
+    this.carried = [];
+  }
+
+  /** A firing that makes every fact left before one that makes some: a count
+   * would prefer one that makes many of the strikes a placement brings along
+   * (Light Up's lit squares) to the one that places it. An arrow, since a walk
+   * is handed it alone. */
+  readonly aim: Judging["aim"] = (f) => {
+    const { moved, at, marks, struck } = this;
+    const wanted = moved.filter((_, i) => at[i] < 0);
+    const n =
+      marks === null
+        ? 0
+        : aimsAt(f.facts, wanted, marks, (g) => struck?.[moved.indexOf(g)] === true);
+    const rank = n === 0 ? 0 : n === wanted.length ? 2 : 1;
+    if (rank === 2 && this.made.length === 0 && f.entry !== undefined)
+      this.whole.add(f.entry.name);
+    return rank;
+  };
+
+  done(m: CellMarks): boolean {
+    this.marks = m;
+    this.adoptWritten();
+    const { moved, at } = this;
+    // A walk that only strikes leaves a value the one candidate, where
+    // marks read off a board place it (Bridges' lines); a cell already so
+    // when the walk began is the player's notes, which a firing places.
+    this.struck ??= moved.map(
+      (f) => f.kind === PLACE && m.grid[f.at] === 0 && m.candCount(f.at) > 1,
+    );
+    const { struck } = this;
+    // A fact made by a firing that showed no step is the next one's, which
+    // its facts go with.
+    const by = this.made.length + (this.carried.length > 0 ? 1 : 0);
+    for (const [i, f] of moved.entries())
+      if (at[i] < 0 && (reached(m, f, struck[i]) || this.holds?.(m, f) === true))
+        at[i] = by;
+    return at.every((n) => n >= 0);
+  }
+
+  /** What the builder wrote since the last firing is that firing's. */
+  private adoptWritten(): void {
+    const { traced } = this;
+    if (traced?.adopt === undefined) return;
+    const known = traced.graph.facts.length;
+    traced.adopt();
+    const into = this.lastShown ? this.made.at(-1) : this.carried;
+    for (let id = known; id < traced.graph.facts.length; id++) into?.push(id);
+  }
+
+  verdict(): Judged | null {
+    // A walk may end on the firing that made the last fact, before it asks
+    // again: Loopy's stops on a solved board, so the move closing the loop
+    // read as reached by nothing.
+    if (this.marks !== null) this.done(this.marks);
+    // Where it ends on firings that showed no step, theirs are the last.
+    if (this.carried.length > 0) {
+      this.made.push(this.carried);
+      this.techniques.push(this.carriedName);
+    }
+    const { moved, at, struck, whole } = this;
+    return walkVerdict(this, { moved, at, struck, whole });
+  }
+}
+
 /**
  * Judge `moved` by a walk: `walk` runs the builder's steps with the
  * {@link Judging} given it, aimed at the facts not yet reached and ending
@@ -371,89 +479,9 @@ export function judgeByWalk(
   moved: readonly MovedFact[],
   walk: (judging: Judging) => void,
 ): Judged | null {
-  // How many firings the walk had taken when its marks first held each fact.
-  const at = moved.map(() => -1);
-  // Per fact, whether striking may place it, read the first time asked.
-  let struck: boolean[] | null = null;
-  // The walked marks, which `done` is handed before each firing.
-  let marks: CellMarks | null = null;
-  // The facts of firings that showed no step, since the last that did.
-  let carried: number[] = [];
-  // Whether the last firing taken showed a step, so its facts are in `made`.
-  let lastShown = false;
-  // The technique of the first firing in `carried`.
-  let carriedName: string | null = null;
-  // Each technique offered before the first firing that makes the move.
-  const whole = new Set<string>();
-  const judging: Judging = {
-    took(graph, known, name, shown) {
-      if (graph !== null)
-        for (let id = known; id < graph.facts.length; id++) carried.push(id);
-      lastShown = shown;
-      if (!shown) {
-        carriedName ??= name;
-        return;
-      }
-      carriedName = null;
-      this.made.push(carried);
-      this.techniques.push(name);
-      carried = [];
-    },
-    // A firing that makes every fact left before one that makes some: a
-    // count would prefer one that makes many of the strikes a placement
-    // brings along (Light Up's lit squares) to the one that places it.
-    // An arrow, since a walk is handed it alone.
-    aim: (f) => {
-      const wanted = moved.filter((_, i) => at[i] < 0);
-      const n =
-        marks === null
-          ? 0
-          : aimsAt(f.facts, wanted, marks, (g) => struck?.[moved.indexOf(g)] === true);
-      const rank = n === 0 ? 0 : n === wanted.length ? 2 : 1;
-      if (rank === 2 && judging.made.length === 0 && f.entry !== undefined)
-        whole.add(f.entry.name);
-      return rank;
-    },
-    made: [],
-    techniques: [],
-    traced: null,
-    done(m) {
-      marks = m;
-      // What the builder wrote since the last firing is that firing's.
-      const { traced } = this;
-      if (traced?.adopt !== undefined) {
-        const known = traced.graph.facts.length;
-        traced.adopt();
-        const into = lastShown ? this.made.at(-1) : carried;
-        for (let id = known; id < traced.graph.facts.length; id++) into?.push(id);
-      }
-      // A walk that only strikes leaves a value the one candidate, where
-      // marks read off a board place it (Bridges' lines); a cell already so
-      // when the walk began is the player's notes, which a firing places.
-      if (struck === null)
-        struck = moved.map(
-          (f) => f.kind === PLACE && m.grid[f.at] === 0 && m.candCount(f.at) > 1,
-        );
-      // A fact made by a firing that showed no step is the next one's, which
-      // its facts go with.
-      const by = this.made.length + (carried.length > 0 ? 1 : 0);
-      for (const [i, f] of moved.entries())
-        if (at[i] < 0 && (reached(m, f, struck[i]) || this.holds?.(m, f) === true))
-          at[i] = by;
-      return at.every((n) => n >= 0);
-    },
-  };
+  const judging = new WalkJudging(moved);
   walk(judging);
-  // A walk may end on the firing that made the last fact, before it asks
-  // again: Loopy's stops on a solved board, so the move closing the loop
-  // read as reached by nothing.
-  if (marks !== null) judging.done(marks);
-  // Where it ends on firings that showed no step, theirs are the last.
-  if (carried.length > 0) {
-    judging.made.push(carried);
-    judging.techniques.push(carriedName);
-  }
-  return walkVerdict(judging, { moved, at, struck, whole });
+  return judging.verdict();
 }
 
 /** What a finished walk recorded of one move's facts. */

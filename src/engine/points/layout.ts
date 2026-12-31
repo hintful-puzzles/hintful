@@ -72,6 +72,34 @@ function fillBox(pts: readonly Point[], w: number, stretch: boolean): Point[] {
   return pts.map((p) => ({ x: ox + (p.x - minX) * kx, y: oy + (p.y - minY) * ky }));
 }
 
+/** The pull on point `v`: away from every other, and in along its lines, `k`
+ * the length at which the two balance. */
+function pullOn(
+  v: number,
+  pos: readonly Point[],
+  joined: readonly number[],
+  k: number,
+): [number, number] {
+  let fx = 0;
+  let fy = 0;
+  for (let u = 0; u < pos.length; u++) {
+    if (u === v) continue;
+    const dx = pos[v].x - pos[u].x;
+    const dy = pos[v].y - pos[u].y;
+    const d2 = Math.max(dx * dx + dy * dy, 1e-6);
+    fx += (dx * k * k) / d2;
+    fy += (dy * k * k) / d2;
+  }
+  for (const u of joined) {
+    const dx = pos[u].x - pos[v].x;
+    const dy = pos[u].y - pos[v].y;
+    const d = Math.hypot(dx, dy);
+    fx += (dx * d) / k;
+    fy += (dy * d) / k;
+  }
+  return [fx, fy];
+}
+
 /**
  * Spread a crossing-free drawing out without ever letting it tangle: a
  * spring-and-repulsion pull on each point in turn, where a step is taken only
@@ -123,23 +151,7 @@ function relax(start: readonly Point[], lines: readonly Line[], w: number): Poin
   for (let it = 0; it < RELAX_ITERATIONS; it++) {
     const temp = k * 0.25 * (1 - it / RELAX_ITERATIONS) + 0.005;
     for (let v = 0; v < n; v++) {
-      let fx = 0;
-      let fy = 0;
-      for (let u = 0; u < n; u++) {
-        if (u === v) continue;
-        const dx = pos[v].x - pos[u].x;
-        const dy = pos[v].y - pos[u].y;
-        const d2 = Math.max(dx * dx + dy * dy, 1e-6);
-        fx += (dx * k * k) / d2;
-        fy += (dy * k * k) / d2;
-      }
-      for (const u of adj[v]) {
-        const dx = pos[u].x - pos[v].x;
-        const dy = pos[u].y - pos[v].y;
-        const d = Math.hypot(dx, dy);
-        fx += (dx * d) / k;
-        fy += (dy * d) / k;
-      }
+      const [fx, fy] = pullOn(v, pos, adj[v], k);
       const f = Math.hypot(fx, fy);
       if (f < 1e-9) continue;
       const before = clearance(v, pos[v]);

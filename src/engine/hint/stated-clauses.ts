@@ -180,31 +180,42 @@ const NUMBER_ROLES: ReadonlySet<string> = new Set([
 const referenceInWords = (clause: readonly Piece[]): Error =>
   new Error(`a reference inside the words of "${printClause(clause)}"`);
 
+/** The words a slot's forms hold, by how each is said. */
+interface SlotWords {
+  readonly inner: string[];
+  readonly flags: string[];
+  readonly numbers: string[];
+  readonly shown: string[];
+}
+
+/** Adds to `into` the words of a slot's `forms`. Throws on a reference. */
+function wordsWithin(
+  clause: readonly Piece[],
+  forms: readonly (readonly Piece[])[] | null,
+  into: SlotWords,
+): void {
+  for (const p of (forms ?? []).flat()) {
+    if (!("name" in p)) continue;
+    if (p.role === "if") {
+      into.flags.push(p.name);
+      wordsWithin(clause, p.words, into);
+    } else if (p.role === "count") {
+      into.inner.push(p.name);
+      into.numbers.push(p.name);
+      wordsWithin(clause, p.words, into);
+    } else if (p.role === null) into.inner.push(p.name);
+    else if (p.role === "shown") into.shown.push(p.name);
+    else if (NUMBER_ROLES.has(p.role)) {
+      into.inner.push(p.name);
+      into.numbers.push(p.name);
+    } else throw referenceInWords(clause);
+  }
+}
+
 /** Every slot of a clause, for the compiler to check: a slot of an `if`'s
  * forms is a slot of the clause, as a word said plainly. Throws on a malformed
  * one, and on a reference inside an `if`. */
 export function slotsOf(clause: readonly Piece[]): Slot[] {
-  const within = (
-    forms: readonly (readonly Piece[])[] | null,
-    into: { inner: string[]; flags: string[]; numbers: string[]; shown: string[] },
-  ): void => {
-    for (const p of (forms ?? []).flat()) {
-      if (!("name" in p)) continue;
-      if (p.role === "if") {
-        into.flags.push(p.name);
-        within(p.words, into);
-      } else if (p.role === "count") {
-        into.inner.push(p.name);
-        into.numbers.push(p.name);
-        within(p.words, into);
-      } else if (p.role === null) into.inner.push(p.name);
-      else if (p.role === "shown") into.shown.push(p.name);
-      else if (NUMBER_ROLES.has(p.role)) {
-        into.inner.push(p.name);
-        into.numbers.push(p.name);
-      } else throw referenceInWords(clause);
-    }
-  };
   const walk = (pieces: readonly Piece[]): Slot[] =>
     pieces.flatMap((p): Slot[] => {
       if (!("name" in p)) return [];
@@ -226,14 +237,9 @@ export function slotsOf(clause: readonly Piece[]): Slot[] {
           { name: "", role: "fit", inner: [], flags: [] },
           ...wordsIn(p).flatMap(walk),
         ];
-      const into = {
-        inner: [] as string[],
-        flags: [] as string[],
-        numbers: [] as string[],
-        shown: [] as string[],
-      };
+      const into: SlotWords = { inner: [], flags: [], numbers: [], shown: [] };
       // A `shown`'s own word is literal.
-      within(p.words, into);
+      wordsWithin(clause, p.words, into);
       // A number role is said where its term is, which must be a number.
       if (p.role !== null && NUMBER_ROLES.has(p.role))
         return [{ name: p.name, role: null, inner: [], flags: [], numbers: [p.name] }];

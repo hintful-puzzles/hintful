@@ -765,6 +765,31 @@ function strikeClosing<E>(
   return phrase`${struck} in ${where} must go${too}`;
 }
 
+/** What ties a sentence's move to the rest of it. A move with an aim serves it
+ * unless a search proved more: an aimed planner's step claims no "so" of its
+ * own. A sequence's leg says its effect after the move, as a lone move does. */
+function relationSaid<E>(
+  c: Clauses,
+  cx: StatedContext<E>,
+  {
+    aimed,
+    effect,
+    relation,
+  }: {
+    readonly aimed: boolean;
+    readonly effect: Narration | null;
+    readonly relation: Relation | null;
+  },
+): Relation {
+  if (effect !== null)
+    return relation?.kind === "sequence"
+      ? { ...relation, effect }
+      : { kind: "effect", effect };
+  if (c.answers !== undefined)
+    return { kind: "answers", how: render(c.answers, cx).text };
+  return relation ?? { kind: aimed ? "serves" : "forced" };
+}
+
 function statedOnce<E>(
   c: Clauses,
   cx: StatedContext<E>,
@@ -827,17 +852,10 @@ function statedOnce<E>(
   return sentence({
     ...parts,
     move,
-    // A move with an aim serves it unless a search proved more: an aimed
-    // planner's step claims no "so" of its own.
-    // A sequence's leg says its effect after the move, as a lone move does.
-    relation:
-      effect !== undefined
-        ? relation?.kind === "sequence"
-          ? { ...relation, effect }
-          : { kind: "effect", effect }
-        : c.answers !== undefined
-          ? { kind: "answers", how: render(c.answers, cx).text }
-          : (relation ??
-            (parts.aim === undefined ? { kind: "forced" } : { kind: "serves" })),
+    relation: relationSaid(c, cx, {
+      aimed: parts.aim !== undefined,
+      effect: effect ?? null,
+      relation,
+    }),
   });
 }

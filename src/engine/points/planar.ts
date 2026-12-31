@@ -536,6 +536,28 @@ function contourOf(outer: readonly number[]) {
   return { ccwNbr, cwNbr };
 }
 
+/** The neighbors of `v` from `wp` round to `wq`, which the contour runs along
+ * once `v` is taken off it. */
+function coveredBy(
+  emb: Embedding,
+  v: number,
+  [wp, wq]: readonly [number, number],
+  { ccwNbr, cwNbr }: ReturnType<typeof contourOf>,
+): number[] {
+  const wpq = [wp];
+  let w = wp;
+  const step = walkBound(emb.n);
+  while (w !== wq) {
+    step();
+    const next = emb.ccwOf(v, w);
+    wpq.push(next);
+    cwNbr.set(w, next);
+    ccwNbr.set(next, w);
+    w = next;
+  }
+  return wpq;
+}
+
 /** A canonical ordering: each vertex with the contour neighbors it covers. */
 function canonicalOrdering(emb: Embedding, outer: number[]): [number, number[]][] {
   const n = emb.n;
@@ -612,17 +634,7 @@ function canonicalOrdering(emb: Embedding, outer: number[]): [number, number[]][
 
     const [wp, wq] = contourEnds(v);
 
-    const wpq = [wp];
-    let w = wp;
-    const step = walkBound(n);
-    while (w !== wq) {
-      step();
-      const next = emb.ccwOf(v, w);
-      wpq.push(next);
-      cwNbr.set(w, next);
-      ccwNbr.set(next, w);
-      w = next;
-    }
+    const wpq = coveredBy(emb, v, [wp, wq], { ccwNbr, cwNbr });
     recount(wpq);
     order[k] = [v, wpq];
   }

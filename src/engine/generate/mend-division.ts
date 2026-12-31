@@ -107,6 +107,22 @@ function waysToMove(
   return ways;
 }
 
+/** Move a cell one of `ways`, and keep the move where `keep` says so of the
+ * board it makes: the cell and that board, or `null` where it was taken back. */
+function tryMove<Position>(
+  { regions, judge, rng }: DivisionMend<Position>,
+  ways: readonly [cell: number, to: number][],
+  keep: (next: MendReading<Position>) => boolean,
+): { readonly cell: number; readonly at: MendReading<Position> } | null {
+  const [cell, to] = ways[randomUpto(rng, ways.length)];
+  const was = regions[cell];
+  regions[cell] = to;
+  const next = judge.deduce();
+  if (keep(next)) return { cell, at: next };
+  regions[cell] = was;
+  return null;
+}
+
 /**
  * Change `m.regions` until the judge's deductions finish the board and the
  * easier tier's do not, and say whether that was reached.
@@ -124,26 +140,20 @@ function waysToMove(
  * board that came right is worth a long walk.
  */
 export function mendDivision<Position>(m: DivisionMend<Position>): boolean {
-  const { grid, regions, judge, rng, spent, stall = STALL } = m;
+  const { grid, regions, judge, spent, stall = STALL } = m;
   const cells = grid.w * grid.h;
   const waysFrom = (from: Iterable<number>) => waysToMove(m, from);
 
-  /** Move a cell, and keep the move where `keep` says so of the board it
-   * makes. Gives the cell where the move was kept. */
+  /** Make one of `ways` where `keep` says so ({@link tryMove}), and read the
+   * board it makes. Gives the cell where the move was kept. */
   const move = (
     ways: readonly [cell: number, to: number][],
     keep: (next: MendReading<Position>) => boolean,
   ): number | null => {
-    const [cell, to] = ways[randomUpto(rng, ways.length)];
-    const was = regions[cell];
-    regions[cell] = to;
-    const next = judge.deduce();
-    if (!keep(next)) {
-      regions[cell] = was;
-      return null;
-    }
-    at = next;
-    return cell;
+    const moved = tryMove(m, ways, keep);
+    if (moved === null) return null;
+    at = moved.at;
+    return moved.cell;
   };
 
   let at = judge.deduce();

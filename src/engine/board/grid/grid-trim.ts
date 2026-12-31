@@ -72,13 +72,11 @@ function largestComponent(dsf: Dsf, landlocked: readonly boolean[]): number {
   return best;
 }
 
-export function gridTrimVigorously(g: Grid): void {
+/** `succ[a]` holds every dot that immediately follows `a` around some face;
+ * `pred[a]` the reverse. Upstream's matrix also recorded *which* face, but
+ * never consulted it. */
+function followers(g: Grid): { succ: Set<number>[]; pred: Set<number>[] } {
   const numDots = g.dots.length;
-
-  // ====== Stage 1: directed adjacency ======
-  // `succ[a]` holds every dot that immediately follows `a` around some face;
-  // `pred[a]` the reverse. Upstream's matrix also recorded *which* face, but
-  // never consulted it.
   const succ: Set<number>[] = Array.from({ length: numDots }, () => new Set());
   const pred: Set<number>[] = Array.from({ length: numDots }, () => new Set());
   for (const f of g.faces) {
@@ -92,29 +90,28 @@ export function gridTrimVigorously(g: Grid): void {
       dot0 = dot1;
     }
   }
+  return { succ, pred };
+}
 
-  // ====== Stage 2: landlocked dots ======
-  // Set equality, which given both are sets reduces to equal sizes plus
-  // one-way containment. (A self-pair, if a degenerate face produced one, lands
-  // in both sets and cancels — exactly as C's `x ^ x` did.)
-  const landlocked: boolean[] = new Array(numDots).fill(false);
-  for (let i = 0; i < numDots; i++) {
-    if (succ[i].size !== pred[i].size) continue;
-    let ok = true;
-    for (const j of succ[i]) {
-      if (!pred[i].has(j)) {
-        ok = false;
-        break;
-      }
-    }
-    landlocked[i] = ok;
-  }
+/** Whether two sets are equal: of equal size, and one within the other. (A
+ * self-pair, if a degenerate face produced one, lands in both of a dot's sets
+ * and cancels, exactly as C's `x ^ x` did.) */
+const sameSet = (a: ReadonlySet<number>, b: ReadonlySet<number>): boolean =>
+  a.size === b.size && [...a].every((x) => b.has(x));
 
-  // ====== Stage 3: unify connected landlocked pairs ======
-  // Merge order is preserved exactly: upstream walks `i` ascending and `j` from
-  // 0 to i-1 ascending, and the dsf's tie-break makes the *root* depend on that
-  // order. The root then picks which component wins a size tie in stage 4, so
-  // this ordering is observable in principle. Sorting costs nothing here.
+/**
+ * The connected landlocked dots, joined. Merge order is preserved exactly:
+ * upstream walks `i` ascending and `j` from 0 to i-1 ascending, and the dsf's
+ * tie-break makes the *root* depend on that order. The root then picks which
+ * component wins a size tie, so this ordering is observable in principle.
+ * Sorting costs nothing here.
+ */
+function joinedLandlocked(
+  succ: readonly ReadonlySet<number>[],
+  pred: readonly ReadonlySet<number>[],
+  landlocked: readonly boolean[],
+): Dsf {
+  const numDots = succ.length;
   const dsf = new Dsf(numDots);
   for (let i = 0; i < numDots; i++) {
     if (!landlocked[i]) continue;
@@ -125,6 +122,20 @@ export function gridTrimVigorously(g: Grid): void {
     partners.sort((a, b) => a - b);
     for (const j of partners) dsf.merge(i, j);
   }
+  return dsf;
+}
+
+export function gridTrimVigorously(g: Grid): void {
+  const numDots = g.dots.length;
+
+  // ====== Stage 1: directed adjacency ======
+  const { succ, pred } = followers(g);
+
+  // ====== Stage 2: landlocked dots ======
+  const landlocked = succ.map((after, i) => sameSet(after, pred[i]));
+
+  // ====== Stage 3: unify connected landlocked pairs ======
+  const dsf = joinedLandlocked(succ, pred, landlocked);
 
   // ====== Stage 4: largest component ======
   const best = largestComponent(dsf, landlocked);

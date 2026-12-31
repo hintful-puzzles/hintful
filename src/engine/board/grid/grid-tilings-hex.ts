@@ -254,6 +254,43 @@ export function gridNewKites(width: number, height: number): Grid {
   return g.finish();
 }
 
+/* Vectors for sides; weird numbers needed to keep the puzzle aligned with
+ * the window. -py/px is close to tan(30 - atan(sqrt(3)/9)); using py=26
+ * makes everything lean to the left, rather than right. */
+const FLORET_SIDES = (() => {
+  const px = FLORET_PX;
+  const py = FLORET_PY; // negative
+  const qx = Math.trunc((4 * px) / 5);
+  const qy = -py * 2;
+  const rx = qx - px; // negative
+  const ry = qy - py;
+  return { px, py, qx, qy, rx, ry };
+})();
+
+/** The six pentagons about the cell center `(cx, cy)`, each between one
+ * side and the next. */
+function rosette(g: TilingBuilder, cx: number, cy: number): void {
+  const { px, py, qx, qy, rx, ry } = FLORET_SIDES;
+  const sides = [
+    [rx, ry],
+    [qx, qy],
+    [px, py],
+    [-rx, -ry],
+    [-qx, -qy],
+    [-px, -py],
+  ];
+  sides.forEach(([ax, ay], i) => {
+    const [bx, by] = sides[(i + 1) % sides.length];
+    g.face(
+      [cx, cy],
+      [cx + 2 * ax, cy + 2 * ay],
+      [cx + 2 * ax + bx, cy + 2 * ay + by],
+      [cx + 2 * bx + ax, cy + 2 * by + ay],
+      [cx + 2 * bx, cy + 2 * by],
+    );
+  });
+}
+
 /**
  * Floret (rosette) tiling: six congruent irregular pentagons pinwheeling about
  * each cell center. Mirrors `grid_new_floret`.
@@ -267,16 +304,7 @@ export function gridNewKites(width: number, height: number): Grid {
  * from silently producing a differently-shaped grid than the C would.
  */
 export function gridNewFloret(width: number, height: number): Grid {
-  /* Vectors for sides; weird numbers needed to keep the puzzle aligned with
-   * the window. -py/px is close to tan(30 - atan(sqrt(3)/9)); using py=26
-   * makes everything lean to the left, rather than right. */
-  const px = FLORET_PX;
-  const py = FLORET_PY; // negative
-  const qx = Math.trunc((4 * px) / 5);
-  const qy = -py * 2;
-  const rx = qx - px; // negative
-  const ry = qy - py;
-
+  const { px, py, qx, qy } = FLORET_SIDES;
   const xStep = Math.trunc((6 * px + 3 * qx) / 2);
   const yStep = 4 * py - 5 * qy; // negative
   const yStagger = Math.trunc(yStep / 2);
@@ -302,53 +330,7 @@ export function gridNewFloret(width: number, height: number): Grid {
         continue;
       }
 
-      g.face(
-        [cx, cy],
-        [cx + 2 * rx, cy + 2 * ry],
-        [cx + 2 * rx + qx, cy + 2 * ry + qy],
-        [cx + 2 * qx + rx, cy + 2 * qy + ry],
-        [cx + 2 * qx, cy + 2 * qy],
-      );
-
-      g.face(
-        [cx, cy],
-        [cx + 2 * qx, cy + 2 * qy],
-        [cx + 2 * qx + px, cy + 2 * qy + py],
-        [cx + 2 * px + qx, cy + 2 * py + qy],
-        [cx + 2 * px, cy + 2 * py],
-      );
-
-      g.face(
-        [cx, cy],
-        [cx + 2 * px, cy + 2 * py],
-        [cx + 2 * px - rx, cy + 2 * py - ry],
-        [cx - 2 * rx + px, cy - 2 * ry + py],
-        [cx - 2 * rx, cy - 2 * ry],
-      );
-
-      g.face(
-        [cx, cy],
-        [cx - 2 * rx, cy - 2 * ry],
-        [cx - 2 * rx - qx, cy - 2 * ry - qy],
-        [cx - 2 * qx - rx, cy - 2 * qy - ry],
-        [cx - 2 * qx, cy - 2 * qy],
-      );
-
-      g.face(
-        [cx, cy],
-        [cx - 2 * qx, cy - 2 * qy],
-        [cx - 2 * qx - px, cy - 2 * qy - py],
-        [cx - 2 * px - qx, cy - 2 * py - qy],
-        [cx - 2 * px, cy - 2 * py],
-      );
-
-      g.face(
-        [cx, cy],
-        [cx - 2 * px, cy - 2 * py],
-        [cx - 2 * px + rx, cy - 2 * py + ry],
-        [cx + 2 * rx - px, cy + 2 * ry - py],
-        [cx + 2 * rx, cy + 2 * ry],
-      );
+      rosette(g, cx, cy);
     }
   }
 

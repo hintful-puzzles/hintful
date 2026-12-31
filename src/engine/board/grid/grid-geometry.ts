@@ -131,27 +131,29 @@ function contactSubset(f: GridFace) {
   return { edgeDot1, edgeDot2, subsetDots, push, pop };
 }
 
-export function gridFindIncenter(f: GridFace): void {
-  if (f.hasIncenter) return;
-
-  // The point we want is the one maximizing its distance to the nearest edge
-  // or corner. Such a point must touch at least *three* edges and/or vertices:
-  // a circle touching only two can always still be grown in some direction, so
-  // a two-contact point is not even a local maximum. So we enumerate every
-  // 3-subset of the face's combined edge+vertex set, generate the one or two
-  // candidate points equidistant from all three, and vet each candidate.
-  //
-  // Known imperfection, inherited from upstream: with parallel edges (a long
-  // thin rectangle, a parallelogram) a whole *continuum* of equally good
-  // answers exists, and this picks an arbitrary end of it rather than the
-  // middle. Fixing that needs parallel-pair detection plus extra midpoint
-  // candidates plus rounding-error tolerance; not worth it for label placement.
-  //
-  // Note we do *not* iterate over `f.edges`, but over pairs of dots adjacent in
-  // the face's clockwise dot ring. That gives each edge a consistent
-  // orientation relative to this face, which `GridEdge` alone cannot: an
-  // order-3 vertex forces at least one of its three faces to see two of its
-  // edges tip-to-tip or tail-to-tail rather than tip-to-tail.
+/**
+ * The point inside `f` farthest from its boundary.
+ *
+ * The point we want is the one maximizing its distance to the nearest edge
+ * or corner. Such a point must touch at least *three* edges and/or vertices:
+ * a circle touching only two can always still be grown in some direction, so
+ * a two-contact point is not even a local maximum. So we enumerate every
+ * 3-subset of the face's combined edge+vertex set, generate the one or two
+ * candidate points equidistant from all three, and vet each candidate.
+ *
+ * Known imperfection, inherited from upstream: with parallel edges (a long
+ * thin rectangle, a parallelogram) a whole *continuum* of equally good
+ * answers exists, and this picks an arbitrary end of it rather than the
+ * middle. Fixing that needs parallel-pair detection plus extra midpoint
+ * candidates plus rounding-error tolerance; not worth it for label placement.
+ *
+ * Note we do *not* iterate over `f.edges`, but over pairs of dots adjacent in
+ * the face's clockwise dot ring. That gives each edge a consistent
+ * orientation relative to this face, which `GridEdge` alone cannot: an
+ * order-3 vertex forces at least one of its three faces to see two of its
+ * edges tip-to-tip or tail-to-tail rather than tip-to-tail.
+ */
+function farthestInside(f: GridFace): [number, number] {
   const order = f.order;
   const { edgeDot1, edgeDot2, subsetDots, push, pop } = contactSubset(f);
 
@@ -187,6 +189,13 @@ export function gridFindIncenter(f: GridFace): void {
   if (!(bestDist > 0)) {
     throw new Error(`gridFindIncenter: no interior point found for face ${f.index}`);
   }
+  return [xBest, yBest];
+}
+
+export function gridFindIncenter(f: GridFace): void {
+  if (f.hasIncenter) return;
+
+  const [xBest, yBest] = farthestInside(f);
 
   f.hasIncenter = true;
   // Round to nearest, deliberately unlike the C. Upstream writes

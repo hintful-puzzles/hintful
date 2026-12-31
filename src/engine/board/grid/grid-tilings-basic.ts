@@ -55,6 +55,78 @@ export function gridNewHoneycomb(width: number, height: number): Grid {
   return g.finish();
 }
 
+/** The legacy algorithm (ragged 'ears'; kept for old game ids). */
+function legacyTriangles(g: TilingBuilder, width: number, height: number): void {
+  const vecX = TRIANGLE_VEC_X;
+  const vecY = TRIANGLE_VEC_Y;
+  // Upstream allocates every dot up front in row-major order and then
+  // indexes into that array. Emitting the same coordinates in the same
+  // nested loop order through the dedup map reproduces the indices exactly
+  // (the coordinates are pairwise distinct, so nothing dedups).
+  const at = (x: number, y: number): [number, number] => [
+    // Odd rows are offset to the right.
+    x * 2 * vecX + (y % 2 ? vecX : 0),
+    y * vecY,
+  ];
+
+  for (let y = 0; y <= height; y++) {
+    for (let x = 0; x <= width; x++) g.dot(...at(x, y));
+  }
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      // The face descriptions depend on the parity of the row number.
+      if (y % 2) {
+        g.face(at(x, y), at(x + 1, y + 1), at(x, y + 1));
+        g.face(at(x, y), at(x + 1, y), at(x + 1, y + 1));
+      } else {
+        g.face(at(x, y), at(x + 1, y), at(x, y + 1));
+        g.face(at(x + 1, y), at(x + 1, y + 1), at(x, y + 1));
+      }
+    }
+  }
+}
+
+/** The current algorithm (never any ears; 4-way symmetric if height even). */
+function earlessTriangles(g: TilingBuilder, width: number, height: number): void {
+  const vecX = TRIANGLE_VEC_X;
+  const vecY = TRIANGLE_VEC_Y;
+  for (let y = 0; y < height; y++) {
+    // Each row holds (width+1) triangles one way up and (width) the other.
+    // Which way up is which varies with the parity of y, as does the
+    // direction the dots run around each face.
+    const odd = y % 2 !== 0;
+    let y0 = y * vecY;
+    let y1 = y0;
+    if (odd) y1 += vecY;
+    else y0 += vecY;
+
+    for (let x = 0; x <= width; x++) {
+      const x0 = 2 * x * vecX;
+      const x1 = x0 + vecX;
+      const x2 = x1 + vecX;
+
+      // On an odd-height grid, skip the first and last triangles of the
+      // last row — otherwise they end up as ears.
+      if (height % 2 === 1 && y === height - 1 && (x === 0 || x === width)) {
+        continue;
+      }
+
+      if (odd) g.face([x0, y0], [x2, y0], [x1, y1]);
+      else g.face([x0, y0], [x1, y1], [x2, y0]);
+    }
+
+    for (let x = 0; x < width; x++) {
+      const x0 = (2 * x + 1) * vecX;
+      const x1 = x0 + vecX;
+      const x2 = x1 + vecX;
+
+      if (odd) g.face([x0, y1], [x1, y0], [x2, y1]);
+      else g.face([x0, y1], [x2, y1], [x1, y0]);
+    }
+  }
+}
+
 /**
  * Triangular. Mirrors `grid_new_triangular`, **including both of its
  * algorithms** — an absent desc selects the legacy generator, and `"0"` (the
@@ -74,76 +146,10 @@ export function gridNewTriangular(
   height: number,
   desc: string | null,
 ): Grid {
-  const vecX = TRIANGLE_VEC_X;
-  const vecY = TRIANGLE_VEC_Y;
   const g = new TilingBuilder(TRIANGLE_TILE_SIZE);
 
-  if (desc === null) {
-    // ---- Legacy algorithm (ragged 'ears'; kept for old game ids) ----
-    //
-    // Upstream allocates every dot up front in row-major order and then
-    // indexes into that array. Emitting the same coordinates in the same
-    // nested loop order through the dedup map reproduces the indices exactly
-    // (the coordinates are pairwise distinct, so nothing dedups).
-    const at = (x: number, y: number): [number, number] => [
-      // Odd rows are offset to the right.
-      x * 2 * vecX + (y % 2 ? vecX : 0),
-      y * vecY,
-    ];
-
-    for (let y = 0; y <= height; y++) {
-      for (let x = 0; x <= width; x++) g.dot(...at(x, y));
-    }
-
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        // The face descriptions depend on the parity of the row number.
-        if (y % 2) {
-          g.face(at(x, y), at(x + 1, y + 1), at(x, y + 1));
-          g.face(at(x, y), at(x + 1, y), at(x + 1, y + 1));
-        } else {
-          g.face(at(x, y), at(x + 1, y), at(x, y + 1));
-          g.face(at(x + 1, y), at(x + 1, y + 1), at(x, y + 1));
-        }
-      }
-    }
-  } else {
-    // ---- Current algorithm (never any ears; 4-way symmetric if height even) ----
-    for (let y = 0; y < height; y++) {
-      // Each row holds (width+1) triangles one way up and (width) the other.
-      // Which way up is which varies with the parity of y, as does the
-      // direction the dots run around each face.
-      const odd = y % 2 !== 0;
-      let y0 = y * vecY;
-      let y1 = y0;
-      if (odd) y1 += vecY;
-      else y0 += vecY;
-
-      for (let x = 0; x <= width; x++) {
-        const x0 = 2 * x * vecX;
-        const x1 = x0 + vecX;
-        const x2 = x1 + vecX;
-
-        // On an odd-height grid, skip the first and last triangles of the
-        // last row — otherwise they end up as ears.
-        if (height % 2 === 1 && y === height - 1 && (x === 0 || x === width)) {
-          continue;
-        }
-
-        if (odd) g.face([x0, y0], [x2, y0], [x1, y1]);
-        else g.face([x0, y0], [x1, y1], [x2, y0]);
-      }
-
-      for (let x = 0; x < width; x++) {
-        const x0 = (2 * x + 1) * vecX;
-        const x1 = x0 + vecX;
-        const x2 = x1 + vecX;
-
-        if (odd) g.face([x0, y1], [x1, y0], [x2, y1]);
-        else g.face([x0, y1], [x2, y1], [x1, y0]);
-      }
-    }
-  }
+  if (desc === null) legacyTriangles(g, width, height);
+  else earlessTriangles(g, width, height);
 
   return g.finish();
 }

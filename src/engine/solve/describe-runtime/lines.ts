@@ -208,12 +208,10 @@ interface Chains {
 /** The key the marks keep their {@link Chains} under. */
 const CHAINS = Symbol("chains");
 
-function chainsOf(sp: GridSpace, b: Marks, next: (c: number) => number): Chains {
-  const was = b.kept.get(CHAINS) as Chains | undefined;
-  if (was !== undefined && was.placed === b.placed && was.epoch === b.epoch) return was;
-  const n = sp.cells.length;
-  const to = new Int32Array(n);
-  for (let c = 0; c < n; c++) to[c] = next(c);
+/** Where each cell names one other, `to`, or none: for each cell on a loop,
+ * one of the loop's cells, the same for all of them, and -1 for the rest. */
+function loopsOf(to: Int32Array): Int32Array {
+  const n = to.length;
   const loop = new Int32Array(n).fill(-1);
   // 0 unseen, 1 on the walk being made, 2 done.
   const seen = new Uint8Array(n);
@@ -230,6 +228,16 @@ function chainsOf(sp: GridSpace, b: Marks, next: (c: number) => number): Chains 
       for (let i = path.indexOf(at); i < path.length; i++) loop[path[i]] = at;
     for (const p of path) seen[p] = 2;
   }
+  return loop;
+}
+
+function chainsOf(sp: GridSpace, b: Marks, next: (c: number) => number): Chains {
+  const was = b.kept.get(CHAINS) as Chains | undefined;
+  if (was !== undefined && was.placed === b.placed && was.epoch === b.epoch) return was;
+  const n = sp.cells.length;
+  const to = new Int32Array(n);
+  for (let c = 0; c < n; c++) to[c] = next(c);
+  const loop = loopsOf(to);
   const loopSize = new Int32Array(n);
   for (let c = 0; c < n; c++) if (loop[c] >= 0) loopSize[loop[c]]++;
   // The trees: each cell off a loop under the cell it names.

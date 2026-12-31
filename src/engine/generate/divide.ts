@@ -362,6 +362,31 @@ export function growFromSeeds(
 
 // --- grow one region at a time, to a drawn size --------------------------------
 
+/** The free cell with the fewest free neighbors, a tie broken at random:
+ * reservoir sampling makes the choice uniform among the cells tied. */
+function fewestFree(
+  free: Uint8Array,
+  freeDegree: (i: number) => number,
+  rng: RandomState,
+): number {
+  let seed = -1;
+  let bestDegree = 5;
+  let ties = 0;
+  for (let i = 0; i < free.length; i++) {
+    if (!free[i]) continue;
+    const d = freeDegree(i);
+    if (d < bestDegree) {
+      bestDegree = d;
+      seed = i;
+      ties = 1;
+    } else if (d === bestDegree) {
+      ties++;
+      if (randomUpto(rng, ties) === 0) seed = i;
+    }
+  }
+  return seed;
+}
+
 /**
  * Grow regions one at a time until the grid is full, each to the size the
  * game draws for it with `size`. It cannot fail: a region that has nowhere
@@ -403,23 +428,7 @@ export function growToSize(p: DividedGrid, rng: RandomState, size: () => number)
   const frontier: number[] = [];
 
   while (remaining > 0) {
-    // Reservoir sampling makes the choice uniform among the cells tied for
-    // fewest free neighbors.
-    let seed = -1;
-    let bestDegree = 5;
-    let ties = 0;
-    for (let i = 0; i < wh; i++) {
-      if (!free[i]) continue;
-      const d = freeDegree(i);
-      if (d < bestDegree) {
-        bestDegree = d;
-        seed = i;
-        ties = 1;
-      } else if (d === bestDegree) {
-        ties++;
-        if (randomUpto(rng, ties) === 0) seed = i;
-      }
-    }
+    const seed = fewestFree(free, freeDegree, rng);
 
     const target = Math.min(size(), remaining);
     let cells = 1;

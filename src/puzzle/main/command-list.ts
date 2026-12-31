@@ -124,10 +124,10 @@ const command = (
   more: Partial<CommandFace> = {},
 ): CommandEntry => ({ kind: "command", id, group, icon, label, ...more });
 
-export function commandList(puzzle: CommandPuzzle, gameName: string): CommandEntry[] {
-  const solved = puzzle.isSolved;
-  const when = (present: boolean, entry: CommandEntry) => (present ? [entry] : []);
+const when = (present: boolean, entry: CommandEntry) => (present ? [entry] : []);
 
+/** The commands on the Bar, pressed most often. */
+function barCommands(puzzle: CommandPuzzle): CommandEntry[] {
   return [
     command("bar", "undo", "undo", "Undo", { disabled: !puzzle.canUndo }),
     command("bar", "redo", "redo", "Redo", { disabled: !puzzle.canRedo }),
@@ -141,7 +141,7 @@ export function commandList(puzzle: CommandPuzzle, gameName: string): CommandEnt
         "hint",
         "hint",
         puzzle.hintPending ? "Thinking…" : HINT_LABELS[puzzle.hintBeat],
-        { disabled: solved },
+        { disabled: puzzle.isSolved },
       ),
     ),
     justSaved(puzzle.puzzleId)
@@ -149,6 +149,14 @@ export function commandList(puzzle: CommandPuzzle, gameName: string): CommandEnt
           standsInFor: CHECK_AND_SAVE,
         })
       : command("bar", "check-and-save", "check-and-save", CHECK_AND_SAVE),
+  ];
+}
+
+export function commandList(puzzle: CommandPuzzle, gameName: string): CommandEntry[] {
+  const solved = puzzle.isSolved;
+
+  return [
+    ...barCommands(puzzle),
 
     {
       kind: "help-link",

@@ -1265,6 +1265,61 @@ function saidAt<S>(
   return statusWords(game, { state, ui: game.newUi(state), made: 0, target });
 }
 
+function bringsDiffer(
+  game: AnyGame,
+  c: PositionCase,
+  before: unknown,
+  state: unknown,
+): string[] {
+  if (c.brings === undefined) return [];
+  if (game.rulesOut === undefined) return ["declares nothing a placement rules out"];
+  if (c.moves.length === 0) return ["has no move to bring anything"];
+  const got = JSON.stringify(game.rulesOut.bring(before, state));
+  return got === JSON.stringify(c.brings)
+    ? []
+    : [`brings ${got}, not ${JSON.stringify(c.brings)}`];
+}
+
+/** What of a position case's frame, with `moves` played, is drawn otherwise. */
+function frameDiffers(
+  game: AnyGame,
+  c: PositionCase,
+  moves: readonly unknown[],
+): string[] {
+  const { circled } = c;
+  if (c.mistakes === null && Object.keys(c.draws).length === 0 && circled === null)
+    return [];
+  const out: string[] = [];
+  const frame = renderScenario({
+    game,
+    id: c.id,
+    moves,
+    preferences: c.preferences,
+    showMistakes: c.mistakes !== null,
+    showHint: c.showHint || circled !== null,
+  });
+  if (circled !== null) {
+    const got = circledTexts(frame.recording.ops);
+    out.push(...differs("circles", got, [...circled].sort()));
+  }
+  if (c.mistakes !== null)
+    out.push(...differs("mistakes", frame.mistakeCount, c.mistakes));
+  for (const [key, want] of Object.entries(c.draws)) {
+    const n = drawn(frame.recording.ops, key, frame.palette);
+    if ("exactly" in want ? n !== want.exactly : n <= want.over)
+      out.push(
+        `draws ${n} ${key}, not ${"exactly" in want ? want.exactly : `over ${want.over}`}`,
+      );
+  }
+  return out;
+}
+
+/** `what`, where it is not as wanted. */
+const differs = (what: string, got: unknown, want: unknown): string[] =>
+  JSON.stringify(got) === JSON.stringify(want)
+    ? []
+    : [`${what} ${JSON.stringify(got)}, not ${JSON.stringify(want)}`];
+
 /** What of a position case the game does not do. */
 export function checkPosition(game: AnyGame, c: PositionCase): string[] {
   const loaded = load(game, c.id);
@@ -1276,15 +1331,7 @@ export function checkPosition(game: AnyGame, c: PositionCase): string[] {
     before = state;
     state = game.executeMove(state, m);
   }
-  const brought = ((): string[] => {
-    if (c.brings === undefined) return [];
-    if (game.rulesOut === undefined) return ["declares nothing a placement rules out"];
-    if (c.moves.length === 0) return ["has no move to bring anything"];
-    const got = JSON.stringify(game.rulesOut.bring(before, state));
-    return got === JSON.stringify(c.brings)
-      ? []
-      : [`brings ${got}, not ${JSON.stringify(c.brings)}`];
-  })();
+  const brought = bringsDiffer(game, c, before, state);
   if (c.solve) {
     // From the board as played, the start being the board as loaded, as the
     // midend asks.
@@ -1293,10 +1340,9 @@ export function checkPosition(game: AnyGame, c: PositionCase): string[] {
     state = game.executeMove(state, solved.move);
     moves.push(solved.move);
   }
-  const out: string[] = [...brought];
+  const out = [...brought];
   const was = (what: string, got: unknown, want: unknown) => {
-    if (JSON.stringify(got) !== JSON.stringify(want))
-      out.push(`${what} ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+    out.push(...differs(what, got, want));
   };
   if (c.status !== null) was("status", game.status(state), c.status);
   if (c.text !== undefined) was("text", game.textFormat?.(state) ?? null, c.text);
@@ -1324,27 +1370,7 @@ export function checkPosition(game: AnyGame, c: PositionCase): string[] {
       out.push(`its hint has not finished it after ${steps} moves of ${c.within}`);
   }
   out.push(...holdsDiffers(c.holds, state));
-  const { circled } = c;
-  if (c.mistakes !== null || Object.keys(c.draws).length > 0 || circled !== null) {
-    const frame = renderScenario({
-      game,
-      id: c.id,
-      moves,
-      preferences: c.preferences,
-      showMistakes: c.mistakes !== null,
-      showHint: c.showHint || circled !== null,
-    });
-    if (circled !== null)
-      was("circles", circledTexts(frame.recording.ops), [...circled].sort());
-    if (c.mistakes !== null) was("mistakes", frame.mistakeCount, c.mistakes);
-    for (const [key, want] of Object.entries(c.draws)) {
-      const n = drawn(frame.recording.ops, key, frame.palette);
-      if ("exactly" in want ? n !== want.exactly : n <= want.over)
-        out.push(
-          `draws ${n} ${key}, not ${"exactly" in want ? want.exactly : `over ${want.over}`}`,
-        );
-    }
-  }
+  out.push(...frameDiffers(game, c, moves));
   return out;
 }
 
@@ -1354,6 +1380,35 @@ function kindOf(shape: KindShape): HintKind<unknown, unknown, unknown, string> {
   const holds = (step: HintStep<unknown, unknown, string>) =>
     stepDiffers(shape, step) === null;
   return shape.leg === true ? { leg: holds } : holds;
+}
+
+/** The sizes a tier has no board at, and the ones it deals. */
+function describeTiers(
+  game: AnyGame,
+  cases: GameCases,
+  compiled: Readonly<Record<string, unknown>>,
+): void {
+  const { absent } = cases.tiers;
+  if (absent.length > 0)
+    describeAbsentTiers(
+      game,
+      absent.map((a) => a.cell),
+      { everyAnswer: absent.flatMap((a) => (a.every === null ? [] : [a.cell])) },
+    );
+  const proven = absent.filter((a) => a.every !== null);
+  if (proven.length > 0)
+    describe(`${game.id}: a size with no board at a tier, over every answer`, () => {
+      for (const a of proven)
+        it(`${cases.path}:${a.line} ${a.cell}`, () => {
+          const got = everyAnswer(game, compiled, a.cell);
+          expect(got.needing, "boards that need the tier").toEqual([]);
+          expect(got.answers, "answers tried").toBeGreaterThan(0);
+          const unfinished = a.every?.unfinished ?? null;
+          if (unfinished !== null)
+            expect(got.unfinished, "answers no lower tier finishes").toBe(unfinished);
+        });
+    });
+  if (cases.tiers.dealt.length > 0) describeDealtTiers(game, cases.tiers.dealt);
 }
 
 /**
@@ -1381,27 +1436,7 @@ export function describeGameCases(
       source: cases.path,
       saidIn: `__snapshots__/born-hints/${game.id}.json`,
     });
-  const { absent } = cases.tiers;
-  if (absent.length > 0)
-    describeAbsentTiers(
-      game,
-      absent.map((a) => a.cell),
-      { everyAnswer: absent.flatMap((a) => (a.every === null ? [] : [a.cell])) },
-    );
-  const proven = absent.filter((a) => a.every !== null);
-  if (proven.length > 0)
-    describe(`${game.id}: a size with no board at a tier, over every answer`, () => {
-      for (const a of proven)
-        it(`${cases.path}:${a.line} ${a.cell}`, () => {
-          const got = everyAnswer(game, compiled, a.cell);
-          expect(got.needing, "boards that need the tier").toEqual([]);
-          expect(got.answers, "answers tried").toBeGreaterThan(0);
-          const unfinished = a.every?.unfinished ?? null;
-          if (unfinished !== null)
-            expect(got.unfinished, "answers no lower tier finishes").toBe(unfinished);
-        });
-    });
-  if (cases.tiers.dealt.length > 0) describeDealtTiers(game, cases.tiers.dealt);
+  describeTiers(game, cases, compiled);
   // Every listed answer takes minutes, so a run walks a spread of them.
   if (cases.wins.length > 0)
     describe(`${game.id}: following the hint wins`, () => {
