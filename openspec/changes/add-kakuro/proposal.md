@@ -24,8 +24,8 @@ up to the number at its head, and holds no digit twice.
 
 ### Modified Capabilities
 
-- The engine's deal, which gains digits drawn without a repeat in a run and
-  redrawn where a second answer differs (design.md).
+- `described-fill-game`: a deal lays the walls of crossing runs, and redraws an
+  answer a value at a time until its board is of the tier.
 
 ## Impact
 

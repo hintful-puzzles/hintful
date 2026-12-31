@@ -642,7 +642,9 @@ function it does not have, naming it. What a description author acts on:
   kind says is a sign (`said`, Framed's `?`) is drawn and printed as the
   sign, and a kind said in words is drawn only as a frame round its
   square's number (`play.frames`, Framed's shapes), since a hint names a
-  square as the board draws it. A kind `play.colored` gives each clue one
+  square as the board draws it. The numbers of the runs right of a wall and
+  below it are both drawn in it (`play.heads`, Kakuro's), each kind also
+  `plain`. A kind `play.colored` gives each clue one
   of four fills, nearest clues apart, worn by its square and by the
   finished region holding it (the `framing` fixture, Rectangles'). A kind
   `play.claims` reads a group walled round one of its clues, every edge

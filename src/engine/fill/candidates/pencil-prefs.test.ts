@@ -12,11 +12,10 @@ import {
 } from "./pencil-prefs.ts";
 
 describe("the shared pencil preferences", () => {
-  const label = "When you place a number, remove it from pencil marks in its block";
   const cases = [
     ["sticky-pencil-mode", "sticky", stickyPencilPref()],
     ["pencil-keep-highlight", "keepHighlight", pencilKeepHighlightPref()],
-    ["auto-pencil", "autoPencil", autoPencilPref(label)],
+    ["auto-pencil", "autoPencil", autoPencilPref()],
   ] as const;
 
   it.each(cases)(
@@ -36,10 +35,6 @@ describe("the shared pencil preferences", () => {
   it.each(cases)("%s throws on a board that types no notes", (_kw, _field, pref) => {
     for (const notes of [null, newNotesMode(null)])
       expect(() => pref.get({ notes })).toThrow("types no notes");
-  });
-
-  it("takes auto-pencil's label from the game, since it names that game's regions", () => {
-    expect(autoPencilPref(label).name).toBe(label);
   });
 });
 

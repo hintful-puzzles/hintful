@@ -1,0 +1,8 @@
+{
+  "clean": "Now clear the easy ones: cross out any digit already in one of its square's runs.",
+  "dup": "The 4 just placed can't repeat in its runs, so the 4s must go from the other squares.",
+  "regionsFull": "Every other digit is already in one of this square's runs, so it can only be 6.",
+  "single": "Every other digit has been ruled out in this square, so it can only be 9.",
+  "sets": "This run makes 7 in different digits, never with 7, 8 or 9, so this square can only be 1, 2, 3, 4, 5 or 6.",
+  "every": "No way to make this run add up to 21 from its squares' marks puts 9 in this square, so the 9 must go."
+}

@@ -342,7 +342,9 @@ function paintCursors(cx: FillSetup, frame: TileFrame, framed: boolean): void {
   const { dr, ts, tx, ty, word, noteWord, part } = frame;
   if (word & CURSOR && word & ARMED && typed)
     paintArmed(noteWord & NOTES_MODE ? pal.COL_PENCIL : pal.COL_ENTRY, frame);
-  if (word & CURSOR && !pal.washesCursor)
+  // A wall takes no wash, so the cursor on one shows its corners.
+  const onWall = cx.play.given?.[word & 0xff] !== undefined;
+  if (word & CURSOR && (!pal.washesCursor || onWall))
     drawRectCorners(
       dr,
       tx + Math.floor(ts / 2),

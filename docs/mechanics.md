@@ -992,9 +992,7 @@ does".
 - **Declare the pencil preferences from
   [`engine/fill/candidates/pencil-prefs.ts`](../src/engine/fill/candidates/pencil-prefs.ts), never by
   hand**: `stickyPencilPref()`, `pencilKeepHighlightPref()`, and
-  `autoPencilPref(name)`, which takes its label because the sentence names
-  the regions the game clears. `pencil-prefs.test.ts` fails a divergent copy
-  of a shared label. A note-taking cell game offers sticky pencil and keep
+  `autoPencilPref()`. A note-taking cell game offers sticky pencil and keep
   highlight, both on by default, so a gesture does the same thing in every
   game; `note-taking-cell.test.ts` holds both.
 - **Do not write the pointer arm by hand.** Call `pressNoteTakingCell`

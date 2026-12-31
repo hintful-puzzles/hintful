@@ -1,0 +1,2 @@
+5x5 Easy #0: 31 steps, solved, ea0b8e43df78b4d7 [dup:5 sets:18 single:8]
+5x5 Normal #0: 29 steps, solved, 223516483ec35dbe [dup:5 every:5 sets:11 single:8]

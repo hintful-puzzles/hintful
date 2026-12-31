@@ -408,6 +408,7 @@ describe("the enrolled population is derived, not listed", () => {
       "crossing",
       "group",
       "guess",
+      "kakuro",
       "keen",
       "magnets",
       "map",

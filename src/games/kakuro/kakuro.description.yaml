@@ -1,0 +1,228 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: kakuro
+catalog:
+  name: Kakuro
+  aliases: [Cross Sums, Kakro]
+  description: Crossword of sums puzzle
+  objective: >-
+    Fill the squares with digits so each run adds up to its number, with no
+    digit twice in a run.
+  collection: own
+help:
+  rules: |-
+    Fill every square that is not a wall with a digit from 1 to 9.
+
+    - A *run* is a line of squares between walls, across or down. The number in the wall before a run is what its digits add up to: the one at the upper right is for the run to its right, and the one at the lower left for the run below it.
+    - No digit appears twice in one run. It may appear twice in a row or column, in different runs.
+  controls: |-
+    Left-click to select a square, then type a digit on your keyboard to enter it. Press Backspace, Space or 0 to clear a square.
+
+    Right-click a square, then type a digit to add a pencil mark. A square's pencil marks are the digits it can still take, so **Check & save** flags a set of marks that leaves out the square's answer, and the hint reads them the same way. {{sticky-pencil}}
+
+    {{mark-all}}
+
+    You can also use the arrow keys to move the selected square around. Press Enter to toggle between entering digits and entering pencil marks.
+
+    A run's number fades once every square of the run is filled, and turns red where the digits break it.
+  origins: |-
+    Kakuro began as *Cross Sums* in the American magazines of Dell in 1966, and became one of Japan's best-loved puzzles after Nikoli took it up in the 1980s, under the name it has now.
+  hints: |-
+    It reasons from the digits you have entered and from your pencil marks, which it reads as the only digits a square can still take. So it carries on from wherever you are, as long as none of them is wrong; if one is, it asks you to fix the highlighted mistakes first.
+
+    {{hint-marks}}
+
+    Few digits make a very low or a very high number. Two squares that add up to 4 can only be 1 and 3, and two that add up to 17 only 8 and 9. The ideas it teaches, easiest first:
+
+    - A digit placed is in no other square of its runs.
+    - A run's open squares can only hold digits from some set of different digits, none of them in the run already, that adds up to what the run still needs.
+    - On Normal boards, each square's own marks count too: a digit goes where no way to fill the whole run, a digit a square, would put it there.
+  callouts:
+    - for: "k in clues(across)"
+      marks: { outline: { number: "{at(k)}" }, stripes: { run: "acrossRun(at(k))" } }
+      says: "{outline number: a number in a wall} is what the digits of {stripes run: its run} add up to"
+produces: numbers
+sizes:
+  # A 14x14 board takes 6 s to deal at the median and one in ten 10 s (2027-01-01).
+  w: { min: 4, max: 15 }
+  h: { min: 4, max: 15 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+answer:
+  # A digit, and 10 in a wall.
+  value:
+    sort: cell
+    domain: "{d in range(1, 10) where (d = 10) = (clue(blank, c) >= 0)}"
+marks:
+  cand: { sort: cell, notation: "set of range(1, 10)" }
+define:
+  # The run whose number stands on wall c, and the one below it: none where the
+  # next square that way is a wall too, or off the board.
+  acrossRun(c): "stretch(row(c), step(c, 4), {x in cells(row(c)) where clue(blank, x) < 0})"
+  downRun(c): "stretch(col(c), step(c, 2), {x in cells(col(c)) where clue(blank, x) < 0})"
+rules:
+  # No run holds a digit twice.
+  differ: >-
+    forall L in lines, c in cells(L) where clue(blank, c) < 0,
+    y in before(c, stretch(L, c, {x in cells(L) where clue(blank, x) < 0})): value(c) != value(y)
+clues:
+  blank: { at: cell, value: "range(0, 0)", means: "value(at) = 10" }
+  # The number of a run, on the wall before its first square.
+  across:
+    at: cell
+    value: "range(3, 45)"
+    means: "clue(blank, at) >= 0 and |acrossRun(at)| >= 2 and sum(x in acrossRun(at) of value(x)) = v"
+  down:
+    at: cell
+    value: "range(3, 45)"
+    means: "clue(blank, at) >= 0 and |downRun(at)| >= 2 and sum(x in downRun(at) of value(x)) = v"
+freedom: { kind: fill }
+play:
+  numbers: {}
+  given:
+    10: { glyph: "###", paint: wall }
+  plain: [across, down]
+  heads: { across: across, down: down }
+  boards: [5x5, 6x6, 6x8, 8x10]
+  default: 6x6
+  # Shorter at every size measured (0.88x to 0.98x the steps, eight boards each of
+  # 5x5, 6x6 and 8x8, 2027-01-01), and a run is noted as a player notes it.
+  hintNotes: implicit
+  hintMarks:
+    ring: the square the step fills in or pencils in.
+    strike: the pencil marks the step crosses out.
+    outline: >-
+      what the step reasons from: "this square", whose pencil marks it crosses out, or a
+      digit just placed.
+    stripes: the run the sentence calls "this run".
+deal:
+  blank: the first row and column, and walls among the rest that leave every square in two runs
+  answer: a digit a square, no run holding one twice, mended until the board finishes at the tier
+  across: every run's
+  down: every run's
+  tier: one of the tiers, the board finished at it and not at the tier below
+  sample:
+    first: { value: 10, crossed: { share: 0.35, longest: 6, symmetry: halfTurn } }
+    build: true
+    redrawn: true
+# The walls, a run of them a letter and a run of open squares a number, then the
+# numbers of the runs across and of those down.
+id:
+  - spans: blank
+  - digits: across
+    before: ","
+    apart: _
+  - digits: down
+    before: ","
+    apart: _
+words: { value: digit }
+tiers: [Easy, Normal]
+names:
+  dup: "a digit already in the run"
+  single: "the only digit left in a square"
+  regionsFull: "every other digit already in a run"
+  sets: "the digits that make a run's number"
+  every: "the ways to fill a run"
+# The walk's words for how far a placed digit reaches: the runs through it.
+steps:
+  clean:
+    ring: cell
+    terms: {}
+    move: "any digit already in one of its square's runs"
+  note:
+    ring: cell
+    terms: { vs: values, unruled: flag }
+    wordings:
+      - when: unruled
+        look: "No digit stands in {ring}'s runs yet"
+        move: "pencil in every one"
+      - look: "Only {vs} {vs: isn't | aren't} already in {ring}'s runs"
+        move: "pencil {vs: it | them} in"
+  cull:
+    ring: cell
+    terms: { n: number }
+    move: "runs"
+  regionsFull:
+    ring: cell
+    terms: { n: number }
+    look: "Every other digit is already in one of {ring}'s runs"
+    move: "it can only be {n}"
+techniques:
+  # A digit placed is in no other square of its runs.
+  - kind: peer.placed
+    as: placed
+    tier: Easy
+    with:
+      group: "c in cells where clue(blank, c) < 0 and known(c), n = value(c)"
+      peer: >-
+        L in lines where c in cells(L),
+        p in stretch(L, c, {x in cells(L) where clue(blank, x) < 0}) where p != c and not known(p)
+  - kind: one.cell
+    as: single
+    tier: Easy
+    with:
+      square: "clue(blank, c) < 0"
+      move: "(known(c) or place(c, first(U)))"
+  - kind: sum.sets
+    as: acrossSets
+    rung: sets
+    tier: Easy
+    with:
+      group: &across >-
+        k in clues(across), R = acrossRun(at(k)), K = {c in R where not known(c)} where |K| > 0,
+        t = v(k) - sum(c in R where known(c) of value(c))
+      set: K
+      total: t
+      values: "{d in range(1, 9) where not (exists c in R: value(c) = d)}"
+    says: &sets
+      # `noted` where the squares' own marks rule out a set that the total allows.
+      terms:
+        t: t
+        one: "|K| = 1"
+        some: "|K| < |R|"
+        noted: >-
+          exists T in subsets({d in range(1, 9) where not (exists c in R: value(c) = d)})
+          where |T| = |K| and sum(e in T of e) = t: exists x in K: not (exists e in T: e in cand(x))
+      marks: { stripes: R }
+      wordings:
+        - when: one
+          look: "{ring} is the last in {stripes: this run}, which is {numeral t} short of its number"
+        - when: noted
+          look: "{stripes: This run}'s open squares make {numeral t} in different digits that fit its marks, never with {struckOr}"
+        - when: some
+          look: "{stripes: This run}'s open squares make {numeral t} in digits it doesn't have yet, never with {struckOr}"
+        - look: "{stripes: This run} makes {numeral t} in different digits, never with {struckOr}"
+  - kind: sum.sets
+    as: downSets
+    rung: sets
+    tier: Easy
+    with:
+      group: &down >-
+        k in clues(down), R = downRun(at(k)), K = {c in R where not known(c)} where |K| > 0,
+        t = v(k) - sum(c in R where known(c) of value(c))
+      set: K
+      total: t
+      values: "{d in range(1, 9) where not (exists c in R: value(c) = d)}"
+    says: *sets
+  - kind: fill.support
+    as: acrossWays
+    rung: every
+    tier: Normal
+    with:
+      group: *across
+      set: K
+      fits: "distinct(f(x) over x in K) and sum(x in K of f(x)) = t"
+    says: &ways
+      terms: { n: "v(k)" }
+      marks: { stripes: R }
+      look: "No way to make {stripes: this run} add up to {numeral n} from its squares' marks puts {struckOr} in {ring}"
+  - kind: fill.support
+    as: downWays
+    rung: every
+    tier: Normal
+    with:
+      group: *down
+      set: K
+      fits: "distinct(f(x) over x in K) and sum(x in K of f(x)) = t"
+    says: *ways

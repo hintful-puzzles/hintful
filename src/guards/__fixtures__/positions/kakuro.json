@@ -1,0 +1,39 @@
+[
+  {
+    "at": 0,
+    "save": {
+      "v": 3,
+      "puzzleId": "kakuro",
+      "params": "6x6de",
+      "desc": "h2c4b2a2b4c2a,g11d11e5b11c18f13c,b23_3c3b29f6c5n",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [27, 1]
+      },
+      "pos": 1,
+      "timerElapsed": 0,
+      "cheated": false
+    }
+  },
+  {
+    "at": 3,
+    "save": {
+      "v": 3,
+      "puzzleId": "kakuro",
+      "params": "6x6de",
+      "desc": "h2c4b2a2b4c2a,g11d11e5b11c18f13c,b23_3c3b29f6c5n",
+      "moves": ["__no_move__"],
+      "position": {
+        "values": [16, 6, 19, 1, 28, 3, 29, 4],
+        "pencil": [
+          8, 1020, 9, 4, 13, 1022, 15, 894, 20, 958, 22, 1022, 23, 1022, 26, 766, 27,
+          1020, 33, 1022, 34, 766
+        ]
+      },
+      "pos": 1,
+      "timerElapsed": 180,
+      "hinted": true,
+      "cheated": false
+    }
+  }
+]

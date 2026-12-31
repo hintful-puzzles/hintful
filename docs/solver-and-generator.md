@@ -1104,6 +1104,11 @@ Then one of these mends:
   ground and the clues are read off it, turn a square the ladder leaves open,
   or move a clue inside its group. Exemplar:
   [`fill/deal/clumps.ts`](../src/engine/fill/deal/clumps.ts) (`sample.clumps`).
+- **Redraw a value where the ladder stops.** Where a clue says little of a random
+  answer, as a sum does of its run, give a square the ladder leaves open another
+  value the rules allow. Keep the move by the values left and not the squares
+  open, which most moves do not change. Exemplar:
+  [`fill/deal/redrawn.ts`](../src/engine/fill/deal/redrawn.ts) (`sample.redrawn`).
 - **Place the fill.** Where a draw is filled at random for a solver to pass,
   change the fill where the solver stops. A change that undoes no deduction
   costs no solve: the solver goes on from where it was, and only a change to

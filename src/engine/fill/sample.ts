@@ -345,12 +345,23 @@ export interface FirstCells {
     readonly symmetry?: Symmetry;
     readonly when?: string;
   };
+  /** The walls of crossing runs (`deal/crossed.ts`). */
+  readonly crossed?: CrossedWalls;
   readonly within?: { readonly min: number; readonly max: number };
   readonly ramp?: {
     readonly every: number;
     readonly step: number;
     readonly top: number;
   };
+}
+
+/** Walls on the first row and column and on about `share` of the rest, as
+ * symmetric as `symmetry`, every open square in a run of 2 to `longest`
+ * squares each way. */
+export interface CrossedWalls {
+  readonly share: number;
+  readonly longest: number;
+  readonly symmetry?: Symmetry;
 }
 
 /** An answer drawn a cell at a time: each cell the `first` cells leave a
@@ -425,6 +436,9 @@ export interface BuiltSample {
         /** With `count`, the values a later cell takes, the first it may. */
         readonly prefer?: readonly number[];
       };
+  /** Whether the answer is then mended a value at a time until the ladder
+   * finishes its board at the tier (`deal/redrawn.ts`). */
+  readonly redrawn?: true;
   /** The value a cell takes where a placement leaves it none, outside its
    * domain if need be; the module's `fallbackMost` the most cells that may. */
   readonly fallback?: { readonly value: number };

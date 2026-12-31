@@ -124,7 +124,7 @@ function paletteOf(
   const { walled, numbers, centered, disced, discPlace, spelledLetters, opening } =
     kinds;
   return fillPalette(play, {
-    numbered: numbers.length > 0,
+    numbered: numbers.length > 0 || play.heads !== undefined,
     walled: walled !== undefined,
     onEdges: kinds.edges !== null,
     filled: walled !== undefined && !walledPlayedWhole(module),
@@ -222,6 +222,11 @@ function kindFields(kinds: ClueKinds) {
   return { ...passed, darkBy: spelledLetters };
 }
 
+/** Whether kind `k` is drawn some other way than as a number in the middle of
+ * its square. */
+const drawnApart = ({ frames, heads }: FillPlay, k: string): boolean =>
+  k === frames || k === heads?.across || k === heads?.down;
+
 /** Which clue kinds a board draws, and where. */
 function clueKindsOf(module: FillRenderModule, look: FillLook) {
   const play: FillPlay = look.play;
@@ -262,7 +267,7 @@ function clueKindsOf(module: FillRenderModule, look: FillLook) {
     partRules: module.partRules ?? [],
     rules: rulesOf(module),
     framed,
-    numbers: (module.numbers ?? []).filter((k) => k !== framed),
+    numbers: (module.numbers ?? []).filter((k) => !drawnApart(play, k)),
     /** The clue kind drawn as a disc on its square (`play.stones`). */
     stones: play.stones ?? null,
     numbered,

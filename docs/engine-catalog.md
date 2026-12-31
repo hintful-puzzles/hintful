@@ -2012,7 +2012,8 @@ order, the hide or `add.ts` where clues are added, the acceptance), with the sea
 climb beside them. A kind the deal permutes rather than derives is dealt
 and mended by its own module (`once-each.ts`, a value once in each part;
 `every-set.ts`, a set of values to each part), as is an answer of groups in a
-joined ground (`clumps.ts`); the first two reach a search tier
+joined ground (`clumps.ts`) and one built and then redrawn a value at a time
+(`redrawn.ts`), whose mends walk alike (`mend-walk.ts`); the first two reach a search tier
 by `swapped.ts`. `desc.ts` is
 its desc, from the description's `id:`: a segment kind is a module of
 `segments/` in `desc.ts`'s registry, under each key that names it (the

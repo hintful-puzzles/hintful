@@ -18,6 +18,7 @@ import { highlights } from "./extras/highlights.ts";
 import { reorder } from "./extras/order.ts";
 import { picks } from "./extras/picks.ts";
 import { select } from "./extras/select.ts";
+import { heads } from "./heads/extra.ts";
 import type { FillPlay, FillUi, TwoValued } from "./play.ts";
 import type { Carried } from "./render/carried.ts";
 import { squares } from "./squares/extra.ts";
@@ -39,6 +40,7 @@ const EXTRAS: readonly FillExtra[] = [
   claims,
   ties,
   squares,
+  heads,
 ];
 
 /** The extras a board of `play` has. */

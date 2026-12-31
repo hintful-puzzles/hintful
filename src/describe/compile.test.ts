@@ -1732,6 +1732,36 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/play leadingDiagonal: a row meets the same column on a square board/);
   });
 
+  describe("an answer redrawn on the walls of crossing runs", () => {
+    const fixture = "src/engine/testing/fixtures/footing/footing.description.yaml";
+    type Footing = {
+      deal: { sample: { first: Record<string, unknown> }; hide?: unknown };
+    };
+
+    it("hands the deal the walls and the mend", () => {
+      const out = compileEdited(fixture, (j) => j);
+      expect(out).toContain(
+        '"crossed":{"share":0.35,"longest":6,"symmetry":"halfTurn"}',
+      );
+      expect(out).toContain('"redrawn":true');
+    });
+
+    it("refuses the walls beside another way to lay them, and a mend of clues hidden", () => {
+      expect(() =>
+        compileEdited(fixture, (j: Footing) => {
+          j.deal.sample.first["chance"] = 0.5;
+          return j;
+        }),
+      ).toThrow(/the walls of crossing runs, and a share/);
+      expect(() =>
+        compileEdited(fixture, (j: Footing) => {
+          j.deal.hide = { across: {} };
+          return j;
+        }),
+      ).toThrow(/redrawn: the deal hides nothing/);
+    });
+  });
+
   describe("first cells an opening leaves, under a uniform sample", () => {
     const fixture = "src/engine/testing/fixtures/opening/opening.description.yaml";
     type Opening = {
@@ -2970,6 +3000,39 @@ describe("what the fill board reads of a description", () => {
         delete (j.play as { closed?: string }).closed;
       }),
     ).toThrow(/play claims: a claim is a closed group/);
+  });
+
+  it("draws two numbers of runs in a wall, each a plain number on a walled board", () => {
+    const footing = "src/engine/testing/fixtures/footing/footing.description.yaml";
+    type Footing = {
+      play: {
+        heads: { across: string; down: string };
+        plain?: string[];
+        given?: unknown;
+      };
+      sample?: unknown;
+    };
+    const edited = (edit: (play: Footing["play"]) => void) =>
+      compileEdited(footing, (j: Footing) => {
+        edit(j.play);
+        return j;
+      });
+    expect(edited(() => {})).toContain('"heads":{"across":"across","down":"down"}');
+    expect(() =>
+      edited((play) => {
+        play.heads.down = "across";
+      }),
+    ).toThrow(/play heads: one kind both ways/);
+    expect(() =>
+      edited((play) => {
+        play.heads.down = "nothing";
+      }),
+    ).toThrow(/play heads: nothing is no number on its cell/);
+    expect(() =>
+      edited((play) => {
+        play.plain = ["across"];
+      }),
+    ).toThrow(/play heads: down is not drawn plain/);
   });
 
   it("draws a clue as stones only where each value is said black or white", () => {

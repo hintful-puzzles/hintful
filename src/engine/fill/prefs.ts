@@ -98,11 +98,7 @@ function notesPrefs(module: PrefsModule, play: FillPlay): GamePref<FillUi>[] {
           // technique run as it is placed: Undead's) has nothing to remove.
           ...(module.units.length === 0 && module.placing.length === 0
             ? []
-            : [
-                autoPencilPref<FillUi>(
-                  "When you place a number, remove it from pencil marks in its row and column",
-                ),
-              ]),
+            : [autoPencilPref<FillUi>()]),
           // A board of rows has no right click to latch: there it holds.
           ...(writesRows(module) ? [] : [stickyPencilPref<FillUi>()]),
           pencilKeepHighlightPref<FillUi>(),

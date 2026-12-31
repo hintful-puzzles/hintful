@@ -60,6 +60,9 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/fill/answer.ts › clearMistakes": [
     "empties a cell not yet emptied each pass, or ends",
   ],
+  "engine/fill/deal/crossed.ts › laid": [
+    "lays a wall on an open square each pass, or returns",
+  ],
   "engine/fill/deal/tetromino-regions.ts › growTetrominoRegions": [
     "gives a cell with no region one each pass",
   ],

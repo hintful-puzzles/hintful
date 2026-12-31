@@ -289,6 +289,8 @@ export function checkSample(
   checkUnpair(site);
   if (sample !== null && "scatter" in sample) checkScatter(sample, hides);
   if (sample !== null && "clumps" in sample) checkClumps(site, sample);
+  if (sample !== null && "build" in sample && sample.redrawn === true)
+    checkRedrawn(site);
 }
 
 /** The checks of the sample's own shape. */
@@ -350,6 +352,17 @@ function checkClumps(
   const { most } = clumps;
   if (typeof most === "string" && !(most in json.sizes))
     throw new CompileError(`deal sample clumps: ${most} is no size the params give`);
+}
+
+/** An answer redrawn is on cells, its clues all shown and derived from it
+ * alone: the mend goes by them, and deals no partition again. */
+function checkRedrawn({ json, hides }: SampleSite): void {
+  const { sort } = json.answer.value;
+  if (sort !== "cell")
+    throw new CompileError("deal sample redrawn: an answer on cells");
+  if (hides) throw new CompileError("deal sample redrawn: the deal hides nothing");
+  if (json.deal?.grow !== undefined || json.deal?.divide !== undefined)
+    throw new CompileError("deal sample redrawn: the deal has no partition");
 }
 
 /** Whether the answer is on the edges of a grid of squares. */
@@ -615,7 +628,7 @@ export function buildCountOf(json: DescriptionJson, env: Env): string[] {
 
 /** Refuses first cells whose share is no number the options give, or whose
  * symmetry is no option of the symmetries first cells keep; first cells at a
- * chance, or those an opening leaves, with a share or a symmetry besides, a
+ * chance, or those an opening leaves or that wall crossing runs, with a share or a symmetry besides, a
  * bound on the share laid and no chance, an opening's symmetry turned on by
  * no flag or a flag that turns on none; and a first value no clue kind the
  * domain reads fixes, for a build, which reads those alone. */
@@ -625,8 +638,13 @@ export function checkFirst(
   d: Description,
 ): void {
   if (sample === null || !("first" in sample) || sample.first === undefined) return;
-  const { share, symmetry, chance, within, opened, ramp } = sample.first;
-  if (opened !== undefined) {
+  const { share, symmetry, chance, within, opened, crossed, ramp } = sample.first;
+  if (crossed !== undefined) {
+    if ([share, symmetry, chance, within, ramp, opened].some((x) => x !== undefined))
+      throw new CompileError(
+        "deal sample first: the walls of crossing runs, and a share, a symmetry, a chance or an opening",
+      );
+  } else if (opened !== undefined) {
     if ([share, symmetry, chance, within, ramp].some((x) => x !== undefined))
       throw new CompileError(
         "deal sample first: cells an opening leaves, and a share, a symmetry or a chance",

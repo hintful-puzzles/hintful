@@ -5,17 +5,6 @@
  *
  * Each is its own factory rather than one options-bag helper, so each drops into
  * any position in a game's `prefs` array.
- *
- * `auto-pencil`'s label is deliberately **not** shared: it names what the
- * placement clears ("its row and column" in Keen and Unequal, and Towers
- * places a *tower* rather than a number), so the sentence is a per-game fact
- * and is passed in. Sharing only the keyword and plumbing is the honest amount
- * to share.
- *
- * A game whose regions depend on its mode names the **relation** instead of
- * listing them — Solo's row/column/block gain a diagonal under X and a cage
- * under Killer, so any list is a second statement of its `regionsOf` that no
- * one board makes true.
  */
 
 import type { GamePref } from "../../contract/game.ts";
@@ -52,11 +41,15 @@ function typingPref<Ui extends Noted>(
 
 /**
  * Upstream's `auto-pencil`: placing a value clears it from the pencil marks it
- * can no longer be in. `name` is the game's own sentence, because the regions
- * it names differ per game.
+ * can no longer be in. The label names no region: which squares those are is a
+ * game's own (a row, an area, a run between walls).
  */
-export const autoPencilPref = <Ui extends Noted>(name: string): GamePref<Ui> =>
-  typingPref("auto-pencil", name, "autoPencil");
+export const autoPencilPref = <Ui extends Noted>(): GamePref<Ui> =>
+  typingPref(
+    "auto-pencil",
+    "When you place a number, remove it from the pencil marks it rules out",
+    "autoPencil",
+  );
 
 /** The readings in the order the preference lists them. */
 const READINGS: readonly CandidateReading[] = ["implicit", "populate"];

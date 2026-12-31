@@ -572,18 +572,21 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   // the squares and each square able to take one of them, is struck. With no
   // such set the marks are inconsistent. Upstream's Solo reading, which does
   // not ask that each square take a different one of the set: weaker than
-  // `fill.support` and cheaper, a sum of the board's values.
+  // `fill.support` and cheaper, a sum of the board's values. `values` are
+  // those a set is made of, on a board whose cells differ in theirs (Kakuro's
+  // walls).
   "sum.sets": {
     params: ["group", "set", "total"],
+    defaults: { values: "domain" },
     technique: {
       for: "$group",
       conclude:
-        "forall P = set(a over T in subsets(domain) where |T| = |$set| and sum(e in T of e) = ($total) and (forall x in $set: exists e in T: e in cand(x)), a in T): |P| > 0 and (forall c in $set, d in cand(c) where d not in P: strike(c, d))",
+        "forall P = set(a over T in subsets($values) where |T| = |$set| and sum(e in T of e) = ($total) and (forall x in $set: exists e in T: e in cand(x)), a in T): |P| > 0 and (forall c in $set, d in cand(c) where d not in P: strike(c, d))",
     },
     // The sets read as making one less than the total.
     plant: {
       conclude:
-        "forall P = set(a over T in subsets(domain) where |T| = |$set| and sum(e in T of e) = ($total) - 1 and (forall x in $set: exists e in T: e in cand(x)), a in T): |P| > 0 and (forall c in $set, d in cand(c) where d not in P: strike(c, d))",
+        "forall P = set(a over T in subsets($values) where |T| = |$set| and sum(e in T of e) = ($total) - 1 and (forall x in $set: exists e in T: e in cand(x)), a in T): |P| > 0 and (forall c in $set, d in cand(c) where d not in P: strike(c, d))",
     },
   },
   // An open edge whose ends the lines already join would close a loop, which

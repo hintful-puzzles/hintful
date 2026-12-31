@@ -46,6 +46,12 @@ export interface FillHighlight {
   readonly on: boolean;
 }
 
+/** The clue kinds that number the run right of a wall and the one below it. */
+export interface RunHeads {
+  readonly across: string;
+  readonly down: string;
+}
+
 /** A fill game's `play:`, as its compiled module exports it. */
 export interface FillPlay {
   /** Where the values are the answer's domain, each drawn as its numeral and
@@ -397,6 +403,9 @@ export interface FillPlay {
    * each value's frame named by what its kind says it is (`said`):
    * `square`, `tall` or `wide`. */
   readonly frames?: string;
+  /** The clue kinds at a wall that are the numbers of the runs after it, right
+   * of it and below it, both drawn in it (`heads/extra.ts`). */
+  readonly heads?: RunHeads;
   /** The clue kind at a cell drawn as a disc on its square, dark or light
    * by what its kind says its value is (`said`): `black` or `white`. */
   readonly stones?: string;

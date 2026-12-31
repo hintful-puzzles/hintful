@@ -371,6 +371,19 @@ bump:w  full=6x5de  brief=6x5
 bump:h  full=5x6de  brief=5x6"
 `;
 
+exports[`encoded params are byte-stable > kakuro 1`] = `
+"default  full=6x6de  brief=6x6
+preset:5x5 Easy  full=5x5de  brief=5x5
+preset:5x5 Normal  full=5x5dn  brief=5x5
+preset:6x6 Normal  full=6x6dn  brief=6x6
+preset:6x8 Easy  full=6x8de  brief=6x8
+preset:6x8 Normal  full=6x8dn  brief=6x8
+preset:8x10 Easy  full=8x10de  brief=8x10
+preset:8x10 Normal  full=8x10dn  brief=8x10
+bump:w  full=7x6de  brief=7x6
+bump:h  full=6x7de  brief=6x7"
+`;
+
 exports[`encoded params are byte-stable > keen 1`] = `
 "default  full=6dn  brief=6
 preset:4x4 Easy  full=4de  brief=4

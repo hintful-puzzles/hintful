@@ -1,0 +1,176 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: digits on crossing runs, each run's sum on the wall
+# before it; for the fill engine's tests of first cells laid as the walls of
+# such runs (`sample.first.crossed`) and of an answer mended a value at a time
+# (`sample.redrawn`), and the numbers
+# drawn in the walls (`play.heads`), on a description that names no game.
+game: footing
+produces: numbers
+sizes:
+  w: { min: 4 }
+  h: { min: 4 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+answer:
+  # A digit, and 10 in a wall.
+  value:
+    sort: cell
+    domain: "{d in range(1, 10) where (d = 10) = (clue(blank, c) >= 0)}"
+marks:
+  cand: { sort: cell, notation: "set of range(1, 10)" }
+define:
+  # The run whose number stands on wall c, and the one below it: none where the
+  # next square that way is a wall too, or off the board.
+  acrossRun(c): "stretch(row(c), step(c, 4), {x in cells(row(c)) where clue(blank, x) < 0})"
+  downRun(c): "stretch(col(c), step(c, 2), {x in cells(col(c)) where clue(blank, x) < 0})"
+rules:
+  # No run holds a digit twice.
+  differ: >-
+    forall L in lines, c in cells(L) where clue(blank, c) < 0,
+    y in before(c, stretch(L, c, {x in cells(L) where clue(blank, x) < 0})): value(c) != value(y)
+clues:
+  blank: { at: cell, value: "range(0, 0)", means: "value(at) = 10" }
+  # The number of a run, on the wall before its first square.
+  across:
+    at: cell
+    value: "range(3, 45)"
+    means: "clue(blank, at) >= 0 and |acrossRun(at)| >= 2 and sum(x in acrossRun(at) of value(x)) = v"
+  down:
+    at: cell
+    value: "range(3, 45)"
+    means: "clue(blank, at) >= 0 and |downRun(at)| >= 2 and sum(x in downRun(at) of value(x)) = v"
+freedom: { kind: fill }
+play:
+  numbers: {}
+  given:
+    10: { glyph: "###", paint: wall }
+  plain: [across, down]
+  heads: { across: across, down: down }
+  boards: [6x6]
+  hintMarks:
+    ring: the square the step decides.
+    strike: the digits the step crosses out.
+    outline: the digit already placed.
+    stripes: the run the step is about.
+deal:
+  blank: the first row and column, and walls among the rest that leave every square in two runs
+  answer: a digit a square, no run holding one twice, mended until the board finishes at the tier
+  across: every run's
+  down: every run's
+  tier: one of the tiers, the board finished at it and not at the tier below
+  sample:
+    first: { value: 10, crossed: { share: 0.35, longest: 6, symmetry: halfTurn } }
+    build: true
+    redrawn: true
+words: { value: digit }
+tiers: [Easy, Normal]
+names:
+  dup: "a digit already in the run"
+  single: "the only digit left in a square"
+  regionsFull: "every other digit already in a run"
+  sets: "the digits that make a run's number"
+  every: "the ways to fill a run"
+# The walk's words for how far a placed digit reaches: the runs through it.
+steps:
+  clean:
+    ring: cell
+    terms: {}
+    move: "any digit already in one of its square's runs"
+  note:
+    ring: cell
+    terms: { vs: values, unruled: flag }
+    wordings:
+      - when: unruled
+        look: "No digit stands in {ring}'s runs yet"
+        move: "pencil in every one"
+      - look: "Only {vs} {vs: isn't | aren't} already in {ring}'s runs"
+        move: "pencil {vs: it | them} in"
+  cull:
+    ring: cell
+    terms: { n: number }
+    move: "runs"
+  regionsFull:
+    ring: cell
+    terms: { n: number }
+    look: "Every other digit is already in one of {ring}'s runs"
+    move: "it can only be {n}"
+techniques:
+  # A digit placed is in no other square of its runs.
+  - kind: peer.placed
+    as: placed
+    tier: Easy
+    with:
+      group: "c in cells where clue(blank, c) < 0 and known(c), n = value(c)"
+      peer: >-
+        L in lines where c in cells(L),
+        p in stretch(L, c, {x in cells(L) where clue(blank, x) < 0}) where p != c and not known(p)
+  - kind: one.cell
+    as: single
+    tier: Easy
+    with:
+      square: "clue(blank, c) < 0"
+      move: "(known(c) or place(c, first(U)))"
+  - kind: sum.sets
+    as: acrossSets
+    rung: sets
+    tier: Easy
+    with:
+      group: &across >-
+        k in clues(across), R = acrossRun(at(k)), K = {c in R where not known(c)} where |K| > 0,
+        t = v(k) - sum(c in R where known(c) of value(c))
+      set: K
+      total: t
+      values: "{d in range(1, 9) where not (exists c in R: value(c) = d)}"
+    says: &sets
+      # `noted` where the squares' own marks rule out a set that the total allows.
+      terms:
+        t: t
+        one: "|K| = 1"
+        some: "|K| < |R|"
+        noted: >-
+          exists T in subsets({d in range(1, 9) where not (exists c in R: value(c) = d)})
+          where |T| = |K| and sum(e in T of e) = t: exists x in K: not (exists e in T: e in cand(x))
+      marks: { stripes: R }
+      wordings:
+        - when: one
+          look: "{ring} is the last in {stripes: this run}, which is {numeral t} short of its number"
+        - when: noted
+          look: "{stripes: This run}'s open squares make {numeral t} in different digits that fit its marks, never with {struckOr}"
+        - when: some
+          look: "{stripes: This run}'s open squares make {numeral t} in digits it doesn't have yet, never with {struckOr}"
+        - look: "{stripes: This run} makes {numeral t} in different digits, never with {struckOr}"
+  - kind: sum.sets
+    as: downSets
+    rung: sets
+    tier: Easy
+    with:
+      group: &down >-
+        k in clues(down), R = downRun(at(k)), K = {c in R where not known(c)} where |K| > 0,
+        t = v(k) - sum(c in R where known(c) of value(c))
+      set: K
+      total: t
+      values: "{d in range(1, 9) where not (exists c in R: value(c) = d)}"
+    says: *sets
+  - kind: fill.support
+    as: acrossWays
+    rung: every
+    tier: Normal
+    with:
+      group: *across
+      set: K
+      fits: "distinct(f(x) over x in K) and sum(x in K of f(x)) = t"
+    says: &ways
+      terms: { n: "v(k)" }
+      marks: { stripes: R }
+      look: "No way to make {stripes: this run} add up to {numeral n} from its squares' marks puts {struckOr} in {ring}"
+  - kind: fill.support
+    as: downWays
+    rung: every
+    tier: Normal
+    with:
+      group: *down
+      set: K
+      fits: "distinct(f(x) over x in K) and sum(x in K of f(x)) = t"
+    says: *ways

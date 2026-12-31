@@ -89,6 +89,7 @@ const GRID = [
   "frames",
   "gaps",
   "given",
+  "heads",
   "highlights",
   "labels",
   "leadingDiagonal",

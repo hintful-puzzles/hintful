@@ -1,0 +1,90 @@
+# Kakuro's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, what an ID holds, and where a broken rule shows.
+
+hint:
+  params:
+    - {w: 5, h: 5, diff: 0}
+    - {w: 6, h: 6, diff: 1}
+    - {w: 8, h: 8, diff: 1}
+  seeds: 6
+  unreached:
+    populate: >-
+      spoken under the reading that pencils every digit in first, and Kakuro's hint starts on the one that pencils in only as needed (play.hintNotes)
+    note: >-
+      a square's marks are written by the first step that strikes one of them, and every step that reads a square's marks (every) comes after those: none in 1,288 positions walked, nor from 3,859 half-filled boards of 6x6 and 8x8 (2027-01-01)
+  pins:
+    # Held on 212 of 1279 positions walked.
+    clean:
+      id: "5x5de:f2c3c3c2,e17d12e17e11b,a16_16e21e4j"
+      moves:
+        - {type: pencilAdd, marks: [{x: 1, y: 1, n: 8}, {x: 1, y: 1, n: 9}]}
+        - {type: pencilAdd, marks: [{x: 2, y: 1, n: 8}, {x: 2, y: 1, n: 9}]}
+        - {type: pencilAdd, marks: [{x: 3, y: 4, n: 2}, {x: 3, y: 4, n: 3}, {x: 3, y: 4, n: 4}, {x: 3, y: 4, n: 5}, {x: 3, y: 4, n: 6}, {x: 3, y: 4, n: 7}, {x: 3, y: 4, n: 8}, {x: 3, y: 4, n: 9}]}
+        - {type: pencilAdd, marks: [{x: 4, y: 4, n: 2}, {x: 4, y: 4, n: 3}, {x: 4, y: 4, n: 4}, {x: 4, y: 4, n: 5}, {x: 4, y: 4, n: 6}, {x: 4, y: 4, n: 7}, {x: 4, y: 4, n: 8}, {x: 4, y: 4, n: 9}]}
+        - {type: pencilStrike, marks: [{x: 1, y: 1, n: 8}]}
+        - {type: set, x: 1, y: 1, n: 9, pencil: false, autoElim: false}
+    # Held on 1193 of 1279 positions walked.
+    dup: "5x5de:g2c2c2c2a,f7d4d11d13c,b10_25u"
+    regionsFull:
+      id: "8x8de:l2d6b2b2a2c2a2b2b6d2c,k5e38g5c4b17d11b12c16c37i10e,d10_5d30_6b20_19i22k17e9_17s"
+      moves:
+        - {set: [18, 8, 19, 5, 20, 7, 21, 3, 23, 9, 26, 4, 27, 1, 30, 1, 38, 4, 39, 7, 41, 9, 42, 3, 45, 9, 46, 7, 49, 5, 50, 6, 51, 7, 52, 9, 53, 8, 54, 2, 59, 2, 60, 8]}
+    # Held on 1279 of 1279 positions walked.
+    single:
+      id: "5x5de:f2c3c3c2,e17d12e17e11b,a16_16e21e4j"
+      moves:
+        - {type: pencilAdd, marks: [{x: 1, y: 1, n: 8}, {x: 1, y: 1, n: 9}]}
+        - {type: pencilAdd, marks: [{x: 2, y: 1, n: 8}, {x: 2, y: 1, n: 9}]}
+        - {type: pencilAdd, marks: [{x: 3, y: 4, n: 2}, {x: 3, y: 4, n: 3}, {x: 3, y: 4, n: 4}, {x: 3, y: 4, n: 5}, {x: 3, y: 4, n: 6}, {x: 3, y: 4, n: 7}, {x: 3, y: 4, n: 8}, {x: 3, y: 4, n: 9}]}
+        - {type: pencilAdd, marks: [{x: 4, y: 4, n: 2}, {x: 4, y: 4, n: 3}, {x: 4, y: 4, n: 4}, {x: 4, y: 4, n: 5}, {x: 4, y: 4, n: 6}, {x: 4, y: 4, n: 7}, {x: 4, y: 4, n: 8}, {x: 4, y: 4, n: 9}]}
+        - {type: pencilStrike, marks: [{x: 1, y: 1, n: 8}]}
+    # Held on 1245 of 1279 positions walked.
+    sets: "5x5de:g2c2c2c2a,f7d4d11d13c,b10_25u"
+    # Held on 862 of 1279 positions walked.
+    every:
+      id: "6x6dn:i2c3c3c3c2b,h17d24e9e13e4d,c21_21c25za"
+      moves:
+        - {type: pencilAdd, marks: [{x: 3, y: 1, n: 8}, {x: 3, y: 1, n: 9}]}
+        - {type: pencilAdd, marks: [{x: 4, y: 1, n: 8}, {x: 4, y: 1, n: 9}]}
+        - {type: pencilAdd, marks: [{x: 2, y: 2, n: 7}, {x: 2, y: 2, n: 8}, {x: 2, y: 2, n: 9}]}
+        - {type: pencilAdd, marks: [{x: 3, y: 2, n: 7}, {x: 3, y: 2, n: 8}, {x: 3, y: 2, n: 9}]}
+        - {type: pencilAdd, marks: [{x: 4, y: 2, n: 7}, {x: 4, y: 2, n: 8}, {x: 4, y: 2, n: 9}]}
+        - {type: pencilAdd, marks: [{x: 2, y: 3, n: 1}, {x: 2, y: 3, n: 2}, {x: 2, y: 3, n: 3}, {x: 2, y: 3, n: 4}, {x: 2, y: 3, n: 5}, {x: 2, y: 3, n: 6}]}
+        - {type: pencilAdd, marks: [{x: 3, y: 3, n: 1}, {x: 3, y: 3, n: 2}, {x: 3, y: 3, n: 3}, {x: 3, y: 3, n: 4}, {x: 3, y: 3, n: 5}, {x: 3, y: 3, n: 6}]}
+        - {type: pencilAdd, marks: [{x: 4, y: 3, n: 1}, {x: 4, y: 3, n: 2}, {x: 4, y: 3, n: 3}, {x: 4, y: 3, n: 4}, {x: 4, y: 3, n: 5}, {x: 4, y: 3, n: 6}]}
+        - {type: pencilAdd, marks: [{x: 2, y: 5, n: 1}, {x: 2, y: 5, n: 3}]}
+        - {type: pencilAdd, marks: [{x: 3, y: 5, n: 1}, {x: 3, y: 5, n: 3}]}
+        - {type: pencilStrike, marks: [{x: 2, y: 3, n: 2}, {x: 2, y: 3, n: 4}]}
+        - {type: pencilAdd, marks: [{x: 2, y: 4, n: 1}, {x: 2, y: 4, n: 3}, {x: 2, y: 4, n: 5}, {x: 2, y: 4, n: 6}, {x: 2, y: 4, n: 7}, {x: 2, y: 4, n: 8}, {x: 2, y: 4, n: 9}]}
+
+ids:
+  # The walls, then the numbers across, then those down.
+  - id: "5x5de:g2c2c2c2a,f7d4d11d13c,b10_25u"
+    holds:
+      dealt.across.at: [6, 11, 16, 21]
+      dealt.across.v: [7, 4, 11, 13]
+      dealt.down.at: [2, 3]
+      dealt.down.v: [10, 25]
+      values.0: 10
+      fixed.0: 1
+  # A number no two different digits make.
+  - {id: "5x5:g2c2c2c2a,f2d4d11d13c,b10_25u", refused: "/out of range/"}
+
+params:
+  - {read: "6", refused: false, full: "6x6de"}
+  - {read: "3x6de", refused: "/at least 4/"}
+  - {read: "16x6de", refused: "/at most 15/"}
+
+positions:
+  - id: "5x5de:g2c2c2c2a,f7d4d11d13c,b10_25u"
+    statusbar: "Clues left: 6"
+  - id: "5x5de:g2c2c2c2a,f7d4d11d13c,b10_25u"
+    solve: true
+    status: solved
+    statusbar: ""
+  # One digit twice in a run, the rest of the board open.
+  - id: "5x5de:g2c2c2c2a,f7d4d11d13c,b10_25u"
+    moves: [{set: [7, 1, 12, 1]}]
+    breaks: [differ]
+    mistakes: 1

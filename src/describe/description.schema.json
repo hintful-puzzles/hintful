@@ -220,15 +220,39 @@
     },
     "firstCells": {
       "type": "object",
-      "description": "A value dealt first on the share of the cells option `share` gives, as a percentage, as symmetric as option `symmetry` asks (upstream's set_blacks, the choices none, 2-way mirror, 2-way rotational, 4-way mirror and 4-way rotational); or with `chance`, on each cell alone at that chance (upstream undead.c's mirrors); or with `opened`, on every cell the opening leaves (upstream crossing.c's walls). A list of values lays each cell one of them at random.",
+      "description": "A value dealt first on the share of the cells option `share` gives, as a percentage, as symmetric as option `symmetry` asks (upstream's set_blacks, the choices none, 2-way mirror, 2-way rotational, 4-way mirror and 4-way rotational); or with `chance`, on each cell alone at that chance (upstream undead.c's mirrors); or with `opened`, on every cell the opening leaves (upstream crossing.c's walls); or with `crossed`, on the walls of crossing runs. A list of values lays each cell one of them at random.",
       "required": ["value"],
       "oneOf": [
         { "required": ["share", "symmetry"] },
         { "required": ["chance"] },
-        { "required": ["opened"] }
+        { "required": ["opened"] },
+        { "required": ["crossed"] }
       ],
       "additionalProperties": false,
       "properties": {
+        "crossed": {
+          "type": "object",
+          "description": "The value laid as the walls of crossing runs: the whole first row and column, where a run's clue has a wall to stand on, and about the share `share` of the other squares, so that the open squares are joined and each is in a run of two to `longest` squares both across and down. With `symmetry`, the squares past the first row and column keep it.",
+          "required": ["share", "longest"],
+          "additionalProperties": false,
+          "properties": {
+            "share": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "longest": { "type": "integer", "minimum": 2 },
+            "symmetry": {
+              "type": "string",
+              "enum": [
+                "halfTurn",
+                "mirrorLeftRight",
+                "mirrorTopBottom",
+                "mirrorBothWays"
+              ]
+            }
+          }
+        },
         "opened": {
           "type": "object",
           "description": "Cells opened one at a time in a random order, and the value laid on every cell left, from the moment no two by two block lacks an open cell and the open cells are joined; a cell opened whose two by two block is then open on its other three sides is laid at once, so no such block is open whole (upstream crossing.c's crossing_gen_walls). With `symmetry`, each cell opened opens its orbit, where flag `when` is on or with no `when` always.",
@@ -3492,6 +3516,16 @@
               },
               "description": "On a board on a tiling, the preference, on by default, that rules out in the same move the edges a drawn line settles by counting: the rest at a dot holding as many lines as it takes (`lines.takes`), and round a face holding as many as its clue."
             },
+            "heads": {
+              "type": "object",
+              "description": "The clue kinds at a cell that are the numbers of runs, each on the wall before its run: `across` for the run right of the wall and `down` for the one below it. Both are drawn in the wall, either side of a line from corner to corner, faint once the run is full and red where it is broken. On a board of `numbers` whose walls are a value only the deal places (`given`), with every kind drawn so also `plain`.",
+              "required": ["across", "down"],
+              "additionalProperties": false,
+              "properties": {
+                "across": { "type": "string" },
+                "down": { "type": "string" }
+              }
+            },
             "frames": {
               "type": "string",
               "description": "The clue kind at a cell drawn as a frame round its square's number, each value's frame named by what the kind says it is (`said`), every value of its `range(a, b)` said one: `square`, `tall` (higher than wide) or `wide` (Patches' shapes). The number inside is set smaller to fit, and the frame keeps inside the band a hint's outline draws round the square. A frame names its value nowhere else: the kind is drawn as no number."
@@ -5842,6 +5876,10 @@
                           }
                         }
                       ]
+                    },
+                    "redrawn": {
+                      "const": true,
+                      "description": "The answer is then mended: a square the ladder leaves open takes another value the rules allow, until the ladder finishes the board at the tier and not at the tier below. For clues that say little of an answer drawn at random, a sum of its run."
                     },
                     "fallback": {
                       "type": "object",

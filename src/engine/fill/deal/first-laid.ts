@@ -11,13 +11,14 @@ import { placeSymmetricBlacks } from "../../generate/symmetric-blacks.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import type { FillDeal, FillParams } from "../game-id.ts";
 import { type FirstCells, rampedShare } from "../sample.ts";
+import { crossedWalls } from "./crossed.ts";
 import { opening } from "./opened.ts";
 
 /** The resolution a cell's chance is drawn at. */
 const CHANCE = 1 << 20;
 
 /** The cells `first` deals its value on, 0 on every other: those an opening
- * leaves, at its chance a cell, or by the share and the symmetry the
+ * leaves, the walls of crossing runs, at its chance a cell, or by the share and the symmetry the
  * options give (upstream's lightup.c `set_blacks`). */
 export function firstLaid(
   first: FirstCells,
@@ -36,6 +37,10 @@ export function firstLaid(
       on ? pick() : 0,
     );
   }
+  if (first.crossed !== undefined)
+    return Int16Array.from(crossedWalls(p.w, p.h, first.crossed, rs), (on) =>
+      on ? pick() : 0,
+    );
   return first.chance === undefined
     ? setBlacks(first, deal, p, rs, draw, pick)
     : byChance(first.chance, first.within, p, rs, pick);

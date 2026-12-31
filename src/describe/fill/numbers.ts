@@ -184,6 +184,7 @@ export function saidOf(
   const stones = json.play?.stones;
   if (stones !== undefined)
     checkDrawn("stones", stones, d, numbers, json.clues?.[stones]?.said);
+  checkHeads(json, numbers);
   const pictured = json.play?.pictures;
   if (pictured !== undefined) checkPictured(pictured, json, d);
   if (said.length === 0) return null;
@@ -226,6 +227,22 @@ function checkPictured(kind: string, json: DescriptionJson, d: Description): voi
         `play pictures: ${kind}'s value ${v} is said ${JSON.stringify(name)}, which no painter draws`,
       );
   }
+}
+
+/** Refuses a `play.heads` whose kinds are not two numbers on their cells, drawn
+ * plain, or on a board with no walls for them to stand on. */
+function checkHeads({ play }: DescriptionJson, numbers: readonly string[]): void {
+  if (play?.heads === undefined) return;
+  const { across, down } = play.heads;
+  if (across === down) throw new CompileError("play heads: one kind both ways");
+  for (const kind of [across, down]) {
+    if (!numbers.includes(kind))
+      throw new CompileError(`play heads: ${kind} is no number on its cell`);
+    if (play.plain?.includes(kind) !== true)
+      throw new CompileError(`play heads: ${kind} is not drawn plain (play.plain)`);
+  }
+  if (play.numbers === undefined || play.given === undefined)
+    throw new CompileError("play heads: a board of numbers with walls (play.given)");
 }
 
 /** The words a value of a kind drawn as frames or as stones may be said as. */
