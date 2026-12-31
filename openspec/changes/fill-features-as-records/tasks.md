@@ -13,6 +13,21 @@ design.md § "The record".
 ## 2. The rest
 
 - [ ] 2.1 The other features, a commit for each few; `squares` and `tie` last.
+      Traced 2026-12-31, by what each asks of the record that it lacks:
+  - [ ] `highlights`: nothing kept on the board. `start`, `prefs` and `colors`
+        fit; `lit` is one wash, and it has a list of them, each with a paint
+        (`faded` is read by `tile-words.ts`, `tile.ts` and `layers/joints.ts`).
+  - [ ] `check`: a site in the board's rim, words in the status line
+        (`game-hooks.ts`), a field of the edit and one of the board (`checked`).
+  - [ ] `carry` and `select`: part of the numbers' input, so they answer inside
+        `numbers/numbers.ts` and not before it. `carry` is drawn by the parts'
+        board too, which has no extras yet.
+  - [ ] `dividers` and `order`: a field of the board, a move of their own
+        (`notes.ts`), and a save's layer. `BoardState` (`state.ts`) has this
+        shape for a mode; weigh sharing it before writing a second.
+  - [ ] `claims`: a drag in place of the verbs, tints, and the values the
+        answer check reads (`claimedValues`).
+  - [ ] `tie`, then `squares`: a `MarkRecord` each, beside the above.
 - [ ] 2.2 Decide `trace`, `shaping` and `pieces`.
 - [ ] 2.3 Split `FillRender`, and delete the stubs of `render/bare.ts`.
 
