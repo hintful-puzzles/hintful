@@ -263,7 +263,7 @@ and names the first of them where it can tell which that was: you may have
 worked it all out, or guessed. It can also tell you that the
 move was correct but that nothing on the board forces it yet: a lucky guess, or a
 step you saw further ahead than the board shows. A mark the board had already
-settled, such as a cross beside a *Train Tracks* square that already has both its
+settled, such as a cross beside a *Tracks* square that already has both its
 rails, is said to be one the board already shows. The check marks
 nothing on the board for your move; it only says what it found. Crosses and ruled-out
 candidates count as moves. Adding a pencil note to a square's notes doesn't,

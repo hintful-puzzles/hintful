@@ -28,8 +28,7 @@ all of it is search results about the records, not the records; for the EU,
 | Mines | Minesweeper | No live mark for games found |
 | Unequal, Towers | Futoshiki, Skyscrapers | None found; US SKYSCRAPER 79361381 (game software) not seen |
 | Keen | Calcudoku | None found. KenKen is a live US mark |
-| Fifteen, Pegs, Tracks, Flood | 15 Puzzle, Peg Solitaire, Train Tracks, Flood It | None found for games |
-| Crossing | Number Fill-In | FILL-IN PUZZLES is a US mark for magazines; the phrase describes the puzzle |
+| Pegs | Peg Solitaire | None found for games |
 
 Kept, since the better known name is somebody's: Guess (Mastermind), Ascent
 (Hidato, Numbrix), Boats (Battleship), Wordguess (Wordle), Path (Flow Free), Slide
@@ -40,6 +39,10 @@ seeing them): Bridges (Hashi), Range (Kurodoko), Pearl (Masyu), Rectangles
 (Shikaku), Singles (Hitori), Bypass (Yajilin), Fourfold (LITS) and Filling
 (Fillomino). Bridges is also a US mark for game software (4798914, Big Duck
 Games, search result only); it is the plain word for what the player draws.
+
+Kept, since the present name is as clear and shorter (the owner's decision):
+Fifteen (15 Puzzle), Tracks (Train Tracks), Flood (Flood It) and Crossing (Number
+Fill-In).
 
 Kept, since the name would be of one mode or another rule: Seismic (Suguru is its
 second mode), Salad (ABC End View is one mode), Unruly (Binairo and Takuzu are EU

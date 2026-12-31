@@ -2,8 +2,8 @@
 
 game: crossing
 catalog:
-  name: Number Fill-In
-  aliases: [Crossing, Nansuke, Number Skeleton]
+  name: Crossing
+  aliases: [Number Fill-In, Nansuke, Number Skeleton]
   description: Number crossword puzzle
   objective: Place each number from the list into the crossword.
   collection: unreleased

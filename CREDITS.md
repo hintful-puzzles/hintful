@@ -31,8 +31,8 @@ honor the obligation.
 
 ## Third-party puzzles: `puzzles-unreleased` by Lennard Sprong (x-sheep)
 
-Thirteen of the games here — ABCD, Ascent, Boats, Bricks, Clusters, Mathrax,
-Number Fill-In, Rome, Salad, Seismic, Spokes, Sticks and Subsets — are ports of
+Thirteen of the games here — ABCD, Ascent, Boats, Bricks, Clusters, Crossing,
+Mathrax, Rome, Salad, Seismic, Spokes, Sticks and Subsets — are ports of
 Lennard Sprong's `puzzles-unreleased`, a collection of contributions to
 Simon Tatham's puzzles written over more than a decade and MIT-licensed.
 Their in-app help pages, in each game's description, are adapted from

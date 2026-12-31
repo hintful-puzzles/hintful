@@ -2,8 +2,8 @@
 
 game: flood
 catalog:
-  name: Flood It
-  aliases: [Flood]
+  name: Flood
+  aliases: [Flood It]
   description: Flood-filling puzzle
   objective: Turn the grid the same color in as few flood fills as possible.
   collection: original
@@ -23,7 +23,7 @@ help:
 
     {{hint-marks}}
 
-    Nothing in Flood It is forced by logic, so
+    Nothing in Flood is forced by logic, so
     the hint plays a few fills ahead and picks the one that looks best; it
     does not promise the shortest way to finish. Following it from the first
     move finishes in par.
