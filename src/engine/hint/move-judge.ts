@@ -14,8 +14,7 @@
  * deduction" (2026-11-18).
  *
  * What is here is about the description's marks and nothing else; a hint
- * builder drives the walk (`described-firing-hint.ts`,
- * `described-edge-hint.ts`).
+ * builder drives the walk (`fill/hint.ts`).
  */
 
 import type { MoveVerdict } from "../contract/game.ts";
@@ -29,7 +28,7 @@ import {
   STRIKE_EDGE,
 } from "../solve/describe-runtime.ts";
 import type { FactGraph } from "../solve/fact-graph.ts";
-import type { Firing } from "../solve/ladder-runtime.ts";
+import type { Traced } from "../solve/ladder-walk.ts";
 
 /** A fact a move made: a value placed, a candidate struck, an edge's mark
  * struck, a cell marked; `at` is the cell or the edge. */
@@ -191,53 +190,6 @@ function chainOf(
  * Every judging game's default board stayed within it (2026-11-18,
  * `close-trace-gaps`' design). */
 const MOST_OFFERS = 4000;
-
-/**
- * What a judging walk kept of how it reached the move: the facts it made and
- * what each rests on, the firings it took, and the marks it began on, made
- * again, on which a chain's firings are replayed. The graph says what a
- * chain rests on only as far as its firings say what they read, too widely
- * where a formula reads a whole line, and too narrowly where it leaves out
- * what the player sees (Loopy's lines), so the replay is what decides: the
- * start named is a firing the chain's firings cannot reach the move without,
- * the earliest the search finds. What a builder writes to the marks beside
- * the firings (Pearl's line carried on through a pearl) is kept as the
- * firing's before it (`adopt`), and made again with it.
- */
-export interface Traced {
-  readonly graph: FactGraph;
-  /** The firings the walk took, with the graph's facts each made. */
-  readonly walked: readonly TracedFiring[];
-  /** The marks the walk began on, made again. */
-  fresh(): CellMarks;
-  /** What the builder does to the marks before each firing, where it is no
-   * firing's (the candidate plan's obvious clean). */
-  between?(m: CellMarks): void;
-  /** Keep what the builder wrote to the walk's marks since its last firing
-   * as that firing's facts (`LadderWalk.trace`), asked before the judge
-   * reads the marks. */
-  adopt?(): void;
-}
-
-/**
- * A firing a judging walk took, as a replay makes it again: its facts, the
- * graph's facts it made (its own from `from`, then its placements' culls, up
- * to `to`), and its technique, by `id`, which offers what it would fire on
- * other marks. A ladder walk's `taken` are these as they are; a walk of
- * another kind says what its technique offers (`candidate-walk.ts`).
- */
-export interface TracedFiring {
-  readonly firing: Firing & {
-    readonly entry: {
-      readonly id: string;
-      readonly run: {
-        firings(m: CellMarks): readonly Firing[] | "contradiction";
-      };
-    };
-  };
-  readonly from: number;
-  readonly to: number;
-}
 
 /** Whether marks `m` hold a firing's fact: its value placed, its candidate
  * or edge mark gone, its mark made. */

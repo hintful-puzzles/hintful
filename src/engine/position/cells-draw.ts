@@ -41,7 +41,6 @@ import { drawMine } from "../render/pieces/mine.ts";
 import { NOTHING_TO_CLEAR, textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import { AIM } from "./aim-input.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import {
@@ -54,6 +53,7 @@ import {
   type Path,
 } from "./crossing.ts";
 import type { PositionUi } from "./input.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import { border, type PositionDrawState } from "./render.ts";
 import { RUN } from "./run-input.ts";
 

@@ -177,7 +177,7 @@ room for it or marks the element in another role.
 clue reach the corners a round ring passes through, so a cell lays its text
 out inside `ringTextBox(band)`, the box a ring centered on the cell goes
 round: notes through `noteGrid`
-([`engine/mechanics/note-taking-cell.ts`](../src/engine/mechanics/note-taking-cell.ts)), a clue
+([`engine/fill/note-taking-cell.ts`](../src/engine/fill/note-taking-cell.ts)), a clue
 in the same box's corner. A cell with a clue takes its notes on the rows and
 at the size of one without (the owner, 2026-10-28: "make them all the
 same"), as Keen and Killer do; `noteGrid`'s `sizedBy` gives one size to cells
@@ -201,7 +201,7 @@ rings nothing. Draw it
 with `drawStrike` ([`engine/render/draw.ts`](../src/engine/render/draw.ts)), every game's
 one strike. A premise's "this cell" on a cell whose notes are struck is not
 ringed but outlined, by the engine (`struckCellsOutlined` in
-[`engine/hint/candidate-walk.ts`](../src/engine/hint/candidate-walk.ts); § "Outline the
+[`engine/fill/candidates/candidate-walk.ts`](../src/engine/fill/candidates/candidate-walk.ts); § "Outline the
 evidence"), so its words must not say "ringed".
 Measured, the alternative cost 9×9 Keen about 40% of its pencil marks' size
 (`make-rings-round`, D6).
@@ -741,8 +741,7 @@ painter takes as its `grown`.
 **When one deduction forces several cells at once, emit one `HintStep` whose
 move makes all of them, and ring them all.** The other form of "one firing is
 one journey" is `continuesPrevious` legs (requirement "One deduction firing
-is one journey"). A game whose plan is `describedFiringHint`'s or
-`describedEdgeHint`'s has all of this from the engine; the rules below, and
+is one journey"). A game whose plan is `describedFiringHint`'s has all of this from the engine; the rules below, and
 the parts after them, are for a game that builds its own plan.
 
 - **Find the whole forced set of a firing**, against the board as handed in.
@@ -1044,7 +1043,7 @@ asks ([`pearl.description.yaml`](../src/games/pearl/pearl.description.yaml)).
 
 Exemplars: `reading` in
 [`sequence/hint.ts`](../src/engine/fill/sequence/hint.ts);
-`glanceWalk` in [`engine/hint/glance.ts`](../src/engine/hint/glance.ts),
+`glanceWalk` in [`engine/fill/hint/glance.ts`](../src/engine/fill/hint/glance.ts),
 which Tents' `play.glance` declares.
 
 ### Design the mark from what the solver derives

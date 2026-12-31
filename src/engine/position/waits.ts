@@ -8,8 +8,8 @@
  */
 
 import type { MarkKind } from "../contract/hint-words.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PathLayers } from "./paths.ts";
+import type { Layers } from "./position-runtime.ts";
 
 /** The pieces a player marks between, each numbered from 1, a number it
  * keeps for as long as it is on the board. */

@@ -5,7 +5,7 @@ import { NONE } from "../game-id/settings/number.ts";
 import type { BoardParams, SettingDeal } from "../game-id/settings/setting.ts";
 import { settingOf } from "../game-id/settings/settings.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers } from "../solve/position-runtime.ts";
+import type { Layers } from "./position-runtime.ts";
 
 /** A set of cells of a grid. */
 export type CellsOf = (sp: GridSpace) => readonly number[];

@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import * as hooking from "../../../generated/engine/testing/fixtures/hooking/hooking.compiled.ts";
 import { between, segDist2 } from "../../board/plane.ts";
+import { describedSpace } from "../../board/space/space.ts";
 import { FREE_TWELVE } from "../../color/colors.ts";
 import { HELD } from "../../color/palette.ts";
 import { UI_UPDATE } from "../../contract/game.ts";
@@ -22,7 +23,6 @@ import {
 } from "../../input/pointer.ts";
 import { randomNew, randomUpto } from "../../random/index.ts";
 import { NO_FLASH } from "../../render/win-wave.ts";
-import { describedSpace } from "../../solve/describe-runtime/space.ts";
 import { opened as openedIn } from "../../testing/dealt.ts";
 import { insidePolygon } from "../../testing/polygon-yardstick.ts";
 import {

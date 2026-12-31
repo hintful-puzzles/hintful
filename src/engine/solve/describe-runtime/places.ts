@@ -4,20 +4,9 @@
 
 import { PENTOMINOES } from "../../board/pentominoes.ts";
 import { type Polyominoes, polyominoOf } from "../../board/polyominoes.ts";
+import type { GridSpace } from "../../board/space/space.ts";
+import type { Places } from "../../board/space/space-kept.ts";
 import { TETROMINOES } from "../../board/tetrominoes.ts";
-import type { GridSpace } from "./space.ts";
-
-/** Every place on a space of one set's shapes, built at its first read. */
-export interface Places {
-  readonly cells: readonly (readonly number[])[];
-  readonly shape: readonly number[];
-  readonly inner: readonly (readonly number[])[];
-  readonly rim: readonly (readonly number[])[];
-  /** The places over a cell of a shape, by the cell and then the shape. */
-  readonly over: readonly (readonly (readonly number[])[])[];
-  /** The places whose first cell in reading order a cell is. */
-  readonly from: readonly (readonly number[])[];
-}
 
 /** The cells of each way a shape of `set` can lie on the grid, by its shape. */
 function lyingsOn(

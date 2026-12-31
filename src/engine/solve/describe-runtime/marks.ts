@@ -1,8 +1,8 @@
 /** The marks a compiled technique reads, the facts it makes, and the
  * footprint and witness of a firing (`describe-runtime.ts`). */
 
+import type { GridSpace } from "../../board/space/space.ts";
 import type { EdgeGroups } from "./kept.ts";
-import type { GridSpace } from "./space.ts";
 
 /** The marks a technique reads. */
 export interface Marks {

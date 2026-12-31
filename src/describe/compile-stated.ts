@@ -350,9 +350,7 @@ export function statedTable(own: readonly Technique[]): string[] {
     for (const v of t.says.variants) {
       if (v.words.length === 0 && fact === null) continue;
       const kind = v.name === null ? t.id : `${t.id}.${v.name}`;
-      const several = v.terms
-        .filter((x) => x.supplied === "several")
-        .map((x) => x.name);
+      const several = v.terms.filter((x) => x.several === true).map((x) => x.name);
       const entry = {
         ...(v.words.length === 0 ? {} : { step: v.words.map((w) => w.clauses) }),
         ...(fact === null ? {} : { fact }),

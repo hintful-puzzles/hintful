@@ -7,7 +7,7 @@
  * the soundness argument for a term the compiler does not bound itself.
  */
 
-import type { GridSpace } from "./space.ts";
+import type { GridSpace } from "../../board/space/space.ts";
 
 /** Thrown by a read of an undecided element; caught by the term it stops. */
 const UNDECIDED: unique symbol = Symbol("undecided");

@@ -11,9 +11,9 @@ import { rulesetField } from "../engine/game-id/ruleset.ts";
 import type { PositionState } from "../engine/position/board.ts";
 import type { PositionParams } from "../engine/position/params.ts";
 import type { JourneysMove } from "../engine/position/planners/journeys.ts";
+import type { Layers, PositionRules } from "../engine/position/position-runtime.ts";
 import { randomNew } from "../engine/random/index.ts";
 import { describedSpace, type GridSpace } from "../engine/solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../engine/solve/position-runtime.ts";
 import { BORN_GAMES } from "../engine/testing/born-games.ts";
 import { byRules, bySearch } from "../engine/testing/journey-rules.ts";
 

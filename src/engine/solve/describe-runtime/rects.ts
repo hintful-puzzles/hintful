@@ -1,7 +1,7 @@
 /** Rectangles as elements: each numbered by its corners, and its cells,
  * inner cells and rim (`describe-runtime.ts`). */
 
-import type { GridSpace } from "./space.ts";
+import type { GridSpace } from "../../board/space/space.ts";
 
 // --- rectangles --------------------------------------------------------------
 

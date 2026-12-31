@@ -44,12 +44,12 @@
  * the board the roll is made from.
  */
 
-import { hashWords, PositionStore } from "../../hint/position-store.ts";
-import type { SearchOutcome } from "../../hint/search-outcome.ts";
-import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import { perBoard } from "../../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
 import { rollTables, type SolidTiled } from "../rolls.ts";
+import { hashWords, PositionStore } from "../search/position-store.ts";
+import type { SearchOutcome } from "../search/search-outcome.ts";
+import { searchRefusal, solveBySearch } from "../search/search-outcome.ts";
 import { SOLIDS } from "../solids.ts";
 import { SIDE_WAYS } from "../tiling.ts";
 import type { Builder } from "./planner.ts";

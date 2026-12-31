@@ -5,7 +5,6 @@ import { UI_UPDATE } from "../../contract/game.ts";
 import type { Point } from "../../contract/types.ts";
 import { click, drag } from "../../input/hint-gesture.ts";
 import { playedByTargetVerbs } from "../../input/target-verb.ts";
-import type { Layers } from "../../solve/position-runtime.ts";
 import { aimInput, keysBeside } from "../aim-input.ts";
 import type { NamedMove, PositionState } from "../board.ts";
 import type { Drawing } from "../drawings/drawing.ts";
@@ -16,6 +15,7 @@ import {
   type TapGesture,
   tapInput,
 } from "../input.ts";
+import type { Layers } from "../position-runtime.ts";
 import type { PositionDrawState } from "../render.ts";
 import { type RunningMove, runInput } from "../run-input.ts";
 import { WAITS, waitInput } from "../wait-input.ts";

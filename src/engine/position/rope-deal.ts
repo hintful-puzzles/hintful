@@ -25,7 +25,7 @@ import { retryLimit } from "../contract/retry-limit.ts";
 import type { Point } from "../contract/types.ts";
 import { extentOf } from "../points/points.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
-import type { Layers } from "../solve/position-runtime.ts";
+import type { Layers } from "./position-runtime.ts";
 import {
   apart,
   crossingsBetween,

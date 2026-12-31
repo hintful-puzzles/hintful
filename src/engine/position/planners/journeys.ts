@@ -6,14 +6,14 @@
  * be left out.
  */
 
-import type { SearchOutcome } from "../../hint/search-outcome.ts";
-import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "../board.ts";
 import { type CarryingMove, type Journey, reachOf } from "../journey.ts";
 import { journeySearch } from "../journey-search.ts";
 import type { Planned } from "../planners.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
+import type { SearchOutcome } from "../search/search-outcome.ts";
+import { searchRefusal, solveBySearch } from "../search/search-outcome.ts";
 import type { Builder, PlannerContext } from "./planner.ts";
 
 /** The journeys the planner plans: of the pieces `journeys` takes, until the

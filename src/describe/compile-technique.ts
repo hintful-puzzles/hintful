@@ -901,12 +901,10 @@ function techniqueDeclarations(
     ...(t.says === null
       ? []
       : saysDeclarations(
-          t.id,
           t.says,
           build.saysFields.variants,
           tenv.factSays ?? null,
           saysType,
-          `${capitalized(fnName)}Supplied`,
         )),
     `const ${fnName}Facts: number[] = [];`,
     ...(tenv.factSays === undefined

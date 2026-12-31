@@ -4,7 +4,7 @@
  * or at every point, the rim's among them (`at: point`, Slant's numbers).
  * Which clue is at one, and the text it is drawn as, for the renderer and
  * the text format alike. Each is numbered as the space numbers it
- * (`describe-runtime/space.ts`), in reading order: the corners over the
+ * (`board/space/space.ts`), in reading order: the corners over the
  * `(w - 1) × (h - 1)` points inside the grid, the points over all
  * `(w + 1) × (h + 1)`.
  *

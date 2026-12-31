@@ -10,10 +10,10 @@ import * as zoning from "../../generated/engine/testing/fixtures/zoning/zoning.c
 import { DESC_OUT_OF_RANGE, validateDesc } from "../contract/desc-error.ts";
 import type { HintStep } from "../contract/game.ts";
 import { encodeWallRuns, gapLetters } from "../game-id/wall-runs.ts";
-import type { CandidateReading } from "../hint/candidate-hint.ts";
 import { randomNew } from "../random/index.ts";
 import { seeded } from "../testing/dealt.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
+import type { CandidateReading } from "./candidates/candidate-hint.ts";
 import type { CandidateFillHint } from "./candidates.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";

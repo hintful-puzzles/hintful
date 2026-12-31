@@ -7,8 +7,8 @@ import { retryLimit } from "../contract/retry-limit.ts";
 import type { BoardParams, SettingDeal } from "../game-id/settings/setting.ts";
 import { settingOf } from "../game-id/settings/settings.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import { folder } from "./planners/folds.ts";
+import type { Layers } from "./position-runtime.ts";
 import type { StartKind, StartModule } from "./start.ts";
 
 /** A deck: `count` cards, a number setting's id, or the places the other

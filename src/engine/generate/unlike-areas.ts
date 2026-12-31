@@ -16,9 +16,9 @@
 
 import { Dsf } from "../board/dsf.ts";
 import { shuffle } from "../board/shuffle.ts";
+import type { GridSpace } from "../board/space/space.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
-import type { GridSpace } from "../solve/describe-runtime.ts";
 
 /** One draw of the division as each square's region size, or `null` where two
  * regions of one size touch and neither may grow. */

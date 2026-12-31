@@ -7,9 +7,9 @@
 import { NO_MOVE_WORTH_MAKING } from "../../contract/hint-refusal.ts";
 import { extentOf, linesOf, pointsOf } from "../../points/points.ts";
 import { followsSpot, type Untangling, untanglePlan } from "../../points/untangle.ts";
-import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
 import type { PointsDraw } from "../points-draw.ts";
+import type { Layers } from "../position-runtime.ts";
 import type { Builder, PlannerContext } from "./planner.ts";
 
 export interface UntanglesMove {

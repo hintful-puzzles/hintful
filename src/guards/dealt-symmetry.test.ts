@@ -10,8 +10,8 @@
  * flag off and on.
  */
 import { describe, expect, it } from "vitest";
+import { SET_BLACKS_SYMM, type Symmetry } from "../engine/board/symmetry.ts";
 import { paramsError } from "../engine/game-id/params.ts";
-import { SET_BLACKS_SYMM, type Symmetry } from "../engine/generate/symmetry.ts";
 import { BORN_GAMES } from "../engine/testing/born-games.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import { leafPresets } from "../engine/testing/presets.ts";

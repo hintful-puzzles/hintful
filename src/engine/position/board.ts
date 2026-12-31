@@ -6,7 +6,6 @@
 import { rejectMove } from "../contract/assert-never.ts";
 import type { GameStatus } from "../contract/types.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { BlockGesture } from "./block-input.ts";
 import { type CarryingMove, type Journey, reachOf } from "./journey.ts";
 import {
@@ -17,6 +16,7 @@ import {
 } from "./line-slide.ts";
 import { leavesWhole, type PathLayers } from "./paths.ts";
 import { type Placing, placedBoard } from "./place.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import { toggleWait, type Wait, type WaitPieces, waitsLeft } from "./waits.ts";
 
 /** What the board reads of a compiled planning module: positions `P`, moves

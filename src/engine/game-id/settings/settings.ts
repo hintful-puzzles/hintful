@@ -4,7 +4,7 @@
  * them to; and how a deal reads a setting by its id.
  */
 
-import type { Symmetry } from "../../generate/symmetry.ts";
+import type { Symmetry } from "../../board/symmetry.ts";
 import {
   type ChoiceSetting,
   choice,

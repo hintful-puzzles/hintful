@@ -6,8 +6,8 @@
  * symmetry of the clues it leaves.
  */
 
+import { SYMMETRIES, type Symmetry } from "../../engine/board/symmetry.ts";
 import type { Under } from "../../engine/game-id/settings/under.ts";
-import { SYMMETRIES, type Symmetry } from "../../engine/generate/symmetry.ts";
 import { compileExpr } from "../compile-expr.ts";
 import {
   type ClueKind,

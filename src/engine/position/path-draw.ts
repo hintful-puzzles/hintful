@@ -39,7 +39,6 @@ import {
   type WinTone,
   winSlot,
 } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import {
@@ -52,6 +51,7 @@ import {
 } from "./path-art.ts";
 import { type PathLayers, pathCells, WAY_STEPS } from "./paths.ts";
 import { pieceMarks, pieceTones } from "./pieces.ts";
+import type { Layers } from "./position-runtime.ts";
 import { border, type PositionDrawState } from "./render.ts";
 import {
   heldPiece,

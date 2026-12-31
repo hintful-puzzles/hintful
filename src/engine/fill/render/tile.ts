@@ -6,7 +6,6 @@
 
 import { COL_CURSOR } from "../../color/roles.ts";
 import type { GameDrawing } from "../../contract/game.ts";
-import { HIGHLIGHT_NONE } from "../../mechanics/note-taking-cell.ts";
 import {
   drawMistake,
   drawRectCorners,
@@ -16,6 +15,7 @@ import {
 import { wallHalf } from "../../render/region-walls.ts";
 import { type FillBoard, notesDealtFull, spaceOf } from "../board.ts";
 import { topValue } from "../domain.ts";
+import { HIGHLIGHT_NONE } from "../note-taking-cell.ts";
 import type { GridDrawState } from "../render.ts";
 import type { CellLayout } from "./cell-text.ts";
 import { paintAim } from "./layers/aims.ts";

@@ -6,18 +6,18 @@
 import { SEARCH_OUT_OF_REACH } from "../../contract/hint-refusal.ts";
 import { SOLUTION_UNKNOWN } from "../../contract/solve-failure.ts";
 import type { Size } from "../../contract/types.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import { likeTravel } from "../like-travel.ts";
+import type { LineSlide, SlidingMove } from "../line-slide.ts";
+import type { Planned } from "../planners.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
 import {
   fewestSlides,
   planSlides,
   type SlideMove,
   type SlidePuzzle,
   toroidalDist,
-} from "../../hint/slide-planner.ts";
-import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
-import { likeTravel } from "../like-travel.ts";
-import type { LineSlide, SlidingMove } from "../line-slide.ts";
-import type { Planned } from "../planners.ts";
+} from "../search/slide-planner.ts";
 import { followHomes, followPlan } from "../slide-follow.ts";
 import type { Builder } from "./planner.ts";
 

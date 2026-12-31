@@ -18,19 +18,12 @@ import {
   type Shared,
   type Sort,
   show,
-  suppliedSort,
   tsType,
   type Val,
 } from "./compile-sorts.ts";
 import { wordingIndex } from "./compile-stated.ts";
 import { freeNames } from "./compile-terms.ts";
-import type {
-  SaidMark,
-  SaidTerm,
-  Says,
-  SuppliedKind,
-  Technique,
-} from "./description.ts";
+import type { SaidMark, SaidTerm, Says, Technique } from "./description.ts";
 import type { Expr } from "./expr.ts";
 
 /** The element sorts that lie between squares or beyond them, which a role
@@ -68,12 +61,10 @@ export interface SaysVariant {
   terms: string[];
   marks: string[];
   sorts: Map<string, Sort>;
-  /** The terms the game supplies as words, which have no sort. */
+  /** The terms that are words the board spells, which have no sort. */
   words: string[];
   /** Whether a firing carries the `wording` that held. */
   worded: boolean;
-  /** The fields of the terms and marks the game supplies. */
-  supplied: { terms: string[]; marks: string[] };
 }
 
 /** Emits `_says`, what the firing speaks of, and returns each arm's fields. */
@@ -180,7 +171,6 @@ function emitElementsRead({ t, sc, tenv, body }: SaysSite): void {
 interface ArmReading {
   readonly site: SaysSite;
   readonly fields: { terms: string[]; marks: string[] };
-  readonly supplied: { terms: string[]; marks: string[] };
   readonly words: string[];
   readonly sorts: Map<string, Sort>;
   /** A term read inside an arm is not in scope in another. */
@@ -201,7 +191,6 @@ function emitArm(site: SaysSite, v: SaysArm, arm: number | null): SaysVariant {
   const a: ArmReading = {
     site,
     fields: { terms: [], marks: [] },
-    supplied: { terms: [], marks: [] },
     words: [],
     sorts: new Map(),
     inArm: { made: new Map(site.shared.made) },
@@ -227,14 +216,13 @@ function emitArm(site: SaysSite, v: SaysArm, arm: number | null): SaysVariant {
     sorts: a.sorts,
     words: a.words,
     worded: a.worded,
-    supplied: a.supplied,
   };
 }
 
 function saidTerm(a: ArmReading, x: SaidTerm): string {
   if (x.spells === true) return spelledTerm(a, x);
   if (x.broke !== null) return brokeTerm(a, x.broke, x.name);
-  if (x.supplied !== null) return suppliedField(a, x.supplied, "terms", x.name);
+  if (x.several === true) return severalField(a, x.name);
   return readField(a, x.expr as Expr, "terms", x.name);
 }
 
@@ -283,19 +271,13 @@ function readField(
   return `${name}: ${said(bound)}`;
 }
 
-/** What the game supplies is a placeholder here, which its hook for the
- * technique replaces; a wording's `when` cannot read it, for the wording is
- * chosen before the game supplies it. */
-function suppliedField(
-  a: ArmReading,
-  kind: SuppliedKind,
-  group: "terms" | "marks",
-  name: string,
-): string {
-  const sort = suppliedSort(kind);
-  a.fields[group].push(`${name}: ${tsType(sort)};`);
-  if (kind !== "several") a.supplied[group].push(`${name}: ${tsType(sort)};`);
-  if (group === "terms") a.sorts.set(name, sort);
+/** Whether the step decides several elements is a placeholder here, which the
+ * hint replaces for each step it makes of the firing; a wording's `when`
+ * cannot read it, for the wording is the firing's. */
+function severalField(a: ArmReading, name: string): string {
+  const sort: Sort = { k: "bool" };
+  a.fields.terms.push(`${name}: ${tsType(sort)};`);
+  a.sorts.set(name, sort);
   return `${name}: ${noneOf(sort)}`;
 }
 
@@ -373,8 +355,6 @@ function saidMarks(a: ArmReading, v: SaysArm): string[] {
     const ofRole = v.marks.filter((m) => m.role === role);
     const [first] = ofRole;
     if (first.sort !== null) marks.push(sortedMark(a, role, ofRole));
-    else if (first.expr === null)
-      marks.push(suppliedField(a, "elements", "marks", role));
     else marks.push(readField(a, first.expr, "marks", role));
   }
   return marks;
@@ -385,7 +365,7 @@ function saidMarks(a: ArmReading, v: SaysArm): string[] {
 function sortedMark(a: ArmReading, role: string, ofRole: readonly SaidMark[]): string {
   const { t, sc, tenv, body } = a.site;
   const parts = ofRole.map((m) => {
-    const r = compileExpr(m.expr as Expr, sc, { ...tenv, shared: a.inArm }, body);
+    const r = compileExpr(m.expr, sc, { ...tenv, shared: a.inArm }, body);
     if (r.sort.k !== "set" || r.sort.of.k !== "elem" || r.sort.of.e !== m.sort)
       throw new CompileError(
         `${t.id}: says marks ${role} ${m.sort} is not a set of ${m.sort}s, but ${show(r.sort)}`,
@@ -411,20 +391,20 @@ function armWording(a: ArmReading, v: SaysArm): string {
     v.words,
     `${t.id}: says${v.name === null ? "" : ` ${v.name}`}`,
     (e) => {
-      readsSupplied(t.id, v, e);
+      readsSeveral(t.id, v, e);
       return compileExpr(e, a.named, { ...tenv, shared: a.inArm }, body);
     },
   );
 }
 
-/** Refuses a wording's `when` that reads a term the game supplies. */
-function readsSupplied(id: string, v: SaysArm, e: Expr): void {
+/** Refuses a wording's `when` that reads whether the step decides several. */
+function readsSeveral(id: string, v: SaysArm, e: Expr): void {
   const free = new Set<string>();
   freeNames(e, free, new Set());
-  const name = v.terms.find((x) => x.supplied !== null && free.has(x.name))?.name;
+  const name = v.terms.find((x) => x.several === true && free.has(x.name))?.name;
   if (name !== undefined)
     throw new CompileError(
-      `${id}: a wording's when reads ${name}, which is supplied after the wording is chosen: choose by {if ${name}: …} in the clause`,
+      `${id}: a wording's when reads ${name}, which is known only once the wording is chosen: choose by {if ${name}: …} in the clause`,
     );
 }
 
@@ -436,14 +416,12 @@ const WORDING_FIELD = [
 ];
 
 /** The module's types for what a firing of a technique says: what each fact
- * has of its own, the step's terms and marks, and what the game supplies. */
+ * has of its own, and the step's terms and marks. */
 export function saysDeclarations(
-  id: string,
   says: Says,
   variants: readonly SaysVariant[],
   factSays: FactSays | null,
   saysType: string,
-  suppliedType: string,
 ): string[] {
   const armed = variants[0].name !== null;
   return [
@@ -453,7 +431,6 @@ export function saysDeclarations(
       ? armedDeclaration(says, variants, factSays, saysType)
       : plainDeclaration(says, variants[0], factSays, saysType)),
     "",
-    ...suppliedDeclaration(id, variants, suppliedType),
   ];
 }
 
@@ -501,30 +478,5 @@ function armedDeclaration(
         `  | { arm: ${JSON.stringify(v.name)}; terms: { ${v.terms.join(" ")} }; marks: { ${v.marks.join(" ")} }${v.worded ? "; wording: number" : ""}${rest} }`,
     ),
     ";",
-  ];
-}
-
-/** What the game's hook supplies. It supplies a technique's terms whichever
- * arm held, so every arm supplies the same. */
-function suppliedDeclaration(
-  id: string,
-  variants: readonly SaysVariant[],
-  suppliedType: string,
-): string[] {
-  const [first] = variants;
-  const key = JSON.stringify(first.supplied);
-  if (variants.some((v) => JSON.stringify(v.supplied) !== key))
-    throw new CompileError(
-      `${id}: its arms supply different terms or marks: declare what the game supplies on its says, for every arm`,
-    );
-  const { terms, marks } = first.supplied;
-  if (terms.length + marks.length === 0) return [];
-  return [
-    "/** What the game's hook for it supplies: the terms and marks it declares `supplied`. */",
-    `export interface ${suppliedType} {`,
-    ...(terms.length === 0 ? [] : [`  terms: { ${terms.join(" ")} };`]),
-    ...(marks.length === 0 ? [] : [`  marks: { ${marks.join(" ")} };`]),
-    "}",
-    "",
   ];
 }

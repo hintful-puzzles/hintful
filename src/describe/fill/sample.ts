@@ -4,13 +4,13 @@
  * the deal.
  */
 
+import { SET_BLACKS_SYMM } from "../../engine/board/symmetry.ts";
 import { type GroupSample, groupTable } from "../../engine/fill/group-table.ts";
 import type {
   PathsSample,
   WallsSample,
   WordsSample,
 } from "../../engine/fill/sample.ts";
-import { SET_BLACKS_SYMM } from "../../engine/generate/symmetry.ts";
 import { bindingLoops } from "../compile-expr.ts";
 import { CompileError, type Env, Out, type Val } from "../compile-sorts.ts";
 import { kindsRead } from "../compile-terms.ts";

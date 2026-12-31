@@ -5,7 +5,7 @@ import { shuffle } from "../board/shuffle.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import type { RandomState } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import type { StartKind } from "./start.ts";
 
 /** The start a deal arranges: the values of layer `arrange`, the position's

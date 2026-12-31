@@ -5,9 +5,9 @@
  * tiers by index.
  */
 
+import { SQUARE_ONLY } from "../../engine/board/symmetry.ts";
 import type { FillSetting } from "../../engine/fill/params/settings.ts";
 import { RULESET_KW } from "../../engine/game-id/ruleset.ts";
-import { SQUARE_ONLY } from "../../engine/generate/symmetry.ts";
 import { CompileError, type Env } from "../compile-sorts.ts";
 import type {
   ChoiceJson,

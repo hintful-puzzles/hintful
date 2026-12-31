@@ -588,15 +588,15 @@ function verifyPushes({ expect, push, keen }: Probe): void {
     "the registry is read by every guard itself, so hint-resume runs whole",
   );
 
-  // A glob in a helper, not in the test file: the walk must read it.
-  const engine = push(["src/engine/hint/latin-hint.ts"]);
+  // A glob in a helper must be read. Below the families, whose text every guard reads:
+  const engine = push(["src/engine/hint/hint-plan.ts"]);
   expect(
     engine.whole.includes("src/guards/hint-em-dash.test.ts"),
     "engine-source.ts's glob puts hint-em-dash in whole for an engine module",
   );
   expect(
     engine.scope.includes("salad") && !engine.scope.includes("untangle"),
-    "latin-hint.ts reaches Salad and not Untangle",
+    "hint-plan.ts reaches Salad and not Untangle",
   );
   // The other direction: the saving itself. A broad glob added to a helper
   // every hint guard imports (`hint-games.ts`, `enrollment.ts`) would make
@@ -819,8 +819,8 @@ function verifyVerdictAndProse({ expect, push }: Probe): void {
     "a comment changed in the registry does not select hint-resume",
   );
   const proseEngine = push(
-    ["src/engine/hint/latin-hint.ts"],
-    ["src/engine/hint/latin-hint.ts"],
+    ["src/engine/hint/hint-plan.ts"],
+    ["src/engine/hint/hint-plan.ts"],
   );
   expect(
     proseEngine.whole.includes("src/guards/hint-em-dash.test.ts") &&

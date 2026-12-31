@@ -25,10 +25,10 @@ import type { Point, Rect } from "../contract/types.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, WIN_NONE, winSlot } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import { LIFT } from "./carry-input.ts";
 import type { PositionUi } from "./input.ts";
+import type { Layers } from "./position-runtime.ts";
 import type { PositionDrawState } from "./render.ts";
 import {
   drawString,

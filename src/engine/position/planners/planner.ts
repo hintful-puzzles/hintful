@@ -11,13 +11,13 @@ import type { MarkKind } from "../../contract/hint-words.ts";
 import { NO_SOLUTION } from "../../contract/solve-failure.ts";
 import type { MoveTarget, Point, PointerAction } from "../../contract/types.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import type { PlayedMove, PositionMove, PositionState } from "../board.ts";
 import type { PositionSegment } from "../desc.ts";
 import type { Drawing } from "../drawings/drawing.ts";
 import type { Finished } from "../finished.ts";
 import type { Gesture } from "../gestures/gesture.ts";
 import type { Planned, PlannerName } from "../planners.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
 import type { SolidTiled } from "../rolls.ts";
 import type { WaitPieces } from "../waits.ts";
 

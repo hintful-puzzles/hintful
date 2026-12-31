@@ -2684,7 +2684,7 @@ function factWithSays(
     return `${name}: ${isArray(r.sort) ? `${r.code}.slice()` : r.code}`;
   };
   const terms = site.says.terms.map((x) => read(x.expr, "terms", x.name));
-  const marks = site.says.marks.map((x) => read(x.expr as Expr, "marks", x.role));
+  const marks = site.says.marks.map((x) => read(x.expr, "marks", x.role));
   site.fields.terms = fields.terms;
   site.fields.marks = fields.marks;
   // The wording that holds for this square, read where the fact is made.

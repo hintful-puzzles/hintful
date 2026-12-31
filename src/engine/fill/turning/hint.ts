@@ -28,7 +28,6 @@ import type {
 } from "../../contract/game.ts";
 import { DEDUCTION_EXHAUSTED } from "../../contract/hint-refusal.ts";
 import { type MarkKind, type Sentence, SQUARE } from "../../contract/hint-words.ts";
-import { spokenOf, techniqueOf } from "../../hint/described-hint.ts";
 import { type Judging, judgeWalked } from "../../hint/move-judge.ts";
 import type { StepVoice, Voice } from "../../hint/step-voice.ts";
 import { PLACE } from "../../solve/describe-runtime.ts";
@@ -36,6 +35,7 @@ import { TIERS } from "../../solve/ladder-runtime.ts";
 import { ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
 import type { FillBoard, LadderedFillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
+import { spokenOf, techniqueOf } from "../hint/described-hint.ts";
 import { ASKED_WIRE, type AskedWire, WIRE_SIDE } from "../marks.ts";
 import type { FillMove } from "../notes.ts";
 import { marksOf } from "../solving.ts";

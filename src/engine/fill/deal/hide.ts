@@ -6,7 +6,7 @@
  */
 
 import { shuffle } from "../../board/shuffle.ts";
-import { orbitOf } from "../../generate/symmetry.ts";
+import { orbitOf } from "../../board/symmetry.ts";
 import type { ClueList } from "../../solve/describe-runtime.ts";
 import type { ClueKind, Clues } from "../board.ts";
 import { cluesRead } from "./clues-read.ts";

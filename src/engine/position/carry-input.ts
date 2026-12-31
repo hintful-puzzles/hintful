@@ -57,9 +57,9 @@ import {
   showCursor,
   stripModifiers,
 } from "../input/pointer.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { LiftingMove, PositionUi } from "./input.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import { border } from "./render.ts";
 import { gestureSlot } from "./slot.ts";
 import type { OwnColors } from "./tubes-draw.ts";

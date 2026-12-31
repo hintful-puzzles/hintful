@@ -11,8 +11,6 @@
  * board of hooked ropes by its search"), so no fact claims a fewest.
  */
 
-import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
-import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
 import {
   freeRopes,
@@ -24,6 +22,8 @@ import { hookedOf, type RopeLayers, taskOf } from "../hooked-ropes/layers.ts";
 import { endMoves, moveEnd } from "../hooked-ropes/moves.ts";
 import { finishing, isTakeOut, played, type RopeMove } from "../hooked-ropes/search.ts";
 import type { Homes } from "../hooked-ropes/task.ts";
+import type { Layers } from "../position-runtime.ts";
+import { searchRefusal, solveBySearch } from "../search/search-outcome.ts";
 import type { Builder, Planner, PlannerContext } from "./planner.ts";
 
 /** The move `unhooks` plans, which carries a peg from the hole `from` binds

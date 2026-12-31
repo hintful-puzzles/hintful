@@ -23,7 +23,7 @@ import {
   withinSpan,
 } from "../board/plane.ts";
 import type { Point } from "../contract/types.ts";
-import type { Layers } from "../solve/position-runtime.ts";
+import type { Layers } from "./position-runtime.ts";
 
 /** The side of the square a pile's coordinates are on. */
 export const STICKS_SIDE = 1000;

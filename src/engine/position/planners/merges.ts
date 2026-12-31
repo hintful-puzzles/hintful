@@ -16,25 +16,25 @@
  */
 
 import {
-  exhaustive,
-  type FinishSearch,
-  searchFinish,
-} from "../../hint/finish-search.ts";
-import {
   type Allowance,
   claimRelation,
   judgeRivals,
   type Verdict,
 } from "../../hint/rival-judging.ts";
+import type { PositionState } from "../board.ts";
+import type { PlannerFacts } from "../planners.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
+import {
+  exhaustive,
+  type FinishSearch,
+  searchFinish,
+} from "../search/finish-search.ts";
 import {
   type SearchOutcome,
   searchRefusal,
   searchVerdict,
   solveBySearch,
-} from "../../hint/search-outcome.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
-import type { PositionState } from "../board.ts";
-import type { PlannerFacts } from "../planners.ts";
+} from "../search/search-outcome.ts";
 import type { LookedAhead } from "../split-deal.ts";
 import { type Builder, cellOf, type Planner, type PlannerContext } from "./planner.ts";
 

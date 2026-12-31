@@ -2,8 +2,8 @@
 
 import { lineDist2 } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
-import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
+import type { Layers } from "../position-runtime.ts";
 import { liesOn } from "./board.ts";
 import { pixelOn, type RopesDraw, ropeWidth } from "./draw.ts";
 import { type DrawnRope, drawnRopes } from "./drawn.ts";

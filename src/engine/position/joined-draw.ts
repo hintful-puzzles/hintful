@@ -24,12 +24,12 @@ import { OverlaySidecar } from "../render/overlay-sidecar.ts";
 import { NOTHING_TO_CLEAR } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { winSlot } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { WaveSource } from "./colors-draw.ts";
 import { waveStep } from "./colors-draw.ts";
 import type { PositionUi } from "./input.ts";
 import { SELECT } from "./input.ts";
+import type { Layers } from "./position-runtime.ts";
 import { border, type PositionDrawState } from "./render.ts";
 
 /** The gap between two tiles at a full tile size. */

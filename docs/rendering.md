@@ -505,7 +505,7 @@ what it owns, and none asks which game it is drawing.
 ### The note-taking cell's picture
 
 **Paint a cell's background through `drawCellBackground`**
-([`engine/mechanics/note-taking-cell.ts`](../src/engine/mechanics/note-taking-cell.ts)), handing
+([`engine/fill/note-taking-cell.ts`](../src/engine/fill/note-taking-cell.ts)), handing
 it the rect the game paints. The selected cell then looks the same in every
 note-taking game, whether the mouse or the keyboard put it there: the whole
 cell washed when typing enters a value, a triangle in its top-left corner

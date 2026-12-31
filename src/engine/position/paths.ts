@@ -7,7 +7,7 @@
 import { DESC_MALFORMED, DESC_TOO_LONG } from "../contract/desc-error.ts";
 import { isDigit } from "../game-id/decimal.ts";
 import type { DescReader } from "../game-id/desc-reader.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 
 /** The layers of a board's paths. */
 export interface PathLayers {

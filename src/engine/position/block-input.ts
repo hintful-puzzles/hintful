@@ -19,9 +19,9 @@ import {
   squareGrid,
   type TargetVerbs,
 } from "../input/target-verb.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import { border } from "./render.ts";
 import { gestureSlot } from "./slot.ts";
 

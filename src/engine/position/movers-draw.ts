@@ -26,12 +26,12 @@ import { NOTHING_TO_CLEAR } from "../render/ring.ts";
 import { drawSymbol } from "../render/symbols.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import { AIM } from "./aim-input.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import { crossingTime, drawRun, lineOf, overlapKey, overlapOn } from "./crossing.ts";
 import type { PositionUi } from "./input.ts";
 import { beside, type Floor, floorOf, slideTo, standingOf, WAYS } from "./movers.ts";
+import type { Layers } from "./position-runtime.ts";
 import { border, type PositionDrawState } from "./render.ts";
 import {
   COL_BALL,

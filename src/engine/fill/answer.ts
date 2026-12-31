@@ -14,7 +14,6 @@ import {
   NOT_STARTED,
 } from "../contract/solve-failure.ts";
 import type { GameStatus } from "../contract/types.ts";
-import { entryMistake } from "../hint/entry-mistakes.ts";
 import type { EdgeValuePainter } from "../render/pieces/edge-value.ts";
 import { type Answer, answerCache, solveFromAnswer } from "../solve/answer-search.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
@@ -29,6 +28,7 @@ import {
   spaceOf,
   writesRows,
 } from "./board.ts";
+import { entryMistake } from "./candidates/entry-mistakes.ts";
 import { masksHold } from "./cell-masks.ts";
 import type { DiscPlace } from "./discs.ts";
 import type { Edit } from "./edit.ts";

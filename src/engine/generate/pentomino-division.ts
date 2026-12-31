@@ -13,9 +13,9 @@
 import { PENTOMINO_LETTERS, PENTOMINO_LYINGS } from "../board/pentominoes.ts";
 import type { Lying } from "../board/polyominoes.ts";
 import { shuffle } from "../board/shuffle.ts";
+import type { GridSpace } from "../board/space/space.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
-import type { GridSpace } from "../solve/describe-runtime.ts";
 
 /** The pieces tried before a division is begun again. */
 const BUDGET = 2_000;

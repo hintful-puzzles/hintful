@@ -10,7 +10,6 @@ import type { Point } from "../contract/types.ts";
 import { raisedBevelWidth } from "../render/draw.ts";
 import { drawLineArrow, type LineArrowFill } from "../render/line-arrow.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import {
@@ -19,6 +18,7 @@ import {
   type LineSlide,
   slideBetween,
 } from "./line-slide.ts";
+import type { Layers } from "./position-runtime.ts";
 import { arrowBorder, type PositionDrawState } from "./render.ts";
 import { draggedBy, SLIDE } from "./slide-input.ts";
 

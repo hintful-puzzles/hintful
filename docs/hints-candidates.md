@@ -1,7 +1,7 @@
 # Hints for a game with candidate notes
 
 This guide is for a game that imports
-[`engine/mechanics/note-taking-cell.ts`](../src/engine/mechanics/note-taking-cell.ts): its player
+[`engine/fill/note-taking-cell.ts`](../src/engine/fill/note-taking-cell.ts): its player
 pencils candidates into a cell, and its hint teaches by setting and striking
 those notes, a placement being the moment a cell's notes come down to one.
 Every other game skips it. It holds the candidate walk and what a game owes
@@ -59,7 +59,7 @@ it joins are `hint-frontier.test.ts`, `candidate-reading.test.ts`,
 ## The shared candidate-hint machinery
 
 Write `buildSteps` as one call to `runCandidatePlan`
-([`engine/hint/candidate-plan.ts`](../src/engine/hint/candidate-plan.ts)).
+([`engine/fill/candidates/candidate-plan.ts`](../src/engine/fill/candidates/candidate-plan.ts)).
 The walk owns the loop and builds every step; the game
 supplies what carries its meaning, each a field of `CandidatePlan`, whose
 docs say what each decides and, for an optional hook, the game-shaped fact
@@ -83,8 +83,8 @@ What the walk does, so a game does not:
   `strikeWords` and adds the move, the `targets` and the `marks`, so none can
   disagree with the move. It reads `area` and `hatch` off the words
   (`evidenceOf`): a step cannot draw evidence its sentence does not name.
-  The words carry `reads` for the cells a step's candidates rest on beyond
-  those they outline (a cage deduction stripes the cage and reads every cell
+  The leg's reason carries `reads` for the cells its candidates rest on beyond
+  those the words outline (a cage deduction stripes the cage and reads every cell
   of it).
 - **Each leg is played on the working board**, and after a placement the
   walk strikes the value from every cell it reaches: a leg continuing the
@@ -142,7 +142,7 @@ relation", "Every notes cull reads every declared region", "Only two kinds of
 region are declared".
 
 - **A row/column game's are `RowColRegion`s** from
-  [`engine/hint/latin-hint.ts`](../src/engine/hint/latin-hint.ts), and its
+  [`engine/fill/candidates/latin-hint.ts`](../src/engine/fill/candidates/latin-hint.ts), and its
   `singleReason` is `singleReasonOf` there.
 - **Return every region a value may not repeat in, as a `CellRegion`, and
   flag each `holdsEvery`.** "Holds every value" and "forbids repeats" are two
@@ -170,15 +170,13 @@ them than there are squares).
 
 Where what a placed value rules out depends on the value, give the plan a
 `reach(i, n)`: the cells an `n` at cell `i` rules `n` out of
-(`Reach` in [`engine/hint/candidate-hint.ts`](../src/engine/hint/candidate-hint.ts)).
+(`Reach` in [`engine/fill/candidates/candidate-hint.ts`](../src/engine/fill/candidates/candidate-hint.ts)).
 The walk reads it wherever it asks what a placed value rules out: the
 placement cull, the obvious clean, a note-less cell's implied candidates, and
-a fold's check of what an earlier fold placed. Requirements: "What a placed
-value rules out may depend on the value", "The default reach is the cell's
-regions".
+a fold's check of what an earlier fold placed. Requirements: "What a placed value rules out may depend on the value".
 
-- **The default is `regionReach`**, every cell of `regionsOf`, so a game
-  whose rule is its regions passes nothing.
+- **A fill board's is `reachOf`** ([`fill/notes.ts`](../src/engine/fill/notes.ts)):
+  its units, and what its placing techniques strike.
 - **`regionsOf` keeps the job that does not depend on a value**: the regions
   a hidden single is found in.
 - **The relation must be symmetric.** The helpers read the reach outward from
@@ -240,7 +238,7 @@ arrow" would claim a square's area holds one that points off the board.
 ## A strike's words are a premise
 
 Return from `strikeWords` a `Premise`
-([`engine/hint/hint-text.ts`](../src/engine/hint/hint-text.ts)): the clause saying why
+([`engine/fill/candidates/hint-text.ts`](../src/engine/fill/candidates/hint-text.ts)): the clause saying why
 the values go, and no ending. The walk ends it with the plan's `conclude`
 words for the move the step turns out to make: "so 2 and 4 must go" as a
 strike, and under the implicit reading "so this cell must be 3" or
@@ -255,10 +253,9 @@ strike's conclusion names the struck values, even after its premise".
   words, or is written by a
   game whose values are not listable that way (Rome's, in the ways a square
   points).
-- **Two optional fields of the premise say how the ending refers to the
-  struck notes**: `where` for a strike that reaches past "this cell" ("from
-  the other cells they pass through"), and `struck` where a list of values
-  would misstate them. A premise that already named the values is still
+- **The premise's optional `where` says how the ending refers to a strike
+  that reaches past "this cell"** ("from the other cells they pass
+  through"). A premise that already named the values is still
   followed by them ("puts 2 in this cell, so the 2 must go"): "it" is no
   thing on the board to press.
 - **Name the cell with `thisCell`, as a placement does.** Where the step
@@ -270,7 +267,7 @@ strike's conclusion names the struck values, even after its premise".
 ## The plan's moves and notes
 
 The plan, its track and its refresh read and build a fill board's moves
-([`engine/hint/candidate-hint.ts`](../src/engine/hint/candidate-hint.ts)):
+([`engine/fill/candidates/candidate-hint.ts`](../src/engine/fill/candidates/candidate-hint.ts)):
 the note-taking cell's `CandidateMove`s, and an edit that only places values
 for several placed at once. Any other move is off the plan. A family that
 keeps notes under another move shape converts at its boundary. Requirement:
@@ -279,13 +276,12 @@ keeps notes under another move shape converts at its boundary. Requirement:
 - **Emit the hint's placement as the move the player's own entry makes**, so
   a player following the hint produces the exact move the plan expects. Add
   only the note moves the hint needs.
-- **`NoteEncoding`** for notes that are not `1 << n` up to the grid order:
-  its fields say how a candidate maps to a bit, the highest candidate a cell
-  may note, and `all(i)`, cell `i`'s full note set where it is not
-  board-wide (bounded by the grid edge, or by a region's size).
-- **The game's own `pencilAll` is the authority for `all(i)`.** A populate
+- **A note of value `n` is bit `n`** (`board/candidate-bits.ts`), and
+  `FullNotes` is every note a square could carry, which is its domain (bounded
+  by the grid edge, or by a region's size).
+- **The plan and `pencilAll` fill from the one set** (`fullNotesOf`). A populate
   that fills more than the player's Mark-all teaches strikes on notes the
-  player never made. The converse is the input's: a note outside `all(i)`
+  player never made. The converse is the input's: a note outside it
   has no strike anywhere, so the game refuses it at entry
   ([`mechanics.md`](./mechanics.md) § "Pencil marks: the full note-taking
   UX").
@@ -382,7 +378,7 @@ check vouches for them".
   reading what a note-less cell's reach leaves it, which always holds the
   answer too. The walk reads the singles off the same view.
 - **A rung is a compiled technique run on the notes**: `techniqueRung`
-  (`engine/hint/candidate-plan.ts`) builds the marks from the values placed and
+  (`engine/fill/candidates/candidate-plan.ts`) builds the marks from the values placed and
   the notes shown, asks the ladder's technique for its firings, and hands
   each to the game to make legs of, from what its `says` names. So what a
   step finds is the solver's technique by construction, and the soundness
@@ -409,21 +405,21 @@ check vouches for them".
 - **A plan's marks are built over the walk's grid** (`NotesLadder.marks`),
   as the solver builds them, so the game's own techniques read what they
   read when solving. The Latin library's `set`, `fish` and `wing` say their
-  terms, and `latinStrikeRungs` (`engine/hint/latin-notes.ts`) makes each a
+  terms, and `latinStrikeRungs` (`engine/fill/candidates/latin-notes.ts`) makes each a
   rung whose strikes carry the `LatinReason` that `latinPremise` narrates;
   the game writes no legs for them.
 - **A marker the board shows beside its notes is seeded on the marks**
   where the game builds them: Salad's cross is the hole symbol placed, and
-  a ball's square has the X outside its full set (`NoteEncoding.all`). A
+  a ball's square has the X outside its domain. A
   hidden single the game settles another way than by placing (Salad's last
   X) is kept out by the plan's `placeable`.
 - **A technique the walk already takes gets no rung**: the singles, the cull
   around a placement, and a hidden single in a region that holds every
   value (Rome's `onlyHome`, which the walk places). The rungs go in the
   ladder's order.
-- **A note outside the cell's full set (`NoteEncoding.all`) is no
-  candidate**, and input refuses it ([`mechanics.md`](./mechanics.md) §
-  "Pencil marks: the full note-taking UX"): no technique reads it.
+- **A note outside the square's domain is no candidate**: input refuses it
+  ([`mechanics.md`](./mechanics.md) § "Pencil marks: the full note-taking
+  UX"), and no technique checks for one.
 - **What a sentence names beyond the technique's terms is read off the
   values placed** in the game's `legs`: Rome's loop chain and goal group.
 - **The soundness check holds a technique, and the game's own hint test
@@ -463,7 +459,7 @@ the cells its words do not name".
   their notes first. Words that already name the cells need nothing more.
 - **A read the player must check is drawn, not only carried.** `reads` shows
   nothing. A value confined across several lines stripes them through
-  `confinedPremise` (`engine/hint/hint-text.ts`); a technique with such a firing
+  `confinedPremise` (`engine/fill/candidates/hint-text.ts`); a technique with such a firing
   says the lines, built into `ConfinedLines` (`engine/solve/latin.ts`), and calls
   it ("A value confined across several lines shows the lines").
 - **A fish has two readings; name the smaller.** `k` columns holding a value
@@ -498,7 +494,7 @@ does this; a game supplies the moves it is written in.
 - **`pencilAdd`** writes notes into a note-less cell under the implicit
   reading ("The plan writes notes through a move that only adds").
 - **A placement is the game's real `set`.** `applyNoteMove`
-  ([`engine/hint/candidate-hint.ts`](../src/engine/hint/candidate-hint.ts)) applies the
+  ([`engine/fill/candidates/candidate-hint.ts`](../src/engine/fill/candidates/candidate-hint.ts)) applies the
   three note moves.
 - **`keepCandidateHintTrack`** judges a pencil toggle that clears a subset of
   the step's marks as `onTrack` (the step shrinks in place) or `completed`, a
@@ -541,9 +537,9 @@ note-taking UX").
 
 How a blank cell with no notes reads is the player's choice, and the walk
 owns both answers: `CandidateReading` in
-[`engine/hint/candidate-hint.ts`](../src/engine/hint/candidate-hint.ts), set by the
+[`engine/fill/candidates/candidate-hint.ts`](../src/engine/fill/candidates/candidate-hint.ts), set by the
 `hint-notes` preference, `candidateReadingPref` in
-[`engine/hint/pencil-prefs.ts`](../src/engine/hint/pencil-prefs.ts). Requirements: "A
+[`engine/fill/candidates/pencil-prefs.ts`](../src/engine/fill/candidates/pencil-prefs.ts). Requirements: "A
 candidate hint plan reads an unmarked cell the way the player chose", "The
 implicit reading writes the notes a firing rests on", "A strike from one
 note-less cell is folded", "A game states the reading it starts on".
@@ -685,12 +681,12 @@ within that:
   notes, before they are set up".
 - **A firing's legs follow what the narration names singular.** The game's
   `legs` cut a technique's firing into legs (`byCell` in
-  [`engine/hint/latin-notes.ts`](../src/engine/hint/latin-notes.ts) cuts by cell), and
+  [`engine/fill/candidates/latin-notes.ts`](../src/engine/fill/candidates/latin-notes.ts) cuts by cell), and
   the walk flags the later ones as continuing. A cut costs a press a leg:
   a set cut by cell where every cell's notes were written took Towers 44
   steps against 13 in one leg, so a firing whose sentence names no one cell
-  cuts only where a leg saves one (`byWrittenCell`, which a rung reads off
-  `RungContext.written`). A firing whose sentence names
+  cuts only where a leg saves one (`byWrittenCell`, by the written notes the
+  rung is handed). A firing whose sentence names
   one value ("a tower of height 5…")
   splits by value: one step striking two values under it contradicts the
   sentence. A firing whose premise is a whole region (a cage) splits by
@@ -782,11 +778,9 @@ the tiers only the Custom dialog offers before retiring an arm on it.
 
 ## Candidates that are not values
 
-The walk scans a dense ordinal, `for (v = 1; v <= values; v++)`, and a
-`Mark.n` carries it. A game whose candidates are bits, directions or colors
-gives a `NoteEncoding` saying how the ordinal maps to its note bit (`bit` as
-a lookup, `values` the count) and never passes its bits as values:
-`nakedSingles` would test `pencil & 12` on its way past.
+The walk reads a cell's notes as the values `1` up, one bit each
+(`valueBit`), and a `Mark.n` carries the value. Directions and colors are
+numbered so too, and the words name them.
 
 - **Name a candidate by its word and its relation, not its glyph**: "up",
   "the square above", "point straight back". A glyph is smaller in prose

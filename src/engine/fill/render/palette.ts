@@ -44,11 +44,11 @@ import {
 } from "../../color/palette.ts";
 import { COL_BACKGROUND, FIRST_GAME_SLOT, rolePalette } from "../../color/roles.ts";
 import type { Color } from "../../contract/types.ts";
-import { CHAIN_COLORS } from "../../mechanics/line-chains.ts";
 import type { PencilIndicatorStyle } from "../../render/pencil-indicator.ts";
 import type { EdgeValuePainter } from "../../render/pieces/edge-value.ts";
 import { PAINTERS, type Painter, type PainterName } from "../../render/pieces/index.ts";
 import type { CellWash, ExtraColors } from "../extra.ts";
+import { CHAIN_COLORS } from "../line-chains.ts";
 import type { FillPlay } from "../play.ts";
 import { edgePaintOf, edgeTextOf } from "../text-format.ts";
 import {

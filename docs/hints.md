@@ -281,7 +281,7 @@ What binding a hint turns up:
 - **A step that shrinks on keep-track narrows its words** with
   `Narration.narrow`, which re-renders them from the references' remaining
   elements, and resets `explanation`
-  (`src/engine/hint/described-firing-hint.ts`).
+  (`src/engine/fill/hint/described-firing-hint.ts`).
 - **Two marks of one role are told apart by their kind, not their color.**
   Where a step decides two different things, give one a kind of its own and
   let the game draw its ring, so the sentence can say "this arrow" and "the
@@ -586,7 +586,7 @@ search's, a planner's), a declared step in `steps`, spoken through the
 compiled module's `voice` (`docs/descriptions.md` § "A firing's reason is
 built from its binding"). The deduction decides which sentence and with what values; the
 description decides only how it reads. Sentences several games speak word
-for word are the engine's [`hint-text.ts`](../src/engine/hint/hint-text.ts). A
+for word are the engine's [`hint-text.ts`](../src/engine/fill/candidates/hint-text.ts). A
 game's directory holds no code to keep sentences in, and the hint-text
 convention guard holds a hint that speaks to a description that states its
 words. Exemplars: Ascent's and Sokoban's `steps`.
@@ -652,7 +652,7 @@ game's sentences there only have to read well before ", so …". Exemplar:
 The collection says one word for a board position, and ends a move in one of
 two ways (owner, 2026-11-13, `standardize-hint-vocabulary`).
 
-- **The noun is "square".** The engine's defaults (`engine/hint/hint-text.ts`'s
+- **The noun is "square".** The engine's defaults (`engine/fill/candidates/hint-text.ts`'s
   `populateText`, `cleanObviousText`, `thisCell`, the Latin arms, `wingHelp`)
   say "square", and a game's own sentences and its help say it too. A game
   keeps "cell" only where its theme needs it, and **declares it once**, with
@@ -739,7 +739,7 @@ way it slides, and says nothing of what cannot be done.
   such consequences in where the plan is built, to closure, name each fold in
   the sentence, and make the narration fail on a step that folds one in
   without naming it. A born game names the rules
-  that do the folding (`play.carries`, `src/engine/hint/carried.ts`).
+  that do the folding (`play.carries`, `src/engine/fill/hint/carried.ts`).
 
 ### The help teaches the marks
 
@@ -878,7 +878,7 @@ On the candidate walk the game writes no stamp
 - **`runCandidatePlan` stamps its own steps**: a placement or a strike takes
   its reason's `kind`, and the setup steps and a placement's cull take the
   engine's `NOTES_RUNGS`. The game's list is `[...NOTES_RUNGS, …its
-  reasons' kinds]` and its steps carry `PlanRung<Reason>`.
+  reasons' kinds]`.
 - **A `placeWords` that narrates another reason than the one it was handed
   returns that `rung` beside the words**, so the id and the sentence agree.
 - **A candidate game's pin scan gives `ui` a rule that splits its boards
@@ -923,9 +923,9 @@ or a gesture that ends before the step completes throws
 
 ### Where the plan loop comes from
 
-**A described game writes no plan loop.** `describedFiringHint` and
-`describedEdgeHint` walk its ladder one firing at a time under a step budget
-and a plan length, and hand back `plan` with the hooks beside it
+**A described game writes no plan loop.** `describedFiringHint` walks its
+ladder one firing at a time under a step budget and a plan length, and hands
+back `plan` with the hooks beside it
 ([`engine-catalog.md`](./engine-catalog.md) §
 "`described-firing-hint.ts` — a described game's hint, a step a firing").
 Exemplar: `fillHint` in `src/engine/fill/hint.ts`.
@@ -1296,7 +1296,7 @@ player's reading unchanged, such as the populate or a clean of what the
 implied notes never held, opens no firing. A firing is named by its first
 leg's rung, from the game's compiled `NAMES`; a technique of the description
 whose firings the plan records under a rung declares it (`rung:`), so the
-rung's name is its name too. Test: `src/engine/hint/candidate-judge.test.ts`.
+rung's name is its name too. Test: `src/engine/fill/candidates/candidate-judge.test.ts`.
 
 The plan hands the judge its trace (`trace-candidate-plans`). Each step that
 makes a fact is a firing of the graph: its legs' facts, and under the

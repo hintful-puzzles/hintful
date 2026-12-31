@@ -49,11 +49,11 @@ import {
   type WinTone,
   winSlot,
 } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { paintCross } from "./path-art.ts";
 import { leaveTime, leavingStep } from "./path-draw.ts";
+import type { Layers } from "./position-runtime.ts";
 import type { PositionDrawState } from "./render.ts";
 import {
   crossingsBetween,

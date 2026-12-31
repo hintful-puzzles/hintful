@@ -3,7 +3,7 @@
 
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import { finishedOf, type StartKind } from "./start.ts";
 
 /** The start a deal scrambles: each legal move named `move` is played with

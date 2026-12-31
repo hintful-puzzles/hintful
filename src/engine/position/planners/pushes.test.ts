@@ -9,9 +9,9 @@ import * as pushing from "../../../generated/engine/testing/fixtures/pushing/pus
 import { JOURNEY, stepMarks } from "../../contract/hint-words.ts";
 import { type RandomState, randomNew, randomUpto } from "../../random/index.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
-import type { PositionRules } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
 import { positionGame } from "../game.ts";
+import type { PositionRules } from "../position-runtime.ts";
 import { pusher } from "./pushes.ts";
 
 const parts = positionGame("pushing", pushing);

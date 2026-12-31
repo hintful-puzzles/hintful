@@ -6,13 +6,13 @@
  */
 
 import type { DrawTextOptions, Point, Rect } from "../../contract/types.ts";
-import { type NoteSlot, noteGrid } from "../../mechanics/note-taking-cell.ts";
 import { glyphFont } from "../../render/draw.ts";
 import { type MarkBand, ringTextBox, ringThickness } from "../../render/hint-mark.ts";
 import { surfaceOf } from "../../render/pieces/painter.ts";
 import { ringInterior } from "../../render/pieces/stock.ts";
 import { clearOfRises } from "../../render/raised.ts";
 import { ringFits, textBox } from "../../render/ring.ts";
+import { type NoteSlot, noteGrid } from "../note-taking-cell.ts";
 import { type Layout, numberText } from "./geometry.ts";
 
 /** The most notes a cell's ring is fitted round under a clue: the digits,

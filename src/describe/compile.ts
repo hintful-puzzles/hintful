@@ -32,7 +32,6 @@ import {
   once,
   type Sort,
   setOf,
-  supplies,
   type Val,
 } from "./compile-sorts.ts";
 import {
@@ -1414,18 +1413,6 @@ function saysBlock(own: readonly Technique[]): string[] {
     )} as const;`,
     "",
     ...statedTable(own),
-    ...(own.some(supplies)
-      ? [
-          "/** What the game supplies to each technique that declares a term or mark",
-          " * `supplied`, by id: its hook for the technique returns it. */",
-          "export interface SuppliedById {",
-          ...own
-            .filter(supplies)
-            .map((t) => `  ${t.id}: ${capitalized(t.id)}Supplied;`),
-          "}",
-          "",
-        ]
-      : []),
     ...markedSortsLines(own),
     ...(own.some((t) => t.says?.each)
       ? [

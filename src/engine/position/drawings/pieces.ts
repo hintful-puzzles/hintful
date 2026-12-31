@@ -4,7 +4,6 @@ import { boxedGridText } from "../../board/grid-text.ts";
 import type { MarkKind } from "../../contract/hint-words.ts";
 import { CELL, whole } from "../../contract/hint-words.ts";
 import { GATED } from "../../contract/sections.ts";
-import type { Layers } from "../../solve/position-runtime.ts";
 import {
   newPiecesDrawState,
   type PiecesDraw,
@@ -12,6 +11,7 @@ import {
   piecesScheme,
   redrawPieces,
 } from "../pieces.ts";
+import type { Layers } from "../position-runtime.ts";
 import { PREFERRED_TILE_SIZE } from "../render.ts";
 import { type DrawingKind, onGrid, SQUARES } from "./drawing.ts";
 

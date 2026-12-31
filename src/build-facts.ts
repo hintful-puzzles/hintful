@@ -17,6 +17,15 @@ export {
 } from "./engine/contract/hint-words.ts";
 export { draftSections, notApplicableMarkdown } from "./engine/contract/sections.ts";
 export {
+  MARK_ALL_HELP,
+  MARK_ALL_PLACEHOLDER,
+} from "./engine/fill/candidates/candidate-hint.ts";
+export {
+  offersStickyPencil,
+  STICKY_PENCIL_HELP,
+  STICKY_PENCIL_PLACEHOLDER,
+} from "./engine/fill/candidates/pencil-prefs.ts";
+export {
   MODIFIERS_PLACEHOLDER,
   modifiersMarkdown,
   modifiersOf,
@@ -31,12 +40,6 @@ export {
   rulesetField,
   rulesetsMarkdown,
 } from "./engine/game-id/ruleset.ts";
-export { MARK_ALL_HELP, MARK_ALL_PLACEHOLDER } from "./engine/hint/candidate-hint.ts";
-export {
-  offersStickyPencil,
-  STICKY_PENCIL_HELP,
-  STICKY_PENCIL_PLACEHOLDER,
-} from "./engine/hint/pencil-prefs.ts";
 export {
   CONTROLS_PLACEHOLDER,
   controlsMarkdown,

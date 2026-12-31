@@ -60,6 +60,8 @@ boards and compiler are built from.
 | – `polyominoes.ts` — the shapes of a few squares |
 | – `shuffle.ts` — Fisher–Yates |
 | – `candidate-bits.ts` — one candidate encoding, range-checked |
+| – `space/` — a board's squares and what lies between them |
+| – `symmetry.ts` — the symmetries a pattern keeps, and their orbits |
 | `input/` — pointer, keyboard and keypad |
 | – `target-verb.ts` — aim at a target, apply a verb |
 | – `loss-count.ts` — how many times the player has lost |
@@ -114,15 +116,15 @@ boards and compiler are built from.
 | – `motion.ts` — a motion that starts from what the screen shows |
 | – `pencil-indicator.ts` — the pencil-mode indicator |
 | `mechanics/` — the mechanics several games share |
-| – `line-drawing.ts` — drawn lines |
 | – `border-grid.ts` — the half-grid edge geometry |
-| – `note-taking-cell.ts` — the shared highlight-and-type mechanic |
 | – `wires.ts` — the Net/Netslide wire model |
-| – `fill/` — the board of a fill game, laid out from its description |
-| – `position/` — the board of a planning game, from its description |
 | `generate/` — random partitions, tilings and placements |
 | – `divvy.ts` — random equal-omino partition |
 | – `redivide.ts` — divide a few regions of a partition again |
+| – `islands.ts` — islands grown with their joins |
+| – `rectangles.ts` — random tiling by rectangles |
+| – `trail.ts` — one path of straight steps through every square |
+| – `symmetric.ts` — parts symmetric about their centers |
 | – `pentomino-division.ts` — a grid divided into pentominoes |
 | – `cut-division.ts` — a division cut to a jagged board, each shape once |
 | – `gapped-loop.ts` — one loop that leaves a share of the squares out |
@@ -130,18 +132,13 @@ boards and compiler are built from.
 | – `divide.ts` — regions of unequal size |
 | – `mend-division.ts` — mend a division until it has one answer |
 | – `laydomino.ts` — random domino tiling |
-| – `islands.ts` — islands grown with their joins |
-| – `rectangles.ts` — random tiling by rectangles |
-| – `trail.ts` — one path of straight steps through every square |
-| – `symmetric.ts` — parts symmetric about their centers |
 | – `symmetric-blacks.ts` — symmetric black-square placement |
-| – `symmetry.ts` — the symmetries a pattern keeps, and their orbits |
 | – `paths.ts` — random paths through a grid |
 | – `rim-walk.ts` — a path from one side of a board to another |
 | – `loopgen.ts` — random loop generation |
 | – `wire-network.ts` — rewiring and scrambling wire tiles |
-| – `patch.ts` — which patch of a tiling a deal is given |
 | – `bands.ts` — convex bands round pegs, one on another |
+| – `patch.ts` — which patch of a tiling a deal is given |
 | – `word-list/` — English words to deal and to accept |
 | – `region-fill.ts` — a fill for each region of a division |
 | `solve/` — the deduction ladder and what compiled descriptions run on |
@@ -150,9 +147,8 @@ boards and compiler are built from.
 | – `cell-marks.ts` — the marks a compiled technique reads |
 | – `ladder-runtime.ts` — what a compiled ladder runs on |
 | – `ladder-walk.ts` — a hint's walk over a compiled ladder |
-| – `position-runtime.ts` — what a planning game's compiled rules give |
-| – `described-rules.ts` — `Game.rules` from the compiled description |
 | – `spelled.ts` — a clue read off a board's letters |
+| – `described-rules.ts` — `Game.rules` from the compiled description |
 | – `deduction-fixpoint.ts` — the shared technique ladder |
 | – `step-budget.ts` — the fixpoint non-termination guard |
 | – `hint-finishes.ts` — whether deduction finishes a board |
@@ -161,35 +157,39 @@ boards and compiler are built from.
 | – `deduction-record.ts` — the recorded-firing shape |
 | – `wing.ts` — the XY- and XYZ-wing |
 | – `hint-frontier.ts` — which available firing a plan takes next |
-| – `permutation-planner.ts` — a staged plan over any permutation moves |
 | `hint/` — the planners, judges and sentences of a hint |
 | – `hint-plan.ts` — the plan-accumulation loop |
-| – `described-hint.ts` — what a hint reads off a firing |
-| – `described-firing-hint.ts` — a described game's hint, a step a firing |
-| – `glance.ts` — marks a board shows at a glance, and asking for a deeper one |
-| – `tie-steps.ts` — where a hint places the ties its steps cite |
-| – `carried.ts` — the lines a step draws because the rules carry them on |
 | – `move-judge.ts` — whether the player's last move followed from the board |
-| – `described-rules-out.ts` — `Game.rulesOut` from the description |
-| – `described-edge-hint.ts` — the same, where the answer is on the edges |
 | – `apart-by-position.ts` — two things of one name, told apart |
 | – `rival-judging.ts` — what a searched move's rivals let it say |
 | – `best-by.ts` — the best of equal moves, and whether it is best alone |
-| – `search-outcome.ts` — what a budgeted search for a line established |
-| – `finish-search.ts` — the depth-first search that finds a line or proves none |
+| – `stated.ts` — a step's words as its description states them |
+| – `callouts.ts` — the parts pointed out on a solved example |
+| – `hint-reference.ts` — whether a reference names its mark |
+| `fill/` — the board of a fill game, laid out from its description |
+| – `line-drawing.ts` — drawn lines |
+| – `note-taking-cell.ts` — the shared highlight-and-type mechanic |
+| – `described-hint.ts` — what a hint reads off a firing |
+| – `described-firing-hint.ts` — a described game's hint, a step a firing |
+| – `tie-steps.ts` — where a hint places the ties its steps cite |
+| – `glance.ts` — marks a board shows at a glance, and asking for a deeper one |
+| – `carried.ts` — the lines a step draws because the rules carry them on |
+| – `described-rules-out.ts` — `Game.rulesOut` from the description |
 | – `candidate-hint.ts` — candidate-elimination plan plumbing |
 | – `entry-mistakes.ts` — Check & Save for one value or a set of marks per cell |
 | – `candidate-plan.ts` — the candidate-elimination plan and its walk |
 | – `candidate-judge.ts` — a notes game's last move, judged by its plan |
 | – `latin-hint.ts` — regions and the reasons of a single |
 | – `latin-notes.ts` — a Latin ladder run on the player's notes |
-| – `stated.ts` — a step's words as its description states them |
-| – `callouts.ts` — the parts pointed out on a solved example |
 | – `hint-text.ts` — the sentences several games share |
-| – `hint-reference.ts` — whether a reference names its mark |
+| – `pencil-prefs.ts` — shared pencil `GamePref` declarations |
+| `position/` — the board of a planning game, from its description |
+| – `position-runtime.ts` — what a planning game's compiled rules give |
+| – `search-outcome.ts` — what a budgeted search for a line established |
+| – `finish-search.ts` — the depth-first search that finds a line or proves none |
 | – `slide-planner.ts` — sliding-permutation search |
 | – `position-store.ts` — the positions a breadth-first search reached |
-| – `pencil-prefs.ts` — shared pencil `GamePref` declarations |
+| – `permutation-planner.ts` — a staged plan over any permutation moves |
 | `midend/` — what drives a game |
 | – `ui-snapshot.ts` — a `Ui` kept to be put back |
 | – `same-value.ts` — whether two values hold the same thing |
@@ -607,10 +607,25 @@ Exemplar: `fill/deal/every-set.ts`.
 ### `candidate-bits.ts` — one candidate encoding, range-checked
 
 Reach for it when you hold candidates as a bit mask. Value `n` is bit `n`
-(`valueBit`), and `valuesOneTo` is the full set 1..n.
-Both throw on a value out of range, where a bare shift counts mod 32 and
+(`valueBit`).
+It throws on a value out of range, where a bare shift counts mod 32 and
 lands on another value's bit. **Take a game's size limit from
 `MAX_CANDIDATE_VALUE`** and write no number beside it.
+
+### `space/` — a board's squares and what lies between them
+
+The `GridSpace` every compiled rule and technique reads: the cells, edges,
+points and regions of one board, each by its index, with who borders whom.
+`space.ts` builds it, and `space-kept.ts` is what a run keeps on it. How a
+description names its elements is [`descriptions.md`](./descriptions.md).
+
+### `symmetry.ts` — the symmetries a pattern keeps, and their orbits
+
+Reach for `Symmetry` when a pattern is to look the same turned or
+reflected: each is named by what it keeps, never by an upstream game's
+number, since those differ (`SET_BLACKS_SYMM` maps the names to
+`set_blacks`'). `orbitOf(s, w, h, c)` is the squares one goes to.
+Exemplar: `engine/fill/deal/hide.ts` (a symmetric hide, `deal.symmetric`).
 
 ## `input/` — pointer, keyboard and keypad
 
@@ -1318,52 +1333,6 @@ Read this part when your game plays a mechanic another game already has.
 The module owns the mechanic's shape, from input to look to hint, and the
 game writes only what is its own.
 
-### `line-drawing.ts` — drawn lines
-
-Reach for it when the player draws lines along the edges between squares by
-dragging through them: it is the whole input, the drag, the click, the cross
-sweep and the keys. `OPEN`, `LINE` and `CROSS` are what an edge holds. The
-game declares `LineRules` (`mark`, `takes`, `loops`, and `fixed` for an edge
-the board owns, as Path's walls) and its saved move;
-`dragPreview` gives its render the drag as it would be released, and
-`hintGesture` the clicks that make a step's edges. A board whose lines run
-one way declares `directed`, and its `EdgeChange`s carry the square a line
-runs from, which it stores in its own edge code. On a board of lines through numbers, `restarts` is
-`lineAhead` (`line-ahead.ts`): the lines a stroke from a number or the
-middle of a line draws again, and `line-chains.ts` is what such a board shows:
-each piece's color, the whole numbers, the pieces broken and the win flash's
-way. Draw such a line with `path-arrow.ts`. A born game takes it
-by `play.trace` (`fill/trace/input.ts`), and the numbered lines by its
-`numbered`; lines that run one way by `back`, the value of a line read
-against its edge, both values painted `line` and drawn as arrows. Adopting it:
-[`input.md`](./input.md) § "The line drag". A born board of lines on edges,
-drawn or swept, says what a square's lines are in `play.lines`, which is what
-it reads of its open edges (`linesHeld`) and refuses of a press (`lineFits`,
-`holdsLine`): `takes`, a formula where the clues say; `exits`, the lines
-leaving the board there; and `one` where the answer is one loop or path, a loop
-finishing nothing where lines leave the board. walls the board gives are
-`play.walls`, drawn as bars and never on the rim. Counted lines straight from
-island to island are a board of spans (`play.spans`: `fill/spans/draw.ts` with its pieces in
-`spans/pieces.ts`, `spans/input.ts`), aimed by a drag between two islands. Squares linked into one
-numbered sequence are a board of chains (`play.follow`: `fill/follow/follow.ts`, its
-numbers and letters; `follow/input.ts`, `follow/draw.ts`), linked by a drag
-from one square to another. Lines laid across pegs, painted a band at a time,
-are a board of bands (`play.bands`: `fill/bands/bands.ts`). Lines between numbered discs,
-corner to corner too, are a board of hubs (`play.hubs`: `fill/hubs/draw.ts`,
-`hubs/input.ts`; [`descriptions.md`](./descriptions.md) § "What every game
-does"). A board of borders whose regions are pentominoes is a board of shapes
-(`play.shapes`: `fill/shaping/lay.ts`, `shaping/input.ts`), the shapes its keys. So are those of a shaded board whose parts hold a tetromino each (`play.pieces`: `shaping/shade.ts`); what differs between the two is a `Laying` (`shaping/laying.ts`). Such a board draws a clue as
-a disc (`play.stones`), offers its squares as a lattice's dots
-(`play.lattice`), and, where its answer is one loop, runs the win flash round
-it. It counts a number done once the drawn lines satisfy it. Where a rule carries a drawn line on, a hint step draws that too
-(`play.carries`, `carried.ts`). A hint step that outlines an edge holding no
-line draws it thin (`EdgeValuePainter.thin`), and on a board of numbered
-lines the plan follows a number's line (`lineContinuity`, `numbered.ts`). A
-text copy writes a wall `#`. Exemplars: `slant/`, `path/`,
-`pearl/`, and `wordtrail/` for directed lines. A board whose letters spell a
-clue (`deal.spelled`, `solve/spelled.ts`) draws its squares with no letter
-dark.
-
 ### `border-grid.ts` — the half-grid edge geometry
 
 Reach for it to aim at the edges between the squares of a grid: a press
@@ -1373,27 +1342,6 @@ edge near its middle (`edgeSweepReach`). Both take the board's own border.
 The fill engine's answer on the edges aims with them, its target the edge's
 half-grid point (`fill/edge-target.ts`), and every born game on the edges
 takes them from there.
-
-### `note-taking-cell.ts` — the shared highlight-and-type mechanic
-
-Reach for it in every game that carries `ui.pencilMode` and
-`ui.cursorFromKeyboard`: the player types values and pencils candidates. The
-game keeps its coordinates, its symbols and its
-own `Move`. Exemplar: `fill/numbers/numbers.ts`, for every born game.
-
-- **Input**: `pressNoteTakingCell`, `tapNoteTakingCell` and
-  `dragEnteredNoteTakingCell` resolve a press, a release and a drag;
-  `releaseHighlightAfterEntry` and `noOpEntryResult` are what an entry does
-  to the highlight, `toggleNoteTakingMode` the mode switch, and
-  `noteEntryGesture` the taps and keys of a hint step's entries. When each
-  is called is [`mechanics.md`](./mechanics.md) § "Pencil marks: the full
-  note-taking UX", and `select-or-drag.test.ts` drives every member's press
-  and release.
-- **The picture**: `drawCellBackground`, `highlightFill`
-  and `highlightWash` ([`rendering.md`](./rendering.md) § "The note-taking
-  cell's picture").
-- **The notes' layout**: `noteGrid`
-  ([`hints-marks.md`](./hints-marks.md) § "Shade vs ring").
 
 ### `wires.ts` — the Net/Netslide wire model
 
@@ -1405,7 +1353,512 @@ the bits `0x0F` are wires; each game owns the high bits**, and the header's
 "0x10 trap" says how they collide. `wire-loops.ts` finds the loops the
 tiles make as turned. Exemplar: `engine/fill/turning/turning.ts`.
 
-### `fill/` — the board of a fill game, laid out from its description
+## `generate/` — random partitions, tilings and placements
+
+Read this part when you are writing a generator. Its bound on retrying and
+the census of the draws it threw away are the contract's (`retry-limit.ts`,
+`deal-census.ts`).
+
+### `divvy.ts` — random equal-omino partition
+
+`divvyRectangle` divides a rectangle into connected regions of equal size.
+Its order deals the boards. Exemplar: `fill/divide.ts`, a division into
+equal parts (`sample.walls`, `deal.divide`).
+
+### `redivide.ts` — divide a few regions of a partition again
+
+Reach for it in a generator that mends a division where it fails and does
+not draw a whole new one
+([`solver-and-generator.md`](./solver-and-generator.md) § "A draw that
+fails often is mended, not retried"). `redivide` divides the cells of
+some neighboring regions among them again at random, each keeping its
+size, `regionsBeside` names the neighbors to widen it by, and `ringless`
+grows each piece as a tree; `withoutRings` divides a division's ringed
+parts again until none holds a ring (`division.trees`). Exemplar:
+`fill/deal/mend-walls.ts` (a division sampled as walls, `sample.mend`).
+
+### `islands.ts` — islands grown with their joins
+
+`growIslands` places islands and the straight lines joining them together, as
+upstream bridges.c grows them: no two islands side by side, one along every
+edge of the grid, and loops only where asked for. Exemplar: a board of spans'
+deal (`sample: { spans }`).
+
+### `rectangles.ts` — random tiling by rectangles
+
+`rectangleDivision` divides a grid into rectangles of two squares or more,
+upstream rect.c's draw: a base grid tiled, its singletons merged, then
+stretched to the board's size. Its order deals the boards. Exemplar:
+`fill/divide.ts`, a division into rectangles (`sample.walls`'
+`rectangles`, stretched by a decimal setting).
+
+### `trail.ts` — one path of straight steps through every square
+
+`growTrail` draws a path that visits every square of a grid once, each step a
+straight line any distance in one of eight directions, as upstream signpost.c
+grows one from both ends; `directionTo` names the way from one square to
+another. Exemplar: a board of chains' deal (`sample: { trail }`).
+
+### `symmetric.ts` — parts symmetric about their centers
+
+`symmetricDivision` divides a grid into parts each the same turned half a
+turn about its center, upstream galaxies.c's pass: squares added two at a
+time, a square and its image, a center moving where a part grows lopsided,
+the wiggliest of ten passes kept. It returns each square's center on the
+half grid between the rim, so a clue at a center is dealt where its meaning
+holds. Exemplar: `fill/divide.ts` (`sample.walls`' `symmetric`, the
+`orbiting` fixture).
+
+### `pentomino-division.ts` — a grid divided into pentominoes
+
+`pentominoDivision` divides a grid into pentominoes, no two of one shape side by
+side, or at all where a variation says so (`once`), laying the tightest square's piece first and backing out of a dead end.
+Exemplar: `fill/divide.ts` (`sample.walls`' `pentominoes`, the `shaping` fixture).
+
+### `cut-division.ts` — a division cut to a jagged board, each shape once
+
+`cutToOnce` takes the pieces that repeat a shape off a division, at random, while
+the rest stays joined, closes round no hole and reaches the grid's four sides.
+Exemplar: `fill/divide.ts` (`sample.walls`' `cut`, the `shaping` fixture).
+
+### `gapped-loop.ts` — one loop that leaves a share of the squares out
+
+`growGappedLoop` anneals one loop through a grid's squares toward a share of them
+left out, few side by side, by folding two-by-two blocks (`foldBlock`), which
+keeps it one loop. A caller may fold it on, a second fold taking the first back.
+Reach for `loopgen.ts` where the gaps may lie anywhere. Exemplar:
+`fill/deal/gaps.ts` (`sample.loop`'s `gaps`, the `skirting` fixture).
+
+### `unlike-areas.ts` — regions unlike their neighbors
+
+`unlikeAreas` divides a grid into regions no two of which, side by side,
+are of one size, and gives each square its region's size (upstream
+filling.c's draw). It throws a failed draw away whole, so a large grid is
+rare. Exemplar: `fill/deal/samplers.ts` (`sample.areas`).
+
+### `divide.ts` — regions of unequal size
+
+Reach for it in a generator whose regions differ in size: the game supplies
+its rule and the module walks. `mergeToCount` joins neighboring regions,
+wherever the rule allows, toward a number of regions and returns `null` where the rule cannot be met, `growFromSeeds`
+grows a region round each cell it is given (`scatterSeeds` draws them), and
+`growToSize` grows one region at a time to a size the game draws.
+`regionNumbers` reads any division as a number for each cell. Which walk
+suits which rule is
+[`solver-and-generator.md`](./solver-and-generator.md) § "A division into
+regions is the engine's". The order of `growFromSeeds` deals Map's boards,
+and is upstream's draws.
+Exemplars: `fill/grow.ts`, `fill/divide.ts` (Map's regions, `deal.divide`
+with `seeds`, and Seismic's areas, with `sizes`).
+
+### `mend-division.ts` — mend a division until it has one answer
+
+Reach for it in a generator whose regions are the board's only clue, after
+the division is dealt round the answer. `mendDivision` moves one cell at a
+time into a region beside it, each region staying connected and no smaller
+than the game's least size, until the game's deductions finish the board and
+its easier tier does not. The game hands it a judge: what its deductions
+leave open, the second answers its search meets (as the cells that break
+each), and whether the tier below finishes the board too. It also names the
+cells that never move, where the answer has what a region counts. The search
+is usually `solvedPositions` from `answer-search.ts`. Exemplar:
+`engine/fill/grow.ts`, with the judge `engine/fill/deal/partition.ts` hands
+it.
+
+### `laydomino.ts` — random domino tiling
+
+`dominoLayout(w, h, rs)` is a random tiling by 2×1 dominoes. Its order
+deals the boards. A described game deals it as `deal.divide`'s `dominoes`
+(`fill/divide.ts`) and writes it with the `pairs` ID segment
+(`fill/segments/pairs.ts`); exemplar fixture `tiling`.
+
+### `symmetric-blacks.ts` — symmetric black-square placement
+
+Reach for `placeSymmetricBlacks` when black squares are placed
+symmetrically; the `SYMM_*` values and their Custom-dialog labels are beside
+it. It works through callbacks over the caller's board, and **the
+caller clears its board first**. Its order deals the boards, the
+`SYMM_ROT4` odd-center `<=` included. Exemplar:
+`engine/fill/deal/first-laid.ts` (a description's `sample.first`).
+
+### `paths.ts` — random paths through a grid
+
+`layPaths` fills a grid with paths worth finding, and `layLine` lays one path
+through every square. A born game whose answer is such paths samples them with
+`sample.paths` (`fill/deal/paths.ts`). Their order deals the boards.
+`growTour` lays one path on any neighbors, a shaped board's too; a born game
+whose answer numbers the squares along it samples it with `sample.tour`.
+
+### `rim-walk.ts` — a path from one side of a board to another
+
+A game whose answer is one path from rim to rim through every row and column
+samples it with `sample.walk`, or calls `rimWalk`, which can bend it until no
+line it crosses once stands where that gives too much away.
+
+### `loopgen.ts` — random loop generation
+
+A born game whose answer is one loop on a grid's or a tiling's edges samples
+it with `sample.loop` (`fill/deal/loop-sample.ts`), which on a grid leans the growth
+toward the cells a named clue holds at.
+
+`generateLoop(g, board, rng, bias?)` draws a random loop over a `Grid`.
+Its order deals the boards; its header records the draw order. A
+`LoopgenBias` is told of each face colored and asked what a candidate would
+score; its scores are all it changes, so one that reads the whole board each
+time deals what an incremental one would, and is far simpler. Exemplar:
+`fill/deal/loop-sample.ts`.
+
+### `wire-network.ts` — rewiring and scrambling wire tiles
+
+For a deal of a wired grid (`mechanics/wires.ts`): `rewireStalled` perturbs a
+grown network where a solver stalled, and `scrambleTurns` turns its tiles at
+random until they make no loop. Both draw in upstream Net's order. Exemplar:
+`turning/deal.ts`.
+
+### `bands.ts` — convex bands round pegs, one on another
+
+`dealBands`: bands for a board of them (`fill/bands/deal.ts`), each the one of
+many tries that shares most pegs with those laid, no two lines at so narrow an
+angle, or so near a peg, that the picture would mislead.
+
+### `patch.ts` — which patch of a tiling a deal is given
+
+`drawPatch` draws a tiling's grid description and builds it, drawing an
+aperiodic patch again where it is empty or far under its size. Exemplar: a born
+game's deal on a tiling (`fill/deal/patches.ts`).
+
+### `word-list/` — English words to deal and to accept
+
+Reach for it when a board is made of words: `drawAnswer` deals a common
+word of a length, `isGuess` says whether a word the player typed is one,
+`isCommon` whether a word a board shows counts (no rare, rude or
+abbreviated word, so a hint never names one); `answerWords` and `guessWords`
+list the words of a length a game may deal and may accept, for a hint that
+counts them. `commonSpan` and `narrowCommon` walk a length's
+common words a letter at a time, so a search over paths of letters drops a
+path once no word begins with it: `trails.ts`'s `trailsOf` finds every trail
+of a grid's letters that spells a word of a listed length, and a born game
+reads them as a clue by `deal.spelled` (`solve/spelled.ts`). `lay.ts`'s
+`layWords` lays words as trails, which a born game deals by
+`deal.sample.words`. The answers are
+among the common words, and those among the guesses. The
+lists are `data.ts`, generated by `scripts/word-list.ts` from pinned
+releases and committed; the script's header says what each list holds and
+why, and edit only it, or `scripts/word-list-exclude.txt`, then rerun it.
+**An answer check is against the guesses**: a board whose solution is a
+choice of words is unique only if no other choice of accepted words fits.
+
+### `region-fill.ts` — a fill for each region of a division
+
+Reach for it wherever regions are colored so that two sharing a side
+differ; pieces that outnumber their colors take `spread-colors.ts` instead
+(below). There is one walk,
+`colorRegions(beside, fills, choice)`: the region with the fewest fills
+left goes next, a fill that leads to a dead end is
+taken back, and `choice` says which of the tied regions and in what order
+its fills are tried.
+
+- **A renderer coloring the regions the puzzle gives** calls
+  `regionFills(regions, w, fills)` in `newDrawState`, with each cell's
+  region as a number (`regionNumbers`, `divide.ts`). It draws nothing, so a
+  board wears the same colors each time it is opened, and it spreads the
+  fills by area. The colors are `REGION_FILLS` (`color/colors.ts`), one palette
+  slot each; [`rendering.md`](./rendering.md) § "What a board looks like:
+  pieces on a quiet surface" says what a game owes when it takes them.
+  Exemplar: `engine/fill/render/layers/surface.ts`.
+
+**Pieces that outnumber a set's colors** are not a division, and take
+`spreadColors(boxes, colors)` (`spread-colors.ts`) instead: where a number
+or letter tells repeated colors apart, as Path's pairs on `FREE`
+(`color/colors.ts`). It takes each piece's box of given squares and keeps
+pieces near each other on different colors. **Give it what the puzzle
+gives, never the answer**: colors spread by where the answer's lines run
+tell a player which pairs do not touch. Call it in `newDrawState`, so a
+board wears the same colors each time it is opened. Exemplar:
+`fill/line-chains.ts`.
+
+**Colors that run in an order**, a line that changes as it goes, take
+`FREE_RAMP` (`color/colors.ts`): `FREE`'s members in order of hue, one a
+hue, by index into it. Exemplar: a line through numbers in order, in
+`fill/line-chains.ts`.
+
+## `solve/` — the deduction ladder and what compiled descriptions run on
+
+Read this part when you write a solver, a tier or a board's verdict.
+
+### `square-tiling.ts` — a square grid as a tiling
+
+Reach for it when a description reads a square grid as a tiling
+(`space: { tiling: square }`): squares are the dots, the sides between them
+the edges, and a face where four squares meet, so two sides of a square
+meet at a corner exactly where they bound a face. A wrapping board is a
+torus. `sideEdge` maps a square's side to its edge, -1 where it joins no
+square. **A dimension of 2 wraps to two edges between the same pair of
+squares**, one each way round, so key on the edge, never on the pair.
+Exemplar: `engine/fill/turning/turning.ts`.
+
+### `latin.ts` — the Latin library *and* the Latin-square generator
+
+A Latin game is its description, and the fill engine solves it (§ "`fill/`
+— the board of a fill game, laid out from its description"); a description
+places the library's techniques with `use: latin.…`. Its singles, sets, fish
+and wing are `latin.compiled.ts`, compiled from `latin.description.yaml` by
+`npm run describe` and never edited by hand; `LATIN_LIBRARY` pairs each with
+the reason a hint narrates, and `describedLadder` takes it as the library
+([`descriptions.md`](./descriptions.md)). Reach for `latinGenerate` and
+`latinGenerateRect` for a random Latin square or rectangle
+(`fill/deal/latin-numbers.ts`). Its bipartite `matching` is usable outside
+the family: pass `rs` for a random matching in generation (`fill/sample.ts`,
+`fill/deal/move-out.ts`) and leave it out for a deterministic existence
+check.
+`describe-runtime.ts` is what compiled code reads, and the modules under
+`describe-runtime/` hold it: the marks' interface, the numbered grid
+(`describedSpace`, `latinSpace`), kept by shape, and a game's `ClueList`s
+and `ListClues`; `perBoard`
+keeps a deal for the life of the object it is read from. What a read keeps
+between calls goes on its owner: `GridSpace.kept` (`space-kept.ts`) or
+`Marks.kept`, never in a variable of the module. `marks-made.ts` numbers the kinds of fact `Marks.made` counts,
+which the compiler reads to check a binding again before it fires.
+
+### `cell-marks.ts` — the marks a compiled technique reads
+
+Reach for `CellMarks` when a game's techniques are stated in a description:
+a value a cell and the values each may still hold, and the edges' and
+cells' marks where the description keeps them. `WideCellMarks` holds a
+domain whose values run past 31 (`fill/board.ts` picks it). A game's solver
+extends `CellMarks` only to keep a Search no description states. Exemplar:
+`engine/solve/ladder-walk.ts`; the guide is
+[`descriptions.md`](./descriptions.md) § "The runtime a ladder runs on".
+
+### `ladder-runtime.ts` — what a compiled ladder runs on
+
+Reach for `describedLadder` when a game's techniques are stated in a
+description: the pairing of each technique with its reason, and
+`ladderTechniques` and `runLadder` to run it on the marks capped per scale.
+`keptRung` makes a hint rung of the compiled firings that serve another.
+Exemplar: `engine/fill/board.ts`; the guide is
+[`descriptions.md`](./descriptions.md) § "The runtime a ladder runs on".
+
+### `ladder-walk.ts` — a hint's walk over a compiled ladder
+
+`ladderWalk` is a hint's walk over a ladder's firings for a game with no
+notes, one firing a call, the next chosen through `hint-frontier.ts`.
+`Taken` is a firing it took. Exemplar: `fill/tiling/walk.ts`; see
+[`hints.md`](./hints.md) § "Recording the deduction".
+
+### `spelled.ts` — a clue read off a board's letters
+
+`spelledTrails` is what a born game's `deal.spelled` compiles to: the trails
+of `generate/word-list/trails.ts` as a clue at the board's records.
+
+### `described-rules.ts` — `Game.rules` from the compiled description
+
+Reach for `describedRules(module, { grid, size, deals })` when a game draws
+its live errors: the game says how its state reads as the description's
+values, and what its board deals and the variations it has on, and the
+module's `violations` and
+`isAnswer` do the rest. Exemplar: `rulesOf` in `engine/fill/answer.ts`; the guide is
+[`rendering.md`](./rendering.md) § "Live errors are the rules'".
+
+### `deduction-fixpoint.ts` — the shared technique ladder
+
+The loop every compiled ladder runs on, ordered and restarted from the top on
+each firing. A game reaches it through `ladder-runtime.ts`'s `runLadder`
+and `ladder-walk.ts`'s `ladderWalk`; it takes only a ladder that file built from a compiled
+description (`CompiledTechniques`), so a hand-written one does not
+typecheck. Exemplar: `src/engine/fill/solving.ts`.
+
+- **`firings` is a tally the caller supplies**, counted by `id`, and it is
+  how a rung's reachability is observed. Leave it out on the generator's
+  path and the runner allocates nothing.
+- **`singleFirings` is the recording path's driver**: the same pass,
+  stopped after each firing, returning the technique that fired or `null`,
+  with a sticky `impossible()` and a required budget. It returns every
+  firing; hiding one is `deduceHintPlan`'s `showable`. See
+  [`hints.md`](./hints.md) § "Recording the deduction".
+- **With `continuing`, the hint stays where its work is**: a compiled
+  technique's `available()` lists the firings it could make (the engine
+  builds it), and the driver takes the firing that continues
+  from the plan's latest steps (`hint-frontier.ts`, below). Without it a
+  plan takes whichever firing the scan meets first, and wanders.
+
+### `step-budget.ts` — the fixpoint non-termination guard
+
+`StepBudget`, ticked once an iteration, turns a fixpoint that never settles
+into a labeled failure, naming the techniques by firing count when ticked
+through `runDeductionFixpoint`. Where it goes:
+[`hints.md`](./hints.md) § "The step budget".
+
+### `hint-finishes.ts` — whether deduction finishes a board
+
+`nothingToDeduce` is `UntieredDeal.finishesByDeduction` for an untiered game that
+moves, searches or guesses. `hintFinishes(game, state)` follows the hint a
+whole plan at a time to a solved board; a deductive game asks it at the
+tier beneath Unreasonable
+([`solver-and-generator.md`](./solver-and-generator.md) § "Giving a
+deductive game an Unreasonable tier").
+
+### `answer-search.ts` — a deductive game's Unreasonable tier
+
+Reach for it where some boards need trial and error (a deductive game with
+the tiers Easy and Unreasonable), or where a generator wants a second answer
+([`solver-and-generator.md`](./solver-and-generator.md) § "Giving a
+deductive game an Unreasonable tier"). The deduction, what to assume where
+it stops, the search's budget and what a deal draws and strips stay the
+game's. Exemplar: `engine/fill/search.ts`, the search tier of every fill
+game born from its description.
+
+- `solvedPositions(search, limit)` searches over the game's own deduction for
+  a board's answers, and `answerUpToTwo` makes an `Answer` of the first two:
+  one, several, none, or out of reach. A generator that mends a board with a
+  second answer takes the positions themselves.
+- `answerCache()` and `solveFromAnswer(answer, move)` (Solve).
+- `searchTiers(<game>.tiers)`: the tiers, Unreasonable last, their Custom
+  field (`item`) and their `deal.tiers` contract (`contract`).
+- **Write no retry loop for the tier.** `dealUnreasonable({ label, draw,
+  strip?, deduced, answer })` owns the loop, its bound and the test that
+  keeps a board, within `DEALING_BUDGET`. `difficulty-contract.test.ts`
+  holds every game with a `searchTiers` contract to it.
+
+### `fact-graph.ts` — what a fact rests on
+
+`ladderWalk` keeps a `FactGraph` of the facts a hint's walk made, each with
+its firing. A fact's parents are derived from the firing's `says.reads`
+(the earlier facts about any element read), so no game writes a parent list;
+`restsOn(id)` gives the facts it rests on, the board's own marks it reached
+(roots), and whether every firing in the chain reported its reads. Read it
+before building a trace, a note's placement or a verdict's explanation.
+
+`placeNotes(graph, { isNote, expired? })` is the placement of the notes (the
+facts a player cannot see as marks): each note a step rests on goes just
+before the first step that does, in firing order, one journey with it; a
+note nothing cites goes nowhere; an `expired` note (its sentence quotes the
+board) goes at its own tick; a note is never placed after one resting on it.
+A game says only what a note is.
+
+### `deduction-record.ts` — the recorded-firing shape
+
+Reach for it when your hint records its ladder's firings through
+`CellMarks.recorder`. `reason` is `unknown`, so each game attaches its own.
+`group` ties the records of one firing together, so one firing becomes one
+hint step. A candidate game records nothing: it runs its techniques on the
+notes ([`hints-candidates.md`](./hints-candidates.md) § "Deduce from the
+notes when the mistake check vouches for them").
+
+### `wing.ts` — the XY- and XYZ-wing
+
+Reach for it when your hint can be a wing: it holds what a help page says
+of one, and a game whose hint can be a wing writes `{{wing}}` on its help
+page. The technique is stated in a description, over whatever "sees" is
+there: the Latin library's `wing` over `peers`, worded by `wingPremise`
+(`hint-text.ts`), and Map's `weigh` over `borders`.
+
+### `hint-frontier.ts` — which available firing a plan takes next
+
+Read it when a plan wanders, or is not on a grid. `HintFrontier` takes,
+among the firings a candidate plan could make at
+once, the one that continues from what the plan's latest steps wrote, with
+the ladder order as the tiebreak. `runCandidatePlan` drives it for a grid
+game, keyed by `gridKey(w, h)`. A game whose steps act on something other
+than grid cells keys it on that and drives it from its own plan
+(`fill/sequence/hint.ts`). See [`hints-candidates.md`](./hints-candidates.md) §
+"Continue from the last step".
+
+A deduction ladder's hint takes it through `singleFirings`' `continuing`,
+which keeps the frontier, a fresh one a plan, over the firings a compiled
+technique makes available
+([`hints.md`](./hints.md) § "Recording the deduction").
+
+## `hint/` — the planners, judges and sentences of a hint
+
+Read this part when you are writing a hint. How to write one is
+[`hints.md`](./hints.md); these entries are the inventory.
+
+### `hint-plan.ts` — the plan-accumulation loop
+
+Reach for it when a hint outside the description takes one forced firing at
+a time; a described game's plan loop is the engine's.
+`deduceHintPlan` is the loop "while unfinished, ask for the next forced
+firing, apply it, record it". The rung order, the reason type and the
+sentences stay the game's. It takes a `planCap`, which bounds what the
+player is shown, and a `StepBudget`, which bounds non-termination.
+Exemplar: `engine/fill/sequence/hint.ts`.
+
+`showable(board, firing)` hides a firing, and the result's `hidden` counts
+them ([`hints.md`](./hints.md) § "Show only what the board does not
+already say").
+
+### `move-judge.ts` — whether the player's last move followed from the board
+
+The pieces a builder's `judgeMove` is made of: the facts a move made, read
+from the marks before and after it; whether walked marks hold each; which
+techniques made it, direct or chained; and the one table of words a verdict
+names them in (`verdictOf`). `describedFiringHint`
+and the candidate plan (`candidate-judge.ts`) drive them
+through `judgeByWalk` with an aimed walk. A game whose hint walks the ladder
+from its own code passes its marks and its aimed walk to `judgeWalked`
+(`docs/hints.md` § "Judging the last move").
+
+### `apart-by-position.ts` — two things of one name, told apart
+
+Reach for it when a sentence names two clues of one value.
+`apartByPosition(things, at, name)` names each thing a sentence points at
+when two would get the same words ("the upper 3", "the lower 3"). Build it
+over every such thing the one sentence names. Exemplar:
+`engine/hint/stated.ts`. See [`hints.md`](./hints.md) § "Name a square by its
+value".
+
+### `rival-judging.ts` — what a searched move's rivals let it say
+
+Reach for it when a hint says something about the other moves.
+`judgeRivals(rivals, allowance, judge)`: the game judges each rival of the
+move its hint offers as finishing, lost or unsettled, within one allowance
+counted in positions, and gets back the verdicts and the claim they allow,
+each with the relation its sentence must use. **The relation that says "so"
+over a searched move's rivals (`RivalsLost`) is made only here.** A game
+whose rivals are ruled out by a deduction or a rule judges them through it
+too. The judge, the search behind it and what to say when nothing is
+settled stay the game's. Exemplar: `position/planners/finishes.ts`. See
+[`hints-search.md`](./hints-search.md) § "Judge the rivals of a searched move".
+
+### `best-by.ts` — the best of equal moves, and whether it is best alone
+
+Reach for `bestBy` where a hint chooses among equally good moves by a
+secondary measure, and where its sentence claims the chosen one is the most
+or the fewest of something: `alone` says no other ties it, so the claim is
+true. Exemplar: Ball Sort's room, in `position/planners/reaches.ts`.
+
+### `stated.ts` — a step's words as its description states them
+
+Read it when a technique states `look`, `follows` or `move` in its
+description. `stated-clauses.ts` is the clause grammar, which the compiler
+checks a description's clauses with, and `stated.ts` renders a clause over
+what a firing says into `hint-words.ts` references. A step a description
+declares under `steps` is spoken through `step-voice.ts`, which the compiled
+module binds as `voice`. See [`descriptions.md`](./descriptions.md) § "A
+firing's reason is built from its binding".
+
+### `callouts.ts` — the parts pointed out on a solved example
+
+Speaks a description's `help.callouts` as sentences whose references mark the
+board. Both factories wire `Game.callouts` with it, each cell drawn on `CELL`.
+A sort the renderer draws its own way gets a `drawn` entry, a
+`drawnAs(kind, at)`, `at` being `squareAt` where the kind's element is the
+square's place (Net's tiling is not as wide as its board), or a
+`byIndex(kind)` where it is the index itself. A fill game with no `Game.rules`
+passes a `describedRules` made for it alone (Guess). A planning game's go
+through `positionCallouts`, from its board's rules and its state as a
+position. See
+[`help-pages.md`](./help-pages.md) § "A game's page".
+
+### `hint-reference.ts` — whether a reference names its mark
+
+Nothing to call from a game: the describe compiler asks `judge` of every
+reference a description states, and the hint-quality walk asks
+`referenceDefects` of every step it visits. See
+[`hints.md`](./hints.md) § "Keep the narration terse".
+
+## `fill/` — the board of a fill game, laid out from its description
 
 `fill/` and `position/` are the two families of game, and neither imports
 the other. **A fill game has an answer**: values the player puts on a board's
@@ -1638,11 +2091,235 @@ move run what `partsOf` gives, the mode's and the extras' alike.
 its own, and names every other it reads, in `mode-keys.ts`, which is how the
 compiler refuses a board with two modes or with a key its mode ignores.
 
-The candidate modules (`hint/candidate-hint.ts`, `latin-hint.ts`,
+The candidate modules (`fill/candidates/candidate-hint.ts`, `latin-hint.ts`,
 `latin-notes.ts`) are what the fill engine's own `candidates.ts` builds a
 board of notes' hint on.
 
-### `position/` — the board of a planning game, from its description
+### `line-drawing.ts` — drawn lines
+
+Reach for it when the player draws lines along the edges between squares by
+dragging through them: it is the whole input, the drag, the click, the cross
+sweep and the keys. `OPEN`, `LINE` and `CROSS` are what an edge holds. The
+game declares `LineRules` (`mark`, `takes`, `loops`, and `fixed` for an edge
+the board owns, as Path's walls) and its saved move;
+`dragPreview` gives its render the drag as it would be released, and
+`hintGesture` the clicks that make a step's edges. A board whose lines run
+one way declares `directed`, and its `EdgeChange`s carry the square a line
+runs from, which it stores in its own edge code. On a board of lines through numbers, `restarts` is
+`lineAhead` (`line-ahead.ts`): the lines a stroke from a number or the
+middle of a line draws again, and `line-chains.ts` is what such a board shows:
+each piece's color, the whole numbers, the pieces broken and the win flash's
+way. Draw such a line with `path-arrow.ts`. A born game takes it
+by `play.trace` (`fill/trace/input.ts`), and the numbered lines by its
+`numbered`; lines that run one way by `back`, the value of a line read
+against its edge, both values painted `line` and drawn as arrows. Adopting it:
+[`input.md`](./input.md) § "The line drag". A born board of lines on edges,
+drawn or swept, says what a square's lines are in `play.lines`, which is what
+it reads of its open edges (`linesHeld`) and refuses of a press (`lineFits`,
+`holdsLine`): `takes`, a formula where the clues say; `exits`, the lines
+leaving the board there; and `one` where the answer is one loop or path, a loop
+finishing nothing where lines leave the board. walls the board gives are
+`play.walls`, drawn as bars and never on the rim. Counted lines straight from
+island to island are a board of spans (`play.spans`: `fill/spans/draw.ts` with its pieces in
+`spans/pieces.ts`, `spans/input.ts`), aimed by a drag between two islands. Squares linked into one
+numbered sequence are a board of chains (`play.follow`: `fill/follow/follow.ts`, its
+numbers and letters; `follow/input.ts`, `follow/draw.ts`), linked by a drag
+from one square to another. Lines laid across pegs, painted a band at a time,
+are a board of bands (`play.bands`: `fill/bands/bands.ts`). Lines between numbered discs,
+corner to corner too, are a board of hubs (`play.hubs`: `fill/hubs/draw.ts`,
+`hubs/input.ts`; [`descriptions.md`](./descriptions.md) § "What every game
+does"). A board of borders whose regions are pentominoes is a board of shapes
+(`play.shapes`: `fill/shaping/lay.ts`, `shaping/input.ts`), the shapes its keys. So are those of a shaded board whose parts hold a tetromino each (`play.pieces`: `shaping/shade.ts`); what differs between the two is a `Laying` (`shaping/laying.ts`). Such a board draws a clue as
+a disc (`play.stones`), offers its squares as a lattice's dots
+(`play.lattice`), and, where its answer is one loop, runs the win flash round
+it. It counts a number done once the drawn lines satisfy it. Where a rule carries a drawn line on, a hint step draws that too
+(`play.carries`, `carried.ts`). A hint step that outlines an edge holding no
+line draws it thin (`EdgeValuePainter.thin`), and on a board of numbered
+lines the plan follows a number's line (`lineContinuity`, `numbered.ts`). A
+text copy writes a wall `#`. Exemplars: `slant/`, `path/`,
+`pearl/`, and `wordtrail/` for directed lines. A board whose letters spell a
+clue (`deal.spelled`, `solve/spelled.ts`) draws its squares with no letter
+dark.
+
+### `note-taking-cell.ts` — the shared highlight-and-type mechanic
+
+Reach for it in every game that carries `ui.pencilMode` and
+`ui.cursorFromKeyboard`: the player types values and pencils candidates. The
+game keeps its coordinates, its symbols and its
+own `Move`. Exemplar: `fill/numbers/numbers.ts`, for every born game.
+
+- **Input**: `pressNoteTakingCell`, `tapNoteTakingCell` and
+  `dragEnteredNoteTakingCell` resolve a press, a release and a drag;
+  `releaseHighlightAfterEntry` and `noOpEntryResult` are what an entry does
+  to the highlight, `toggleNoteTakingMode` the mode switch, and
+  `noteEntryGesture` the taps and keys of a hint step's entries. When each
+  is called is [`mechanics.md`](./mechanics.md) § "Pencil marks: the full
+  note-taking UX", and `select-or-drag.test.ts` drives every member's press
+  and release.
+- **The picture**: `drawCellBackground`, `highlightFill`
+  and `highlightWash` ([`rendering.md`](./rendering.md) § "The note-taking
+  cell's picture").
+- **The notes' layout**: `noteGrid`
+  ([`hints-marks.md`](./hints-marks.md) § "Shade vs ring").
+
+### `described-hint.ts` — what a hint reads off a firing
+
+A game's own hint over its ladder's firings reads them here: `spokenOf`
+what a firing says, `techniqueOf` its technique and `premiseOf` what its premise reads, and
+`DEFAULT_PLAN` is the plan's length. The `says`
+block is in [`descriptions.md`](./descriptions.md).
+
+### `described-firing-hint.ts` — a described game's hint, a step a firing
+
+`describedFiringHint` builds the hint of a
+game whose step is a firing: one step decides every cell the firing does, and
+`hint.keepTrack` shrinks it as the player makes some (`hint-track.ts`). The
+game gives the walk, how a fact is its highlights' target and the move that
+makes some. It returns the hint's part (`plan`, `judgeMove`, `keepTrack`,
+`refreshStep`) as `hint`, which the game spreads, and `rulesOut` beside it.
+Where the answer's elements are not squares, `elements` names each by a point
+and gives the kind its ring is drawn on: the fill engine names an edge by its
+half-grid point, rings it as `ASKED_EDGE` (`fill/marks.ts`, drawn by
+`fill/render/sites/edge-rings.ts`) and clicks it there; the marks a step
+reasons from stay squares. Exemplar: `engine/fill/hint.ts`.
+
+### `tie-steps.ts` — where a hint places the ties its steps cite
+
+A firing that ties two squares (`play.tie`) is a step of its own
+(`described-firing-hint.ts` makes it), shown only where a later step cites the
+tie. `tieWalk` keeps each as the walk goes and `placeTies` puts it before the
+first step that cites it, or where the walk found it once its sentence has
+expired.
+
+### `glance.ts` — marks a board shows at a glance, and asking for a deeper one
+
+`glanceWalk` turns a ladder whose player draws marks as notes into the walk a
+hint takes: the description's `play.glance` techniques are read once on the
+drawn marks before each firing (the walk's `settle`), and stand in the ladder
+as asks that offer a deeper mark only where it lets a technique above them
+fire, one before each `play.askBefore` technique and one at the end. The fill
+hint builds it from the description; Tents is the first to declare one.
+
+### `carried.ts` — the lines a step draws because the rules carry them on
+
+Reach for it where a rule, not a deduction, takes a drawn line further, so
+that a step a square would teach nothing. The description names the ladder's
+techniques in `play.carries`, each with what it adds to the step's move;
+`carrier` runs them for what a firing opens and nothing the board already
+offered, and `described-firing-hint.ts` folds their lines into the step.
+
+### `described-rules-out.ts` — `Game.rulesOut` from the description
+
+`describedFiringHint` returns `rulesOut` where its spec has the module's
+`RULES_OUT`: the named techniques' conclusions whose firing reads a square the
+move placed, brought as one move. The game writes no `bring`
+(`descriptions.md` § "What a placement rules out").
+
+### `candidate-hint.ts` — candidate-elimination plan plumbing
+
+Reach for it when your hint strikes pencil notes. These are the pure
+helpers of a pencil-notes game's hint: `nakedSingles`,
+`emitObviousCleanStep`, `Reach` (what a placed value
+rules out), `isCandidateMove` and the shared moves, `valuesOf` (the values
+a strike names), `evidenceOf` (what a step's words outline and stripe),
+`populateThenClean`, and `keepCandidateHintTrack` and
+`refreshCandidateHintStep`. A board scan reads
+`grid.length`, so a board need not be square; `w` is only the row stride.
+Exemplar: `engine/fill/candidates.ts`, for every born game that keeps
+notes.
+
+- **`FullNotes` must agree with the board's own fill-all move.**
+  It is the full note set of a blank cell, per cell (`fullNotesOf`,
+  `fill/notes.ts`, reads it off the square's domain). Where they
+  disagree, the plan teaches strikes on notes the player never had.
+- **`CandidateReading`** names the two readings of a blank cell with no
+  notes; `DEFAULT_CANDIDATE_READING` is the convention. `impliedNotes` is
+  the implicit one as a board. See [`hints-candidates.md`](./hints-candidates.md) § "Two readings
+  of an unmarked cell".
+- **A Latin game's `executeMove` routes the three note moves to
+  `applyNoteMove`** and does not restate the bit arithmetic.
+
+### `entry-mistakes.ts` — Check & Save for one value or a set of marks per cell
+
+`entryMistake(board, i)` judges one cell of a board whose player places one
+value per cell or pencils candidates there. A wrong entry is a `cell`
+mistake; a blank cell whose non-empty marks leave out its answer is a `note`
+mistake. The caller supplies the solved answer, the entry array, the note
+array and what a cell's notes hold. **The note half is what makes a
+candidate hint sound**: the hint reasons from the marks, so it must refuse on
+a mark set without its cell's answer. Exemplar: `src/engine/fill/answer.ts`.
+
+### `candidate-plan.ts` — the candidate-elimination plan and its walk
+
+Reach for it when you write a notes game's `buildSteps`.
+`runCandidatePlan` is a pencil-notes game's whole `buildSteps` walk: the
+singles the notes show, then the game's rungs, populate and the obvious
+clean, a placement's cull, and each next firing taken through a
+`HintFrontier`. A rung returns firings as legs and the walk builds every
+step. `techniqueRung` makes a technique of the game's ladder a rung run on
+the notes, gated by its place in the ladder and the board's tier. The game
+supplies its rungs, regions and words; the walk itself is
+`candidate-walk.ts`'s, which no game imports. See
+[`hints-candidates.md`](./hints-candidates.md) § "What every game does".
+
+- **Its `reading` is the player's.** Under the implicit one there is no
+  populate, and a firing first writes the notes of every note-less cell its
+  premise reads.
+- **`buildSteps` hands its plan the prefs' `judging`**, and the game wires
+  `judgeMove` as `candidateJudge` over the same `buildSteps`.
+
+### `candidate-judge.ts` — a notes game's last move, judged by its plan
+
+`candidateJudge(before, after, ui, buildSteps)` is the `judgeMove` of a game
+whose hint is `candidateHint`: the plan walked from `before` under the
+player's preferences, aimed at the move's facts. See
+[`hints.md`](./hints.md) § "Judging the last move".
+
+### `latin-hint.ts` — regions and the reasons of a single
+
+Reach for it when a game's hint narrates a single. `CellRegion` is a
+region a value may not repeat in, `RowColRegion` one of a Latin square's two,
+and `SingleWhy` the kind of single the walk read off the notes (naked,
+hidden in a region, or a note-less cell whose regions hold every other
+value), which `singleReasonOf` names for a row/column game. The sentences
+are `hint-text.ts`'s.
+
+### `latin-notes.ts` — a Latin ladder run on the player's notes
+
+Reach for it when a Latin game's hint deduces from the notes.
+`latinStrikeRungs` makes the library's set, fish and wing rungs of a plan
+that runs the game's ladder on the notes, so the game writes legs
+only for its own techniques; `byCell` cuts a firing a leg a cell, for a
+game whose sentence names one cell's notes, and `byWrittenCell` a leg each
+only for the cells with no notes written, the rest in one, for a walk
+under the implicit reading. Exemplar: a born board's walk builds its rungs
+so from its description (`src/engine/fill/candidates.ts`).
+
+### `hint-text.ts` — the sentences several games share
+
+Read it when another game already says your sentence. It is the engine's
+half of the hint-text convention; a game's own sentences are
+its description's. Nothing here decides which sentence fires. See
+[`hints.md`](./hints.md) § "The sentences live in the description".
+
+- `narrateLatinReason` and `latinPremise`, for the row/column games
+  (normative: `engine-candidate-hints`, "A shared narrator for generic Latin
+  placements and strike premises").
+- `confinedPremise`, for one value confined across several lines.
+- `populateText`, `cleanObviousText`, the `Premise` a strike's words are,
+  the `Conclusions` the walk ends it with (`candidateConclusions`) and the
+  `LatinVocab` a value is spoken in.
+- The list joiner `joinWith`.
+
+### `pencil-prefs.ts` — shared pencil `GamePref` declarations
+
+Reach for it when a notes game declares preferences. It holds the
+factories for the sticky-pencil, keep-highlight and hint-notes
+(`candidateReadingPref`) preferences, each constrained to a `Ui` field, so
+a game without the field fails to compile. The auto-pencil preference takes
+its sentence from the game, because its label names the game's regions.
+
+## `position/` — the board of a planning game, from its description
 
 A planning game's state and moves on its compiled rules, with no copy of
 either. `board.ts`'s `positionPlay` gives `executeMove` and `status`,
@@ -1703,307 +2380,6 @@ how far a board is from finished where pieces may be alike, and
   The one exception is a Solve that places the finished board (`place.ts`),
   which is checked another way.
 
-## `generate/` — random partitions, tilings and placements
-
-Read this part when you are writing a generator. Its bound on retrying and
-the census of the draws it threw away are the contract's (`retry-limit.ts`,
-`deal-census.ts`).
-
-### `divvy.ts` — random equal-omino partition
-
-`divvyRectangle` divides a rectangle into connected regions of equal size.
-Its order deals the boards. Exemplar: `fill/divide.ts`, a division into
-equal parts (`sample.walls`, `deal.divide`).
-
-### `redivide.ts` — divide a few regions of a partition again
-
-Reach for it in a generator that mends a division where it fails and does
-not draw a whole new one
-([`solver-and-generator.md`](./solver-and-generator.md) § "A draw that
-fails often is mended, not retried"). `redivide` divides the cells of
-some neighboring regions among them again at random, each keeping its
-size, `regionsBeside` names the neighbors to widen it by, and `ringless`
-grows each piece as a tree; `withoutRings` divides a division's ringed
-parts again until none holds a ring (`division.trees`). Exemplar:
-`fill/deal/mend-walls.ts` (a division sampled as walls, `sample.mend`).
-
-### `islands.ts` — islands grown with their joins
-
-`growIslands` places islands and the straight lines joining them together, as
-upstream bridges.c grows them: no two islands side by side, one along every
-edge of the grid, and loops only where asked for. Exemplar: a board of spans'
-deal (`sample: { spans }`).
-
-### `rectangles.ts` — random tiling by rectangles
-
-`rectangleDivision` divides a grid into rectangles of two squares or more,
-upstream rect.c's draw: a base grid tiled, its singletons merged, then
-stretched to the board's size. Its order deals the boards. Exemplar:
-`fill/divide.ts`, a division into rectangles (`sample.walls`'
-`rectangles`, stretched by a decimal setting).
-
-### `trail.ts` — one path of straight steps through every square
-
-`growTrail` draws a path that visits every square of a grid once, each step a
-straight line any distance in one of eight directions, as upstream signpost.c
-grows one from both ends; `directionTo` names the way from one square to
-another. Exemplar: a board of chains' deal (`sample: { trail }`).
-
-### `symmetric.ts` — parts symmetric about their centers
-
-`symmetricDivision` divides a grid into parts each the same turned half a
-turn about its center, upstream galaxies.c's pass: squares added two at a
-time, a square and its image, a center moving where a part grows lopsided,
-the wiggliest of ten passes kept. It returns each square's center on the
-half grid between the rim, so a clue at a center is dealt where its meaning
-holds. Exemplar: `fill/divide.ts` (`sample.walls`' `symmetric`, the
-`orbiting` fixture).
-
-### `pentomino-division.ts` — a grid divided into pentominoes
-
-`pentominoDivision` divides a grid into pentominoes, no two of one shape side by
-side, or at all where a variation says so (`once`), laying the tightest square's piece first and backing out of a dead end.
-Exemplar: `fill/divide.ts` (`sample.walls`' `pentominoes`, the `shaping` fixture).
-
-### `cut-division.ts` — a division cut to a jagged board, each shape once
-
-`cutToOnce` takes the pieces that repeat a shape off a division, at random, while
-the rest stays joined, closes round no hole and reaches the grid's four sides.
-Exemplar: `fill/divide.ts` (`sample.walls`' `cut`, the `shaping` fixture).
-
-### `gapped-loop.ts` — one loop that leaves a share of the squares out
-
-`growGappedLoop` anneals one loop through a grid's squares toward a share of them
-left out, few side by side, by folding two-by-two blocks (`foldBlock`), which
-keeps it one loop. A caller may fold it on, a second fold taking the first back.
-Reach for `loopgen.ts` where the gaps may lie anywhere. Exemplar:
-`fill/deal/gaps.ts` (`sample.loop`'s `gaps`, the `skirting` fixture).
-
-### `unlike-areas.ts` — regions unlike their neighbors
-
-`unlikeAreas` divides a grid into regions no two of which, side by side,
-are of one size, and gives each square its region's size (upstream
-filling.c's draw). It throws a failed draw away whole, so a large grid is
-rare. Exemplar: `fill/deal/samplers.ts` (`sample.areas`).
-
-### `divide.ts` — regions of unequal size
-
-Reach for it in a generator whose regions differ in size: the game supplies
-its rule and the module walks. `mergeToCount` joins neighboring regions,
-wherever the rule allows, toward a number of regions and returns `null` where the rule cannot be met, `growFromSeeds`
-grows a region round each cell it is given (`scatterSeeds` draws them), and
-`growToSize` grows one region at a time to a size the game draws.
-`regionNumbers` reads any division as a number for each cell. Which walk
-suits which rule is
-[`solver-and-generator.md`](./solver-and-generator.md) § "A division into
-regions is the engine's". The order of `growFromSeeds` deals Map's boards,
-and is upstream's draws.
-Exemplars: `fill/grow.ts`, `fill/divide.ts` (Map's regions, `deal.divide`
-with `seeds`, and Seismic's areas, with `sizes`).
-
-### `mend-division.ts` — mend a division until it has one answer
-
-Reach for it in a generator whose regions are the board's only clue, after
-the division is dealt round the answer. `mendDivision` moves one cell at a
-time into a region beside it, each region staying connected and no smaller
-than the game's least size, until the game's deductions finish the board and
-its easier tier does not. The game hands it a judge: what its deductions
-leave open, the second answers its search meets (as the cells that break
-each), and whether the tier below finishes the board too. It also names the
-cells that never move, where the answer has what a region counts. The search
-is usually `solvedPositions` from `answer-search.ts`. Exemplar:
-`engine/fill/grow.ts`, with the judge `engine/fill/deal/partition.ts` hands
-it.
-
-### `laydomino.ts` — random domino tiling
-
-`dominoLayout(w, h, rs)` is a random tiling by 2×1 dominoes. Its order
-deals the boards. A described game deals it as `deal.divide`'s `dominoes`
-(`fill/divide.ts`) and writes it with the `pairs` ID segment
-(`fill/segments/pairs.ts`); exemplar fixture `tiling`.
-
-### `symmetric-blacks.ts` — symmetric black-square placement
-
-Reach for `placeSymmetricBlacks` when black squares are placed
-symmetrically; the `SYMM_*` values and their Custom-dialog labels are beside
-it. It works through callbacks over the caller's board, and **the
-caller clears its board first**. Its order deals the boards, the
-`SYMM_ROT4` odd-center `<=` included. Exemplar:
-`engine/fill/deal/first-laid.ts` (a description's `sample.first`).
-
-### `symmetry.ts` — the symmetries a pattern keeps, and their orbits
-
-Reach for `Symmetry` when a pattern is to look the same turned or
-reflected: each is named by what it keeps, never by an upstream game's
-number, since those differ (`SET_BLACKS_SYMM` maps the names to
-`set_blacks`'). `orbitOf(s, w, h, c)` is the squares one goes to.
-Exemplar: `engine/fill/deal/hide.ts` (a symmetric hide, `deal.symmetric`).
-
-### `paths.ts` — random paths through a grid
-
-`layPaths` fills a grid with paths worth finding, and `layLine` lays one path
-through every square. A born game whose answer is such paths samples them with
-`sample.paths` (`fill/deal/paths.ts`). Their order deals the boards.
-`growTour` lays one path on any neighbors, a shaped board's too; a born game
-whose answer numbers the squares along it samples it with `sample.tour`.
-
-### `rim-walk.ts` — a path from one side of a board to another
-
-A game whose answer is one path from rim to rim through every row and column
-samples it with `sample.walk`, or calls `rimWalk`, which can bend it until no
-line it crosses once stands where that gives too much away.
-
-### `loopgen.ts` — random loop generation
-
-A born game whose answer is one loop on a grid's or a tiling's edges samples
-it with `sample.loop` (`fill/deal/loop-sample.ts`), which on a grid leans the growth
-toward the cells a named clue holds at.
-
-`generateLoop(g, board, rng, bias?)` draws a random loop over a `Grid`.
-Its order deals the boards; its header records the draw order. A
-`LoopgenBias` is told of each face colored and asked what a candidate would
-score; its scores are all it changes, so one that reads the whole board each
-time deals what an incremental one would, and is far simpler. Exemplar:
-`fill/deal/loop-sample.ts`.
-
-### `wire-network.ts` — rewiring and scrambling wire tiles
-
-For a deal of a wired grid (`mechanics/wires.ts`): `rewireStalled` perturbs a
-grown network where a solver stalled, and `scrambleTurns` turns its tiles at
-random until they make no loop. Both draw in upstream Net's order. Exemplar:
-`turning/deal.ts`.
-
-### `bands.ts` — convex bands round pegs, one on another
-
-`dealBands`: bands for a board of them (`fill/bands/deal.ts`), each the one of
-many tries that shares most pegs with those laid, no two lines at so narrow an
-angle, or so near a peg, that the picture would mislead.
-
-### `patch.ts` — which patch of a tiling a deal is given
-
-`drawPatch` draws a tiling's grid description and builds it, drawing an
-aperiodic patch again where it is empty or far under its size. Exemplar: a born
-game's deal on a tiling (`fill/deal/patches.ts`).
-
-### `word-list/` — English words to deal and to accept
-
-Reach for it when a board is made of words: `drawAnswer` deals a common
-word of a length, `isGuess` says whether a word the player typed is one,
-`isCommon` whether a word a board shows counts (no rare, rude or
-abbreviated word, so a hint never names one); `answerWords` and `guessWords`
-list the words of a length a game may deal and may accept, for a hint that
-counts them. `commonSpan` and `narrowCommon` walk a length's
-common words a letter at a time, so a search over paths of letters drops a
-path once no word begins with it: `trails.ts`'s `trailsOf` finds every trail
-of a grid's letters that spells a word of a listed length, and a born game
-reads them as a clue by `deal.spelled` (`solve/spelled.ts`). `lay.ts`'s
-`layWords` lays words as trails, which a born game deals by
-`deal.sample.words`. The answers are
-among the common words, and those among the guesses. The
-lists are `data.ts`, generated by `scripts/word-list.ts` from pinned
-releases and committed; the script's header says what each list holds and
-why, and edit only it, or `scripts/word-list-exclude.txt`, then rerun it.
-**An answer check is against the guesses**: a board whose solution is a
-choice of words is unique only if no other choice of accepted words fits.
-
-### `region-fill.ts` — a fill for each region of a division
-
-Reach for it wherever regions are colored so that two sharing a side
-differ; pieces that outnumber their colors take `spread-colors.ts` instead
-(below). There is one walk,
-`colorRegions(beside, fills, choice)`: the region with the fewest fills
-left goes next, a fill that leads to a dead end is
-taken back, and `choice` says which of the tied regions and in what order
-its fills are tried.
-
-- **A renderer coloring the regions the puzzle gives** calls
-  `regionFills(regions, w, fills)` in `newDrawState`, with each cell's
-  region as a number (`regionNumbers`, `divide.ts`). It draws nothing, so a
-  board wears the same colors each time it is opened, and it spreads the
-  fills by area. The colors are `REGION_FILLS` (`color/colors.ts`), one palette
-  slot each; [`rendering.md`](./rendering.md) § "What a board looks like:
-  pieces on a quiet surface" says what a game owes when it takes them.
-  Exemplar: `engine/fill/render/layers/surface.ts`.
-
-**Pieces that outnumber a set's colors** are not a division, and take
-`spreadColors(boxes, colors)` (`spread-colors.ts`) instead: where a number
-or letter tells repeated colors apart, as Path's pairs on `FREE`
-(`color/colors.ts`). It takes each piece's box of given squares and keeps
-pieces near each other on different colors. **Give it what the puzzle
-gives, never the answer**: colors spread by where the answer's lines run
-tell a player which pairs do not touch. Call it in `newDrawState`, so a
-board wears the same colors each time it is opened. Exemplar:
-`mechanics/line-chains.ts`.
-
-**Colors that run in an order**, a line that changes as it goes, take
-`FREE_RAMP` (`color/colors.ts`): `FREE`'s members in order of hue, one a
-hue, by index into it. Exemplar: a line through numbers in order, in
-`mechanics/line-chains.ts`.
-
-## `solve/` — the deduction ladder and what compiled descriptions run on
-
-Read this part when you write a solver, a tier or a board's verdict.
-
-### `square-tiling.ts` — a square grid as a tiling
-
-Reach for it when a description reads a square grid as a tiling
-(`space: { tiling: square }`): squares are the dots, the sides between them
-the edges, and a face where four squares meet, so two sides of a square
-meet at a corner exactly where they bound a face. A wrapping board is a
-torus. `sideEdge` maps a square's side to its edge, -1 where it joins no
-square. **A dimension of 2 wraps to two edges between the same pair of
-squares**, one each way round, so key on the edge, never on the pair.
-Exemplar: `engine/fill/turning/turning.ts`.
-
-### `latin.ts` — the Latin library *and* the Latin-square generator
-
-A Latin game is its description, and the fill engine solves it (§ "`fill/`
-— the board of a fill game, laid out from its description"); a description
-places the library's techniques with `use: latin.…`. Its singles, sets, fish
-and wing are `latin.compiled.ts`, compiled from `latin.description.yaml` by
-`npm run describe` and never edited by hand; `LATIN_LIBRARY` pairs each with
-the reason a hint narrates, and `describedLadder` takes it as the library
-([`descriptions.md`](./descriptions.md)). Reach for `latinGenerate` and
-`latinGenerateRect` for a random Latin square or rectangle
-(`fill/deal/latin-numbers.ts`). Its bipartite `matching` is usable outside
-the family: pass `rs` for a random matching in generation (`fill/sample.ts`,
-`fill/deal/move-out.ts`) and leave it out for a deterministic existence
-check.
-`describe-runtime.ts` is what compiled code reads, and the modules under
-`describe-runtime/` hold it: the marks' interface, the numbered grid
-(`describedSpace`, `latinSpace`), kept by shape, and a game's `ClueList`s
-and `ListClues`; `perBoard`
-keeps a deal for the life of the object it is read from. What a read keeps
-between calls goes on its owner: `GridSpace.kept` (`space-kept.ts`) or
-`Marks.kept`, never in a variable of the module. `marks-made.ts` numbers the kinds of fact `Marks.made` counts,
-which the compiler reads to check a binding again before it fires.
-
-### `cell-marks.ts` — the marks a compiled technique reads
-
-Reach for `CellMarks` when a game's techniques are stated in a description:
-a value a cell and the values each may still hold, and the edges' and
-cells' marks where the description keeps them. `WideCellMarks` holds a
-domain whose values run past 31 (`fill/board.ts` picks it). A game's solver
-extends `CellMarks` only to keep a Search no description states. Exemplar:
-`engine/solve/ladder-walk.ts`; the guide is
-[`descriptions.md`](./descriptions.md) § "The runtime a ladder runs on".
-
-### `ladder-runtime.ts` — what a compiled ladder runs on
-
-Reach for `describedLadder` when a game's techniques are stated in a
-description: the pairing of each technique with its reason, and
-`ladderTechniques` and `runLadder` to run it on the marks capped per scale.
-`keptRung` makes a hint rung of the compiled firings that serve another.
-Exemplar: `engine/fill/board.ts`; the guide is
-[`descriptions.md`](./descriptions.md) § "The runtime a ladder runs on".
-
-### `ladder-walk.ts` — a hint's walk over a compiled ladder
-
-`ladderWalk` is a hint's walk over a ladder's firings for a game with no
-notes, one firing a call, the next chosen through `hint-frontier.ts`.
-`Taken` is a firing it took. Exemplar: `fill/tiling/walk.ts`; see
-[`hints.md`](./hints.md) § "Recording the deduction".
-
 ### `position-runtime.ts` — what a planning game's compiled rules give
 
 Reach for `PositionRules` when a game's moves and finish are stated in a
@@ -2016,273 +2392,6 @@ moves pieces the same way on every board as the `Effect`
 `permutation-planner.ts` takes. Exemplar:
 `position/planners/stages.ts`; the guide is [`descriptions.md`](./descriptions.md)
 § "A planning game's position and moves".
-
-### `spelled.ts` — a clue read off a board's letters
-
-`spelledTrails` is what a born game's `deal.spelled` compiles to: the trails
-of `generate/word-list/trails.ts` as a clue at the board's records.
-
-### `described-rules.ts` — `Game.rules` from the compiled description
-
-Reach for `describedRules(module, { grid, size, deals })` when a game draws
-its live errors: the game says how its state reads as the description's
-values, and what its board deals and the variations it has on, and the
-module's `violations` and
-`isAnswer` do the rest. Exemplar: `rulesOf` in `engine/fill/answer.ts`; the guide is
-[`rendering.md`](./rendering.md) § "Live errors are the rules'".
-
-### `deduction-fixpoint.ts` — the shared technique ladder
-
-The loop every compiled ladder runs on, ordered and restarted from the top on
-each firing. A game reaches it through `ladder-runtime.ts`'s `runLadder`
-and `ladder-walk.ts`'s `ladderWalk`; it takes only a ladder that file built from a compiled
-description (`CompiledTechniques`), so a hand-written one does not
-typecheck. Exemplar: `src/engine/fill/solving.ts`.
-
-- **`firings` is a tally the caller supplies**, counted by `id`, and it is
-  how a rung's reachability is observed. Leave it out on the generator's
-  path and the runner allocates nothing.
-- **`singleFirings` is the recording path's driver**: the same pass,
-  stopped after each firing, returning the technique that fired or `null`,
-  with a sticky `impossible()` and a required budget. It returns every
-  firing; hiding one is `deduceHintPlan`'s `showable`. See
-  [`hints.md`](./hints.md) § "Recording the deduction".
-- **With `continuing`, the hint stays where its work is**: a compiled
-  technique's `available()` lists the firings it could make (the engine
-  builds it), and the driver takes the firing that continues
-  from the plan's latest steps (`hint-frontier.ts`, below). Without it a
-  plan takes whichever firing the scan meets first, and wanders.
-
-### `step-budget.ts` — the fixpoint non-termination guard
-
-`StepBudget`, ticked once an iteration, turns a fixpoint that never settles
-into a labeled failure, naming the techniques by firing count when ticked
-through `runDeductionFixpoint`. Where it goes:
-[`hints.md`](./hints.md) § "The step budget".
-
-### `hint-finishes.ts` — whether deduction finishes a board
-
-`nothingToDeduce` is `UntieredDeal.finishesByDeduction` for an untiered game that
-moves, searches or guesses. `hintFinishes(game, state)` follows the hint a
-whole plan at a time to a solved board; a deductive game asks it at the
-tier beneath Unreasonable
-([`solver-and-generator.md`](./solver-and-generator.md) § "Giving a
-deductive game an Unreasonable tier").
-
-### `answer-search.ts` — a deductive game's Unreasonable tier
-
-Reach for it where some boards need trial and error (a deductive game with
-the tiers Easy and Unreasonable), or where a generator wants a second answer
-([`solver-and-generator.md`](./solver-and-generator.md) § "Giving a
-deductive game an Unreasonable tier"). The deduction, what to assume where
-it stops, the search's budget and what a deal draws and strips stay the
-game's. Exemplar: `engine/fill/search.ts`, the search tier of every fill
-game born from its description.
-
-- `solvedPositions(search, limit)` searches over the game's own deduction for
-  a board's answers, and `answerUpToTwo` makes an `Answer` of the first two:
-  one, several, none, or out of reach. A generator that mends a board with a
-  second answer takes the positions themselves.
-- `answerCache()` and `solveFromAnswer(answer, move)` (Solve).
-- `searchTiers(<game>.tiers)`: the tiers, Unreasonable last, their Custom
-  field (`item`) and their `deal.tiers` contract (`contract`).
-- **Write no retry loop for the tier.** `dealUnreasonable({ label, draw,
-  strip?, deduced, answer })` owns the loop, its bound and the test that
-  keeps a board, within `DEALING_BUDGET`. `difficulty-contract.test.ts`
-  holds every game with a `searchTiers` contract to it.
-
-### `fact-graph.ts` — what a fact rests on
-
-`ladderWalk` keeps a `FactGraph` of the facts a hint's walk made, each with
-its firing. A fact's parents are derived from the firing's `says.reads`
-(the earlier facts about any element read), so no game writes a parent list;
-`restsOn(id)` gives the facts it rests on, the board's own marks it reached
-(roots), and whether every firing in the chain reported its reads. Read it
-before building a trace, a note's placement or a verdict's explanation.
-
-`placeNotes(graph, { isNote, expired? })` is the placement of the notes (the
-facts a player cannot see as marks): each note a step rests on goes just
-before the first step that does, in firing order, one journey with it; a
-note nothing cites goes nowhere; an `expired` note (its sentence quotes the
-board) goes at its own tick; a note is never placed after one resting on it.
-A game says only what a note is.
-
-### `deduction-record.ts` — the recorded-firing shape
-
-Reach for it when your hint records its ladder's firings through
-`CellMarks.recorder`. `reason` is `unknown`, so each game attaches its own.
-`group` ties the records of one firing together, so one firing becomes one
-hint step. A candidate game records nothing: it runs its techniques on the
-notes ([`hints-candidates.md`](./hints-candidates.md) § "Deduce from the
-notes when the mistake check vouches for them").
-
-### `wing.ts` — the XY- and XYZ-wing
-
-Reach for it when your hint can be a wing: it holds what a help page says
-of one, and a game whose hint can be a wing writes `{{wing}}` on its help
-page. The technique is stated in a description, over whatever "sees" is
-there: the Latin library's `wing` over `peers`, worded by `wingPremise`
-(`hint-text.ts`), and Map's `weigh` over `borders`.
-
-### `hint-frontier.ts` — which available firing a plan takes next
-
-Read it when a plan wanders, or is not on a grid. `HintFrontier` takes,
-among the firings a candidate plan could make at
-once, the one that continues from what the plan's latest steps wrote, with
-the ladder order as the tiebreak. `runCandidatePlan` drives it for a grid
-game, keyed by `gridKey(w, h)`. A game whose steps act on something other
-than grid cells keys it on that and drives it from its own plan
-(`fill/sequence/hint.ts`). See [`hints-candidates.md`](./hints-candidates.md) §
-"Continue from the last step".
-
-A deduction ladder's hint takes it through `singleFirings`' `continuing`,
-which keeps the frontier, a fresh one a plan, over the firings a compiled
-technique makes available
-([`hints.md`](./hints.md) § "Recording the deduction").
-
-### `permutation-planner.ts` — a staged plan over any permutation moves
-
-Reach for it when every move permutes the cells the same way whatever the
-board holds (and may turn the pieces it moves), and the hint should place
-pieces in reading order, keeping the finished ones. The game supplies its
-generator moves as `Effect`s (a described game's are its compiled moves', by
-`moveEffect`; `effectOf` runs a move function on an identity board), the
-board and the finished board; `planByStage` returns
-segments whose `roles` name each move's part in a technique for the
-narration, which `permutation-parts.ts` reads off a run's own moves (a tuck,
-a cycle, a lining up, a twist, a swap). Move `2i` is generator `i` and
-`2i + 1` undoes it. Pieces that share a value are interchangeable. A move that
-depends on the board, such as Fifteen's gap, does not fit. A described game
-plans by it through the planner `stages`
-([`position/planners/stages.ts`](../src/engine/position/planners/stages.ts)), which is
-the exemplar.
-
-## `hint/` — the planners, judges and sentences of a hint
-
-Read this part when you are writing a hint. How to write one is
-[`hints.md`](./hints.md); these entries are the inventory.
-
-### `hint-plan.ts` — the plan-accumulation loop
-
-Reach for it when a hint outside the description takes one forced firing at
-a time; a described game's plan loop is the engine's.
-`deduceHintPlan` is the loop "while unfinished, ask for the next forced
-firing, apply it, record it". The rung order, the reason type and the
-sentences stay the game's. It takes a `planCap`, which bounds what the
-player is shown, and a `StepBudget`, which bounds non-termination.
-Exemplar: `engine/fill/sequence/hint.ts`.
-
-`showable(board, firing)` hides a firing, and the result's `hidden` counts
-them ([`hints.md`](./hints.md) § "Show only what the board does not
-already say").
-
-### `described-hint.ts` — what a hint reads off a firing
-
-A game's own hint over its ladder's firings reads them here: `spokenOf`
-what a firing says, `techniqueOf` its technique and `premiseOf` what its premise reads; `SuppliedHooks` types the
-hooks a game writes for what its techniques declare `supplied`, and
-`DEFAULT_PLAN` is the plan length unless a game sets its own. The `says`
-block is in [`descriptions.md`](./descriptions.md).
-
-### `described-firing-hint.ts` — a described game's hint, a step a firing
-
-`describedFiringHint` builds the hint of a
-game whose step is a firing: one step decides every cell the firing does, and
-`hint.keepTrack` shrinks it as the player makes some (`hint-track.ts`). The
-game gives the walk, how a fact is its highlights' target and the move that
-makes some, and a sentence a technique, which an `arms` technique reads by
-`spoken.arm`. It returns the hint's part (`plan`, `judgeMove`, `keepTrack`,
-`refreshStep`) as `hint`, which the game spreads, and `rulesOut` beside it.
-Where the answer's elements are not squares, `elements` names each by a point
-and gives the kind its ring is drawn on: the fill engine names an edge by its
-half-grid point, rings it as `ASKED_EDGE` (`fill/marks.ts`, drawn by
-`fill/render/sites/edge-rings.ts`) and clicks it there; the marks a step
-reasons from stay squares. Exemplar: `engine/fill/hint.ts`.
-
-### `tie-steps.ts` — where a hint places the ties its steps cite
-
-A firing that ties two squares (`play.tie`) is a step of its own
-(`described-firing-hint.ts` makes it), shown only where a later step cites the
-tie. `tieWalk` keeps each as the walk goes and `placeTies` puts it before the
-first step that cites it, or where the walk found it once its sentence has
-expired.
-
-### `glance.ts` — marks a board shows at a glance, and asking for a deeper one
-
-`glanceWalk` turns a ladder whose player draws marks as notes into the walk a
-hint takes: the description's `play.glance` techniques are read once on the
-drawn marks before each firing (the walk's `settle`), and stand in the ladder
-as asks that offer a deeper mark only where it lets a technique above them
-fire, one before each `play.askBefore` technique and one at the end. The fill
-hint builds it from the description; Tents is the first to declare one.
-
-### `carried.ts` — the lines a step draws because the rules carry them on
-
-Reach for it where a rule, not a deduction, takes a drawn line further, so
-that a step a square would teach nothing. The description names the ladder's
-techniques in `play.carries`, each with what it adds to the step's move;
-`carrier` runs them for what a firing opens and nothing the board already
-offered, and `described-firing-hint.ts` folds their lines into the step.
-
-### `move-judge.ts` — whether the player's last move followed from the board
-
-The pieces a builder's `judgeMove` is made of: the facts a move made, read
-from the marks before and after it; whether walked marks hold each; which
-techniques made it, direct or chained; and the one table of words a verdict
-names them in (`verdictOf`). `describedFiringHint`, `describedEdgeHint`
-and the candidate plan (`candidate-judge.ts`) drive them
-through `judgeByWalk` with an aimed walk. A game whose hint walks the ladder
-from its own code passes its marks and its aimed walk to `judgeWalked`
-(`docs/hints.md` § "Judging the last move").
-
-### `described-rules-out.ts` — `Game.rulesOut` from the description
-
-`describedFiringHint` returns `rulesOut` where its spec has the module's
-`RULES_OUT`: the named techniques' conclusions whose firing reads a square the
-move placed, brought as one move. The game writes no `bring`
-(`descriptions.md` § "What a placement rules out").
-
-### `described-edge-hint.ts` — the same, where the answer is on the edges
-
-`describedEdgeHint` is the shape for a game whose facts are on edges, a step a
-firing: it walks from the board's own tier, caps the plan, names the kind from
-the technique and arm, and calls the game's `step` with the marks before and
-after the firing, to make the move and highlights from. A game whose words
-read the firing's premise itself gives one `say` for every technique, and the
-squares a premise reads are the description's `marks.reads`; the `reads` hook
-is for what no term names. The plan's length is the engine's unless a game states
-its own reason. Keep-track is the game's, `trackTargets` where its step names
-its targets; a step reached a little at a time toward a count (a bridge a
-drag, a dot a press) judges progress itself.
-
-### `apart-by-position.ts` — two things of one name, told apart
-
-Reach for it when a sentence names two clues of one value.
-`apartByPosition(things, at, name)` names each thing a sentence points at
-when two would get the same words ("the upper 3", "the lower 3"). Build it
-over every such thing the one sentence names. Exemplar:
-`engine/hint/stated.ts`. See [`hints.md`](./hints.md) § "Name a square by its
-value".
-
-### `rival-judging.ts` — what a searched move's rivals let it say
-
-Reach for it when a hint says something about the other moves.
-`judgeRivals(rivals, allowance, judge)`: the game judges each rival of the
-move its hint offers as finishing, lost or unsettled, within one allowance
-counted in positions, and gets back the verdicts and the claim they allow,
-each with the relation its sentence must use. **The relation that says "so"
-over a searched move's rivals (`RivalsLost`) is made only here.** A game
-whose rivals are ruled out by a deduction or a rule judges them through it
-too. The judge, the search behind it and what to say when nothing is
-settled stay the game's. Exemplar: `position/planners/finishes.ts`. See
-[`hints-search.md`](./hints-search.md) § "Judge the rivals of a searched move".
-
-### `best-by.ts` — the best of equal moves, and whether it is best alone
-
-Reach for `bestBy` where a hint chooses among equally good moves by a
-secondary measure, and where its sentence claims the chosen one is the most
-or the fewest of something: `alone` says no other ties it, so the claim is
-true. Exemplar: Ball Sort's room, in `position/planners/reaches.ts`.
 
 ### `search-outcome.ts` — what a budgeted search for a line established
 
@@ -2322,136 +2431,6 @@ ordered search where ties are many.
 Exemplars: `position/planners/finishes.ts` (in place, one try) and `position/planners/clears.ts`
 (a new board a move, with restarts).
 
-### `candidate-hint.ts` — candidate-elimination plan plumbing
-
-Reach for it when your hint strikes pencil notes. These are the pure
-helpers of a pencil-notes game's hint: `nakedSingles`,
-`emitObviousCleanStep`, `Reach` and `regionReach` (what a placed value
-rules out), `isCandidateMove` and the shared moves, `valuesOf` (the values
-a strike names), `evidenceOf` (what a step's words outline and stripe),
-`populateThenClean`, and `keepCandidateHintTrack` and
-`refreshCandidateHintStep`. A board scan reads
-`grid.length`, so a board need not be square; `w` is only the row stride.
-Exemplar: `engine/fill/candidates.ts`, for every born game that keeps
-notes.
-
-- **`NoteEncoding.all(i)` must agree with the game's own fill-all move.**
-  It is the full note set of a blank cell, per cell, for a game whose notes
-  are bounded by something other than the board's order. Where they
-  disagree, the plan teaches strikes on notes the player never had.
-- **`CandidateReading`** names the two readings of a blank cell with no
-  notes; `DEFAULT_CANDIDATE_READING` is the convention. `impliedNotes` is
-  the implicit one as a board, and `fillAllNotes` what a fill-all puts in a
-  cell. See [`hints-candidates.md`](./hints-candidates.md) § "Two readings
-  of an unmarked cell".
-- **A Latin game's `executeMove` routes the three note moves to
-  `applyNoteMove`** and does not restate the bit arithmetic. A board whose
-  fill-all is not every value `1..w` passes the `NoteEncoding` that says
-  what it is (the fill board's, each cell's domain).
-
-### `entry-mistakes.ts` — Check & Save for one value or a set of marks per cell
-
-`entryMistake(board, i)` judges one cell of a board whose player places one
-value per cell or pencils candidates there. A wrong entry is a `cell`
-mistake; a blank cell whose non-empty marks leave out its answer is a `note`
-mistake. The caller supplies the solved answer, the entry array, the note
-array where there is one, the note bits as its `NoteEncoding` declares them
-and a blank cell's spelling (`empty`). **The note half is what makes a
-candidate hint sound**: the hint reasons from the marks, so it must refuse on
-a mark set without its cell's answer. Exemplar: `src/engine/fill/answer.ts`.
-
-### `candidate-plan.ts` — the candidate-elimination plan and its walk
-
-Reach for it when you write a notes game's `buildSteps`.
-`runCandidatePlan` is a pencil-notes game's whole `buildSteps` walk: the
-singles the notes show, then the game's rungs, populate and the obvious
-clean, a placement's cull, and each next firing taken through a
-`HintFrontier`. A rung returns firings as legs and the walk builds every
-step. `techniqueRung` makes a technique of the game's ladder a rung run on
-the notes, gated by its place in the ladder and the board's tier. The game
-supplies its rungs, regions and words; the walk itself is
-`candidate-walk.ts`'s, which no game imports. See
-[`hints-candidates.md`](./hints-candidates.md) § "What every game does".
-
-- **Its `reading` is the player's.** Under the implicit one there is no
-  populate, and a firing first writes the notes of every note-less cell its
-  premise reads.
-- **`buildSteps` hands its plan the prefs' `judging`**, and the game wires
-  `judgeMove` as `candidateJudge` over the same `buildSteps`.
-
-### `candidate-judge.ts` — a notes game's last move, judged by its plan
-
-`candidateJudge(before, after, ui, buildSteps)` is the `judgeMove` of a game
-whose hint is `candidateHint`: the plan walked from `before` under the
-player's preferences, aimed at the move's facts. See
-[`hints.md`](./hints.md) § "Judging the last move".
-
-### `latin-hint.ts` — regions and the reasons of a single
-
-Reach for it when a game's hint narrates a single. `CellRegion` is a
-region a value may not repeat in, `RowColRegion` one of a Latin square's two,
-and `SingleWhy` the kind of single the walk read off the notes (naked,
-hidden in a region, or a note-less cell whose regions hold every other
-value), which `singleReasonOf` names for a row/column game. The sentences
-are `hint-text.ts`'s.
-
-### `latin-notes.ts` — a Latin ladder run on the player's notes
-
-Reach for it when a Latin game's hint deduces from the notes.
-`latinStrikeRungs` makes the library's set, fish and wing rungs of a plan
-that runs the game's ladder on the notes, so the game writes legs
-only for its own techniques; `byCell` cuts a firing a leg a cell, for a
-game whose sentence names one cell's notes, and `byWrittenCell` a leg each
-only for the cells with no notes written, the rest in one, for a walk
-under the implicit reading. Exemplar: a born board's walk builds its rungs
-so from its description (`src/engine/fill/candidates.ts`).
-
-### `stated.ts` — a step's words as its description states them
-
-Read it when a technique states `look`, `follows` or `move` in its
-description. `stated-clauses.ts` is the clause grammar, which the compiler
-checks a description's clauses with, and `stated.ts` renders a clause over
-what a firing says into `hint-words.ts` references. A step a description
-declares under `steps` is spoken through `step-voice.ts`, which the compiled
-module binds as `voice`. See [`descriptions.md`](./descriptions.md) § "A
-firing's reason is built from its binding".
-
-### `callouts.ts` — the parts pointed out on a solved example
-
-Speaks a description's `help.callouts` as sentences whose references mark the
-board. Both factories wire `Game.callouts` with it, each cell drawn on `CELL`.
-A sort the renderer draws its own way gets a `drawn` entry, a
-`drawnAs(kind, at)`, `at` being `squareAt` where the kind's element is the
-square's place (Net's tiling is not as wide as its board), or a
-`byIndex(kind)` where it is the index itself. A fill game with no `Game.rules`
-passes a `describedRules` made for it alone (Guess). A planning game's go
-through `positionCallouts`, from its board's rules and its state as a
-position. See
-[`help-pages.md`](./help-pages.md) § "A game's page".
-
-### `hint-text.ts` — the sentences several games share
-
-Read it when another game already says your sentence. It is the engine's
-half of the hint-text convention; a game's own sentences are
-its description's. Nothing here decides which sentence fires. See
-[`hints.md`](./hints.md) § "The sentences live in the description".
-
-- `narrateLatinReason` and `latinPremise`, for the row/column games
-  (normative: `engine-candidate-hints`, "A shared narrator for generic Latin
-  placements and strike premises").
-- `confinedPremise`, for one value confined across several lines.
-- `populateText`, `cleanObviousText`, the `Premise` a strike's words are,
-  the `Conclusions` the walk ends it with (`candidateConclusions`) and the
-  `LatinVocab` a value is spoken in.
-- The list joiner `joinWith`.
-
-### `hint-reference.ts` — whether a reference names its mark
-
-Nothing to call from a game: the describe compiler asks `judge` of every
-reference a description states, and the hint-quality walk asks
-`referenceDefects` of every step it visits. See
-[`hints.md`](./hints.md) § "Keep the narration terse".
-
 ### `slide-planner.ts` — sliding-permutation search
 
 Reach for it when the player slides tiles toward one arrangement. It
@@ -2472,13 +2451,22 @@ before appended. Measured, it is several times faster than a string key in
 a `Map`. Exemplars: `position/planners/gathers.ts`,
 and the exact search in `slide-planner.ts`.
 
-### `pencil-prefs.ts` — shared pencil `GamePref` declarations
+### `permutation-planner.ts` — a staged plan over any permutation moves
 
-Reach for it when a notes game declares preferences. It holds the
-factories for the sticky-pencil, keep-highlight and hint-notes
-(`candidateReadingPref`) preferences, each constrained to a `Ui` field, so
-a game without the field fails to compile. The auto-pencil preference takes
-its sentence from the game, because its label names the game's regions.
+Reach for it when every move permutes the cells the same way whatever the
+board holds (and may turn the pieces it moves), and the hint should place
+pieces in reading order, keeping the finished ones. The game supplies its
+generator moves as `Effect`s (a described game's are its compiled moves', by
+`moveEffect`; `effectOf` runs a move function on an identity board), the
+board and the finished board; `planByStage` returns
+segments whose `roles` name each move's part in a technique for the
+narration, which `permutation-parts.ts` reads off a run's own moves (a tuck,
+a cycle, a lining up, a twist, a swap). Move `2i` is generator `i` and
+`2i + 1` undoes it. Pieces that share a value are interchangeable. A move that
+depends on the board, such as Fifteen's gap, does not fit. A described game
+plans by it through the planner `stages`
+([`position/planners/stages.ts`](../src/engine/position/planners/stages.ts)), which is
+the exemplar.
 
 ## `midend/` — what drives a game
 

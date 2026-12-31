@@ -9,9 +9,9 @@ import * as doubling from "../../../generated/engine/testing/fixtures/doubling/d
 import { DESC_NO_SOLUTION, descVerdict, loadDesc } from "../../contract/desc-error.ts";
 import { randomNew, randomUpto } from "../../random/index.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
-import type { PositionRules } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
 import { positionGame } from "../game.ts";
+import type { PositionRules } from "../position-runtime.ts";
 import { splitBoard } from "../split-deal.ts";
 import { merger } from "./merges.ts";
 

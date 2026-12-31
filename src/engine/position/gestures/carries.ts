@@ -2,11 +2,11 @@
  * (`hold.ts`). */
 
 import { drag } from "../../input/hint-gesture.ts";
-import type { Layers } from "../../solve/position-runtime.ts";
 import type { NamedMove, PositionState } from "../board.ts";
 import { holdInput } from "../hold.ts";
 import { type CarryingMove, onlyAxis } from "../journey.ts";
 import type { AxisOf } from "../pieces.ts";
+import type { Layers } from "../position-runtime.ts";
 import {
   COMPILED_ALONE,
   type GestureGame,

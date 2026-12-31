@@ -23,12 +23,12 @@
 import { GAME_OVER } from "../../contract/hint-refusal.ts";
 import type { Relation } from "../../contract/hint-words.ts";
 import { judgeRivals } from "../../hint/rival-judging.ts";
-import type { SearchOutcome, Unfinished } from "../../hint/search-outcome.ts";
-import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import { OCTANTS } from "../../input/octants.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import { COMPASS } from "../planners.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
+import type { SearchOutcome, Unfinished } from "../search/search-outcome.ts";
+import { searchRefusal, solveBySearch } from "../search/search-outcome.ts";
 import type { Builder } from "./planner.ts";
 
 /** The move `tours` plans, the game's one; its binders, the token's cell

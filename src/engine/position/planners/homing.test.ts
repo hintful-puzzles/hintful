@@ -12,11 +12,11 @@ import { stepMarks } from "../../contract/hint-words.ts";
 import { NO_SOLUTION } from "../../contract/solve-failure.ts";
 import { randomNew, randomUpto } from "../../random/index.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
-import type { PositionRules } from "../../solve/position-runtime.ts";
 import { seeded } from "../../testing/dealt.ts";
 import { bindingDefects } from "../../testing/hint-binding.ts";
 import { arranged } from "../arrange-deal.ts";
 import { positionGame } from "../game.ts";
+import type { PositionRules } from "../position-runtime.ts";
 import { pieceKind } from "../tiles.ts";
 import { homingLine, homingStep } from "./homing.ts";
 

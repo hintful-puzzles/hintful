@@ -11,7 +11,6 @@
  */
 
 import { BucketQueue } from "../board/bucket-queue.ts";
-import type { SearchOutcome } from "../hint/search-outcome.ts";
 import {
   beside,
   type Floor,
@@ -21,6 +20,7 @@ import {
   WAYS,
   wayBetween,
 } from "./movers.ts";
+import type { SearchOutcome } from "./search/search-outcome.ts";
 
 /** The floor under the slides that bring the marked mover from each square to
  * `goal`, -1 where none could. */

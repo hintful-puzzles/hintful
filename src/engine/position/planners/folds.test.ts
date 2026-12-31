@@ -13,10 +13,10 @@ import * as combining from "../../../generated/engine/testing/fixtures/combining
 import { tierNameOf } from "../../contract/difficulty.ts";
 import { CELL, stepMarks } from "../../contract/hint-words.ts";
 import { randomNew } from "../../random/index.ts";
-import type { PositionRules } from "../../solve/position-runtime.ts";
 import { cardsPosition } from "../cards-deal.ts";
 import { positionGame } from "../game.ts";
 import { BUTTON } from "../pick-input.ts";
+import type { PositionRules } from "../position-runtime.ts";
 import { folder } from "./folds.ts";
 
 const fixture = positionGame("combining", combining);

@@ -4,8 +4,7 @@
  * paints red, read off the violations its `rules` report.
  */
 
-import type { RulesOf } from "../contract/rules.ts";
-import type { BreachLabel, Violation } from "../solve/describe-runtime.ts";
+import type { BreachLabel, RulesOf, Violation } from "../contract/rules.ts";
 
 export interface LiveErrors {
   /** Per element of the answer, cell or edge: 1 where a violation other

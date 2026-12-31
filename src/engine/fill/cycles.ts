@@ -7,14 +7,8 @@
 
 import { type HintTrackVerdict, UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
-import {
-  candidateGesture,
-  isCandidateMove,
-  type Mark,
-} from "../hint/candidate-hint.ts";
 import { click, key, markAllPress, type PointerAction } from "../input/hint-gesture.ts";
 import { LEFT_BUTTON, PENCIL_MODE_BUTTON, RIGHT_BUTTON } from "../input/pointer.ts";
-import type { NoteTakingUi } from "../mechanics/note-taking-cell.ts";
 import { joinToward } from "../render/piece.ts";
 import type { Partition } from "../solve/describe-runtime.ts";
 import {
@@ -23,8 +17,14 @@ import {
   type LadderedFillModule,
   spaceOf,
 } from "./board.ts";
+import {
+  candidateGesture,
+  isCandidateMove,
+  type Mark,
+} from "./candidates/candidate-hint.ts";
 import { applyEdit, type Edit, wholeWrites } from "./edit.ts";
 import { boardGlyphs } from "./glyphs.ts";
+import type { NoteTakingUi } from "./note-taking-cell.ts";
 import { type FillMove, markAll } from "./notes.ts";
 import {
   type Button,

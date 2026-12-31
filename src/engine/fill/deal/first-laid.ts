@@ -4,10 +4,10 @@
  * (`samplers.ts`).
  */
 
+import { SET_BLACKS_SYMM } from "../../board/symmetry.ts";
 import { retryLimit } from "../../contract/retry-limit.ts";
 import { isOn, settingOf, symmetryOf } from "../../game-id/settings/settings.ts";
 import { placeSymmetricBlacks } from "../../generate/symmetric-blacks.ts";
-import { SET_BLACKS_SYMM } from "../../generate/symmetry.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import type { FillDeal, FillParams } from "../game-id.ts";
 import { type FirstCells, rampedShare } from "../sample.ts";

@@ -15,8 +15,6 @@ import { validateDesc } from "../contract/desc-error.ts";
 import { type HintStep, UI_UPDATE } from "../contract/game.ts";
 import { CELL, stepMarks } from "../contract/hint-words.ts";
 import type { Color, Point } from "../contract/types.ts";
-import type { CandidateReading } from "../hint/candidate-hint.ts";
-import { isCandidateMove } from "../hint/candidate-hint.ts";
 import {
   CURSOR_LEFT,
   CURSOR_RIGHT,
@@ -32,6 +30,8 @@ import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
+import type { CandidateReading } from "./candidates/candidate-hint.ts";
+import { isCandidateMove } from "./candidates/candidate-hint.ts";
 import { fillGame } from "./game.ts";
 import type { FillHint } from "./hint.ts";
 import type { FillMove } from "./notes.ts";

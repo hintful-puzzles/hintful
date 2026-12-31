@@ -9,14 +9,14 @@
 
 import { describe, expect, it } from "vitest";
 import * as emptying from "../../generated/engine/testing/fixtures/emptying/emptying.compiled.ts";
-import type { CandidateMove } from "../hint/candidate-hint.ts";
-import { isCandidateMove } from "../hint/candidate-hint.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, newBoard, paramSpaceOf, spaceOf } from "./board.ts";
+import type { CandidateMove } from "./candidates/candidate-hint.ts";
+import { isCandidateMove } from "./candidates/candidate-hint.ts";
 import { refusalOf } from "./deal/accept.ts";
 import { dealContext } from "./deal/context.ts";
 import { hideOf } from "./deal/hide.ts";

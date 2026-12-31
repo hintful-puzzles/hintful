@@ -8,10 +8,10 @@ import { describe, expect, it } from "vitest";
 import * as gliding from "../../generated/engine/testing/fixtures/gliding/gliding.compiled.ts";
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import { seeded } from "../testing/dealt.ts";
 import type { PositionState } from "./board.ts";
 import { positionGame } from "./game.ts";
+import type { Layers } from "./position-runtime.ts";
 import { farthest, type Sprinkle, sprinkled, sprinkleRoom } from "./sprinkle.ts";
 
 const game = positionGame("gliding", gliding);

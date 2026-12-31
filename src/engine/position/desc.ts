@@ -7,7 +7,7 @@ import type { DescParse } from "../contract/desc-error.ts";
 import { readDesc } from "../game-id/desc-reader.ts";
 import { type EntryIn, segmentCodec } from "../game-id/segments.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
-import type { Layers } from "../solve/position-runtime.ts";
+import type { Layers } from "./position-runtime.ts";
 import { at } from "./segments/at.ts";
 import { bits } from "./segments/bits.ts";
 import { blank } from "./segments/blank.ts";

@@ -10,8 +10,8 @@ import type { TargetGeometry } from "../contract/target-verbs.ts";
 import type { Point } from "../contract/types.ts";
 import { stepToNearest } from "../input/nearest-step.ts";
 import type { GridCursor } from "../input/pointer.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
+import type { Layers } from "./position-runtime.ts";
 import {
   pointAlong,
   STICKS_SIDE,

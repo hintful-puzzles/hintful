@@ -1,6 +1,6 @@
 /**
  * The hint of a board of numbers that keeps notes (`play.notes`): the shared
- * candidate walk (`engine/hint/candidate-plan.ts`), built from the compiled
+ * candidate walk (`engine/fill/candidates/candidate-plan.ts`), built from the compiled
  * module, so a game writes none of its steps (`docs/hints-candidates.md`
  * § "What every game does").
  * The walk reads the player's notes where the mistake check vouches for them,
@@ -24,36 +24,7 @@
 import type { Game, HintStep } from "../contract/game.ts";
 import { CELL, type Narration, type Sentence } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
-import {
-  type CandidateHighlights,
-  type CandidatePlanPrefs,
-  type CandidatePrefsUi,
-  candidateHint,
-  isCandidateMove,
-  keepCandidateHintTrack,
-  type Mark,
-  NOTES_RUNGS,
-  refreshCandidateHintStep,
-  valuesOf,
-} from "../hint/candidate-hint.ts";
-import { candidateJudge, type RungNames } from "../hint/candidate-judge.ts";
-import {
-  type Firing,
-  type NotesLadder,
-  type PlanRung,
-  runCandidatePlan,
-  strikesOf,
-  techniqueRung,
-} from "../hint/candidate-plan.ts";
-import { candidateConclusions, type LatinVocab } from "../hint/hint-text.ts";
-import type { GenericLatinReason } from "../hint/latin-hint.ts";
-import {
-  byCell,
-  byWrittenCell,
-  LIBRARY_STRIKES,
-  latinStrikeRungs,
-} from "../hint/latin-notes.ts";
-import { type Clauses, statedParts, statedSentence } from "../hint/stated.ts";
+import { type StatedKinds, statedParts, statedSentence } from "../hint/stated.ts";
 import type { StepTable, StepType } from "../hint/step-voice.ts";
 import { CellMarks } from "../solve/cell-marks.ts";
 import { type GridSpace, PLACE } from "../solve/describe-runtime.ts";
@@ -67,7 +38,27 @@ import {
   spaceOf,
   writesRows,
 } from "./board.ts";
-import { type FillRegion, regionsOf } from "./candidate-regions.ts";
+import {
+  type CandidateHighlights,
+  type CandidatePlanPrefs,
+  type CandidatePrefsUi,
+  candidateHint,
+  isCandidateMove,
+  keepCandidateHintTrack,
+  type Mark,
+  NOTES_RUNGS,
+  refreshCandidateHintStep,
+  valuesOf,
+} from "./candidates/candidate-hint.ts";
+import { candidateJudge } from "./candidates/candidate-judge.ts";
+import {
+  type Firing,
+  type NotesLadder,
+  runCandidatePlan,
+  strikesOf,
+  techniqueRung,
+} from "./candidates/candidate-plan.ts";
+import { type FillRegion, regionsOf } from "./candidates/candidate-regions.ts";
 import {
   lastWords,
   noteWords,
@@ -79,11 +70,19 @@ import {
   vocabOf,
   type WalkRegions,
   walkWords,
-} from "./candidate-words.ts";
+} from "./candidates/candidate-words.ts";
+import { candidateConclusions, type LatinVocab } from "./candidates/hint-text.ts";
+import type { GenericLatinReason } from "./candidates/latin-hint.ts";
+import {
+  byCell,
+  byWrittenCell,
+  LIBRARY_STRIKES,
+  latinStrikeRungs,
+} from "./candidates/latin-notes.ts";
 import { pressTrack } from "./cycles.ts";
 import { wholeWrites } from "./edit.ts";
 import { emptyOf } from "./glyphs.ts";
-import { type FillMove, reachOf } from "./notes.ts";
+import { type FillMove, fullNotesOf, reachOf } from "./notes.ts";
 import { recordPoint } from "./record-list.ts";
 import { slotPoint } from "./slots.ts";
 import { capsOf, ladderOf } from "./solving.ts";
@@ -111,12 +110,7 @@ export interface CandidateFillModule extends LadderedFillModule {
    * `id.arm` where an arm splits its steps. */
   readonly SAYS_KINDS?: readonly string[];
   /** The words each of the description's own techniques states, by kind. */
-  readonly STATED?: Readonly<
-    Record<
-      string,
-      { readonly step?: readonly Clauses[]; readonly fact?: readonly Clauses[] }
-    >
-  >;
+  readonly STATED?: StatedKinds;
   /** The description's `steps`, among them the walk's it words. Their terms
    * are each step's own, which no one type over every step admits. */
   readonly STEPS?: StepTable<Readonly<Record<string, UntypedStep>>>;
@@ -230,7 +224,7 @@ export function candidateFill<Ui extends CandidatePrefsUi>(
   const { cx, ownKinds, libraryKinds, walkRungs } = candidateCx(module, tierOf);
   const buildSteps = (board: FillBoard, prefs: CandidatePlanPrefs) =>
     candidateSteps(cx, board, prefs);
-  const names = (module.NAMES ?? {}) as RungNames<string>;
+  const names = module.NAMES ?? {};
   return {
     plan: (board, _aux, ui) => candidateHint(board, ui ?? uiOf(board), buildSteps),
     judgeMove: (before, after, ui) =>
@@ -341,7 +335,7 @@ function ownLegs(
   f: LadderFiring,
   on: { readonly sp: GridSpace; readonly board: FillBoard },
   written: ArrayLike<number>,
-): Firing<Reason> {
+): Firing {
   const o = ownFiring(module, id, f, on);
   const places = placingLegs(o);
   if (places.length > 0) {
@@ -471,7 +465,7 @@ function ownMarks(
 function placingLegs(o: OwnFiring) {
   const { f, kind, reads } = o;
   const placed = new Set<number>();
-  const legs: Extract<Firing<Reason>[number], { place: Mark }>[] = [];
+  const legs: Extract<Firing[number], { place: Mark }>[] = [];
   for (let k = 0; k < f.facts.length; k += 3) {
     if (f.facts[k] !== PLACE) continue;
     // A row's fact and a column's may both place one cell.
@@ -496,7 +490,7 @@ function placingLegs(o: OwnFiring) {
 }
 
 /** The legs of a firing that strikes, each worded by its look. */
-function strikeLegs(o: OwnFiring, written: ArrayLike<number>): Firing<Reason> {
+function strikeLegs(o: OwnFiring, written: ArrayLike<number>): Firing {
   const { kind, reads, split, w } = o;
   const strikes = strikesOf(o.f, w);
   const legs =
@@ -542,7 +536,6 @@ function notesLadder(
       m.striking = ladder.striking;
       return m;
     },
-    enc: { values: 31 - Math.clz32(domain) },
   };
 }
 
@@ -591,7 +584,7 @@ function candidateSteps(
   cx: CandidateCx,
   board: FillBoard,
   { autoClean, reading, judging }: CandidatePlanPrefs,
-): HintStep<FillMove, CandidateFillHint, string>[] {
+): HintStep<FillMove, CandidateFillHint>[] {
   const { module } = cx;
   const sp = spaceOf(module, board);
   const w = board.w;
@@ -601,15 +594,15 @@ function candidateSteps(
   const repeat = module.repeatOf?.(sp, board.dealt) ?? null;
   const on = notesLadder(cx, board, { sp, grid, repeat });
   const empty = emptyOf(module, sp, board.dealt);
-  const out: HintStep<FillMove, CandidateFillHint, PlanRung<Reason>>[] = [];
+  const out: HintStep<FillMove, CandidateFillHint>[] = [];
   const regions = regionsOf(module, board, sp);
   const voice = voiceOf(cx, board, regions);
-  runCandidatePlan<Reason, FillRegion>({
+  runCandidatePlan({
     w,
     steps: out,
     grid,
     pencil,
-    enc: { values: on.enc.values, all: (c) => module.domainOf(sp, board.dealt, c) },
+    full: fullNotesOf(module, board),
     reach: reachOf(module, board, grid),
     alsoPlaces: (c, n) => wholeWrites(module, board, c, n),
     // The empty square is placed by the description's techniques, which say
@@ -623,7 +616,6 @@ function candidateSteps(
     ...(module.play?.fullNotes === true ? { autoPlace: true } : {}),
     reading,
     ...(judging === undefined ? {} : { judging }),
-    label: "fill candidate plan",
     regionsOf: (x, y) => regions[y * w + x],
     singleReason: (n, why) => singleReason(n, why, w),
     placeWords: (m, reason, continues) =>
@@ -640,16 +632,14 @@ function candidateSteps(
       ...cx.own
         .filter((id) => on.ladder.entries.some((e) => e.id === id))
         .map((id) =>
-          techniqueRung<Reason>(
+          techniqueRung(
             on,
             id,
-            (f, _shown, written) => ownLegs(module, id, f, { sp, board }, written),
+            (f, written) => ownLegs(module, id, f, { sp, board }, written),
             { leads: module.techniques[id]?.leads === true },
           ),
         ),
-      ...latinStrikeRungs<Reason, CellMarks>(on, w, (marks, written) =>
-        byWrittenCell(marks, written, w),
-      ),
+      ...latinStrikeRungs(on, w),
     ],
   });
   return out;
@@ -657,5 +647,3 @@ function candidateSteps(
 
 /** The value a unit may hold more than once, where the board has one. */
 export type Repeat = ReturnType<NonNullable<CandidateFillModule["repeatOf"]>> | null;
-
-export type PlanOf = Parameters<typeof runCandidatePlan<Reason, FillRegion>>[0];

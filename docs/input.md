@@ -558,7 +558,7 @@ lands on it and what it holds, and drives the drag with `beginSweep`,
   reads the wrong array typechecks and drags nothing.
 
 Exemplars: the fill engine's done marks
-([`engine/fill/clues-done.ts`](../src/engine/fill/clues-done.ts)); `crossDrag` in [`engine/mechanics/line-drawing.ts`](../src/engine/mechanics/line-drawing.ts).
+([`engine/fill/clues-done.ts`](../src/engine/fill/clues-done.ts)); `crossDrag` in [`engine/fill/trace/line-drawing.ts`](../src/engine/fill/trace/line-drawing.ts).
 
 ## Keyboard cursors
 
@@ -698,7 +698,7 @@ never on the exact press code (§ "A touch hold arrives as the right button").
 ### The line drag
 
 **Where the player draws lines along the edges between squares by dragging
-through them, declare `LineRules` and write no input.** `engine/mechanics/line-drawing.ts`
+through them, declare `LineRules` and write no input.** `engine/fill/trace/line-drawing.ts`
 is the whole input: the drag, the click on an edge, the right button's cross
 sweep and the keys. Its header says what each does, and `LineRules`' doc
 comments say what a game declares: three facts, and two more where it needs

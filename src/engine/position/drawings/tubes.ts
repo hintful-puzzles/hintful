@@ -3,8 +3,8 @@
 
 import { gridText } from "../../board/grid-text.ts";
 import { FREE_NAMES } from "../../color/colors.ts";
-import type { Layers } from "../../solve/position-runtime.ts";
 import { MOST_COLORS } from "../colors-draw.ts";
+import type { Layers } from "../position-runtime.ts";
 import {
   newTubesDrawState,
   type OwnColors,

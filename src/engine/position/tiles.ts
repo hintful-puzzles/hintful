@@ -26,7 +26,6 @@ import {
   type WinTone,
   winSlot,
 } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import {
@@ -38,6 +37,7 @@ import {
   type SlidingLines,
 } from "./line-draw.ts";
 import { arrowPlaces } from "./line-slide.ts";
+import type { Layers } from "./position-runtime.ts";
 import { arrowBorder, border, type PositionDrawState } from "./render.ts";
 
 /** What a board of tiles draws. */

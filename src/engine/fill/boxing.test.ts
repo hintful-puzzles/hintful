@@ -7,9 +7,9 @@
 import { describe, expect, it } from "vitest";
 import * as boxing from "../../generated/engine/testing/fixtures/boxing/boxing.compiled.ts";
 import type { HintStep } from "../contract/game.ts";
-import type { CandidateReading } from "../hint/candidate-hint.ts";
 import { seeded } from "../testing/dealt.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
+import type { CandidateReading } from "./candidates/candidate-hint.ts";
 import type { CandidateFillHint } from "./candidates.ts";
 import { fillGame } from "./game.ts";
 import type { FillHint } from "./hint.ts";

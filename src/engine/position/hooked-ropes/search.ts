@@ -5,7 +5,7 @@
  */
 
 import { BucketQueue } from "../../board/bucket-queue.ts";
-import type { SearchOutcome } from "../../hint/search-outcome.ts";
+import type { SearchOutcome } from "../search/search-outcome.ts";
 import { freeRopes, type HookedBoard } from "./board.ts";
 import {
   type EndMove,

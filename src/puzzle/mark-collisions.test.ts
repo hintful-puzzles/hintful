@@ -16,9 +16,9 @@
 import { describe, expect, it } from "vitest";
 import "../generated/games.ts";
 import { COL_BACKGROUND } from "../engine/color/roles.ts";
+import { CHAIN_COLORS } from "../engine/fill/line-chains.ts";
 import type { FillPlay } from "../engine/fill/play.ts";
 import { COL_INK, fillPalette, fillSlots } from "../engine/fill/render/palette.ts";
-import { CHAIN_COLORS } from "../engine/mechanics/line-chains.ts";
 import {
   COL_EDGE,
   MOST_ROPES,

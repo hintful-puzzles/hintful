@@ -5,8 +5,8 @@ import { shuffle } from "../board/shuffle.ts";
 import { drawRejected } from "../contract/deal-census.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import type { RandomState } from "../random/index.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import { sorterBy } from "./planners/registry.ts";
+import type { Layers } from "./position-runtime.ts";
 import { boundsOf, type Dealing, type StartKind } from "./start.ts";
 
 /** The start a deal shuffles: layer `tubes` holds balls, a column a tube

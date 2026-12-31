@@ -6,7 +6,7 @@
 
 import type { Point } from "../contract/types.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 
 /** The move `carries`, which takes the piece of layer `pieces` whose first
  * cell is its binder `hold` one cell, toward that cell's neighbor `toward`. */

@@ -9,13 +9,6 @@
  * of a shortest line is a shortest one.
  */
 
-import {
-  type SearchOutcome,
-  searchRefusal,
-  solveBySearch,
-  type Unfinished,
-} from "../../hint/search-outcome.ts";
-import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "../board.ts";
 import {
   byWalks,
@@ -29,6 +22,13 @@ import {
 } from "../movers.ts";
 import { fewestSlides } from "../movers-search.ts";
 import type { PlannerFacts } from "../planners.ts";
+import type { Layers } from "../position-runtime.ts";
+import {
+  type SearchOutcome,
+  searchRefusal,
+  solveBySearch,
+  type Unfinished,
+} from "../search/search-outcome.ts";
 import { type Builder, cellOf, type Planner, type PlannerContext } from "./planner.ts";
 
 /** The move `brings` plans, the game's one; its binders, the mover's square and

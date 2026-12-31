@@ -47,11 +47,11 @@ import {
   type WinTone,
   winSlot,
 } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import { HOLD } from "./hold.ts";
 import type { PositionUi } from "./input.ts";
 import type { Axis } from "./journey.ts";
+import type { Layers } from "./position-runtime.ts";
 import { border, type PositionDrawState } from "./render.ts";
 
 /** What a board of pieces draws. */

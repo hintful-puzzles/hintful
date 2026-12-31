@@ -2,10 +2,10 @@
  * a ruleset, or a setting of the deal. */
 
 import type { GridType } from "../../board/grid/index.ts";
+import type { Symmetry } from "../../board/symmetry.ts";
 import { noSuchTier } from "../../contract/difficulty.ts";
 import type { ParamLabel } from "../../contract/game.ts";
 import type { OnlyOf, Ruleset } from "../../contract/types.ts";
-import type { Symmetry } from "../../generate/symmetry.ts";
 import { modifierItem } from "../modifier.ts";
 import { onlyWith } from "../only.ts";
 import { num, type ParamsSegment } from "../params-codec.ts";

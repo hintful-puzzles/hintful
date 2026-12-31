@@ -12,8 +12,8 @@
  * Escape or a typed value ends it.
  */
 
-import type { CandidateMove } from "../hint/candidate-hint.ts";
 import type { FillBoard } from "./board.ts";
+import type { CandidateMove } from "./candidates/candidate-hint.ts";
 import type { SetCellsMove } from "./notes.ts";
 
 /** A shape a drag selects, by the name a description gives it. */

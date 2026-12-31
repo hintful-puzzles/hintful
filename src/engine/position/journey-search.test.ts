@@ -6,10 +6,10 @@
 import { describe, expect, it } from "vitest";
 import * as hauling from "../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
-import type { PositionRules } from "../solve/position-runtime.ts";
 import { byRules, bySearch } from "../testing/journey-rules.ts";
 import type { CarryingMove } from "./journey.ts";
 import { journeySearch, type SearchBounds } from "./journey-search.ts";
+import type { PositionRules } from "./position-runtime.ts";
 
 const CARRYING: CarryingMove = hauling.play.gesture;
 

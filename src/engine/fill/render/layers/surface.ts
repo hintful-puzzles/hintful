@@ -9,13 +9,6 @@
 import { COL_ERROR } from "../../../color/roles.ts";
 import type { Rect } from "../../../contract/types.ts";
 import { regionFills } from "../../../generate/region-fill.ts";
-import {
-  type CellHighlight,
-  drawCellBackground,
-  HIGHLIGHT_ENTRY,
-  HIGHLIGHT_NONE,
-  HIGHLIGHT_NOTES,
-} from "../../../mechanics/note-taking-cell.ts";
 import { hatchPeriod } from "../../../render/hatch.ts";
 import {
   drawInsetWalls,
@@ -25,6 +18,13 @@ import {
 import { type WinTone, winSlot } from "../../../render/win-wave.ts";
 import type { Partition } from "../../../solve/describe-runtime.ts";
 import { type FillBoard, listOf, spaceOf } from "../../board.ts";
+import {
+  type CellHighlight,
+  drawCellBackground,
+  HIGHLIGHT_ENTRY,
+  HIGHLIGHT_NONE,
+  HIGHLIGHT_NOTES,
+} from "../../note-taking-cell.ts";
 import type { GridDrawState } from "../../render.ts";
 import { walledParts, walledPlayedWhole } from "../../walled.ts";
 import { COL_CELL, COL_GRID, type FillPalette } from "../palette.ts";

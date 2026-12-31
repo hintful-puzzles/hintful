@@ -6,13 +6,7 @@
 
 import { isClause, printClause } from "../language/narration.ts";
 import type { Recheck, Supposed } from "./compile-expr.ts";
-import type {
-  Definition,
-  MarkSort,
-  Says,
-  SuppliedKind,
-  Technique,
-} from "./description.ts";
+import type { Definition, MarkSort, Says } from "./description.ts";
 import { CompileError } from "./errors.ts";
 import type { Binder, Expr } from "./expr.ts";
 
@@ -169,31 +163,6 @@ export const isMask = (s: Sort): boolean => s.k === "set" && s.of.k === "num";
 export const isArray = (s: Sort): boolean => s.k === "set" && s.of.k !== "num";
 export const scalar = (s: Sort): boolean =>
   s.k === "num" || s.k === "elem" || s.k === "none";
-
-/** The sort a supplied term of a kind is checked as: an element or a set of
- * them is a cell's to the checker, which asks only that it be elements. */
-export function suppliedSort(kind: SuppliedKind): Sort {
-  const cell: Sort = { k: "elem", e: "cell" };
-  switch (kind) {
-    case "flag":
-    case "several":
-      return { k: "bool" };
-    case "number":
-      return { k: "num" };
-    case "element":
-      return cell;
-    case "elements":
-      return { k: "set", of: cell };
-  }
-}
-
-/** Whether the game supplies a term or mark a technique says. */
-export const supplies = (t: Technique): boolean =>
-  t.says?.variants.some(
-    (v) =>
-      v.terms.some((x) => x.supplied !== null && x.supplied !== "several") ||
-      v.marks.some((m) => m.expr === null),
-  ) ?? false;
 
 export function tsType(s: Sort): string {
   if (s.k === "bool") return "boolean";

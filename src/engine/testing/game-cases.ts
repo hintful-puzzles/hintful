@@ -102,7 +102,7 @@ import { type ColorsDraw, colorWordOf } from "../position/colors-draw.ts";
 const colored = (draw: object): draw is ColorsDraw => "colors" in draw;
 
 import { encodePosition, type PositionSegment } from "../position/desc.ts";
-import type { Layers } from "../solve/position-runtime.ts";
+import type { Layers } from "../position/position-runtime.ts";
 import { describeAbsentTiers, describeDealtTiers } from "./absent-tiers.ts";
 import { holdsDiffers } from "./case-fields.ts";
 import type { AnyGame } from "./enrollment.ts";

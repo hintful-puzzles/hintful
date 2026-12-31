@@ -1,7 +1,7 @@
 /**
  * How a fill board of numbers is played (`play.numbers`): its values are the
  * answer's domain, each typed into a selected cell by its key, the selection
- * being the note-taking cell's highlight (`mechanics/note-taking-cell.ts`),
+ * being the note-taking cell's highlight (`fill/note-taking-cell.ts`),
  * as every game whose player types numbers into cells has it. Where the
  * board keeps notes (`play.notes`), a right press selects a cell for notes,
  * the Marks key switches typing to notes, and a value typed may strike
@@ -17,12 +17,6 @@
 import { fromCoord } from "../../board/geometry.ts";
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
 import type { KeyLabel, Point } from "../../contract/types.ts";
-import {
-  type CandidateMove,
-  candidateGesture,
-  DEFAULT_CANDIDATE_READING,
-  isCandidateMove,
-} from "../../hint/candidate-hint.ts";
 import { click, key, type PointerAction } from "../../input/hint-gesture.ts";
 import { clearKey, colorKey } from "../../input/key-labels.ts";
 import {
@@ -38,14 +32,6 @@ import {
   stripModifiers,
 } from "../../input/pointer.ts";
 import { squareGrid, type TargetGeometry } from "../../input/target-verb.ts";
-import {
-  highlightIsOn,
-  noOpEntryResult,
-  noteEntryGesture,
-  pressNoteTakingCell,
-  releaseHighlightAfterEntry,
-  toggleNoteTakingMode,
-} from "../../mechanics/note-taking-cell.ts";
 import { pressedRaised } from "../../render/raised.ts";
 import {
   type Clues,
@@ -55,6 +41,12 @@ import {
   spaceOf,
   writesRows,
 } from "../board.ts";
+import {
+  type CandidateMove,
+  candidateGesture,
+  DEFAULT_CANDIDATE_READING,
+  isCandidateMove,
+} from "../candidates/candidate-hint.ts";
 import {
   type ClueSites,
   type DoneInput,
@@ -68,6 +60,14 @@ import { type FeatureInput, type FeatureSites, featureInput } from "../features.
 import type { FillParams } from "../game-id.ts";
 import { BALL_GLYPH, boardGlyphs, emptyOf, glyphsOf, waysOf } from "../glyphs.ts";
 import { type AlongInput, alongInput, arrowWay, NONE_HELD } from "../list-typing.ts";
+import {
+  highlightIsOn,
+  noOpEntryResult,
+  noteEntryGesture,
+  pressNoteTakingCell,
+  releaseHighlightAfterEntry,
+  toggleNoteTakingMode,
+} from "../note-taking-cell.ts";
 import { type FillMove, markAll } from "../notes.ts";
 import type { PartsAim } from "../parts/aim.ts";
 import type { FillPlay, FillUi } from "../play.ts";

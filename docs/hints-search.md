@@ -23,7 +23,7 @@ them.
    proof").
 2. Put the search in the game's `solver.ts`, budgeted in positions and never
    in time, returning a `SearchOutcome`
-   ([`engine/hint/search-outcome.ts`](../src/engine/hint/search-outcome.ts)): a line
+   ([`engine/position/search/search-outcome.ts`](../src/engine/position/search/search-outcome.ts)): a line
    that finishes, a proof that none does, or out of reach. A proof that none
    does goes through `searchFinish`. Use two searches where one cannot both
    find and prove (§ "Find with one search, prove with another").
@@ -308,9 +308,9 @@ depth-first search with a memo of lost positions does not, but a beam can
 never say a position is lost. So the beam finds, and a budgeted exhaustive
 search only proves loss; that proof is what lets the hint refuse with
 `NO_SOLUTION_FROM_HERE`, and past the budget with `SEARCH_OUT_OF_REACH`
-(`searchRefusal`, [`engine/hint/search-outcome.ts`](../src/engine/hint/search-outcome.ts)).
+(`searchRefusal`, [`engine/position/search/search-outcome.ts`](../src/engine/position/search/search-outcome.ts)).
 The exhaustive search is the engine's `searchFinish`
-([`engine/hint/finish-search.ts`](../src/engine/hint/finish-search.ts), whose
+([`engine/position/search/finish-search.ts`](../src/engine/position/search/finish-search.ts), whose
 `FinishSearch` lists what the game gives it). Exemplar:
 [`position/planners/finishes.ts`](../src/engine/position/planners/finishes.ts).
 
@@ -442,14 +442,14 @@ finishing move's sentence too: it must not read as setting up.
 ## Sliding-permutation games
 
 A game on a toroidal grid whose move slides a whole line plans with
-[`engine/hint/slide-planner.ts`](../src/engine/hint/slide-planner.ts), `planSlides`,
+[`engine/position/search/slide-planner.ts`](../src/engine/position/search/slide-planner.ts), `planSlides`,
 which owns the searches (its header lists them). The game supplies the board,
 the heuristic and the budgets, and never decides when the exact search
 (`exactSearch`) runs. Exemplar:
 [`position/planners/slides.ts`](../src/engine/position/planners/slides.ts).
 
 The other planner for moves that permute cells is
-[`engine/solve/permutation-planner.ts`](../src/engine/solve/permutation-planner.ts), which
+[`engine/position/search/permutation-planner.ts`](../src/engine/position/search/permutation-planner.ts), which
 places pieces in reading order the way a person does and searches nothing.
 Its plans run longer than a search's and its first request on a large board
 is slow, so it suits a game no search reaches far enough with, such as

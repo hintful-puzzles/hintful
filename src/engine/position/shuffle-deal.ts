@@ -5,16 +5,12 @@ import { retryLimit } from "../contract/retry-limit.ts";
 import { type BoardParams, dealValue } from "../game-id/settings/setting.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import { compose, type Effect, inverse } from "../solve/permutation-planner.ts";
-import {
-  type Layers,
-  moveEffect,
-  type PositionRules,
-} from "../solve/position-runtime.ts";
 import { type Arrange, arranged } from "./arrange-deal.ts";
 import type { NamedMove } from "./board.ts";
 import { grownFinish } from "./finished.ts";
 import { type Across, grownTree, type Tree } from "./network.ts";
+import { type Layers, moveEffect, type PositionRules } from "./position-runtime.ts";
+import { compose, type Effect, inverse } from "./search/permutation-planner.ts";
 import { finishedOf, type StartKind } from "./start.ts";
 
 /** The start a deal shuffles: as many random moves as the setting `times`

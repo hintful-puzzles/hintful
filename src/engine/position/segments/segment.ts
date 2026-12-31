@@ -8,8 +8,8 @@
 import type { DescReader } from "../../game-id/desc-reader.ts";
 import type { SegmentKind as KindOf } from "../../game-id/segments.ts";
 import type { BoardParams } from "../../game-id/settings/setting.ts";
-import type { Layers } from "../../solve/position-runtime.ts";
 import type { Across } from "../network.ts";
+import type { Layers } from "../position-runtime.ts";
 
 /** Relations a board deals, by name: a set of cells for each cell. */
 export type Relations = Readonly<Record<string, readonly (readonly number[])[]>>;

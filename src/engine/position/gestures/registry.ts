@@ -1,6 +1,5 @@
 /** The gestures of a planning game's player, registered. */
 
-import type { Layers } from "../../solve/position-runtime.ts";
 import type { AimingMove } from "../aim-input.ts";
 import type { BlockGesture } from "../block-input.ts";
 import type { NamedMove } from "../board.ts";
@@ -9,6 +8,7 @@ import type { CarryingMove } from "../journey.ts";
 import type { SlidingMove } from "../line-slide.ts";
 import type { PickingMove } from "../pick-input.ts";
 import type { PointGesture } from "../points-input.ts";
+import type { Layers } from "../position-runtime.ts";
 import { aimsGesture } from "./aims.ts";
 import { blockGesture } from "./block.ts";
 import { carriesGesture } from "./carries.ts";

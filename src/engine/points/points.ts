@@ -11,7 +11,6 @@
 
 import type { MarkKind } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 
 /** A point as `x/d, y/d`: all three whole, and `d > 0`. */
 export interface Rational {
@@ -48,7 +47,10 @@ export const POINTS_TILE = 64;
 export const extentOf = (n: number, density: number): number =>
   Math.floor(Math.sqrt(n * density));
 
-export const pointsOf = (position: Layers, [x, y, d]: Coordinates): Rational[] =>
+export const pointsOf = (
+  position: Readonly<Record<string, ArrayLike<number>>>,
+  [x, y, d]: Coordinates,
+): Rational[] =>
   Array.from(position[x], (v, i) => ({ x: v, y: position[y][i], d: position[d][i] }));
 
 /** `n` points evenly round a circle in the square of side `extent`, rounded

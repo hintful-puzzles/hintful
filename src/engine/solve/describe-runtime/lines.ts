@@ -1,9 +1,9 @@
 /** Walks along the grid: rays, steps, the chains the marks make, and the
  * edges a walk crosses (`describe-runtime.ts`). */
 
+import type { GridSpace } from "../../board/space/space.ts";
+import { nextWalk } from "../../board/space/space-kept.ts";
 import type { Marks } from "./marks.ts";
-import type { GridSpace } from "./space.ts";
-import { nextWalk } from "./space-kept.ts";
 import { decidedIf, undecided } from "./violations.ts";
 
 /** `ray(c, n)`: the cells from `n` on, each a step from `c` to `n` further,

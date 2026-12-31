@@ -1,8 +1,8 @@
 /** The planners of a planning game's hint, registered. */
 
-import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
 import type { PlannerName } from "../planners.ts";
+import type { Layers } from "../position-runtime.ts";
 import { type BringsMove, bringsPlanner } from "./brings.ts";
 import { type ClearsMove, clearsPlanner } from "./clears.ts";
 import { type FinishesMove, finishesPlanner } from "./finishes.ts";

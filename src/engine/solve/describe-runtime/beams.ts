@@ -1,9 +1,9 @@
 /** Beams and sightlines bent by what a cell holds: Black Box's beam, and a
  * sightline through mirrors (`describe-runtime.ts`). */
 
+import type { GridSpace } from "../../board/space/space.ts";
 import type { ClueList } from "./clues.ts";
 import type { Marks } from "./marks.ts";
-import type { GridSpace } from "./space.ts";
 import { stopAt } from "./violations.ts";
 
 /** A cell's content as a beam reads it: `true` where it holds what deflects

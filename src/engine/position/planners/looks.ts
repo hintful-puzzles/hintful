@@ -9,8 +9,8 @@
 import { GAME_OVER } from "../../contract/hint-refusal.ts";
 import { NO_SOLUTION_FROM_HERE } from "../../contract/solve-failure.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import { stepBudget } from "../../solve/step-budget.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
 import type { Builder } from "./planner.ts";
 
 /** The move `looks` plans, the game's one; the layer its measure reads, from

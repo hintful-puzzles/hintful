@@ -961,7 +961,7 @@ does".
   the game's hook").
 - **A candidate-elimination game builds that move with
   `adaptiveMarkAll`**
-  ([`engine/hint/candidate-hint.ts`](../src/engine/hint/candidate-hint.ts)), which
+  ([`engine/fill/candidates/candidate-hint.ts`](../src/engine/fill/candidates/candidate-hint.ts)), which
   fills, or on a fully noted board strikes the obvious candidates, and is
   `null` when there is nothing to do (`engine-notes`, "Mark-all is adaptive
   in a game with an obvious-candidate rule"). Such a game is one with a
@@ -985,7 +985,7 @@ does".
   too, because a saved move log from before the refusal replays through
   `executeMove`.
 - **Declare the pencil preferences from
-  [`engine/hint/pencil-prefs.ts`](../src/engine/hint/pencil-prefs.ts), never by
+  [`engine/fill/candidates/pencil-prefs.ts`](../src/engine/fill/candidates/pencil-prefs.ts), never by
   hand**: `stickyPencilPref()`, `pencilKeepHighlightPref()`, and
   `autoPencilPref(name)`, which takes its label because the sentence names
   the regions the game clears. `pencil-prefs.test.ts` fails a divergent copy
@@ -993,7 +993,7 @@ does".
   highlight, both on by default, so a gesture does the same thing in every
   game; `note-taking-cell.test.ts` holds both.
 - **Do not write the pointer arm by hand.** Call `pressNoteTakingCell`
-  ([`engine/mechanics/note-taking-cell.ts`](../src/engine/mechanics/note-taking-cell.ts)) with
+  ([`engine/fill/note-taking-cell.ts`](../src/engine/fill/note-taking-cell.ts)) with
   two predicates about the cell (`canEnter`, `canMark`) and your
   coordinates. It resolves the press and reports what the selection did, so
   a game that layers something on the selection hangs it off the result.

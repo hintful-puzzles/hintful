@@ -13,7 +13,6 @@ import { BLACK, FREE, WHITE } from "../../color/colors.ts";
 import { DRAG_ADD, DRAG_REMOVE, GIVEN_SURFACE, wallFill } from "../../color/palette.ts";
 import { COL_CURSOR, COL_ERROR, COL_FLASH, COL_FLASH_LEAD } from "../../color/roles.ts";
 import { UI_UPDATE } from "../../contract/game.ts";
-import { carrier } from "../../hint/carried.ts";
 import {
   CURSOR_DOWN,
   CURSOR_RIGHT,
@@ -27,7 +26,6 @@ import {
   RIGHT_BUTTON,
   RIGHT_RELEASE,
 } from "../../input/pointer.ts";
-import { CHAIN_COLORS } from "../../mechanics/line-chains.ts";
 import { type Flash, NO_FLASH } from "../../render/win-wave.ts";
 import { PLACE } from "../../solve/describe-runtime.ts";
 import { walkHints } from "../../testing/hint-walk.ts";
@@ -43,6 +41,8 @@ import { rulesOf } from "../answer.ts";
 import { type FillBoard, heldValues, paramSpaceOf, ruledValues } from "../board.ts";
 import { applyEdit, type Edit } from "../edit.ts";
 import { fillGame } from "../game.ts";
+import { carrier } from "../hint/carried.ts";
+import { CHAIN_COLORS } from "../line-chains.ts";
 import { lineContinuity } from "../numbered.ts";
 import { capsOf, marksOf } from "../solving.ts";
 import { traceInput } from "./input.ts";

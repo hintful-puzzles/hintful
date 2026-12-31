@@ -2,7 +2,7 @@
 
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import { boundsOf, type StartKind } from "./start.ts";
 
 /** The start a deal makes at random: each cell of `random` a value from the

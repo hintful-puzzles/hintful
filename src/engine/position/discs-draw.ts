@@ -29,10 +29,10 @@ import { drawPiece, pieceOutline, TWO_SHAPES } from "../render/piece.ts";
 import { NOTHING_TO_CLEAR } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, winSlot } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import { LIFT } from "./carry-input.ts";
 import type { PositionUi } from "./input.ts";
+import type { Layers } from "./position-runtime.ts";
 import { border, type PositionDrawState } from "./render.ts";
 
 /** What a board of discs draws. */

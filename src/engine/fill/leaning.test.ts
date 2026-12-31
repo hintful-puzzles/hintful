@@ -19,7 +19,6 @@ import {
   validateDesc,
 } from "../contract/desc-error.ts";
 import { stepMarks } from "../contract/hint-words.ts";
-import { premiseOf } from "../hint/described-hint.ts";
 import {
   CURSOR_DOWN,
   CURSOR_SELECT,
@@ -41,6 +40,7 @@ import { type FillBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { applyEdit } from "./edit.ts";
 import { fillGame } from "./game.ts";
+import { premiseOf } from "./hint/described-hint.ts";
 import { SIDE } from "./marks.ts";
 import { marksOf, solveBoard } from "./solving.ts";
 import { ASKED_TIE, tieSlot } from "./ties/state.ts";

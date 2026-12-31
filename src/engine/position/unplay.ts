@@ -20,8 +20,8 @@
  */
 
 import { type RandomState, randomUpto } from "../random/index.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import { finishesWithin, type PushesMove } from "./planners/pushes.ts";
+import type { Layers } from "./position-runtime.ts";
 import type { StartKind } from "./start.ts";
 
 /** The start a deal unplays: the pushes of the planner's move `unplay` played

@@ -3,9 +3,9 @@
  * piece wears on the board (`record-boxes.ts`). */
 
 import { COL_BACKGROUND, COL_ERROR } from "../../../color/roles.ts";
-import { CHAIN_COLORS } from "../../../mechanics/line-chains.ts";
 import { glyphFont } from "../../../render/draw.ts";
 import { type FieldClue, listOf } from "../../board.ts";
+import { CHAIN_COLORS } from "../../line-chains.ts";
 import {
   BOXES_HEIGHT,
   boxesLayout,

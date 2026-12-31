@@ -27,7 +27,6 @@ import { wireDistance } from "../mechanics/wires.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
 import { NOTHING_TO_CLEAR } from "../render/ring.ts";
 import { WIN_NONE, type WinTone, winSlot } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import {
@@ -39,6 +38,7 @@ import {
 } from "./line-draw.ts";
 import { asLineSlide } from "./line-slide.ts";
 import { acrossIn, barriersOf, type PoweredNetwork } from "./network.ts";
+import type { Layers } from "./position-runtime.ts";
 import { arrowBorder, type PositionDrawState } from "./render.ts";
 
 /** What a board of wires draws. */

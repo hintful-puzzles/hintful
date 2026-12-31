@@ -2,15 +2,11 @@
  * its planner both read. */
 
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import {
-  type Layers,
-  moveEffect,
-  type PositionRules,
-} from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionModule, PositionState } from "./board.ts";
 import type { Across, Tree } from "./network.ts";
 import { networkTree, parityAllows, reachOfMoves } from "./network-finish.ts";
 import { placedBoard } from "./place.ts";
+import { type Layers, moveEffect, type PositionRules } from "./position-runtime.ts";
 
 /** Where a game's finished board comes from. */
 export interface Finished<S> {

@@ -16,7 +16,7 @@ import { shuffle } from "../board/shuffle.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { extentOf } from "../points/points.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
-import type { Layers } from "../solve/position-runtime.ts";
+import type { Layers } from "./position-runtime.ts";
 import { ropedStart } from "./rope-deal.ts";
 import type { StartKind } from "./start.ts";
 import {

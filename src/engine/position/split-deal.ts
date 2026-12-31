@@ -5,9 +5,9 @@
 import { drawRejected } from "../contract/deal-census.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { NamedMove } from "./board.ts";
 import { merger } from "./planners/merges.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import type { StartKind, StartModule } from "./start.ts";
 
 /** The start a deal splits: the layer `split`, no number of it past `most`.

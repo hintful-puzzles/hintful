@@ -36,7 +36,6 @@ import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
 import { textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepRanks, type WinTone, winSlot } from "../render/win-wave.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import {
   type CardsLayout,
@@ -46,6 +45,7 @@ import {
 } from "./cards-layout.ts";
 import type { PositionUi } from "./input.ts";
 import { BUTTON, dimmedBy, PICK, type PickingMove } from "./pick-input.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import type { PositionDrawState } from "./render.ts";
 
 /** One term of the line beneath a card: a carried layer's value, written as

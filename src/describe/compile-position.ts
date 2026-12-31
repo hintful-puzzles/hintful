@@ -885,10 +885,10 @@ function importLines(
 }
 
 /** The path of engine module `module` (from the engine's directory), seen
- * from where `positionRuntime`, the engine's `solve/position-runtime.ts`,
+ * from where `positionRuntime`, the engine's `position/position-runtime.ts`,
  * is. */
 function besideRuntime(positionRuntime: string, module: string): string {
-  const at = /solve\/position-runtime\.ts$/;
+  const at = /position\/position-runtime\.ts$/;
   if (!at.test(positionRuntime))
     throw new Error(`describe: ${positionRuntime} is not the position runtime`);
   return positionRuntime.replace(at, module);

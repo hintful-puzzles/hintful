@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { Point } from "../contract/types.ts";
-import type { CandidateReading } from "../hint/candidate-hint.ts";
+import type { CandidateReading } from "../fill/candidates/candidate-hint.ts";
 import {
   BORN_GAMES,
   bornProbedByRows,
@@ -137,7 +137,12 @@ const SPEAKS_THE_WALK: readonly string[] = HINT_GAMES.map(([id]) => id).filter(
  */
 const FRONTIER_GAMES: readonly string[] = gamesUsing(
   SPEAKS_THE_WALK,
-  [{ module: "src/engine/hint/candidate-plan.ts", name: "runCandidatePlan" }],
+  [
+    {
+      module: "src/engine/fill/candidates/candidate-plan.ts",
+      name: "runCandidatePlan",
+    },
+  ],
   "call",
 );
 
@@ -150,7 +155,7 @@ const FRONTIER_GAMES: readonly string[] = gamesUsing(
  * honest outcome; it is not a remembered count. */
 const PLAN_IMPORTERS: readonly string[] = gamesImporting(
   SPEAKS_THE_WALK,
-  (m) => m === "src/engine/hint/candidate-plan.ts",
+  (m) => m === "src/engine/fill/candidates/candidate-plan.ts",
 );
 
 /**

@@ -18,22 +18,22 @@
  */
 
 import type { Relation } from "../../contract/hint-words.ts";
-import { type Plan, searchFinish } from "../../hint/finish-search.ts";
 import {
   judgeRivals,
   type SaidOfRivals,
   saidOf,
   type Verdict,
 } from "../../hint/rival-judging.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import type { PositionState } from "../board.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
+import { type Plan, searchFinish } from "../search/finish-search.ts";
 import {
   type SearchOutcome,
   searchRefusal,
   searchVerdict,
   solveBySearch,
-} from "../../hint/search-outcome.ts";
-import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
-import type { PositionState } from "../board.ts";
+} from "../search/search-outcome.ts";
 import type { Builder, Planner, PlannerContext } from "./planner.ts";
 
 /** The move `clears` plans, the game's one; the layer it removes from; the

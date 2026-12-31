@@ -25,9 +25,9 @@ import {
   type TargetGeometry,
   type TargetVerbs,
 } from "../input/target-verb.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import { gestureSlot } from "./slot.ts";
 
 /** One button of a pick's row: the move it chooses, what it shows, and the

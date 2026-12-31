@@ -22,11 +22,14 @@ import {
 } from "../../src/describe/description.ts";
 import { type Expr, isName, parse, states } from "../../src/describe/expr.ts";
 import { CHECKED_POSITIONS } from "../../src/describe/soundness.ts";
+import type {
+  Layers,
+  PositionRules,
+} from "../../src/engine/position/position-runtime.ts";
 import {
   describedSpace,
   type GridSpace,
 } from "../../src/engine/solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../../src/engine/solve/position-runtime.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -58,7 +61,7 @@ export async function compiled(d: PlanningJson, label: string): Promise<Module> 
       d,
       label,
       `${ROOT}src/engine/solve/describe-runtime.ts`,
-      `${ROOT}src/engine/solve/position-runtime.ts`,
+      `${ROOT}src/engine/position/position-runtime.ts`,
       `${ROOT}src/engine/hint/step-voice.ts`,
     ),
   );

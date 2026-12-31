@@ -16,16 +16,16 @@
 
 import { BucketQueue } from "../../board/bucket-queue.ts";
 import { judgeRivals, saidOf } from "../../hint/rival-judging.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import type { PositionState } from "../board.ts";
+import type { PlannerFacts } from "../planners.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
 import {
   type SearchOutcome,
   searchRefusal,
   searchVerdict,
   solveBySearch,
-} from "../../hint/search-outcome.ts";
-import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
-import type { PositionState } from "../board.ts";
-import type { PlannerFacts } from "../planners.ts";
+} from "../search/search-outcome.ts";
 import {
   type Builder,
   cellOf,

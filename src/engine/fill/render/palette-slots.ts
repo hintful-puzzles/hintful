@@ -16,8 +16,8 @@ import {
 } from "../../color/colors.ts";
 import { GOAL_WASH, INK } from "../../color/palette.ts";
 import type { Color } from "../../contract/types.ts";
-import { CHAIN_COLORS } from "../../mechanics/line-chains.ts";
 import type { CellWash, ExtraColors } from "../extra.ts";
+import { CHAIN_COLORS } from "../line-chains.ts";
 import { type FillPlay, panelLights } from "../play.ts";
 
 /** The fills a dealt partition's parts take: the region palette's first four,

@@ -5,6 +5,7 @@
  */
 
 import { PENTOMINO_LETTERS } from "../board/pentominoes.ts";
+import type { Symmetry } from "../board/symmetry.ts";
 import { DIFFICULTY_KW, difficultyItem, noSuchTier } from "../contract/difficulty.ts";
 import type { ParamConfigItem } from "../contract/game.ts";
 import { offeredChoices, putOnByRuleset } from "../game-id/only.ts";
@@ -51,7 +52,6 @@ import {
   tierFlagSegment,
 } from "../game-id/settings/tiers.ts";
 import { isUnder, type Under } from "../game-id/settings/under.ts";
-import type { Symmetry } from "../generate/symmetry.ts";
 import {
   type Outline,
   outlineOn,

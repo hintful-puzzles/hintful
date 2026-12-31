@@ -11,12 +11,12 @@ import { SEARCH_OUT_OF_REACH } from "../../contract/hint-refusal.ts";
 import { stepMarks } from "../../contract/hint-words.ts";
 import { NARRATION_LIMIT } from "../../contract/wording-rules.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
-import { moveEffect } from "../../solve/position-runtime.ts";
 import { seeded } from "../../testing/dealt.ts";
 import { bindingDefects } from "../../testing/hint-binding.ts";
 import { walkHint } from "../../testing/plan-walk.ts";
 import { blockKind } from "../block-draw.ts";
 import { positionGame } from "../game.ts";
+import { moveEffect } from "../position-runtime.ts";
 
 const game = positionGame("whirling", whirling);
 const kind = blockKind(whirling.play.draw);

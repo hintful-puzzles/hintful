@@ -18,6 +18,21 @@
  * (`describe/sources.ts`).
  */
 
+export {
+  blocks,
+  describedSpace,
+  type EdgeGeometry,
+  type GridSpace,
+  latinSpace,
+  opp,
+  type Partition,
+  partition,
+  type Squares,
+  squares,
+  type Tiling,
+  tilingSpace,
+  within,
+} from "../board/space/space.ts";
 export type {
   BreachLabel,
   CalloutMarks,
@@ -187,21 +202,6 @@ export {
   union,
   valuesOf,
 } from "./describe-runtime/sets.ts";
-export {
-  blocks,
-  describedSpace,
-  type EdgeGeometry,
-  type GridSpace,
-  latinSpace,
-  opp,
-  type Partition,
-  partition,
-  type Squares,
-  squares,
-  type Tiling,
-  tilingSpace,
-  within,
-} from "./describe-runtime/space.ts";
 export {
   apart,
   apartThrough,

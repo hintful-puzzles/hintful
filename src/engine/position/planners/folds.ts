@@ -18,10 +18,10 @@
 
 import type { Relation } from "../../contract/hint-words.ts";
 import { claimRelation, judgeRivals } from "../../hint/rival-judging.ts";
-import type { SearchOutcome } from "../../hint/search-outcome.ts";
-import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
+import type { SearchOutcome } from "../search/search-outcome.ts";
+import { searchRefusal, solveBySearch } from "../search/search-outcome.ts";
 import type { Builder } from "./planner.ts";
 
 /** The moves `folds` plans: those of the pick `folds`, which bind the two

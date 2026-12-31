@@ -30,10 +30,10 @@ import {
   pointsOf,
   type Rational,
 } from "../points/points.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { NamedMove, PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import type { PointsDraw, PointsDrawState, PointsStep } from "./points-draw.ts";
+import type { Layers } from "./position-runtime.ts";
 import { gestureSlot } from "./slot.ts";
 
 /** The move `puts`, which takes the point on its binder `point` to the place

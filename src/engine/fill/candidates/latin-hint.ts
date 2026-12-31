@@ -1,0 +1,101 @@
+/**
+ * The regions and singles a candidate plan reads, and the reasons a row/column
+ * Latin game's singles narrate as. A single is read off the notes the walk
+ * shows (`candidate-walk.ts`): a **naked** one, a cell's own notes down to one
+ * value, shades the cell alone; a **hidden** one, a value with one home left in
+ * a region, names and shades the whole region.
+ */
+
+import type { Point } from "../../contract/types.ts";
+import type { DupReason } from "../../solve/cell-marks.ts";
+import type { LatinSetReason, LatinWingReason } from "../../solve/latin.ts";
+
+/** A region a value may not repeat in: its member cell indices (`y * w + x`),
+ * and whether it also holds every value once. A game declares each of a cell's
+ * regions once, in narration preference order, and every consumer derives its
+ * own list from that: the notes culls read all of them, and the hidden singles
+ * only the ones that hold every value, since a value with one home left in a
+ * region is forced there only if the region must hold it (a Killer cage need
+ * not). A region with neither property (a Keen cage) is not declared, because
+ * nothing reads it. A game tags each region with whatever it needs to name it
+ * (a `line`/`index` for a row/column, a `kind` for a sub-block or diagonal)
+ * and reads that tag back off the single's `region`. */
+export interface CellRegion {
+  cells: ArrayLike<number>;
+  holdsEvery: boolean;
+}
+
+/** The declared regions of `R` a hidden single is read in. For a union that
+ * tags only its whole regions for naming, this is the tagged arm. */
+export type WholeRegion<R extends CellRegion> = R & { holdsEvery: true };
+
+/** A row/column region tagged for narration: the cells of the line plus whether it
+ * is a `row` (`index` = its y) or `col` (`index` = its x). */
+export interface RowColRegion {
+  cells: number[];
+  holdsEvery: true;
+  line: "row" | "col";
+  index: number;
+}
+
+/** The reason a forced single placement carries — shared across the Latin family
+ * (every game's `HintReason` union includes these two `kind`s: `single` from the
+ * generic `LatinReason`, plus the game-local `hiddenSingle`). */
+export type SingleReason =
+  | { kind: "single" }
+  | { kind: "regionsFull" }
+  | { kind: "hiddenSingle"; n: number; line: "row" | "col"; index: number };
+
+/** Why a single the plan can see is forced, before a game names it:
+ * - `naked`: the cell's own notes are down to one;
+ * - `regionsFull`: the cell has no notes, and its regions already hold every
+ *   other value, which is how a cell reads under the implicit candidate
+ *   reading (`candidate-plan.ts`'s `reading`);
+ * - `hidden`: the value has one home left in `region`. */
+export type SingleWhy<R> =
+  { kind: "naked" } | { kind: "regionsFull" } | { kind: "hidden"; region: R };
+
+/** The {@link SingleReason} a row/column single of `n` narrates as. */
+export function singleReasonOf(n: number, why: SingleWhy<RowColRegion>): SingleReason {
+  switch (why.kind) {
+    case "naked":
+      return { kind: "single" };
+    case "regionsFull":
+      return { kind: "regionsFull" };
+    case "hidden":
+      return {
+        kind: "hiddenSingle",
+        n,
+        line: why.region.line,
+        index: why.region.index,
+      };
+  }
+}
+
+/** The cells of a hidden single's line — the whole row (`line: "row"`, `index` =
+ * its y) or column (`line: "col"`, `index` = its x) — that its sentence stripes. */
+export function hiddenSingleLine(
+  line: "row" | "col",
+  index: number,
+  w: number,
+): Point[] {
+  const cells: Point[] = [];
+  if (line === "row") for (let k = 0; k < w; k++) cells.push({ x: k, y: index });
+  else for (let k = 0; k < w; k++) cells.push({ x: index, y: k });
+  return cells;
+}
+
+/** The generic Latin reasons whose narration is shared verbatim by the *row/column*
+ * games (Keen, Unequal): a {@link SingleReason} (naked or hidden single)
+ * plus the generic `dup` / `set` eliminations from `LatinReason`. */
+export type GenericLatinReason =
+  | SingleReason
+  /** A single in a cell whose `regions` ("row, column or block") hold every
+   * other value. */
+  | { kind: "regionsFull"; regions: string }
+  /** A value with one home left in a unit the game names, a block or a
+   * diagonal as well as a line. */
+  | { kind: "hiddenSingle"; n: number; unit: { name: string; cells: readonly Point[] } }
+  | DupReason
+  | LatinSetReason
+  | LatinWingReason;

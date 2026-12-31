@@ -6,10 +6,10 @@ import * as hauling from "../../generated/engine/testing/fixtures/hauling/haulin
 import * as railing from "../../generated/engine/testing/fixtures/railing/railing.compiled.ts";
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
-import type { PositionRules } from "../solve/position-runtime.ts";
 import { seeded } from "../testing/dealt.ts";
 import { byRules } from "../testing/journey-rules.ts";
 import { positionGame } from "./game.ts";
+import type { PositionRules } from "./position-runtime.ts";
 import { type Scatter, scattered, scatteredStart } from "./scatter.ts";
 
 type Rules = PositionRules<hauling.Position, hauling.Move>;

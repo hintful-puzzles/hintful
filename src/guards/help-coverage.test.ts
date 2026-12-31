@@ -35,6 +35,14 @@ import {
 import { hasHint } from "../engine/contract/game.ts";
 import { HINT_MARKS_PLACEHOLDER } from "../engine/contract/hint-words.ts";
 import {
+  MARK_ALL_HELP,
+  MARK_ALL_PLACEHOLDER,
+} from "../engine/fill/candidates/candidate-hint.ts";
+import {
+  offersStickyPencil,
+  STICKY_PENCIL_PLACEHOLDER,
+} from "../engine/fill/candidates/pencil-prefs.ts";
+import {
   MODIFIERS_PLACEHOLDER,
   modifiersMarkdown,
   modifiersOf,
@@ -45,11 +53,6 @@ import {
   rulesetField,
   rulesetsMarkdown,
 } from "../engine/game-id/ruleset.ts";
-import { MARK_ALL_HELP, MARK_ALL_PLACEHOLDER } from "../engine/hint/candidate-hint.ts";
-import {
-  offersStickyPencil,
-  STICKY_PENCIL_PLACEHOLDER,
-} from "../engine/hint/pencil-prefs.ts";
 import {
   CONTROLS_PLACEHOLDER,
   DONE_CLUES_PLACEHOLDER,

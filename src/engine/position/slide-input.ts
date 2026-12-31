@@ -29,7 +29,6 @@ import {
   stripModifiers,
 } from "../input/pointer.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import {
@@ -40,6 +39,7 @@ import {
   lineAlong,
   type SlidingMove,
 } from "./line-slide.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import { arrowBorder } from "./render.ts";
 import { gestureSlot } from "./slot.ts";
 

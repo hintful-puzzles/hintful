@@ -16,10 +16,10 @@
  * `slide.c` (`solve_board`), as is a whole journey being one step.
  */
 
-import type { SearchOutcome } from "../hint/search-outcome.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { CarryingMove, Journey } from "./journey.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
+import type { SearchOutcome } from "./search/search-outcome.ts";
 
 /** Where a search stops without an answer. */
 export interface SearchBounds {

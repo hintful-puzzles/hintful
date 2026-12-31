@@ -7,9 +7,9 @@
  */
 
 import { segmentsCross, turn } from "../../board/plane.ts";
+import { type GridSpace, offGrid } from "../../board/space/space.ts";
 import type { Point } from "../../contract/types.ts";
 import { throughWhere } from "./lines.ts";
-import { type GridSpace, offGrid } from "./space.ts";
 
 /** The lines of a board, each by the pegs at its ends, the lesser first, and
  * the lines that cross over it. A peg is `y * w + x` on a board `w` wide. */

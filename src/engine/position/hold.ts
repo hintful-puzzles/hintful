@@ -25,10 +25,10 @@ import {
   stripModifiers,
 } from "../input/pointer.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { type CarryingMove, type HeldPiece, type Journey, reachOf } from "./journey.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import { border } from "./render.ts";
 import { gestureSlot } from "./slot.ts";
 

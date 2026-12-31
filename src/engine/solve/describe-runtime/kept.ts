@@ -1,10 +1,10 @@
 /** What is kept over the marks between a technique's calls: the groups
  * edges join, and a definition's values (`describe-runtime.ts`). */
 
+import type { GridSpace } from "../../board/space/space.ts";
 import { keptCheck, keptReadChecked } from "./checks.ts";
 import type { Marks } from "./marks.ts";
 import { mergeSorted } from "./sets.ts";
-import type { GridSpace } from "./space.ts";
 
 /** The cells joined across a set of edges: `of(c)` is `c`'s group in
  * reading order, one list that each of its cells reads, so a cell is in a

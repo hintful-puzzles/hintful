@@ -3,7 +3,7 @@
  * (`glyphs.ts`'s `waysOf`) is played, as upstream Rome is: a drag from a
  * square chooses the value pointing its way, back on the square clearing
  * it, and a release that commits nothing is a tap (the select-or-drag
- * gesture, `mechanics/note-taking-cell.ts`); Enter arms the selection for
+ * gesture, `fill/note-taking-cell.ts`); Enter arms the selection for
  * the arrow key that says a value's way, Space a note's on an empty square,
  * or clears where a value is armed.
  */
@@ -11,7 +11,6 @@
 import { fromCoord } from "../../board/geometry.ts";
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
 import type { Point } from "../../contract/types.ts";
-import type { CandidateMove } from "../../hint/candidate-hint.ts";
 import {
   CURSOR_DOWN,
   CURSOR_LEFT,
@@ -27,14 +26,15 @@ import {
   RIGHT_BUTTON,
   startDrag,
 } from "../../input/pointer.ts";
+import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
+import type { CandidateMove } from "../candidates/candidate-hint.ts";
+import { glyphsOf, waysOf } from "../glyphs.ts";
 import {
   dragEnteredNoteTakingCell,
   type NoteTakingUi,
   releaseHighlightAfterEntry,
   tapNoteTakingCell,
-} from "../../mechanics/note-taking-cell.ts";
-import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
-import { glyphsOf, waysOf } from "../glyphs.ts";
+} from "../note-taking-cell.ts";
 import type { FillUi } from "../play.ts";
 
 /** What the input answers for a button that is not its own. */

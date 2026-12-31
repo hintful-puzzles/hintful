@@ -53,7 +53,7 @@ export interface Finding {
 
 /**
  * What each slot prints, at its shortest and at its longest: the samples a
- * wording's length and its words are read at. A word the game supplies (its noun, its units in
+ * wording's length and its words are read at. A word not a term's value (its noun, its units in
  * words) is read at the shortest a game has said and at the engine's default;
  * a number at one digit and at two; a list at one member and at three.
  */
@@ -265,7 +265,7 @@ function joined(n: Partial<Record<Part, string>>, closing: string): string {
 const turnsOf = (c: StatedClauses): number =>
   Math.max(...PARTS.map((p) => fitTurns(c[p] ?? [])));
 
-/** The words a wording's game or its other steps supply, each at its
+/** The words a wording's planner or its other steps supply, each at its
  * shortest, by the term that prints them. */
 type Supplied = Readonly<Record<string, string>>;
 
@@ -280,7 +280,7 @@ function shortestOf(c: StatedClauses, supplied: Supplied = {}): string {
   return joined(readings(c, turnsOf(c) - 1, prints), prints.closing);
 }
 
-/** A word the game supplies is one of the word list's, so it reads at the
+/** A word a step says (its `word` term) is one of the word list's, so it reads at the
  * list's shortest length, and a list of them at one word. */
 const SHORT_WORD = "w".repeat(WORD_LENGTHS[0] ?? 1);
 

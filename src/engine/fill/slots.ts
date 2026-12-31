@@ -4,7 +4,7 @@
  * renderer, the done marks, the hint and the text format alike.
  *
  * The slots are numbered as the space numbers them
- * (`describe-runtime/space.ts`): above each column, below each, left of
+ * (`board/space/space.ts`): above each column, below each, left of
  * each row, right of each.
  *
  * A slot's other parts: the site that draws its clues, `render/sites/slots.ts`,

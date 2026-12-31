@@ -1,8 +1,8 @@
 /** Connectivity over a set of cells: runs, connected sets, matchings, cuts,
  * and the cells a search reaches (`describe-runtime.ts`). */
 
-import type { GridSpace } from "./space.ts";
-import type { ReachSearch } from "./space-kept.ts";
+import type { GridSpace } from "../../board/space/space.ts";
+import type { ReachSearch } from "../../board/space/space-kept.ts";
 
 /** `stretch(L, c, S)`: the cells of the line `L` round `c`, in `L`'s order,
  * each in `S` with none outside it between: the maximal run of `S` along `L`

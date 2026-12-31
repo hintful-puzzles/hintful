@@ -25,7 +25,7 @@ import { paramsError } from "../engine/game-id/params.ts";
 import { rulesetField } from "../engine/game-id/ruleset.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
 import { type BornPosition, positionGame } from "../engine/position/game.ts";
-import type { Layers } from "../engine/solve/position-runtime.ts";
+import type { Layers } from "../engine/position/position-runtime.ts";
 import { dealsPromptly, dealt } from "../engine/testing/dealt.ts";
 import type { AnyGame } from "../engine/testing/enrollment.ts";
 import { NO_HINT } from "../engine/testing/fixture-games.ts";

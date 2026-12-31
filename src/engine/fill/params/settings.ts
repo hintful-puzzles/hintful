@@ -4,6 +4,7 @@
  * folder and a line of {@link FILL_KINDS}; and what the deal reads off them.
  */
 
+import type { Symmetry } from "../../board/symmetry.ts";
 import type {
   SettingContext,
   SettingIn,
@@ -15,7 +16,6 @@ import {
   sizeChoices,
   symmetryOf,
 } from "../../game-id/settings/settings.ts";
-import type { Symmetry } from "../../generate/symmetry.ts";
 import type { FillDeal, FillParams } from "../game-id.ts";
 import { blocks, blocksRefusal } from "./blocks.ts";
 import { code } from "./code.ts";

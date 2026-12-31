@@ -1,15 +1,15 @@
 /**
  * A fill board of lines through numbers (`play.trace.numbered`), as the
  * stroke that draws a line again and the line colors read it
- * (`mechanics/line-ahead.ts`, `mechanics/line-chains.ts`).
+ * (`fill/line-ahead.ts`, `fill/line-chains.ts`).
  */
 
 import { pieceThrough, squareEdges } from "../board/square-edges.ts";
-import type { NumberedLines } from "../mechanics/line-ahead.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import { type ClueList, PLACE } from "../solve/describe-runtime.ts";
 import { cellsOfFacts, type Taken } from "../solve/ladder-walk.ts";
 import { type FillBoard, type FillModule, spaceOf, takesAt } from "./board.ts";
+import type { NumberedLines } from "./line-ahead.ts";
 
 /** Board `b`'s lines, the edges holding `line`, through the numbers of the
  * clue kind `clue`. */

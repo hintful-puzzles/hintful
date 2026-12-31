@@ -2,20 +2,33 @@
  * The hint of a board of spans (`play.spans`): a step is one firing of the
  * ladder, shown as the lines it leaves to draw and the limits it leaves to
  * set, since what it learns of a line is more often a fewest or a most than
- * the count. A player makes a step a drag at a time, so a move toward it
- * keeps the hint, which then asks for the rest.
+ * the count. So a step is made from what the firing did to the edges' marks,
+ * where the fill hint's (`../hint.ts`) is made from the values its facts
+ * place. A player makes a step a drag at a time, so a move toward it keeps the
+ * hint, which then asks for the rest.
  */
 
-import type { HintStep, HintTrackVerdict } from "../../contract/game.ts";
-import type { MarkKind } from "../../contract/hint-words.ts";
-import type { Point } from "../../contract/types.ts";
+import type {
+  HintResult,
+  HintStep,
+  HintTrackVerdict,
+  MoveVerdict,
+} from "../../contract/game.ts";
 import {
-  type DescribedEdgeHint,
-  describedEdgeHint,
-  type Fired,
-} from "../../hint/described-edge-hint.ts";
+  CONTRADICTION_UNLOCALIZED,
+  DEDUCTION_EXHAUSTED,
+} from "../../contract/hint-refusal.ts";
+import { CELL, type MarkKind } from "../../contract/hint-words.ts";
+import type { Point } from "../../contract/types.ts";
+import { type Judging, judgeWalked } from "../../hint/move-judge.ts";
+import { statedSentence } from "../../hint/stated.ts";
+import type { CellMarks } from "../../solve/cell-marks.ts";
+import { TIERS } from "../../solve/ladder-runtime.ts";
+import { ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
+import { stepBudget } from "../../solve/step-budget.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
+import { DEFAULT_PLAN, spokenOf, techniqueOf } from "../hint/described-hint.ts";
 import { type FillHintModule, tierOfBoard } from "../hint.ts";
 import { ASKED_SPAN } from "../marks.ts";
 import type { FillMove } from "../notes.ts";
@@ -28,6 +41,11 @@ import {
   spanMost,
   spansOf,
 } from "./spans.ts";
+
+/** The hint, by name, for its step budget and its errors. */
+const NAME = "spans hint";
+
+type SpansModule = FillModule & FillHintModule;
 
 /** What a step asks of one line. */
 export interface SpanTarget {
@@ -81,14 +99,25 @@ function toward(
   return true;
 }
 
-type Says = Record<
-  string,
-  { terms: object; marks: { outline?: readonly number[] }; arm?: string }
->;
+/** What a firing says: its terms, the islands it marks by role, and the arm
+ * and the wording that held where it has several. */
+interface Says {
+  readonly arm?: string;
+  readonly wording?: number;
+  readonly terms: object;
+  readonly marks: {
+    readonly outline?: readonly number[];
+    readonly stripes?: readonly number[];
+    readonly reads?: readonly number[];
+  };
+}
 
-export interface SpansHint
-  extends DescribedEdgeHint<FillBoard, FillMove, SpansHighlights, string> {
+type Step = HintStep<FillMove, SpansHighlights, string>;
+
+export interface SpansHint {
   readonly rungs: readonly string[];
+  plan(board: FillBoard): HintResult<FillMove, SpansHighlights, string>;
+  judgeMove(before: FillBoard, after: FillBoard): MoveVerdict | null;
   keepTrack(
     m: FillMove,
     step: HintStep<FillMove, SpansHighlights>,
@@ -101,17 +130,17 @@ export interface SpansHint
 const fewest = (mask: number): number => 30 - Math.clz32(mask & -mask);
 const atMost = (mask: number): number => 30 - Math.clz32(mask);
 
-/** The firing's targets: the lines it left with more to draw, or fewer to
- * allow, than it found. */
-function targetsOf({ taken, before, marks, ctx }: Fired<unknown, Context>) {
-  const touched = new Set<number>();
-  for (let i = 0; i < taken.facts.length; i += 3) {
-    const s = ctx.spans.of[taken.facts[i + 1]];
-    if (s >= 0) touched.add(s);
-  }
+/** The targets of a firing that made `facts`: the lines it left with more to
+ * draw, or fewer to allow, than it found (`before`, each edge's candidates). */
+function targetsOf(
+  facts: ArrayLike<number>,
+  before: Int32Array,
+  marks: CellMarks,
+  spans: Spans,
+): SpanTarget[] {
   const out: SpanTarget[] = [];
-  for (const s of [...touched].sort((a, b) => a - b)) {
-    const { edges } = ctx.spans.list[s];
+  for (const s of spansTouched(facts, spans)) {
+    const { edges } = spans.list[s];
     const now = marks.cands[edges[0]];
     // A step's move is all the player is shown, and it writes a whole line.
     if (edges.some((e) => marks.cands[e] !== now))
@@ -122,6 +151,16 @@ function targetsOf({ taken, before, marks, ctx }: Fired<unknown, Context>) {
     if (lines !== null || limit !== null) out.push({ span: s, lines, limit });
   }
   return out;
+}
+
+/** The lines `facts` are about, in order. */
+function spansTouched(facts: ArrayLike<number>, spans: Spans): number[] {
+  const touched = new Set<number>();
+  for (let i = 0; i < facts.length; i += 3) {
+    const s = spans.of[facts[i + 1]];
+    if (s >= 0) touched.add(s);
+  }
+  return [...touched].sort((a, b) => a - b);
 }
 
 const moveOf = (spans: Spans, targets: readonly SpanTarget[]): Edit => {
@@ -141,7 +180,7 @@ const moveOf = (spans: Spans, targets: readonly SpanTarget[]): Edit => {
 /** Whether move `m` follows `step`, which is narrowed to what is left of it
  * where the move goes part of the way. */
 function keepTrack(
-  module: FillModule & FillHintModule,
+  module: SpansModule,
   apply: (board: FillBoard, edit: Edit) => FillBoard,
   m: FillMove,
   step: HintStep<FillMove, SpansHighlights>,
@@ -191,72 +230,179 @@ function narrowStep(
   step.explanation = step.words.text;
 }
 
-export function spansHint(
-  module: FillModule & FillHintModule,
-  apply: (board: FillBoard, edit: Edit) => FillBoard,
-): SpansHint {
-  const rungs = module.SAYS_KINDS ?? [];
-  const walk = describedEdgeHint<
-    FillBoard,
-    FillMove,
-    SpansHighlights,
-    SpansHighlights,
-    Context,
-    Says,
-    string,
-    number
-  >({
-    name: "spans hint",
-    walk(board) {
-      const { marks, ok, entries } = marksOf(module, board);
-      if (!ok) return null;
-      const ctx = {
-        board,
-        spans: spansOf(module, board),
-        most: spanMost(module, board),
-      };
-      return { marks, entries, ctx };
+/** The walk of the ladder from `board` at tier `cap`, or `null` where the
+ * player's marks clash. Judging a move, it is aimed at the move's facts and
+ * traced. */
+function spansWalk(
+  module: SpansModule,
+  board: FillBoard,
+  cap: number,
+  judging: Judging | null,
+) {
+  const { marks, ok, entries } = marksOf(module, board);
+  if (!ok) return null;
+  const spans = spansOf(module, board);
+  marks.budget = stepBudget(NAME);
+  // A firing reads the islands it speaks of, and writes those its lines join.
+  const walk = ladderWalk(
+    marks,
+    entries,
+    { [TIERS]: cap },
+    (taken) => {
+      const says = spokenOf<Says>(taken).says.marks;
+      return [...(says.reads ?? []), ...(says.outline ?? [])];
     },
-    tiers: { lowest: tierOfBoard(module), count: module.tiers.length },
-    done: (marks, { board }) => spanFinish(module, board, marks.cands) !== null,
-    // A firing reads the islands it speaks of and writes those its lines join.
-    writes: (taken, ctx) => {
-      const out: number[] = [];
-      for (let i = 0; i < taken.facts.length; i += 3) {
-        const s = ctx.spans.of[taken.facts[i + 1]];
-        if (s >= 0) out.push(ctx.spans.list[s].a, ctx.spans.list[s].b);
-      }
-      return out;
+    {
+      writes: ({ facts }) =>
+        spansTouched(facts, spans).flatMap((s) => [spans.list[s].a, spans.list[s].b]),
+      ...(judging === null ? {} : { aim: judging.aim }),
     },
-    step: (fired) => {
-      const targets = targetsOf(fired);
-      if (targets.length === 0) return [];
-      const { joins = [] } = fired.says.terms as { joins?: readonly number[] };
-      const { of } = fired.ctx.spans;
-      const highlights = {
-        targets,
-        joins: [...new Set(joins.map((e) => of[e]).filter((s) => s >= 0))],
-      };
-      return [
-        { move: moveOf(fired.ctx.spans, targets), highlights, marked: highlights },
-      ];
-    },
-    width: (b) => b.w,
+  );
+  if (judging !== null)
+    judging.traced = walk.trace(() => {
+      const again = marksOf(module, board).marks;
+      again.budget = stepBudget(NAME);
+      return again;
+    });
+  return { marks, spans, walk };
+}
+
+/** The steps the ladder makes from `board` at tier `cap`, or why there are
+ * none to give: the player's marks `clash`, or the walk found a
+ * `contradiction`. Judging a move, the walk runs until `judging` says the
+ * move's facts are made, past the plan's length. */
+function stepsAt(
+  module: SpansModule,
+  board: FillBoard,
+  cap: number,
+  judging: Judging | null,
+): Step[] | "contradiction" | "clash" {
+  const started = spansWalk(module, board, cap, judging);
+  if (started === null) return "clash";
+  const { marks, spans, walk } = started;
+  const steps: Step[] = [];
+  const goesOn = (): boolean =>
+    judging !== null
+      ? !judging.done(marks)
+      : steps.length < DEFAULT_PLAN && spanFinish(module, board, marks.cands) === null;
+  while (goesOn()) {
+    const before = marks.cands.slice();
+    const known = walk.graph.facts.length;
+    const taken = walk.next();
+    if (taken === "contradiction") return taken;
+    if (taken === null) break;
+    const targets = targetsOf(taken.facts, before, marks, spans);
+    // A firing that leaves nothing to draw or to limit is no step.
+    judging?.took(walk.graph, known, taken.entry.name, targets.length > 0);
+    if (targets.length > 0) steps.push(stepOf(module, board, spans, taken, targets));
+  }
+  return steps;
+}
+
+/** The step that asks for `targets`, in the words the firing's technique
+ * states. */
+function stepOf(
+  module: SpansModule,
+  { w }: FillBoard,
+  spans: Spans,
+  taken: Taken,
+  targets: readonly SpanTarget[],
+): Step {
+  const { says } = spokenOf<Says>(taken);
+  const technique = techniqueOf(taken);
+  const rung = says.arm === undefined ? technique : `${technique}.${says.arm}`;
+  const stated = module.STATED?.[rung];
+  const clauses = stated?.step?.[says.wording ?? 0];
+  if (clauses === undefined) throw new Error(`${NAME}: ${rung} is not stated`);
+  const at = (c: number): Point => ({ x: c % w, y: Math.floor(c / w) });
+  const words = statedSentence<Point, number>(clauses, {
+    kind: CELL,
+    at,
     ringKind: ASKED_SPAN,
     ringNoun: "line",
-    ring: (marked) => marked.targets.map((t) => t.span),
+    ring: targets.map((t) => t.span),
     // A technique's `links` term names lines by their edges. A line is no
     // square, so it is cast to what the walk's marks are typed as.
     termKinds: { links: ASKED_SPAN as unknown as MarkKind<Point> },
-    termAt: {
-      links: (e, board) => spansOf(module, board).of[e] as unknown as Point,
+    termAt: { links: (e) => spans.of[e] as unknown as Point },
+    marks: {
+      outline: (says.marks.outline ?? []).map(at),
+      stripes: (says.marks.stripes ?? []).map(at),
     },
-    ...(module.STATED === undefined ? {} : { stated: module.STATED }),
+    terms: {
+      ...says.terms,
+      ...Object.fromEntries(
+        (stated?.several ?? []).map((n) => [n, targets.length > 1]),
+      ),
+    },
+    value: String,
   });
-
+  const { joins = [] } = says.terms as { joins?: readonly number[] };
   return {
-    ...walk,
-    rungs,
+    move: moveOf(spans, targets),
+    rung,
+    explanation: words.text,
+    words,
+    highlights: {
+      targets,
+      joins: [...new Set(joins.map((e) => spans.of[e]).filter((s) => s >= 0))],
+    },
+  };
+}
+
+/** The plan from `board`, at the lowest tier with something to say. */
+function planOf(
+  module: SpansModule,
+  board: FillBoard,
+  lowest: number,
+): HintResult<FillMove, SpansHighlights, string> {
+  let steps = stepsAt(module, board, lowest, null);
+  for (
+    let cap = lowest + 1;
+    Array.isArray(steps) && steps.length === 0 && cap < module.tiers.length;
+    cap++
+  )
+    steps = stepsAt(module, board, cap, null);
+  // A contradiction here is the player's own: the mistake check re-solves from
+  // the clues and finds none to name, so it is left unlocalized.
+  if (steps === "contradiction") return { ok: false, error: CONTRADICTION_UNLOCALIZED };
+  return steps === "clash" || steps.length === 0
+    ? { ok: false, error: DEDUCTION_EXHAUSTED }
+    : { ok: true, steps };
+}
+
+/** What Check & save says of the last move: nothing where the walk from the
+ * board before it finds the marks inconsistent. */
+function judgeMoveOf(
+  module: SpansModule,
+  before: FillBoard,
+  after: FillBoard,
+): MoveVerdict | null {
+  let clashed = false;
+  const verdict = judgeWalked(
+    before,
+    after,
+    (board) => {
+      const { marks, ok } = marksOf(module, board);
+      return ok ? marks : null;
+    },
+    (judging) => {
+      const steps = stepsAt(module, before, module.tiers.length - 1, judging);
+      clashed = !Array.isArray(steps);
+    },
+  );
+  return clashed ? null : verdict;
+}
+
+export function spansHint(
+  module: SpansModule,
+  apply: (board: FillBoard, edit: Edit) => FillBoard,
+): SpansHint {
+  const lowest = tierOfBoard(module);
+  return {
+    rungs: module.SAYS_KINDS ?? [],
+    plan: (board) => planOf(module, board, lowest(board)),
+    judgeMove: (before, after) => judgeMoveOf(module, before, after),
     keepTrack: (m, step, board) => keepTrack(module, apply, m, step, board),
   };
 }

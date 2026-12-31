@@ -605,7 +605,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/solve/permutation-parts.ts",
+    module: "src/engine/position/search/permutation-parts.ts",
     cases: [
       {
         within: "partsOf",
@@ -4547,7 +4547,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/hint/carried.ts",
+    module: "src/engine/fill/hint/carried.ts",
     testedVia: [
       "src/engine/fill/hint.ts",
       "src/generated/engine/testing/fixtures/threading/threading.compiled.ts",
@@ -4624,7 +4624,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/mechanics/line-ahead.ts",
+    module: "src/engine/fill/line-ahead.ts",
     cases: [
       {
         within: "lineAhead",
@@ -6592,7 +6592,7 @@ export const MODULES = [
     // toward branch coverage: a narration whose premise is not actually checked
     // is the failure `docs/hints.md` § "The quality bar" rule 5 names, and it is
     // invisible to a render snapshot, which records whatever the game emits.
-    module: "src/engine/hint/candidate-hint.ts",
+    module: "src/engine/fill/candidates/candidate-hint.ts",
     cases: [
       {
         within: "planPrefs",
@@ -6633,8 +6633,8 @@ export const MODULES = [
       {
         within: "obviousCandidateMarks",
         why: "the cleanup never strikes the top candidate",
-        find: "  const values = enc?.values ?? w;",
-        replace: "  const values = enc?.values ?? w - 1;",
+        find: "for (const n of valuesIn(removable)) marks",
+        replace: "for (const n of valuesIn(removable).slice(0, -1)) marks",
       },
       {
         within: "adaptiveMarkAll",
@@ -6646,8 +6646,8 @@ export const MODULES = [
       {
         within: "lazyPopulate.ensure",
         why: "the working fill overwrites notes the player narrowed, so the plan teaches strikes on candidates no longer on their board",
-        find: "        if (!wGrid[i] && wPen[i] === 0) wPen[i] = fillAllNotes(i, w, enc);",
-        replace: "        if (!wGrid[i]) wPen[i] = fillAllNotes(i, w, enc);",
+        find: "        if (!wGrid[i] && wPen[i] === 0) wPen[i] = full(i);",
+        replace: "        if (!wGrid[i]) wPen[i] = full(i);",
       },
       {
         within: "lazyPopulate",
@@ -6656,15 +6656,9 @@ export const MODULES = [
         replace: "  let populated = false;",
       },
       {
-        within: "fillAllNotes",
-        why: "the populate fill omits the top candidate, so no elimination of it is ever taught",
-        find: "  return enc?.all?.(i) ?? valuesOneTo(enc?.values ?? w);",
-        replace: "  return enc?.all?.(i) ?? valuesOneTo((enc?.values ?? w) - 1);",
-      },
-      {
         within: "emitObviousCleanStep",
         why: "the cleanup's marks are not applied to the working notes, so the plan re-teaches strikes it already made",
-        find: "  for (const m of marks) pencil[m.y * w + m.x] &= ~bit(m.n);",
+        find: "  for (const m of marks) pencil[m.y * w + m.x] &= ~valueBit(m.n);",
         replace: "  for (const m of marks) void m;",
       },
       {
@@ -6706,8 +6700,8 @@ export const MODULES = [
       {
         within: "refreshCandidateHintStep",
         why: "a stored mark on a cell that has since been filled is still displayed",
-        find: "        grid[y * w + x] === 0 && ((pencil[y * w + x] & bit(n)) !== 0) === want,",
-        replace: "        ((pencil[y * w + x] & bit(n)) !== 0) === want,",
+        find: "        grid[y * w + x] === 0 && ((pencil[y * w + x] & valueBit(n)) !== 0) === want,",
+        replace: "        ((pencil[y * w + x] & valueBit(n)) !== 0) === want,",
       },
       {
         within: "refreshCandidateHintStep",
@@ -6737,7 +6731,7 @@ export const MODULES = [
     // `candidate-hint.ts` and `latin-hint.ts` by `extract-hint-strings`. Its own
     // tests are the engine hint suites that pin those sentences, so both cases
     // keep asking the files they asked before the move.
-    module: "src/engine/hint/hint-text.ts",
+    module: "src/engine/fill/candidates/hint-text.ts",
     cases: [
       {
         within: "populateText",
@@ -6755,7 +6749,7 @@ export const MODULES = [
     // a plan is recomputed whenever the player goes their own way, and a first
     // move that does not provably shorten the distance to the goal is how a hint
     // ends up walking a board round a loop for ever. Cases are biased there.
-    module: "src/engine/hint/slide-planner.ts",
+    module: "src/engine/position/search/slide-planner.ts",
     cases: [
       {
         within: "toroidalDist",
@@ -7581,7 +7575,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/hint/tie-steps.ts",
+    module: "src/engine/fill/hint/tie-steps.ts",
     cases: [
       {
         within: "placeTies",
@@ -7959,7 +7953,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/hint/described-firing-hint.ts",
+    module: "src/engine/fill/hint/described-firing-hint.ts",
     testedVia: "src/generated/engine/testing/fixtures/spelling/spelling.compiled.ts",
     cases: [
       {

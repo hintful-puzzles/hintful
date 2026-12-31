@@ -17,12 +17,9 @@ import {
   RIGHT_RELEASE,
 } from "../../input/pointer.ts";
 import { sweepOpen } from "../../input/target-verb.ts";
-import {
-  noOpEntryResult,
-  releaseHighlightAfterEntry,
-} from "../../mechanics/note-taking-cell.ts";
 import type { FillBoard } from "../board.ts";
 import { extraSlot, type FillExtra } from "../extra.ts";
+import { noOpEntryResult, releaseHighlightAfterEntry } from "../note-taking-cell.ts";
 import type { FillPlay, FillUi } from "../play.ts";
 import {
   type SelectShape,

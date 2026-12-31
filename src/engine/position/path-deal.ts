@@ -8,7 +8,6 @@
 import { shuffle } from "../board/shuffle.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import {
   leavingLine,
   nextCell,
@@ -16,6 +15,7 @@ import {
   pathsLeft,
   WAY_STEPS,
 } from "./paths.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import type { StartKind } from "./start.ts";
 
 /** The start a deal lays. */

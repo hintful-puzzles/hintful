@@ -1,7 +1,7 @@
 /**
  * The input of a board whose lines are drawn from square to square
  * (`play.trace`): the engine's line drawing
- * (`mechanics/line-drawing.ts`) over an answer on the edges, a line the
+ * (`fill/trace/line-drawing.ts`) over an answer on the edges, a line the
  * left button's value and a cross the right's. It takes the place of the
  * edges' verbs (`buttons.ts`): its cursor walks the squares, not the half
  * grid. Where an extra marks squares, a click is a square's
@@ -12,7 +12,13 @@ import { edgeBetween, squareEdges } from "../../board/square-edges.ts";
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
 import type { Point } from "../../contract/types.ts";
 import type { PointerAction } from "../../input/hint-gesture.ts";
-import { lineAhead } from "../../mechanics/line-ahead.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import { type FillBoard, type FillModule, spaceOf, takesAt } from "../board.ts";
+import { applyEdit, type Edit } from "../edit.ts";
+import { tracedMarks } from "../extras.ts";
+import { lineAhead } from "../line-ahead.ts";
+import { numberedLines } from "../numbered.ts";
+import { type FillPlay, type FillUi, isLineValue, putOutSpot } from "../play.ts";
 import {
   CROSS,
   dragPreview,
@@ -24,13 +30,7 @@ import {
   type LineRules,
   lineDrawing,
   OPEN,
-} from "../../mechanics/line-drawing.ts";
-import type { GridSpace } from "../../solve/describe-runtime.ts";
-import { type FillBoard, type FillModule, spaceOf, takesAt } from "../board.ts";
-import { applyEdit, type Edit } from "../edit.ts";
-import { tracedMarks } from "../extras.ts";
-import { numberedLines } from "../numbered.ts";
-import { type FillPlay, type FillUi, isLineValue, putOutSpot } from "../play.ts";
+} from "./line-drawing.ts";
 
 /** What the input reads of its draw state. */
 interface Tiled {

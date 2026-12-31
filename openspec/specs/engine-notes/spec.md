@@ -577,32 +577,6 @@ being pushed off-center by room taken on one side only.
   pointer mapping shifts by the same margin, and the indicator is drawn in the
   engine's box
 
-### Requirement: A note encoding states a cell's full candidate set
-
-`NoteEncoding` SHALL be able to state, per cell, every note a blank cell could
-carry, which is the set a fill-all puts there. It SHALL default to the values
-`1..values`, the whole board's answer for a Latin game. Every shared helper that
-fills notes SHALL read it rather than computing a board-wide mask of its own.
-
-#### Scenario: A game that says nothing is unaffected
-
-- **WHEN** a game supplies no per-cell set
-- **THEN** the populate fills every value of the note alphabet
-
-### Requirement: A per-cell candidate set agrees with the game's own fill-all
-
-A game whose full candidate set varies cell to cell SHALL supply it to
-`NoteEncoding`, and the set it supplies SHALL agree with that game's own
-fill-all move. A hint plan that populates more than the player's own control
-does goes on to teach strikes on notes the player's board never had.
-
-#### Scenario: A per-cell candidate set reaches the plan's populate
-
-- **WHEN** a candidate-elimination game whose blank cells differ in what they may
-  hold (its board edges or its region sizes bound them) runs a hint plan
-- **THEN** the plan's populate step fills each cell with exactly that cell's set,
-  and the plan never offers a strike on a note outside it
-
 ### Requirement: The note-taking cell's highlight has one picture, drawn by the engine
 
 The engine SHALL draw the note-taking cell's highlight, so that the selected
@@ -757,7 +731,7 @@ on a large screen does not grow it past the size of a toolbar icon.
 ### Requirement: The engine owns the candidate encoding
 
 A candidate value `n` SHALL be bit `n` of a 32-bit mask, through the engine's
-`valueBit` and `valuesOneTo` (`engine/board/candidate-bits.ts`), which SHALL refuse a
+`valueBit` (`engine/board/candidate-bits.ts`), which SHALL refuse a
 value the mask cannot hold rather than wrap. A game's largest value SHALL be at
 most `MAX_CANDIDATE_VALUE`.
 
@@ -845,3 +819,18 @@ after every transition, through the engine, and SHALL keep no copy of its own.
 
 - **WHEN** any input, Undo included, is processed in a game that takes notes
 - **THEN** the pencil mode the engine reports is the one on the game's `Ui`
+
+### Requirement: A candidate hint is given each cell's full note set
+
+A candidate hint SHALL be given, per cell, every note a blank cell could carry
+(`FullNotes`), and that set SHALL be the one the board's own fill-all puts
+there. Every shared helper that fills notes SHALL read it and SHALL NOT compute
+a board-wide mask of its own. A hint plan that populates more than the player's
+own control does goes on to teach strikes on notes the player's board never had.
+
+#### Scenario: A per-cell candidate set reaches the plan's populate
+
+- **WHEN** a board whose blank cells differ in what they may hold (its edges or
+  its region sizes bound them) runs a hint plan
+- **THEN** the plan's populate step fills each cell with exactly that cell's set,
+  and the plan never offers a strike on a note outside it

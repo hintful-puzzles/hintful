@@ -7,8 +7,8 @@
  */
 
 import { shuffle } from "../../board/shuffle.ts";
+import { orbitOf, type Symmetry } from "../../board/symmetry.ts";
 import { retryLimit } from "../../contract/retry-limit.ts";
-import { orbitOf, type Symmetry } from "../../generate/symmetry.ts";
 import type { RandomState } from "../../random/index.ts";
 
 const UNSET = 0;

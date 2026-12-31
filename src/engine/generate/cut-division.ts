@@ -14,8 +14,8 @@
  */
 
 import { shuffle } from "../board/shuffle.ts";
+import type { GridSpace } from "../board/space/space.ts";
 import type { RandomState } from "../random/index.ts";
-import type { GridSpace } from "../solve/describe-runtime.ts";
 
 type Cells = Pick<GridSpace, "w" | "h" | "cells" | "adj4">;
 

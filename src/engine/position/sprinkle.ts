@@ -8,7 +8,7 @@ import { shuffle } from "../board/shuffle.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers } from "../solve/position-runtime.ts";
+import type { Layers } from "./position-runtime.ts";
 import { tileClasses } from "./rolls.ts";
 import type { StartKind } from "./start.ts";
 

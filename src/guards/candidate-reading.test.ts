@@ -22,7 +22,10 @@
 import { describe, expect, it } from "vitest";
 import { permitsSearch } from "../engine/contract/difficulty.ts";
 import { DRAFT_HINT } from "../engine/contract/game.ts";
-import { type CandidateReading, candidateHint } from "../engine/hint/candidate-hint.ts";
+import {
+  type CandidateReading,
+  candidateHint,
+} from "../engine/fill/candidates/candidate-hint.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import { enrolledIn } from "../engine/testing/enrollment.ts";
 import {
@@ -289,7 +292,7 @@ describe("a hint asked for with no Ui", () => {
           ui?: { candidateReading: CandidateReading },
         ) =>
           candidateHint(state, ui ?? null, (_state, prefs) => [
-            { move: null, rung: "only", explanation: prefs.reading },
+            { move: { type: "pencilAll" }, rung: "only", explanation: prefs.reading },
           ]),
       },
     };

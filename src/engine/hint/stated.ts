@@ -70,6 +70,20 @@ export interface Clauses {
   readonly later?: string;
 }
 
+/** Each kind of step's words as a description states them, by wording, for the
+ * step or for each fact of its own: a compiled module's `STATED`. */
+export type StatedKinds = Readonly<
+  Record<
+    string,
+    {
+      readonly step?: readonly Clauses[];
+      readonly fact?: readonly Clauses[];
+      /** The terms saying whether a step decides more than one element. */
+      readonly several?: readonly string[];
+    }
+  >
+>;
+
 /** A part of a step's sentence a description states. */
 export type ClausePart = Exclude<keyof Clauses, "answers">;
 

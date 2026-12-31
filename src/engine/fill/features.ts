@@ -12,7 +12,6 @@
 import type { UiUpdate } from "../contract/game.ts";
 import { joinWith } from "../contract/hint-words.ts";
 import type { Point, Rect } from "../contract/types.ts";
-import type { Mark } from "../hint/candidate-hint.ts";
 import { click, type PointerAction } from "../input/hint-gesture.ts";
 import {
   cursorDelta,
@@ -30,6 +29,7 @@ import {
 } from "../input/target-verb.ts";
 import type { DrawnBand } from "./band/extra.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import type { Mark } from "./candidates/candidate-hint.ts";
 import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 import { featureGrid } from "./render/cell-text.ts";

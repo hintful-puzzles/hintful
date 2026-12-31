@@ -41,10 +41,10 @@ const UNTIERED = REGISTERED_GAMES.filter(([, game]) => game.deal.tiers === undef
  */
 const RELAYS: Record<string, string> = {
   "src/engine/fill/sequence/hint.ts": "sequenceHint",
+  "src/engine/fill/spans/hint.ts": "spansHint",
   "src/engine/fill/turning/hint.ts": "turningHint",
-  "src/engine/hint/candidate-hint.ts": "candidateHint",
-  "src/engine/hint/described-edge-hint.ts": "describedEdgeHint",
-  "src/engine/hint/described-firing-hint.ts": "describedFiringHint",
+  "src/engine/fill/candidates/candidate-hint.ts": "candidateHint",
+  "src/engine/fill/hint/described-firing-hint.ts": "describedFiringHint",
 };
 const REFUSAL = {
   module: "src/engine/contract/hint-refusal.ts",

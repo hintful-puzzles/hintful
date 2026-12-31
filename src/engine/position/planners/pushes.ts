@@ -58,15 +58,15 @@ import {
   saidOf,
   type Verdict,
 } from "../../hint/rival-judging.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
 import {
   type SearchOutcome,
   searchRefusal,
   searchVerdict,
   solveBySearch,
   type Unfinished,
-} from "../../hint/search-outcome.ts";
-import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+} from "../search/search-outcome.ts";
 import type { Builder } from "./planner.ts";
 
 /** The move `pushes` plans: its binders, the square the token pushes from

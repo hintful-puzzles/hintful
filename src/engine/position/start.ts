@@ -12,13 +12,13 @@ import type { DifficultyContract } from "../contract/difficulty.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
 import type { RandomState } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { NamedMove, PositionModule, PositionState } from "./board.ts";
 import type { Finished } from "./finished.ts";
 import type { DealRoom } from "./params.ts";
 import type { PlannerMoves } from "./planners/registry.ts";
 import type { PlannerName } from "./planners.ts";
 import type { PositionPlay } from "./play.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 
 /** What a start reads of the module that deals it. */
 export interface StartModule extends PositionModule<Layers, NamedMove, object, string> {

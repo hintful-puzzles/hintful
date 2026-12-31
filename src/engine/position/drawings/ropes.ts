@@ -1,7 +1,6 @@
 /** A planning game's drawing of hooked `ropes` (`hooked-ropes/draw.ts`). */
 
 import { gridText } from "../../board/grid-text.ts";
-import type { Layers } from "../../solve/position-runtime.ts";
 import {
   MOST_ROPES,
   newRopesDrawState,
@@ -13,6 +12,7 @@ import {
 import { taskOf } from "../hooked-ropes/layers.ts";
 import { SETTLE_TIME } from "../hooked-ropes/picture.ts";
 import { ropeAt } from "../hooked-ropes/press.ts";
+import type { Layers } from "../position-runtime.ts";
 import { PREFERRED_TILE_SIZE } from "../render.ts";
 import { type DrawingKind, onGrid, SQUARES } from "./drawing.ts";
 

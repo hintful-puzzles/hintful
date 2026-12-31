@@ -10,7 +10,6 @@ import type { Point, PointerAction } from "../../contract/types.ts";
 import type { BoardParams } from "../../game-id/settings/setting.ts";
 import { drag } from "../../input/hint-gesture.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import type { BlockGesture } from "../block-input.ts";
 import type {
   NamedMove,
@@ -23,6 +22,7 @@ import type { PositionUi, Selection } from "../input.ts";
 import type { CarryingMove } from "../journey.ts";
 import type { SlidingMove } from "../line-slide.ts";
 import type { PointMove } from "../points-input.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
 import { border, type PositionDrawState } from "../render.ts";
 import type { SolidTiled } from "../rolls.ts";
 import type { WaitPieces } from "../waits.ts";

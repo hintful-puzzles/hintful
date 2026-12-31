@@ -17,7 +17,6 @@ import type { Sentence } from "../contract/hint-words.ts";
 import { NARRATION_LIMIT } from "../contract/wording-rules.ts";
 import { undoWords } from "../hint/callouts.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { PositionSegment } from "./desc.ts";
 import type { Drawing } from "./drawings/drawing.ts";
@@ -37,6 +36,7 @@ import {
 import { buildPlanner, type PlannerMoves } from "./planners/registry.ts";
 import { slideLeft } from "./planners/slides.ts";
 import type { PlannerFacts, PlannerName } from "./planners.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import type { PositionDrawState } from "./render.ts";
 import type { SolidTiled } from "./rolls.ts";
 import type { Wait } from "./waits.ts";

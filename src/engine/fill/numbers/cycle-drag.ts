@@ -14,10 +14,10 @@ import {
   type TargetGeometry,
   type TargetVerbs,
 } from "../../input/target-verb.ts";
-import type { NoteTakingUi } from "../../mechanics/note-taking-cell.ts";
 import type { FillBoard } from "../board.ts";
 import type { CyclesInput } from "../cycles.ts";
 import type { Edit } from "../edit.ts";
+import type { NoteTakingUi } from "../note-taking-cell.ts";
 import type { FillMove } from "../notes.ts";
 import type { FillUi } from "../play.ts";
 

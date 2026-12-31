@@ -379,33 +379,30 @@ type Worded = StatedClauses & Pick<StatedStep, "wordings">;
 
 export type SaidRole = keyof Schema.SaidMarks;
 
-export type SuppliedKind = Extract<Schema.SaidTerm, { supplied: string }>["supplied"];
-
 /** A term as a description states it, or a term of the break that held,
  * which the loader adds for `{broke}` (`term: null` for whether that break
  * held). */
 type SaidTermJson = Schema.SaidTerm | { broke: string; term: string | null };
 
-/** A term a firing says: its formula, where the game supplies it its kind,
- * or where it is a break's, the break and its term (`null`: whether it was
- * the break that held), read at the firing's witness. `expr` is `null` for
- * both of the last. */
+/** A term a firing says: its formula; or where it is a break's, the break
+ * and its term (`null`: whether it was the break that held), read at the
+ * firing's witness; or whether the step decides `several` elements, which the
+ * hint says. `expr` is `null` for both of the last. */
 export interface SaidTerm {
   name: string;
   expr: Expr | null;
-  supplied: SuppliedKind | null;
   broke: { name: string; term: string | null } | null;
+  several?: true;
   /** `expr` is a set of a spelled clue's records, and the term their words. */
   spells?: true;
 }
 
 /** One set a firing marks: its role, and where the role holds several sorts,
- * the sort it is of (checked against the formula's when compiled). `expr` is
- * `null` where the game supplies the set. */
+ * the sort it is of (checked against the formula's when compiled). */
 export interface SaidMark {
   role: SaidRole;
   sort: string | null;
-  expr: Expr | null;
+  expr: Expr;
 }
 
 /** Techniques stated once, for every game that places them, as `load.ts`
@@ -975,31 +972,27 @@ function saidTerm(
   name: string,
   src: NonNullable<StatedSays["terms"]>[string],
 ): SaidTerm {
-  if (isTree(src)) return { name, expr: src, supplied: null, broke: null };
-  if ("spells" in src)
-    return { name, expr: src.spells, supplied: null, broke: null, spells: true };
+  if (isTree(src)) return { name, expr: src, broke: null };
+  if ("spells" in src) return { name, expr: src.spells, broke: null, spells: true };
   if ("broke" in src)
     return {
       name,
       expr: null,
-      supplied: null,
       broke: { name: src.broke, term: src.term },
     };
-  return { name, expr: null, supplied: src.supplied, broke: null };
+  return { name, expr: null, broke: null, several: true };
 }
 
 /** The stated marks of each role. */
 function saidMarks(marks: StatedSays["marks"]): SaidMark[] {
   const roles = Object.entries({ ...marks }) as [
     SaidRole,
-    Expr | { supplied: string } | Record<string, Expr>,
+    Expr | Record<string, Expr>,
   ][];
   return roles.flatMap(([role, src]): SaidMark[] =>
     isTree(src)
       ? [{ role, sort: null, expr: src as Expr }]
-      : "supplied" in src
-        ? [{ role, sort: null, expr: null }]
-        : Object.entries(src).map(([sort, expr]) => ({ role, sort, expr })),
+      : Object.entries(src).map(([sort, expr]) => ({ role, sort, expr })),
   );
 }
 

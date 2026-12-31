@@ -22,9 +22,9 @@ import {
 } from "../render/hint-mark.ts";
 import { NOTHING_TO_CLEAR } from "../render/ring.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import type { Layers } from "./position-runtime.ts";
 import { border, type PositionDrawState } from "./render.ts";
 
 /** What a board of colored squares draws. */

@@ -1,6 +1,6 @@
 ## Next
 
-Task 4: take on `family-code-in-its-family`. No open questions.
+Task 5: take on `one-params-and-menu`. No open questions.
 
 ## 1. The compiler's output is checked
 
@@ -16,7 +16,7 @@ Task 4: take on `family-code-in-its-family`. No open questions.
 
 ## 4. The shared layers
 
-- [ ] 4.1 `family-code-in-its-family` archived
+- [x] 4.1 `family-code-in-its-family` archived
 
 ## 5. Params and menus
 

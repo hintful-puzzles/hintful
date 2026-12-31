@@ -30,7 +30,7 @@ const compile = (
     treesOf<PlanningJson>(d),
     "toy",
     "./runtime.ts",
-    "./solve/position-runtime.ts",
+    "./position/position-runtime.ts",
     "./step-voice.ts",
   );
 };

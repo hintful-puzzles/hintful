@@ -9,10 +9,10 @@
 
 import type { Point } from "../contract/types.ts";
 import { LEFT_BUTTON, stripModifiers } from "../input/pointer.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import { type AimingMove, keyStep } from "./aim-input.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import {
   beyondSide,
   pixelOf,

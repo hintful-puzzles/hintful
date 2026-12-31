@@ -8,7 +8,7 @@
 import type { Relation } from "../contract/hint-words.ts";
 import { SAID_VERDICTS } from "../hint/rival-judging.ts";
 import type { Crossing, Rational } from "../points/points.ts";
-import { INNERS, PART_KINDS } from "../solve/permutation-parts.ts";
+import { INNERS, PART_KINDS } from "./search/permutation-parts.ts";
 
 /** A fact's value by its kind, a cell as its index and a set of them as
  * theirs in order. A fact of one of several words is declared as its words,

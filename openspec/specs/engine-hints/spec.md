@@ -645,7 +645,7 @@ game on a dealt board, and SHALL NOT skip the game.
 ### Requirement: Sliding-permutation games share one slide planner whose exact search always runs
 
 The engine SHALL provide a shared toroidal slide planner
-(`src/engine/hint/slide-planner.ts`) that every sliding-permutation game's `hint`
+(`src/engine/position/search/slide-planner.ts`) that every sliding-permutation game's `hint`
 uses, and no such game SHALL carry its own copy of the search. The planner
 SHALL own the parts that are hard and game-independent: a heuristic forward
 search over slide moves, and an exact bidirectional search that returns a
@@ -2928,11 +2928,9 @@ A game whose colors are its content, drawn from a set the player hears named
 
 ### Requirement: The length lint reads a supplied word at the word list's lengths
 
-`npm run describe` SHALL read a word a game supplies (a technique's
-`{ supplied: words }` term, a step's `word` term) at the word list's
-shortest length for a wording's shortest reading, and at its longest for the
-longest reading, three words for a list, taking the lengths from the word
-list itself.
+`npm run describe` SHALL read a word a step's `word` term says at the word
+list's shortest length for a wording's shortest reading, and at its longest for
+the longest reading, taking the lengths from the word list itself.
 
 #### Scenario: A sentence long with any real word
 

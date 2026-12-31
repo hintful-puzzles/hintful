@@ -9,8 +9,8 @@
 import { GAME_OVER, PUZZLE_NOT_REASONABLE } from "../../contract/hint-refusal.ts";
 import type { MarkKind } from "../../contract/hint-words.ts";
 import { click, drag } from "../../input/hint-gesture.ts";
-import type { Layers } from "../../solve/position-runtime.ts";
 import type { Planned } from "../planners.ts";
+import type { Layers } from "../position-runtime.ts";
 import { chainOf, toggleWait, WAIT, type Wait, type WaitPieces } from "../waits.ts";
 import { type Builder, cellOf, type Waiting } from "./planner.ts";
 

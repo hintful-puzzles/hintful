@@ -1,7 +1,7 @@
 // Compiled by `npm run describe` from src/games/flip/flip.description.yaml: edit that, not this.
 
 import { type CalloutMarks, type GridSpace, minus, setOf, union } from "../../../engine/solve/describe-runtime.ts";
-import type { PositionRules, RelationDeal } from "../../../engine/solve/position-runtime.ts";
+import type { PositionRules, RelationDeal } from "../../../engine/position/position-runtime.ts";
 import type { PositionPlay } from "../../../engine/position/play.ts";
 
 /** The space's units, for `describedSpace`: the description's. */

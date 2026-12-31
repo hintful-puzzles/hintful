@@ -9,11 +9,11 @@ import {
   SQUARE,
 } from "../contract/hint-words.ts";
 import type { Voice } from "../hint/step-voice.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { Speech } from "./drawings/drawing.ts";
 import { BUTTON } from "./pick-input.ts";
 import type { Planner } from "./planners/planner.ts";
+import type { Layers } from "./position-runtime.ts";
 
 /** What a step is told by, its elements the cells' indices, and its ring by
  * sort where it decides several. */

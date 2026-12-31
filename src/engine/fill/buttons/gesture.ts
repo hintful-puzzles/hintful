@@ -13,12 +13,8 @@ import { pointOfElement } from "../edge-target.ts";
 import type { Edit } from "../edit.ts";
 import { pressedExtras } from "../extras.ts";
 import type { BornModule } from "../game.ts";
-import {
-  type FillHint,
-  type FiringFillHint,
-  type fillHint,
-  linkedCell,
-} from "../hint.ts";
+import type { FiringFillHint } from "../hint/described-firing-hint.ts";
+import { type FillHint, type fillHint, linkedCell } from "../hint.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import type { FillUi } from "../play.ts";
 import { opensCells } from "../probe/probe.ts";

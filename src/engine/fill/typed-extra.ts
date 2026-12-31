@@ -8,8 +8,8 @@
 
 import type { UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
-import type { NoteTakingUi } from "../mechanics/note-taking-cell.ts";
 import type { FillBoard } from "./board.ts";
+import type { NoteTakingUi } from "./note-taking-cell.ts";
 import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 

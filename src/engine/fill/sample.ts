@@ -12,9 +12,9 @@
  */
 
 import { shuffle } from "../board/shuffle.ts";
+import type { Symmetry } from "../board/symmetry.ts";
 import type { Under } from "../game-id/settings/under.ts";
 import { OFF_BOARD } from "../generate/cut-division.ts";
-import type { Symmetry } from "../generate/symmetry.ts";
 import { type RandomState, randomBits, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import { latinGenerate, matching } from "../solve/latin.ts";

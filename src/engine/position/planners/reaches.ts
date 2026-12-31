@@ -29,11 +29,11 @@ import {
   saidOf,
   type Verdict,
 } from "../../hint/rival-judging.ts";
-import type { SearchOutcome } from "../../hint/search-outcome.ts";
-import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
+import type { SearchOutcome } from "../search/search-outcome.ts";
+import { searchRefusal, solveBySearch } from "../search/search-outcome.ts";
 import type { Builder, Planner, PlannerContext, Sorter } from "./planner.ts";
 
 /** The move `reaches` plans, the game's one; the binders that are the cell a

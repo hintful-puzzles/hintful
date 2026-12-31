@@ -9,10 +9,10 @@ import { shuffle } from "../board/shuffle.ts";
 import type { BoardParams, SettingDeal } from "../game-id/settings/setting.ts";
 import type { RandomState } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import { journeySearch } from "./journey-search.ts";
 import { type CellsOf, type LaidLayers, limitOf, piecesOn } from "./laid.ts";
 import type { JourneysMove } from "./planners/journeys.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import type { StartKind } from "./start.ts";
 
 /** The start a deal carves: the main piece stands on `main`, each of

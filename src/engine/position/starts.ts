@@ -1,6 +1,5 @@
 /** The starts of a planning game's deal, registered. */
 
-import type { Layers } from "../solve/position-runtime.ts";
 import { type Arrange, arrangeKind } from "./arrange-deal.ts";
 import { type Backward, backwardKind } from "./backward-deal.ts";
 import type { NamedMove } from "./board.ts";
@@ -11,6 +10,7 @@ import { type Ropes, ropesKind } from "./hooked-ropes/start.ts";
 import { type Movers, moversKind } from "./movers-deal.ts";
 import { type Lay, layKind } from "./path-deal.ts";
 import { type Pile, pileKind } from "./pile-deal.ts";
+import type { Layers } from "./position-runtime.ts";
 import { type RandomStart, randomKind } from "./random-deal.ts";
 import { type RulesetStarts, rulesetKind } from "./ruleset-deal.ts";
 import { type Scramble, scrambleKind } from "./scramble-deal.ts";

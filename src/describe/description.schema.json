@@ -353,7 +353,7 @@
       ]
     },
     "symmetry": {
-      "description": "A symmetry a pattern keeps (`engine/generate/symmetry.ts`): the board turned a half or a quarter, or reflected left to right, top to bottom, in its main diagonal, both ways, in both diagonals, or all eight ways.",
+      "description": "A symmetry a pattern keeps (`engine/board/symmetry.ts`): the board turned a half or a quarter, or reflected left to right, top to bottom, in its main diagonal, both ways, in both diagonals, or all eight ways.",
       "enum": [
         "none",
         "halfTurn",
@@ -402,7 +402,7 @@
       }
     },
     "saidMark": {
-      "description": "A set of elements, or where the step marks elements of several sorts in one role, a set of each by its sort's name (`{ face: \"{f}\", cell: \"{c}\" }`), or `{ supplied: elements }` where only the game's code can find them.",
+      "description": "A set of elements, or where the step marks elements of several sorts in one role, a set of each by its sort's name (`{ face: \"{f}\", cell: \"{c}\" }`).",
       "oneOf": [
         {
           "$ref": "#/$defs/formula"
@@ -410,27 +410,14 @@
         {
           "type": "object",
           "minProperties": 1,
-          "not": {
-            "required": ["supplied"]
-          },
           "additionalProperties": {
             "$ref": "#/$defs/formula"
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["supplied"],
-          "properties": {
-            "supplied": {
-              "const": "elements"
-            }
           }
         }
       ]
     },
     "saidTerm": {
-      "description": "A formula over the binding, or a term only the game's code can know, by its kind: the game's hook for the technique returns it (`SuppliedById` in the compiled module), and a wording's `when` cannot read it. `several` is the engine's: whether the step decides more than one element, over all its legs. `spells` is a set of a spelled clue's records (`deal.spelled`): the words they spell, as the board writes them, each once, alphabetical, said as `{term}` (a list), `{either term}` (alternatives) or `{term: one | several}` (by how many); `{numeral term}` counts them, and a step's reference (the dictionary) marks them.",
+      "description": "A formula over the binding, or `{ supplied: several }`, which the engine supplies: whether the step decides more than one element, which a wording's `when` cannot read. `spells` is a set of a spelled clue's records (`deal.spelled`): the words they spell, as the board writes them, each once, alphabetical, said as `{term}` (a list), `{either term}` (alternatives) or `{term: one | several}` (by how many); `{numeral term}` counts them, and a step's reference (the dictionary) marks them.",
       "oneOf": [
         {
           "$ref": "#/$defs/formula"
@@ -447,7 +434,7 @@
           "required": ["supplied"],
           "properties": {
             "supplied": {
-              "enum": ["flag", "number", "element", "elements", "several"]
+              "const": "several"
             }
           }
         }
@@ -3121,7 +3108,7 @@
             },
             "carries": {
               "type": "object",
-              "description": "Beside `trace`, what the rules carry on from the lines a hint's step draws (`engine/hint/carried.ts`): by technique id, in the order said, what the step adds to its move for that technique's lines, a clause whose `{ring: words}` are those edges. A step draws every line a named technique offers because of what the step set, to the end of the run, so the player is not asked for it a square at a time. The technique is one of the ladder's, run where it stands; one stated beneath a technique that decides the same is only ever carried, and states no words.",
+              "description": "Beside `trace`, what the rules carry on from the lines a hint's step draws (`engine/fill/hint/carried.ts`): by technique id, in the order said, what the step adds to its move for that technique's lines, a clause whose `{ring: words}` are those edges. A step draws every line a named technique offers because of what the step set, to the end of the run, so the player is not asked for it a square at a time. The technique is one of the ladder's, run where it stands; one stated beneath a technique that decides the same is only ever carried, and states no words.",
               "additionalProperties": { "$ref": "#/$defs/clause" }
             },
             "lines": {
@@ -3143,7 +3130,7 @@
             "trace": {
               "type": "object",
               "additionalProperties": false,
-              "description": "Beside `lines`, the lines are drawn from square to square (`engine/mechanics/line-drawing.ts`): the left button drags a line along the edges it passes, draws back over its end to take steps back, takes lines up where it passes only lines, and clicks an edge; the right button crosses one and drags to cross every edge it passes; and from the keyboard the cursor walks the squares, Enter starting and drawing a line, Ctrl+arrow drawing one side and Shift+arrow crossing it. No drag, click or key gives a square more than it takes. With `loops`, a drag back onto its first square closes a loop there.",
+              "description": "Beside `lines`, the lines are drawn from square to square (`engine/fill/trace/line-drawing.ts`): the left button drags a line along the edges it passes, draws back over its end to take steps back, takes lines up where it passes only lines, and clicks an edge; the right button crosses one and drags to cross every edge it passes; and from the keyboard the cursor walks the squares, Enter starting and drawing a line, Ctrl+arrow drawing one side and Shift+arrow crossing it. No drag, click or key gives a square more than it takes. With `loops`, a drag back onto its first square closes a loop there.",
               "properties": {
                 "loops": { "const": true },
                 "back": {
@@ -3154,7 +3141,7 @@
                   "type": "object",
                   "required": ["clue"],
                   "additionalProperties": false,
-                  "description": "The lines run through numbers, the clue kind `clue` at cells. Where `ordered` holds, a formula of the sizes, one line runs through the numbers in order; else each line joins two like numbers. A stroke from a number or from the middle of a line draws the line ahead again (`engine/mechanics/line-ahead.ts`, Flow Free's). Each piece of line takes its number's color (`engine/mechanics/line-chains.ts`): one a pair, spread so pairs given near each other differ, or along numbers in order one a number, changing at each. A number is drawn as a disc ringed in its color and filled once its lines are whole, a piece that breaks a rule is red whole, and the win flash travels the lines as the numbers are read.",
+                  "description": "The lines run through numbers, the clue kind `clue` at cells. Where `ordered` holds, a formula of the sizes, one line runs through the numbers in order; else each line joins two like numbers. A stroke from a number or from the middle of a line draws the line ahead again (`engine/fill/line-ahead.ts`, Flow Free's). Each piece of line takes its number's color (`engine/fill/line-chains.ts`): one a pair, spread so pairs given near each other differ, or along numbers in order one a number, changing at each. A number is drawn as a disc ringed in its color and filled once its lines are whole, a piece that breaks a rule is red whole, and the win flash travels the lines as the numbers are read.",
                   "properties": {
                     "clue": { "type": "string" },
                     "ordered": { "$ref": "#/$defs/formula" }
@@ -3844,7 +3831,7 @@
             },
             "glance": {
               "type": "array",
-              "description": "The techniques that read a link the board shows at a glance, by id: the hint runs them once on the drawn links before each step, so it never asks for one of those, and asks for a deeper link only where it lets a later technique fire (`engine/hint/glance.ts`). Needs `links`.",
+              "description": "The techniques that read a link the board shows at a glance, by id: the hint runs them once on the drawn links before each step, so it never asks for one of those, and asks for a deeper link only where it lets a later technique fire (`engine/fill/hint/glance.ts`). Needs `links`.",
               "minItems": 1,
               "items": {
                 "type": "string"
@@ -6674,7 +6661,7 @@
                 },
                 {
                   "type": "object",
-                  "description": "`slides: M`: `M` slides a line (`play.gestures`), and `layer`, the game's one layer, is the one a move assigns, and either `arranged: \"1\"` or the wires of a tree the deal grows (`deal.network`), which may be alike; the game has no `lose`. It searches for slides to the finished board (`engine/hint/slide-planner.ts`), a shortest line first. With `deal.network` that board is the deal's tree, or one found from the board where its ID is all there is, and any board `finish` holds of will do. Where that is out of reach its plan may stop at a nearer board, or the hint says the position is out of its reach. Solve places the finished board. `say` binds `M`'s line, and neither of its other binders. Its facts are `moved`, the cell of the piece the step follows: the one the last slide brought on its way, else, of the pieces on the line that are out of place (or of all, where none is), the one whose own place is first; `lands`, the cell this slide takes it to; `ends`, the cell the next slide takes it on to, where that slide crosses this one, else `lands`; `continues`, whether the step goes on with the last one's journey, which the engine counts as one; and `belongs`, whether the finished board has such a piece on `ends`. With `deal.network`, `ends` is where the whole plan leaves the piece, and `moved` is the last step's piece while it gets nearer there, else the piece the slide leaves nearest, of those it brings nearer, or where there is none the one with the furthest to go. A slide goes the way that keeps the piece on the grid where the gesture has `squares`, and the shorter way where it has none.",
+                  "description": "`slides: M`: `M` slides a line (`play.gestures`), and `layer`, the game's one layer, is the one a move assigns, and either `arranged: \"1\"` or the wires of a tree the deal grows (`deal.network`), which may be alike; the game has no `lose`. It searches for slides to the finished board (`engine/position/search/slide-planner.ts`), a shortest line first. With `deal.network` that board is the deal's tree, or one found from the board where its ID is all there is, and any board `finish` holds of will do. Where that is out of reach its plan may stop at a nearer board, or the hint says the position is out of its reach. Solve places the finished board. `say` binds `M`'s line, and neither of its other binders. Its facts are `moved`, the cell of the piece the step follows: the one the last slide brought on its way, else, of the pieces on the line that are out of place (or of all, where none is), the one whose own place is first; `lands`, the cell this slide takes it to; `ends`, the cell the next slide takes it on to, where that slide crosses this one, else `lands`; `continues`, whether the step goes on with the last one's journey, which the engine counts as one; and `belongs`, whether the finished board has such a piece on `ends`. With `deal.network`, `ends` is where the whole plan leaves the piece, and `moved` is the last step's piece while it gets nearer there, else the piece the slide leaves nearest, of those it brings nearer, or where there is none the one with the furthest to go. A slide goes the way that keeps the piece on the grid where the gesture has `squares`, and the shorter way where it has none.",
                   "required": ["slides", "layer", "distance", "budget"],
                   "additionalProperties": false,
                   "properties": {
@@ -6730,7 +6717,7 @@
                 },
                 {
                   "type": "object",
-                  "description": "`stages: M`: a gesture moves a block by `M` and takes it back by its `back`, and `layer`, arranged or of pieces that may be alike, is the layer a move assigns beside the one that `turns` it; the game has no `lose`. It puts the pieces in place in reading order by the staged planner (`engine/solve/permutation-planner.ts`), with each `M` a generator and its `back` on the same block the inverse, which it throws where that does not undo it. A free move leaves every finished piece alone; where none reaches, a run of moves puts the piece in place and every finished piece back. Solve places the finished board. `say` binds `M`'s binders, and its move is `M` or its back. Its facts are `at`, the cell of the piece the step's stage puts in place; `free`, whether the move is a free one; `lands`, whether it puts that piece in place for good; `carries`, whether it moves it only; `lifts`, the finished pieces a run first takes out, where they stand; `returns`, those it puts back for good, where they stand before it, left empty where the sentence would not fit a glance; `inverse`, whether it is the back; `continues`, whether it goes on with the run before it; `part`, its part in the run's technique, one of `lineUp`, `lineBack`, `tuckLift`, `tuckMiddle`, `tuckBack`, `cycleFirst`, `cycleSecond`, `firstBack`, `secondBack`, `small`, `twist`, `again`, `swapStart` and `plain` (a free move's); `inner`, what a `lineUp` lines up, one of `tuck`, `cycle`, `small cycles`, `twist` and `swap`; and `undone` (a `lineUp` turned back at the end), `bringsIn` (a `tuckMiddle` whose tuck lands the piece), `second` (the second `small` cycle), `back` (a `small` or `twist` going back) and `searched` (a `plain` move of a searched run), each false of any other part.",
+                  "description": "`stages: M`: a gesture moves a block by `M` and takes it back by its `back`, and `layer`, arranged or of pieces that may be alike, is the layer a move assigns beside the one that `turns` it; the game has no `lose`. It puts the pieces in place in reading order by the staged planner (`engine/position/search/permutation-planner.ts`), with each `M` a generator and its `back` on the same block the inverse, which it throws where that does not undo it. A free move leaves every finished piece alone; where none reaches, a run of moves puts the piece in place and every finished piece back. Solve places the finished board. `say` binds `M`'s binders, and its move is `M` or its back. Its facts are `at`, the cell of the piece the step's stage puts in place; `free`, whether the move is a free one; `lands`, whether it puts that piece in place for good; `carries`, whether it moves it only; `lifts`, the finished pieces a run first takes out, where they stand; `returns`, those it puts back for good, where they stand before it, left empty where the sentence would not fit a glance; `inverse`, whether it is the back; `continues`, whether it goes on with the run before it; `part`, its part in the run's technique, one of `lineUp`, `lineBack`, `tuckLift`, `tuckMiddle`, `tuckBack`, `cycleFirst`, `cycleSecond`, `firstBack`, `secondBack`, `small`, `twist`, `again`, `swapStart` and `plain` (a free move's); `inner`, what a `lineUp` lines up, one of `tuck`, `cycle`, `small cycles`, `twist` and `swap`; and `undone` (a `lineUp` turned back at the end), `bringsIn` (a `tuckMiddle` whose tuck lands the piece), `second` (the second `small` cycle), `back` (a `small` or `twist` going back) and `searched` (a `plain` move of a searched run), each false of any other part.",
                   "required": ["stages", "layer"],
                   "additionalProperties": false,
                   "properties": {

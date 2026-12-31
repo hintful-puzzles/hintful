@@ -6,13 +6,13 @@
  */
 
 import type { GamePref } from "../contract/game.ts";
+import { notesDealtFull, writesRows } from "./board.ts";
 import {
   autoPencilPref,
   candidateReadingPref,
   pencilKeepHighlightPref,
   stickyPencilPref,
-} from "../hint/pencil-prefs.ts";
-import { notesDealtFull, writesRows } from "./board.ts";
+} from "./candidates/pencil-prefs.ts";
 import { extrasOf } from "./extras.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 

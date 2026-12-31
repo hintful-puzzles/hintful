@@ -27,9 +27,9 @@ import {
   pressTarget,
   type TargetVerbs,
 } from "../input/target-verb.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PlayedMove, PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import type { Layers } from "./position-runtime.ts";
 import { gestureSlot } from "./slot.ts";
 import { chainOf, type Wait, type WaitPieces } from "./waits.ts";
 

@@ -8,8 +8,8 @@ import {
   readPlayed,
   withChanges,
 } from "../contract/played.ts";
-import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
+import type { Layers } from "./position-runtime.ts";
 
 /** Beside the layers, whose names are a description's and so never hold a
  * `#`. */

@@ -9,7 +9,7 @@
  */
 
 import { OCTANTS } from "../input/octants.ts";
-import type { Layers } from "../solve/position-runtime.ts";
+import type { Layers } from "./position-runtime.ts";
 
 /** The four ways' steps, clockwise from up. */
 export const WAYS = OCTANTS.filter((_, octant) => octant % 2 === 0);

@@ -6,7 +6,7 @@
 
 import type { Point, Size } from "../contract/types.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 
 /** The move `slides`, whose binders are a `line`, the cell `to` that its
  * first cell's piece goes to, and `by`, that cell's place along it. */

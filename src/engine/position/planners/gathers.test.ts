@@ -9,9 +9,9 @@ import * as tumbling from "../../../generated/engine/testing/fixtures/tumbling/t
 import { CELL, stepMarks } from "../../contract/hint-words.ts";
 import { randomNew, randomUpto } from "../../random/index.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
-import type { PositionRules } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
 import { positionGame } from "../game.ts";
+import type { PositionRules } from "../position-runtime.ts";
 import { boardTiling } from "../rolls.ts";
 import { gatherer } from "./gathers.ts";
 

@@ -31,7 +31,6 @@ import { extentOf, linesOf, pointsOf } from "../points/points.ts";
 import { LOSS_BLINK_S } from "../render/win-wave.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
-import type { Layers, PositionRules, RelationDeal } from "../solve/position-runtime.ts";
 import {
   type NamedMove,
   type PlayedMove,
@@ -61,6 +60,7 @@ import {
 import { leavingLine, pathsLeft } from "./paths.ts";
 import type { PositionPlay } from "./play.ts";
 import { positionPlayed } from "./played.ts";
+import type { Layers, PositionRules, RelationDeal } from "./position-runtime.ts";
 import type { PositionDrawState } from "./render.ts";
 import { boardTiling, rolledTables, type SolidTiled } from "./rolls.ts";
 import { shufflesOf } from "./shuffle-deal.ts";

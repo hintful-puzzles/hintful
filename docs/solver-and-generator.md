@@ -129,7 +129,7 @@ The shapes that are not the plain one:
 | --- | --- |
 | a technique that, restarted, visits only what a firing reached, so the restart costs little | `CellMarks.visit`, and [`descriptions.md`](./descriptions.md) § "What a technique compiles to" |
 | two scales, each capped and graded apart | `capsOf`, in [`engine/fill/board.ts`](../src/engine/fill/board.ts), and `scales:` in [`solo.description.yaml`](../src/games/solo/solo.description.yaml) |
-| a hint rung offering a technique's firing only where it serves another | `keptRung`, in [`engine/hint/glance.ts`](../src/engine/hint/glance.ts) |
+| a hint rung offering a technique's firing only where it serves another | `keptRung`, in [`engine/fill/hint/glance.ts`](../src/engine/fill/hint/glance.ts) |
 | a tier bounding how often a rung fires, counted off the firings tally | a technique's `most`, and `overFired` in [`engine/solve/ladder-runtime.ts`](../src/engine/solve/ladder-runtime.ts) |
 
 ### A fixpoint is order-independent only if every rule is monotone
@@ -1630,8 +1630,8 @@ never from notes.
   its hint, since a candidate hint cannot read a note it cannot trust.
 
 Do not restate the rule. `entryMistake` in
-[`engine/hint/entry-mistakes.ts`](../src/engine/hint/entry-mistakes.ts) judges a
-cell from the answer, the arrays and the `NoteEncoding`, and the fill board's
+[`engine/fill/candidates/entry-mistakes.ts`](../src/engine/fill/candidates/entry-mistakes.ts) judges a
+cell from the answer and the arrays, and the fill board's
 loop over it is in [`fill/answer.ts`](../src/engine/fill/answer.ts)
 ([engine-catalog.md](./engine-catalog.md) § "`entry-mistakes.ts` — Check &
 Save for one value or a set of marks per cell").

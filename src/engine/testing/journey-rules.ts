@@ -6,8 +6,8 @@
 
 import { type CarryingMove, type Journey, reachOf } from "../position/journey.ts";
 import { journeySearch } from "../position/journey-search.ts";
+import type { Layers, PositionRules } from "../position/position-runtime.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 
 /** What a search established: the fewest journeys that finish the board,
  * `null` where none do, whether playing them finishes it, and how many

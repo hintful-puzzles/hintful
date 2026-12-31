@@ -10,7 +10,7 @@
  */
 
 import type { Point } from "../../contract/types.ts";
-import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import type { Layers, PositionRules } from "../position-runtime.ts";
 import {
   bendPoint,
   crossed,

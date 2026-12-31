@@ -16,7 +16,7 @@ diff"). The parser and the compilers are
 [`src/describe/`](../src/describe/). The runtime the compiled code calls is
 [`engine/solve/describe-runtime.ts`](../src/engine/solve/describe-runtime.ts), and a
 planning game's rules are the engine's
-[`engine/solve/position-runtime.ts`](../src/engine/solve/position-runtime.ts), the
+[`engine/position/position-runtime.ts`](../src/engine/position/position-runtime.ts), the
 engine's because the engine and games import nothing above them. The
 development tools that also read a description's rules, the soundness
 checkers, are under [`research/`](../research/): the gate
@@ -307,7 +307,7 @@ typecheck fails.
 
 **Names and functions** are those, and the ones
 [`compile-geometry.ts`](../src/describe/compile-geometry.ts) knows, over the space in
-[`describe-runtime/space.ts`](../src/engine/solve/describe-runtime/space.ts), whose `GridSpace`
+[`board/space/space.ts`](../src/engine/board/space/space.ts), whose `GridSpace`
 says what each set holds and in which order. The compiler refuses a name or
 function it does not have, naming it. What a description author acts on:
 
@@ -608,7 +608,7 @@ function it does not have, naming it. What a description author acts on:
   the two, and the win flash lights it whole. A technique that
   strikes them then finds them known, and says nothing of them; a hint's step
   asks for no cross beside the domino it lays, which would clear it
-  (`cleared` and `unseen`, `hint/described-firing-hint.ts`). A clue kind
+  (`cleared` and `unseen`, `fill/hint/described-firing-hint.ts`). A clue kind
   `play.picks` names is a set of numbers the player looks for, two picked at
   once by a digit or a right press on a square's middle and drawn in their
   colors (`fill/extras/picks.ts`, the `matching` fixture's). `play.sets` lists every
@@ -1824,7 +1824,7 @@ rulesOut:
 
 Each named technique must `say` (its `marks.reads` is what the move's
 evidence is). `describedFiringHint({ rulesOut: RULES_OUT, ... })` returns
-`rulesOut`, which the game sets as `Game.rulesOut` (`engine/hint/described-rules-out.ts`).
+`rulesOut`, which the game sets as `Game.rulesOut` (`engine/fill/hint/described-rules-out.ts`).
 The engine runs those techniques on the board after a move and brings the
 conclusions of every firing whose premise (`premiseOf`: what it reads,
 outlines and decides) holds a square the move set to `placing`, on the
@@ -1854,7 +1854,7 @@ the `terms` its step's sentence reads and the `marks` (`outline`, `stripes`,
 at the firing, on the marks before its facts are made and under the
 technique's own `with`, and only where a hint asks (a solve passes no `fire`).
 The rung `describedLadder` builds for it then records `{ binding, says }` for each fact, and
-`describedFiringHint` (`engine/hint/described-firing-hint.ts`, a step a firing)
+`describedFiringHint` (`engine/fill/hint/described-firing-hint.ts`, a step a firing)
 builds the steps from it: the firing's facts are the ringed targets, evidence
 is the outline less them and less the `strand`, drawn apart. **What the walk
 reads is the outline, the strand, the facts and a `reads` set where a
@@ -1908,18 +1908,15 @@ the evidence of each being the outline less that square alone (Light Up's two
 discount sets, which rule out a square for a reason that is its own). The
 compiled module's `SAYS_EACH` lists them. **`shown: legs`** is `each` where the
 squares are one insight (a number that rules out several squares by one rule,
-Sticks'): the later squares' steps continue the first (`continuesPrevious`), and
-`spoken.later` says so, for a sentence that drops what the first has taught
-(`SAYS_LEGS`). The engine takes a step's own square out of its outline, so a
-sentence whose evidence holds that square adds `spoken.targets` back. **Where each square has evidence of
+Sticks'): the later squares' steps
+continue the first (`continuesPrevious`), and say their `later` clause where the
+technique states one, which drops what the first has taught (`SAYS_LEGS`). **Where each square has evidence of
 its own** (Bricks' `three`: the run its shading would make), the technique says
 `fact`, a `terms` and `marks` read at each `place` or `strike` of the
 conclusion, in the conclusion's scope, so a `forall` binder is live and a `with`
 may be written (`outline: "with place(c, 1): run(c)"`). The module types it as
-`<Id>SaysFact`, held in `says.facts` in step with the firing's facts, and a
-sentence reads `spoken.facts` (each square of its step, with its own terms) and
-`spoken.outline`, which holds the firing's marks and those of the step's
-squares. The walk reads the facts' marks too. A step for one square (`each`,
+`<Id>SaysFact`, held in `says.facts` in step with
+the firing's facts. The walk reads the facts' marks too. A step for one square (`each`,
 `legs`) is spoken with that square's fact terms beside the firing's, so the
 technique's own clauses may read them where its wording is the firing's
 (Clusters' `{if own: …}`); a wording's `when` still reads only the firing's.
@@ -1954,8 +1951,7 @@ a term and says `{numeral term}`, as Solo's `setRows`), and writes the
 clauses into the module
 as `STATED`, by kind and wording, which
 [`engine/hint/stated.ts`](../src/engine/hint/stated.ts) renders over what a firing says.
-`describedFiringHint` speaks every kind its `stated` holds, and a game's `say`
-keeps only overrides (none in Singles). Where a sentence branches on which
+Where a sentence branches on which
 end of a relation a square is, restate the conclusion with that square as a
 `forall` binder, so a fact's wording can name it (Unequal's `sign`: `forall c
 in {big, small}`). **A game whose placing techniques
@@ -2061,33 +2057,17 @@ way the tile lies is long). Drop first what a mark also
 shows, and keep the reason in every form. **`{or flags: a | b | c}`** lists the forms whose bit the number term
 `flags` has set, as alternatives, for a reason that is a set of kinds (Path's
 weighed step: what its ruled-out ways break); it may stand in a `fit`'s forms, and
-holds literal words. **A term whose elements are drawn on a kind of their own**
-(`termKinds` and `termAt` of `describedEdgeHint`: Path's tried edges, among
-squares) is a reference `{outline tried: …}` like any term of elements; `termAt`
-and `elements.at` are given the state, so a game whose pieces are squares, sides
-and clues in one kind (Tracks') can number them by the board's width, and a
-supplied term then holds those numbers. On a fill board a term that is a slot,
+holds literal words. **A term whose elements are drawn on a kind of their own** (Path's
+tried edges, among squares) is a reference `{outline tried: …}` like any term
+of elements. On a fill board a term that is a slot,
 or a clue (bound `q in clues(kind)`), is marked where it is drawn: off the grid
 for a slot or a line's clue one a value, in the margin (the `counting` fixture's
 `full`), at the end `play.ends` lays its value at (the `ending` fixture's),
-at its cell for any other. **A term or mark only the game's own
-code can supply** (Tracks' sides a square shuts, which no binding holds)
-is declared by its kind: `{ supplied: flag }`, `number`, `element` or
-`elements` in `terms`, `{ supplied: elements }` in `marks`. The
-compiled module writes a placeholder for it and types what each technique is supplied
-(`SuppliedById`), and the game's hook returns exactly that, so a term left
-out, or a technique, does not compile: `describedEdgeHint`'s `supplied`, one
-function a technique (`SuppliedHooks`), or a reason callback that spreads it
-over what the technique says. The hook is told the firing's stated terms
-besides the leg, so **the description states the set and the game only
-names its members**: a read stays the description's. A wording's `when` cannot
-read one, for the wording is chosen before the game supplies it; choose by
-`{if term: …}` in the clause. Where the game re-reads a term the description
-can state (Tracks adds the rim's sides to the sides a square is shut by), the
-description states it under its own name (`sides`) and the game supplies the
-one the sentence names (`shut`). **`{ supplied: several }`** is the engine's:
-whether the firing decides more than one element, over its legs (Palisade's,
-Path's and Pearl's `multi`), which `STATED` lists by kind.
+at its cell for any other. **A term `{ supplied: several }`** is whether the firing
+decides more than one element, over its legs (Palisade's, Path's and Pearl's
+`multi`), which `STATED` lists by kind. The hint supplies it once the wording is
+chosen, so a wording's `when` cannot read it: choose by `{if multi: …}` in the
+clause.
 **Words the board spells are stated as a term, `{ spells: "T" }`**, `T` a
 set of records of a spelled clue (`deal.spelled`; Wordtrail's trails). They
 are said as a list (`{term}`), as alternatives (`{either term}`) or by how
@@ -2103,22 +2083,14 @@ of a run the planner passes as a `sequence` relation keeps its `effect`,
 said after the move ("Last, push this barrel right: that puts it on a
 target", Sokoban's).
 
-**A step that is a journey** (Boats: one firing, a fill a leg, each judged by
-the squares it makes) gives `describedFiringHint` a `journey`; the squares its
-placing techniques decide on their own are read off the marks across the firing
-and shown and made with it, and `tiers` and `plan` start a walk at the board's
-own tier and cap its length. **A game whose answer is on the edges** (Bridges: the facts strike values from
+**A board of spans** (Bridges: the facts strike values from
 an edge, and a step's move is the bridges, crosses and limits a line ended up
-with) gives `describedEdgeHint` (`engine/hint/described-edge-hint.ts`) the walk,
-`writes` (the elements a player's attention follows: Bridges' islands) and a
-`step` that makes the move and the highlights from the marks as the firing found
-them and left them. Its `says` marks are cells (the islands outlined and the
-island read, `reads`), and what is an edge or a line (a group's bridges) is a
-term, which the game reads off its geometry. **What a step shows is said
-too**: the squares it reasons from are its `outline` (the walk reads them),
-the sides a set-of-edges term (Tracks' `sides`, `set(edge(c, y) over y in
-adj4(c) where shut(c, y))`), and the game only places them. A side on the
-board's rim is no edge, so that is the game's geometry. **The squares a premise reads
+with) makes its step from the marks as the firing found them and left them
+([`spans/hint.ts`](../src/engine/fill/spans/hint.ts)). Its `says` marks are
+cells (the islands outlined and the island read, `reads`), and what is an edge
+or a line (a group's bridges) is a term. **What a step shows is said too**: the
+squares it reasons from are its `outline` (the walk reads them), and the sides a
+set-of-edges term (Tracks' `sides`). **The squares a premise reads
 are `reads`, never a hook**, however far they lie from the binding (Pearl's
 square past the next, `set(other(x, j) over x in edges(j) where ...)`, and the
 piece of line a way would close, `through(...)`). Write a predicate only
@@ -2128,17 +2100,12 @@ change to what a firing reads is compared by
 [`research/hint-walk-dump/`](../research/hint-walk-dump/dump.test.ts)**, run
 here and in a worktree of `HEAD`, each step's marks listed with its words: the hint-walk fingerprint's few boards miss
 a rare rung, and a wrong `reads` set on Pearl's `earlyThrough` passed every
-test while the dump moved 1,349 lines. The game's own `hint.keepTrack`
-stays: a bridge is drawn a drag at a time, which no fact is. **An edge game
-states its words as a cell game does** (Path): its `STATED` goes to
-`describedEdgeHint` with `ringKind` (what a `{ring}` reference is drawn on, the
-edges, or by leg where legs decide different kinds: Rect's rectangle or line),
-`ring` (what a leg decides), `width`, `value` and `shows`. A `{ring}` with no
+test while the dump moved 1,349 lines. **An edge game
+states its words as a cell game does** (Path). A `{ring}` with no
 words says "this {noun}", and the game's noun names its squares, so a
 `{ring}` drawn on another sort, bare or with words that say `{noun}` (a
 kind's "the ringed {noun}"), is refused: give it words (`{ring: this edge |
-these edges}`), or the sort's noun (`ringNoun` on `describedEdgeHint`, a
-voice's `nouns`), which a ring's `{noun}` then says.
+these edges}`), or the sort's noun (a voice's `nouns`), which a ring's `{noun}` then says.
 `{a term}` says a value with its article ("an A") and `{numeral term}` a plain
 count where `{term}` is a value the board draws another way (a letter). A
 clue's number is a count, not a value: Keen's `{numeral sum}`, as a bare
@@ -2168,12 +2135,8 @@ diagonal.
 `{derived outline: words}` is a reference whose words claim what the board
 does not show, which `Narration.depth` counts; `{derived each outline: …}`
 claims it of each element apart, a fact apiece (Rect's clues a rectangle
-would leave no room). A kind that states `again` and
-no game `later` hook says a later leg's move as its `later` clause where it
-has one, else its `move`.
-**A term a leg supplies** is given by the game's `supplied` hook for its
-technique, on the leg's own `marked`. A `later` clause
-may read a supplied count (`rest`, the spokes a later leg still decides).
+would leave no room). A kind that states `again` says a later leg's move as
+its `later` clause where it has one, else its `move`.
 
 **A technique whose words need what held says `witness: true`**: the
 compiler then reads, on the same marks as the terms and only on a hint's
@@ -2261,7 +2224,7 @@ reason is not the bare binding where its words quote the board: a sign's
 reason quotes the other end's least candidate as it stood when the step
 fired. A reason names the unit it reads where that is not a row or a
 column (Solo's blocks and diagonals), so the engine's Latin sentences
-(`engine/hint/hint-text.ts`) speak it in every game.
+(`engine/fill/candidates/hint-text.ts`) speak it in every game.
 
 ## What the compiler checks of a wording
 
@@ -3380,7 +3343,7 @@ moves never listed).
 - **`stages` tells a move by the piece its stage puts in place**, and a run
   by each move's part in its technique, read off the run's own moves
   ([`planners/stages.ts`](../src/engine/position/planners/stages.ts),
-  [`permutation-parts.ts`](../src/engine/solve/permutation-parts.ts)), so a
+  [`permutation-parts.ts`](../src/engine/position/search/permutation-parts.ts)), so a
   run the player broke off is read afresh from what is left of it. A
   remainder of a run may put the finished pieces back and leave its stage's
   cell wrong: its `at` is still the piece it carries, which `lands` then

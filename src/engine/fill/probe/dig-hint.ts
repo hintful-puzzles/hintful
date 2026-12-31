@@ -22,7 +22,8 @@ import { statedSentence } from "../../hint/stated.ts";
 import type { FillBoard, LadderedFillModule } from "../board.ts";
 import { dealRound } from "../first-deal.ts";
 import type { FillDeal } from "../game-id.ts";
-import type { FillHintHooks, FiringFillHint } from "../hint.ts";
+import type { FiringFillHint } from "../hint/described-firing-hint.ts";
+import type { FillHintHooks } from "../hint.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import type { Probed } from "./probe.ts";
 

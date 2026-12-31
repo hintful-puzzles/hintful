@@ -1,7 +1,7 @@
 /**
  * A fill game's hint, built from its board: the compiled ladder walked from
  * the player's own values and marks, a step a firing, each worded by what the
- * description's `says` states (`engine/hint/described-firing-hint.ts`). The
+ * description's `says` states (`engine/fill/hint/described-firing-hint.ts`). The
  * walk begins at the lowest tier that finishes the board as dealt, so a hint
  * teaches what the board needs. No game writes a hook
  * (`openspec/changes/a-game-from-its-description-alone`, design.md § 5).
@@ -10,24 +10,14 @@
  * the step asks for is ringed as `LINK`, and drawn by the link's drag. Where
  * the description reads some links at a glance (`play.glance`), the walk
  * reads them before each step and asks only for a deeper one that a step
- * rests on (`engine/hint/glance.ts`).
+ * rests on (`engine/fill/hint/glance.ts`).
  */
 
 import type { RulesOut } from "../contract/game.ts";
 import { CELL, type MarkKind } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
-import {
-  describedFiringHint,
-  type FiringHint,
-  type FiringHintParts,
-  type FiringHintSpec,
-  type MarkedSort,
-} from "../hint/described-firing-hint.ts";
-import { premiseOf } from "../hint/described-hint.ts";
-import type { DescribedRulesOut } from "../hint/described-rules-out.ts";
-import { glanceWalk } from "../hint/glance.ts";
 import type { MovedFact } from "../hint/move-judge.ts";
-import type { Clauses } from "../hint/stated.ts";
+import type { StatedKinds } from "../hint/stated.ts";
 import type { PairIndex } from "../render/piece.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
@@ -47,6 +37,17 @@ import { besideAlone } from "./edge-alone.ts";
 import { elementAtPoint, pointOfElement } from "./edge-target.ts";
 import { aimedKind } from "./game-id.ts";
 import { isSign, numberWords } from "./glyphs.ts";
+import {
+  describedFiringHint,
+  type FillTarget,
+  type FiringFillHint,
+  type FiringHintParts,
+  type FiringHintSpec,
+  type MarkedSort,
+} from "./hint/described-firing-hint.ts";
+import { premiseOf } from "./hint/described-hint.ts";
+import type { DescribedRulesOut } from "./hint/described-rules-out.ts";
+import { glanceWalk } from "./hint/glance.ts";
 import {
   AIM,
   ASKED_EDGE,
@@ -71,20 +72,6 @@ import { extraPartsOf, insideFilled, partsOf } from "./states.ts";
 import { tiledPoint } from "./tessellation.ts";
 import type { TurnedHighlights } from "./turning/hint.ts";
 
-/** A square a step decides, and the value it asks; or, as a `mark`, the
- * element it asks the square's mark to name. On an answer on the edges, the
- * point is the edge's half-grid point (`edge-target.ts`). */
-export interface FillTarget extends Point {
-  readonly value: number;
-  readonly mark?: true;
-  /** The edit's field an extra's mark is written in, on the side the point is
-   * on (`ExtraPart.asks`). */
-  readonly field?: string;
-}
-
-/** What a step of the fill walk marks. */
-export type FiringFillHint = FiringHint<FillTarget>;
-
 /** A step's marks: the fill walk's, or on a board that keeps notes the
  * candidate walk's (`candidates.ts`). */
 export type FillHint =
@@ -99,12 +86,7 @@ export interface FillHintModule extends LadderedFillModule {
   /** Every kind of step a firing can be: none where the description words
    * no technique of its own. */
   readonly SAYS_KINDS?: readonly string[];
-  readonly STATED?: Readonly<
-    Record<
-      string,
-      { readonly step?: readonly Clauses[]; readonly fact?: readonly Clauses[] }
-    >
-  >;
+  readonly STATED?: StatedKinds;
   readonly SAYS_SPELLS?: Readonly<Record<string, readonly string[]>>;
   readonly SAYS_EACH?: readonly string[];
   readonly SAYS_LEGS?: readonly string[];
@@ -119,14 +101,10 @@ export interface FillHintModule extends LadderedFillModule {
 
 /** A fill game's `Game.hint`, but for its legend of marks, its gesture, and
  * what a placement rules out where the description says. */
-export interface FillHintHooks
-  extends Omit<
-    FiringHintParts<FillBoard, FillMove, FiringFillHint, string>,
-    "judgeMove"
-  > {
+export interface FillHintHooks extends Omit<FiringHintParts, "judgeMove"> {
   readonly rungs: readonly string[];
   /** Absent where a move is opened by its answer, and so none is judged. */
-  judgeMove?: FiringHintParts<FillBoard, FillMove, FiringFillHint, string>["judgeMove"];
+  judgeMove?: FiringHintParts["judgeMove"];
 }
 
 /** A square as a step names it, from what its clues say (`said`), each a
@@ -176,9 +154,7 @@ export function pairPieces(
  * or a callout marks it (`marksSort`). The hint and the solved board's
  * callouts draw each the same way.
  */
-export function markedSorts(
-  module: FillModule,
-): Readonly<Record<string, MarkedSort<FillBoard>>> {
+export function markedSorts(module: FillModule): Readonly<Record<string, MarkedSort>> {
   // Lines laid across pegs are read as a tiling: a peg is its face.
   if (module.deal?.tiling !== undefined || module.play?.bands !== undefined)
     return {
@@ -255,26 +231,17 @@ function besideOf(module: FillHintModule): Beside | null {
   return null;
 }
 
-/** What the fill walk gives the firing hint, a part at a time. */
-type FillSpec = FiringHintSpec<
-  FillBoard,
-  FillMove,
-  FillTarget,
-  Record<string, never>,
-  FiringFillHint
->;
-
 /** How a step asks for a mark across a side. */
-export type AskedSides = NonNullable<FillSpec["ties"]>;
+export type AskedSides = NonNullable<FiringHintSpec["ties"]>;
 
-export type Walked = ReturnType<FillSpec["walk"]>;
+export type Walked = ReturnType<FiringHintSpec["walk"]>;
 
 /** What a mode's board changes in the walk of the ladder (`mode.ts`). */
 export interface ModeHint {
   /** The walk of its board, from the ladder's marks on it. */
   walk?(module: FillHintModule, board: FillBoard, from: NonNullable<Walked>): Walked;
   /** Where a step's link is rung beside its square. */
-  ringSorts?(module: FillHintModule): FillSpec["ringSorts"];
+  ringSorts?(module: FillHintModule): FiringHintSpec["ringSorts"];
   /** Whether a change at element `e` after move `m` is the board's own, and
    * so not the player's to be judged by. */
   byBoard?(m: FillMove, e: number): boolean;
@@ -293,14 +260,7 @@ export function fillHint(
   const tierOf = tierOfBoard(module);
   // A board opened a square at a time is walked from what it has opened.
   const opens = module.probed?.opens;
-  const described = describedFiringHint<
-    FillBoard,
-    FillMove,
-    FillTarget,
-    Record<string, never>,
-    string
-  >({
-    name: "fill hint",
+  const described = describedFiringHint({
     ...(module.probed === undefined || opens !== undefined
       ? {}
       : { searching: true as const }),
@@ -318,7 +278,6 @@ export function fillHint(
     ...(module.SAYS_EACH === undefined ? {} : { each: module.SAYS_EACH }),
     ...(module.SAYS_LEGS === undefined ? {} : { legs: module.SAYS_LEGS }),
     ...(module.RULES_OUT === undefined ? {} : { rulesOut: module.RULES_OUT }),
-    width: (b) => b.w,
     sorts: markedSorts(module),
     ...(mode.ringSorts === undefined ? {} : { ringSorts: mode.ringSorts(module) }),
     ...answerElements(module, mode),
@@ -336,11 +295,6 @@ export function fillHint(
               targets.filter((t) => t.value === opens),
             ].filter((group) => group.length > 0),
         }),
-    // Every move may be part of a step: one that sets no value the step asks
-    // for, a note's, is judged off by what it changed.
-    foreign: () => false,
-    target: (at, n) => ({ ...at, value: n }),
-    want: (t) => t.value,
     ...linkMarks(module),
     ...sideMarks(module),
     move: (targets, b) => fillMoveOf(module, targets, b),
@@ -352,7 +306,6 @@ export function fillHint(
       ? {}
       : { value: numberWords(module.deal, module.numbers ?? []) }),
     shows: (b, at) => showsOf(module, b, at),
-    say: {},
   });
   return {
     hint: { ...described.hint, rungs: module.SAYS_KINDS ?? [] },
@@ -362,7 +315,9 @@ export function fillHint(
 
 /** How many elements a step may decide, the answer's and the marks beside it,
  * and what each holds. */
-function elementValues(module: FillHintModule): Pick<FillSpec, "size" | "valueAt"> {
+function elementValues(
+  module: FillHintModule,
+): Pick<FiringHintSpec, "size" | "valueAt"> {
   const beside = besideOf(module);
   return {
     size: (b) => b.values.length + (beside?.held(b).length ?? 0),
@@ -488,7 +443,7 @@ function glancedWalk(
  * as none is still drawn, and is read as the board has it. A probed board is
  * not answered by its marks, and shows the player what the ladder settles
  * before it asks for another probe. */
-function doneOf(module: FillHintModule): Pick<FillSpec, "done"> {
+function doneOf(module: FillHintModule): Pick<FiringHintSpec, "done"> {
   if (module.play?.blank === undefined || module.probed !== undefined) return {};
   return {
     done: (board, m) =>
@@ -511,7 +466,7 @@ function doneOf(module: FillHintModule): Pick<FillSpec, "done"> {
 function answerElements(
   module: FillHintModule,
   mode: ModeHint,
-): Pick<FillSpec, "elements"> {
+): Pick<FiringHintSpec, "elements"> {
   if (module.answerSort !== "edge") return {};
   const beside = besideOf(module);
   return {
@@ -544,7 +499,7 @@ function answerElements(
  * already, what a square's strike decides, and what draws nothing. */
 function boardReads(
   module: FillHintModule,
-): Pick<FillSpec, "holds" | "struck" | "unseen"> {
+): Pick<FiringHintSpec, "holds" | "struck" | "unseen"> {
   const { play } = module;
   const beside = besideOf(module);
   return {
@@ -587,7 +542,7 @@ function boardReads(
  * And a value held alone empties what else is at its squares, so ruling one of
  * those out in the same step draws nothing. A board of lines shows what they
  * settle, so no step asks a cross for it. */
-function unseenOf(module: FillHintModule): Pick<FillSpec, "unseen"> {
+function unseenOf(module: FillHintModule): Pick<FiringHintSpec, "unseen"> {
   const opens = module.probed?.opens;
   if (
     (module.oneRegion === undefined || !insideFilled(module)) &&
@@ -622,7 +577,7 @@ function unseenOf(module: FillHintModule): Pick<FillSpec, "unseen"> {
 function notThePlayers(
   module: FillHintModule,
   { byBoard }: ModeHint,
-): Pick<FillSpec, "cleared" | "byBoard"> {
+): Pick<FiringHintSpec, "cleared" | "byBoard"> {
   return {
     // Placing a value held alone empties what was ruled out beside it, which
     // is no edit of the player's to follow a step by.
@@ -638,7 +593,7 @@ function notThePlayers(
 }
 
 /** Where a cell's mark is a link, the links a step asks for. */
-function linkMarks(module: FillHintModule): Pick<FillSpec, "marks"> {
+function linkMarks(module: FillHintModule): Pick<FiringHintSpec, "marks"> {
   const links = module.play?.links;
   if (links === undefined) return {};
   return {
@@ -659,7 +614,7 @@ function linkMarks(module: FillHintModule): Pick<FillSpec, "marks"> {
 
 /** The mark across a side an extra has a step ask for (`ExtraPart.asks`): a
  * step of its own, placed before the step that cites it. */
-function sideMarks(module: FillHintModule): Pick<FillSpec, "ties"> {
+function sideMarks(module: FillHintModule): Pick<FiringHintSpec, "ties"> {
   const ties = extraPartsOf(module)
     .find((part) => part.asks)
     ?.asks?.(module);

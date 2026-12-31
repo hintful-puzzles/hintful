@@ -10,9 +10,9 @@ import {
   type TargetGeometry,
   type TargetVerbs,
 } from "../input/target-verb.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { KeyedMove } from "./aim-input.ts";
 import type { PositionMove, PositionState } from "./board.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import { border } from "./render.ts";
 import type { RunningMove } from "./run-input.ts";
 import { gestureSlot } from "./slot.ts";

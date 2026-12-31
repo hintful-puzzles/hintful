@@ -11,7 +11,6 @@
  * reads through, which no formula names.
  */
 
-import { spokenOf, techniqueOf } from "../../hint/described-hint.ts";
 import type { Judging } from "../../hint/move-judge.ts";
 import type { CellMarks } from "../../solve/cell-marks.ts";
 import type { GridSpace, Reads } from "../../solve/describe-runtime.ts";
@@ -31,6 +30,7 @@ import {
   type LadderedFillModule,
   spaceOf,
 } from "../board.ts";
+import { spokenOf, techniqueOf } from "../hint/described-hint.ts";
 import { capsOf, isAnswerOf, marksOf } from "../solving.ts";
 import { pairEnds, tilingNoteSlot } from "./notes.ts";
 import { rolesOf, type TilingReasoning, type TilingRole } from "./reasons.ts";

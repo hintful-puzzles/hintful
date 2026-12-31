@@ -6,7 +6,7 @@ import { shuffle } from "../../board/shuffle.ts";
 import { settingOf } from "../../game-id/settings/settings.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
-import type { Layers } from "../../solve/position-runtime.ts";
+import type { Layers } from "../position-runtime.ts";
 import { boundsOf, type StartKind } from "../start.ts";
 import { HOLES_A_ROPE, type HookedDeal, hookedStart } from "./deal.ts";
 import { hookedLayers, type RopeLayers, taskLayers } from "./layers.ts";

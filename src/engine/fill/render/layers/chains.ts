@@ -3,11 +3,13 @@
  * edge values' and the numbers' layers draw them from: lines through numbers
  * (`play.trace.numbered`), each piece its number's color, with the numbers
  * whose lines are whole and the pieces a broken rule draws red whole
- * (`mechanics/line-chains.ts`); and lines that fill boxes (`play.boxes`),
+ * (`fill/line-chains.ts`); and lines that fill boxes (`play.boxes`),
  * each piece filling a slot that slot's color (`record-boxes.ts`).
  */
 
 import { across, squareEdges } from "../../../board/square-edges.ts";
+import { liveErrors } from "../../../render/live-errors.ts";
+import { type FieldClue, type FillBoard, listOf, spaceOf } from "../../board.ts";
 import {
   brokenEdges,
   brokenPieces,
@@ -15,9 +17,7 @@ import {
   chainColors,
   chainLook,
   chainSteps,
-} from "../../../mechanics/line-chains.ts";
-import { liveErrors } from "../../../render/live-errors.ts";
-import { type FieldClue, type FillBoard, listOf, spaceOf } from "../../board.ts";
+} from "../../line-chains.ts";
 import { numberedLines } from "../../numbered.ts";
 import {
   boxedLines,

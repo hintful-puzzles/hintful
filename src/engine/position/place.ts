@@ -2,7 +2,7 @@
  * whose moves only permute its pieces: its line of moves may be long, slow to
  * plan or not found. */
 
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 
 /** The whole layer of pieces, as they are placed: a list, as a save holds
  * it. */

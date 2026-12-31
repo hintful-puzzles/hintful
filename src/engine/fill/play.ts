@@ -7,7 +7,6 @@
  */
 
 import type { Point } from "../contract/types.ts";
-import type { CandidateReading } from "../hint/candidate-hint.ts";
 import {
   type GridCursor,
   type GridDrag,
@@ -16,15 +15,16 @@ import {
   newDrag,
   stripModifiers,
 } from "../input/pointer.ts";
-import type { LineDrag } from "../mechanics/line-drawing.ts";
 import type { EdgePainterName } from "../render/pieces/edge.ts";
 import type { AimDrag } from "./aim-drag.ts";
+import type { CandidateReading } from "./candidates/candidate-hint.ts";
 import type { LampsSays } from "./lamps/hint.ts";
 import type { Way } from "./list-typing.ts";
 import type { SelectShape } from "./select.ts";
 import type { SequencePlay } from "./sequence/hint.ts";
 import type { ClickCycles } from "./square-click.ts";
 import type { TilingReasoning } from "./tiling/reasons.ts";
+import type { LineDrag } from "./trace/line-drawing.ts";
 
 /** A value the player places: what its verb does, as the Controls paragraph
  * completes "Click a square to …", the key or keys that place it, a letter
@@ -247,15 +247,15 @@ export interface FillPlay {
   readonly trace?: {
     readonly loops?: true;
     /** The clue kind the lines run through: a stroke draws the line ahead
-     * again (`mechanics/line-ahead.ts`), and each piece is colored by its
-     * number (`mechanics/line-chains.ts`). */
+     * again (`fill/line-ahead.ts`), and each piece is colored by its
+     * number (`fill/line-chains.ts`). */
     readonly numbered?: { readonly clue: string };
     /** Where lines run one way, the value of one running from its edge's
      * second square to its first; `primary` runs the other way. */
     readonly back?: number;
     /** The techniques whose lines a hint's step also draws
      * from its own, by id, each with what the step adds to its move
-     * (`engine/hint/carried.ts`). */
+     * (`engine/fill/hint/carried.ts`). */
     readonly carries?: Readonly<Record<string, string>>;
     /** The player's preference for how the board
      * looks, by its key and name: squares inside a grid, or their middles as
@@ -470,7 +470,7 @@ export interface FillPlay {
      * at (`aim-drag.ts`), on by default; without one they are always
      * ringed. */
     readonly rings?: { readonly kw: string; readonly name: string };
-    /** The hint's reading of the links: `engine/hint/glance.ts`. */
+    /** The hint's reading of the links: `engine/fill/hint/glance.ts`. */
     readonly glance?: readonly string[];
     readonly askBefore?: readonly string[];
   };

@@ -47,7 +47,7 @@ import type { ClueList, GridSpace } from "../../solve/describe-runtime.ts";
 import { type FillMistake, rulesOf } from "../answer.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
 import { elementAtPoint } from "../edge-target.ts";
-import type { FillTarget, FiringFillHint } from "../hint.ts";
+import type { FillTarget, FiringFillHint } from "../hint/described-firing-hint.ts";
 import { ASKED_EDGE } from "../marks.ts";
 import { type FillPlay, isLineValue } from "../play.ts";
 import type { FillRenderModule } from "../render/setup.ts";

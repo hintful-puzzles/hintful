@@ -1,21 +1,12 @@
 /**
  * The candidate notes of a board of numbers (`play.notes`): a set of values
  * an open cell, bit `v` for value `v`, written by the shared canonical
- * {@link CandidateMove}s (`engine/hint/candidate-hint.ts`), so Mark-all,
+ * {@link CandidateMove}s (`engine/fill/candidates/candidate-hint.ts`), so Mark-all,
  * auto-pencil, the mistake check's note half and the candidate hint's
  * bookkeeping read the board's notes in one shape
  * (`docs/hints-candidates.md` § "Persist, populate, and the moves").
  */
 
-import {
-  adaptiveMarkAll,
-  anyEmptyLacksNotes,
-  type CandidateMove,
-  type NoteEncoding,
-  obviousCandidateMarks,
-  type Reach,
-  applyNoteMove as writeNotes,
-} from "../hint/candidate-hint.ts";
 import { CellMarks } from "../solve/cell-marks.ts";
 import {
   type FillBoard,
@@ -24,6 +15,15 @@ import {
   spaceOf,
   writesRows,
 } from "./board.ts";
+import {
+  adaptiveMarkAll,
+  anyEmptyLacksNotes,
+  type CandidateMove,
+  type FullNotes,
+  obviousCandidateMarks,
+  type Reach,
+  applyNoteMove as writeNotes,
+} from "./candidates/candidate-hint.ts";
 import { applyDone, type DoneMove, isDoneShaped } from "./clues-done.ts";
 import { applyEdit, type Edit, editOf } from "./edit.ts";
 import { ladderOf } from "./solving.ts";
@@ -196,19 +196,10 @@ function applySetCells(
   return { ...placed, pencil };
 }
 
-/** What a fill-all writes on a board of `module`'s: each open cell's domain,
- * its values' bits. */
-function encodingOf(
-  module: FillModule,
-  board: FillBoard,
-): Required<Pick<NoteEncoding, "values" | "all">> {
+/** Every note a blank square of `board` could carry: its domain. */
+export function fullNotesOf(module: FillModule, board: FillBoard): FullNotes {
   const sp = spaceOf(module, board);
-  let top = 0;
-  for (const c of sp.cells) top |= module.domainOf(sp, board.dealt, c);
-  return {
-    values: 31 - Math.clz32(top),
-    all: (c) => module.domainOf(sp, board.dealt, c),
-  };
+  return (c) => module.domainOf(sp, board.dealt, c);
 }
 
 /** The cells a value placed at `c` rules out of their notes: those sharing a
@@ -296,7 +287,7 @@ function applyNoteMove(
   }
   if (notes === null) throw new Error("note: the board keeps no notes");
   const pencil = notes.slice();
-  writeNotes(move, board.values, pencil, board.w, encodingOf(module, board));
+  writeNotes(move, board.values, pencil, board.w, fullNotesOf(module, board));
   return { ...board, pencil };
 }
 
@@ -310,12 +301,6 @@ export function markAll(
   const notes = board.pencil;
   if (notes === null) return null;
   return adaptiveMarkAll(anyEmptyLacksNotes(board.values, notes), () =>
-    obviousCandidateMarks(
-      board.values,
-      notes,
-      board.w,
-      reachOf(module, board),
-      encodingOf(module, board),
-    ),
+    obviousCandidateMarks(board.values, notes, board.w, reachOf(module, board)),
   );
 }

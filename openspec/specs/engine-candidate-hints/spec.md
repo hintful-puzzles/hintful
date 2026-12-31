@@ -593,7 +593,7 @@ plan SHALL emit no fill-all step.
 
 Under the implicit reading, before a firing's own steps the plan SHALL write, as
 legs continuing the firing's journey, the notes of every blank, note-less cell
-the firing outlines as evidence, names as read (`StepWords.reads`), or strikes
+the firing outlines as evidence, names as read (its reason's `reads`), or strikes
 without folding, each with the candidates that reading gives it.
 
 #### Scenario: A cage deduction writes its cage's notes
@@ -724,22 +724,6 @@ it means the reach.
 - **THEN** a note-less cell one or two cells away reads without the 2, one three
   cells away keeps it, and the obvious clean strikes a 2 note exactly where the
   reach does
-
-### Requirement: The default reach is the cell's regions
-
-The default reach SHALL be every cell of the placed cell's no-repeat regions
-(`regionReach` over `regionsOf`), so a game whose rule is its regions supplies
-nothing. A game whose reach depends on the value, as a Seismic `n` rules `n` out
-`n` cells along its row and column, SHALL supply its own, and SHALL keep
-`regionsOf` for the regions a hidden single is classified in. A reach SHALL be
-symmetric: an `n` at one cell rules out an `n` at another exactly when the
-reverse holds.
-
-#### Scenario: A game whose rule is its regions passes no reach
-
-- **WHEN** a game on the walk supplies `regionsOf` and no reach
-- **THEN** its placement cull, obvious clean and implied candidates are those of
-  its regions, and its plans are unchanged
 
 ### Requirement: A rung sees the setup as finished only after the clean
 
@@ -1120,3 +1104,17 @@ values placed at once.
 - **WHEN** a plan's step is a strike and the player makes a move that is none
   of the note-taking cell's
 - **THEN** the verdict is `off`
+
+### Requirement: A plan is given its reach
+
+A candidate plan SHALL be given the reach of a placed value: the cells it is
+ruled out of, by the value. It SHALL keep `regionsOf` for the regions a hidden
+single is classified in, whatever the reach. A reach SHALL be symmetric: an `n`
+at one cell rules out an `n` at another exactly when the reverse holds.
+
+#### Scenario: A reach that depends on the value
+
+- **WHEN** a Seismic board places a 2 on the walk
+- **THEN** the cull, the obvious clean and the implied candidates strike the 2
+  from the cells within two of it along its row and column, and a hidden single
+  is still classified in the board's regions

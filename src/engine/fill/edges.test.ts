@@ -16,7 +16,6 @@ import {
 } from "../contract/desc-error.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import type { Color } from "../contract/types.ts";
-import { isCandidateMove } from "../hint/candidate-hint.ts";
 import {
   CURSOR_DOWN,
   CURSOR_LEFT,
@@ -33,6 +32,7 @@ import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { expectDragRepeatsThePress } from "../testing/sweep-probe.ts";
 import { asDealt, type FillBoard, spaceOf } from "./board.ts";
+import { isCandidateMove } from "./candidates/candidate-hint.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
 import type { FillMove } from "./notes.ts";

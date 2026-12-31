@@ -9,13 +9,13 @@
 import { COL_BACKGROUND } from "../../color/roles.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import type { Rect } from "../../contract/types.ts";
-import { drawCellBackground, highlightFill } from "../../mechanics/note-taking-cell.ts";
 import { drawMistake } from "../../render/draw.ts";
 import { hatchPeriod } from "../../render/hatch.ts";
 import { pencilIndicatorBox } from "../../render/pencil-indicator.ts";
 import { drawSides, RECEIVED_FROM, topFace } from "../../render/raised.ts";
 import { type WinTone, winSlot } from "../../render/win-wave.ts";
 import type { FillBoard } from "../board.ts";
+import { drawCellBackground, highlightFill } from "../note-taking-cell.ts";
 import type { GridDrawState } from "../render.ts";
 import { slotAt } from "../slots.ts";
 import { type Layout, numberText } from "./geometry.ts";

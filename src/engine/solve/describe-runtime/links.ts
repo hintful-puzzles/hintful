@@ -1,11 +1,11 @@
 /** The groups of points the marks link, kept over the marks with a sum of
  * a term over each group (`describe-runtime.ts`). */
 
+import type { GridSpace } from "../../board/space/space.ts";
+import { nextWalk } from "../../board/space/space-kept.ts";
 import { keptCheck, keptReadChecked } from "./checks.ts";
 import type { Marks } from "./marks.ts";
 import { mergeSorted } from "./sets.ts";
-import type { GridSpace } from "./space.ts";
-import { nextWalk } from "./space-kept.ts";
 
 /**
  * A sum over a group of points of what `term` gives each, kept at the

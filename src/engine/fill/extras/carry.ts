@@ -5,13 +5,12 @@
  * the release puts them on the cell under it, or with the right button, or
  * while notes are typed, toggles the value carried as a note there. A release
  * that changes nothing is a tap, and selects as a press selects on any other
- * board (the select-or-drag gesture, `mechanics/note-taking-cell.ts`).
+ * board (the select-or-drag gesture, `fill/note-taking-cell.ts`).
  * Upstream map.c's `drag_dropped`.
  */
 
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
 import type { Point } from "../../contract/types.ts";
-import type { CandidateMove } from "../../hint/candidate-hint.ts";
 import {
   isMouseDrag,
   isMouseRelease,
@@ -19,13 +18,11 @@ import {
   RIGHT_BUTTON,
   RIGHT_RELEASE,
 } from "../../input/pointer.ts";
-import {
-  dragEnteredNoteTakingCell,
-  tapNoteTakingCell,
-} from "../../mechanics/note-taking-cell.ts";
 import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
+import type { CandidateMove } from "../candidates/candidate-hint.ts";
 import type { Edit } from "../edit.ts";
 import { extraSlot, type FillExtra } from "../extra.ts";
+import { dragEnteredNoteTakingCell, tapNoteTakingCell } from "../note-taking-cell.ts";
 import type { Carried } from "../render/carried.ts";
 import { noteTaking, PASS, type TypedAnswer, type TypedPress } from "../typed-extra.ts";
 

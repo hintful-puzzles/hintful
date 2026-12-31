@@ -1,4 +1,4 @@
-import type { CandidateMove } from "../../hint/candidate-hint.ts";
+import type { CandidateMove } from "../candidates/candidate-hint.ts";
 
 /** The empty square's keys (upstream Salad's), and the ball's. */
 export const EMPTY_KEYS = ["X", "x", "-", "_"].map((k) => k.charCodeAt(0));
