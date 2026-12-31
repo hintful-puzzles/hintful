@@ -147,7 +147,7 @@ export function fillDraws(
     return grown === null ? null : dealt(got.g, grown, tier, got.blank ?? [], got.own);
   };
 
-  return { cx, hide, draw, sample };
+  return { cx, hide, draw, dealt, sample };
 }
 
 export function dealFill(

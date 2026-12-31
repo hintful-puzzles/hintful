@@ -6,18 +6,36 @@
  *
  * A share near none means the clues do not settle the answer, and no dealer
  * will. A share near all says boards can be dealt, and nothing of whether they
- * are any good to solve. `SCREEN_SECONDS` is the time a game gets.
+ * are any good to solve. Regions grown at random seldom settle a board and
+ * mending them often does, so a game that grows them is asked both ways; one
+ * whose deal chooses its clues another way (Rectangles) may show none here and
+ * deal well.
+ *
+ * A game whose deal samples its answer is drawn and counted by the engine
+ * (`screen-deal.ts`), and any other, or one that draws no board so, by z3.
+ * The boards the engine drew that have one answer are then given to the
+ * techniques of the game's family (`screen-ladder.ts`). One idea that finishes
+ * them all by itself says the game is shallow.
+ *
+ * `SCREEN_BY` is `dealer` or `z3` to ask one alone, and `SCREEN_SECONDS` the
+ * time each gets. Games run a few at a time, each in a process of its own.
  */
+import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { globSync } from "tinyglobby";
 import { it } from "vitest";
+import { CompileError } from "../../src/describe/compile-sorts.ts";
 import {
   type DescriptionFile,
+  type DescriptionJson,
   isFormal,
   isLibrary,
 } from "../../src/describe/description.ts";
 import { loadDescriptionFile } from "../../src/describe/load.ts";
+import type { BornModule } from "../../src/engine/fill/game.ts";
+import { randomNew } from "../../src/engine/random/index.ts";
 import { say } from "../progress.ts";
 import {
   drawBoard,
@@ -28,15 +46,23 @@ import {
   type World,
   worldsOf,
 } from "./describe-check.ts";
+import { familySources } from "./inherit.ts";
+import { compiledModule, dealer, rulesAlone } from "./screen-deal.ts";
+import { familyLadder, type Known } from "./screen-ladder.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const ORDERS = [3, 4, 5];
 const BOARDS = 20;
 const SECONDS = Number(process.env["SCREEN_SECONDS"] ?? 60);
+const BY = process.env["SCREEN_BY"];
+/** The seconds a game may take beyond its time, to start and to stop. */
+const GRACE = 60;
 
-const files: DescriptionFile[] = globSync("src/**/*.description.yaml", { cwd: ROOT })
-  .sort()
-  .map((s) => loadDescriptionFile(readFileSync(`${ROOT}${s}`, "utf8"), s));
+const paths = globSync("src/**/*.description.yaml", { cwd: ROOT }).sort();
+const files: DescriptionFile[] = paths.map((s) =>
+  loadDescriptionFile(readFileSync(`${ROOT}${s}`, "utf8"), s),
+);
+const fixtures = new Set(files.filter((_, i) => paths[i].includes("/fixtures/")));
 
 /** The same boards every run. */
 function seeded(seed: number): () => number {
@@ -84,21 +110,198 @@ async function screenSize(world: World, order: number, by: number): Promise<stri
   return `one answer on ${one} of ${drawn}${open > 0 ? `, ${open} not settled` : ""}; with no clue shown, on ${bare}`;
 }
 
-for (const name of process.env["SCREEN"]?.split(",") ?? [])
-  it(`screens ${name}`, async () => {
-    const file = files.find((f) => isFormal(f) && f.game === name);
-    if (file === undefined || !isFormal(file))
-      throw new Error(`no description of ${name}`);
-    const [world] = worldsOf(file, files.filter(isLibrary), say);
-    if (world === undefined) throw new Error(`${name}: no world the checker builds`);
-    const start = performance.now();
-    for (const [i, order] of ORDERS.entries()) {
-      const by = start + (SECONDS * 1000 * (i + 1)) / ORDERS.length;
-      const line = await screenSize(world, order, by).catch((e: unknown) => String(e));
-      say(
-        `${world.where} at ${order}: ${line} (${((performance.now() - start) / 1000).toFixed(0)}s)`,
-      );
+/** The most positions a count of answers tries on one board. */
+const BUDGET = 100_000;
+/** The draws the rules may refuse, a size, before it is given up. */
+const REFUSED = 2_000;
+
+/** One size of a game's boards by the engine's dealer, as a line of the
+ * report; those of one answer are added to `known`. */
+function dealSize(
+  module: BornModule,
+  order: number,
+  by: number,
+  known: Known[],
+): string {
+  const d = dealer(module, order, order, randomNew(`screen ${order}`));
+  let drawn = 0;
+  let one = 0;
+  let open = 0;
+  let bare = 0;
+  let controlled = false;
+  let refused = 0;
+  while (drawn < BOARDS && refused < REFUSED && performance.now() < by) {
+    const board = d.draw(false);
+    if (board === null) {
+      refused++;
+      continue;
     }
+    drawn++;
+    const count = d.count(board.g, board.clues, BUDGET);
+    if (count === "open") open++;
+    else if (count === "one") {
+      one++;
+      known.push({ board: d.board(board.clues), g: board.g });
+    }
+    const control = d.bare(board.g, board.clues, BUDGET);
+    if (control !== null) controlled = true;
+    if (control === true) bare++;
+  }
+  if (drawn === 0) return "no board drawn that the rules allow";
+  const parts = [
+    `one answer on ${one} of ${drawn}${open > 0 ? `, ${open} not settled` : ""}`,
+  ];
+  if (controlled) parts.push(`with no clue shown, on ${bare}`);
+  if (d.grows) parts.push(mendedShare(d, by, known));
+  return parts.join("; ");
+}
+
+/** How many draws come to a board of one answer once their regions are
+ * mended. */
+function mendedShare(d: ReturnType<typeof dealer>, by: number, known: Known[]): string {
+  let tried = 0;
+  let mended = 0;
+  while (tried < BOARDS && performance.now() < by) {
+    const board = d.draw(true);
+    tried++;
+    if (board === null || d.count(board.g, board.clues, BUDGET) !== "one") continue;
+    mended++;
+    known.push({ board: d.board(board.clues), g: board.g });
+  }
+  return `its regions mended, on ${mended} of ${tried}`;
+}
+
+/** The module of `file`'s rules, or why the engine deals it no boards. */
+async function dealtBy(file: DescriptionJson): Promise<BornModule | string> {
+  if (file.deal?.sample === undefined) return "its deal samples no answer";
+  try {
+    return await compiledModule(rulesAlone(file), files.filter(isLibrary));
+  } catch (e) {
+    if (e instanceof CompileError) return e.message;
+    throw e;
+  }
+}
+
+/** What the techniques of `file`'s family make of the boards of one answer. A
+ * fixture is no game, and lends nothing. */
+async function sayLadder(
+  file: DescriptionJson,
+  module: BornModule,
+  known: readonly Known[],
+): Promise<void> {
+  const games = files.filter((f) => !fixtures.has(f));
+  const of = known.length;
+  const { wrong, idle, fires, refused, unstated, finished } = await familyLadder(
+    rulesAlone(file),
+    module,
+    familySources(file, games),
+    files.filter(isLibrary),
+    known,
+  );
+  const tell = (line: string) =>
+    say(`${file.game}, by its family's techniques: ${line}`);
+  tell(`${finished} of ${of} boards of one answer finished with no guess`);
+  for (const { id, alone } of fires.sort((a, b) => b.alone - a.alone))
+    tell(`${id} moves some, and alone finishes ${alone}`);
+  tell(`never moved: ${idle.join(", ") || "none"}`);
+  tell(`wrong here: ${wrong.join(", ") || "none"}`);
+  tell(`${unstated} not in its words`);
+  for (const why of refused) tell(`not run: ${why}`);
+}
+
+/** Runs `one` at each size, each with its share of the game's time, and says
+ * what it came to; whether any size drew a board. */
+async function eachSize(
+  where: string,
+  one: (order: number, by: number) => string | Promise<string>,
+): Promise<boolean> {
+  const start = performance.now();
+  let any = false;
+  for (const [i, order] of ORDERS.entries()) {
+    const by = start + (SECONDS * 1000 * (i + 1)) / ORDERS.length;
+    let line: string;
+    try {
+      line = await one(order, by);
+    } catch (e) {
+      line = String(e);
+    }
+    any ||= line.startsWith("one answer");
+    const took = ((performance.now() - start) / 1000).toFixed(0);
+    say(`${where} at ${order}: ${line} (${took}s)`);
+  }
+  return any;
+}
+
+async function screen(name: string): Promise<void> {
+  const file = files.find((f) => isFormal(f) && f.game === name);
+  if (file === undefined || !isFormal(file))
+    throw new Error(`no description of ${name}`);
+  if (BY !== "z3") {
+    const where = `${name}, by the dealer`;
+    const module = await dealtBy(file);
+    if (typeof module === "string") say(`${where}: ${module}`);
+    else {
+      const known: Known[] = [];
+      const deal = (order: number, by: number) => dealSize(module, order, by, known);
+      if (await eachSize(where, deal)) return sayLadder(file, module, known);
+    }
+    if (BY === "dealer") return;
+  }
+  const [world] = worldsOf(file, files.filter(isLibrary), say);
+  if (world === undefined) say(`${name}, by z3: no world the checker builds`);
+  else
+    await eachSize(`${world.where}, by z3`, (order, by) =>
+      screenSize(world, order, by),
+    );
+}
+
+/** `name` screened in a process of its own, which running out of memory ends
+ * and nothing else: how it ended, or `null` where it ended well. */
+function apart(name: string): Promise<string | null> {
+  const args = [
+    `${ROOT}node_modules/vitest/vitest.mjs`,
+    "run",
+    "-c",
+    "research/technique-check/vitest.config.ts",
+    "research/technique-check/screen.test.ts",
+  ];
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, args, {
+      cwd: ROOT,
+      env: { ...process.env, SCREEN: name, SCREEN_APART: "1" },
+      stdio: ["ignore", "ignore", "pipe"],
+      // A group of its own, so that its workers end with it.
+      detached: true,
+    });
+    child.on("error", reject);
+    const { pid } = child;
+    let late = false;
+    const timer = setTimeout(
+      () => {
+        late = true;
+        if (pid !== undefined) process.kill(-pid, "SIGKILL");
+      },
+      (GRACE + 2 * SECONDS) * 1000,
+    );
+    let memory = false;
+    createInterface({ input: child.stderr }).on("line", (line) => {
+      memory ||= /out of memory/i.test(line);
+      if (line.startsWith(name) || line.startsWith("--")) say(line);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (late) resolve("stopped, past its time");
+      else if (memory) resolve("ran out of memory");
+      else resolve(code === 0 ? null : `ended with ${code}`);
+    });
+  });
+}
+
+for (const name of process.env["SCREEN"]?.split(",") ?? [])
+  it.concurrent(`screens ${name}`, async () => {
+    if (process.env["SCREEN_APART"] !== undefined) return screen(name);
+    const ended = await apart(name);
+    if (ended !== null) say(`${name}: ${ended}`);
   });
 
 it.skipIf(process.env["SCREEN"] !== undefined)("has a game to screen", () => {

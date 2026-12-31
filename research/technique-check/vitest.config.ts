@@ -11,5 +11,7 @@ export default defineConfig({
     testTimeout: 86_400_000,
     // One file at a time, so a run's timings are not shared with another's.
     fileParallelism: false,
+    // The games a screen runs at once, each a process that may fill a heap.
+    maxConcurrency: 4,
   },
 });

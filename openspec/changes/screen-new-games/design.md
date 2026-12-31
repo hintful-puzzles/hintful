@@ -31,11 +31,66 @@ answers. On 2026-12-31, 45 seconds a game, none had one: 0 of 60 Kakurasu
 boards at 3x3 to 5x5, 0 of 8 of Range, 0 of 20 of Unruly at 4x4. With their
 clues 57, 8 and 20 of them did.
 
+## The engine's dealer, 2026-12-31
+
+`screen-deal.ts` compiles the description with its techniques taken out, draws
+by its `deal.sample` and counts by the engine's search, which then has only the
+rules' violations to go by. Twenty boards a size, 12 seconds a game:
+
+| Game | Board | One answer as drawn | With its regions mended |
+| --- | --- | --- | --- |
+| Fourfold | 4x4, 5x5 | 6, 0 | 4, 8 |
+| Norinori | 4x4, 5x5 | 5, 8 | 10, 11 |
+| Star Battle | 4x4, 5x5 | 15, 3 | 17, 16 |
+| Bypass | 3x3, 4x4, 5x5 | 11, 2, 5 | |
+| Range | 3x3, 4x4, 5x5 | 20, 20, 20 | |
+| Kakurasu | 3x3, 4x4, 5x5 | 19, 19, 19 | |
+
+- **A share as drawn is no verdict on regions.** They are the clue, and the
+  deal moves squares between them until they settle the board, so the screen
+  does too, asking the search for a second answer where the deal asks the
+  techniques.
+- **Nor is a share of none where the deal chooses its clues.** Rectangles,
+  Sheepfold and Guess, which deal well, showed 0 of 20 at 4x4. What the report
+  says of such a deal is still open (tasks 3.3).
+- **Bypass by z3 is asked with a clue in every gap**, and by the dealer in about
+  half, since a gap with none is part of the puzzle: the two shares differ.
+- **Some deals need their techniques** (Unruly's build, Palisade's mend), or
+  name them in `play` (Net, Ascent). A game the dealer draws no board of goes
+  to z3, and the report says why. Net is needed for 4.1.
+- With clues hidden, the control, none of the games above had one answer.
+- **A game is screened in a process of its own**, so one that outgrows its heap
+  is reported and the rest go on: seen with a heap of 180 MB, where Bypass by z3
+  ran out and Kakurasu beside it finished.
+
+## The family's techniques, 2026-12-31
+
+`screen-ladder.ts` puts the family's techniques into the candidate's words and
+runs them on the drawn boards that have one answer:
+
+| Game | Finished | Alone |
+| --- | --- | --- |
+| Salad | 60 of 60 | `latin.hiddenSingle` 60, `latin.fish` 60 |
+| Star Battle | 11 of 51 | none |
+| Norinori | 3 of 34 | none |
+| Fourfold | 0 of 18 | none |
+| Range | 0 of 60 | none |
+| Bypass | 0 of 18 | none |
+
+- **A technique is refuted on boards of known answer, not proved**: asked at
+  part-filled positions, it is dropped where it loses the answer. A proof is
+  `inherit`'s, at up to ten minutes a technique. Group's laws were refused on
+  Salad so, and no technique of their own was refused on Fourfold, Range, Norinori or
+  Star Battle, which these finished 20 of 21, 24 of 24, 20 of 24 and 23 of 24.
+- **A low share is not a fault.** It says that the game needs ideas of its own,
+  which Fourfold and Bypass did. A share near all by one technique says shallow.
+- A technique that runs on placing (`boats.touch`, `lightup.shine`) is not run,
+  and the report names it.
+
 ## Decisions
 
 - **Deduction games first.** A planning game needs no single answer, and
   December's review found that no planner had a second user (the archived
   `next-games`, design.md). Planning games stay chosen one at a time.
-- **The second way is the engine's own dealer, to be tried first**: a
-  description's `deal.sample` already draws a loop, walls and scattered cells
-  quickly, and only the count of answers is then left to a search.
+- **The engine's own dealer is asked first, and z3 where it draws nothing**: it
+  is faster by far and reaches loops and dealt regions.
