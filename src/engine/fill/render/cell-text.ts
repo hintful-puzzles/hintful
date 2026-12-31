@@ -37,6 +37,15 @@ export function featureGrid(count: number): { across: number; down: number } {
   return { across, down: Math.ceil(count / across) };
 }
 
+/** A place read off the cell `at` of a board drawn at tile size `ts`, its
+ * `walls` `null` where it has none. */
+type InCell<Place, More extends readonly unknown[] = []> = (
+  ts: number,
+  at: readonly [number, number, number],
+  walls: number | null,
+  ...more: More
+) => Place;
+
 /** Layout `lay` with the places of a cell's text, on a board of clues at
  * parts where `labeled`; `labelSizes` keeps each clue's size across frames. */
 export function cellLayoutOf(
@@ -46,11 +55,11 @@ export function cellLayoutOf(
 ) {
   const { markBand } = lay;
 
-  const labelText = (
-    ts: number,
-    at: readonly [number, number, number],
-    walls: number | null,
-    text: string,
+  const labelText: InCell<ReturnType<typeof partClueText>, [text: string]> = (
+    ts,
+    at,
+    walls,
+    text,
   ) =>
     partClueText(markBand(ts, at, walls), labelSizes, { ts, walls, text }, (count) =>
       noteSlots(ts, at, walls, count),
@@ -59,19 +68,13 @@ export function cellLayoutOf(
   /** On a board of clues at parts, the part of cell `(x, y)` a hint's ring
    * goes round below a clue's line, in every cell, so a clue neither shrinks
    * what a cell holds nor moves it off its neighbors' rows. */
-  const belowClue = (
-    ts: number,
-    at: readonly [number, number, number],
-    walls: number | null,
-  ) => belowClueLine(markBand(ts, at, walls), ts);
+  const belowClue: InCell<ReturnType<typeof belowClueLine>> = (ts, at, walls) =>
+    belowClueLine(markBand(ts, at, walls), ts);
 
   /** The part of cell `(x, y)` its slots fill: inside a hint's band, below
    * a clue's line on a board of clues at parts. */
-  const slotArea = (
-    ts: number,
-    at: readonly [number, number, number],
-    walls: number | null,
-  ): Rect => (labeled ? belowClue(ts, at, walls) : markBand(ts, at, walls).box);
+  const slotArea: InCell<Rect> = (ts, at, walls) =>
+    labeled ? belowClue(ts, at, walls) : markBand(ts, at, walls).box;
 
   /** Where `count` notes go in cell `(x, y)`, in order: the box a hint's
    * ring goes round, so it encloses them all, below a clue's line on a board
@@ -80,13 +83,13 @@ export function cellLayoutOf(
    * cells' notes, against `noteGrid`'s one size a board, since a ball is a
    * mark the player makes and the rule kept would shrink every note on the
    * board to its size. */
-  const noteSlots = (
-    ts: number,
-    at: readonly [number, number, number],
-    walls: number | null,
-    count: number,
+  const noteSlots: InCell<NoteSlot[], [count: number, ringed?: boolean]> = (
+    ts,
+    at,
+    walls,
+    count,
     ringed = false,
-  ): NoteSlot[] => {
+  ) => {
     const below = labeled ? belowClue(ts, at, walls) : null;
     return noteGrid(below ?? noteArea(markBand(ts, at, walls), lay.f, ringed), count);
   };
@@ -98,44 +101,36 @@ export function cellLayoutOf(
    * it, as it goes round any piece, and the box kept clear for text would
    * draw it at three fifths of upstream's size. A board drawn as pictures is
    * never raised, and has no ball. */
-  const pictureSlots = (
-    ts: number,
-    at: readonly [number, number, number],
-    walls: number | null,
-    count: number,
-  ): Rect[] => pictureGrid(slotArea(ts, at, walls), count);
+  const pictureSlots: InCell<Rect[], [count: number]> = (ts, at, walls, count) =>
+    pictureGrid(slotArea(ts, at, walls), count);
 
   /** Where each of `count` features goes in cell `(x, y)`, in reading order:
    * square slots in a grid as near square as holds them, filling the cell
    * inside a hint's band, as upstream subsets.c's letters fill a cell's
    * block. A ring round one goes round its slot. */
-  const featureSlots = (
-    ts: number,
-    at: readonly [number, number, number],
-    walls: number | null,
-    count: number,
-  ): Rect[] => featureRects(slotArea(ts, at, walls), count);
+  const featureSlots: InCell<Rect[], [count: number]> = (ts, at, walls, count) =>
+    featureRects(slotArea(ts, at, walls), count);
 
   /** Where a note of a piece pointing `[dx, dy]` goes in cell `(x, y)`: a
    * square a quarter of the cell inside a hint's band, on that side of its
    * middle, as upstream rome.c draws its small arrows. */
-  const pointedSlot = (
-    ts: number,
-    at: readonly [number, number, number],
-    walls: number | null,
-    dir: readonly [number, number],
-  ): Rect => pointedRect(slotArea(ts, at, walls), dir);
+  const pointedSlot: InCell<Rect, [dir: readonly [number, number]]> = (
+    ts,
+    at,
+    walls,
+    dir,
+  ) => pointedRect(slotArea(ts, at, walls), dir);
 
   /** Where a typed value goes in cell `(x, y)`, its tile at `(tx, ty)`: the
    * middle of the square inside its walls; on a board of clues at parts, the
    * middle of the cell below a clue's line, at half a tile as upstream
    * keen.c's, so a clue never sits under the value. */
-  const valueText = (
-    ts: number,
-    at: readonly [number, number, number],
-    walls: number | null,
-    tx: number,
-    ty: number,
+  const valueText: InCell<ReturnType<typeof valueAt>, [tx: number, ty: number]> = (
+    ts,
+    at,
+    walls,
+    tx,
+    ty,
   ) => {
     const { box } = markBand(ts, at, walls);
     return valueAt(box, labeled ? belowClue(ts, at, walls) : null, ts, [tx, ty]);

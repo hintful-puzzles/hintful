@@ -104,23 +104,23 @@ function newSide(color: number, sp: GridSpace, rest: number) {
   };
 }
 
-/** A turner of one side's edges, into `into`: it brings the edges of `edgesOf`
- * to `board` with `face` colored `color`, and returns the count turned, listed
- * in `turned`, and of the cells that read them, listed in `cells` with their
- * bits in `flips`. */
+/** What a turn of one face changes: its edges, and each cell that reads one of
+ * them, once, with the bits that turn in its pattern. `turnEdges` brings a
+ * side's edges of `edgesOf` to `board` with `face` colored `color`, and returns
+ * the count turned, listed in `turned`, and of the cells that read them,
+ * listed in `cells` with their bits in `flips`. */
 function edgeTurner(
   sample: LoopSample,
-  grid: Pick<
-    ReturnType<typeof flatGrid>,
-    "face1" | "face2" | "spaceEdge" | "readStart" | "readList"
-  >,
-  into: { turned: Int32Array; flips: Int32Array; cells: Int32Array },
+  sp: GridSpace,
+  grid: ReturnType<typeof flatGrid>,
 ) {
   const { value } = sample.loop;
   const { rest } = sample;
   const { face1, face2, spaceEdge, readStart, readList } = grid;
-  const { turned, flips, cells } = into;
-  return (
+  const turned = new Int32Array(sp.edges.length);
+  const flips = new Int32Array(sp.cells.length);
+  const cells = new Int32Array(sp.cells.length);
+  const turnEdges = (
     side: BiasSide,
     board: Int8Array,
     face: number,
@@ -148,6 +148,70 @@ function edgeTurner(
     }
     return { turns, n };
   };
+  return { turnEdges, turned, flips, cells };
+}
+
+/** The sites round cell `c` of a side whose lines read `values`, counted once
+ * for each way `pattern` they lie round it. */
+function siteCounter(sites: LoopSites, sp: GridSpace) {
+  const { keys, counts } = cacheOf(sites, sp);
+  return (values: Int16Array, c: number, pattern: number): number => {
+    // A pattern has 16 bits: the four edges of a square and three more of
+    // each square beside it. One added, so that no key is an empty slot's 0.
+    const key = c * 0x10000 + pattern + 1;
+    const slot = Math.imul(key, 0x9e3779b1) >>> (32 - SLOT_BITS);
+    if (keys[slot] !== key) {
+      keys[slot] = key;
+      counts[slot] = sites(values, sp, c);
+    }
+    return counts[slot];
+  };
+}
+
+/** A turner of one side, which brings it up to `board` with `face` colored
+ * `color`, over `edgesOf`, and returns the change in its score; `keep` holds
+ * the side to it, and without it the side is left as it was. */
+function sideTurner(
+  sample: LoopSample,
+  sp: GridSpace,
+  sites: LoopSites,
+  grid: ReturnType<typeof flatGrid>,
+) {
+  const { value } = sample.loop;
+  const { rest } = sample;
+  const { turnEdges, turned, flips, cells } = edgeTurner(sample, sp, grid);
+  const sitesAt = siteCounter(sites, sp);
+  return (
+    side: ReturnType<typeof newSide>,
+    board: Int8Array,
+    face: number,
+    color: number,
+    edgesOf: readonly number[],
+    keep: boolean,
+  ): number => {
+    const { values, pattern, count } = side;
+    const { turns, n } = turnEdges(side, board, face, color, edgesOf);
+    let change = 0;
+    for (let k = 0; k < n; k++) {
+      const c = cells[k];
+      // Every edge that turned is a different bit, and binary: `|` gathered
+      // what `^` now turns.
+      const now = pattern[c] ^ flips[c];
+      flips[c] = 0;
+      const at = sitesAt(values, c, now);
+      change += at - count[c];
+      if (keep) {
+        pattern[c] = now;
+        count[c] = at;
+      }
+    }
+    if (!keep)
+      for (let k = 0; k < turns; k++) {
+        const e = turned[k];
+        values[e] = values[e] === value ? rest : value;
+      }
+    return change;
+  };
 }
 
 /**
@@ -166,73 +230,14 @@ export function loopBias(
   sp: GridSpace,
   sites: LoopSites,
 ): LoopgenBias {
-  const { value } = sample.loop;
-  const { rest } = sample;
-  const { spaceEdge, face1, face2, faceEdges, everyEdge, readStart, readList } =
-    flatGrid(sp);
-  const sides = [FACE_WHITE, FACE_BLACK].map((color) => newSide(color, sp, rest));
-  const { keys, counts } = cacheOf(sites, sp);
-  // What a turn of one face changes: its edges, and each cell that reads one
-  // of them, once, with the bits that turn in its pattern.
-  const turned = new Int32Array(sp.edges.length);
-  const flips = new Int32Array(sp.cells.length);
-  const cells = new Int32Array(sp.cells.length);
+  const grid = flatGrid(sp);
+  const { faceEdges, everyEdge } = grid;
+  const sides = [FACE_WHITE, FACE_BLACK].map((color) =>
+    newSide(color, sp, sample.rest),
+  );
+  const turn = sideTurner(sample, sp, sites, grid);
   let score = 0;
   let read = false;
-
-  const turnEdges = edgeTurner(
-    sample,
-    { face1, face2, spaceEdge, readStart, readList },
-    {
-      turned,
-      flips,
-      cells,
-    },
-  );
-
-  /** Bring one side up to `board` with `face` colored `color`, over
-   * `edgesOf`, and return the change in its score; `keep` holds the side to
-   * it, and without it the side is left as it was. */
-  const turn = (
-    side: (typeof sides)[number],
-    board: Int8Array,
-    face: number,
-    color: number,
-    edgesOf: readonly number[],
-    keep: boolean,
-  ): number => {
-    const { values, pattern, count } = side;
-    const { turns, n } = turnEdges(side, board, face, color, edgesOf);
-    let change = 0;
-    for (let k = 0; k < n; k++) {
-      const c = cells[k];
-      // Every edge that turned is a different bit, and binary: `|` gathered
-      // what `^` now turns.
-      const now = pattern[c] ^ flips[c];
-      flips[c] = 0;
-      // A pattern has 16 bits: the four edges of a square and three more of
-      // each square beside it. One added, so that no key is an empty slot's 0.
-      const key = c * 0x10000 + now + 1;
-      const slot = Math.imul(key, 0x9e3779b1) >>> (32 - SLOT_BITS);
-      let at = counts[slot];
-      if (keys[slot] !== key) {
-        at = sites(values, sp, c);
-        keys[slot] = key;
-        counts[slot] = at;
-      }
-      change += at - count[c];
-      if (keep) {
-        pattern[c] = now;
-        count[c] = at;
-      }
-    }
-    if (!keep)
-      for (let k = 0; k < turns; k++) {
-        const e = turned[k];
-        values[e] = values[e] === value ? rest : value;
-      }
-    return change;
-  };
 
   return {
     colored(board, face) {

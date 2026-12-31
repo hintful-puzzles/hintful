@@ -91,13 +91,58 @@ function ringNote(dr: GameDrawing, box: Rect, ts: number): void {
   dr.drawRing(box, NOTHING_TO_CLEAR, Math.max(2, ts >> 4));
 }
 
+/** Where the notes `shown` go, drawn as `pieces`: each in its value's place
+ * of `places` where it has one; where every piece points, each on the side it
+ * points to, whatever else the cell notes; else filling the cell in turn. */
+function pictureBoxes(
+  { lay, ts, at, tile, part }: TileFrame,
+  places: number,
+  shown: readonly number[],
+  pieces: readonly (Placed | null)[],
+): Rect[] {
+  const walls = part?.walls ?? null;
+  if (places > 0) {
+    const all = placedSlots(tile, places);
+    return shown.map((v) => all[v - 1]);
+  }
+  const ways = pieces.map((p) => p?.painter.points ?? null);
+  return ways.every((way): way is readonly [number, number] => way !== null)
+    ? ways.map((way) => lay.pointedSlot(ts, at, walls, way))
+    : lay.pictureSlots(ts, at, walls, shown.length);
+}
+
+/** One note as its piece `placed` in `box`, or its glyph where it has none,
+ * and its glyph over the piece where `labeled`. */
+function drawPictureNote(
+  dr: GameDrawing,
+  COL_PENCIL: number,
+  box: Rect,
+  placed: Placed | null,
+  glyph: () => string,
+  labeled: boolean,
+): void {
+  // The piece is drawn in three quarters of its tile: a tile a third
+  // larger than the slot fills it.
+  const side = Math.min(box.w, box.h);
+  const grown = Math.floor((side * 4) / 3);
+  const inset = Math.floor((grown - side) / 2);
+  const piece = { x: box.x - inset, y: box.y - inset, w: grown, h: grown };
+  const middle = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+  if (placed?.painter.note !== undefined) placed.painter.note(dr, box, placed.slot);
+  else if (placed !== null) placed.painter.paint(dr, piece, placed.slot, false);
+  else dr.drawText(middle, glyphFont(Math.floor(box.w / 2)), COL_PENCIL, glyph());
+  const ink = placed?.painter.label;
+  if (labeled && placed !== null && ink !== undefined)
+    dr.drawText(middle, glyphFont(Math.floor(side * 0.7)), placed.slot[ink], glyph());
+}
+
 /** A cell's notes, each its glyph; or where `pieceOf` is given, the board
  * drawn as pictures, each its value's piece. A note the hint strikes is
  * crossed, and one it rings has the ring round its place. */
 export function paintNotes(
   COL_PENCIL: number,
   COL_HINT_STRIKE: number,
-  { dr, ts, at, tile, word, lineWord, noteWord, part, struck, ringed, lay }: TileFrame,
+  frame: TileFrame,
   {
     glyph,
     pieceOf,
@@ -112,52 +157,29 @@ export function paintNotes(
     readonly labeled: boolean;
   },
 ): void {
+  const { dr, ts, at, tile, word, lineWord, noteWord, part, struck, ringed, lay } =
+    frame;
   if ((word & 0xff) !== 0) return;
   const shown = notesIn(noteWord);
   if (pieceOf !== null) {
-    const walls = part?.walls ?? null;
     const pieces = shown.map(pieceOf);
-    // Where every piece points, each note sits on the side it points to,
-    // whatever else the cell notes; else they fill the cell in turn.
-    const ways = pieces.map((p) => p?.painter.points ?? null);
-    const all = places === 0 ? [] : placedSlots(tile, places);
-    const boxes =
-      places > 0
-        ? shown.map((v) => all[v - 1])
-        : ways.every((way): way is readonly [number, number] => way !== null)
-          ? ways.map((way) => lay.pointedSlot(ts, at, walls, way))
-          : lay.pictureSlots(ts, at, walls, shown.length);
+    const boxes = pictureBoxes(frame, places, shown, pieces);
     boxes.forEach((box, j) => {
       const placed = pieces[j];
-      // The piece is drawn in three quarters of its tile: a tile a third
-      // larger than the slot fills it.
-      const side = Math.min(box.w, box.h);
-      const grown = Math.floor((side * 4) / 3);
-      const inset = Math.floor((grown - side) / 2);
-      const piece = { x: box.x - inset, y: box.y - inset, w: grown, h: grown };
       const middle = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
-      if (placed?.painter.note !== undefined) placed.painter.note(dr, box, placed.slot);
-      else if (placed !== null) placed.painter.paint(dr, piece, placed.slot, false);
-      else
-        dr.drawText(
-          middle,
-          glyphFont(Math.floor(box.w / 2)),
-          COL_PENCIL,
-          glyph(shown[j]),
-        );
-      const ink = placed?.painter.label;
-      if (labeled && placed !== null && ink !== undefined)
-        dr.drawText(
-          middle,
-          glyphFont(Math.floor(side * 0.7)),
-          placed.slot[ink],
-          glyph(shown[j]),
-        );
+      drawPictureNote(dr, COL_PENCIL, box, placed, () => glyph(shown[j]), labeled);
       if (ringed & (1 << shown[j])) ringNote(dr, box, ts);
       if (struck & (1 << shown[j]))
-        drawStrike(dr, middle, Math.floor((side * 2) / 3), COL_HINT_STRIKE, tile, {
-          slant: true,
-        });
+        drawStrike(
+          dr,
+          middle,
+          Math.floor((Math.min(box.w, box.h) * 2) / 3),
+          COL_HINT_STRIKE,
+          tile,
+          {
+            slant: true,
+          },
+        );
     });
     return;
   }

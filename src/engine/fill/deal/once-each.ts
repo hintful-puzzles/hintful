@@ -52,6 +52,31 @@ export function partsOf(sample: WallsSample, sp: GridSpace, g: Int16Array): numb
   return [...byRoot.values()];
 }
 
+/** Where the ladder last stopped, and the clues the facts it has found read. */
+class Standing {
+  readonly read: Uint8Array;
+
+  constructor(
+    public at: ReturnType<typeof ladderRun>,
+    n: number,
+  ) {
+    this.read = new Uint8Array(n);
+    this.goOn(at);
+  }
+
+  /** The ladder gone on from where it stood, to `next`. */
+  goOn(next: ReturnType<typeof ladderRun>): void {
+    this.at = next;
+    for (const c of next.read) this.read[c] = 1;
+  }
+
+  /** The board solved from nothing, to `next`. */
+  restart(next: ReturnType<typeof ladderRun>): void {
+    this.read.fill(0);
+    this.goOn(next);
+  }
+}
+
 /**
  * The clues with kind `kind` dealt once each a part of answer `g`, mended
  * until the lowest tier finishes the board; `null`, the draw refused, where
@@ -84,21 +109,17 @@ export function onceEachDealt(
   const run = (from: Int16Array | null) =>
     ladderRun(cx, { kind, partOf }, dealt(), from);
   const swap = (a: number, b: number) => {
-    const was = v[a];
-    v[a] = v[b];
-    v[b] = was;
+    [v[a], v[b]] = [v[b], v[a]];
   };
 
-  let at = run(null);
-  const read = new Uint8Array(n);
-  for (const c of at.read) read[c] = 1;
+  const stood = new Standing(run(null), n);
 
   const groupOf = (c: number): Set<number> =>
-    groupAt(sp, sample.walls.rest, at.values, c);
-  const aimed = (): number[] => aimedEdges(sp, rs, at, sample.walls.rest, partOf);
+    groupAt(sp, sample.walls.rest, stood.at.values, c);
+  const aimed = (): number[] => aimedEdges(sp, rs, stood.at, sample.walls.rest, partOf);
   const sides = (e: number) => sidesOf(sp, rs, e);
   const shares = (x: number, y: number, unread: boolean) =>
-    sharedSwaps(rs, { parts, partOf, v, read, groupOf }, x, y, unread);
+    sharedSwaps(rs, { parts, partOf, v, read: stood.read, groupOf }, x, y, unread);
 
   /** A swap of two unread clues that sets the ends of an undecided edge
    * apart ({@link shares}) and leaves fewer edges undecided, kept; false
@@ -108,10 +129,9 @@ export function onceEachDealt(
       for (const [x, y] of sides(e))
         for (const [to, from] of shares(x, y, true)) {
           swap(to, from);
-          const next = run(at.values);
-          if (next.open.length < at.open.length) {
-            at = next;
-            for (const c of next.read) read[c] = 1;
+          const next = run(stood.at.values);
+          if (next.open.length < stood.at.open.length) {
+            stood.goOn(next);
             return true;
           }
           swap(to, from);
@@ -120,24 +140,24 @@ export function onceEachDealt(
   };
 
   const step = retryLimit(`fill: once-each mend (${sp.w}x${sp.h})`);
-  let fewest = at.open.length;
+  let fewest = stood.at.open.length;
   let stalled = 0;
+  const noteBest = (): void => {
+    if (stood.at.open.length >= fewest) return;
+    fewest = stood.at.open.length;
+    stalled = 0;
+  };
   for (;;) {
     step();
-    if (at.open.length === 0) {
+    if (stood.at.open.length === 0) {
       // The ladder went on from facts found before a swap: solved from
       // nothing, it must finish too, every edge decided.
       const fresh = run(null);
       if (fresh.open.length === 0 && fresh.solved) return dealt();
-      at = fresh;
-      read.fill(0);
-      for (const c of fresh.read) read[c] = 1;
+      stood.restart(fresh);
     }
     if (unreadSwap()) {
-      if (at.open.length < fewest) {
-        fewest = at.open.length;
-        stalled = 0;
-      }
+      noteBest();
       continue;
     }
     if (stalled++ >= STALLED_SWAPS) return drawRejected("fill: once-each mend stalled");
@@ -152,17 +172,12 @@ export function onceEachDealt(
     swap(to, from);
     const next = run(null);
     const worse = randomUpto(rs, WORSE_ONE_IN) === 0 ? WORSE_BY : 0;
-    if (next.open.length > at.open.length + worse) {
+    if (next.open.length > stood.at.open.length + worse) {
       swap(to, from);
       continue;
     }
-    at = next;
-    read.fill(0);
-    for (const c of next.read) read[c] = 1;
-    if (at.open.length < fewest) {
-      fewest = at.open.length;
-      stalled = 0;
-    }
+    stood.restart(next);
+    noteBest();
   }
 }
 

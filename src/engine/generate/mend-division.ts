@@ -123,6 +123,46 @@ function tryMove<Position>(
   return null;
 }
 
+/** The second answers the search has met that still fit the regions. A move
+ * breaks those it is told it breaks and leaves the rest, so the search is
+ * asked only when none is left. */
+class SecondAnswers {
+  private met: number[][] = [];
+  /** The search last met no second answer. */
+  private quiet = false;
+  /** The passes since one last left fewer cells open, or the search was
+   * asked. */
+  private sinceGain = 0;
+
+  /** Whether the search is let be, having lately met none. */
+  get resting(): boolean {
+    return this.quiet && this.sinceGain < QUIET;
+  }
+
+  /** One of them, the search asked where none is left and the board has
+   * `changed` since it last was. */
+  first(changed: boolean, ask: () => number[][]): number[] | null {
+    if (changed && this.met.length === 0 && !this.resting) {
+      this.met = ask();
+      this.quiet = this.met.length === 0;
+      this.sinceGain = 0;
+    }
+    return this.met.length > 0 ? this.met[0] : null;
+  }
+
+  /** A pass that moved `cell`, `null` where none stayed moved, and left fewer
+   * cells open where `gained`. */
+  passed(cell: number | null, gained: boolean): void {
+    this.sinceGain = gained ? 0 : this.sinceGain + 1;
+    if (cell !== null) this.met = this.met.filter((breaks) => !breaks.includes(cell));
+  }
+
+  /** The search asked again on the next pass. */
+  wake(): void {
+    this.sinceGain = QUIET;
+  }
+}
+
 /**
  * Change `m.regions` until the judge's deductions finish the board and the
  * easier tier's do not, and say whether that was reached.
@@ -144,30 +184,11 @@ export function mendDivision<Position>(m: DivisionMend<Position>): boolean {
   const cells = grid.w * grid.h;
   const waysFrom = (from: Iterable<number>) => waysToMove(m, from);
 
-  /** Make one of `ways` where `keep` says so ({@link tryMove}), and read the
-   * board it makes. Gives the cell where the move was kept. */
-  const move = (
-    ways: readonly [cell: number, to: number][],
-    keep: (next: MendReading<Position>) => boolean,
-  ): number | null => {
-    const moved = tryMove(m, ways, keep);
-    if (moved === null) return null;
-    at = moved.at;
-    return moved.cell;
-  };
-
   let at = judge.deduce();
-  // Second answers the search has met that still fit the regions. A move
-  // breaks those it is told it breaks and leaves the rest, so the search is
-  // asked only when none is left.
-  let others: number[][] = [];
+  const seconds = new SecondAnswers();
   // Whether the board has changed since the search was last asked. A move
   // taken back leaves the board as it was.
   let changed = true;
-  // The search last met no second answer, and the moves since one last left
-  // fewer cells open.
-  let quiet = false;
-  let sinceGain = 0;
   let fewest = at.open.length;
   let sinceFewest = 0;
   // The moves the walk toward a harder board has left.
@@ -186,19 +207,16 @@ export function mendDivision<Position>(m: DivisionMend<Position>): boolean {
       if (walk-- <= 0) return end("too easy, its walk to a harder board spent");
       const ways = waysFrom(regions.keys());
       if (ways.length === 0) return end("too easy, and no move keeps it finished");
-      changed = move(ways, (next) => next.open.length === 0) !== null;
+      const moved = tryMove(m, ways, (next) => next.open.length === 0);
+      changed = moved !== null;
+      if (moved !== null) at = moved.at;
       continue;
     }
     if (sinceFewest >= stall) return end(`stalled, ${stall} moves without a new best`);
     spent.moves++;
-    const resting = quiet && sinceGain < QUIET;
-    if (changed && others.length === 0 && !resting) {
-      others = judge.others(at.position);
-      quiet = others.length === 0;
-      sinceGain = 0;
-    }
+    const { resting } = seconds;
+    const other = seconds.first(changed, () => judge.others(at.position));
     changed = false;
-    const other = others.length > 0 ? others[0] : null;
     let ways = waysFrom(other ?? at.open);
     // Another answer none of whose cells can move is broken up from
     // anywhere: the next pass meets a different one.
@@ -206,17 +224,21 @@ export function mendDivision<Position>(m: DivisionMend<Position>): boolean {
     if (ways.length === 0) {
       if (!resting) return end("no square it may move");
       // The open cells have nowhere to go: ask the search after all.
-      sinceGain = QUIET;
+      seconds.wake();
       changed = true;
       continue;
     }
     const before = at.open.length;
-    const cell = move(ways, (next) => other !== null || next.open.length <= before);
-    sinceGain = at.open.length < before ? 0 : sinceGain + 1;
-    if (cell !== null) {
+    const moved = tryMove(
+      m,
+      ways,
+      (next) => other !== null || next.open.length <= before,
+    );
+    if (moved !== null) {
+      at = moved.at;
       changed = true;
-      others = others.filter((breaks) => !breaks.includes(cell));
     }
+    seconds.passed(moved?.cell ?? null, at.open.length < before);
     if (at.open.length < fewest) {
       fewest = at.open.length;
       sinceFewest = 0;

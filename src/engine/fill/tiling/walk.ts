@@ -269,6 +269,15 @@ export interface WalkedModule extends LadderedFillModule {
   readonly STATED?: StatedKinds;
 }
 
+/** The ladder's techniques, those whose ids `ahead` lists before the rest. */
+const aheadFirst = (
+  entries: readonly LadderEntry[],
+  ahead: readonly string[],
+): LadderEntry[] => [
+  ...entries.filter((e) => ahead.includes(e.id)),
+  ...entries.filter((e) => !ahead.includes(e.id)),
+];
+
 /** The ladder walked from `board`. The player's own notes are roots: no
  * fact, and nothing to place. */
 export function tilingWalk(
@@ -294,11 +303,7 @@ export function tilingWalk(
   const maps = { notes: new Map(), chains: new Map(), witnesses: new Map() };
   const cx: TilingCx = { sp, m, isLine, roles, relations, ...maps };
 
-  const ahead = new Set(reasoning.ahead ?? []);
-  const order: LadderEntry[] = [
-    ...entries.filter((e) => ahead.has(e.id)),
-    ...entries.filter((e) => !ahead.has(e.id)),
-  ];
+  const order = aheadFirst(entries, reasoning.ahead ?? []);
   const walk = ladderWalk(
     m,
     order,

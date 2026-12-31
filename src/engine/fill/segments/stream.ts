@@ -553,6 +553,48 @@ function codeAt(
   );
 }
 
+/** A segment as it is written: a run of blanks as letters, and one of the
+ * capitals' kind as capitals, at most one of them open. */
+class RunWriter {
+  private blanks = 0;
+  private capitals = 0;
+
+  constructor(public text: string) {}
+
+  /** One more blank. */
+  blank(): void {
+    if (this.capitals > 0) this.flush();
+    this.blanks++;
+  }
+
+  /** One more of the capitals' kind. */
+  capital(): void {
+    if (this.blanks > 0) this.flush();
+    this.capitals++;
+  }
+
+  /** `s`, after the run it ends. */
+  write(s: string): void {
+    this.flush();
+    this.text += s;
+  }
+
+  flush(): void {
+    this.letters(this.blanks, 97);
+    this.letters(this.capitals, 65);
+    this.blanks = this.capitals = 0;
+  }
+
+  /** The whole alphabets of the open run of blanks, and not the rest of it. */
+  wholeRuns(): void {
+    for (; this.blanks >= 26; this.blanks -= 26) this.text += "z";
+  }
+
+  private letters(n: number, base: number): void {
+    for (; n > 0; n -= 26) this.text += String.fromCharCode(base + Math.min(n, 26) - 1);
+  }
+}
+
 /** What element `e` is written as, apart from a mark before it; `null` where
  * it holds no clue. */
 function clueWriter(
@@ -644,18 +686,7 @@ export const stream: SegmentKind<StreamSegment> = {
     // The unwritten kind's clues are the cells off the board.
     const hidden = u === "cells" ? unwrittenKind(deal) : null;
     const left = hidden === null ? null : listOf(hidden).valueAt;
-    let out = seg.before ?? "";
-    // A run of blanks, and one of the capitals' kind: at most one is open.
-    let run = 0;
-    let capitals = 0;
-    const flushed = (n: number, base: number): void => {
-      for (; n > 0; n -= 26) out += String.fromCharCode(base + Math.min(n, 26) - 1);
-    };
-    const flush = (): void => {
-      flushed(run, 97);
-      flushed(capitals, 65);
-      run = capitals = 0;
-    };
+    const out = new RunWriter(seg.before ?? "");
     // Whether the element before was written, so a number here has no run
     // before it, and `apart` is written there.
     let afterClue = false;
@@ -663,31 +694,27 @@ export const stream: SegmentKind<StreamSegment> = {
       // A cell off the board is never written, and ends a run of letters
       // (upstream bricks.c).
       if (left !== null && left[e] >= 0) {
-        flush();
+        out.flush();
         continue;
       }
       if (runs !== null && runs.valueAt[e] >= 0 && onRim(e) < 0) {
-        if (run > 0) flush();
-        capitals++;
+        out.capital();
         afterClue = false;
         continue;
       }
-      if (capitals > 0) flush();
       const arrow = onRim(e);
       const clue = arrow >= 0 ? { s: text.write(arrow), number: true } : clueAt(e);
       if (clue === null) {
-        run++;
+        out.blank();
         afterClue = false;
         continue;
       }
-      flush();
-      if (clue.number && afterClue && seg.apart !== undefined) out += seg.apart;
-      out += clue.s;
+      out.write((clue.number && afterClue ? (seg.apart ?? "") : "") + clue.s);
       afterClue = true;
     }
-    if (seg.lastRun !== false) flush();
-    else for (; run >= 26; run -= 26) out += "z";
-    return out + (seg.after ?? "");
+    if (seg.lastRun !== false) out.flush();
+    else out.wholeRuns();
+    return out.text + (seg.after ?? "");
   },
   decode(seg: StreamSegment, cx: Decoding) {
     const { r, deal, sp, clueMax, out } = cx;

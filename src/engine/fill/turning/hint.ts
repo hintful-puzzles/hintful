@@ -621,19 +621,26 @@ function tellFiring(
   );
 }
 
-export function turningHint(module: LadderedFillModule & TurningWords) {
-  const reasons = module.play?.turns?.reasons;
-  if (reasons === undefined) throw new Error("turning hint: no board of turned pieces");
+/** The rung each technique fires as, of the ones `reasons` lists under it. */
+function rungTeller(
+  reasons: Readonly<Partial<Record<Rung, readonly string[]>>>,
+): (id: string) => Rung {
   const rungOf = new Map<string, Rung>(
     (Object.entries(reasons) as [Rung, readonly string[]][]).flatMap(([rung, ids]) =>
       ids.map((id) => [id, rung] as const),
     ),
   );
-  const rungFor = (id: string): Rung => {
+  return (id) => {
     const rung = rungOf.get(id);
     if (rung === undefined) throw new Error(`turning hint: ${id} gives no reason`);
     return rung;
   };
+}
+
+export function turningHint(module: LadderedFillModule & TurningWords) {
+  const reasons = module.play?.turns?.reasons;
+  if (reasons === undefined) throw new Error("turning hint: no board of turned pieces");
+  const rungFor = rungTeller(reasons);
   /** A side every fitting way shares, which a square every side of which is
    * known is locked by. */
   const [settled] = reasons.fit;
@@ -664,8 +671,7 @@ export function turningHint(module: LadderedFillModule & TurningWords) {
     // The firings the walk takes, by their place in its graph.
     const firings: Fired[] = [];
     const reads = (taken: Taken): number[] => firingReads(g, taken);
-    const entries = easiestFirst(ladder);
-    const walk = ladderWalk(m, entries, { [TIERS]: 0 }, reads, {
+    const walk = ladderWalk(m, easiestFirst(ladder), { [TIERS]: 0 }, reads, {
       ...(judging ? { aim: judging.aim } : {}),
     });
     if (judging) judging.traced = walk.trace(() => shownMarks(board).marks);

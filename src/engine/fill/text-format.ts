@@ -402,18 +402,10 @@ function edgeTexter(
   };
 }
 
-/** {@link textFormat}'s grid: each cell and each line clue. */
-function gridFormat(reading: AnswerReading, board: FillBoard): string {
-  const { w, h, dealt } = board;
-  const glyphs = reading.glyphs(board);
-  const margin = reading.lineClues.length > 0 ? 1 : 0;
-  const clue = (line: number): string => {
-    for (const kind of reading.lineClues) {
-      const v = clueAt(listOf(dealt, kind), line);
-      if (v >= 0) return v >= 100 ? `${v}` : v >= 10 ? `${v} ` : ` ${v} `;
-    }
-    return "   ";
-  };
+/** Which squares are on the grid, and which two beside each other have a wall
+ * between them. */
+function wallsOf(reading: AnswerReading, board: FillBoard) {
+  const { w, h } = board;
   // A walled partition's walls alone, where there is one: each cell's part,
   // `-1` off the grid, and a line only between two that differ.
   const parts = reading.walls?.(board) ?? null;
@@ -426,6 +418,23 @@ function gridFormat(reading: AnswerReading, board: FillBoard): string {
     gap !== undefined
       ? !inside(x, y) || !inside(x2, y2)
       : parts === null || part(x, y) !== part(x2, y2);
+  return { inside, walled };
+}
+
+/** {@link textFormat}'s grid: each cell and each line clue. */
+function gridFormat(reading: AnswerReading, board: FillBoard): string {
+  const { w, h, dealt } = board;
+  const glyphs = reading.glyphs(board);
+  const margin = reading.lineClues.length > 0 ? 1 : 0;
+  const clue = (line: number): string => {
+    for (const kind of reading.lineClues) {
+      const v = clueAt(listOf(dealt, kind), line);
+      if (v >= 0) return v >= 100 ? `${v}` : v >= 10 ? `${v} ` : ` ${v} `;
+    }
+    return "   ";
+  };
+  const { gap } = reading;
+  const { inside, walled } = wallsOf(reading, board);
   // Between two cells of a board whose answer is on the edges, the edge's
   // value, blank where it is open.
   const { edges } = reading;

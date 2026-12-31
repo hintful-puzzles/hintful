@@ -3,8 +3,9 @@
  * the rules break it, and outlined or ringed where a step marks it. */
 
 import { COL_BACKGROUND, COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
+import type { GameDrawing } from "../../../contract/game.ts";
 import { CELL } from "../../../contract/hint-words.ts";
-import type { DrawTextOptions } from "../../../contract/types.ts";
+import type { DrawTextOptions, Rect } from "../../../contract/types.ts";
 import { drawRectOutline } from "../../../render/draw.ts";
 import { drawMarkSides, MARK_ALL } from "../../../render/hint-mark.ts";
 import { textBox } from "../../../render/ring.ts";
@@ -26,6 +27,59 @@ const BROKEN = 2;
 const OUTLINED = 4;
 const RINGED = 8;
 const HELD = 16;
+
+/** Draws record `k` of the list, in state `s`. */
+function drawRecord(
+  dr: GameDrawing,
+  {
+    texts,
+    origins,
+    opts,
+    area,
+    done,
+  }: {
+    readonly texts: readonly string[];
+    readonly origins: ReturnType<typeof listPixels>["origins"];
+    readonly opts: DrawTextOptions;
+    /** The list's own part of the canvas. */
+    readonly area: Rect;
+    /** The ink of a record that holds. */
+    readonly done: number;
+  },
+  k: number,
+  s: number,
+): void {
+  const o = origins[k];
+  const font = opts.size;
+  const pad = Math.max(2, Math.round(font * 0.15));
+  const thick = Math.max(2, Math.round(font / 8));
+  const box = {
+    x: o.x - pad,
+    y: Math.round(o.y - font * 0.85),
+    w: o.w + 2 * pad,
+    h: Math.round(font * 1.1),
+  };
+  if (s & OUTLINED)
+    drawMarkSides(dr, { box, outer: thick, inner: 0 }, MARK_ALL, COL_HINT_OUTLINE);
+  else if (s & RINGED) {
+    const avoid = origins.flatMap((q, j) =>
+      j === k ? [] : [textBox(q, opts, texts[j])],
+    );
+    dr.drawRing(box, { enclose: [textBox(o, opts, texts[k])], avoid }, thick, {
+      room: area,
+    });
+  }
+  const ink = s & BROKEN ? COL_ERROR : s & STRUCK ? done : COL_INK;
+  dr.drawText(o, opts, ink, texts[k]);
+  // A held record is boxed, its ink left saying what it is; a hint's
+  // outline lies outside the box, so a record both shows both.
+  if (s & HELD) drawRectOutline(dr, box, COL_INK);
+  if (s & STRUCK) {
+    const at = Math.round(o.y - font * 0.3);
+    const thin = Math.max(1, Math.round(font / 12));
+    dr.drawLine({ x: o.x, y: at }, { x: o.x + o.w, y: at }, ink, thin);
+  }
+}
 
 export const recordList: FillSite = {
   on: (cx) => cx.listed !== null,
@@ -76,43 +130,10 @@ export const recordList: FillSite = {
       fontType: "fixed",
       size: font,
     };
-    const pad = Math.max(2, Math.round(font * 0.15));
-    const thick = Math.max(2, Math.round(font / 8));
     // The ink of each record's state.
     const done = cx.typed ? cx.pal.COL_DONE : COL_INK;
-    for (const [k, o] of origins.entries()) {
-      const s = states[k];
-      const box = {
-        x: o.x - pad,
-        y: Math.round(o.y - font * 0.85),
-        w: o.w + 2 * pad,
-        h: Math.round(font * 1.1),
-      };
-      if (s & OUTLINED)
-        drawMarkSides(dr, { box, outer: thick, inner: 0 }, MARK_ALL, COL_HINT_OUTLINE);
-      else if (s & RINGED) {
-        const avoid = origins.flatMap((q, j) =>
-          j === k ? [] : [textBox(q, opts, texts[j])],
-        );
-        dr.drawRing(box, { enclose: [textBox(o, opts, texts[k])], avoid }, thick, {
-          room: area,
-        });
-      }
-      const ink = s & BROKEN ? COL_ERROR : s & STRUCK ? done : COL_INK;
-      dr.drawText(o, opts, ink, texts[k]);
-      // A held record is boxed, its ink left saying what it is; a hint's
-      // outline lies outside the box, so a record both shows both.
-      if (s & HELD) drawRectOutline(dr, box, COL_INK);
-      if (s & STRUCK) {
-        const at = Math.round(o.y - font * 0.3);
-        dr.drawLine(
-          { x: o.x, y: at },
-          { x: o.x + o.w, y: at },
-          ink,
-          Math.max(1, Math.round(font / 12)),
-        );
-      }
-    }
+    const list = { texts, origins, opts, area, done };
+    for (let k = 0; k < origins.length; k++) drawRecord(dr, list, k, states[k]);
     dr.drawUpdate(area);
   },
 };

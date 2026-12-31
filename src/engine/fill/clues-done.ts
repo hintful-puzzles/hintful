@@ -119,6 +119,28 @@ export interface ClueSites {
   readonly marginKinds?: readonly ClueKind[];
 }
 
+/** The clue of a part drawn round `p`, a few pixels' slack about its text. */
+function pressedPart(
+  partClue: PartClueAt,
+  b: FillBoard,
+  { origin: o, ts, pitch }: { origin: number; ts: number; pitch: number },
+  p: Point,
+): ReturnType<PartClueAt> {
+  const x = Math.floor((p.x - o) / pitch);
+  const y = Math.floor((p.y - o) / pitch);
+  if (x < 0 || y < 0 || x >= b.w || y >= b.h) return null;
+  const clue = partClue(ts, b, y * b.w + x);
+  if (clue === null) return null;
+  const { box } = clue;
+  const slack = Math.max(2, Math.floor(ts / 12));
+  const inside =
+    p.x >= box.x - slack &&
+    p.x < box.x + box.w + slack &&
+    p.y >= box.y - slack &&
+    p.y < box.y + box.h + slack;
+  return inside ? clue : null;
+}
+
 /**
  * The done marks of a board drawn with `gap` pixels between its cells from
  * `origin`, where its clues sit at edges: a press in a gap marks the clue in
@@ -174,20 +196,9 @@ export function doneInput<D extends { readonly tileSize: number }>(
    * text: a press elsewhere in its square selects the square. */
   const partClueAt = (b: FillBoard, ts: number, p: Point): DoneMove | null => {
     if (partClue === null) return null;
-    const o = origin(ts, b);
-    const x = Math.floor((p.x - o) / pitch(ts));
-    const y = Math.floor((p.y - o) / pitch(ts));
-    if (x < 0 || y < 0 || x >= b.w || y >= b.h) return null;
-    const clue = partClue(ts, b, y * b.w + x);
-    if (clue === null) return null;
-    const { box } = clue;
-    const slack = Math.max(2, Math.floor(ts / 12));
-    const inside =
-      p.x >= box.x - slack &&
-      p.x < box.x + box.w + slack &&
-      p.y >= box.y - slack &&
-      p.y < box.y + box.h + slack;
-    return inside ? marked(clue.kind, clue.k) : null;
+    const at = { origin: origin(ts, b), ts, pitch: pitch(ts) };
+    const clue = pressedPart(partClue, b, at, p);
+    return clue === null ? null : marked(clue.kind, clue.k);
   };
   const edgeAt = (sp: GridSpace, b: FillBoard, ts: number, p: Point): number =>
     gapEdgeAt(sp, b, { origin: origin(ts, b), ts, pitch: pitch(ts) }, p);

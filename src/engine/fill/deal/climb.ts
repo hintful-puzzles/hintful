@@ -20,7 +20,7 @@ import { type ClueKind, type Clues, listOf } from "../clues.ts";
 import { encodeDesc } from "../desc.ts";
 import type { FillDeal, FillParams, givenOf } from "../game-id.ts";
 import { type ScatterSample, sampleAnswer } from "../sample.ts";
-import { searchBoard, searches } from "../search.ts";
+import { type SearchedFillModule, searchBoard, searches } from "../search.ts";
 import { solveBoard } from "../solving.ts";
 import { type DealtFillModule, dealBase } from "./context.ts";
 import { firstKindEach } from "./first-kind.ts";
@@ -37,6 +37,43 @@ const RESTART_EVERY = 100;
  * so: at 5,000, a 9x11 Clusters deal took up to 143 s, and at this at most
  * 2.3 s in six (2026-10-28). */
 const CLIMB_SEARCH = 200;
+
+/** A board of the tier the search finishes and the ladder does not, from the
+ * draws of a climb. */
+function climbSearched(
+  module: DealtFillModule & SearchedFillModule,
+  deal: FillDeal,
+  p: FillParams,
+  {
+    sp,
+    board,
+    drawn,
+    below,
+  }: Pick<ReturnType<typeof dealBase>, "sp" | "board"> & {
+    readonly drawn: () => Clues | null;
+    readonly below: (clues: Clues, tier: number) => FillBoard | null;
+  },
+): { desc: string; aux: string } {
+  const top = p.diff - 1;
+  let answer: Int16Array = new Int16Array(0);
+  const clues = dealUnreasonable<Clues>({
+    label: `fill: ${module.tiers[p.diff]} climb (${p.w}x${p.h})`,
+    draw() {
+      const clues = drawn();
+      return clues !== null && below(clues, p.diff) !== null ? clues : null;
+    },
+    deduced: (clues) => solveBoard(module, board(clues), top).verdict === "solved",
+    answer(clues, budget) {
+      const got = searchBoard(module, board(clues), budget ?? CLIMB_SEARCH);
+      if (got.kind === "one") answer = got.solution;
+      return got;
+    },
+  });
+  return {
+    desc: encodeDesc(module, deal, sp, clues),
+    aux: encodeAnswer(answer),
+  };
+}
 
 export function climbFill(
   module: DealtFillModule,
@@ -85,27 +122,8 @@ export function climbFill(
     return got.verdict === "unsolved" ? { ...b, values: got.values } : null;
   };
 
-  if (searches(module) && p.diff === module.tiers.length - 1) {
-    const top = p.diff - 1;
-    let answer: Int16Array = new Int16Array(0);
-    const clues = dealUnreasonable<Clues>({
-      label: `fill: ${module.tiers[p.diff]} climb (${p.w}x${p.h})`,
-      draw() {
-        const clues = drawn();
-        return clues !== null && below(clues, p.diff) !== null ? clues : null;
-      },
-      deduced: (clues) => solveBoard(module, board(clues), top).verdict === "solved",
-      answer(clues, budget) {
-        const got = searchBoard(module, board(clues), budget ?? CLIMB_SEARCH);
-        if (got.kind === "one") answer = got.solution;
-        return got;
-      },
-    });
-    return {
-      desc: encodeDesc(module, deal, sp, clues),
-      aux: encodeAnswer(answer),
-    };
-  }
+  if (searches(module) && p.diff === module.tiers.length - 1)
+    return climbSearched(module, deal, p, { sp, board, drawn, below });
 
   const attempt = retryLimit("fill: climb");
   for (;;) {

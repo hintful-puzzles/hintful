@@ -243,6 +243,14 @@ function waveOrder(cx: FillSetup, shown: FillBoard): Int32Array | null {
 const valuesBefore = ({ edges }: FillSetup, { prev, animTime }: FillFrame) =>
   animTime > 0 && prev !== null && edges === null ? prev.values : null;
 
+/** Whether a numbered square is lifted as a given, telling the clues from the
+ * rest on a board of walls: where every square holds a number there is nothing
+ * to tell apart (Separate's letters), and none is. */
+const liftsNumbers = (cx: FillSetup, { w, h, dealt }: FillBoard): boolean =>
+  cx.edges !== null &&
+  cx.rimWall !== 0 &&
+  cx.numbers.reduce((n, kind) => n + listOf(dealt, kind).at.length, 0) < w * h;
+
 function tileWordsFrame(
   cx: FillSetup,
   lay: CellLayout,
@@ -252,7 +260,7 @@ function tileWordsFrame(
   words: TileWordInputs,
 ): TileWordsFrame {
   const { state, animTime, ui, flash, hint } = frame;
-  const { w, h } = state;
+  const { w } = state;
   const { cx0, cy0, apart, selected } = cursorWords(cx, state, ui);
   // Where the lines are drawn the cursor walks the squares, on any other
   // answer on the edges the half grid (`edge-target.ts`).
@@ -275,13 +283,6 @@ function tileWordsFrame(
   const finished = finishedOf(cx.module, shown);
   const tints = tintsOf(cx, shown);
   const readWalls = readWallsOf(cx.module, shown);
-  // On a board of walls a numbered square is lifted as a given, telling the
-  // clues from the rest; where every square holds a number there is nothing
-  // to tell apart (Separate's letters), and none is.
-  const lifted =
-    cx.edges !== null &&
-    cx.rimWall !== 0 &&
-    cx.numbers.reduce((n, kind) => n + listOf(shown.dealt, kind).at.length, 0) < w * h;
   const lifts =
     cx.play.lifted === undefined ? null : listOf(shown.dealt, cx.play.lifted);
   const highlit = packFrame(cx, ds, frame, shown, words);
@@ -316,7 +317,7 @@ function tileWordsFrame(
     finished,
     tints,
     readWalls,
-    lifted,
+    lifted: liftsNumbers(cx, shown),
     lifts,
     highlit,
     along,

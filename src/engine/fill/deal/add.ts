@@ -18,6 +18,24 @@ import { solveBoard } from "../solving.ts";
 import type { DealContext } from "./context.ts";
 import type { Hide } from "./hide.ts";
 
+/** Whether some square none of whose clues is `given` shows two lines, from
+ * the given squares beside it. */
+function showsPhantom(
+  sp: DealContext["sp"],
+  isLine: (e: number) => boolean,
+  given: ReadonlySet<number>,
+): boolean {
+  const seen = new Uint8Array(sp.cells.length);
+  for (const e of sp.edges) {
+    if (!isLine(e)) continue;
+    const a = sp.edgeEnds[2 * e];
+    const b = sp.edgeEnds[2 * e + 1];
+    if (given.has(a) === given.has(b)) continue;
+    if (++seen[given.has(a) ? b : a] === 2) return true;
+  }
+  return false;
+}
+
 export function addUpTo(
   cx: DealContext,
   hide: Hide,
@@ -31,20 +49,10 @@ export function addUpTo(
   const lifted = module.play?.lifted === kind;
   const line = module.play?.primary;
   /** Whether some square given no clue of `shown` shows two lines. */
-  const phantom = (shown: readonly number[]): boolean => {
-    if (!lifted) return false;
-    const given = new Uint8Array(sp.cells.length);
-    for (const i of shown) given[list.at[i]] = 1;
-    const seen = new Uint8Array(sp.cells.length);
-    for (const e of sp.edges) {
-      if (g[e] !== line) continue;
-      const a = sp.edgeEnds[2 * e];
-      const b = sp.edgeEnds[2 * e + 1];
-      if (given[a] === given[b]) continue;
-      if (++seen[given[a] === 1 ? b : a] === 2) return true;
-    }
-    return false;
-  };
+  const phantom = (shown: readonly number[]): boolean =>
+    lifted &&
+    line !== undefined &&
+    showsPhantom(sp, (e) => g[e] === line, new Set(shown.map((i) => list.at[i])));
   /** What the ladder makes of a board showing only `shown`, and the edges or
    * squares it decided. */
   const solve = (shown: readonly number[]) => {

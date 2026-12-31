@@ -98,6 +98,20 @@ function numberList({ cx, sample }: On, at: Int16Array) {
   };
 }
 
+/** The edges `values` leaves open that each of `paths` can be cut at into two
+ * worth drawing. */
+function cutsAt({ g, edge }: On, paths: readonly Path[], values: Int16Array) {
+  const cuts: { path: number; at: number }[] = [];
+  paths.forEach((path, k) => {
+    for (let at = MIN_PATH_LENGTH; at <= path.length - MIN_PATH_LENGTH; at++) {
+      if (values[edge(path[at - 1], path[at])] !== 0) continue;
+      if (boring(g, path.slice(0, at)) || boring(g, path.slice(at))) continue;
+      cuts.push({ path: k, at });
+    }
+  });
+  return cuts;
+}
+
 /** Many paths filling the board, each pair of ends taking one number. */
 function joinedPaths(on: On, start: readonly Path[]): Laid {
   const { cx, sample, g, edge } = on;
@@ -129,14 +143,7 @@ function joinedPaths(on: On, start: readonly Path[]): Laid {
         cut();
         const values = leftOpen(cx, laid);
         if (values === null) return true;
-        const cuts: { path: number; at: number }[] = [];
-        paths.forEach((path, k) => {
-          for (let at = MIN_PATH_LENGTH; at <= path.length - MIN_PATH_LENGTH; at++) {
-            if (values[edge(path[at - 1], path[at])] !== 0) continue;
-            if (boring(g, path.slice(0, at)) || boring(g, path.slice(at))) continue;
-            cuts.push({ path: k, at });
-          }
-        });
+        const cuts = cutsAt(on, paths, values);
         if (cuts.length === 0) return false;
         const { path, at } = cuts[randomUpto(cx.rs, cuts.length)];
         const whole = paths[path];
@@ -175,6 +182,32 @@ function joinedPaths(on: On, start: readonly Path[]): Laid {
     tiers: (tier) => Array.from({ length: tier + 1 }, (_, t) => t),
   };
   return laid;
+}
+
+/** The positions along `line` with no number, beside an edge `values` leaves
+ * open. */
+function besideOpen(
+  {
+    line,
+    marks,
+    values,
+  }: {
+    readonly line: readonly number[];
+    readonly marks: ReadonlySet<number>;
+    readonly values: Int16Array;
+  },
+  edge: On["edge"],
+): number[] {
+  const open: number[] = [];
+  for (let k = 1; k < line.length - 1; k++) {
+    if (marks.has(k)) continue;
+    if (
+      values[edge(line[k - 1], line[k])] === 0 ||
+      values[edge(line[k], line[k + 1])] === 0
+    )
+      open.push(k);
+  }
+  return open;
 }
 
 /** One path through every cell, numbered along from 1 at one end to the
@@ -228,15 +261,7 @@ function singlePath(on: On, line: readonly number[]): Laid {
         const values = leftOpen(cx, laid);
         if (values === null) return true;
         if (marks.size >= most) return false;
-        const open: number[] = [];
-        for (let k = 1; k < line.length - 1; k++) {
-          if (marks.has(k)) continue;
-          if (
-            values[edge(line[k - 1], line[k])] === 0 ||
-            values[edge(line[k], line[k + 1])] === 0
-          )
-            open.push(k);
-        }
+        const open = besideOpen({ line, marks, values }, edge);
         // Only the edge between the two ends can be left open with nothing
         // beside it to number.
         if (open.length === 0) return false;

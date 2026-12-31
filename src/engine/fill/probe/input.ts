@@ -63,6 +63,25 @@ function stepped(
   return UI_UPDATE;
 }
 
+/** The right button's value on every open square of slot `s`'s line, or where
+ * none is open, off every square holding it. */
+function lineMarked(module: FillModule, b: FillBoard, s: number): Edit | null {
+  const v = module.play?.secondary;
+  if (v === undefined) return null;
+  const { x, y } = slotPoint(b.w, b.h, s);
+  const line =
+    y < 0 || y >= b.h
+      ? Array.from({ length: b.h }, (_, row) => row * b.w + x)
+      : Array.from({ length: b.w }, (_, column) => y * b.w + column);
+  const cells = line.filter((c) => !b.fixed[c]);
+  const open = cells.filter((c) => b.values[c] === 0);
+  const set =
+    open.length > 0
+      ? open.flatMap((c) => [c, v])
+      : cells.filter((c) => b.values[c] === v).flatMap((c) => [c, 0]);
+  return set.length > 0 ? { set } : null;
+}
+
 export function probeInput<D extends { readonly tileSize: number }>(
   module: FillModule,
   origin: (tileSize: number, board: FillBoard) => number,
@@ -78,24 +97,7 @@ export function probeInput<D extends { readonly tileSize: number }>(
     probedList(probed, b).byAt[s] >= 0 ? UI_UPDATE : { probe: [s] };
   const isButton = (b: FillBoard, x: number, y: number): boolean =>
     x === -1 && y === -1 && offersCheck(module, b);
-  /** The right button's value on every open square of slot `s`'s line, or
-   * where none is open, off every square holding it. */
-  const markLine = (b: FillBoard, s: number): Edit | null => {
-    const v = module.play?.secondary;
-    if (v === undefined) return null;
-    const { x, y } = slotPoint(b.w, b.h, s);
-    const line =
-      y < 0 || y >= b.h
-        ? Array.from({ length: b.h }, (_, row) => row * b.w + x)
-        : Array.from({ length: b.w }, (_, column) => y * b.w + column);
-    const cells = line.filter((c) => !b.fixed[c]);
-    const open = cells.filter((c) => b.values[c] === 0);
-    const set =
-      open.length > 0
-        ? open.flatMap((c) => [c, v])
-        : cells.filter((c) => b.values[c] === v).flatMap((c) => [c, 0]);
-    return set.length > 0 ? { set } : null;
-  };
+  const markLine = (b: FillBoard, s: number) => lineMarked(module, b, s);
   const input: ProbeInput<D> = (b, ui, ds, p, raw) => {
     const button = stripModifiers(raw);
     // The slot the pointer holds is let go by its release.

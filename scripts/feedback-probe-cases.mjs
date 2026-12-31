@@ -4527,7 +4527,7 @@ export const MODULES = [
         replace: "sp.adj4Edges[cell]",
       },
       {
-        within: "loopBias",
+        within: "sideTurner",
         why: "a face only asked of is kept in the score's state",
         find: "if (keep) {",
         replace: "if (true) {",
@@ -4586,9 +4586,9 @@ export const MODULES = [
     testedVia: "src/generated/engine/testing/fixtures/laying/laying.compiled.ts",
     cases: [
       {
-        within: "addUpTo",
+        within: "showsPhantom",
         why: "a blank square is drawn with both its rails",
-        find: "if (++seen[given[a] === 1 ? b : a] === 2) return true;",
+        find: "if (++seen[given.has(a) ? b : a] === 2) return true;",
         replace: "",
       },
       {
@@ -5167,7 +5167,7 @@ export const MODULES = [
       {
         within: "onceEachDealt",
         why: "a swap of read letters is kept however many more edges it leaves undecided",
-        find: "if (next.open.length > at.open.length + worse) {",
+        find: "if (next.open.length > stood.at.open.length + worse) {",
         replace: "if (next.open.length > at.open.length + worse + 1000) {",
       },
       {
@@ -6064,9 +6064,9 @@ export const MODULES = [
         replace: "if (cx.edges !== null) return",
       },
       {
-        within: "tileWordsFrame",
+        within: "liftsNumbers",
         why: "a board of walls whose every square holds a number lifts them all as givens",
-        find: "cx.numbers.reduce((n, kind) => n + listOf(shown.dealt, kind).at.length, 0) < w * h;",
+        find: "cx.numbers.reduce((n, kind) => n + listOf(dealt, kind).at.length, 0) < w * h;",
         replace:
           "cx.numbers.reduce((n, kind) => n + listOf(shown.dealt, kind).at.length, 0) <= w * h;",
       },
@@ -9111,7 +9111,7 @@ export const MODULES = [
     testedVia: ["src/engine/fill/buttons/buttons.ts", "src/engine/fill/game.ts"],
     cases: [
       {
-        within: "probeInput",
+        within: "lineMarked",
         why: "a line with open squares has its crosses taken off",
         find: "open.length > 0",
         replace: "open.length === 0",

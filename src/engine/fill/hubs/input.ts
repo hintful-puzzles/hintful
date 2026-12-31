@@ -35,6 +35,7 @@ import {
   type TargetVerb,
   type TargetVerbs,
 } from "../../input/target-verb.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
 import { buttonsOf } from "../buttons/buttons.ts";
 import { elementAtPoint, pointOfElement } from "../edge-target.ts";
@@ -183,6 +184,39 @@ function hubGeometry<D extends Tiled>(): TargetGeometry<FillBoard, FillUi, D, Po
   };
 }
 
+/** The clicks that make `move`, one an edge it changes. */
+function hubClicks<D extends Tiled>(
+  sp: GridSpace,
+  geometry: ReturnType<typeof hubGeometry<D>>,
+  secondary: number,
+  {
+    b,
+    ui,
+    ds,
+    move,
+  }: {
+    readonly b: FillBoard;
+    readonly ui: FillUi;
+    readonly ds: D;
+    readonly move: Edit;
+  },
+): PointerAction[] {
+  const set = move.set ?? [];
+  const out: PointerAction[] = [];
+  for (let i = 0; i < set.length; i += 2) {
+    const [e, v] = [set[i], set[i + 1]];
+    // A click on what an edge holds would take it off.
+    if (b.values[e] === v) continue;
+    out.push(
+      click(
+        geometry.pointAt(b, ds, pointOfElement(sp, e), ui),
+        v === secondary ? "secondary" : "primary",
+      ),
+    );
+  }
+  return out;
+}
+
 export function hubsInput<D extends Tiled>(
   module: FillModule,
   joined: FillPlay,
@@ -260,22 +294,7 @@ export function hubsInput<D extends Tiled>(
         return releaseHub(targetVerbs, b, ui, button);
       return interpretTargetVerbs(targetVerbs, b, ui, ds, p, raw);
     },
-    gesture(b, ui, ds, move) {
-      const sp = spaceOf(module, b);
-      const set = move.set ?? [];
-      const out: PointerAction[] = [];
-      for (let i = 0; i < set.length; i += 2) {
-        const [e, v] = [set[i], set[i + 1]];
-        // A click on what an edge holds would take it off.
-        if (b.values[e] === v) continue;
-        out.push(
-          click(
-            geometry.pointAt(b, ds, pointOfElement(sp, e), ui),
-            v === secondary ? "secondary" : "primary",
-          ),
-        );
-      }
-      return out;
-    },
+    gesture: (b, ui, ds, move) =>
+      hubClicks(spaceOf(module, b), geometry, secondary, { b, ui, ds, move }),
   };
 }

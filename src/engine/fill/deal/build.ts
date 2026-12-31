@@ -7,6 +7,7 @@ import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
 import { variationsOf } from "../../game-id/settings/flag.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
+import type { CellMarks } from "../../solve/cell-marks.ts";
 import { offByParams } from "../../solve/describe-runtime/outline.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
@@ -113,6 +114,48 @@ function blankOf(on: BuildBoard, sample: BuiltSample, draw: number, divided: Gro
   return { start, blank };
 }
 
+/** How a build of `sample` goes on after a placement: `settled` runs the
+ * ladder, and says how the build ends, or "on" where it goes on. */
+function settlerOf(
+  { module, sp, p }: BuildBoard,
+  sample: BuiltSample,
+  marks: CellMarks,
+  ladder: ReturnType<typeof ladderTechniques>,
+) {
+  const fallback = sample.fallback?.value ?? null;
+  const most = fallback === null ? 0 : fallbackMost(module, sp, p);
+  let fell = 0;
+  /** Gives each of `cells` the fallback, false where that is past its most. */
+  const fallBack = (cells: readonly number[]): boolean => {
+    fell += cells.length;
+    if (fallback === null || fell > most) return false;
+    for (const c of cells) marks.force(c, fallback);
+    return true;
+  };
+  /** The ladder run, and where it leaves an undecided cell no value, that
+   * cell given the fallback and the ladder run again (upstream rome.c's
+   * goals): `"past"` where the fallback goes past its most. */
+  const settle = (): typeof DEAD_END | "past" | null => {
+    while (runLadder(marks, ladder)) {
+      if (fallback === null) return DEAD_END;
+      const stuck = sp.cells.filter(
+        (c) => marks.grid[c] === 0 && marks.candCount(c) === 0,
+      );
+      if (stuck.length === 0) return DEAD_END;
+      if (!fallBack(stuck)) return "past";
+    }
+    return null;
+  };
+  const tooMany = (): null =>
+    drawRejected("fill: the build fell back on too many cells");
+  const settled = (): typeof DEAD_END | null | "on" => {
+    const after = settle();
+    if (after === "past") return tooMany();
+    return after ?? "on";
+  };
+  return { fallback, fallBack, tooMany, settled };
+}
+
 /**
  * A random value of its domain, or the build's one value, on a random
  * undecided cell, then every cell the ladder up to `tier` decides from
@@ -151,32 +194,7 @@ export function buildAnswer(
     placeLaid(marks, sp, start, sightlinesLaid(on, sample.sightlines, start, blank));
     if (runLadder(marks, ladder)) return DEAD_END;
   }
-  const fallback = sample.fallback?.value ?? null;
-  const most = fallback === null ? 0 : fallbackMost(module, sp, p);
-  let fell = 0;
-  /** Gives each of `cells` the fallback, false where that is past its most. */
-  const fallBack = (cells: readonly number[]): boolean => {
-    fell += cells.length;
-    if (fallback === null || fell > most) return false;
-    for (const c of cells) marks.force(c, fallback);
-    return true;
-  };
-  /** The ladder run, and where it leaves an undecided cell no value, that
-   * cell given the fallback and the ladder run again (upstream rome.c's
-   * goals): `"past"` where the fallback goes past its most. */
-  const settle = (): typeof DEAD_END | "past" | null => {
-    while (runLadder(marks, ladder)) {
-      if (fallback === null) return DEAD_END;
-      const stuck = sp.cells.filter(
-        (c) => marks.grid[c] === 0 && marks.candCount(c) === 0,
-      );
-      if (stuck.length === 0) return DEAD_END;
-      if (!fallBack(stuck)) return "past";
-    }
-    return null;
-  };
-  const tooMany = (): null =>
-    drawRejected("fill: the build fell back on too many cells");
+  const { fallback, fallBack, tooMany, settled } = settlerOf(on, sample, marks, ladder);
   const build = sample.build === true ? null : sample.build;
   const order = buildOrder(build?.order === "upward", sp, rs);
   const open = order.filter((c) => board.fixed[c] === 0);
@@ -189,12 +207,6 @@ export function buildAnswer(
       : build.value;
   const valuesAt = (c: number): number[] =>
     takeable(module.domainOf(sp, blank, c), (v) => marks.has(c, v), only);
-  // After a placement, how the build ends, or "on" where it goes on.
-  const settled = (): typeof DEAD_END | null | "on" => {
-    const after = settle();
-    if (after === "past") return tooMany();
-    return after ?? "on";
-  };
   let seeded = build?.count === true ? buildCount(module, sp, p) : 0;
   // Undecided cell `c` given a value, and how the build ends, or "on".
   const place = (c: number): typeof DEAD_END | null | "on" => {

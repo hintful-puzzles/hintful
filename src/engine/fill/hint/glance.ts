@@ -66,6 +66,31 @@ function* marksIn(facts: readonly number[]): Generator<[number, number]> {
     if (facts[i] === MARK) yield [facts[i + 1], facts[i + 2]];
 }
 
+/** Read onto `m`, holding the marks `marks`, those the `glance` techniques
+ * find on them; false where they contradict. */
+function readGlanced(
+  glance: readonly LadderEntry[],
+  m: CellMarks,
+  marks: Int32Array,
+): boolean {
+  m.marked.set(marks);
+  m.placed++;
+  const found: Firing[] = [];
+  for (const e of glance) {
+    const got = e.run.firings(m);
+    if (got === "contradiction") return false;
+    found.push(...got);
+  }
+  for (const f of found)
+    for (const [c, q] of marksIn(f.facts)) {
+      if (m.marked[c] === q) continue;
+      // Two readings that name different elements for one cell.
+      if (m.marked[c] >= 0) return false;
+      m.markAt(c, q);
+    }
+  return true;
+}
+
 /**
  * The walk of `entries` at `caps` from the marks `drawn` (each cell's
  * element, `-1` none), with `decl`'s techniques read at a glance. `premise`
@@ -81,34 +106,13 @@ export function glanceWalk(
   const glance = entries.filter((e) => decl.glance.includes(e.id));
   const placing = entries.filter((e) => !decl.glance.includes(e.id));
 
-  /** Read onto `m`, holding the marks `marks`, those the glance techniques
-   * find on them. */
-  const read = (m: CellMarks, marks: Int32Array): boolean => {
-    m.marked.set(marks);
-    m.placed++;
-    const found: Firing[] = [];
-    for (const e of glance) {
-      const got = e.run.firings(m);
-      if (got === "contradiction") return false;
-      found.push(...got);
-    }
-    for (const f of found)
-      for (const [c, q] of marksIn(f.facts)) {
-        if (m.marked[c] === q) continue;
-        // Two readings that name different elements for one cell.
-        if (m.marked[c] >= 0) return false;
-        m.markAt(c, q);
-      }
-    return true;
-  };
-
   // What the marks held after the last reading, so a mark a firing has made
   // since is told from one the reading made.
   let lastRead = drawn.slice();
   const settle = (m: CellMarks): boolean => {
     for (let c = 0; c < drawn.length; c++)
       if (m.marked[c] !== lastRead[c] && m.marked[c] >= 0) drawn[c] = m.marked[c];
-    const ok = read(m, drawn);
+    const ok = readGlanced(glance, m, drawn);
     lastRead = m.marked.slice();
     return ok;
   };
@@ -123,7 +127,7 @@ export function glanceWalk(
         const trial = copied(m);
         const trialDrawn = drawn.slice();
         for (const [c, q] of marksIn(facts)) trialDrawn[c] = q;
-        if (!read(trial, trialDrawn)) return null;
+        if (!readGlanced(glance, trial, trialDrawn)) return null;
         for (const e of then) {
           const got = e.run.firings(trial);
           if (got === "contradiction" || got.length === 0) continue;

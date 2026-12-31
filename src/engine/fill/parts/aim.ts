@@ -92,6 +92,38 @@ function squareOf(g: PartsGeometry, ui: FillUi) {
   return { x, y, toward: toward ?? TOP };
 }
 
+/** A whole square's middle that `on` takes with the points round it, else the
+ * middle of a triangle it takes; `null` where it takes none. */
+function pointOn(
+  g: PartsGeometry,
+  ts: number,
+  o: number,
+  on: (p: Point) => boolean,
+): Point | null {
+  const half = Math.floor(ts / 2);
+  const d = Math.floor(ts / 4);
+  const probes = [
+    [0, d],
+    [-d, 0],
+    [d, 0],
+    [0, -d],
+  ] as const;
+  const middles = Array.from({ length: g.w * g.h }, (_, s) => ({
+    x: o + (s % g.w) * ts + half,
+    y: o + Math.floor(s / g.w) * ts + half,
+  }));
+  const whole = middles.find(
+    (m) => on(m) && probes.every(([dx, dy]) => on({ x: m.x + dx, y: m.y + dy })),
+  );
+  if (whole !== undefined) return whole;
+  for (const [dx, dy] of probes)
+    for (const m of middles) {
+      const p = { x: m.x + dx, y: m.y + dy };
+      if (on(p)) return p;
+    }
+  return null;
+}
+
 export function partsAim<D extends { readonly tileSize: number }>(
   geometryOf: (b: FillBoard) => PartsGeometry,
   origin: (tileSize: number, b: FillBoard) => number,
@@ -109,28 +141,9 @@ export function partsAim<D extends { readonly tileSize: number }>(
       const g = geometryOf(b);
       const ts = ds.tileSize;
       const o = origin(ts, b);
-      const half = Math.floor(ts / 2);
-      const d = Math.floor(ts / 4);
-      const probes = [
-        [0, d],
-        [-d, 0],
-        [d, 0],
-        [0, -d],
-      ] as const;
       const on = (p: Point) => aim.pointerTarget(b, ds, p, ui)?.x === t.x;
-      const middles = Array.from({ length: g.w * g.h }, (_, s) => ({
-        x: o + (s % g.w) * ts + half,
-        y: o + Math.floor(s / g.w) * ts + half,
-      }));
-      const whole = middles.find(
-        (m) => on(m) && probes.every(([dx, dy]) => on({ x: m.x + dx, y: m.y + dy })),
-      );
-      if (whole !== undefined) return whole;
-      for (const [dx, dy] of probes)
-        for (const m of middles) {
-          const p = { x: m.x + dx, y: m.y + dy };
-          if (on(p)) return p;
-        }
+      const at = pointOn(g, ts, o, on);
+      if (at !== null) return at;
       throw new Error(`parts: part ${t.x} has no square`);
     },
     cursorTarget(b, ui) {

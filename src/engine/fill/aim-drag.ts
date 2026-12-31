@@ -110,6 +110,46 @@ export interface AimRules {
   ringsOf(b: FillBoard, ui: FillUi): ReadonlyMap<number, number> | null;
 }
 
+/** The squares a region about the clue at center `p` could take, reaching out
+ * from the squares round it and into none that is `blocked`. */
+function reachFrom(
+  sp: GridSpace,
+  p: number,
+  blocked: Uint8Array,
+  mirrored: boolean,
+): Uint8Array {
+  const { w, h } = sp;
+  const reached = new Uint8Array(w * h);
+  const queue: number[] = [];
+  const admit = (c: number) => {
+    if (c < 0 || reached[c] || blocked[c]) return;
+    reached[c] = 1;
+    queue.push(c);
+  };
+  for (const c of sp.centerCells[p]) admit(c);
+  for (let i = 0; i < queue.length; i++) {
+    const c = queue[i];
+    const [x, y] = [c % w, Math.floor(c / w)];
+    for (const [nx, ny] of [
+      [x - 1, y],
+      [x + 1, y],
+      [x, y - 1],
+      [x, y + 1],
+    ]) {
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const n = ny * w + nx;
+      if (reached[n] || blocked[n]) continue;
+      // A region turns about its clue, so a square joins it only with the
+      // one opposite, which must be on the board and free.
+      const m = mirrored ? opp(sp, n, p) : n;
+      if (m < 0 || blocked[m]) continue;
+      admit(n);
+      admit(m);
+    }
+  }
+  return reached;
+}
+
 /**
  * Where an arrow aimed at kind `kind` may stand, its mirror too where the
  * arrows are `mirrored`. A clue's region holds the squares round it, so it
@@ -149,37 +189,7 @@ export function aimRules(
     const known = byClue.get(q);
     if (known !== undefined) return known;
     const sp = spaceOf(module, b);
-    const { w, h } = sp;
-    const p = centersOf(b)[q];
-    const blocked = othersOf(b, q);
-    const reached = new Uint8Array(w * h);
-    const queue: number[] = [];
-    const admit = (c: number) => {
-      if (c < 0 || reached[c] || blocked[c]) return;
-      reached[c] = 1;
-      queue.push(c);
-    };
-    for (const c of sp.centerCells[p]) admit(c);
-    for (let i = 0; i < queue.length; i++) {
-      const c = queue[i];
-      const [x, y] = [c % w, Math.floor(c / w)];
-      for (const [nx, ny] of [
-        [x - 1, y],
-        [x + 1, y],
-        [x, y - 1],
-        [x, y + 1],
-      ]) {
-        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-        const n = ny * w + nx;
-        if (reached[n] || blocked[n]) continue;
-        // A region turns about its clue, so a square joins it only with the
-        // one opposite, which must be on the board and free.
-        const m = mirrored ? opp(sp, n, p) : n;
-        if (m < 0 || blocked[m]) continue;
-        admit(n);
-        admit(m);
-      }
-    }
+    const reached = reachFrom(sp, centersOf(b)[q], othersOf(b, q), mirrored);
     byClue.set(q, reached);
     return reached;
   }

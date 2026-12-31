@@ -37,6 +37,9 @@ export type TilingStep = HintStep<FillMove, TilingHighlights, string>;
 /** A step's sentence, its terms and marks as the description declares them. */
 export type Speak = StepVoice<TilingSteps<Point>, Point>["sentence"];
 
+/** An edge a step sets, and the value it takes. */
+type SetEdge = Point & { value: number };
+
 /** What a reference to each sort a description names is drawn on. */
 export const KINDS = {
   face: FACE,
@@ -345,14 +348,116 @@ export class Planner {
     };
   }
 
+  /** The sentence for the firing `p` by its role, `ring` the edges it sets. */
+  private wordsOf(p: TilingFiring, kind: string, ring: SetEdge[]): Sentence {
+    const { said, outline, role } = p;
+    const line = p.set[1] === this.module.play?.primary;
+    switch (role) {
+      case "bound": {
+        // The corners the count leans on are the walk's, which no formula
+        // states.
+        const n = termOf(said, "n");
+        const marks = {
+          outline: {
+            face: points(outline.faces),
+            angle: points(p.witness?.corners ?? []),
+          },
+        };
+        return line
+          ? this.speak("boundLine", { ring, terms: { n, fewer: n - 1 }, marks })
+          : this.speak("boundEmpty", { ring, terms: { n, single: n === 1 }, marks });
+      }
+      case "settles":
+      case "exit":
+        return this.cornerWords(p, role, ring, line);
+      case "matching":
+      case "faceParity":
+      case "dotParity":
+      case "related":
+        return this.pairWords(p, role, ring, line);
+      default:
+        throw new Error(`tiling hint: ${kind} draws lines and states no words`);
+    }
+  }
+
+  /** The sentence for a firing that reads what one corner needs. */
+  private cornerWords(
+    p: TilingFiring,
+    role: "settles" | "exit",
+    ring: SetEdge[],
+    line: boolean,
+  ): Sentence {
+    const { said, outline } = p;
+    const angle = { angle: points(outline.corners) };
+    const both = { outline: { ...angle, cell: points(outline.dots) } };
+    if (role === "exit") return this.speak("cornerExit", { ring, marks: both });
+    const bothOpen = this.walk.space.angleEdges[termOf(said, "a")].every(
+      (e) => p.before[e] === 0,
+    );
+    const one = { outline: angle };
+    if (line)
+      return bothOpen
+        ? this.speak("cornerBothLines", { ring, marks: both })
+        : this.speak("cornerOtherLine", { ring, marks: one });
+    return bothOpen
+      ? this.speak("cornerNeither", { ring, marks: both })
+      : this.speak("cornerOtherEmpty", { ring, marks: one });
+  }
+
+  /** The sentence for a firing that reads a chain of pairs. */
+  private pairWords(
+    p: TilingFiring,
+    role: "matching" | "faceParity" | "dotParity" | "related",
+    ring: SetEdge[],
+    line: boolean,
+  ): Sentence {
+    const { said, outline } = p;
+    const sp = this.walk.space;
+    const face = { face: points(outline.faces) };
+    const pair = this.chain(p.chain);
+    switch (role) {
+      case "matching":
+        return this.speak("matchingPair", {
+          ring,
+          terms: { n: termOf(said, "n"), line },
+          marks: { outline: { ...face, pair: [pair.key] } },
+        });
+      case "faceParity": {
+        const n = termOf(said, "n");
+        const drawn = this.lines(sp.faceEdges[termOf(said, "f")], p.before);
+        return this.speak("parityFace", {
+          ring,
+          terms: { n, needed: n - drawn, opposite: pair.opposite, line },
+          marks: { outline: { ...face, pair: [pair.key] } },
+        });
+      }
+      case "dotParity": {
+        const drawn = this.lines(sp.cellEdges[termOf(said, "c")], p.before);
+        return this.speak("parityDot", {
+          ring,
+          terms: { hasLine: drawn === 1, opposite: pair.opposite, line },
+          marks: { outline: { cell: points(outline.dots), pair: [pair.key] } },
+        });
+      }
+      case "related":
+        return this.speak("related", {
+          ring,
+          terms: {
+            opposite: pair.opposite,
+            fromLine: p.before[termOf(said, "from")] === this.module.play?.primary,
+            line,
+          },
+          marks: { outline: { pair: [pair.key], edge: points(outline.edges) } },
+        });
+    }
+  }
+
   /** The sentence for one line firing, placing first any pair its chain of
    * pairs comes to. */
   private narrate(p: TilingFiring): { rung: string; words: Sentence } {
-    const { said, outline, set, technique } = p;
-    const primary = this.module.play?.primary;
-    const line = set[1] === primary;
+    const { said, set, technique } = p;
     // The ring is the edges the step sets.
-    const ring: (Point & { value: number })[] = [];
+    const ring: SetEdge[] = [];
     for (let i = 0; i < set.length; i += 2)
       ring.push({ ...tiledPoint(set[i]), value: set[i + 1] });
 
@@ -360,91 +465,7 @@ export class Planner {
     const own = this.stated(p, kind, ring);
     if (own !== null) return own;
 
-    const sp = this.walk.space;
-    const face = { face: points(outline.faces) };
-    const words = ((): Sentence => {
-      switch (p.role) {
-        case "bound": {
-          // The corners the count leans on are the walk's, which no formula
-          // states.
-          const n = termOf(said, "n");
-          const marks = {
-            outline: { ...face, angle: points(p.witness?.corners ?? []) },
-          };
-          return line
-            ? this.speak("boundLine", { ring, terms: { n, fewer: n - 1 }, marks })
-            : this.speak("boundEmpty", { ring, terms: { n, single: n === 1 }, marks });
-        }
-        case "settles": {
-          const bothOpen = sp.angleEdges[termOf(said, "a")].every(
-            (e) => p.before[e] === 0,
-          );
-          const angle = { angle: points(outline.corners) };
-          const both = { outline: { ...angle, cell: points(outline.dots) } };
-          const one = { outline: angle };
-          if (line)
-            return bothOpen
-              ? this.speak("cornerBothLines", { ring, marks: both })
-              : this.speak("cornerOtherLine", { ring, marks: one });
-          return bothOpen
-            ? this.speak("cornerNeither", { ring, marks: both })
-            : this.speak("cornerOtherEmpty", { ring, marks: one });
-        }
-        case "exit":
-          return this.speak("cornerExit", {
-            ring,
-            marks: {
-              outline: {
-                angle: points(outline.corners),
-                cell: points(outline.dots),
-              },
-            },
-          });
-        case "matching": {
-          const pair = this.chain(p.chain);
-          return this.speak("matchingPair", {
-            ring,
-            terms: { n: termOf(said, "n"), line },
-            marks: { outline: { ...face, pair: [pair.key] } },
-          });
-        }
-        case "faceParity": {
-          const pair = this.chain(p.chain);
-          const n = termOf(said, "n");
-          const drawn = this.lines(sp.faceEdges[termOf(said, "f")], p.before);
-          return this.speak("parityFace", {
-            ring,
-            terms: { n, needed: n - drawn, opposite: pair.opposite, line },
-            marks: { outline: { ...face, pair: [pair.key] } },
-          });
-        }
-        case "dotParity": {
-          const pair = this.chain(p.chain);
-          const drawn = this.lines(sp.cellEdges[termOf(said, "c")], p.before);
-          return this.speak("parityDot", {
-            ring,
-            terms: { hasLine: drawn === 1, opposite: pair.opposite, line },
-            marks: { outline: { cell: points(outline.dots), pair: [pair.key] } },
-          });
-        }
-        case "related": {
-          const pair = this.chain(p.chain);
-          return this.speak("related", {
-            ring,
-            terms: {
-              opposite: pair.opposite,
-              fromLine: p.before[termOf(said, "from")] === primary,
-              line,
-            },
-            marks: {
-              outline: { pair: [pair.key], edge: points(outline.edges) },
-            },
-          });
-        }
-        default:
-          throw new Error(`tiling hint: ${kind} draws lines and states no words`);
-      }
-    })();
+    const words = this.wordsOf(p, kind, ring);
     return { rung: kind, words };
   }
 

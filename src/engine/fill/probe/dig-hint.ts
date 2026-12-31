@@ -32,6 +32,16 @@ const FIRST = "first";
 
 type Step = HintStep<FillMove, FiringFillHint, string>;
 
+/** The square to open first: the middle one, or the first after it with no
+ * mark on it. */
+function firstDug(board: FillBoard): number {
+  const cells = board.values.length;
+  const middle = (board.h >> 1) * board.w + (board.w >> 1);
+  let at = middle;
+  while (board.values[at] !== 0 && (at + 1) % cells !== middle) at = (at + 1) % cells;
+  return at;
+}
+
 export function digHint(
   module: LadderedFillModule,
   deal: FillDeal,
@@ -58,18 +68,17 @@ export function digHint(
       if (board.dead !== null)
         return markedDeadEnd(deadSaid(says.dead, board.dead, board, board));
       if (board.undealt === null) return ladder.plan(board);
-      // The middle square, or the first after it with no mark on it.
-      const cells = board.values.length;
-      const middle = (board.h >> 1) * board.w + (board.w >> 1);
-      let at = middle;
-      while (board.values[at] !== 0 && (at + 1) % cells !== middle)
-        at = (at + 1) % cells;
-      const point: Point = { x: at % board.w, y: Math.floor(at / board.w) };
+      const at = firstDug(board);
+      const pointOf = (c: number): Point => ({
+        x: c % board.w,
+        y: Math.floor(c / board.w),
+      });
+      const point = pointOf(at);
       const words = statedSentence(
         says.first,
         {
           kind: CELL,
-          at: (c) => ({ x: c % board.w, y: Math.floor(c / board.w) }),
+          at: pointOf,
           ring: [point],
           marks: {},
           terms: {},

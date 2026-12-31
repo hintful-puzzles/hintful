@@ -267,6 +267,22 @@ export interface ChosenWord {
   readonly opening: boolean;
 }
 
+/** The word to open with. Every word fits, past what the search reads, so the
+ * guesses left do not bear on the choice. The opening leaves the fewest words
+ * on average, not at worst: the look-ahead takes the worst cases from the
+ * second guess on, and on four letters the best worst case (AEON) left an _A_E
+ * cluster no answer could finish in the rows. */
+function openingOf(answers: Encoded, len: number): Split {
+  const known = openings.get(answers.words);
+  if (known !== undefined) return known;
+  const all = answers.words.map((_, i) => i);
+  const best = ranked(answers, all, answers, all, len).reduce((a, c) =>
+    c.squares < a.squares ? c : a,
+  );
+  openings.set(answers.words, best);
+  return best;
+}
+
 /**
  * The word to try next: the answer, of those the board accepts, that leaves
  * the fewest of the words still fitting whatever it scores ({@link better}).
@@ -303,22 +319,8 @@ export function chooseWord(
     fits: s.fits,
     opening,
   });
-  if (opening) {
-    let s = openings.get(answers.words);
-    if (s === undefined) {
-      const all = answers.words.map((_, i) => i);
-      // Every word fits, past what the search reads, so the guesses left do
-      // not bear on the choice. The opening leaves the fewest words on
-      // average, not at worst: the look-ahead takes the worst cases from the
-      // second guess on, and on four letters the best worst case (AEON) left
-      // an _A_E cluster no answer could finish in the rows.
-      s = ranked(answers, all, answers, all, len).reduce((a, c) =>
-        c.squares < a.squares ? c : a,
-      );
-      openings.set(answers.words, s);
-    }
-    return chosen(answers, s, true, answers.words.length);
-  }
+  if (opening)
+    return chosen(answers, openingOf(answers, len), true, answers.words.length);
   // A variation may hold a row to the earlier scores (a hard board).
   const rules = rulesOf(module);
   const by = { len, limit, held: board.variations.length > 0 };
