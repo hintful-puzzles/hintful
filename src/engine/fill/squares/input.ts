@@ -11,7 +11,6 @@
 import { fromCoord } from "../../board/geometry.ts";
 import { distance, passed } from "../../board/plane.ts";
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
-import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import {
   endDrag,
@@ -67,7 +66,7 @@ export function squareInput<D extends Tiled>({
 }: ButtonsOn<D>): ButtonInput<D> {
   const cx: SquareCx<D> = {
     module,
-    line: need(play.primary, "play primary, a line's value"),
+    line: play.primary,
     verbs,
     secondaryAim: squaresAndEdges<FillBoard, D>(origin).secondaryAim,
     origin,

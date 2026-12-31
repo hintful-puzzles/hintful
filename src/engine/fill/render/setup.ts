@@ -36,8 +36,9 @@ import {
 } from "../game-id.ts";
 import { gapKindsOf } from "../gaps.ts";
 import { boardGlyphs, clueDrawn } from "../glyphs.ts";
+import { type ThroughNumbers, throughNumbers } from "../numbered.ts";
 import { tallyIn } from "../params/tally.ts";
-import type { FillPlay, FillUi } from "../play.ts";
+import { type FillPlay, type FillUi, twoValued } from "../play.ts";
 import { opensCells } from "../probe/probe.ts";
 import { listedOf } from "../record-list.ts";
 import type { FillLook } from "../render.ts";
@@ -123,7 +124,7 @@ function paletteOf(
   return fillPalette(play, {
     numbered: numbers.length > 0,
     walled: walled !== undefined,
-    onEdges: module.answerSort === "edge",
+    onEdges: kinds.edges !== null,
     filled: walled !== undefined && !walledPlayedWhole(module),
     centered,
     cornered: disced && discPlace === "points",
@@ -240,14 +241,14 @@ function clueKindsOf(module: FillRenderModule, look: FillLook) {
   /** The clue kind drawn as a frame round its square's number
    * (`play.frames`), which is drawn as no number. */
   const framed = play.frames ?? null;
-  /** The clue kind the drawn lines run through (`play.trace.numbered`). */
-  const numbered = play.trace?.numbered?.clue ?? null;
+  const numbered: ThroughNumbers | null = throughNumbers(play);
   const discKinds = discKindsOf(module.deal);
   const centerKinds = kindsAt("centers", module.deal);
   const gapKinds = gapKindsOf(play);
-  /** Whether the answer sits on the edges: each tile then draws its four
-   * sides' values (`tile-word.ts`'s edge word), and holds none of its own. */
-  const onEdges = module.answerSort === "edge";
+  /** Where the answer sits on the edges, its two values: each tile then draws
+   * its four sides' (`tile-word.ts`'s edge word), and holds none of its own.
+   * `null` on an answer on the cells. */
+  const edges = module.answerSort === "edge" ? twoValued(play) : null;
   return {
     lineClues: look.lineClues,
     lineLists: look.lineLists ?? [],
@@ -296,11 +297,11 @@ function clueKindsOf(module: FillRenderModule, look: FillLook) {
      * holds, the clue value left unwritten, and the set-off square's painter;
      * `null` on any other. */
     opening: openingOf(module.probed),
-    onEdges,
+    edges,
     /** On an answer on the edges, the value painted a wall, which the board's
      * rim is drawn as: a partition's regions end there, as at a wall. 0 where
      * no value is a wall. */
-    rimWall: onEdges ? wallValue(play) : 0,
+    rimWall: edges !== null ? wallValue(play) : 0,
   };
 }
 
@@ -433,7 +434,7 @@ function beneathSetup(
   const tallied = talliedOf(module, pal);
   /** The clue at the board drawn as a list beneath it, or `null`. */
   const listed = listedOf(play);
-  const breachPlaces = breachPlacesOf(module.deal ?? null, kinds.onEdges, [
+  const breachPlaces = breachPlacesOf(module.deal ?? null, kinds.edges !== null, [
     // A row's score is read off the hidden answer, the only values a board
     // of rows holds (`writesRows`), so no score is ever broken.
     ["never", writesRows(module) ? [module.probed?.kind ?? null] : []],

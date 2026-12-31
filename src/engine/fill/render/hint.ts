@@ -185,12 +185,12 @@ function decidedRectangles(
   b: FillBoard,
   asked: readonly AskedEdge[],
 ): { cells: MarkCell[]; edges: AskedEdge[] }[] {
-  const { primary: wall, secondary: none } = cx.play;
   // Only where the walls divide the board into regions (`closed`): a loop's
   // rectangle of lines is no region.
-  if (asked.length < 2 || cx.module.oneRegion === undefined) return [];
-  if (wall === undefined || none === undefined) return [];
-  const sp = spaceOf(cx.module, b);
+  const { edges: values, module } = cx;
+  if (asked.length < 2 || values === null || module.oneRegion === undefined) return [];
+  const { primary: wall, secondary: none } = values;
+  const sp = spaceOf(module, b);
   const { w, h } = b;
   const byPoint = new Map(asked.map((e) => [`${e.x},${e.y}`, e]));
   /** The value at half-grid point `(px, py)` once the step is placed. */
@@ -339,7 +339,7 @@ function markNamedNumbers(
     hintWord[at] |= HINT_NUMBER;
     // On an answer on the edges a number counts edges, not cells: the
     // circle round it is all its mark.
-    if (cx.onEdges) continue;
+    if (cx.edges !== null) continue;
     // A hexagon's corners are no cells a number counts on the board.
     const cells = (cx.clueCells[kind] ?? (() => []))(sp, at).filter((d) =>
       lay.m.drawn(state, d % w, Math.floor(d / w)),
@@ -504,7 +504,7 @@ function hintMarkStyle(
 /** The squares `ringed` with the value each is asked to be, where the step
  * asks both of the answer's. */
 function piecesAsked(
-  { play, onEdges }: FillSetup,
+  { play, edges }: FillSetup,
   ringed: readonly (MarkCell & { readonly value?: number })[],
 ): (MarkCell & { value: number })[] {
   const asked = ringed.flatMap(({ x, y, value }) =>
@@ -513,7 +513,7 @@ function piecesAsked(
   const both = [play.primary, play.secondary].every((v) =>
     asked.some((q) => q.value === v),
   );
-  return both && !onEdges ? asked : [];
+  return both && edges === null ? asked : [];
 }
 
 const inReadingOrder = (cells: readonly MarkCell[]): MarkCell[] =>
@@ -535,7 +535,7 @@ function ringedBy(
 ) {
   // A step that decides a rectangle of squares whole, every edge inside it
   // open and every side a wall, rings the rectangle, not edge by edge.
-  const all = cx.onEdges ? marks.of("ring", ASKED_EDGE) : [];
+  const all = cx.edges !== null ? marks.of("ring", ASKED_EDGE) : [];
   const { askedSquares, asked } = splitAsked(shown.w, all);
   const regions = decidedRectangles(cx, shown, asked);
   const inRegion = new Set(regions.flatMap((r) => r.edges));

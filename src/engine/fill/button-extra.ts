@@ -11,7 +11,7 @@ import type { PointerAction } from "../input/hint-gesture.ts";
 import type { Sweep, TargetGeometry, TargetVerbs } from "../input/target-verb.ts";
 import type { FillBoard, FillModule } from "./board.ts";
 import type { Edit } from "./edit.ts";
-import type { FillPlay, FillUi } from "./play.ts";
+import type { FillPlay, FillUi, TwoValued } from "./play.ts";
 import type { Button } from "./square-click.ts";
 
 /** What a fill game's input reads of its draw state. */
@@ -23,7 +23,7 @@ export interface Tiled {
  * a click is, and how far in from the canvas's top and left it is drawn. */
 export interface ButtonsOn<D> {
   readonly module: FillModule;
-  readonly play: FillPlay;
+  readonly play: TwoValued;
   readonly verbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>;
   readonly origin: (tileSize: number, board: FillBoard) => number;
 }

@@ -36,6 +36,7 @@ import {
   type TargetVerbs,
 } from "../../input/target-verb.ts";
 import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
+import { buttonsOf } from "../buttons/buttons.ts";
 import { elementAtPoint, pointOfElement } from "../edge-target.ts";
 import type { Edit } from "../edit.ts";
 import { lineFits } from "../line-room.ts";
@@ -184,11 +185,10 @@ function hubGeometry<D extends Tiled>(): TargetGeometry<FillBoard, FillUi, D, Po
 
 export function hubsInput<D extends Tiled>(
   module: FillModule,
-  play: FillPlay,
+  joined: FillPlay,
 ): HubsInput<D> {
+  const play = buttonsOf(joined);
   const { primary, secondary, values } = play;
-  if (primary === undefined || secondary === undefined || values === undefined)
-    throw new Error("play: hubs are joined with a line's button and a cross's");
 
   type Verb = TargetVerb<FillBoard, FillUi, Point, Edit>;
 

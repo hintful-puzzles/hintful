@@ -676,7 +676,7 @@ describe("what a walk over lines through numbers carries on from", () => {
     { set: [space.edgeOf(0, 1), LINE] },
   );
   const { marks } = marksOf(chaining, board);
-  const along = lineContinuity(board, marks, "number", LINE);
+  const along = lineContinuity(board, marks, { clue: "number", line: LINE });
 
   it("is the number each square's piece of line reaches", () => {
     expect(along.numbersOf([1])).toEqual([1]);

@@ -133,8 +133,8 @@ export function claimInput<D extends Tiled>(on: ButtonsOn<D>): ButtonInput<D> {
   const cx: ClaimCx<D> = {
     ...on,
     kind: need(play.claims, "play claims"),
-    wall: need(play.primary, "play primary, a wall's value"),
-    none: need(play.secondary, "play secondary, an open edge's value"),
+    wall: play.primary,
+    none: play.secondary,
   };
   return {
     interpret: (b, ui, ds, p, raw) => interpret(cx, b, ui, ds, p, raw),

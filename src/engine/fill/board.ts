@@ -28,7 +28,7 @@ import { elementsOf, onlyValues } from "./domain.ts";
 import { readBeside } from "./edge-alone.ts";
 import type { FillDeal } from "./game-id.ts";
 import { modeSpace } from "./mode-spaces.ts";
-import { type FillPlay, isLineValue } from "./play.ts";
+import { type FillPlay, isLineValue, twoValued } from "./play.ts";
 import type { Checked } from "./probe/check.ts";
 import type { Probed } from "./probe/probe.ts";
 import { spaceOf } from "./space.ts";
@@ -243,9 +243,9 @@ export interface FillModule {
  * them; the values themselves where neither changes one. */
 export function washedValues(module: FillModule, board: FillBoard): Int16Array {
   const { washed } = module;
-  const secondary = module.play?.secondary;
   const values = meantValues(module, board);
-  if (washed === undefined || secondary === undefined) return values;
+  if (washed === undefined) return values;
+  const { secondary } = twoValued(module.play);
   const sp = spaceOf(module, board);
   return Int16Array.from(values, (v, c) =>
     v === 0 && washed(values, sp, board.dealt, c) ? secondary : v,
@@ -273,7 +273,7 @@ export function takesAt(module: FillModule, board: FillBoard): (c: number) => nu
     throw new Error("play lines: no lines a square takes");
   const sp = spaceOf(module, board);
   const allows = allowsOf(module, board);
-  const none = 1 << (module.play?.secondary ?? 0);
+  const none = 1 << twoValued(module.play).secondary;
   return (c) =>
     allows?.(c) === none
       ? 0
@@ -299,21 +299,19 @@ export function heldValues<G extends Uint8Array | Int8Array | Int16Array>(
   g: G,
 ): G | Int16Array {
   const { oneRegion } = module;
-  const wall = module.play?.primary;
-  const none = module.play?.secondary;
   const alone = module.play?.alone;
   const blank = module.play?.blank;
   const lines = module.play?.lines;
-  if (lines !== undefined && wall !== undefined && none !== undefined) {
+  if (lines !== undefined) {
     if (!g.includes(0)) return g;
-    // Here the left button's value is a line, not a wall (`checkTakes`).
+    const play = twoValued(module.play);
     const sp = spaceOf(module, board);
     const { exitsOf } = module;
     return linesHeld(
       Int16Array.from(g),
       sp,
-      (v) => isLineValue(module.play ?? {}, v),
-      none,
+      (v) => isLineValue(play, v),
+      play.secondary,
       {
         takes: takesAt(module, board),
         one: lines.one === true,
@@ -323,8 +321,8 @@ export function heldValues<G extends Uint8Array | Int8Array | Int16Array>(
   }
   if (alone !== undefined && blank !== undefined)
     return readBeside(spaceOf(module, board), g, alone, blank);
-  if (oneRegion === undefined || wall === undefined || none === undefined) return g;
-  if (!g.includes(0)) return g;
+  if (oneRegion === undefined || !g.includes(0)) return g;
+  const { primary: wall, secondary: none } = twoValued(module.play);
   const sp = spaceOf(module, board);
   return regionsHeld(
     Int16Array.from(g),

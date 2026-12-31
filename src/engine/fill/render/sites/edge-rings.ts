@@ -129,7 +129,7 @@ export function ringSide(
 }
 
 export const edgeRings: FillSite = {
-  on: (cx) => cx.onEdges,
+  on: (cx) => cx.edges !== null,
   paint({ dr, ds, cx, lay, hint }) {
     for (const e of hint.askedEdges)
       drawEdgeRing(cx.pal, lay, hint, dr, ds.tileSize, e);

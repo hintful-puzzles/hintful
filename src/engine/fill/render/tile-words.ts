@@ -237,6 +237,12 @@ function waveOrder(cx: FillSetup, shown: FillBoard): Int32Array | null {
   return cx.numbered === null ? loopOrder(cx, shown) : chainOrder(cx, shown);
 }
 
+/** The values cells held before the move being animated, for a cell whose value
+ * just changed, while the engine drives timed redraws; `null` where nothing is
+ * animated, or the values are the edges'. */
+const valuesBefore = ({ edges }: FillSetup, { prev, animTime }: FillFrame) =>
+  animTime > 0 && prev !== null && edges === null ? prev.values : null;
+
 function tileWordsFrame(
   cx: FillSetup,
   lay: CellLayout,
@@ -245,17 +251,16 @@ function tileWordsFrame(
   shown: FillBoard,
   words: TileWordInputs,
 ): TileWordsFrame {
-  const { state, prev, animTime, ui, flash, hint } = frame;
+  const { state, animTime, ui, flash, hint } = frame;
   const { w, h } = state;
   const { cx0, cy0, apart, selected } = cursorWords(cx, state, ui);
   // Where the lines are drawn the cursor walks the squares, on any other
   // answer on the edges the half grid (`edge-target.ts`).
-  const halfGrid = cx.onEdges && cx.play.trace === undefined;
+  const halfGrid = cx.edges !== null && cx.play.trace === undefined;
   // On an answer on the edges a cell holds no value: its sides' are in its
   // edge word.
   const trapped = new Set(state.dead);
-  // A cell whose value just changed, while the engine drives timed redraws.
-  const before = animTime > 0 && prev !== null && !cx.onEdges ? prev.values : null;
+  const before = valuesBefore(cx, frame);
   const frac = Math.min(1, animTime / PLACE_ANIM_TIME);
   const states = numberStates(cx, shown);
   const joins = joinsOf(cx, shown);
@@ -274,7 +279,7 @@ function tileWordsFrame(
   // clues from the rest; where every square holds a number there is nothing
   // to tell apart (Separate's letters), and none is.
   const lifted =
-    cx.onEdges &&
+    cx.edges !== null &&
     cx.rimWall !== 0 &&
     cx.numbers.reduce((n, kind) => n + listOf(shown.dealt, kind).at.length, 0) < w * h;
   const lifts =
@@ -325,7 +330,7 @@ function tileWordsFrame(
 
 /** What cell `i` holds, its value `v` on the board. */
 function valueAt(f: TileWordsFrame, i: number): number {
-  return f.cx.onEdges ? 0 : f.trapped.has(i) ? TRAPPED : f.shown.values[i];
+  return f.cx.edges !== null ? 0 : f.trapped.has(i) ? TRAPPED : f.shown.values[i];
 }
 
 /** The word of what cell `i` holds: its value, given, finished, cursor and
@@ -349,7 +354,7 @@ function keyWordAt(
     k |= CURSOR | (ui.linkArmed || (ui.armed ?? null) !== null ? ARMED : 0);
   // A part played whole lights whole, at its middle (upstream Magnets'
   // domino), and so does a mark covering an edge's two squares.
-  const side = cx.onEdges ? coveredSide(cx.pal, words.edgeWord[i]) : -1;
+  const side = cx.edges !== null ? coveredSide(cx.pal, words.edgeWord[i]) : -1;
   const whole =
     side < 0 ? partOf(cx.module, state, i) : [i, i + DIRS[side][0] + DIRS[side][1] * w];
   return (
@@ -434,7 +439,7 @@ function givenAt(
   i: number,
   clue: ShownClue | null,
 ): boolean {
-  if (!cx.onEdges) return frame.state.fixed[i] !== 0;
+  if (cx.edges === null) return frame.state.fixed[i] !== 0;
   if (clue?.arrow !== undefined) return true;
   return (lifted && (clue?.n ?? -1) >= 0) || (lifts !== null && lifts.valueAt[i] >= 0);
 }

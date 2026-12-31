@@ -17,7 +17,7 @@ import { wallGroups } from "../solve/described-rules.ts";
 import type { FillBoard } from "./board.ts";
 import { listOf } from "./clues.ts";
 import { aimedKind } from "./game-id.ts";
-import type { FillPlay } from "./play.ts";
+import { type FillPlay, twoValued } from "./play.ts";
 
 /** What the branch reads of a module: its play, which names the arrow's
  * clue and whether it is mirrored, and its deal, which places the clue. */
@@ -121,8 +121,8 @@ function ownersIn(
   at: ArrayLike<number>,
   last?: (e: number) => number,
 ): Int32Array | null {
-  const wall = module.play?.primary;
-  if (last === undefined || wall === undefined) return null;
+  if (last === undefined) return null;
+  const wall = twoValued(module.play).primary;
   const values = new Uint8Array(sp.edges.length === 0 ? 0 : Math.max(...sp.edges) + 1);
   for (const e of sp.edges) values[e] = last(e);
   const { of } = wallGroups(values, sp, wall);

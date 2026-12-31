@@ -14,6 +14,7 @@ import { regionsHeld, wallGroups } from "../../solve/described-rules.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import { breaksAlone } from "../breaks-alone.ts";
 import { listOf } from "../clues.ts";
+import { twoValued } from "../play.ts";
 import { spaceOf } from "../space.ts";
 import type { ExtraReading } from "../state.ts";
 
@@ -52,11 +53,9 @@ export function claimsOf(
 
 function readClaims(module: FillModule, b: FillBoard, sp: GridSpace): Claims | null {
   const kind = module.play?.claims;
-  const wall = module.play?.primary;
-  const none = module.play?.secondary;
   const { oneRegion } = module;
-  if (kind === undefined || wall === undefined || none === undefined) return null;
-  if (oneRegion === undefined) return null;
+  if (kind === undefined || oneRegion === undefined) return null;
+  const { primary: wall, secondary: none } = twoValued(module.play);
   const g = b.values;
   const { of, cells } = wallGroups(g, sp, wall);
   // A group with an edge inside it not open is no claim.

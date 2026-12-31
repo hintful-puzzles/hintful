@@ -18,7 +18,7 @@ import { highlights } from "./extras/highlights.ts";
 import { reorder } from "./extras/order.ts";
 import { picks } from "./extras/picks.ts";
 import { select } from "./extras/select.ts";
-import type { FillPlay, FillUi } from "./play.ts";
+import type { FillPlay, FillUi, TwoValued } from "./play.ts";
 import type { Carried } from "./render/carried.ts";
 import { squares } from "./squares/extra.ts";
 import { ties } from "./ties/extra.ts";
@@ -80,7 +80,7 @@ export const pressedExtras = (play: FillPlay): readonly ButtonExtra[] =>
 
 /** What an extra has a click on a square mark, on a board of `play`'s drawn
  * lines; `null` where none does. */
-export const tracedMarks = (module: FillModule, play: FillPlay): TracedMarks | null =>
+export const tracedMarks = (module: FillModule, play: TwoValued): TracedMarks | null =>
   extrasOf(play)
     .find((extra) => extra.traced !== undefined)
     ?.traced?.(module, play) ?? null;

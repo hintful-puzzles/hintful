@@ -20,7 +20,7 @@ import {
   chainLook,
   chainSteps,
 } from "../../line-chains.ts";
-import { numberedLines } from "../../numbered.ts";
+import { numberedLines, type ThroughNumbers } from "../../numbered.ts";
 import {
   boxedLines,
   filledSlots,
@@ -73,16 +73,12 @@ export function chainsOf(cx: FillSetup, b: FillBoard): Chains | null {
   return chains;
 }
 
-/** The lines drawn on `b` through the numbers of the kind `numbered`. */
-const linesOf = ({ module, play }: FillSetup, b: FillBoard, numbered: string) =>
-  numberedLines(module, b, numbered, need(play.primary, "play primary"));
-
-function chainsFor(setup: FillSetup, b: FillBoard, numbered: string): Chains {
-  const { module, play, rules } = setup;
-  const lines = linesOf(setup, b, numbered);
+function chainsFor(setup: FillSetup, b: FillBoard, numbered: ThroughNumbers): Chains {
+  const { module, rules } = setup;
+  const lines = numberedLines(module, b, numbered);
   const { g, numberAt } = lines;
   const sp = spaceOf(module, b);
-  const list = listOf(b.dealt, numbered);
+  const list = listOf(b.dealt, numbered.clue);
   // A piece breaks where a rule breaks at one of its edges, or a number on it
   // no longer agrees with it.
   const errors = liveErrors(rules, b);
@@ -90,8 +86,8 @@ function chainsFor(setup: FillSetup, b: FillBoard, numbered: string): Chains {
   for (const [, violations] of errors.byRule)
     for (const at of violations)
       for (const e of at)
-        if (b.values[e] === play.primary) from.push(sp.edgeEnds[2 * e]);
-  for (const k of errors.clues.get(numbered) ?? []) from.push(list.at[k]);
+        if (b.values[e] === numbered.line) from.push(sp.edgeEnds[2 * e]);
+  for (const k of errors.clues.get(numbered.clue) ?? []) from.push(list.at[k]);
   const bad = brokenPieces(lines, from);
   const look = chainLook(lines, bad);
   const colors = chainColors(
@@ -148,6 +144,6 @@ function boxedFor({ module, play, boxed }: FillSetup, b: FillBoard): Chains {
 /** Each square's step along board `b`'s numbered lines, for the win flash;
  * `null` where the board has none, or they do not reach every square. */
 export function chainOrder(setup: FillSetup, b: FillBoard): Int32Array | null {
-  const { numbered } = setup;
-  return numbered === null ? null : chainSteps(linesOf(setup, b, numbered));
+  const { module, numbered } = setup;
+  return numbered === null ? null : chainSteps(numberedLines(module, b, numbered));
 }

@@ -60,8 +60,8 @@ import {
   SIDE,
 } from "./marks.ts";
 import { applyMove, type FillMove } from "./notes.ts";
-import { lineContinuity } from "./numbered.ts";
-import type { FillPlay } from "./play.ts";
+import { lineContinuity, throughNumbers } from "./numbered.ts";
+import { type FillPlay, twoValued } from "./play.ts";
 import { dig } from "./probe/dig.ts";
 import type { SequenceHighlights } from "./sequence/hint.ts";
 import { slotPoint } from "./slots.ts";
@@ -271,9 +271,7 @@ export function fillHint(
     // What a placement decides on is washed, which the board already shows: a
     // bulb lights its lines, and a player does not cross each.
     ...(module.washed === undefined ? {} : { consequences: false }),
-    ...(module.play?.trace?.carries === undefined || module.play.primary === undefined
-      ? {}
-      : { carries: { line: module.play.primary, clauses: module.play.trace.carries } }),
+    ...carriesOf(module),
     ...(module.SAYS_SPELLS === undefined ? {} : { spells: module.SAYS_SPELLS }),
     ...(module.SAYS_EACH === undefined ? {} : { each: module.SAYS_EACH }),
     ...(module.SAYS_LEGS === undefined ? {} : { legs: module.SAYS_LEGS }),
@@ -382,14 +380,9 @@ function fillWalk(
       },
     };
   if (mode.walk !== undefined) return mode.walk(module, board, { marks, entries });
-  const numbered = module.play?.trace?.numbered;
-  if (numbered !== undefined) {
-    const along = lineContinuity(
-      board,
-      marks,
-      numbered.clue,
-      module.play?.primary ?? 0,
-    );
+  const through = throughNumbers(module.play);
+  if (through !== null) {
+    const along = lineContinuity(board, marks, through);
     return {
       marks,
       entries,
@@ -525,7 +518,7 @@ function boardReads(
       ? {}
       : {
           struck: (b: FillBoard, grid: CellMarks["grid"], c: number, gone: number) => {
-            const { primary = 0, secondary = 0 } = play ?? {};
+            const { primary, secondary } = twoValued(play);
             const value = primary + secondary - gone;
             if (beside.held(b)[c] === value) return null;
             if (value === primary && beside.shows?.(module, b, grid, c) === true)
@@ -535,6 +528,15 @@ function boardReads(
         }),
     ...unseenOf(module),
   };
+}
+
+/** The lines a step also draws from its own, where a rule carries them on
+ * (`play.trace.carries`). */
+function carriesOf({ play }: FillHintModule): Pick<FiringHintSpec, "carries"> {
+  const clauses = play?.trace?.carries;
+  return clauses === undefined
+    ? {}
+    : { carries: { line: twoValued(play).primary, clauses } };
 }
 
 /** Where a closed group's inside is drawn as its fill, opening it draws nothing;

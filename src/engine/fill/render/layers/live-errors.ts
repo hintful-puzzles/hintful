@@ -83,11 +83,11 @@ export function errorWords(setup: FillSetup, state: FillBoard, errors: LiveError
   const word = new Int32Array(w * h);
   // On an answer on the edges a rule breaks at edges, each drawn in error
   // whatever their number or shape.
-  const edgeErrors = new Uint8Array(setup.onEdges ? errors.at.length : 0);
-  if (setup.onEdges)
+  const edgeErrors = new Uint8Array(setup.edges !== null ? errors.at.length : 0);
+  if (setup.edges !== null)
     for (const list of errors.byRule.values())
       for (const at of list) for (const e of at) edgeErrors[e] = 1;
-  const cellRules = setup.onEdges ? [] : [...errors.byRule];
+  const cellRules = setup.edges !== null ? [] : [...errors.byRule];
   // Two cells a rule breaks at together, but a part's: the two crosses
   // that leave a region no room are no pair.
   const pairs = cellRules.flatMap(([rule, list]) =>

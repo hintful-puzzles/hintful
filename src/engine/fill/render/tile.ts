@@ -249,7 +249,7 @@ function tileFrameOf(
 function paintNumberLayer(cx: FillSetup, frame: TileFrame): void {
   const { pal, play } = cx;
   // Lines run in to an island, and none to a number a domino covers.
-  const island = cx.onEdges && cx.rimWall === 0 && play.alone === undefined;
+  const island = cx.edges !== null && cx.rimWall === 0 && play.alone === undefined;
   paintNumber(pal, frame, island, cx.numbered !== null && frame.clue !== null);
   paintNumberHint(pal, frame);
 }

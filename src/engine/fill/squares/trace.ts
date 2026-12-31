@@ -10,16 +10,14 @@ import { click, type PointerAction } from "../../input/hint-gesture.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import { holdsArrow, holdsLine } from "../line-at.ts";
-import type { FillPlay } from "../play.ts";
+import type { TwoValued } from "../play.ts";
 import type { TracedMarks } from "../trace-extra.ts";
 import { squareSlot } from "./state.ts";
 
 /** The marks of a board of drawn lines. A click on a square with an arrow marks
  * nothing. */
-export function squareMarks(module: FillModule, play: FillPlay): TracedMarks {
+export function squareMarks(module: FillModule, play: TwoValued): TracedMarks {
   const { primary: line, secondary: none } = play;
-  if (line === undefined || none === undefined)
-    throw new Error("play squares: a line's button and a cross's");
   const next = (b: FillBoard, i: number, back: boolean): number | null => {
     if (holdsArrow(module, b, i)) return null;
     const round = (back ? [0, line, none] : [0, none, line]).filter(

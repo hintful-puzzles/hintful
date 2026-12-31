@@ -13,7 +13,6 @@ import {
   COL_ERROR,
   COL_HINT_OUTLINE,
 } from "../../../color/roles.ts";
-import { need } from "../../../contract/need.ts";
 import type { GridCursor } from "../../../input/pointer.ts";
 import { drawRectCorners } from "../../../render/draw.ts";
 import { drawPathStart, pathStrokeThickness } from "../../../render/path-arrow.ts";
@@ -72,12 +71,13 @@ export function edgeWordsOf(
 ): Int32Array {
   const { w, h } = shown;
   const out = new Int32Array(w * h);
-  if (!cx.onEdges) return out;
+  const { edges } = cx;
+  if (edges === null) return out;
   const sp = spaceOf(cx.module, shown);
   const wrong = new Set<number>();
   for (const m of mistakes) if (m.kind === "value") wrong.add(m.cell);
-  const blank = cx.module.play?.blank;
-  const lined = (v: number) => isLineValue(cx.play, v);
+  const { blank } = edges;
+  const lined = (v: number) => isLineValue(edges, v);
   for (const e of sp.edges) {
     // A line turned round is one the drag adds.
     const added =
@@ -101,15 +101,16 @@ export function edgeWordsOf(
       out[a] |= (v << (EDGE_VALUE_BITS * d)) | (flags << d);
     }
   }
-  outerSides(cx, shown, sp.cells, out);
+  outerSides(cx, shown, edges.primary, sp.cells, out);
   return out;
 }
 
 /** Add to `out` the values on the sides no edge is on: the rim's wall, and
- * the lines that leave the board. */
+ * the lines, each of the value `line`, that leave the board. */
 function outerSides(
   cx: FillSetup,
   shown: FillBoard,
+  line: number,
   cells: Iterable<number>,
   out: Int32Array,
 ): void {
@@ -126,7 +127,7 @@ function outerSides(
   // A line that leaves the board does so by a side no edge is on.
   if (cx.ends !== null)
     for (const { cell, side } of exitsOn(cx.ends, shown))
-      out[cell] |= need(cx.play.primary, "play primary") << (EDGE_VALUE_BITS * side);
+      out[cell] |= line << (EDGE_VALUE_BITS * side);
 }
 
 /** The ground round the board, where a square is off it, and the grid line of

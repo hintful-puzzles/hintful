@@ -11,14 +11,29 @@ import { cellsOfFacts, type Taken } from "../solve/ladder-walk.ts";
 import { type FillBoard, type FillModule, spaceOf, takesAt } from "./board.ts";
 import { listOf } from "./clues.ts";
 import type { NumberedLines } from "./line-ahead.ts";
+import { type FillPlay, twoValued } from "./play.ts";
 
-/** Board `b`'s lines, the edges holding `line`, through the numbers of the
- * clue kind `clue`. */
+/** The clue kind the lines run through, and the value of an edge that holds
+ * one. */
+export interface ThroughNumbers {
+  readonly clue: string;
+  readonly line: number;
+}
+
+/** What a board of `play` runs its lines through, `null` where they run through
+ * no numbers. */
+export function throughNumbers(play?: FillPlay): ThroughNumbers | null {
+  const numbered = play?.trace?.numbered;
+  return numbered === undefined
+    ? null
+    : { clue: numbered.clue, line: twoValued(play).primary };
+}
+
+/** Board `b`'s lines through its numbers. */
 export function numberedLines(
   module: FillModule,
   b: FillBoard,
-  clue: string,
-  line: number,
+  { clue, line }: ThroughNumbers,
 ): NumberedLines {
   const g = squareEdges(b.w, b.h);
   const sp = spaceOf(module, b);
@@ -43,8 +58,7 @@ export function numberedLines(
 export function lineContinuity(
   b: FillBoard,
   m: CellMarks,
-  clue: string,
-  line: number,
+  { clue, line }: ThroughNumbers,
 ): {
   numbersOf(cells: readonly number[]): number[];
   writes(taken: Taken): number[];

@@ -8,6 +8,7 @@ import { masksHold } from "../cell-masks.ts";
 import { pointOfSquare, squareAtPoint } from "../edge-target.ts";
 import { edited } from "../edit-writes.ts";
 import { holdsArrow, lineAt } from "../line-at.ts";
+import { twoValued } from "../play.ts";
 import { spaceOf } from "../space.ts";
 import { boardSlot, type ExtraPart, layerPlayed, type MarkRecord } from "../state.ts";
 
@@ -55,14 +56,14 @@ export const squaresPart = {
   // board that draws it so. On any other the lines say what a square holds,
   // and a solve keeps no mark on one.
   unfill(module, board, answer) {
-    const { play = {} } = module;
+    const play = twoValued(module.play);
     const sp = spaceOf(module, board);
     const shaded = (c: number): boolean =>
       play.squares?.paint === "shade" &&
       !holdsArrow(module, board, c) &&
       !lineAt(play, sp, answer, c);
     const marks = [...squareSlot.of(board)].flatMap((v, c) => {
-      const want = shaded(c) ? (play.secondary ?? 0) : 0;
+      const want = shaded(c) ? play.secondary : 0;
       return v === want ? [] : [c, want];
     });
     return marks.length > 0 ? { square: marks } : {};

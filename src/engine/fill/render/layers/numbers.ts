@@ -17,6 +17,7 @@ import { arrowNumber, arrowSees, arrowStep } from "../../arrow-clue.ts";
 import { type FillBoard, spaceOf } from "../../board.ts";
 import { listOf } from "../../clues.ts";
 import { holdsArrow, holdsLine } from "../../line-at.ts";
+import { twoValued } from "../../play.ts";
 import { allowsOf } from "../../states.ts";
 import type { CellLayout } from "../cell-text.ts";
 import { numberText } from "../geometry.ts";
@@ -75,13 +76,13 @@ function numberStatesOf(cx: FillSetup, b: FillBoard): Map<number, number> {
   // A number the lines run through is done where its lines are whole, not
   // where its clue is met, which it may be with no line at all.
   const whole = chainsOf(cx, b)?.whole;
-  const { trace, secondary } = module.play ?? {};
+  const { edges } = cx;
   const undrawn =
-    trace === undefined || secondary === undefined
+    edges?.trace === undefined
       ? null
       : liveErrors(rules, {
           ...b,
-          values: Int16Array.from(b.values, (v) => v || secondary),
+          values: Int16Array.from(b.values, (v) => v || edges.secondary),
         }).clues;
   for (const kind of numbers) {
     const list = listOf(b.dealt, kind);
@@ -92,7 +93,7 @@ function numberStatesOf(cx: FillSetup, b: FillBoard): Map<number, number> {
       if (bad.has(k)) out.set(c, NUMBER_BROKEN);
       else if (cx.arrowed(kind)) {
         if (arrowCounted(cx, b, c, list.v[k])) out.set(c, NUMBER_DONE);
-      } else if (kind === numbered) {
+      } else if (kind === numbered?.clue) {
         if (whole?.has(c)) out.set(c, NUMBER_DONE);
       } else if (
         undrawn === null
@@ -109,7 +110,7 @@ function numberStatesOf(cx: FillSetup, b: FillBoard): Map<number, number> {
  * not, with as many shaded as its number. */
 function arrowCounted({ module }: FillSetup, b: FillBoard, c: number, v: number) {
   // With no such marks every square may still be either.
-  const none = 1 << (module.play?.secondary ?? 0);
+  const none = 1 << twoValued(module.play).secondary;
   const allows = allowsOf(module, b);
   let shaded = 0;
   for (const x of arrowSees(spaceOf(module, b), c, v)) {
@@ -191,7 +192,9 @@ export function shownClue(
     return { n, text: String(arrowNumber(n)), frame, arrow: arrowStep(n) };
   const text = cx.numberText(at.kind, n);
   if (at.kind === cx.boxed?.letters) return { n, text, frame, boxed: true };
-  return at.kind === cx.numbered ? { n, text, frame, disc: true } : { n, text, frame };
+  return at.kind === cx.numbered?.clue
+    ? { n, text, frame, disc: true }
+    : { n, text, frame };
 }
 
 /** Where clue `clue` is drawn in cell `at`, its tile's top left `(tx, ty)`:

@@ -56,7 +56,13 @@ import { applyEdit, type Edit } from "../edit.ts";
 import { pressedExtras } from "../extras.ts";
 import { aimedKind } from "../game-id.ts";
 import { overGround } from "../off-squares.ts";
-import { type FillPlay, type FillUi, putOutSpot } from "../play.ts";
+import {
+  type FillPlay,
+  type FillUi,
+  putOutSpot,
+  type TwoValued,
+  twoValued,
+} from "../play.ts";
 import { CHECK_SAYS, probeInput } from "../probe/input.ts";
 import { type Click, clickOf } from "../square-click.ts";
 import { cluesOf, dragLink, joining, linkable, linkEdit } from "./links.ts";
@@ -72,16 +78,13 @@ const axisOf = (paint: string): "row" | "column" | null =>
   paint in PAINTERS ? (PAINTERS[paint as keyof typeof PAINTERS].axis ?? null) : null;
 
 /** A board played with the two buttons, each placing a value. */
-export type ButtonPlay = FillPlay &
-  Required<Pick<FillPlay, "values" | "primary" | "secondary">>;
+export type ButtonPlay = TwoValued & Required<Pick<FillPlay, "values">>;
 
 /** `play` as a board of buttons: the schema gives one all three fields,
  * and a board of numbers (`FillPlay.numbers`) none. */
 export function buttonsOf(play: FillPlay): ButtonPlay {
-  const { values, primary, secondary } = play;
-  if (values === undefined || primary === undefined || secondary === undefined)
-    throw new Error("play: a board of numbers has no buttons");
-  return { ...play, values, primary, secondary };
+  const both = twoValued(play);
+  return { ...both, values: need(both.values, "play values") };
 }
 
 /** The values that are lines through their cell, by the line they run

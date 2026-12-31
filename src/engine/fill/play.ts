@@ -575,6 +575,21 @@ export function putOutSpot(ui: FillUi, raw: number): boolean {
   return lit;
 }
 
+/** A board with a value on each button, as every one played with pieces, lines
+ * or walls has. */
+export type TwoValued = FillPlay & Required<Pick<FillPlay, "primary" | "secondary">>;
+
+const isTwoValued = (play: FillPlay): play is TwoValued =>
+  play.primary !== undefined && play.secondary !== undefined;
+
+/** `play` with both buttons' values, for what only a board that has them
+ * runs. */
+export function twoValued(play?: FillPlay): TwoValued {
+  if (play === undefined || !isTwoValued(play))
+    throw new Error("play: no value for each button");
+  return play;
+}
+
 /** Whether an edge holding `v` holds a line, whichever way it runs. */
 export const isLineValue = (
   play: Pick<FillPlay, "primary" | "trace">,

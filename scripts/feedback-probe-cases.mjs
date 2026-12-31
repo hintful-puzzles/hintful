@@ -4674,7 +4674,7 @@ export const MODULES = [
       {
         within: "chainsFor",
         why: "a number that no longer agrees with its piece breaks nothing",
-        find: "if (b.values[e] === play.primary) from.push(sp.edgeEnds[2 * e]);",
+        find: "if (b.values[e] === numbered.line) from.push(sp.edgeEnds[2 * e]);",
         replace: "continue;",
       },
       {
@@ -4686,7 +4686,7 @@ export const MODULES = [
       {
         within: "chainOrder",
         why: "the win flash sweeps the board instead of running along the lines",
-        find: "chainSteps(linesOf(setup, b, numbered))",
+        find: "chainSteps(numberedLines(module, b, numbered))",
         replace: "null",
       },
     ],
@@ -6060,8 +6060,8 @@ export const MODULES = [
       {
         within: "givenAt",
         why: "a number's square on a board of walls is not the given, and an edge's fixed lifts a square",
-        find: "if (!cx.onEdges) return",
-        replace: "if (cx.onEdges) return",
+        find: "if (cx.edges === null) return",
+        replace: "if (cx.edges !== null) return",
       },
       {
         within: "tileWordsFrame",
@@ -6079,8 +6079,8 @@ export const MODULES = [
       {
         within: "paintNumberLayer",
         why: "a number on a board of walls stands on an island's disc",
-        find: "cx.onEdges && cx.rimWall === 0 && play.alone",
-        replace: "cx.onEdges && play.alone",
+        find: "cx.edges !== null && cx.rimWall === 0 && play.alone",
+        replace: "cx.edges !== null && play.alone",
       },
     ],
   },
@@ -7668,7 +7668,7 @@ export const MODULES = [
       {
         within: "outerSides",
         why: "a line leaving the board is not drawn to its edge",
-        find: 'out[cell] |= need(cx.play.primary, "play primary") << (EDGE_VALUE_BITS * side);',
+        find: "out[cell] |= line << (EDGE_VALUE_BITS * side);",
         replace: "out[cell] |= 0;",
       },
       {

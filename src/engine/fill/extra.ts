@@ -16,7 +16,7 @@ import type { FillMistake } from "./answer.ts";
 import type { FillBoard, FillModule } from "./board.ts";
 import type { ButtonExtra } from "./button-extra.ts";
 import type { FillMove } from "./notes.ts";
-import type { FillPlay, FillUi } from "./play.ts";
+import type { FillPlay, FillUi, TwoValued } from "./play.ts";
 import type { Carried } from "./render/carried.ts";
 import type { Beneath, FillMetrics } from "./render/geometry.ts";
 import type { TileFrame } from "./render/layers/layer.ts";
@@ -228,7 +228,7 @@ export interface FillExtra<D extends DrawnExtra = DrawnExtra> {
   /** Its input, where the board is one of buttons. */
   readonly pressed?: ButtonExtra;
   /** Its input, where the board's lines are drawn from square to square. */
-  traced?(module: FillModule, play: FillPlay): TracedMarks;
+  traced?(module: FillModule, play: TwoValued): TracedMarks;
   /** Whether a drag of its own is under way, which the board is then drawn as
    * its release would leave it. */
   dragging?(ui: FillUi): boolean;

@@ -1912,7 +1912,11 @@ throws naming the kind where the board holds another shape or none, and
 kind of clue asks `placesIn` or `clueCount`.
 `play.ts` is what the description's `play:` declares (`FillPlay`), and the
 engine's `FillUi`; `buttons.ts` is a board of buttons' input built from
-them, and `numbers.ts` a board of numbers'. On a board of numbers, `glyphs.ts` is how a board's values are
+them, and `numbers.ts` a board of numbers'. **What only a board with a value on
+each button runs takes a `TwoValued`**, which `twoValued(play)` gives where an
+input or a reading is built, or throws; what draws reads the setup's `edges`,
+`null` off the edges. Code that only compares a value with one of the two, and
+runs on boards without them, compares. On a board of numbers, `glyphs.ts` is how a board's values are
 drawn, typed, said and written in its ID, by its ruleset. A control
 `play:` turns on beside the one cell's entry is an extra (below) with an
 input of its own (`typed-extra.ts`), which is offered a press, a key and a

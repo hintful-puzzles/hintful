@@ -13,7 +13,7 @@ import { wallGroups } from "../../solve/described-rules.ts";
 import { type FillBoard, type FillModule, ruledValues, spaceOf } from "../board.ts";
 import { listOf } from "../clues.ts";
 import type { DrawnExtra, OwnDrawing, WholePiece } from "../extra.ts";
-import type { FillUi } from "../play.ts";
+import { type FillUi, twoValued } from "../play.ts";
 import { finishedOf } from "../render/layers/finished.ts";
 import type { TileFrame } from "../render/layers/layer.ts";
 import type { FillPalette } from "../render/palette.ts";
@@ -121,7 +121,7 @@ function paintLetter(
 
 /** What the mode draws of its own on `module`'s board. */
 export function shapesDrawing(module: FillModule): OwnDrawing {
-  const { shapes, pieces, primary = 0 } = module.play ?? {};
+  const { shapes, pieces, primary } = twoValued(module.play);
   const held: DrawnExtra = {
     inTiles: {
       place: "piece",

@@ -10,7 +10,6 @@
 
 import { edgeBetween, squareEdges } from "../../board/square-edges.ts";
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
-import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import type { PointerAction } from "../../input/hint-gesture.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
@@ -18,8 +17,15 @@ import { type FillBoard, type FillModule, spaceOf, takesAt } from "../board.ts";
 import { applyEdit, type Edit } from "../edit.ts";
 import { tracedMarks } from "../extras.ts";
 import { lineAhead } from "../line-ahead.ts";
-import { numberedLines } from "../numbered.ts";
-import { type FillPlay, type FillUi, isLineValue, putOutSpot } from "../play.ts";
+import { numberedLines, throughNumbers } from "../numbered.ts";
+import {
+  type FillPlay,
+  type FillUi,
+  isLineValue,
+  putOutSpot,
+  type TwoValued,
+  twoValued,
+} from "../play.ts";
 import {
   CROSS,
   dragPreview,
@@ -56,7 +62,8 @@ export interface TraceInput<D> {
 
 /** What the values of a board's edges say of its lines: what each holds, the
  * value of a change, and which way a line runs. */
-function edgeValues(play: FillPlay, primary: number, secondary: number) {
+function edgeValues(play: TwoValued) {
+  const { primary, secondary } = play;
   const back = play.trace?.back;
   return {
     markOf: (v: number): EdgeMark =>
@@ -75,16 +82,28 @@ function edgeValues(play: FillPlay, primary: number, secondary: number) {
   };
 }
 
+/** The line ahead a stroke draws again, on a board of lines through numbers. */
+function restartsOf(
+  module: FillModule,
+  play: FillPlay,
+): Pick<LineRules<FillBoard>, "restarts"> {
+  const through = throughNumbers(play);
+  if (through === null) return {};
+  return {
+    restarts: (b, i, toward) => lineAhead(numberedLines(module, b, through), i, toward),
+  };
+}
+
 /** The input `play` declares, on a board drawn `origin(tileSize, board)`
  * pixels in from the top and left of the canvas. */
 export function traceInput<D extends Tiled>(
   module: FillModule,
-  play: FillPlay,
+  drawn: FillPlay & Required<Pick<FillPlay, "trace">>,
   origin: (tileSize: number, board: FillBoard) => number,
 ): TraceInput<D> {
-  const { trace, primary, secondary } = play;
-  if (trace === undefined || primary === undefined || secondary === undefined)
-    throw new Error("play: lines are drawn with a line's button and a cross's");
+  const play = twoValued(drawn);
+  const { secondary } = play;
+  const { trace } = drawn;
   const grid = (b: FillBoard) => squareEdges(b.w, b.h);
   /** The space's edge the drawing calls `e`. */
   const spaceEdge = (b: FillBoard, e: number): number => {
@@ -92,11 +111,7 @@ export function traceInput<D extends Tiled>(
     return spaceOf(module, b).edgeOf(g.a[e], g.b[e]);
   };
   const { back } = trace;
-  const { markOf, valueFor, fromOf } = edgeValues(play, primary, secondary);
-
-  const numbered = trace.numbered?.clue;
-  const ahead = (b: FillBoard, i: number, toward: number): number[] =>
-    lineAhead(numberedLines(module, b, need(numbered, "numbered"), primary), i, toward);
+  const { markOf, valueFor, fromOf } = edgeValues(play);
 
   const rules: LineRules<FillBoard> = {
     mark: (b, e) => markOf(b.values[spaceEdge(b, e)]),
@@ -113,7 +128,7 @@ export function traceInput<D extends Tiled>(
             },
           },
         }),
-    ...(numbered === undefined ? {} : { restarts: ahead }),
+    ...restartsOf(module, play),
   };
   const moveOf = (b: FillBoard, changes: readonly EdgeChange[]): Edit => ({
     set: changes.flatMap((c) => {

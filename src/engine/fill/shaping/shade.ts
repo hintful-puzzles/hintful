@@ -10,7 +10,7 @@ import { TETROMINOES } from "../../board/tetrominoes.ts";
 import type { Partition } from "../../solve/describe-runtime.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import { partitionIn } from "../clues.ts";
-import type { FillPlay } from "../play.ts";
+import { type FillPlay, twoValued } from "../play.ts";
 import { type Laying, offGrid, type Way, waysOf } from "./laying.ts";
 
 type Pieces = NonNullable<FillPlay["pieces"]>;
@@ -69,8 +69,7 @@ function nearest(
 
 /** The pieces of `module`'s board, laid by shading their squares. */
 export function shadeLaying(module: FillModule, pieces: Pieces): Laying {
-  const shaded = module.play?.primary;
-  if (shaded === undefined) throw new Error("play pieces: no value to shade");
+  const shaded = twoValued(module.play).primary;
   const ways = waysOf(TETROMINOES, pieces.letters);
   const partAt = (b: FillBoard, c: number): readonly number[] => {
     const { of, cells } = partsOf(b, pieces);

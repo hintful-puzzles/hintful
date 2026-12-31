@@ -418,7 +418,7 @@ function wordsOf(
     cx.stroking(ui) ? state : null,
   );
   // On the edges a value's index is an edge's, and some marks' a square's.
-  if (!cx.onEdges) addMistakes(word, edgeWord, mistakes, cx.extras);
+  if (cx.edges === null) addMistakes(word, edgeWord, mistakes, cx.extras);
   else if (mistakes.length > 0) {
     const onSquares = kindsOnSquares(cx.module);
     for (const m of mistakes) if (onSquares.has(m.kind)) word[m.cell] |= MISTAKE;

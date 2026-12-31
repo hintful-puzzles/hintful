@@ -6,6 +6,7 @@ import { wallGroups } from "../../solve/described-rules.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import { edited } from "../edit-writes.ts";
 import { hasModeKey } from "../mode-keys.ts";
+import { twoValued } from "../play.ts";
 import { spaceOf } from "../space.ts";
 import { type BoardState, boardSlot, layerPlayed, type MarkRecord } from "../state.ts";
 
@@ -20,9 +21,7 @@ export const letterSlot = boardSlot<Uint8Array>("shaping");
 
 /** The value of an edge that is a wall. */
 export function wallOf(module: FillModule): number {
-  const wall = module.play?.primary;
-  if (wall === undefined) throw new Error("play shapes: no wall to draw");
-  return wall;
+  return twoValued(module.play).primary;
 }
 
 /** Each letter on a square whose region in the answer is of another shape. */

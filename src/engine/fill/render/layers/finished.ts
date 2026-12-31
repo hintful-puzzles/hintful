@@ -8,6 +8,7 @@ import { type FillBoard, type FillModule, ruledValues, spaceOf } from "../../boa
 import { breaksAlone } from "../../breaks-alone.ts";
 import { listOf } from "../../clues.ts";
 import { kindsAt } from "../../game-id.ts";
+import { twoValued } from "../../play.ts";
 
 /** Each board's finished cells, a board being immutable. */
 const finishedBoards = new WeakMap<object, Uint8Array>();
@@ -31,8 +32,8 @@ export function finishedOf(module: FillModule, b: FillBoard): Uint8Array | null 
     }
     return read;
   }
-  const wall = module.play?.primary;
-  if (oneRegion === undefined || wall === undefined) return null;
+  if (oneRegion === undefined) return null;
+  const wall = twoValued(module.play).primary;
   const known = finishedBoards.get(b);
   if (known !== undefined) return known;
   const sp = spaceOf(module, b);
@@ -53,8 +54,8 @@ export function finishedOf(module: FillModule, b: FillBoard): Uint8Array | null 
 export function darkOf(module: FillModule, b: FillBoard): Uint8Array | null {
   const kinds = kindsAt("centers", module.deal);
   const finished = kinds.length === 0 ? null : finishedOf(module, b);
-  const wall = module.play?.primary;
-  if (finished === null || wall === undefined) return null;
+  if (finished === null) return null;
+  const wall = twoValued(module.play).primary;
   const sp = spaceOf(module, b);
   const groupOf = new Map<number, readonly number[]>();
   for (const G of wallGroups(ruledValues(module, b), sp, wall).cells.values())

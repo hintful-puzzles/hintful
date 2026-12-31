@@ -1,11 +1,11 @@
 ## Next
 
-1.2, `line-values-known-to-the-mode`. No open questions.
+1.3, `kinds-looked-up-once`. No open questions.
 
 ## 1. The route, in order
 
 - [x] 1.1 `modules-carry-their-words` archived
-- [ ] 1.2 `line-values-known-to-the-mode` archived
+- [x] 1.2 `line-values-known-to-the-mode` archived
 - [ ] 1.3 `kinds-looked-up-once` archived
 - [ ] 1.4 `ropes-in-play-have-a-line` archived
 - [ ] 1.5 `narrowing-casts-read` archived

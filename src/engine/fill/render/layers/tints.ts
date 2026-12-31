@@ -8,7 +8,7 @@ import { wallGroups } from "../../../solve/described-rules.ts";
 import { type FillBoard, type FillModule, ruledValues, spaceOf } from "../../board.ts";
 import { type ClueKind, listOf } from "../../clues.ts";
 import type { ExtraOn, WholePiece } from "../../extra.ts";
-import type { FillPlay } from "../../play.ts";
+import { type FillPlay, twoValued } from "../../play.ts";
 import { TINT_DARK, TINT_PIECE, TINT_SHAPE_SHIFT, TINT_SHAPED } from "../tile-word.ts";
 import { darkOf, finishedOf } from "./finished.ts";
 
@@ -110,8 +110,8 @@ function clueWords({ module, play, extras }: TintLook, b: FillBoard): Uint32Arra
     kind === undefined ? new Int32Array(b.w * b.h).fill(-1) : tintsOfClues(b, kind);
   const out = Uint32Array.from(clue, (t) => t + 1);
   const finished = finishedOf(module, b);
-  const wall = play.primary;
-  if (finished === null || wall === undefined) return out;
+  if (finished === null) return out;
+  const wall = twoValued(play).primary;
   const groups = wallGroups(ruledValues(module, b), spaceOf(module, b), wall);
   for (const G of groups.cells.values()) {
     if (finished[G[0]] !== 1) continue;
