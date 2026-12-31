@@ -3,6 +3,7 @@
  * or pictures in the glyphs' place, refused where a board cannot draw them.
  */
 
+import { entryOf } from "../../engine/contract/entry-of.ts";
 import { PAINTERS, type Painter } from "../../engine/render/pieces/index.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { PlayJson } from "../description.ts";
@@ -45,7 +46,7 @@ export function checkPictures(numbers: PlayJson["numbers"]): void {
     throw new CompileError("play numbers: an empty square, and drawn as pictures");
   if (pictures.labeled !== true) return;
   for (const [v, paint] of Object.entries(pictures.paint))
-    if ((PAINTERS as Record<string, Painter>)[paint].label === undefined)
+    if (entryOf<Painter>(PAINTERS, paint)?.label === undefined)
       throw new CompileError(
         `play numbers pictures: labeled, and ${v}'s painter ${paint} takes no numeral`,
       );

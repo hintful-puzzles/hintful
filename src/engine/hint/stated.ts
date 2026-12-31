@@ -13,10 +13,12 @@
 
 import { DRAWN, parseClause, ringNames } from "../../language/clause-notation.ts";
 import type { Piece } from "../../language/narration.ts";
+import { isList } from "../../language/shapes.ts";
 import type { ColorWord } from "../contract/color-word.ts";
 import {
   CELL,
   derived,
+  elementsOf,
   indefinite,
   joinOr,
   joinWith,
@@ -552,6 +554,10 @@ function innerWords<E>(q: Piece, cx: StatedContext<E>, live: readonly E[]): Word
   }
 }
 
+/** Whether a clause has the noun of what it marks among its words. */
+const saysNoun = (clause: readonly Piece[]): boolean =>
+  clause.some((q) => "name" in q && (q.name === "noun" || q.name === "nouns"));
+
 function reference<E>(
   p: Extract<Piece, { role: string | null }>,
   cx: StatedContext<E>,
@@ -561,13 +567,11 @@ function reference<E>(
   let kind = role === "ring" ? (cx.ringKind ?? cx.kind) : cx.kind;
   // A ring is in the marks only where a step gives it by sort.
   const ofRole = cx.marks[role as "outline"];
+  const plain = isList(ofRole) ? ofRole : [];
   // A role of several sorts, which a reference names one of, a sort before a
   // term of the same name; one naming a term instead draws the term's
   // elements, as in any role.
-  const bySort =
-    ofRole === undefined || Array.isArray(ofRole)
-      ? null
-      : (ofRole as Readonly<Record<string, readonly E[]>>);
+  const bySort = ofRole === undefined || isList(ofRole) ? null : ofRole;
   if (bySort !== null && (p.name in bySort || !(p.name in cx.terms))) {
     if (!(p.name in bySort))
       throw new Error(
@@ -587,15 +591,11 @@ function reference<E>(
     kind = cx.termKinds?.[p.name] ?? kind;
     els = termElements(p.name, t, role, cx);
   } else if (role === "ring") els = cx.ring;
-  else els = (ofRole as readonly E[] | undefined) ?? [];
+  else els = plain;
   const forms = p.words ?? DEFAULT_FORMS[role].map(parseClause);
   // A ring is named by its own noun, in the default words or as its words'
   // `{noun}`: a kind's sentence says "the ringed {noun}" whatever it rings.
-  const namesNoun =
-    p.words === null ||
-    forms.some((f) =>
-      f.some((q) => "name" in q && (q.name === "noun" || q.name === "nouns")),
-    );
+  const namesNoun = p.words === null || forms.some(saysNoun);
   if (
     role === "ring" &&
     namesNoun &&
@@ -753,8 +753,9 @@ function strikeClosing<E>(
   const keys = new Set(cells.map((c) => CELL.key(c)));
   const named = said.some((n) =>
     n.refs.some((r) => {
-      if (r.kind.name !== CELL.name) return false;
-      const ks = new Set((r.elements as readonly Point[]).map((e) => CELL.key(e)));
+      const marked = elementsOf(r, CELL);
+      if (marked === null) return false;
+      const ks = new Set(marked.map((e) => CELL.key(e)));
       return ks.size === keys.size && [...ks].every((k) => keys.has(k));
     }),
   );

@@ -360,7 +360,7 @@ export function partsRender(
   module: FillRenderModule,
   look: FillLook,
   geometryOf: (b: FillBoard) => PartsGeometry,
-): TypedRender {
+): TypedRender<PartsDrawState> {
   const { play } = look;
   const pal = fillPalette(play, { numbered: false, walled: false, onEdges: false });
   const c: PartsContext = {
@@ -383,16 +383,15 @@ export function partsRender(
       const g = geometryOf(b);
       if (b.pencil !== null && pal.byValue.size > NOTED)
         throw new Error(`parts: a square's notes have room for ${NOTED} values`);
-      const ds: PartsDrawState = {
+      return {
         tileSize,
         tiles: new TileCache(g.w * g.h, { words: 3 }),
         carried: newCarriedSprite(),
         pencilModeShown: null,
         ringKeys: new Array<string>(g.w * g.h).fill(""),
       };
-      return ds;
     },
-    redraw: (dr, ds: PartsDrawState, frame) => redrawParts(c, dr, ds, frame),
+    redraw: (dr, ds, frame) => redrawParts(c, dr, ds, frame),
     keySwatch: (v) => swatchOf(pal.byValue, v),
   };
 }

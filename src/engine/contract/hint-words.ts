@@ -153,6 +153,11 @@ export interface MarkRef<E = unknown> {
   readonly derived?: Derived;
 }
 
+/** The elements `ref` marks where they are of `kind`, and `null` where they are
+ * of another. A kind is known by its name, so one name marks one type. */
+export const elementsOf = <E>(ref: MarkRef, kind: MarkKind<E>): readonly E[] | null =>
+  ref.kind.name === kind.name ? (ref.elements as readonly E[]) : null;
+
 /** A reference's words: plain, or a narration of words alone where a color
  * word is among them, said in each scheme ("the struck pink" is "the struck
  * maroon" on a dark board). */
@@ -864,8 +869,8 @@ export class StepMarks {
       out = [];
       const seen = new Set<string>();
       for (const r of this.refs) {
-        if (r.role !== role || r.kind.name !== kind.name) continue;
-        for (const e of r.elements as readonly E[]) {
+        if (r.role !== role) continue;
+        for (const e of elementsOf(r, kind) ?? []) {
           const k = kind.key(e);
           if (seen.has(k)) continue;
           seen.add(k);
@@ -885,8 +890,8 @@ export class StepMarks {
   together<E>(role: MarkRole, kind: MarkKind<E>): (a: E, b: E) => boolean {
     const refsOf = new Map<string, number[]>();
     this.refs.forEach((r, i) => {
-      if (r.role !== role || r.kind.name !== kind.name) return;
-      for (const e of r.elements as readonly E[]) {
+      if (r.role !== role) return;
+      for (const e of elementsOf(r, kind) ?? []) {
         const k = kind.key(e);
         const named = refsOf.get(k);
         if (!named) refsOf.set(k, [i]);

@@ -326,13 +326,13 @@ const drawFrame = (dr: GameDrawing, { x, y }: Point, ts: number): void =>
 export function redrawDiscs<P extends Layers, B, M>(
   draw: DiscsDraw,
   dr: GameDrawing,
-  ds: PositionDrawState,
+  ds: DiscsDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M>,
 ): void {
   const { state, ui, flash, hint } = frame;
   const { w, h } = state.board;
   const { layer, hole, off, numbered = false } = draw.discs;
-  const { drag } = ds as DiscsDrawState;
+  const { drag } = ds;
   const ts = ds.tileSize;
   const b = border(ts);
   const values = state.position[layer];
@@ -375,10 +375,10 @@ export function redrawDiscs<P extends Layers, B, M>(
     const arrowKey = arrows.map(JOURNEY.key).join(",");
     if (
       !ds.tiles.changed(c, key, striped.has(c) ? 1 : 0, tone, numberAt(c) ?? 0) &&
-      (ds as DiscsDrawState).jumps[c] === arrowKey
+      ds.jumps[c] === arrowKey
     )
       continue;
-    (ds as DiscsDrawState).jumps[c] = arrowKey;
+    ds.jumps[c] = arrowKey;
     const ground = tone ? winSlot(tone) : COL_CELL;
     drawCell(
       dr,

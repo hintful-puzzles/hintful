@@ -2237,7 +2237,7 @@ export const MODULES = [
       {
         within: "redrawTubes",
         why: "the frame after a flight leaves the balls that flew where they were",
-        find: "if (state_.flying || flight !== null) {",
+        find: "if (ds.flying || flight !== null) {",
         replace: "if (flight !== null) {",
       },
       {

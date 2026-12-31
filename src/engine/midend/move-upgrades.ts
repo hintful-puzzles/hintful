@@ -11,6 +11,8 @@
  * An entry is never removed: the saves it reads are still held.
  */
 
+import { isRecord } from "../../language/shapes.ts";
+
 export type MoveUpgrade = (
   move: Readonly<Record<string, unknown>>,
 ) => Readonly<Record<string, unknown>>;
@@ -20,8 +22,7 @@ export type MoveUpgrades = Readonly<Record<string, MoveUpgrade>>;
 export const MOVE_UPGRADES: MoveUpgrades = {};
 
 export function upgradeMove(move: unknown, upgrades: MoveUpgrades): unknown {
-  if (typeof move !== "object" || move === null) return move;
-  const record = move as Readonly<Record<string, unknown>>;
-  const type = typeof record["type"] === "string" ? record["type"] : "";
-  return upgrades[type]?.(record) ?? move;
+  if (!isRecord(move)) return move;
+  const type = typeof move["type"] === "string" ? move["type"] : "";
+  return upgrades[type]?.(move) ?? move;
 }

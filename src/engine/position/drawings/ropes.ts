@@ -6,6 +6,7 @@ import {
   newRopesDrawState,
   ROPE_TIME,
   type RopesDraw,
+  type RopesDrawState,
   redrawRopes,
   ropesColors,
 } from "../hooked-ropes/draw.ts";
@@ -40,7 +41,7 @@ function ropesText(
   return gridText(w, h, (x, y) => hole(y * w + x), { across });
 }
 
-export const ropesDrawing: DrawingKind<RopesDraw> = (draw, game) => ({
+export const ropesDrawing: DrawingKind<RopesDraw, RopesDrawState> = (draw, game) => ({
   ...onGrid(game),
   moveTime: () => ROPE_TIME,
   returnTime: SETTLE_TIME,

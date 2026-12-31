@@ -1,6 +1,6 @@
 ## Next
 
-1.5, `narrowing-casts-read`. No open questions.
+1.6, `long-functions-split`, then the close (2). No open questions.
 
 ## 1. The route, in order
 
@@ -8,7 +8,7 @@
 - [x] 1.2 `line-values-known-to-the-mode` archived
 - [x] 1.3 `kinds-looked-up-once` archived
 - [x] 1.4 `ropes-in-play-have-a-line` archived
-- [ ] 1.5 `narrowing-casts-read` archived
+- [x] 1.5 `narrowing-casts-read` archived
 - [ ] 1.6 `long-functions-split` archived
 
 ## 2. Close

@@ -15,13 +15,17 @@ import {
   POINTS_MOVE_TIME,
   POINTS_SOLVE_TIME,
   type PointsDraw,
+  type PointsDrawState,
   pointsColors,
   pointsScheme,
   redrawPoints,
 } from "../points-draw.ts";
 import { byCell, type DrawingKind } from "./drawing.ts";
 
-export const pointsDrawing: DrawingKind<PointsDraw> = (draw, { puts }) => {
+export const pointsDrawing: DrawingKind<PointsDraw, PointsDrawState> = (
+  draw,
+  { puts },
+) => {
   // The compiler holds a board of points to the gesture that puts them,
   // whose move a step's marks are read off.
   if (puts === null) throw new Error("position: points drawn, and none put");

@@ -3,6 +3,7 @@
  * bounds them by and its drawing takes its colors from.
  */
 
+import { entryOf } from "../../engine/contract/entry-of.ts";
 import { CompileError } from "../compile-sorts.ts";
 import {
   OPEN_DOMAIN,
@@ -53,7 +54,7 @@ export function freeValues({ id = [], position, deal, space }: PlanningJson): {
     if (contained !== null) return contained;
     if (!("values" in s)) return [];
     const where = `id: values of ${s.values}`;
-    const layer = Object.hasOwn(position, s.values) ? position[s.values] : null;
+    const layer = entryOf(position, s.values);
     if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
       throw new CompileError(`${where}, no layer of a value a cell`);
     if (isName(layer.domain, OPEN_DOMAIN)) return [dealtBounds(s, deal, where)];
@@ -115,7 +116,7 @@ function tubesBounds(
   written: readonly string[],
 ) {
   const where = `id: tubes of ${s.tubes}`;
-  const layer = Object.hasOwn(position, s.tubes) ? position[s.tubes] : null;
+  const layer = entryOf(position, s.tubes);
   if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
     throw new CompileError(`${where}, no layer of a value a cell`);
   const domain = layer.domain;
@@ -163,7 +164,7 @@ function spotsBounds(
 ) {
   const where = `id: spots of ${spots}`;
   if (space.grid === undefined) throw new CompileError(`${where}, on no grid`);
-  const layer = Object.hasOwn(position, spots) ? position[spots] : null;
+  const layer = entryOf(position, spots);
   const domain = layer?.domain;
   if (
     layer === null ||
@@ -195,7 +196,7 @@ function ropesBounds(
 ) {
   const where = `id: ropes of ${s.ropes}`;
   if (space.grid === undefined) throw new CompileError(`${where}, on no grid of holes`);
-  const tangle = Object.hasOwn(position, s.tangle) ? position[s.tangle] : null;
+  const tangle = entryOf(position, s.tangle);
   if (tangle?.over !== "tangle")
     throw new CompileError(
       `${where}, whose tangle ${s.tangle} is no layer over tangle`,
@@ -230,7 +231,7 @@ function mostFromZero(
   position: PlanningJson["position"],
   written: readonly string[],
 ): Expr {
-  const layer = Object.hasOwn(position, name) ? position[name] : null;
+  const layer = entryOf(position, name);
   if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
     throw new CompileError(`${where}, no layer of a value a cell`);
   const domain = layer.domain;

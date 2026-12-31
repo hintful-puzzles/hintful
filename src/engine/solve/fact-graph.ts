@@ -27,6 +27,7 @@
  * {@link FactGraph.record} a `Reads` for each.
  */
 
+import { isList } from "../../language/shapes.ts";
 import { needAt } from "../contract/need.ts";
 import {
   type Facts,
@@ -134,15 +135,15 @@ export class FactGraph {
               ),
             ]),
           ].sort((a, b) => a - b);
-    const shared = Array.isArray(reads) ? null : (reads as Reads | null);
+    const shared = isList(reads) ? null : reads;
     const sharedParents = parentsOf(shared);
     const made: number[] = [];
     for (let i = 0; i < facts.length; i += 3) {
       const kind = facts[i];
       const space = spaceOf(kind);
       const id = this.facts.length;
-      const own = Array.isArray(reads) ? (reads[i / 3] ?? null) : shared;
-      const parents = Array.isArray(reads) ? parentsOf(own) : sharedParents;
+      const own = isList(reads) ? (reads[i / 3] ?? null) : shared;
+      const parents = isList(reads) ? parentsOf(own) : sharedParents;
       this.readsOfFact.push(own);
       this.facts.push({
         id,

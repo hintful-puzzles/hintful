@@ -5,6 +5,8 @@
  * drawn on and how its values print, and then names a step and supplies what
  * `StepsById` says it is told by.
  */
+
+import { isList } from "../../language/shapes.ts";
 import type { ColorWord } from "../contract/color-word.ts";
 import {
   listOf,
@@ -184,7 +186,7 @@ function spokenTerms<Id extends string, E>(
     ...Object.fromEntries(
       names.map((name) => {
         const c = given[name] as Named | readonly Named[];
-        return [name, Array.isArray(c) ? listOf(c.map(move)) : move(c as Named)];
+        return [name, isList(c) ? listOf(c.map(move)) : move(c)];
       }),
     ),
   };

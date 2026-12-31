@@ -19,7 +19,7 @@ import { type RandomState, randomUpto } from "../../random/index.ts";
 import { blockedHooks, type Hook, hooksIn, pinnedLegs } from "./blocked.ts";
 import { crossed, freeRopes, type HookedBoard, type Rope } from "./board.ts";
 import { socketGrid } from "./layers.ts";
-import { type EndMove, endMoves, laidEnd, tightened, windsPast } from "./moves.ts";
+import { type EndMove, endMoves, laidOut, tightened, windsPast } from "./moves.ts";
 import { bunched, crowded } from "./readable.ts";
 import { finishing, isTakeOut } from "./search.ts";
 import { mayMove, type RopeTask } from "./task.ts";
@@ -151,7 +151,7 @@ export function steppedBy(
 ): HookedBoard | null {
   if (moves.length === 0) return null;
   const move = moves[randomUpto(rng, moves.length)];
-  const after = tightened(laidEnd(board, move) as HookedBoard, [move.rope]);
+  const after = tightened(laidOut(board, move), [move.rope]);
   return windsPast(board, after, DEALT_CROSSINGS) || crowded(after) !== null
     ? null
     : after;

@@ -4,7 +4,8 @@
  * is instant, and so is one whose pieces are drawn whole.
  */
 
-import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
+import { entryOf } from "../contract/entry-of.ts";
+import { PAINTERS, type Painter } from "../render/pieces/index.ts";
 import type { FillBoard } from "./board.ts";
 import type { FillPlay } from "./play.ts";
 import { PLACE_ANIM_TIME } from "./render/tile-words.ts";
@@ -15,9 +16,7 @@ export function placeAnimLength(
   // The values whose piece grows when placed.
   const growing = new Set(
     Object.entries(play.values ?? {})
-      .filter(
-        ([, { paint }]) => paint in PAINTERS && PAINTERS[paint as PainterName].grows,
-      )
+      .filter(([, { paint }]) => entryOf<Painter>(PAINTERS, paint)?.grows === true)
       .map(([v]) => Number(v)),
   );
   return (a, b) => {

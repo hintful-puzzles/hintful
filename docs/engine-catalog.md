@@ -465,6 +465,13 @@ on to fail in another file. First ask whether the type can say it, as a mode's
 be written so that the question does not come up:
 `for (let x = stack.pop(); x !== undefined; x = stack.pop())`.
 
+Where it may be missing, ask in a way whose answer is a type. `entryOf(table,
+name)` (`entry-of.ts`) reads a table by a word a description or a link gives,
+which may be none of its keys. In `src/language/shapes.ts`, `isRecord(v)` and `isList(v)`
+ask what a parsed value is, and `isList` also parts a `readonly` list from a map, which
+`Array.isArray` does not. Each answers in the type; the test written out
+(`name in TABLE`, `typeof v === "object"`) leaves the next line to cast.
+
 ### `kinds.ts` — kinds by key
 
 Reach for it where a description's entry is told by the key it holds and a

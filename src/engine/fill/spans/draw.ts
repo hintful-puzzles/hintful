@@ -80,7 +80,7 @@ export function spansRender(
   module: FillRenderModule,
   play: FillPlay,
   previewed: (b: FillBoard, ui: FillUi) => FillBoard,
-): FillRender {
+): FillRender<SpansDrawState> {
   const cx: SpansCx = {
     module,
     play,
@@ -95,7 +95,7 @@ export function spansRender(
       h: p.h * ts + 2 * spansBorder(ts),
     }),
     colors,
-    newDrawState: (b, tileSize): SpansDrawState => ({
+    newDrawState: (b, tileSize) => ({
       tileSize,
       tiles: new TileCache(b.w * b.h, { words: 6 }),
     }),
@@ -104,7 +104,7 @@ export function spansRender(
       const got = drawnAt(module, b);
       return number.filter((n, c) => n > 0 && got[c] !== n).length;
     },
-    redraw: (dr, ds: SpansDrawState, frame) => {
+    redraw: (dr, ds, frame) => {
       const f = frameOf(cx, dr, ds.tileSize, frame);
       const { w, h, border } = f;
       for (let c = 0; c < w * h; c++) {

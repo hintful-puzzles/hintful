@@ -7,6 +7,7 @@
  * (`engine/fill/slots.ts`, `engine/fill/value-margin.ts`).
  */
 
+import { entryOf } from "../../engine/contract/entry-of.ts";
 import { needAt } from "../../engine/contract/need.ts";
 import type { FillRecords } from "../../engine/fill/game-id.ts";
 import { EDGE_PAINTERS } from "../../engine/render/pieces/edge.ts";
@@ -178,9 +179,9 @@ export function checkGaps(p: PlayJson, d: Description, env: Env): void {
   for (const [k, painter] of Object.entries(p.gaps ?? {})) {
     if (d.clueKinds.get(k)?.at !== "edge")
       throw new CompileError(`play gaps: ${k} is no clue kind at an edge`);
-    if (!(painter in EDGE_PAINTERS))
+    const of = entryOf(EDGE_PAINTERS, painter)?.of;
+    if (of === undefined)
       throw new CompileError(`play gaps: no edge painter ${painter}`);
-    const of = EDGE_PAINTERS[painter as keyof typeof EDGE_PAINTERS].of;
     if ((of === "end") !== isElement(env, k))
       throw new CompileError(
         `play gaps: ${painter} draws a clue valued ${of === "end" ? "one of its ends" : "a number"}, and ${k} is not`,

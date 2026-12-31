@@ -8,6 +8,8 @@
  * shape is.
  */
 
+import { entryOf } from "./entry-of.ts";
+
 /** The layers that differ, by name; one that does not is left out. */
 export type Played = Readonly<Record<string, readonly number[]>>;
 
@@ -68,7 +70,7 @@ export function readPlayed<T>(
   const left = new Set(Object.keys(played));
   const value = read((name) => {
     left.delete(name);
-    return Object.hasOwn(played, name) ? played[name] : [];
+    return entryOf(played, name) ?? [];
   });
   if (left.size > 0) throw new Error(`played: no layer ${[...left].join(", ")}`);
   return value;

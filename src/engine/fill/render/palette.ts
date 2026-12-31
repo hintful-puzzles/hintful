@@ -43,6 +43,7 @@ import {
   wallFill,
 } from "../../color/palette.ts";
 import { COL_BACKGROUND, FIRST_GAME_SLOT, rolePalette } from "../../color/roles.ts";
+import { entryOf } from "../../contract/entry-of.ts";
 import type { Color } from "../../contract/types.ts";
 import type { PencilIndicatorStyle } from "../../render/pencil-indicator.ts";
 import type { EdgeValuePainter } from "../../render/pieces/edge-value.ts";
@@ -104,7 +105,7 @@ export function fillSlots(
   onEdges = false,
   /** The painter of a set-off square, on a board opened a square at a
    * time. */
-  trap: string | null = null,
+  trap: PainterName | null = null,
 ): {
   painted: ReadonlyMap<string, Placed<Painter | EdgeValuePainter>>;
   byValue: ReadonlyMap<number, Placed>;
@@ -155,13 +156,11 @@ export function fillSlots(
         ([v, paint]) => [v, { paint }] as const,
       ),
     ]) {
-      if (!(paint in PAINTERS)) throw new Error(`play: no painter ${paint}`);
-      byValue.set(Number(v), place(paint, PAINTERS[paint as PainterName]));
+      const painter = entryOf<Painter>(PAINTERS, paint);
+      if (painter === null) throw new Error(`play: no painter ${paint}`);
+      byValue.set(Number(v), place(paint, painter));
     }
-  if (trap !== null) {
-    if (!(trap in PAINTERS)) throw new Error(`probed: no painter ${trap}`);
-    byValue.set(TRAPPED, place(trap, PAINTERS[trap as PainterName]));
-  }
+  if (trap !== null) byValue.set(TRAPPED, place(trap, PAINTERS[trap]));
   return { painted, byValue, edgeByValue, COL_GIVEN: next, COL_NUMBER_LIGHT: next + 1 };
 }
 
@@ -268,7 +267,7 @@ export interface PaletteShape {
   readonly probed?: boolean;
   /** The painter of a set-off square, on a board opened a square at a
    * time; `null` on any other. */
-  readonly trap?: string | null;
+  readonly trap?: PainterName | null;
   /** A board whose rows are scored by place (`probed.places`). */
   readonly placed?: boolean;
   /** What the board's extras color. */

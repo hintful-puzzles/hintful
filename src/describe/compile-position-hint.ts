@@ -5,6 +5,7 @@
  * planner gives.
  */
 
+import { entryOf } from "../engine/contract/entry-of.ts";
 import { kindsByFirstKey } from "../engine/contract/kinds.ts";
 import { need, needAt } from "../engine/contract/need.ts";
 import { adjectiveDefect, unboundDefect } from "../engine/contract/wording-rules.ts";
@@ -84,7 +85,7 @@ export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
   const shuffled = deal?.shuffle !== undefined && !grown;
   // Its reader takes the pieces from it.
   const listed = (applied.json.id ?? []).some(
-    (s) => "list" in s && mayRepeat(applied.json.position[s.list]),
+    (s) => "list" in s && mayRepeat(entryOf(applied.json.position, s.list)),
   );
   if (!planned && deal?.scramble === undefined && !shuffled && !listed) return [];
   const refuse = (why: string): never => {
@@ -206,8 +207,8 @@ function checkUntangles(
   { untangles: name }: UntanglesJson,
 ): void {
   const gestures = json.play?.gestures ?? {};
-  const gesture = Object.hasOwn(gestures, name) ? gestures[name] : undefined;
-  if (gesture === undefined || !("point" in gesture))
+  const gesture = entryOf(gestures, name);
+  if (gesture === null || !("point" in gesture))
     throw new CompileError(`hint planner: untangles, and no point is put by ${name}`);
 }
 
@@ -318,7 +319,7 @@ function checkHoming(
   const { position, space, lose } = applied.json;
   if (space.grid === undefined) refuse("the board is no grid");
   if ((lose ?? []).length > 0) refuse("a lost position has no moves");
-  if (!Object.hasOwn(position, layer) || !isArranged(position[layer]))
+  if (!isArranged(entryOf(position, layer)))
     refuse(`${layer} is no layer arranged one a cell`);
   if ([...assignedLayers(applied)].join() !== layer)
     refuse(`the moves assign other than ${layer}`);
@@ -353,7 +354,7 @@ function checkLooks(
   const { position, space } = applied.json;
   if (space.grid === undefined) refuse("the board is no grid");
   if (moves.length !== 1) refuse(`the game has moves beside ${looks}`);
-  const of = Object.hasOwn(position, layer) ? position[layer] : null;
+  const of = entryOf(position, layer);
   if (of === null || of.over !== undefined) refuse(`${layer} is no layer of the cells`);
 }
 
@@ -377,7 +378,7 @@ function clearedBy(
   const { position, space } = applied.json;
   if (space.grid === undefined) refuse("the board is no grid");
   if (moves.length !== 1) refuse(`the game has moves beside ${clears}`);
-  const of = Object.hasOwn(position, layer) ? position[layer] : null;
+  const of = entryOf(position, layer);
   if (of === null || of.over !== undefined) refuse(`${layer} is no layer of the cells`);
   if (env.defs.get(fewest)?.params.length !== 1)
     refuse(`${fewest} is no definition of one cell`);
@@ -552,9 +553,8 @@ function folded(
     );
   };
   const { play } = applied.json;
-  const gesture = play?.gestures[folds];
-  if (gesture === undefined || !("pick" in gesture))
-    return refuse(`${folds} is no pick`);
+  const gesture = entryOf(play?.gestures ?? {}, folds);
+  if (gesture === null || !("pick" in gesture)) return refuse(`${folds} is no pick`);
   const buttons = Object.entries(gesture.buttons);
   for (const m of moves)
     if (!Object.hasOwn(gesture.buttons, m.name))
@@ -631,8 +631,8 @@ function toured(
   if (space.grid === undefined) refuse("the board is no grid");
   if (moves.length !== 1) refuse(`the game has moves beside ${tours}`);
   const gestures = play?.gestures ?? {};
-  const gesture = Object.hasOwn(gestures, tours) ? gestures[tours] : undefined;
-  if (gesture === undefined || !("aim" in gesture)) refuse(`no aim makes ${tours}`);
+  const gesture = entryOf(gestures, tours);
+  if (gesture === null || !("aim" in gesture)) return refuse(`no aim makes ${tours}`);
   const drawn = play?.draw ?? [];
   const layers = drawn.flatMap((d) => ("cells" in d ? [d] : []));
   const [cells] = layers;
@@ -643,7 +643,7 @@ function toured(
     refuse("the board draws its cells in layers, of which it collects one");
   if (strands !== undefined && !applied.deadEnds.some((c) => c.id === strands))
     refuse(`${strands} is no dead-end claim`);
-  const { aim, toward } = gesture as { aim: string; toward: string };
+  const { aim, toward } = gesture;
   return { from: aim, to: toward, token: mover.mover, layer: cells.cells };
 }
 
@@ -667,9 +667,8 @@ function broughtTo(
   if (moves.length !== 1) refuse(`the game has moves beside ${brings}`);
   if ((lose ?? []).length > 0) refuse("a lost position has no moves");
   const gestures = play?.gestures ?? {};
-  const gesture = Object.hasOwn(gestures, brings) ? gestures[brings] : undefined;
-  if (gesture === undefined || !("aim" in gesture))
-    return refuse(`no aim makes ${brings}`);
+  const gesture = entryOf(gestures, brings);
+  if (gesture === null || !("aim" in gesture)) return refuse(`no aim makes ${brings}`);
   const drawn = drawnMovers(play?.draw ?? [], applied.json);
   if (drawn === null) return refuse("the board draws no movers");
   const { layer: movers, walls, goal } = drawn.movers;
@@ -699,10 +698,10 @@ function pushedBy(
   for (const layer of [pieces, goals, ground.layer])
     if (!Object.hasOwn(position, layer)) refuse(`${layer} is no layer of the position`);
   const gestures = play?.gestures ?? {};
-  const gesture = Object.hasOwn(gestures, pushes) ? gestures[pushes] : undefined;
-  if (gesture === undefined || !("drag" in gesture) || !("behind" in gesture))
-    refuse(`no drag makes ${pushes}`);
-  const { drag, behind } = gesture as { drag: string; behind: string };
+  const gesture = entryOf(gestures, pushes);
+  if (gesture === null || !("drag" in gesture) || !("behind" in gesture))
+    return refuse(`no drag makes ${pushes}`);
+  const { drag, behind } = gesture;
   const binders = [...move.sorts.keys()];
   const to = binders.filter((b) => b !== drag && b !== behind);
   if (binders.length !== 3 || to.length !== 1)
@@ -735,14 +734,14 @@ function gathered(
   if (space.tiles === undefined) refuse("the board is no tiling");
   if (moves.length !== 1) refuse(`the game has moves beside ${gathers}`);
   const gestures = play?.gestures ?? {};
-  const gesture = Object.hasOwn(gestures, gathers) ? gestures[gathers] : undefined;
-  if (gesture === undefined || !("aim" in gesture)) refuse(`no aim makes ${gathers}`);
+  const gesture = entryOf(gestures, gathers);
+  if (gesture === null || !("aim" in gesture)) return refuse(`no aim makes ${gathers}`);
   const drawn = play?.draw ?? [];
   const tiling = drawn.flatMap((d) => ("tiling" in d ? [d] : []))[0];
   const solid = drawn.flatMap((d) => ("solid" in d ? [d] : []))[0];
   if (tiling === undefined || solid === undefined)
     return refuse("the board draws no solid on its tiling");
-  const { aim, toward } = gesture as { aim: string; toward: string };
+  const { aim, toward } = gesture;
   return {
     at: aim,
     toward,
@@ -765,8 +764,8 @@ export function journeysMove({ json }: PlanningApplied): {
     throw new CompileError("deal carve: and the planner is not journeys");
   const { journeys: move, budget } = planner;
   const gestures = json.play?.gestures ?? {};
-  const gesture = Object.hasOwn(gestures, move) ? gestures[move] : undefined;
-  if (gesture === undefined || !("hold" in gesture))
+  const gesture = entryOf(gestures, move);
+  if (gesture === null || !("hold" in gesture))
     throw new CompileError(`hint planner: no hold makes ${move}`);
   if ((json.lose ?? []).length > 0)
     throw new CompileError("hint planner: journeys, and a lost position has no moves");
@@ -796,7 +795,7 @@ function slidLine(
     other !== undefined ||
     pieces !== layer ||
     [...assignedLayers(applied)].join() !== layer ||
-    !(isArranged(position[layer]) || grown)
+    !(isArranged(entryOf(position, layer)) || grown)
   )
     refuse(
       `${layer} is not the one layer, arranged one a cell or the wires of a tree the deal grows, that a move assigns`,
@@ -804,8 +803,8 @@ function slidLine(
   if (grown && distance !== "travel")
     refuse(`tangles, and pieces of ${layer} may be alike`);
   const gestures = play?.gestures ?? {};
-  const gesture = Object.hasOwn(gestures, name) ? gestures[name] : undefined;
-  if (gesture === undefined || !("line" in gesture))
+  const gesture = entryOf(gestures, name);
+  if (gesture === null || !("line" in gesture))
     return refuse(`no gesture slides a line by ${name}`);
   return gesture.line;
 }
@@ -824,7 +823,7 @@ function stagedBack(
     throw new CompileError(`hint planner: stages, and ${why}`);
   };
   if ((lose ?? []).length > 0) refuse("a lost position has no moves");
-  const held = Object.hasOwn(position, layer) ? position[layer] : undefined;
+  const held = entryOf(position, layer);
   const turning = turningOf(applied);
   const moved = new Set([layer, ...(turning === null ? [] : [turning.layer])]);
   if (
@@ -836,8 +835,8 @@ function stagedBack(
       `${layer} is not the layer of pieces, each once or alike, that a move assigns beside the one that turns them`,
     );
   const gestures = play?.gestures ?? {};
-  const gesture = Object.hasOwn(gestures, name) ? gestures[name] : undefined;
-  if (gesture === undefined || !("block" in gesture))
+  const gesture = entryOf(gestures, name);
+  if (gesture === null || !("block" in gesture))
     return refuse(`no gesture moves a block by ${name}`);
   return gesture.back.move;
 }
@@ -852,9 +851,8 @@ function followsHead({ json }: PlanningApplied, name: string): string {
   if (markedOn(json).sort === WAIT.name)
     refuse(`the paths are called ${WAIT.name}, as the marks between them are`);
   const gestures = json.play?.gestures ?? {};
-  const gesture = Object.hasOwn(gestures, name) ? gestures[name] : undefined;
-  if (gesture === undefined || !("tap" in gesture))
-    return refuse(`no press makes ${name}`);
+  const gesture = entryOf(gestures, name);
+  if (gesture === null || !("tap" in gesture)) return refuse(`no press makes ${name}`);
   return gesture.tap;
 }
 
@@ -974,9 +972,7 @@ function drawable(
  * planner's fact of that sort, and any other is a set of cells. */
 function marking(v: Voice, at: string, sort: string, src: Expr): string {
   const { places } = v.speaking;
-  const kind = Object.hasOwn(COORDINATE_SORTS, sort)
-    ? COORDINATE_SORTS[sort as keyof typeof COORDINATE_SORTS]
-    : null;
+  const kind = entryOf(COORDINATE_SORTS, sort);
   if (kind === null || places.size === 0) return cellSet(v, at, src);
   const fact = nameOf(src);
   if (fact === null || places.get(fact) !== kind)

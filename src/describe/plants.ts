@@ -10,6 +10,7 @@
  */
 
 import { parse } from "yaml";
+import { isRecord } from "../language/shapes.ts";
 
 /** A technique's statement with one part replaced: a `for`, a `conclude`, or
  * both. */
@@ -37,11 +38,10 @@ export const plantsPath = (source: string): string => {
 
 const SECTIONS = ["techniques", "once", "deadEnds"] as const;
 
-function record(v: unknown, where: string): Record<string, unknown> {
+function record(v: unknown, where: string): Readonly<Record<string, unknown>> {
   if (v === undefined) return {};
-  if (typeof v !== "object" || v === null || Array.isArray(v))
-    throw new Error(`${where} is not a map`);
-  return v as Record<string, unknown>;
+  if (!isRecord(v)) throw new Error(`${where} is not a map`);
+  return v;
 }
 
 function techniquePlants(v: unknown, where: string): Record<string, TechniquePlant> {

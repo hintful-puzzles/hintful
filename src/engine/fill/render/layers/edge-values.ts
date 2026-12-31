@@ -21,7 +21,7 @@ import {
   type EdgeValuePainter,
   runsOut,
 } from "../../../render/pieces/edge-value.ts";
-import { type WinTone, winSlot } from "../../../render/win-wave.ts";
+import { winSlot } from "../../../render/win-wave.ts";
 import type { FillMistake } from "../../answer.ts";
 import { type FillBoard, spaceOf } from "../../board.ts";
 import { exitsOn } from "../../exits.ts";
@@ -44,7 +44,7 @@ import {
   TINT_INSIDE_SHIFT,
   TINT_SIDE_BITS,
   TINT_SIDE_SHIFT,
-  TONE_SHIFT,
+  toneOf,
 } from "../tile-word.ts";
 import {
   ARRIVES_COLOR_SHIFT,
@@ -280,9 +280,7 @@ function sideInk(
   // The win flash lights a mark covering its squares, and the lines it
   // runs along.
   const tone =
-    placed.painter.covers || (f.litLines && isLineValue(play, v))
-      ? (((f.word >> TONE_SHIFT) & 3) as WinTone)
-      : 0;
+    placed.painter.covers || (f.litLines && isLineValue(play, v)) ? toneOf(f.word) : 0;
   const added = (f.edgeWord & (1 << (EDGE_ADDED_SHIFT + d))) !== 0;
   const dropped = (f.edgeWord & (1 << (EDGE_DROPPED_SHIFT + d))) !== 0;
   // The number whose color the side takes: the line arriving from the

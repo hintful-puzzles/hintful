@@ -227,13 +227,9 @@ function compileNode(e: Expr, scope: Scope, env: Env, out: Out): Val {
           env,
           out,
         );
-      if (keptChain(e.of, env)) {
-        const c = compileExpr(
-          (e.of as Extract<Expr, { k: "call" }>).args[0],
-          scope,
-          env,
-          out,
-        );
+      const start = keptChain(e.of, env);
+      if (start !== null) {
+        const c = compileExpr(start, scope, env, out);
         expectElem(c, "cell", "chain");
         env.used.add("chainLength");
         return {
@@ -611,15 +607,11 @@ function callMembership(
   }
   // `x in chain(c)` asks whether the walk from `c` reaches `x`, which the
   // marks' kept chains answer without walking it.
-  if (keptChain(set, env)) {
+  const start = keptChain(set, env);
+  if (start !== null) {
     const x = compileExpr(elem, scope, env, out);
     expectElem(x, "cell", op);
-    const c = compileExpr(
-      (set as Extract<Expr, { k: "call" }>).args[0],
-      scope,
-      env,
-      out,
-    );
+    const c = compileExpr(start, scope, env, out);
     expectElem(c, "cell", "chain");
     env.used.add("chainHas");
     const code = `chainHas(sp, b, ${namedBy(Out.fresh("_x"), env)}, ${x.code}, ${c.code})`;

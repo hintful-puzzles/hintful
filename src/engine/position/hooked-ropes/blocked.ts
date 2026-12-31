@@ -7,7 +7,7 @@
  */
 
 import { freeRopes, type HookedBoard } from "./board.ts";
-import { endMoves, laidEnd, outlookAfter, tightened } from "./moves.ts";
+import { endMoves, laidOut, outlookAfter, tightened } from "./moves.ts";
 import { hookedOn } from "./pull.ts";
 import { mayMove, type RopeTask, TAKE_OUT } from "./task.ts";
 
@@ -37,7 +37,7 @@ function undone(
     // Counted as laid first, which costs far less than bringing it to rest.
     const laid = outlookAfter(board, move);
     if (typeof laid === "string" || laid.hooks >= was.length) continue;
-    const now = hooksIn(tightened(laidEnd(board, move) as HookedBoard, [move.rope]));
+    const now = hooksIn(tightened(laidOut(board, move), [move.rope]));
     if (!has(now, hook) && now.every((h) => has(was, h)))
       return was.filter((h) => !has(now, h));
   }

@@ -16,6 +16,7 @@ import {
 } from "../../color/colors.ts";
 import { GOAL_WASH, INK } from "../../color/palette.ts";
 import type { Color } from "../../contract/types.ts";
+import type { PainterName } from "../../render/pieces/index.ts";
 import type { CellWash, ExtraColors } from "../extra.ts";
 import { CHAIN_COLORS } from "../line-chains.ts";
 import { type FillPlay, panelLights } from "../play.ts";
@@ -155,7 +156,7 @@ export function pieceSlots(
   COL_FINISHED: number,
   centered: boolean,
   darkSquares: boolean,
-  trap: string | null,
+  trap: PainterName | null,
   extras: ExtraColors,
 ) {
   /** The fills of {@link tintFills}, past the finished shade. */

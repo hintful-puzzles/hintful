@@ -125,7 +125,9 @@ interface RopesMotion {
   readonly still: string | null;
 }
 
-interface RopesDrawState extends PositionDrawState, MovingDrawState<RopesMotion> {
+export interface RopesDrawState
+  extends PositionDrawState,
+    MovingDrawState<RopesMotion> {
   /** The board last drawn, by its layers, at rest: a frame with no move in it
    * draws it again. */
   resting: { readonly key: string; readonly picture: Picture } | null;
@@ -445,11 +447,10 @@ function pictured<P extends Layers, B, M>(
 export function redrawRopes<P extends Layers, B, M>(
   { ropes: draw }: RopesDraw,
   dr: GameDrawing,
-  drawState: PositionDrawState,
+  ds: RopesDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M>,
 ): void {
   const { state, ui, flash, hint } = frame;
-  const ds = drawState as RopesDrawState;
   const scene = sceneOf(draw, ds, state);
   const { board, pegR, pixel } = scene;
   const lifted = LIFT.peek(ui).lifted ?? null;

@@ -4,6 +4,7 @@
 import type { Size } from "../../contract/types.ts";
 import {
   type CardsDraw,
+  type CardsDrawState,
   cardsColors,
   cardsMoveTime,
   cardsText,
@@ -19,7 +20,10 @@ import {
 } from "../cards-layout.ts";
 import { type DrawingKind, type DrawnState, SQUARES } from "./drawing.ts";
 
-export const cardsDrawing: DrawingKind<CardsDraw> = (draw, { picking }) => {
+export const cardsDrawing: DrawingKind<CardsDraw, CardsDrawState> = (
+  draw,
+  { picking },
+) => {
   const gesture = picking?.gesture ?? null;
   const shapeOn = ({ w, h }: Size) => shapeOf(draw, w * h, gesture);
   return {

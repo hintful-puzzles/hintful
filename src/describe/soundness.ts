@@ -9,6 +9,7 @@
  */
 
 import { isClause, printClause } from "../language/narration.ts";
+import { isRecord } from "../language/shapes.ts";
 import {
   cellMarkOf,
   type DescriptionFile,
@@ -74,13 +75,11 @@ function canonical(x: unknown): string {
   // A clause by its notation, which its tree is another writing of.
   if (isClause(x)) return JSON.stringify(printClause(x));
   if (Array.isArray(x)) return `[${x.map(canonical).join(",")}]`;
-  if (x !== null && typeof x === "object")
+  if (isRecord(x))
     return `{${Object.keys(x)
       .filter((k) => k !== "note")
       .sort()
-      .map(
-        (k) => `${JSON.stringify(k)}:${canonical((x as Record<string, unknown>)[k])}`,
-      )
+      .map((k) => `${JSON.stringify(k)}:${canonical(x[k])}`)
       .join(",")}}`;
   return JSON.stringify(x);
 }

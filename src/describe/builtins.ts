@@ -12,6 +12,7 @@
  * {@link FORMS}, which the compiler reads itself.
  */
 
+import { entryOf } from "../engine/contract/entry-of.ts";
 import type { FootprintStep } from "../engine/solve/describe-runtime.ts";
 import { BOARD_BUILTINS } from "./builtins-board.ts";
 import { GEOMETRY_BUILTINS } from "./builtins-geometry.ts";
@@ -174,7 +175,7 @@ const FORMS: Readonly<Record<string, Traits>> = {
 /** The traits of the built-in or the form called `fn`; `null` for a
  * name a description declares. */
 export function traitsOf(fn: string): Traits | null {
-  return BUILTINS.get(fn) ?? (Object.hasOwn(FORMS, fn) ? FORMS[fn] : null);
+  return BUILTINS.get(fn) ?? entryOf(FORMS, fn);
 }
 
 /** A pattern matching generated code that walks `over`, read off every

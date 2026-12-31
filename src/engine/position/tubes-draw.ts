@@ -449,11 +449,10 @@ export function redrawTubes<P extends Layers, B, M>(
   draw: TubesDraw,
   ownColors: OwnColors | null,
   dr: GameDrawing,
-  ds: PositionDrawState,
+  ds: TubesDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M>,
 ): void {
   const { state, ui, flash, hint } = frame;
-  const state_ = ds as TubesDrawState;
   const b = tubeBoard(draw, state.board);
   const { w, h } = b;
   const ts = ds.tileSize;
@@ -466,10 +465,10 @@ export function redrawTubes<P extends Layers, B, M>(
   const flight = flying?.flight ?? null;
   const shown: ArrayLike<number> = flying?.shown ?? values;
 
-  if (state_.flying || flight !== null) {
+  if (ds.flying || flight !== null) {
     dr.drawRect({ x: 0, y: 0, w: size.w, h: size.h }, COL_BACKGROUND);
     dr.drawUpdate({ x: 0, y: 0, w: size.w, h: size.h });
-    state_.tubes.fill("");
+    ds.tubes.fill("");
   }
 
   // The displayed step's marks, read from its words and from nowhere else.
@@ -499,13 +498,13 @@ export function redrawTubes<P extends Layers, B, M>(
       ...strungAs(t),
     };
     const key = keyOf(look);
-    if (key === state_.tubes[t]) continue;
+    if (key === ds.tubes[t]) continue;
     (b.hangs === true ? drawString : drawTube)(dr, b, ts, t, look);
-    state_.tubes[t] = key;
+    ds.tubes[t] = key;
   }
 
   if (flight !== null) drawFlight(dr, ts, flight);
-  state_.flying = flight !== null;
+  ds.flying = flight !== null;
 }
 
 const within = (r: Rect, p: Point): boolean =>

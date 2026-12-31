@@ -15,7 +15,7 @@ import {
   drawWalledSquare,
   regionWalls,
 } from "../../../render/region-walls.ts";
-import { type WinTone, winSlot } from "../../../render/win-wave.ts";
+import { winSlot } from "../../../render/win-wave.ts";
 import { type FillBoard, spaceOf } from "../../board.ts";
 import { listOf, partitionOrNull } from "../../clues.ts";
 import {
@@ -50,7 +50,7 @@ import {
   TINT_SHAPE,
   TINT_SHAPE_SHIFT,
   TINT_SHAPED,
-  TONE_SHIFT,
+  toneOf,
   WASHED,
 } from "../tile-word.ts";
 import { coveredSide } from "./edge-values.ts";
@@ -122,7 +122,7 @@ export const highlightOf = (
   word: number,
   noteWord: number,
 ): CellHighlight =>
-  (word >> TONE_SHIFT) & 3 || !washes || (word & CURSOR) === 0
+  toneOf(word) || !washes || (word & CURSOR) === 0
     ? HIGHLIGHT_NONE
     : noteWord & NOTES_MODE
       ? HIGHLIGHT_NOTES
@@ -201,7 +201,7 @@ function groundOf(
   highlight: CellHighlight,
 ): number {
   const { word, lineWord, tint, piece } = frame;
-  const tone = ((word >> TONE_SHIFT) & 3) as WinTone;
+  const tone = toneOf(word);
   if (frame.dark) return pal.COL_DARK;
   if (tone && !frame.litLines && coveredSide(pal, frame.edgeWord) < 0)
     return winSlot(tone);

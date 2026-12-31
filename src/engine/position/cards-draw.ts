@@ -119,7 +119,7 @@ export function cardsColors(background: Color): Color[] {
 
 /** A board of cards' draw state: its layout, each element's place on the win
  * flash's sweep, and what each element last showed. */
-interface CardsDrawState extends PositionDrawState {
+export interface CardsDrawState extends PositionDrawState {
   readonly layout: CardsLayout;
   readonly sweep: readonly number[];
   /** Per element, the places, the buttons and then the target, its key;
@@ -382,10 +382,9 @@ export function redrawCards<P extends Layers, B, M>(
   draw: CardsDraw,
   picking: Picking | null,
   dr: GameDrawing,
-  drawState: PositionDrawState,
+  ds: CardsDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M>,
 ): void {
-  const ds = drawState as CardsDrawState;
   const { prev, state, ui, animTime, flash, hint } = frame;
   const { layer, target } = draw.cards;
   const moving =

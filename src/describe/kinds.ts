@@ -10,6 +10,7 @@
  * Dev/test-only, like the loader that reads it.
  */
 
+import { isRecord } from "../language/shapes.ts";
 import type { TechniquePlant } from "./plants.ts";
 
 /** A kind's technique with `$name` where a game's `with` fills in: a string
@@ -953,9 +954,6 @@ function fill(v: unknown, args: Readonly<Record<string, unknown>>): unknown {
   if (v === null || typeof v !== "object") return v;
   return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x, args)]));
 }
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  v !== null && typeof v === "object" && !Array.isArray(v);
 
 /** `top` laid over `under`: objects merged key by key, anything else `top`'s. */
 function laidOver(under: unknown, top: unknown): unknown {

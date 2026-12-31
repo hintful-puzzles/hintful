@@ -4,7 +4,9 @@
  * (`engine/midend/save.ts`) with what the page keeps beside it. Both are one
  * format: the second has `settings`, and its games say how they were kept.
  */
+
 import type { GameStatus, PuzzleId } from "../engine/contract/types.ts";
+import { isRecord } from "../language/shapes.ts";
 import { COMMON_SETTINGS_ID, type SettingsRecord } from "./db.ts";
 
 export interface FiledGame {
@@ -41,10 +43,6 @@ const VERSION = 1;
 const OLD_PREFERENCES =
   "https://twistymaze.com/puzzles/schemas/puzzle-settings-backup-v1.json";
 
-type Json = Record<string, unknown>;
-const isObject = (value: unknown): value is Json =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
 
 export function writeGameFile(
@@ -74,7 +72,7 @@ const STATUSES: readonly unknown[] = [
 ] satisfies GameStatus[];
 
 function readGame(game: unknown): FiledGame | null {
-  if (!isObject(game) || !isObject(game["save"])) return null;
+  if (!isRecord(game) || !isRecord(game["save"])) return null;
   const { puzzleId, save, checkpoints } = game;
   if (typeof puzzleId !== "string") return null;
   const moves = Array.isArray(save["moves"]) ? save["moves"].length : 0;
@@ -89,7 +87,7 @@ function readGame(game: unknown): FiledGame | null {
 
 function readKeptGame(value: unknown): KeptGame | null {
   const game = readGame(value);
-  if (!game || !isObject(value)) return null;
+  if (!game || !isRecord(value)) return null;
   const { kept, name, at, status, gameId } = value;
   if (!KEPT_AS.includes(kept)) return null;
   if (typeof name !== "string" || typeof at !== "number") return null;
@@ -105,7 +103,7 @@ function readKeptGame(value: unknown): KeptGame | null {
 }
 
 function readSettings(value: unknown): SettingsRecord | null {
-  if (!isObject(value) || !isObject(value["data"])) return null;
+  if (!isRecord(value) || !isRecord(value["data"])) return null;
   const { id, type } = value;
   if (typeof id !== "string") return null;
   // The one record of common settings is known by its id, and by it alone.
@@ -134,7 +132,7 @@ export function readGameFile(data: Uint8Array): GameFile | { error: string } {
   } catch {
     return noFile;
   }
-  if (!isObject(file)) return noFile;
+  if (!isRecord(file)) return noFile;
   if (file["$schema"] === OLD_PREFERENCES) {
     const settings = readAll(file["data"], readSettings);
     return settings ? { kind: "everything", games: [], settings } : noFile;

@@ -10,30 +10,33 @@ import {
   redrawColors,
 } from "../colors-draw.ts";
 import {
+  type JoinedDrawState,
   joinedColors,
   joinedSize,
   newJoinedDrawState,
   redrawJoined,
 } from "../joined-draw.ts";
 import { newPositionDrawState, PREFERRED_TILE_SIZE } from "../render.ts";
-import { type DrawingKind, onGrid, SQUARES } from "./drawing.ts";
+import { type Drawing, type DrawingKind, onGrid, SQUARES } from "./drawing.ts";
 
 export const colorsDrawing: DrawingKind<ColorsDraw> = (draw, game) => {
   const { colors } = draw;
   const { waveSource, lost } = game;
-  const joined = colors.bounds === "joined";
+  const joined: Pick<
+    Drawing<JoinedDrawState>,
+    "size" | "colors" | "newDrawState" | "redraw"
+  > = {
+    size: joinedSize,
+    colors: joinedColors,
+    newDrawState: newJoinedDrawState,
+    redraw: (dr, ds, frame) => redrawJoined(colors, waveSource, lost, dr, ds, frame),
+  };
   return {
     ...onGrid(game),
     // A square takes its new color at once, as a fill does on paper.
     moveTime: () => 0,
-    ...(joined
-      ? {
-          size: joinedSize,
-          colors: joinedColors,
-          newDrawState: newJoinedDrawState,
-          redraw: (dr, ds, frame) =>
-            redrawJoined(colors, waveSource, lost, dr, ds, frame),
-        }
+    ...(colors.bounds === "joined"
+      ? joined
       : {
           colors: colorsColors,
           newDrawState: newPositionDrawState,

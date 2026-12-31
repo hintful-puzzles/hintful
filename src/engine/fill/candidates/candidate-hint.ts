@@ -16,6 +16,7 @@ import type { HintResult, HintStep, HintTrackVerdict } from "../../contract/game
 import { DEDUCTION_EXHAUSTED } from "../../contract/hint-refusal.ts";
 import {
   CELL,
+  elementsOf,
   Narration,
   NOTE,
   type Sentence,
@@ -855,9 +856,9 @@ export function evidenceOf(words: Narration): { area: Point[]; hatch?: Point[] }
   const hatch: Point[] = [];
   const seen = new Set<string>();
   for (const r of words.refs) {
-    if (r.kind.name !== CELL.name || r.role === "ring") continue;
+    if (r.role === "ring") continue;
     const into = r.role === "outline" ? area : hatch;
-    for (const c of r.elements as readonly Point[]) {
+    for (const c of elementsOf(r, CELL) ?? []) {
       const k = `${r.role}|${CELL.key(c)}`;
       if (seen.has(k)) continue;
       seen.add(k);

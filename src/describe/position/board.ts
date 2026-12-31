@@ -4,6 +4,7 @@
  * or a pile is made of.
  */
 
+import { entryOf } from "../../engine/contract/entry-of.ts";
 import { CompileError, type Sort } from "../compile-sorts.ts";
 import {
   type LayerJson,
@@ -40,7 +41,7 @@ export function positionGives(b: Binder, layers: Layers): boolean {
   const holdsOnce = (read: Expr, v: Expr): boolean => {
     if (read.k !== "call" || read.args.length !== 1 || names(v, b.name)) return false;
     const [at] = read.args;
-    const layer = Object.hasOwn(layers, read.fn) ? layers[read.fn] : null;
+    const layer = entryOf(layers, read.fn);
     if (at.k !== "name" || at.name !== b.name) return false;
     if (layer === null || layer.over !== undefined) return false;
     if (states(layer.arranged ?? null, "1")) return true;
@@ -54,14 +55,15 @@ export function positionGives(b: Binder, layers: Layers): boolean {
 }
 
 /** Whether a layer is an arrangement of each of its values on one cell. */
-export const isArranged = (layer?: LayerJson): boolean =>
-  layer !== undefined &&
-  layer.over === undefined &&
-  states(layer.arranged ?? null, "1");
+export const isArranged = (layer: LayerJson | null): boolean =>
+  layer !== null && layer.over === undefined && states(layer.arranged ?? null, "1");
 
 /** Whether a layer is an arrangement of values, some maybe on several cells. */
-export const mayRepeat = (layer?: LayerJson): boolean =>
-  layer?.arranged !== undefined && layer.over === undefined && !isArranged(layer);
+export const mayRepeat = (layer: LayerJson | null): boolean =>
+  layer !== null &&
+  layer.arranged !== undefined &&
+  layer.over === undefined &&
+  !isArranged(layer);
 
 /** The layer that says how far each piece of another is turned (`turns`). */
 export interface Turning {
@@ -88,7 +90,7 @@ export function turningOf({ json, moves }: PlanningApplied): Turning | null {
   };
   if (second !== undefined) refuse(`${second[0]} turns pieces too`);
   if (freedom.kind !== "permute") refuse("freedom is not permute");
-  const pieces = Object.hasOwn(position, turns) ? position[turns] : undefined;
+  const pieces = entryOf(position, turns);
   if (!isArranged(pieces) && !mayRepeat(pieces)) refuse("that is no arrangement");
   const last = rangeTop(domain);
   if (over !== undefined || last === null || last === 0)
@@ -113,7 +115,7 @@ export function everyCellFrom(
   { position, space: { grid } }: PlanningJson,
 ): number {
   const everyCell = ["range(0, W * H - 1)", "range(1, W * H)"];
-  const layer = Object.hasOwn(position, name) ? position[name] : undefined;
+  const layer = entryOf(position, name);
   const from = everyCell.findIndex(
     (src) =>
       layer && grid && equalTrees(layer.domain, filled(src, { W: grid.w, H: grid.h })),
@@ -191,7 +193,7 @@ export function checkPieces(
   },
   { position, space: { grid } }: PlanningJson,
 ): void {
-  const layer = Object.hasOwn(position, pieces) ? position[pieces] : undefined;
+  const layer = entryOf(position, pieces);
   if (layer?.over !== undefined || !upToArea(layer?.domain ?? null, grid))
     throw new CompileError(`${where}: pieces of ${pieces}, no layer of ${UP_TO_AREA}`);
   for (const bits of [wall, gate, goal])
@@ -205,7 +207,7 @@ export function checkPieces(
 export function networkOf({ network, position, space, sizes, settings }: PlanningJson) {
   if (network === undefined) throw new CompileError("network: the game states none");
   const { wires, across, wraps } = network;
-  const layer = Object.hasOwn(position, wires) ? position[wires] : undefined;
+  const layer = entryOf(position, wires);
   if (layer?.over !== undefined || !states(layer?.domain ?? null, "range(0, 15)"))
     throw new CompileError(`network: wires of ${wires}, no layer of range(0, 15)`);
   const tables = Object.entries(space.tables ?? {});
@@ -214,7 +216,7 @@ export function networkOf({ network, position, space, sizes, settings }: Plannin
     throw new CompileError(
       `network: ${across}, not the one table, of a cell and a number to a cell`,
     );
-  const range = Object.hasOwn(sizes, wraps) ? sizes[wraps] : undefined;
+  const range = entryOf(sizes, wraps);
   const by = settings?.[wraps];
   if (
     range?.min !== 0 ||
@@ -245,7 +247,7 @@ export function checkOpen(
   { position }: PlanningJson,
 ): void {
   for (const name of layers) {
-    const layer = Object.hasOwn(position, name) ? position[name] : null;
+    const layer = entryOf(position, name);
     if (
       layer === null ||
       layer.over !== undefined ||

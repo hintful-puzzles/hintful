@@ -3,6 +3,7 @@
  * layers, as the engine's drawings read it (`engine/position/drawings/`).
  */
 
+import { entryOf } from "../../engine/contract/entry-of.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { PlanningJson, PositionPlayJson } from "../description.ts";
 import { states } from "../expr.ts";
@@ -175,7 +176,7 @@ function drawnCards(drawn: Extract<DrawJson, { cards: string }>, json: PlanningJ
     throw new CompileError(`play draw: the target ${target} is no size`);
   const terms = beneath.map((t) => {
     const term = typeof t === "string" ? { layer: t, glyphs: null } : t;
-    const held = Object.hasOwn(position, term.layer) ? position[term.layer] : null;
+    const held = entryOf(position, term.layer);
     if (held === null || held.carried !== true || held.over !== undefined)
       throw new CompileError(
         `play draw: ${term.layer} is beneath a card, and no carried layer a cell`,
@@ -219,7 +220,7 @@ function drawnTiling(
     throw new CompileError(`play draw: ${at} is no layer of 0 or 1 a cell`);
   if (!states(position[at].once ?? null, "1"))
     throw new CompileError(`play draw: the solid ${at} is not 1 once`);
-  const held = Object.hasOwn(position, faces) ? position[faces] : null;
+  const held = entryOf(position, faces);
   if (held === null || !isBit({ ...held, over: undefined }) || held.over !== "faces")
     throw new CompileError(`play draw: ${faces} is no layer of 0 or 1 a face`);
   return { tiling: { layer, solid: { at, faces } } };
@@ -267,7 +268,7 @@ export function drawnMovers(draw: Drawn, applied: PlanningJson) {
     );
   if (!paintsEachValue(applied, walls, 4))
     throw new CompileError(`play draw: ${walls} is no layer of walls, 0 to 3 a cell`);
-  const held = Object.hasOwn(applied.position, goal) ? applied.position[goal] : null;
+  const held = entryOf(applied.position, goal);
   if (held === null || !isBit(held) || !states(held.once ?? null, "1"))
     throw new CompileError(`play draw: ${goal} is a goal, and not 1 once`);
   return { movers: { layer, walls, goal } };
@@ -364,9 +365,7 @@ function drawnTiles(
   applied: PlanningJson,
 ) {
   drawnAlone(draw, "tiles are");
-  const held = Object.hasOwn(applied.position, layer)
-    ? applied.position[layer]
-    : undefined;
+  const held = entryOf(applied.position, layer);
   if (!isArranged(held) && !mayRepeat(held))
     throw new CompileError(`play draw: ${layer} is no arranged layer`);
   checkPieceMarks("tile", sort, applied);
@@ -558,7 +557,7 @@ function lettersLayer(
   const where = `play draw: ${layer}'s letters ${letters}`;
   if (!painters.includes("barrel"))
     throw new CompileError(`${where}, and it paints no barrel to write them on`);
-  const held = Object.hasOwn(position, letters) ? position[letters] : null;
+  const held = entryOf(position, letters);
   if (held === null || held.over !== undefined)
     throw new CompileError(`${where}, no layer of a value a cell`);
   const domain = held.domain;

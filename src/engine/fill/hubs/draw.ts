@@ -387,7 +387,10 @@ interface HubsPaint {
   readonly cursor: Point | null;
 }
 
-export function hubsRender(module: FillRenderModule, play: FillPlay): FillRender {
+export function hubsRender(
+  module: FillRenderModule,
+  play: FillPlay,
+): FillRender<HubsDrawState> {
   const c: HubsContext = {
     module,
     play,
@@ -402,7 +405,7 @@ export function hubsRender(module: FillRenderModule, play: FillPlay): FillRender
       const n = b.w * b.h;
       const wrong = new OverlaySidecar(n);
       const hint = new OverlaySidecar(n);
-      const ds: HubsDrawState = {
+      return {
         tileSize,
         tiles: new TileCache(n, { words: 2, overlays: [wrong, hint] }),
         corners: new TileCache(n),
@@ -411,14 +414,13 @@ export function hubsRender(module: FillRenderModule, play: FillPlay): FillRender
         blitter: null,
         saved: null,
       };
-      return ds;
     },
     // A hub's number is done when it has that many lines.
     numbersLeft: (b) => {
       const { numbers, spokes } = hubsOf(module, b);
       return numbers.filter((n, c) => n > 0 && linesOf(spokes[c]) !== n).length;
     },
-    redraw: (dr, ds: HubsDrawState, frame) => redrawHubs(c, dr, ds, frame),
+    redraw: (dr, ds, frame) => redrawHubs(c, dr, ds, frame),
   };
 }
 

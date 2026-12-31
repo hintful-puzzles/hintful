@@ -47,7 +47,7 @@ import { rulesOf } from "../answer.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import { listOf } from "../clues.ts";
 import { ASKED_WIRE, WIRE_SIDE } from "../marks.ts";
-import type { FillDrawState, FillFrame, FillRender } from "../render.ts";
+import type { FillFrame, FillRender } from "../render.ts";
 import {
   boardMargin,
   COL_BORDER,
@@ -346,9 +346,8 @@ function packTile(
 }
 
 /** A board of turned pieces drawn: the tiles and the notes-mode pencil. */
-export function turningRender(module: FillModule): FillRender {
-  const redraw = (dr: GameDrawing, base: FillDrawState, frame: FillFrame): void => {
-    const ds = base as TurnedDrawState;
+export function turningRender(module: FillModule): FillRender<TurnedDrawState> {
+  const redraw = (dr: GameDrawing, ds: TurnedDrawState, frame: FillFrame): void => {
     const tf = turnFrameOf(module, frame);
     const { board, w, h, view, angle, ui } = tf;
     ds.toDraw.fill(0);
@@ -390,7 +389,7 @@ export function turningRender(module: FillModule): FillRender {
     colors,
     newDrawState: (board, tileSize) => {
       const cells = (board.w + 2) * (board.h + 2);
-      const ds: TurnedDrawState = {
+      return {
         tileSize,
         tiles: new TileCache(cells, { words: 2 }),
         pencilModeShown: null,
@@ -399,7 +398,6 @@ export function turningRender(module: FillModule): FillRender {
         toDraw: new Int32Array(cells),
         notesToDraw: new Int32Array(cells),
       };
-      return ds;
     },
     redraw,
   };

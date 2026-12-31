@@ -140,6 +140,14 @@ export function laidEnd(board: HookedBoard, move: EndMove): HookedBoard | Refusa
   return typeof t === "string" ? t : closed(board.sockets, t, endsAfter(board, move));
 }
 
+/** {@link laidEnd} of a move that is one of the board's, which is not refused
+ * before its ropes come to rest. */
+export function laidOut(board: HookedBoard, move: EndMove): HookedBoard {
+  const end = laidEnd(board, move);
+  if (typeof end === "string") throw new Error(`ropes: the board's own move is ${end}`);
+  return end;
+}
+
 /** What a search ranks a move by, short of bringing its ropes to rest: with
  * every bend nothing holds straight, how many pairs are hooked, how many
  * places ropes cross, how many ropes stay when each that lies under none left

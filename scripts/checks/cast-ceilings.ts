@@ -40,7 +40,7 @@ const CEILINGS: Readonly<Record<Kind, number>> = {
   needless: 16,
   absence: 12,
   unknown: 24,
-  narrowing: 342,
+  narrowing: 274,
 };
 /** Far below what the tree holds: under these, the scan is broken. */
 const FLOORS = { files: 500, casts: 200 };

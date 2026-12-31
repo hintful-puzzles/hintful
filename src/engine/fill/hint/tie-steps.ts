@@ -5,6 +5,7 @@
  * first that does.
  */
 
+import { isList } from "../../../language/shapes.ts";
 import type { HintStep } from "../../contract/game.ts";
 import type { MarkKind } from "../../contract/hint-words.ts";
 import type { CellMarks } from "../../solve/cell-marks.ts";
@@ -52,7 +53,7 @@ function citedEdges(says: TieSays): readonly number[] {
   const out = new Set<number>();
   for (const marks of everyMarks(says))
     for (const role of Object.values(marks))
-      if (!Array.isArray(role)) for (const e of (role as Sorts).edge ?? []) out.add(e);
+      if (!isList(role)) for (const e of role.edge ?? []) out.add(e);
   return [...out];
 }
 
@@ -61,10 +62,7 @@ function markedCells(says: TieSays): readonly number[] {
   const out = new Set<number>();
   for (const marks of everyMarks(says))
     for (const role of Object.values(marks))
-      for (const c of Array.isArray(role)
-        ? (role as readonly number[])
-        : ((role as Sorts).cell ?? []))
-        out.add(c);
+      for (const c of isList(role) ? role : (role.cell ?? [])) out.add(c);
   return [...out];
 }
 

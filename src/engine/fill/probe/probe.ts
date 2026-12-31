@@ -14,6 +14,7 @@
  */
 
 import { need } from "../../contract/need.ts";
+import type { PainterName } from "../../render/pieces/index.ts";
 import {
   type ClueList,
   clueList,
@@ -38,7 +39,7 @@ export interface Probed {
   readonly opens?: number;
   /** Of a kind at a cell, the painter of a square opened that could not
    * be. */
-  readonly trap?: string;
+  readonly trap?: PainterName;
   /** Of a kind at a cell, the clue value that opens the squares around it. */
   readonly floods?: number;
   /** Of a kind at a cell, what a chord does, for the Controls paragraph;

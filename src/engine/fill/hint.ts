@@ -13,13 +13,14 @@
  * rests on (`engine/fill/hint/glance.ts`).
  */
 
+import { entryOf } from "../contract/entry-of.ts";
 import type { RulesOut } from "../contract/game.ts";
 import { CELL } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import type { MovedFact } from "../hint/move-judge.ts";
 import type { StatedKinds } from "../hint/stated.ts";
 import type { PairIndex } from "../render/piece.ts";
-import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
+import { PAINTERS, type Painter } from "../render/pieces/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import { MARK, PLACE, STRIKE_EDGE } from "../solve/describe-runtime.ts";
 import {
@@ -137,11 +138,7 @@ export function pairPieces(
   play?: Pick<FillPlay, "values">,
 ): Readonly<Record<number, PairIndex>> | null {
   const pairs = Object.entries(play?.values ?? {}).map(
-    ([v, { paint }]) =>
-      [
-        Number(v),
-        paint in PAINTERS ? PAINTERS[paint as PainterName].pair : undefined,
-      ] as const,
+    ([v, { paint }]) => [Number(v), entryOf<Painter>(PAINTERS, paint)?.pair] as const,
   );
   return pairs.length > 0 && pairs.every(([, p]) => p !== undefined)
     ? Object.fromEntries(pairs as (readonly [number, PairIndex])[])

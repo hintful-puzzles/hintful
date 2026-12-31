@@ -4,6 +4,7 @@
  * (`engine/position/gestures/`).
  */
 
+import { entryOf } from "../../engine/contract/entry-of.ts";
 import { SIDE_WAYS } from "../../engine/position/tiling.ts";
 import { CompileError, type Sort, show } from "../compile-sorts.ts";
 import {
@@ -63,9 +64,7 @@ export function checkGestures(
   const others = othersMade(gestures, moves);
   for (const move of moves) {
     const where = `play gestures ${move.name}`;
-    const gesture = Object.hasOwn(gestures, move.name)
-      ? gestures[move.name]
-      : others.get(move.name);
+    const gesture = entryOf(gestures, move.name) ?? others.get(move.name);
     if (gesture === undefined)
       throw new CompileError(`${where}: the move has no gesture`);
     checkMoveGesture(site, where, gesture, move);

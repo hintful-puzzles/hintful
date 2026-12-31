@@ -39,6 +39,7 @@ import {
   FIRST_GAME_SLOT,
   rolePalette,
 } from "../../color/roles.ts";
+import { entryOf } from "../../contract/entry-of.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import { CELL, type StepMarks, stepMarks } from "../../contract/hint-words.ts";
 import { need } from "../../contract/need.ts";
@@ -55,7 +56,7 @@ import { liveDrag } from "../../input/pointer.ts";
 import { glyphFont, strokeScaledPolygon } from "../../render/draw.ts";
 import { liveErrors } from "../../render/live-errors.ts";
 import { drawPencilGlyph, pencilIndicatorBox } from "../../render/pencil-indicator.ts";
-import { PAINTERS, type Painter, type PainterName } from "../../render/pieces/index.ts";
+import { PAINTERS, type Painter } from "../../render/pieces/index.ts";
 import { type RingClear, ringFits, textBox } from "../../render/ring.ts";
 import { loopSteps, WIN_NONE, walkLoop, winSlot } from "../../render/win-wave.ts";
 import { rulesOf } from "../answer.ts";
@@ -129,7 +130,11 @@ function picturesOf(module: FillRenderModule): {
   const kind = module.play?.pictures ?? null;
   const said = kind === null ? {} : (module.deal?.said?.[kind] ?? {});
   const painters = Object.entries(said).map(
-    ([v, name]) => [Number(v), PAINTERS[name as PainterName]] as const,
+    ([v, name]) =>
+      [
+        Number(v),
+        need(entryOf<Painter>(PAINTERS, name), `the painter ${name}`),
+      ] as const,
   );
   const by = new Map<number, { painter: Painter; first: number }>();
   let first = TILING_COL_PICTURES;

@@ -43,6 +43,7 @@
  * cut-off pegs).
  */
 
+import { entryOf } from "./entry-of.ts";
 import type { Narration } from "./hint-words.ts";
 import { NO_SOLUTION_FROM_HERE, SOLUTION_UNKNOWN } from "./solve-failure.ts";
 
@@ -262,7 +263,5 @@ const DEAD_END: Record<Exclude<HintRefusal, PuzzleDeadEnd>, boolean> = {
 /** Whether `refusal` says the position is a dead end. A sentence that is no
  * kind's was made by {@link markedDeadEnd}, since the type admits no other. */
 export function isDeadEnd(refusal: HintRefusal): boolean {
-  return Object.hasOwn(DEAD_END, refusal)
-    ? DEAD_END[refusal as keyof typeof DEAD_END]
-    : true;
+  return entryOf(DEAD_END, refusal) ?? true;
 }

@@ -3,6 +3,7 @@
 import { gridText } from "../../board/grid-text.ts";
 import {
   type DiscsDraw,
+  type DiscsDrawState,
   discsColors,
   newDiscsDrawState,
   numberedDiscsColors,
@@ -23,7 +24,7 @@ function numbersText(
   return gridText(w, h, (x, y) => text[y * w + x].padStart(wide), { across: " " });
 }
 
-export const discsDrawing: DrawingKind<DiscsDraw> = (draw, game) => {
+export const discsDrawing: DrawingKind<DiscsDraw, DiscsDrawState> = (draw, game) => {
   const { layer, hole, numbered, jumps } = draw.discs;
   return {
     ...onGrid(game),

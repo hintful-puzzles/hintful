@@ -7,6 +7,7 @@
  * cursor too, which opens where the log no longer plays.
  */
 
+import { isRecord } from "../../language/shapes.ts";
 import { isPlayed, type Played } from "../contract/played.ts";
 import { MOVE_UPGRADES, type MoveUpgrades, upgradeMove } from "./move-upgrades.ts";
 
@@ -98,8 +99,8 @@ export function encodeSave(envelope: SaveEnvelope): Uint8Array<ArrayBuffer> {
  * shape and cannot drift into blessing both.
  */
 function upgrade(value: unknown): unknown {
-  if (typeof value !== "object" || value === null) return value;
-  let v = value as Record<string, unknown>;
+  if (!isRecord(value)) return value;
+  let v = value;
   if (v["v"] === 1) {
     const { usedSolve, ...rest } = v;
     v = { ...rest, v: 2, cheated: usedSolve };
@@ -112,8 +113,8 @@ function isRestartList(value: unknown, moves: number): boolean {
   if (value === undefined) return true;
   if (!Array.isArray(value)) return false;
   return value.every((entry: unknown) => {
-    if (typeof entry !== "object" || entry === null) return false;
-    const { at, cheated, elapsed, hinted } = entry as Record<string, unknown>;
+    if (!isRecord(entry)) return false;
+    const { at, cheated, elapsed, hinted } = entry;
     return (
       typeof at === "number" &&
       Number.isInteger(at) &&
@@ -137,10 +138,9 @@ function isJoinedList(value: unknown, moves: number): boolean {
   );
 }
 
-function isSaveEnvelope(value: unknown): value is SaveEnvelope {
-  if (typeof value !== "object" || value === null) return false;
-  const v = value as Record<string, unknown>;
+function isSaveEnvelope(v: unknown): v is SaveEnvelope {
   return (
+    isRecord(v) &&
     v["v"] === 3 &&
     typeof v["puzzleId"] === "string" &&
     typeof v["params"] === "string" &&

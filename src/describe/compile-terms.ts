@@ -242,10 +242,8 @@ export function chainPin(bnd: Binder, scope: Scope, env: Env): Expr | null {
   if (bnd.kind !== "in" || bnd.where === null || !chainsKept(env)) return null;
   for (const c of fillConjuncts(bnd.where, scope, env)) {
     if (c.k !== "bin" || c.op !== "in") continue;
-    const ch = inlined(c.b, scope, env);
-    if (!keptChain(ch, env)) continue;
-    const [at] = (ch as Extract<Expr, { k: "call" }>).args;
-    if (at.k !== "name" || at.name !== bnd.name) continue;
+    const at = keptChain(inlined(c.b, scope, env), env);
+    if (at?.k !== "name" || at.name !== bnd.name) continue;
     const reads = new Set<string>();
     freeNames(c.a, reads, new Set());
     if (!reads.has(bnd.name)) return c.a;
@@ -736,9 +734,11 @@ export const SIGHT_BENT: ReadonlyMap<string, string> = new Map([
   ["sight_exit", "exit"],
 ]);
 
-/** Whether `e` is a chain the marks keep. */
-export const keptChain = (e: Expr, env: Env): boolean =>
-  e.k === "call" && e.fn === "chain" && e.args.length === 1 && chainsKept(env);
+/** The cell whose chain `e` is, where the marks keep it. */
+export const keptChain = (e: Expr, env: Env): Expr | null =>
+  e.k === "call" && e.fn === "chain" && e.args.length === 1 && chainsKept(env)
+    ? e.args[0]
+    : null;
 
 // --- a definition that reads itself -----------------------------------------
 

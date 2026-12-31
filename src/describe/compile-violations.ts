@@ -1062,8 +1062,9 @@ class Check {
       // Each sure member of A and B must reach the others through the
       // possible members of E: Spokes' hubs joined by lines.
       const [mustE, mayE, wholeE] = E;
-      const ends = [join.A, join.B].map((s) => this.sureAndMaybe(s, scope));
-      const [A, B] = ends as [[string, string, string], [string, string, string]];
+      const A = this.sureAndMaybe(join.A, scope);
+      const B = this.sureAndMaybe(join.B, scope);
+      if (A === null || B === null) return null;
       this.env.used.add("apartThrough");
       const need = Out.fresh("_nd");
       const w = Out.fresh("_ap");
@@ -1167,9 +1168,8 @@ class Check {
   private matchedVerdict(e: Expr, scope: Scope, r: string): string | null {
     if (e.k !== "call" || e.fn !== "matched") return null;
     const { out } = this;
-    const sides = e.args.map((a) => this.sureAndMaybe(a, scope));
-    if (sides.length === 2 && sides[0] !== null && sides[1] !== null) {
-      const [A, B] = sides as [[string, string, string], [string, string, string]];
+    const [A = null, B = null] = e.args.map((a) => this.sureAndMaybe(a, scope));
+    if (e.args.length === 2 && A !== null && B !== null) {
       this.env.used.add("unmatched");
       this.env.used.add("matched");
       const w = Out.fresh("_um");

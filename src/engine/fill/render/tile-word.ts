@@ -4,7 +4,7 @@
  * change to what a tile shows is a change to this file's shape.
  */
 
-import type { Rect } from "../../contract/types.ts";
+import type { Rect, WinTone } from "../../contract/types.ts";
 import type { Breach } from "./layers/breaches.ts";
 import type { ShownClue } from "./layers/numbers.ts";
 
@@ -23,6 +23,8 @@ export const CURSOR = 1 << 19;
  * point, Enter or Space armed it for an arrow key (`FillUi.armed`). */
 export const ARMED = 1 << 20;
 export const TONE_SHIFT = 21;
+/** The win flash's tone, in the word's two bits of it. */
+export const toneOf = (word: number): WinTone => ((word >> TONE_SHIFT) & 3) as WinTone;
 /** The links from this cell, a bit a direction (up, right, down, left). */
 export const LINK_SHIFT = 23;
 /** The links from this cell found to be mistakes. */

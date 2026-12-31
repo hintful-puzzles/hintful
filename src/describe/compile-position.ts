@@ -198,10 +198,10 @@ function playBody(
       // Each layer's term, written at place `at` of it.
       const write = (sc: Map<string, Val> | ReadonlyMap<string, Val>, at: string) => {
         for (const [layer, src] of Object.entries(assign)) {
-          if (layer === "for" || src === undefined) continue;
+          if (!isTree(src)) continue;
           const sort = needAt(env.position, layer, "the layer");
           env.carrying = sort.carried ? layer : null;
-          const t = compileExpr(src as Expr, sc, env, pl);
+          const t = compileExpr(src, sc, env, pl);
           env.carrying = null;
           let code = t.code;
           if (sort.open && t.sort.k === "int") {

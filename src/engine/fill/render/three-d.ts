@@ -13,7 +13,7 @@ import { drawMistake } from "../../render/draw.ts";
 import { hatchPeriod } from "../../render/hatch.ts";
 import { pencilIndicatorBox } from "../../render/pencil-indicator.ts";
 import { drawSides, RECEIVED_FROM, topFace } from "../../render/raised.ts";
-import { type WinTone, winSlot } from "../../render/win-wave.ts";
+import { winSlot } from "../../render/win-wave.ts";
 import type { FillBoard } from "../board.ts";
 import { drawCellBackground, highlightFill } from "../note-taking-cell.ts";
 import type { GridDrawState } from "../render.ts";
@@ -30,7 +30,7 @@ import {
   RAISED,
   type RaisedAt,
   type TileWords,
-  TONE_SHIFT,
+  toneOf,
 } from "./tile-word.ts";
 
 /**
@@ -52,7 +52,7 @@ export function paintRaised(
   const ts = tile.w;
   const v = word & 0xff;
   const face = topFace(tile, v, top);
-  const tone = ((word >> TONE_SHIFT) & 3) as WinTone;
+  const tone = toneOf(word);
   const highlight = highlightOf(cx.pal.washesCursor, word, noteWord);
   const surface = tone ? winSlot(tone) : word & FIXED ? COL_GIVEN : COL_CELL;
   drawSides(dr, tile, face, highlightFill(highlight, COL_HIGHLIGHT, surface), COL_INK);

@@ -4,11 +4,12 @@
  */
 
 import { boxedGridText } from "../board/grid-text.ts";
+import { entryOf } from "../contract/entry-of.ts";
 import {
   EDGE_VALUE_PAINTERS,
   type EdgeValuePainter,
-  type EdgeValuePainterName,
 } from "../render/pieces/edge-value.ts";
+import type { ValuePainterName } from "../render/pieces/index.ts";
 import { clueAt, listAt, perPlace } from "../solve/describe-runtime.ts";
 import type { AnswerReading } from "./answer.ts";
 import type { FillBoard } from "./board.ts";
@@ -22,7 +23,11 @@ import { marginClueAt } from "./value-margin.ts";
 
 /** The name of the edge painter value `v` is drawn by: its `paint`, or the
  * arrow its way round where the board's lines run one way. */
-export function edgePaintOf(play: FillPlay, v: number, paint: string): string {
+export function edgePaintOf(
+  play: FillPlay,
+  v: number,
+  paint: ValuePainterName,
+): ValuePainterName {
   if (play.trace?.back === undefined || !isLineValue(play, v)) return paint;
   return v === play.primary ? "arrow" : "arrowBack";
 }
@@ -32,9 +37,9 @@ export function edgeTextOf(play: FillPlay): Readonly<Record<number, EdgeValuePai
   return Object.fromEntries(
     Object.entries(play.values ?? {}).map(([v, { paint }]) => {
       const name = edgePaintOf(play, Number(v), paint);
-      if (!(name in EDGE_VALUE_PAINTERS))
-        throw new Error(`play: no edge painter ${name}`);
-      return [Number(v), EDGE_VALUE_PAINTERS[name as EdgeValuePainterName]];
+      const painter = entryOf<EdgeValuePainter>(EDGE_VALUE_PAINTERS, name);
+      if (painter === null) throw new Error(`play: no edge painter ${name}`);
+      return [Number(v), painter];
     }),
   );
 }

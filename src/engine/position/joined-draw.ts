@@ -122,10 +122,9 @@ export function redrawJoined<P extends Layers, B, M>(
   waveSource: WaveSource | null,
   lost: (state: PositionState<Layers, unknown>) => boolean,
   dr: GameDrawing,
-  drawn: PositionDrawState,
+  ds: JoinedDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M>,
 ): void {
-  const ds = drawn as JoinedDrawState;
   const { state, ui, flash, hint, deadEnd } = frame;
   const { w, h } = state.board;
   const ts = ds.tileSize;

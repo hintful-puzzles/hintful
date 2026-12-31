@@ -499,11 +499,10 @@ const frameOf = (ts: number, w: number, h: number): Rect => ({
 export function followRender(
   module: FillRenderModule,
   input: FollowInput<FillDrawState>,
-): FillRender {
+): FillRender<FollowDrawState> {
   const rules = rulesOf(module);
 
-  const redraw = (dr: GameDrawing, base: FillDrawState, frame: FillFrame): void => {
-    const ds = base as FollowDrawState;
+  const redraw = (dr: GameDrawing, ds: FollowDrawState, frame: FillFrame): void => {
     const { state: board, ui, flash, hint, mistakes } = frame;
     const ts = ds.tileSize;
     const { w, h } = board;
@@ -563,7 +562,7 @@ export function followRender(
     newDrawState: (board, tileSize) => {
       const n = board.w * board.h;
       const hint = new OverlaySidecar(n);
-      const ds: FollowDrawState = {
+      return {
         tileSize,
         tiles: new TileCache(n, { words: 3, overlays: [hint] }),
         carried: newCarriedSprite(),
@@ -571,7 +570,6 @@ export function followRender(
         hint,
         route: false,
       };
-      return ds;
     },
     redraw,
   };

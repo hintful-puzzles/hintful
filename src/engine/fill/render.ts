@@ -199,19 +199,21 @@ export interface GridDrawState extends FillDrawState {
   readonly carried: CarriedSprite;
 }
 
-export interface FillRender {
+/** How a board is drawn, onto the draw state `Ds` it makes. */
+export interface FillRender<Ds extends FillDrawState = FillDrawState> {
   readonly preferredTileSize: number;
   computeSize(params: FillParams, tileSize: number): Size;
   colors(background: Color): Color[];
-  newDrawState(board: FillBoard, tileSize: number): FillDrawState;
-  redraw(dr: GameDrawing, ds: FillDrawState, frame: FillFrame): void;
+  newDrawState(board: FillBoard, tileSize: number): Ds;
+  redraw(dr: GameDrawing, ds: Ds, frame: FillFrame): void;
   /** The numbers on cells not yet done, for the status bar; without this the
    * board counts none. */
   numbersLeft?(board: FillBoard): number;
 }
 
 /** A renderer of a board typed into a square at a time. */
-export interface TypedRender extends FillRender {
+export interface TypedRender<Ds extends FillDrawState = FillDrawState>
+  extends FillRender<Ds> {
   /** How far in from the canvas's top and left the board's first cell lies. */
   origin(tileSize: number, board: FillBoard): number;
   /** The palette slot of value `v`'s key (`swatchOf`), `null` where its
@@ -221,9 +223,8 @@ export interface TypedRender extends FillRender {
 
 /** The renderer of the shared grid, and what the input of a board drawn on it
  * reads of where things are. */
-export interface GridRender extends TypedRender {
-  newDrawState(board: FillBoard, tileSize: number): GridDrawState;
-  redraw(dr: GameDrawing, ds: GridDrawState, frame: FillFrame): void;
+export interface GridRender<Ds extends GridDrawState = GridDrawState>
+  extends TypedRender<Ds> {
   numbersLeft(board: FillBoard): number;
   /** The space between two cells, 0 on a board without gaps. */
   gap(tileSize: number): number;

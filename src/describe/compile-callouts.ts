@@ -62,7 +62,11 @@ function checkWords(where: string, callout: CalloutJson): void {
  * by `read`; each set's sort of element is kept in `sorts`. */
 function markFields(
   where: string,
-  callout: { readonly marks: Partial<Record<(typeof ROLES)[number], object>> },
+  callout: {
+    readonly marks: Partial<
+      Record<(typeof ROLES)[number], Readonly<Record<string, Expr>>>
+    >;
+  },
   sorts: Record<string, Record<string, string>>,
   read: (role: string, name: string, src: Expr) => Val,
 ): string[] {
@@ -70,7 +74,7 @@ function markFields(
   return roles.map((role) => {
     sorts[role] = {};
     const sets = Object.entries(callout.marks[role] ?? {}).map(([name, src]) => {
-      const v = read(role, name, src as Expr);
+      const v = read(role, name, src);
       const of = v.sort.k === "set" ? v.sort.of : null;
       if (of?.k !== "elem")
         throw new CompileError(

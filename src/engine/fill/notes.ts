@@ -7,6 +7,7 @@
  * (`docs/hints-candidates.md` § "Persist, populate, and the moves").
  */
 
+import { isRecord } from "../../language/shapes.ts";
 import { CellMarks } from "../solve/cell-marks.ts";
 import {
   type FillBoard,
@@ -60,10 +61,7 @@ function isSetCells(move: unknown): move is SetCellsMove {
 const areMarks = (marks: unknown): boolean =>
   Array.isArray(marks) &&
   marks.every(
-    (k) =>
-      typeof k === "object" &&
-      k !== null &&
-      ["x", "y", "n"].every((f) => Number.isInteger((k as Record<string, unknown>)[f])),
+    (k) => isRecord(k) && ["x", "y", "n"].every((f) => Number.isInteger(k[f])),
   );
 
 /** Whether `move` has a note-taking cell's move's shape, as a save holds it. */

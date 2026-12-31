@@ -8,6 +8,7 @@
  * alone.
  */
 
+import { entryOf } from "../../engine/contract/entry-of.ts";
 import { kindsByFirstKey } from "../../engine/contract/kinds.ts";
 import type { PositionSegmentKey } from "../../engine/position/desc.ts";
 import { CompileError } from "../compile-sorts.ts";
@@ -79,9 +80,7 @@ function checkMark(
   applied: PlanningJson,
 ): void {
   const where = `id: values of ${s.values}, marked by ${layer}`;
-  const marker = Object.hasOwn(applied.position, layer)
-    ? applied.position[layer]
-    : null;
+  const marker = entryOf(applied.position, layer);
   if (marker === null || !isBit(marker) || !states(marker.once ?? null, "1"))
     throw new CompileError(`${where}, no layer of 0 and 1 that is 1 once`);
   const place = s.letters?.[of];
@@ -99,7 +98,7 @@ function checkTable(
 ): void {
   const where = `id: table of ${s.table.join(", ")}`;
   const sets = s.table.map((name) => {
-    const layer = Object.hasOwn(applied.position, name) ? applied.position[name] : null;
+    const layer = entryOf(applied.position, name);
     if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
       throw new CompileError(`${where}, ${name} no layer of a value a cell`);
     const domain = layer.domain;
@@ -194,7 +193,7 @@ const relationIn = (applied: PlanningJson, name: string): boolean =>
   Object.hasOwn(applied.space.relations ?? {}, name);
 
 function checkOnce(at: string, applied: PlanningJson): void {
-  const layer = Object.hasOwn(applied.position, at) ? applied.position[at] : null;
+  const layer = entryOf(applied.position, at);
   if (layer === null || !isBit(layer) || !states(layer.once ?? null, "1"))
     throw new CompileError(`id: at ${at}, no layer of 0 and 1 that is 1 once`);
 }
@@ -215,7 +214,7 @@ function checkSticks(s: SegmentOf<"sticks">, applied: PlanningJson): void {
 
 /** Refuses a blank layer that cannot be all 0, or all 1 where it starts so. */
 function checkBlank({ blank, start }: SegmentOf<"blank">, applied: PlanningJson): void {
-  const layer = Object.hasOwn(applied.position, blank) ? applied.position[blank] : null;
+  const layer = entryOf(applied.position, blank);
   // A layer over faces of a size: 0 on each.
   const onFaces =
     layer?.over === "faces" &&
@@ -249,7 +248,7 @@ function checkNumber({ number }: SegmentOf<"number">, applied: PlanningJson): vo
 /** Refuses a bits segment of neither a 0-or-1 layer nor a relation, or of
  * both. */
 function checkBits(bits: string, applied: PlanningJson): void {
-  const layer = Object.hasOwn(applied.position, bits) ? applied.position[bits] : null;
+  const layer = entryOf(applied.position, bits);
   if (layer === null && !relationIn(applied, bits))
     throw new CompileError(`id: no layer or relation ${bits}`);
   if (layer !== null && relationIn(applied, bits))
@@ -316,7 +315,7 @@ function checkOnList({ applied }: IdCheck): void {
  * cell, or values that repeat on a board that deals nothing more. */
 function checkList(seg: SegmentOf<"list">, { applied, turning }: IdCheck): void {
   const { relations = {}, tables = {} } = applied.space;
-  if (!mayRepeat(applied.position[seg.list]))
+  if (!mayRepeat(entryOf(applied.position, seg.list)))
     everyCellFrom("id: list of", seg.list, applied);
   else if (Object.keys({ ...relations, ...tables }).length > 0)
     // The reader has only the sizes to build the finished board from.
@@ -426,7 +425,7 @@ const SEGMENTS: {
     check: checkList,
     read: ({ turned: letters, ...seg }, { applied, turning }) => ({
       ...seg,
-      ...(mayRepeat(applied.position[seg.list])
+      ...(mayRepeat(entryOf(applied.position, seg.list))
         ? {}
         : { from: everyCellFrom("id: list of", seg.list, applied) }),
       ...(letters === undefined || turning === null

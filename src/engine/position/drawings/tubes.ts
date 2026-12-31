@@ -10,6 +10,7 @@ import {
   type OwnColors,
   redrawTubes,
   type TubesDraw,
+  type TubesDrawState,
   tubesColors,
   tubesMoveTime,
 } from "../tubes-draw.ts";
@@ -58,7 +59,7 @@ function ownColorsOf({ tubes }: TubesDraw, { viewsOf }: DrawnGame): OwnColors | 
   };
 }
 
-export const tubesDrawing: DrawingKind<TubesDraw> = (draw, game) => {
+export const tubesDrawing: DrawingKind<TubesDraw, TubesDrawState> = (draw, game) => {
   const ownColors = ownColorsOf(draw, game);
   return {
     // A pour flies from its tube to the other.

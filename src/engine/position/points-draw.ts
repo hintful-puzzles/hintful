@@ -208,10 +208,9 @@ export function redrawPoints<P extends Layers, B, M>(
   { points: draw }: PointsDraw,
   stepOf: PointsStepOf,
   dr: GameDrawing,
-  base: PositionDrawState,
+  ds: PointsDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M>,
 ): void {
-  const ds = base as PointsDrawState;
   const { prev, state: s, ui, animTime, dir, flash, hint } = frame;
   const inHand = POINTS.peek(ui);
   const n = s.board.w;

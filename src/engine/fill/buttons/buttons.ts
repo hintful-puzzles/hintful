@@ -6,6 +6,7 @@
  */
 
 import { passed } from "../../board/plane.ts";
+import { entryOf } from "../../contract/entry-of.ts";
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
 import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
@@ -46,7 +47,7 @@ import {
   type TargetVerbs,
   type VerbKey,
 } from "../../input/target-verb.ts";
-import { PAINTERS } from "../../render/pieces/index.ts";
+import { PAINTERS, type Painter } from "../../render/pieces/index.ts";
 import { clueAt, hexShift, inHexagon } from "../../solve/describe-runtime.ts";
 import { type AimInput, aimDragSays, aimInput, aimRules } from "../aim-drag.ts";
 import type { FillBoard, FillModule } from "../board.ts";
@@ -70,12 +71,12 @@ import { clicking, elementAt, setting, taken } from "./verbs.ts";
 
 /** Whether the painter named `paint` draws one of a pair of alike pieces. */
 const paired = (paint: string): boolean =>
-  paint in PAINTERS && PAINTERS[paint as keyof typeof PAINTERS].pair !== undefined;
+  entryOf<Painter>(PAINTERS, paint)?.pair !== undefined;
 
 /** The line the painter named `paint` runs along, where it draws a line
  * through its cell. */
 const axisOf = (paint: string): "row" | "column" | null =>
-  paint in PAINTERS ? (PAINTERS[paint as keyof typeof PAINTERS].axis ?? null) : null;
+  entryOf<Painter>(PAINTERS, paint)?.axis ?? null;
 
 /** A board played with the two buttons, each placing a value. */
 export type ButtonPlay = TwoValued & Required<Pick<FillPlay, "values">>;

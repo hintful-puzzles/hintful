@@ -6,6 +6,8 @@
  * its body reaches needs no precedence rule.
  */
 
+import { isRecord } from "../language/shapes.ts";
+
 export type Expr =
   | { k: "num"; v: number }
   | { k: "name"; name: string }
@@ -568,13 +570,12 @@ const KINDS: Readonly<Record<Expr["k"], true>> = {
 /** Whether `x` is a parsed formula, where it may also be a map of them by
  * tier, sort or term: told by its shape, since a map may name an entry `k`. */
 export function isTree(x: unknown): x is Expr {
-  if (typeof x !== "object" || x === null) return false;
-  const node = x as Record<string, unknown>;
-  const { k } = node;
+  if (!isRecord(x)) return false;
+  const { k } = x;
   if (typeof k !== "string" || !Object.hasOwn(KINDS, k)) return false;
-  if (k === "num") return typeof node["v"] === "number";
-  if (k === "name") return typeof node["name"] === "string";
-  return Object.values(node).some((v) => typeof v === "object" && v !== null);
+  if (k === "num") return typeof x["v"] === "number";
+  if (k === "name") return typeof x["name"] === "string";
+  return Object.values(x).some((v) => typeof v === "object" && v !== null);
 }
 
 /** Whether two trees state the same. */

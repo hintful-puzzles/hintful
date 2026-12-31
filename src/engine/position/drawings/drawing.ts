@@ -110,8 +110,8 @@ export interface Speech {
   readonly follows?: true;
 }
 
-/** How a board looks. */
-interface Look {
+/** How a board looks, painted onto the draw state `Ds` it makes. */
+interface Look<Ds extends PositionDrawState> {
   /** How long a move takes to show on `board`, from `was` to `now` through
    * the positions `via` a line passed: `dir` negative where `now` is the
    * earlier, an undo's. */
@@ -126,16 +126,17 @@ interface Look {
   readonly returnTime?: number;
   readonly paletteScheme?: Partial<PaletteScheme>;
   colors(background: Color): Color[];
-  newDrawState(size: Size, tileSize: number): PositionDrawState;
+  newDrawState(size: Size, tileSize: number): Ds;
   redraw(
     dr: GameDrawing,
-    ds: PositionDrawState,
+    ds: Ds,
     frame: Frame<DrawnState, PositionUi, unknown, unknown, Wait>,
   ): void;
 }
 
 /** A drawing made for one game. */
-export interface Drawing extends Look {
+export interface Drawing<Ds extends PositionDrawState = PositionDrawState>
+  extends Look<Ds> {
   /** The board as plain text; `null` on a board that lies on no rows. */
   text(s: DrawnState, lost: boolean): string | null;
   size(p: BoardParams, tileSize: number): Size;
@@ -174,8 +175,12 @@ export interface Drawing extends Look {
   checkColors?(bounds: () => Readonly<Record<string, readonly [number, number]>>): void;
 }
 
-/** The drawing of kind `D`, made for a game that states `draw`. */
-export type DrawingKind<D> = (draw: D, game: DrawnGame) => Drawing;
+/** The drawing of kind `D`, made for a game that states `draw`: its `redraw`
+ * is given what its `newDrawState` makes. */
+export type DrawingKind<D, Ds extends PositionDrawState = PositionDrawState> = (
+  draw: D,
+  game: DrawnGame,
+) => Drawing<Ds>;
 
 /** A step's cells as the grid's squares, and a value as its number. */
 export const SQUARES: Speech = {

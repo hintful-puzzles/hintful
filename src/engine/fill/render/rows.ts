@@ -62,7 +62,7 @@ interface RowDrawState extends GridDrawState {
   readonly indicator: PencilIndicatorCache;
 }
 
-export interface RowRender extends GridRender {
+export interface RowRender extends GridRender<RowDrawState> {
   rowPress(board: FillBoard, ds: FillDrawState, p: Point): RowPress;
   /** Where rows are scored by place, each value's key as its best mark in any
    * row draws it; a value not yet written has none. */
@@ -221,7 +221,7 @@ export function rowRender(
     rowBand: (b, ds) => bandOf(rx, ds.tileSize, rowLimit(rows, b)),
     keyStatus: (b) => keyStatusOf(rx, b),
     rowPress: (b, ds, p) => rowPressOf(rx, b, ds, p),
-    redraw: (dr, ds, frame) => redrawRows(rx, dr, ds as RowDrawState, frame),
+    redraw: (dr, ds, frame) => redrawRows(rx, dr, ds, frame),
   };
 }
 

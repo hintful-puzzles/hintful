@@ -5,6 +5,7 @@
  * and what the status bar and the mistake check read.
  */
 
+import { entryOf } from "../engine/contract/entry-of.ts";
 import { compileExpr } from "./compile-expr.ts";
 import { body, bound, param } from "./compile-position-code.ts";
 import { CompileError, type Env, expect, moduleJson } from "./compile-sorts.ts";
@@ -137,10 +138,8 @@ function checkStatusBar(
       "play counted: names the moves counted where some weigh 0, and only there, and the status bar counts them",
     );
   if (score !== undefined) {
-    const layer = Object.hasOwn(applied.position, score)
-      ? applied.position[score]
-      : undefined;
-    if (layer === undefined || !isCount(layer))
+    const layer = entryOf(applied.position, score);
+    if (layer === null || !isCount(layer))
       throw new CompileError(`play score: ${score} is no count over the board`);
   }
 }

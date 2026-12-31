@@ -16,6 +16,7 @@ import {
   stripModifiers,
 } from "../input/pointer.ts";
 import type { EdgePainterName } from "../render/pieces/edge.ts";
+import type { PainterName, ValuePainterName } from "../render/pieces/index.ts";
 import type { CandidateReading } from "./candidates/candidate-hint.ts";
 import type { LampsSays } from "./lamps/hint.ts";
 import type { NotesMode } from "./note-taking-cell.ts";
@@ -33,7 +34,7 @@ export interface PlayValue {
   /** A cell's value's text; a value on an edge has none, its painter
    * printing it (`EDGE_VALUE_PAINTERS`). */
   readonly glyph?: string;
-  readonly paint: string;
+  readonly paint: ValuePainterName;
 }
 
 /** A wash the player switches on and off (`FillPlay.highlights`): the
@@ -70,7 +71,7 @@ export interface FillPlay {
     readonly letters?: true | string;
     readonly empty?: { readonly ball: string };
     readonly pictures?: {
-      readonly paint: Readonly<Record<number, string>>;
+      readonly paint: Readonly<Record<number, PainterName>>;
       readonly names: Readonly<Record<number, string>>;
       readonly pref?: { readonly kw: string; readonly name: string };
       /** `L` numbers each piece with its value's numeral, and `L` again takes
@@ -147,7 +148,9 @@ export interface FillPlay {
   /** The values the player places, by the description's value. */
   readonly values?: Readonly<Record<number, PlayValue>>;
   /** The values only the deal places, a fixed cell's. */
-  readonly given?: Readonly<Record<number, Pick<PlayValue, "glyph" | "paint">>>;
+  readonly given?: Readonly<
+    Record<number, { readonly glyph: string; readonly paint: PainterName }>
+  >;
   /** The left button's value. */
   readonly primary?: number;
   /** The right button's, which rules a cell out. */

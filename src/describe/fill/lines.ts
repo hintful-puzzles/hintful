@@ -3,6 +3,7 @@
  * square to square, and marks on the squares beside them.
  */
 
+import { entryOf } from "../../engine/contract/entry-of.ts";
 import { need } from "../../engine/contract/need.ts";
 import { slotsOf } from "../../engine/hint/stated-clauses.ts";
 import {
@@ -57,8 +58,7 @@ function checkTakes(json: DescriptionJson, p: PlayJson): void {
   const paint = (v?: number) => (v === undefined ? undefined : p.values?.[v]?.paint);
   if (
     json.answer.value.sort !== "edge" ||
-    !(EDGE_VALUE_PAINTERS as Record<string, EdgeValuePainter>)[paint(p.primary) ?? ""]
-      ?.joins ||
+    !entryOf<EdgeValuePainter>(EDGE_VALUE_PAINTERS, paint(p.primary) ?? "")?.joins ||
     paint(p.secondary) !== "cross" ||
     p.blank !== p.secondary
   )

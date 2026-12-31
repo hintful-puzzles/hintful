@@ -8,10 +8,11 @@
  */
 
 import type { ColorWord } from "../contract/color-word.ts";
+import { entryOf } from "../contract/entry-of.ts";
 import { sizeChoices } from "../game-id/settings/settings.ts";
 import { digitKeyCode } from "../input/key-labels.ts";
 import { digitOf, stripModifiers } from "../input/pointer.ts";
-import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
+import { PAINTERS, type Painter } from "../render/pieces/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import { arrowText } from "./arrow-clue.ts";
 import type { FillModule } from "./board.ts";
@@ -268,26 +269,32 @@ export function spokenOf(
     const said = glyphs.say(v);
     const name = paint?.[v];
     const word =
-      name !== undefined && name in PAINTERS
-        ? PAINTERS[name as PainterName].word
-        : undefined;
+      name === undefined ? undefined : entryOf<Painter>(PAINTERS, name)?.word;
     return word?.light === said ? word : said;
   };
 }
 
 /** On a board of numbers whose every piece the player places points
  * (`Painter.points`), the way each points, by value; `null` on any other
- * board. A value only the deal places (Rome's goal) is no player's. */
-export function waysOf(
-  module: Pick<FillModule, "play">,
-): ReadonlyMap<number, readonly [number, number]> | null {
-  const paint = module.play?.numbers?.pictures?.paint;
+ * board. A value only the deal places (Rome's goal) is no player's. The
+ * compiler asks it of a `play` whose painters it has yet to check. */
+export function waysOf({
+  play,
+}: {
+  readonly play?: {
+    readonly numbers?: {
+      readonly pictures?: { readonly paint: Readonly<Record<number, string>> };
+    };
+    readonly given?: Readonly<Record<number, unknown>>;
+  };
+}): ReadonlyMap<number, readonly [number, number]> | null {
+  const paint = play?.numbers?.pictures?.paint;
   if (paint === undefined) return null;
-  const given = module.play?.given ?? {};
+  const given = play?.given ?? {};
   const ways = new Map<number, readonly [number, number]>();
   for (const [v, name] of Object.entries(paint)) {
     if (given[Number(v)] !== undefined) continue;
-    const points = name in PAINTERS ? PAINTERS[name as PainterName].points : undefined;
+    const points = entryOf<Painter>(PAINTERS, name)?.points;
     if (points === undefined) return null;
     ways.set(Number(v), points);
   }

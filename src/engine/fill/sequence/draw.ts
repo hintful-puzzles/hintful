@@ -194,7 +194,7 @@ interface SequenceDrawState extends FillDrawState {
   readonly drawnKeys: string[];
 }
 
-export interface SequenceRender extends FillRender {
+export interface SequenceRender extends FillRender<SequenceDrawState> {
   /** The layout of board `b` at tile size `ts`. */
   layout(b: FillBoard, ts: number): SequenceLayout;
 }
@@ -821,8 +821,7 @@ export function sequenceRender(module: FillRenderModule): SequenceRender {
     };
   };
 
-  const redraw = (dr: GameDrawing, base: FillDrawState, frame: FillFrame): void => {
-    const ds = base as SequenceDrawState;
+  const redraw = (dr: GameDrawing, ds: SequenceDrawState, frame: FillFrame): void => {
     const scene = sceneOf(dr, ds, frame, {
       module,
       rules,
@@ -841,14 +840,11 @@ export function sequenceRender(module: FillRenderModule): SequenceRender {
     },
     colors,
     layout: (b, ts) => facts(b, ts).layout,
-    newDrawState: (board, tileSize) => {
-      const ds: SequenceDrawState = {
-        tileSize,
-        sequence: facts(board, tileSize),
-        drawnKeys: [],
-      };
-      return ds;
-    },
+    newDrawState: (board, tileSize) => ({
+      tileSize,
+      sequence: facts(board, tileSize),
+      drawnKeys: [],
+    }),
     redraw,
   };
 }

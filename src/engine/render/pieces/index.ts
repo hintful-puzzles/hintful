@@ -5,6 +5,7 @@ import { arrowDown, arrowLeft, arrowRight, arrowUp, goal } from "./arrow.ts";
 import { across, down } from "./bar.ts";
 import { ground, tent, tree } from "./camp.ts";
 import { falling, rising } from "./diagonal.ts";
+import type { EdgeValuePainterName } from "./edge-value.ts";
 import { flag } from "./flag.ts";
 import { hull, sea } from "./fleet.ts";
 import { pink, teal, violet, yellow } from "./four.ts";
@@ -79,5 +80,9 @@ export const PAINTERS = {
 } as const satisfies Record<string, Painter>;
 
 export type PainterName = keyof typeof PAINTERS;
+
+/** What a value the player places may be painted by: one on a square, or one
+ * on an edge. */
+export type ValuePainterName = PainterName | EdgeValuePainterName;
 
 export type { Painter } from "./painter.ts";

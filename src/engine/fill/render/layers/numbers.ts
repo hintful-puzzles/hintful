@@ -32,7 +32,7 @@ import {
   NUMBER_INK_BITS,
   NUMBER_INK_SHIFT,
   NUMBER_UNDER,
-  TONE_SHIFT,
+  toneOf,
 } from "../tile-word.ts";
 import {
   CHAIN_FIELD,
@@ -314,7 +314,7 @@ export function paintNumber(
       : full;
   // A number stands on a piece: its cell's, or one over an edge's squares.
   // A covering mark lit by the flash is no longer dark.
-  const onEdge = darkEdge(pal, edgeWord) && ((word >> TONE_SHIFT) & 3) === 0;
+  const onEdge = darkEdge(pal, edgeWord) && toneOf(word) === 0;
   const covered = piece !== null || onEdge;
   const dark = piece?.painter.dark === true || onEdge;
   let color = dark ? pal.COL_NUMBER_LIGHT : COL_INK;
