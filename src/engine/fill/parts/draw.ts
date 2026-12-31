@@ -26,6 +26,7 @@ import { CELL, NOTE, type StepMarks, stepMarks } from "../../contract/hint-words
 import type { DrawTextOptions, Point, Rect } from "../../contract/types.ts";
 import { drawStrike, glyphFont } from "../../render/draw.ts";
 import { liveErrors } from "../../render/live-errors.ts";
+import type { PencilIndicatorCache } from "../../render/pencil-indicator.ts";
 import {
   pencilIndicatorBox,
   pencilIndicatorCanvas,
@@ -41,12 +42,13 @@ import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
 import { encodeDesc } from "../desc.ts";
 import { pointerHolds } from "../extras.ts";
 import type { FillParams } from "../game-id.ts";
-import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import {
   type CarriedLook,
+  type CarriedSprite,
   carriedLook,
   drawCarried,
   eraseCarried,
+  newCarriedSprite,
 } from "../render/carried.ts";
 import {
   COL_ERRTEXT,
@@ -67,7 +69,7 @@ import {
   TOP,
 } from "../render/parts-geometry.ts";
 import type { FillRenderModule } from "../render/setup.ts";
-import type { FillDrawState, FillFrame, FillLook, FillRender } from "../render.ts";
+import type { FillDrawState, FillFrame, FillLook, TypedRender } from "../render.ts";
 import type { PartsSpace } from "./parts.ts";
 import { partsUi } from "./ui.ts";
 
@@ -338,6 +340,14 @@ interface PartsSquare {
   readonly rings: readonly PartRing[];
 }
 
+interface PartsDrawState extends FillDrawState, PencilIndicatorCache {
+  readonly tiles: TileCache;
+  readonly carried: CarriedSprite;
+  /** The rings each square was last drawn with, which no tile word holds: a
+   * ring reaches squares outside its part. */
+  readonly ringKeys: string[];
+}
+
 /** What a redraw reads, made once a board of parts. */
 interface PartsContext {
   readonly look: PartsLook;
@@ -345,16 +355,13 @@ interface PartsContext {
   /** What the pointer holds. */
   readonly heldBy: ReturnType<typeof pointerHolds>;
   readonly geometryOf: (b: FillBoard) => PartsGeometry;
-  /** Per draw state, the rings each square was last drawn with, which no
-   * tile word holds: a ring reaches squares outside its part. */
-  readonly drawnRings: WeakMap<FillDrawState, string[]>;
 }
 
 export function partsRender(
   module: FillRenderModule,
   look: FillLook,
   geometryOf: (b: FillBoard) => PartsGeometry,
-): FillRender {
+): TypedRender {
   const { play } = look;
   const pal = fillPalette(play, { numbered: false, walled: false, onEdges: false });
   const c: PartsContext = {
@@ -367,22 +374,26 @@ export function partsRender(
     rules: rulesOf(module),
     heldBy: pointerHolds(play),
     geometryOf,
-    drawnRings: new WeakMap(),
   };
   return {
     preferredTileSize: PREFERRED_TILE_SIZE,
     origin,
-    gap: () => 0,
     computeSize: partsCanvas,
     colors: pal.colors,
     newDrawState: (b, tileSize) => {
       const g = geometryOf(b);
       if (b.pencil !== null && pal.byValue.size > NOTED)
         throw new Error(`parts: a square's notes have room for ${NOTED} values`);
-      return bareDrawState(tileSize, new TileCache(g.w * g.h, { words: 3 }));
+      const ds: PartsDrawState = {
+        tileSize,
+        tiles: new TileCache(g.w * g.h, { words: 3 }),
+        carried: newCarriedSprite(),
+        pencilModeShown: null,
+        ringKeys: new Array<string>(g.w * g.h).fill(""),
+      };
+      return ds;
     },
-    redraw: (dr, ds, frame) => redrawParts(c, dr, ds, frame),
-    ...NO_MARGINS,
+    redraw: (dr, ds: PartsDrawState, frame) => redrawParts(c, dr, ds, frame),
     keySwatch: (v) => swatchOf(pal.byValue, v),
   };
 }
@@ -390,14 +401,14 @@ export function partsRender(
 function redrawParts(
   c: PartsContext,
   dr: GameDrawing,
-  ds: FillDrawState,
+  ds: PartsDrawState,
   frame: FillFrame,
 ): void {
   const { state: b, ui, hint } = frame;
   const g = c.geometryOf(b);
   const { w, h, n } = g;
   const wh = w * h;
-  const ts = ds.tileSize;
+  const { tileSize: ts, ringKeys } = ds;
   const o = origin(ts);
   eraseCarried(dr, ds.carried, ts);
   if (ds.tiles.firstFrame())
@@ -408,12 +419,6 @@ function redrawParts(
   const errs = borderErrors(g, liveErrors(c.rules, b).pairs);
   const { role, struck, ringed } = hintRoles(stepMarks(hint), n, b.pencil !== null);
   const rings = ringed.map((p) => ringOf(g, p, ts, partsUi.of(ui).partNumbers));
-  let ringKeys = c.drawnRings.get(ds);
-  if (ringKeys === undefined) {
-    ringKeys = new Array<string>(wh).fill("");
-    c.drawnRings.set(ds, ringKeys);
-  }
-
   for (let s = 0; s < wh; s++) {
     const t = partAt(g, TOP, s);
     const u = partAt(g, BOTTOM, s);

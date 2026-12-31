@@ -23,7 +23,7 @@ export const sequence: FillMode = {
     );
     const { input } = board;
     return {
-      render: cx.decorate(board.render),
+      render: board.render,
       prefs: sequencePrefs,
       inputs: {
         interpretMove: input.interpretMove,

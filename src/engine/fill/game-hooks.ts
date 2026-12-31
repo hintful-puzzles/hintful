@@ -137,7 +137,11 @@ export function statusbarOf(
 ): Pick<FillGame, "statusParts"> {
   const { play, deal } = module;
   const extras = extraStatus(play);
-  const count = countOf(module, reading, numbersCounted ? render.numbersLeft : null);
+  const count = countOf(
+    module,
+    reading,
+    (numbersCounted && render.numbersLeft) || null,
+  );
   if (
     count === null &&
     play.status === undefined &&

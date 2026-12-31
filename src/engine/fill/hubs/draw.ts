@@ -50,7 +50,6 @@ import { elementAtPoint } from "../edge-target.ts";
 import type { FillTarget, FiringFillHint } from "../hint.ts";
 import { ASKED_EDGE } from "../marks.ts";
 import { type FillPlay, isLineValue } from "../play.ts";
-import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import type { FillDrawState, FillFrame, FillRender } from "../render.ts";
 import {
@@ -127,8 +126,10 @@ interface SpokeRing {
   readonly to: Point;
 }
 
-/** What the board keeps between frames beside the fill draw state. */
-interface HubsDraw {
+/** What the board keeps between frames. */
+interface HubsDrawState extends FillDrawState {
+  /** Per square, its hub as last drawn. */
+  readonly tiles: TileCache;
   /** The diagonal through each grid corner, its direction from the square
    * above and left plus {@link CORNER_WRONG} or {@link CORNER_HINT}. */
   readonly corners: TileCache;
@@ -220,27 +221,27 @@ function linesOf(word: number): number {
 const cursorSide = (cursorRadius: number): number => cursorRadius * 2 + 1;
 
 /** Put back what the cursor last covered. */
-function liftCursor(dr: GameDrawing, own: HubsDraw, cursorRadius: number): void {
-  if (own.saved === null) return;
+function liftCursor(dr: GameDrawing, ds: HubsDrawState, cursorRadius: number): void {
+  if (ds.saved === null) return;
   const side = cursorSide(cursorRadius);
-  const origin = { x: own.saved.x - cursorRadius, y: own.saved.y - cursorRadius };
-  dr.blitterLoad(own.blitter, origin);
+  const origin = { x: ds.saved.x - cursorRadius, y: ds.saved.y - cursorRadius };
+  dr.blitterLoad(ds.blitter, origin);
   dr.drawUpdate({ ...origin, w: side, h: side });
-  own.saved = null;
+  ds.saved = null;
 }
 
 /** Draw the cursor at `at`, keeping what it covers. */
 function dropCursor(
   dr: GameDrawing,
-  own: HubsDraw,
+  ds: HubsDrawState,
   cursorRadius: number,
   at: Point,
 ): void {
   const side = cursorSide(cursorRadius);
-  own.blitter ??= dr.blitterNew({ w: side, h: side });
+  ds.blitter ??= dr.blitterNew({ w: side, h: side });
   const origin = { x: at.x - cursorRadius, y: at.y - cursorRadius };
-  dr.blitterSave(own.blitter, origin);
-  own.saved = at;
+  dr.blitterSave(ds.blitter, origin);
+  ds.saved = at;
   drawRectCorners(dr, at.x, at.y, cursorRadius - 1, COL_PURPLE_CURSOR);
   dr.drawUpdate({ ...origin, w: side, h: side });
 }
@@ -249,19 +250,19 @@ function dropCursor(
  * check calls a mistake. Both ends of an edge drawn red repaint, so both
  * halves come out red. */
 function flagWrong(
-  own: HubsDraw,
+  ds: HubsDrawState,
   sp: GridSpace,
   crossing: Uint8Array,
   mistakes: readonly FillMistake[],
 ): void {
-  own.wrong.clear();
+  ds.wrong.clear();
   const flag = (e: number): void => {
     const a = sp.edgeEnds[2 * e];
     const z = sp.edgeEnds[2 * e + 1];
     for (let d = 0; d < 8; d++)
       if (edgeToward(sp, a, d) === e) {
-        own.wrong.add(a, 1 << d);
-        own.wrong.add(z, 1 << (d ^ 4));
+        ds.wrong.add(a, 1 << d);
+        ds.wrong.add(z, 1 << (d ^ 4));
       }
   };
   for (const e of sp.edges) if (crossing[e]) flag(e);
@@ -293,7 +294,7 @@ function digitsIn(
  * round the grid corner a diagonal crosses, which reaches into the corner's
  * other squares. */
 function spokeRing(
-  own: HubsDraw,
+  ds: HubsDrawState,
   w: number,
   hubs: Hubs,
   sp: GridSpace,
@@ -322,7 +323,7 @@ function spokeRing(
       [x0, y1],
       [x1, y0],
     ])
-      own.hint.add(oy * w + ox, cornerBit(cxr > ox, cyr > oy));
+      ds.hint.add(oy * w + ox, cornerBit(cxr > ox, cyr > oy));
     const box = { x: mid.x - half, y: mid.y - half, w: 2 * half, h: 2 * half };
     const avoid = digitsIn(w, hubs, sp, room, ts);
     return { box, clear: { enclose: [], avoid }, room, from, to };
@@ -352,7 +353,6 @@ interface HubsContext {
   readonly rules: ReturnType<typeof rulesOf>;
   /** The clue kind holding the hubs' numbers. */
   readonly kind: string;
-  readonly drawn: WeakMap<FillDrawState, HubsDraw>;
 }
 
 /** Where the board breaks a rule: per square whether its number can no
@@ -368,8 +368,7 @@ interface HubErrors {
  * rings, and what picks a hub's colors. */
 interface HubsPaint {
   readonly dr: GameDrawing;
-  readonly ds: FillDrawState;
-  readonly own: HubsDraw;
+  readonly ds: HubsDrawState;
   readonly hubs: Hubs;
   readonly w: number;
   readonly h: number;
@@ -393,39 +392,32 @@ export function hubsRender(module: FillRenderModule, play: FillPlay): FillRender
     play,
     rules: rulesOf(module),
     kind: play.hubs?.clue ?? "",
-    drawn: new WeakMap(),
   };
   return {
     preferredTileSize: PREFERRED_TILE_SIZE,
-    origin: () => 0,
-    gap: () => 0,
     computeSize: (p, ts) => ({ w: p.w * ts, h: p.h * ts }),
     colors,
     newDrawState: (b, tileSize) => {
       const n = b.w * b.h;
       const wrong = new OverlaySidecar(n);
       const hint = new OverlaySidecar(n);
-      const ds = bareDrawState(
+      const ds: HubsDrawState = {
         tileSize,
-        new TileCache(n, { words: 2, overlays: [wrong, hint] }),
-      );
-      c.drawn.set(ds, {
+        tiles: new TileCache(n, { words: 2, overlays: [wrong, hint] }),
         corners: new TileCache(n),
         wrong,
         hint,
         blitter: null,
         saved: null,
-      });
+      };
       return ds;
     },
-    ...NO_MARGINS,
     // A hub's number is done when it has that many lines.
     numbersLeft: (b) => {
       const { numbers, spokes } = hubsOf(module, b);
       return numbers.filter((n, c) => n > 0 && linesOf(spokes[c]) !== n).length;
     },
-    keySwatch: () => null,
-    redraw: (dr, ds, frame) => redrawHubs(c, dr, ds, frame),
+    redraw: (dr, ds: HubsDrawState, frame) => redrawHubs(c, dr, ds, frame),
   };
 }
 
@@ -453,11 +445,10 @@ function errorsOf(c: HubsContext, b: FillBoard): HubErrors {
 function redrawHubs(
   c: HubsContext,
   dr: GameDrawing,
-  ds: FillDrawState,
+  ds: HubsDrawState,
   frame: FillFrame,
 ): void {
   const { state: b, ui, flash, hint, mistakes } = frame;
-  const own = c.drawn.get(ds) as HubsDraw;
   const ts = ds.tileSize;
   const { w, h } = b;
   const sp = spaceOf(c.module, b);
@@ -465,7 +456,7 @@ function redrawHubs(
   const cursorRadius = Math.floor(ts * 0.2);
 
   // Lift the cursor before anything else redraws under it.
-  liftCursor(dr, own, cursorRadius);
+  liftCursor(dr, ds, cursorRadius);
 
   const shown = ui.cursor.visible && !flash.winning;
   const cx = Math.floor((ui.cursor.x + 1) / 3);
@@ -476,8 +467,8 @@ function redrawHubs(
   const radius = ts / 3.5;
   const errors = errorsOf(c, b);
 
-  flagWrong(own, sp, errors.crossing, mistakes ?? []);
-  const rings = hintRings(c.play, own, b, stepMarks(hint), {
+  flagWrong(ds, sp, errors.crossing, mistakes ?? []);
+  const rings = hintRings(c.play, ds, b, stepMarks(hint), {
     hubs,
     sp,
     targets: (hint?.highlights as FiringFillHint | undefined)?.targets ?? [],
@@ -487,7 +478,6 @@ function redrawHubs(
   const p: HubsPaint = {
     dr,
     ds,
-    own,
     hubs,
     w,
     h,
@@ -518,7 +508,7 @@ function redrawHubs(
   if (ts >= MIN_CORNER_TILE_SIZE) drawCorners(p);
 
   if (shown)
-    dropCursor(dr, own, cursorRadius, {
+    dropCursor(dr, ds, cursorRadius, {
       x: middleOf(cx, ts) + Math.trunc(cdx * ts * 0.4 * Math.SQRT1_2),
       y: middleOf(cy, ts) + Math.trunc(cdy * ts * 0.4 * Math.SQRT1_2),
     });
@@ -557,9 +547,9 @@ function ringRuledDots(
   tile: Rect,
   digitBox: Rect,
 ): void {
-  const { dr, hubs, own, ts, radius, thick } = p;
+  const { dr, hubs, ds, ts, radius, thick } = p;
   const hub = hubs.spokes[i];
-  const bits = own.hint.packed[i];
+  const bits = ds.hint.packed[i];
   const tx = middleOf(x, ts);
   const ty = middleOf(y, ts);
   const edge = radius - thick;
@@ -581,8 +571,8 @@ function ringRuledDots(
 /** A repainted square cleared its share of any diagonal running into
  * one of its corners, so that corner is drawn again. */
 function forgetCorners(p: HubsPaint, i: number, x: number, y: number): void {
-  const { own, w, h } = p;
-  const { corners } = own;
+  const { ds, w, h } = p;
+  const { corners } = ds;
   if (x < w - 1 && y < h - 1 && (corners.shown(i) & 7) === 1) corners.forget(i);
   if (x > 0 && y < h - 1 && (corners.shown(i - 1) & 7) === 3) corners.forget(i - 1);
   if (x < w - 1 && y > 0 && (corners.shown(i - w) & 7) === 3) corners.forget(i - w);
@@ -598,13 +588,13 @@ function drawHubSquare(
   y: number,
   tile: Rect,
 ): void {
-  const { dr, ds, own, hubs, ts, thick, radius, rings } = p;
+  const { dr, ds, hubs, ts, thick, radius, rings } = p;
   const tx = middleOf(x, ts);
   const ty = middleOf(y, ts);
   const hub = hubs.spokes[i];
   const { fill, border, ink } = hubColors(p, i, x, y, linesOf(hub));
   if (!ds.tiles.changed(i, hub, (fill << 10) | (border << 5) | ink)) return;
-  const wrong = own.wrong.packed[i];
+  const wrong = ds.wrong.packed[i];
   dr.clip(tile);
   // Clear a plus shape, leaving the corners for the diagonal pass.
   dr.drawRect(
@@ -627,7 +617,7 @@ function drawHubSquare(
     else dr.drawLine(here, there, color, thick);
   }
   drawRings(dr, rings, tile, thick);
-  if (own.hint.packed[i] & HUB_OUTLINE) {
+  if (ds.hint.packed[i] & HUB_OUTLINE) {
     // Past the dots, which stand a quarter of a radius out, and short of
     // the corners, which the square's repaint does not clear.
     const reach = Math.max(
@@ -652,7 +642,7 @@ function drawHubSquare(
  */
 function hintRings(
   play: FillPlay,
-  own: HubsDraw,
+  ds: HubsDrawState,
   b: FillBoard,
   marks: StepMarks,
   at: {
@@ -665,7 +655,7 @@ function hintRings(
 ): SpokeRing[] {
   const { hubs, sp } = at;
   const { targets } = at;
-  own.hint.clear();
+  ds.hint.clear();
   const rings: SpokeRing[] = [];
   for (const point of marks.of("ring", ASKED_EDGE)) {
     const e = elementAtPoint(sp, point);
@@ -675,26 +665,24 @@ function hintRings(
     const z = sp.edgeEnds[2 * e + 1];
     const d = [0, 1, 2, 3, 4, 5, 6, 7].find((k) => edgeToward(sp, a, k) === e) ?? 0;
     const lines = isLineValue(play, want);
-    own.hint.add(a, lines ? 1 << d : markBit(d));
-    own.hint.add(z, lines ? 1 << (d ^ 4) : markBit(d ^ 4));
+    ds.hint.add(a, lines ? 1 << d : markBit(d));
+    ds.hint.add(z, lines ? 1 << (d ^ 4) : markBit(d ^ 4));
     if (!lines || b.values[e] !== 0) continue;
-    rings.push(
-      spokeRing(own, b.w, hubs, sp, { a, z, d, ts: at.ts, radius: at.radius }),
-    );
+    rings.push(spokeRing(ds, b.w, hubs, sp, { a, z, d, ts: at.ts, radius: at.radius }));
   }
-  for (const c of marks.of("outline", CELL)) own.hint.add(c.y * b.w + c.x, HUB_OUTLINE);
+  for (const c of marks.of("outline", CELL)) ds.hint.add(c.y * b.w + c.x, HUB_OUTLINE);
   return rings;
 }
 
 /** Redraw the box round each grid corner whose diagonal changed, which
  * keeps a diagonal continuous where four squares meet. */
 function drawCorners(p: HubsPaint): void {
-  const { dr, own, hubs, w, h, ts, thick, rings } = p;
+  const { dr, ds, hubs, w, h, ts, thick, rings } = p;
   for (let y = 0; y < h - 1; y++)
     for (let x = 0; x < w - 1; x++) {
       const i = y * w + x;
-      const { down, hinted, wrong, key } = cornerOf(own, hubs, i);
-      if (!own.corners.changed(i, key)) continue;
+      const { down, hinted, wrong, key } = cornerOf(ds, hubs, i);
+      if (!ds.corners.changed(i, key)) continue;
 
       const box = {
         x: (x + 1) * ts - CORNER,
@@ -722,7 +710,7 @@ function drawCorners(p: HubsPaint): void {
  * beside it (3), or 0 where none is drawn; the direction a hint asks for one
  * where none is; whether the drawn one is wrong; and the corner's key. */
 function cornerOf(
-  own: HubsDraw,
+  ds: HubsDrawState,
   hubs: Hubs,
   i: number,
 ): { down: number; hinted: number; wrong: boolean; key: number } {
@@ -733,11 +721,11 @@ function cornerOf(
         ? 3
         : 0;
   if (down !== 0) {
-    const wrong = (own.wrong.packed[down === 1 ? i : i + 1] & (1 << down)) !== 0;
+    const wrong = (ds.wrong.packed[down === 1 ? i : i + 1] & (1 << down)) !== 0;
     return { down, hinted: 0, wrong, key: down | (wrong ? CORNER_WRONG : 0) };
   }
   const hinted =
-    own.hint.packed[i] & (1 << 1) ? 1 : own.hint.packed[i + 1] & (1 << 3) ? 3 : 0;
+    ds.hint.packed[i] & (1 << 1) ? 1 : ds.hint.packed[i + 1] & (1 << 3) ? 3 : 0;
   return { down, hinted, wrong: false, key: hinted !== 0 ? hinted | CORNER_HINT : 0 };
 }
 

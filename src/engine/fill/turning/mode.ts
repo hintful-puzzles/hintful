@@ -18,7 +18,7 @@ export const turning: FillMode = {
     const { id, module } = cx;
     const input: TurningInput<FillDrawState> = turningInput(module);
     return {
-      render: cx.decorate(turningRender(module)),
+      render: turningRender(module),
       inputs: {
         targetVerbs: input.targetVerbs,
         interpretMove: input.interpretMove,

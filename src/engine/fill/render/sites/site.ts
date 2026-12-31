@@ -7,7 +7,7 @@
 import type { GameDrawing } from "../../../contract/game.ts";
 import type { FillBoard } from "../../board.ts";
 import type { FillUi } from "../../play.ts";
-import type { FillDrawState } from "../../render.ts";
+import type { GridDrawState } from "../../render.ts";
 import type { CellLayout } from "../cell-text.ts";
 import type { HintPass } from "../hint.ts";
 import type { FillSetup } from "../setup.ts";
@@ -16,7 +16,7 @@ import type { RaisedAt, TileWords } from "../tile-word.ts";
 /** What a site paints from, one frame. */
 export interface SiteFrame {
   readonly dr: GameDrawing;
-  readonly ds: FillDrawState;
+  readonly ds: GridDrawState;
   readonly cx: FillSetup;
   readonly lay: CellLayout;
   readonly state: FillBoard;

@@ -21,11 +21,9 @@ import { CELL, stepMarks } from "../../contract/hint-words.ts";
 import type { Point, Rect } from "../../contract/types.ts";
 import { drawThickRectOutline } from "../../render/draw.ts";
 import { NOTHING_TO_CLEAR } from "../../render/ring.ts";
-import { TileCache } from "../../render/tile-cache.ts";
 import { WIN_NONE, winSlot } from "../../render/win-wave.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import { paramSpaceOf } from "../board.ts";
-import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import type { FillFrame, FillRender } from "../render.ts";
 import { type LampsLayout, lampsLayout, middle, rowOf } from "./geometry.ts";
 import { LAMP, SIDE_OF } from "./hint.ts";
@@ -188,14 +186,10 @@ function paintCursor(dr: GameDrawing, on: LampsLayout, b: FillBoard, x: number):
 export function lampsRender(module: FillModule): FillRender {
   return {
     preferredTileSize: PREFERRED_TILE_SIZE,
-    origin: () => 0,
-    gap: () => 0,
     computeSize: (p, ts) =>
       lampsLayout(paramSpaceOf(module, p).cells.length, [], ts).size,
     colors: lampsPalette,
-    newDrawState: (_, tileSize) => bareDrawState(tileSize, new TileCache(0)),
-    ...NO_MARGINS,
-    keySwatch: () => null,
+    newDrawState: (_, tileSize) => ({ tileSize }),
     redraw: (dr, ds, frame) => redrawLamps(module, dr, ds.tileSize, frame),
   };
 }

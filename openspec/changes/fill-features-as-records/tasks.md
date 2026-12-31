@@ -1,7 +1,7 @@
 ## Next
 
-Task 2.3: `NO_MARGINS` in `render/bare.ts` is the list of hooks a mode's own
-picture has none of. No open questions. The record and what the pilot settled are in
+Task 3.1. No open questions. Every feature named in 2.1 and 2.2 has moved, so the
+check's population is what is registered: `EXTRAS`, `PARTS` and `FILL_MODES`. The record and what the pilot settled are in
 design.md § "The record".
 
 ## 1. The pilot
@@ -36,7 +36,7 @@ design.md § "The record".
         `ButtonExtra.targets` and `FillExtra.traced`.
 - [x] 2.2 `trace`, `shaping` and `pieces` stay modes, and hand the shared grid
       what they draw there as an `OwnDrawing`.
-- [ ] 2.3 Split `FillRender`, and delete the stubs of `render/bare.ts`.
+- [x] 2.3 Split `FillRender`, and delete the stubs of `render/bare.ts`.
 
 ## 3. Hold it
 

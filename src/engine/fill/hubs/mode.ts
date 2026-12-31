@@ -17,7 +17,7 @@ export const hubs: FillMode = {
     const { play } = module;
     const input = hubsInput<FillDrawState>(module, play);
     return {
-      render: cx.decorate(hubsRender(module, play)),
+      render: hubsRender(module, play),
       inputs: { targetVerbs: input.targetVerbs, interpretMove: input.interpretMove },
       prefs: hubsPrefs(play),
       textCopy: (b) => hubsText(module, b),

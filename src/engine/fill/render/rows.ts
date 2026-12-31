@@ -34,7 +34,7 @@ import { type FillBoard, spaceOf } from "../board.ts";
 import { boardGlyphs } from "../glyphs.ts";
 import type { FillUi } from "../play.ts";
 import { recordAt } from "../record-list.ts";
-import type { FillDrawState, FillLook, FillRender } from "../render.ts";
+import type { FillDrawState, FillLook, GridDrawState, GridRender } from "../render.ts";
 import { type RowProbe, rowLimit, rowOutcome, writtenRows } from "../row-probe.ts";
 import { COL_CELL, COL_GRID, COL_INK } from "./palette.ts";
 import { type FillRenderModule, type FillSetup, fillSetup } from "./setup.ts";
@@ -47,7 +47,7 @@ export type RowPress =
   | { readonly grid: Point }
   | null;
 
-interface RowDrawState extends FillDrawState {
+interface RowDrawState extends GridDrawState {
   /** Per row, a key a square and one for what lies past them. */
   readonly rows: TileCache;
   /** The pencil-mode indicator, at the whole canvas's top right: the grid's
@@ -55,7 +55,7 @@ interface RowDrawState extends FillDrawState {
   readonly indicator: PencilIndicatorCache;
 }
 
-export interface RowRender extends FillRender {
+export interface RowRender extends GridRender {
   rowPress(board: FillBoard, ds: FillDrawState, p: Point): RowPress;
   /** Where rows are scored by place, each value's key as its best mark in any
    * row draws it; a value not yet written has none. */
@@ -101,7 +101,7 @@ interface RowsCx {
   readonly module: FillRenderModule;
   readonly cx: FillSetup;
   readonly rows: RowProbe;
-  readonly grid: FillRender;
+  readonly grid: GridRender;
   readonly pegs: FillSetup["play"]["pegs"];
   /** Where rows are scored by place, the kind holding each row's marks. */
   readonly placed: RowProbe["places"];
@@ -172,13 +172,13 @@ interface RowAt {
   readonly kind: number;
 }
 
-type RowFrame = Parameters<FillRender["redraw"]>[2];
+type RowFrame = Parameters<GridRender["redraw"]>[2];
 
 export function rowRender(
   module: FillRenderModule,
   look: FillLook,
   rows: RowProbe,
-  grid: FillRender,
+  grid: GridRender,
 ): RowRender {
   const cx = fillSetup(module, look, (b: FillBoard) => b);
   const { pegs } = cx.play;

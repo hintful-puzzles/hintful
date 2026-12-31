@@ -54,7 +54,6 @@ import {
   pathStartOutline,
 } from "../../render/path-arrow.ts";
 import { textBox } from "../../render/ring.ts";
-import { TileCache } from "../../render/tile-cache.ts";
 import { WIN_NONE, winSlot } from "../../render/win-wave.ts";
 import {
   type OutlineOn,
@@ -64,7 +63,6 @@ import {
 } from "../../solve/describe-runtime/outline.ts";
 import { rulesOf } from "../answer.ts";
 import type { ClueKind, FillBoard } from "../board.ts";
-import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import type { FillDrawState, FillFrame, FillRender } from "../render.ts";
 import {
@@ -833,10 +831,7 @@ export function sequenceRender(module: FillRenderModule): SequenceRender {
   };
 
   return {
-    ...NO_MARGINS,
     preferredTileSize: PREFERRED_TILE_SIZE,
-    origin: () => 0,
-    gap: () => 0,
     computeSize(p, ts) {
       const on = outlineFor(p.sizes ?? {}, p.variations ?? []);
       const store = on === null ? p : outlineStore(on, p.w, p.h);
@@ -847,13 +842,12 @@ export function sequenceRender(module: FillRenderModule): SequenceRender {
     layout: (b, ts) => facts(b, ts).layout,
     newDrawState: (board, tileSize) => {
       const ds: SequenceDrawState = {
-        ...bareDrawState(tileSize, new TileCache(0)),
+        tileSize,
         sequence: facts(board, tileSize),
         drawnKeys: [],
       };
       return ds;
     },
-    keySwatch: () => null,
     redraw,
   };
 }

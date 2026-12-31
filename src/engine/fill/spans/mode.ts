@@ -23,7 +23,7 @@ export const spans: FillMode = {
       applyMove(module, b, edit),
     );
     return {
-      render: cx.decorate(spansRender(module, play, input.previewed)),
+      render: spansRender(module, play, input.previewed),
       inputs: { interpretMove: input.interpretMove },
       prefs: spansPrefs(play),
       textCopy: (b) => spansText(module, b),

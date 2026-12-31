@@ -221,7 +221,7 @@ export type TileWords = {
    * board's alone, so no word holds it. */
   readonly dark: boolean;
   /** A breach's labels on the cell, which no word has room for: a change to
-   * them repaints the tile (`FillDrawState.breaches`). */
+   * them repaints the tile (`GridDrawState.breaches`). */
   readonly breach: Breach | null;
   /** The wash on the cell (`FillPalette.cellWashes`), by its index,
    * `-1` for none: in the draw state's `highlit` lane, which the key has no

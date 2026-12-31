@@ -21,7 +21,7 @@ export const bands: FillMode = {
     if (count === undefined) throw new Error("play: no board of rubber bands");
     const input = bandsInput<FillDrawState>();
     return {
-      render: cx.decorate(bandsRender(module)),
+      render: bandsRender(module),
       inputs: {
         targetVerbs: input.targetVerbs,
         interpretMove: input.interpretMove,

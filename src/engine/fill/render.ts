@@ -117,8 +117,13 @@ export interface FillLabels {
 
 export type FillFrame = Frame<FillBoard, FillUi, FillMove, unknown, FillMistake>;
 
+/** What every board's draw state holds, to which a renderer adds its own. */
 export interface FillDrawState {
   readonly tileSize: number;
+}
+
+/** The draw state of the shared grid. */
+export interface GridDrawState extends FillDrawState {
   /** Each cell's walls (`regionWalls`) and the slot of the fill under it,
    * where the board has a partition drawn; `null` where it has none. Beside
    * them, the walls of a partition drawn inset, where it has one, and the
@@ -195,22 +200,34 @@ export interface FillDrawState {
 
 export interface FillRender {
   readonly preferredTileSize: number;
-  /** How far in from the canvas's top and left the board's first cell lies. */
-  origin(tileSize: number, board: FillBoard): number;
-  /** The space between two cells, 0 on a board without gaps. */
-  gap(tileSize: number): number;
   computeSize(params: FillParams, tileSize: number): Size;
   colors(background: Color): Color[];
   newDrawState(board: FillBoard, tileSize: number): FillDrawState;
   redraw(dr: GameDrawing, ds: FillDrawState, frame: FillFrame): void;
-  /** The numbers on cells not yet done, for the status bar. */
-  numbersLeft(board: FillBoard): number;
+  /** The numbers on cells not yet done, for the status bar; without this the
+   * board counts none. */
+  numbersLeft?(board: FillBoard): number;
+}
+
+/** A renderer of a board typed into a square at a time. */
+export interface TypedRender extends FillRender {
+  /** How far in from the canvas's top and left the board's first cell lies. */
+  origin(tileSize: number, board: FillBoard): number;
   /** The palette slot of value `v`'s key (`swatchOf`), `null` where its
    * piece is not a color alone. */
   keySwatch(v: number): number | null;
-  /** The palette slot of tint `k` (`tintFills`): a shape's, on a board of
-   * shapes. Only the grid's render has any. */
-  tintSwatch?(k: number): number;
+}
+
+/** The renderer of the shared grid, and what the input of a board drawn on it
+ * reads of where things are. */
+export interface GridRender extends TypedRender {
+  newDrawState(board: FillBoard, tileSize: number): GridDrawState;
+  redraw(dr: GameDrawing, ds: GridDrawState, frame: FillFrame): void;
+  numbersLeft(board: FillBoard): number;
+  /** The space between two cells, 0 on a board without gaps. */
+  gap(tileSize: number): number;
+  /** The palette slot of tint `k` (`tintFills`). */
+  tintSwatch(k: number): number;
   /** The clue of the part holding cell `c`, with the box it is drawn in at
    * its part's first cell at tile size `ts`; `null` where the part has none
    * or the board has no clues at parts. */
@@ -219,8 +236,8 @@ export interface FillRender {
     board: FillBoard,
     c: number,
   ): { readonly box: Rect; readonly kind: string; readonly k: number } | null;
-  /** The board's extras, drawn. Only the grid's render has any. */
-  readonly extras?: readonly ExtraOn[];
+  /** The board's extras, drawn. */
+  readonly extras: readonly ExtraOn[];
   /** The record of the list beneath the board a press at `p` lands on,
    * `null` where it lands on none or the board has no list. */
   recordPressed(board: FillBoard, ds: FillDrawState, p: Point): number | null;
@@ -285,7 +302,7 @@ export function fillRender(
   module: FillRenderModule,
   look: FillLook,
   previewed: (board: FillBoard, ui: FillUi) => FillBoard,
-): FillRender {
+): GridRender {
   const cx = fillSetup(module, look, previewed);
   const { metrics } = cx;
   const sites = SITES.filter((s) => s.on(cx));
@@ -297,7 +314,7 @@ export function fillRender(
     // A hexagon's rows reach half a tile past its width.
     computeSize: (p, size) => canvasSize(cx, p, size),
     colors: cx.pal.colors,
-    newDrawState: (b, tileSize) => newFillDrawState(cx, b, tileSize),
+    newDrawState: (b, tileSize) => newGridDrawState(cx, b, tileSize),
     redraw: (dr, ds, stored) => redraw(cx, sites, dr, ds, stored),
     numbersLeft: (b) => numbersLeft(cx, b),
     ...swatches(cx),
@@ -339,7 +356,7 @@ export function fillRender(
 /** The palette slots the keys are painted from. */
 const swatches = ({
   pal,
-}: FillSetup): Pick<FillRender, "keySwatch" | "tintSwatch"> => ({
+}: FillSetup): Pick<GridRender, "keySwatch" | "tintSwatch"> => ({
   keySwatch: (v) => swatchOf(pal.byValue, v),
   tintSwatch: (k) => pal.COL_TINT + k,
 });
@@ -412,7 +429,7 @@ function redraw(
   cx: FillSetup,
   sites: readonly FillSite[],
   dr: GameDrawing,
-  ds: FillDrawState,
+  ds: GridDrawState,
   stored: FillFrame,
 ): void {
   const { module, previewed } = cx;
@@ -517,11 +534,11 @@ function lanesOf(cx: FillSetup, cells: number) {
   };
 }
 
-function newFillDrawState(
+function newGridDrawState(
   cx: FillSetup,
   b: FillBoard,
   tileSize: number,
-): FillDrawState {
+): GridDrawState {
   const { module, metrics } = cx;
   const lanes = lanesOf(cx, b.w * b.h);
   const { inTiles, ...own } = lanes;

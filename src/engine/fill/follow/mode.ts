@@ -17,7 +17,7 @@ export const follow: FillMode = {
     const { id, module } = cx;
     const input = followInput<FillDrawState>(module);
     return {
-      render: cx.decorate(followRender(module, input)),
+      render: followRender(module, input),
       inputs: { interpretMove: input.interpretMove },
       textCopy: (b) => followText(module, b),
       start(ui) {

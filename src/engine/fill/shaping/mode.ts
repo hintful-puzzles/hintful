@@ -35,16 +35,15 @@ const laidBy = (name: "shaping" | "pieces"): FillMode => ({
     const own = shapesDrawing(cx.module);
     const board = buttons.build({ ...cx, look: { ...cx.look, own } });
     const laying = layingOf(cx.module);
-    const { render, inputs } = board;
-    const { tintSwatch } = render;
-    if (tintSwatch === undefined) throw new Error(`${name}: no shape has a color`);
+    const { grid, inputs } = board;
+    if (grid === undefined) throw new Error(`${name}: not on the shared grid`);
     return {
       ...board,
       inputs: {
         ...inputs,
-        interpretMove: shapingInput(cx.module, render.origin, inputs.interpretMove),
+        interpretMove: shapingInput(cx.module, grid.origin, inputs.interpretMove),
         input: {
-          requestKeys: () => shapeKeys(laying, tintSwatch),
+          requestKeys: () => shapeKeys(laying, grid.tintSwatch),
           keyStatus: (b, ui) => shapeStatus(laying, ui, usedShapes(cx, b)),
         },
       },

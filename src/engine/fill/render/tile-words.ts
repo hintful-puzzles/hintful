@@ -11,7 +11,7 @@ import type { ClueList } from "../../solve/describe-runtime.ts";
 import { type FillBoard, listOf } from "../board.ts";
 import { isDone } from "../clues-done.ts";
 import { partOf, strikesShown } from "../cycles.ts";
-import type { FillDrawState, FillFrame } from "../render.ts";
+import type { FillFrame, GridDrawState } from "../render.ts";
 import type { CellLayout } from "./cell-text.ts";
 import { type AlongWords, alongOf } from "./layers/along.ts";
 import { type Breach, breachKey } from "./layers/breaches.ts";
@@ -112,7 +112,7 @@ interface TileWordInputs {
 interface TileWordsFrame {
   readonly cx: FillSetup;
   readonly lay: CellLayout;
-  readonly ds: FillDrawState;
+  readonly ds: GridDrawState;
   readonly frame: FillFrame;
   readonly shown: FillBoard;
   readonly words: TileWordInputs;
@@ -157,7 +157,7 @@ interface TileWordsFrame {
 export function tileWordsOf(
   cx: FillSetup,
   lay: CellLayout,
-  ds: FillDrawState,
+  ds: GridDrawState,
   frame: FillFrame,
   shown: FillBoard,
   words: TileWordInputs,
@@ -195,7 +195,7 @@ function cursorWords(cx: FillSetup, b: FillBoard, ui: FillFrame["ui"]) {
  * highlights, the extras' words, joints and chains. Returns each cell's highlight. */
 function packFrame(
   cx: FillSetup,
-  ds: FillDrawState,
+  ds: GridDrawState,
   { ui, mistakes }: FillFrame,
   shown: FillBoard,
   words: TileWordInputs,
@@ -239,7 +239,7 @@ function waveOrder(cx: FillSetup, shown: FillBoard): Int32Array | null {
 function tileWordsFrame(
   cx: FillSetup,
   lay: CellLayout,
-  ds: FillDrawState,
+  ds: GridDrawState,
   frame: FillFrame,
   shown: FillBoard,
   words: TileWordInputs,

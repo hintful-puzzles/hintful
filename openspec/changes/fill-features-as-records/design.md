@@ -90,7 +90,11 @@ What the rest settled, in the order they moved:
   acts on a board without knowing its mode, and this one cannot, so it goes
   into probing's directory with the rest.
 - **The pictures of the nine modes that draw themselves stay apart.** They
-  differ for good reasons; only the contract they stub is split.
+  differ for good reasons; only the contract is split. `FillRender` is what the
+  game reads of any of them, `TypedRender` what typing into squares needs too,
+  and `GridRender` what the shared grid answers, which a mode drawn on it hands
+  over as `ModeBoard.grid`. The draw state is split alike: a mode's own holds
+  what it draws from, and `GridDrawState` the grid's lanes.
 
 ## The modes on the shared grid
 

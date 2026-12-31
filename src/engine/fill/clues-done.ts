@@ -44,7 +44,7 @@ import {
 } from "./value-margin.ts";
 
 /** The clue of the part holding cell `c` on a board drawn at tile size
- * `ts`, with the box it is drawn in (`FillRender.partClueBox`). */
+ * `ts`, with the box it is drawn in (`GridRender.partClueBox`). */
 export type PartClueAt = (
   ts: number,
   board: FillBoard,

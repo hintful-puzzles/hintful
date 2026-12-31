@@ -16,7 +16,12 @@ import {
 } from "../mode.ts";
 import type { PartsAim } from "../parts/aim.ts";
 import { newFillUi } from "../play.ts";
-import { type FillDrawState, type FillRender, fillRender } from "../render.ts";
+import {
+  type FillDrawState,
+  fillRender,
+  type GridRender,
+  type TypedRender,
+} from "../render.ts";
 import { interpretOnView, toView, viewOf } from "../view.ts";
 import { type NumberInput, numberInput, typedUi } from "./numbers.ts";
 
@@ -36,27 +41,33 @@ function typedInputs(cx: ModeContext, typed: NumberInput<FillDrawState>): ModeIn
   };
 }
 
+/** How a typed board is drawn: on the shared grid, or by a renderer of its own. */
+interface TypedDrawing {
+  readonly render: TypedRender;
+  readonly grid: GridRender | null;
+}
+
 /** Where the render puts what the input of a typed board presses besides its
  * squares. */
 function sitesOf(
   { module }: ModeContext,
-  render: FillRender,
+  { render, grid }: TypedDrawing,
   aimed: PartsAim<FillDrawState> | null,
 ) {
   return {
     clues: {
-      partClue: render.partClueBox,
+      partClue: grid?.partClueBox ?? null,
       slotKinds: module.slotClues ?? [],
       marginKinds: module.valueMargins ?? [],
     },
-    recordPoint: render.recordPoint,
-    ...(module.play.numbers?.features === undefined
+    ...(grid === null ? {} : { recordPoint: grid.recordPoint }),
+    ...(grid === null || module.play.numbers?.features === undefined
       ? {}
       : {
           features: {
-            slotsOf: render.featureSlots,
-            lettersOf: render.featureLetters,
-            band: drawnOf(render.extras ?? [], band),
+            slotsOf: grid.featureSlots,
+            lettersOf: grid.featureLetters,
+            band: drawnOf(grid.extras, band),
           },
         }),
     ...(aimed === null ? {} : { parts: aimed }),
@@ -68,25 +79,25 @@ function sitesOf(
  * them. */
 export function typedBoard(
   cx: ModeContext,
-  drawn: (previewed: Parameters<typeof fillRender>[2]) => FillRender,
-  parts: ((render: FillRender) => PartsAim<FillDrawState>) | null,
+  drawn: (previewed: Parameters<typeof fillRender>[2]) => TypedDrawing,
+  parts: ((render: TypedRender) => PartsAim<FillDrawState>) | null,
 ): ModeBoard {
   const { module } = cx;
   const { play } = module;
-  const render: FillRender = cx.decorate(
-    drawn((b, ui) => typed?.previewed(b, ui) ?? b),
-  );
+  const drawing: TypedDrawing = drawn((b, ui) => typed?.previewed(b, ui) ?? b);
+  const { render, grid } = drawing;
   const aimed = parts?.(render) ?? null;
   const typed: NumberInput<FillDrawState> = numberInput(
     module,
     render.origin,
-    render.gap,
-    sitesOf(cx, render, aimed),
+    grid?.gap,
+    sitesOf(cx, drawing, aimed),
   );
   const linesOf = linesDrawn(play);
   const keysActAt = aimed?.keysActAt ?? typed.keysActAt ?? null;
   return {
     render,
+    ...(grid === null ? {} : { grid }),
     inputs: typedInputs(cx, typed),
     newUi: () => typedUi(newFillUi(), play, notesDealtFull(module)),
     start(ui) {
@@ -111,5 +122,12 @@ export const numbers: FillMode = {
   name: "numbers",
   claims: (module) => module.play.numbers !== undefined,
   build: (cx) =>
-    typedBoard(cx, (previewed) => fillRender(cx.module, cx.look, previewed), null),
+    typedBoard(
+      cx,
+      (previewed) => {
+        const grid = cx.decorate(fillRender(cx.module, cx.look, previewed));
+        return { render: grid, grid };
+      },
+      null,
+    ),
 };

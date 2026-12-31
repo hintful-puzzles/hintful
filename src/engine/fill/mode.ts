@@ -16,7 +16,7 @@ import type { ModeName } from "./mode-keys.ts";
 import type { FillMove } from "./notes.ts";
 import type { NumberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
-import type { FillDrawState, FillLook, FillRender } from "./render.ts";
+import type { FillDrawState, FillLook, FillRender, GridRender } from "./render.ts";
 
 /** What `fillGame` hands the mode that builds a board. */
 export interface ModeContext {
@@ -30,7 +30,7 @@ export interface ModeContext {
   /** A grid render as the game draws it: under the row being written, on a
    * board probed by rows. A mode drawn on the grid builds its input against
    * what this returns. */
-  decorate(grid: FillRender): FillRender;
+  decorate(grid: GridRender): GridRender;
 }
 
 type FillGameOf = Game<
@@ -57,6 +57,8 @@ export type ModeInputs = Pick<
 /** A mode, built for one game. */
 export interface ModeBoard {
   readonly render: FillRender;
+  /** {@link render}, where the mode draws on the shared grid. */
+  readonly grid?: GridRender;
   readonly inputs: ModeInputs;
   /** The preferences that are the mode's own, offered before every board's
    * (`prefs.ts`). */

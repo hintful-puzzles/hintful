@@ -49,7 +49,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
   },
   {
-    "drawState": "beneath breaches carried centers chained check clues dark discs drawnKeys gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes sequence slots struck tileSize tiles",
+    "drawState": "drawnKeys sequence tileSize",
     "id": "ascent",
     "members": [
       "changedState",
@@ -190,7 +190,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
+    "drawState": "tileSize tiles",
     "id": "bridges",
     "members": [
       "deal.tiers",
@@ -567,7 +567,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor lift refused returned",
   },
   {
-    "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
+    "drawState": "tileSize",
     "id": "lamps",
     "members": [
       "changedState",
@@ -610,7 +610,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
+    "drawState": "tileSize",
     "id": "loopy",
     "members": [
       "changedState",
@@ -657,7 +657,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pictures pressed washedMarks",
   },
   {
-    "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
+    "drawState": "carried pencilModeShown ringKeys tileSize tiles",
     "id": "map",
     "members": [
       "changedState",
@@ -766,7 +766,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "beneath breaches carried centers chained check clues dark discs gaps h highlit inTiles joints labeled labels lists margins marks notesToDraw off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles toDraw w",
+    "drawState": "h notesToDraw pencilModeShown tileSize tiles toDraw w",
     "id": "net",
     "members": [
       "deal.tiers",
@@ -1051,7 +1051,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "armed autoPencil candidateReading cursor cursorFromKeyboard drag dragOk hiddenShown highlights last linkArmed path pencilKeepHighlight pencilMode pencilSticky pictures pressed washedMarks",
   },
   {
-    "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
+    "drawState": "tileSize",
     "id": "rubberbands",
     "members": [
       "changedState",
@@ -1156,7 +1156,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragOk hiddenShown last linkArmed path pressed washedMarks",
   },
   {
-    "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
+    "drawState": "tileSize",
     "id": "sheepfold",
     "members": [
       "changedState",
@@ -1179,7 +1179,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragOk hiddenShown last linkArmed path pressed tiling washedMarks",
   },
   {
-    "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit hint inTiles joints labeled labels lists margins marks n off overGaps parts pencilModeShown ringedNotes route slots struck tileSize tiles",
+    "drawState": "carried hint n route tileSize tiles",
     "id": "signpost",
     "members": [
       "deal.tiers",
@@ -1338,7 +1338,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
   },
   {
-    "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
+    "drawState": "blitter corners hint saved tileSize tiles wrong",
     "id": "spokes",
     "members": [
       "changedState",

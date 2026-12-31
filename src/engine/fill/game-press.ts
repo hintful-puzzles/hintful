@@ -12,7 +12,7 @@ import type { BornModule } from "./game.ts";
 import { boardGlyphs } from "./glyphs.ts";
 import type { ModeBoard, ModeInputs } from "./mode.ts";
 import { type FillUi, putOutSpot } from "./play.ts";
-import type { FillDrawState, FillRender } from "./render.ts";
+import type { FillDrawState, GridRender } from "./render.ts";
 
 /** The key that places value `v` on board `b`: a button board's own key for
  * it, a typed board's glyph's. */
@@ -38,12 +38,13 @@ function pressed(extras: readonly ExtraOn[], press: ExtraPress): ExtraAnswer {
  * which under the sticky preference switches notes on and off. */
 export function pressReads(
   module: BornModule,
-  render: FillRender,
+  /** Where the board is drawn on the shared grid, its renderer. */
+  grid: GridRender | null,
   along: ModeBoard["along"] | null,
   input: ModeInputs["interpretMove"],
 ): ModeInputs["interpretMove"] {
   const take = along?.take ?? null;
-  const extras = (render.extras ?? []).filter(({ drawn }) => drawn.press !== undefined);
+  const extras = (grid?.extras ?? []).filter(({ drawn }) => drawn.press !== undefined);
   if (extras.length === 0 && take === null) return input;
   return (b: FillBoard, ui: FillUi, ds: FillDrawState, p: Point, button: number) => {
     const got = pressed(extras, { b, ui, ts: ds.tileSize, p, button });
@@ -55,7 +56,7 @@ export function pressReads(
       return lit ? (got ?? UI_UPDATE) : got;
     }
     if (take !== null && stripModifiers(button) === LEFT_BUTTON) {
-      const k = render.recordPressed(b, ds, p);
+      const k = grid?.recordPressed(b, ds, p) ?? null;
       if (k !== null) return take(b, ui, k);
     }
     return input(b, ui, ds, p, button);

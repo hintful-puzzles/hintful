@@ -42,8 +42,11 @@ import { rulesOf } from "../answer.ts";
 import type { FillBoard } from "../board.ts";
 import { ASKED_ARROW } from "../marks.ts";
 import { applyMove } from "../notes.ts";
-import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
-import { eraseCarried } from "../render/carried.ts";
+import {
+  type CarriedSprite,
+  eraseCarried,
+  newCarriedSprite,
+} from "../render/carried.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import type { FillDrawState, FillFrame, FillRender } from "../render.ts";
 import {
@@ -64,12 +67,15 @@ import {
 
 const PREFERRED_TILE_SIZE = 48;
 
-/** A draw state of this board: the fill's, with the hint's marks on the
- * squares and whether the last frame drew the win flash's route, which crosses
+/** A draw state of this board: its tiles, the hint's marks on the squares and
+ * whether the last frame drew the win flash's route, which crosses
  * tiles, so the next repaints every tile to take it off. */
 interface FollowDrawState extends FillDrawState {
   /** The squares on the board. */
   readonly n: number;
+  readonly tiles: TileCache;
+  /** The arrow a drag draws, and what was under it. */
+  readonly carried: CarriedSprite;
   readonly hint: OverlaySidecar;
   route: boolean;
 }
@@ -551,24 +557,22 @@ export function followRender(
   };
 
   return {
-    ...NO_MARGINS,
     preferredTileSize: PREFERRED_TILE_SIZE,
-    origin: () => BORDER,
-    gap: () => 0,
     computeSize: (p, ts) => ({ w: ts * p.w + 2 * BORDER, h: ts * p.h + 2 * BORDER }),
     colors: buildPalette,
     newDrawState: (board, tileSize) => {
       const n = board.w * board.h;
       const hint = new OverlaySidecar(n);
       const ds: FollowDrawState = {
-        ...bareDrawState(tileSize, new TileCache(n, { words: 3, overlays: [hint] })),
+        tileSize,
+        tiles: new TileCache(n, { words: 3, overlays: [hint] }),
+        carried: newCarriedSprite(),
         n,
         hint,
         route: false,
       };
       return ds;
     },
-    keySwatch: () => null,
     redraw,
   };
 }

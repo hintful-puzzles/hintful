@@ -26,9 +26,8 @@ import { rulesOf } from "../answer.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
 import { ASKED_SPAN } from "../marks.ts";
 import type { FillPlay, FillUi } from "../play.ts";
-import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import type { FillRenderModule } from "../render/setup.ts";
-import type { FillRender } from "../render.ts";
+import type { FillDrawState, FillRender } from "../render.ts";
 import type { SpansHighlights } from "./hint.ts";
 import { spansBorder } from "./input.ts";
 import {
@@ -73,6 +72,10 @@ interface SpansCx {
   readonly kind: string;
 }
 
+interface SpansDrawState extends FillDrawState {
+  readonly tiles: TileCache;
+}
+
 export function spansRender(
   module: FillRenderModule,
   play: FillPlay,
@@ -87,23 +90,21 @@ export function spansRender(
   };
   return {
     preferredTileSize: PREFERRED_TILE_SIZE,
-    origin: spansBorder,
-    gap: () => 0,
     computeSize: (p, ts) => ({
       w: p.w * ts + 2 * spansBorder(ts),
       h: p.h * ts + 2 * spansBorder(ts),
     }),
     colors,
-    newDrawState: (b, tileSize) =>
-      bareDrawState(tileSize, new TileCache(b.w * b.h, { words: 6 })),
-    ...NO_MARGINS,
+    newDrawState: (b, tileSize): SpansDrawState => ({
+      tileSize,
+      tiles: new TileCache(b.w * b.h, { words: 6 }),
+    }),
     numbersLeft: (b) => {
       const { number } = spansOf(module, b);
       const got = drawnAt(module, b);
       return number.filter((n, c) => n > 0 && got[c] !== n).length;
     },
-    keySwatch: () => null,
-    redraw: (dr, ds, frame) => {
+    redraw: (dr, ds: SpansDrawState, frame) => {
       const f = frameOf(cx, dr, ds.tileSize, frame);
       const { w, h, border } = f;
       for (let c = 0; c < w * h; c++) {

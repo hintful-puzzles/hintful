@@ -46,7 +46,6 @@ import { WIN_LEAD } from "../../render/win-wave.ts";
 import { rulesOf } from "../answer.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import { ASKED_WIRE, WIRE_SIDE } from "../marks.ts";
-import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import type { FillDrawState, FillFrame, FillRender } from "../render.ts";
 import {
   boardMargin,
@@ -387,16 +386,15 @@ export function turningRender(module: FillModule): FillRender {
   };
 
   return {
-    ...NO_MARGINS,
     preferredTileSize: PREFERRED_TILE_SIZE,
-    origin: (ts) => boardMargin(ts) + lineThick(ts),
-    gap: () => 0,
     computeSize,
     colors,
     newDrawState: (board, tileSize) => {
       const cells = (board.w + 2) * (board.h + 2);
       const ds: TurnedDrawState = {
-        ...bareDrawState(tileSize, new TileCache(cells, { words: 2 })),
+        tileSize,
+        tiles: new TileCache(cells, { words: 2 }),
+        pencilModeShown: null,
         w: board.w,
         h: board.h,
         toDraw: new Int32Array(cells),
@@ -404,7 +402,6 @@ export function turningRender(module: FillModule): FillRender {
       };
       return ds;
     },
-    keySwatch: () => null,
     redraw,
   };
 }

@@ -18,7 +18,7 @@ export const parts: FillMode = {
     );
     const typed = typedBoard(
       cx,
-      () => partsRender(module, cx.look, geometry),
+      () => ({ render: partsRender(module, cx.look, geometry), grid: null }),
       (render) => partsAim(geometry, render.origin),
     );
     return {

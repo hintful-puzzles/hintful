@@ -25,7 +25,7 @@ import {
 import { type WinTone, winSlot } from "../../../render/win-wave.ts";
 import type { Partition } from "../../../solve/describe-runtime.ts";
 import { type FillBoard, listOf, spaceOf } from "../../board.ts";
-import type { FillDrawState } from "../../render.ts";
+import type { GridDrawState } from "../../render.ts";
 import { walledParts, walledPlayedWhole } from "../../walled.ts";
 import { COL_CELL, COL_GRID, type FillPalette } from "../palette.ts";
 import { REGION_SURFACES } from "../palette-slots.ts";
@@ -70,7 +70,7 @@ export function darkOf({ darkBy }: FillSetup, b: FillBoard): Uint8Array | null {
 export function partsOf(
   { module, inset, pal }: FillSetup,
   b: FillBoard,
-): FillDrawState["parts"] {
+): GridDrawState["parts"] {
   const of = walledParts(module, b);
   if (of === null) return null;
   const fills = regionFills(of, b.w, REGION_SURFACES.length);
@@ -109,7 +109,7 @@ export const ruledSides = (
  * neither. */
 export function wallsAt(
   cx: FillSetup,
-  ds: FillDrawState,
+  ds: GridDrawState,
   b: FillBoard,
   x: number,
   y: number,

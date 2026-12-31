@@ -232,7 +232,12 @@ function partsOf(id: string, module: BornModule) {
   const reading = readingOf(module);
   const { board, rows, rowDrawn, hint, rulesOut } = builtBoard(id, module, reading);
   const along = board.along ?? null;
-  const reads = pressReads(module, board.render, along, board.inputs.interpretMove);
+  const reads = pressReads(
+    module,
+    board.grid ?? null,
+    along,
+    board.inputs.interpretMove,
+  );
   const rowed =
     rows === null || rowDrawn === null ? null : rowPlay(module, rows, rowDrawn, reads);
   const probing = probePlay(module, rowed?.interpretMove ?? reads);

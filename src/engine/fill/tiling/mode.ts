@@ -33,7 +33,7 @@ export const tiling: FillMode = {
     const hint = play.tiling?.reasoning === undefined ? null : tilingHint(module);
     const tracked = hint ?? cx.ladderHint;
     return {
-      render: cx.decorate(tilingRender(module, play)),
+      render: tilingRender(module, play),
       prefs: tilingPrefs(play),
       textCopy: (b) => tilingText(module, play, b),
       inputs: {

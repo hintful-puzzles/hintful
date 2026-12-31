@@ -20,6 +20,7 @@ import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
+import type { GridDrawState } from "./render.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("fitting", fitting);
@@ -237,7 +238,8 @@ describe("the blocks drawn as walls, the cages inset, the diagonals stroked", ()
 
   it("walls the blocks, not the cages", () => {
     const b = dealt(5, "walls");
-    const { walls } = game.newDrawState(b, TS).parts ?? { walls: null };
+    const ds = game.newDrawState(b, TS) as GridDrawState;
+    const { walls } = ds.parts ?? { walls: null };
     if (walls === null) throw new Error("no walls");
     const { box } = b.dealt as fitting.Dealt;
     // A cell's right wall stands where the block changes, and not where

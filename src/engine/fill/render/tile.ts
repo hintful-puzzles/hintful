@@ -16,7 +16,7 @@ import {
 import { wallHalf } from "../../render/region-walls.ts";
 import { type FillBoard, notesDealtFull, spaceOf } from "../board.ts";
 import { topValue } from "../domain.ts";
-import type { FillDrawState } from "../render.ts";
+import type { GridDrawState } from "../render.ts";
 import type { CellLayout } from "./cell-text.ts";
 import { paintAim } from "./layers/aims.ts";
 import { paintBreach } from "./layers/breaches.ts";
@@ -74,7 +74,7 @@ interface TilePass {
   readonly places: number;
   readonly labeled: boolean;
   /** What the extras draw in the tiles, each with its words. */
-  readonly inTiles: FillDrawState["inTiles"];
+  readonly inTiles: GridDrawState["inTiles"];
 }
 
 /** One cell's tile: its words `t`, what the draw state marks on it, and the
@@ -374,7 +374,7 @@ function tilePassOf(
   cx: FillSetup,
   lay: CellLayout,
   dr: GameDrawing,
-  ds: FillDrawState,
+  ds: GridDrawState,
   b: FillBoard,
   shown: Pick<TilePass, "lattice" | "labeled">,
 ): TilePass {
@@ -401,7 +401,7 @@ export function paintTiles(
   cx: FillSetup,
   lay: CellLayout,
   dr: GameDrawing,
-  ds: FillDrawState,
+  ds: GridDrawState,
   b: FillBoard,
   shown: {
     readonly tiles: readonly (TileWords | null)[];

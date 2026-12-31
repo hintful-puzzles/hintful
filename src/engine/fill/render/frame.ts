@@ -8,7 +8,7 @@ import type { GameDrawing } from "../../contract/game.ts";
 import { glyphFont } from "../../render/draw.ts";
 import type { FillBoard } from "../board.ts";
 import { exitsOn } from "../exits.ts";
-import type { FillDrawState } from "../render.ts";
+import type { GridDrawState } from "../render.ts";
 import { marginHeadings } from "../value-margin.ts";
 import type { CellLayout } from "./cell-text.ts";
 import { COL_CELL, COL_GRID, COL_INK, COL_LABEL } from "./palette.ts";
@@ -19,7 +19,7 @@ export function drawFrame(
   cx: FillSetup,
   lay: CellLayout,
   dr: GameDrawing,
-  ds: FillDrawState,
+  ds: GridDrawState,
   state: FillBoard,
   { pictured, lattice }: { readonly pictured: boolean; readonly lattice: boolean },
 ): void {
@@ -75,7 +75,7 @@ function drawGrid(
   cx: FillSetup,
   { coord, cellX, m }: CellLayout,
   dr: GameDrawing,
-  { tileSize: ts, parts, off }: FillDrawState,
+  { tileSize: ts, parts, off }: GridDrawState,
   state: FillBoard,
   lattice: boolean,
 ): void {

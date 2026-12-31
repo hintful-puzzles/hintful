@@ -31,6 +31,7 @@ import {
 import type { GameDrawing } from "../../contract/game.ts";
 import type { Point, Rect } from "../../contract/types.ts";
 import { hatchPeriod } from "../../render/hatch.ts";
+import type { PencilIndicatorCache } from "../../render/pencil-indicator.ts";
 import { pencilIndicatorReach } from "../../render/pencil-indicator.ts";
 import { NOTHING_TO_CLEAR } from "../../render/ring.ts";
 import type { TileCache } from "../../render/tile-cache.ts";
@@ -90,7 +91,7 @@ export const HINT_STRIPES = 1 << 16;
 export const HINT_RING_SIDE_SHIFT = 17;
 export const HINT_OUTLINE_SIDE_SHIFT = 25;
 
-export interface TurnedDrawState extends FillDrawState {
+export interface TurnedDrawState extends FillDrawState, PencilIndicatorCache {
   readonly w: number;
   readonly h: number;
   /** Per `(w+2)×(h+2)` cell, its cache word and its notes word. */

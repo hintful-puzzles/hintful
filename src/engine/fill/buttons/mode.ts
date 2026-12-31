@@ -5,7 +5,7 @@ import { aimedKind } from "../game-id.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import { firstMiddle } from "../off-squares.ts";
-import { type FillDrawState, type FillRender, fillRender } from "../render.ts";
+import { type FillDrawState, fillRender, type GridRender } from "../render.ts";
 import { type FillInput, fillInput } from "./buttons.ts";
 import { buttonGesture } from "./gesture.ts";
 
@@ -15,17 +15,18 @@ export const buttons: FillMode = {
   build(cx: ModeContext): ModeBoard {
     const { id, module } = cx;
     const { play } = module;
-    const render: FillRender = cx.decorate(
+    const grid: GridRender = cx.decorate(
       fillRender(module, cx.look, (b, ui) => input.previewed(b, ui)),
     );
     const input: FillInput<FillDrawState> = fillInput(
       module,
       play,
-      render.origin,
-      render.gap,
+      grid.origin,
+      grid.gap,
     );
     return {
-      render,
+      render: grid,
+      grid,
       inputs: { targetVerbs: input.targetVerbs, interpretMove: input.interpretMove },
       start(ui, b) {
         if (module.answerSort !== "edge") return;

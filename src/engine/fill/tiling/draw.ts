@@ -56,7 +56,6 @@ import { liveErrors } from "../../render/live-errors.ts";
 import { drawPencilGlyph, pencilIndicatorBox } from "../../render/pencil-indicator.ts";
 import { PAINTERS, type Painter, type PainterName } from "../../render/pieces/index.ts";
 import { type RingClear, ringFits, textBox } from "../../render/ring.ts";
-import { TileCache } from "../../render/tile-cache.ts";
 import { loopSteps, WIN_NONE, walkLoop, winSlot } from "../../render/win-wave.ts";
 import { rulesOf } from "../answer.ts";
 import { type FillBoard, listOf, spaceOf } from "../board.ts";
@@ -64,7 +63,6 @@ import { type FillDeal, type FillParams, kindsAt } from "../game-id.ts";
 import { clueDrawn } from "../glyphs.ts";
 import { ASKED_EDGE, CORNER, FACE, PAIR, SIDE } from "../marks.ts";
 import { type FillPlay, type FillUi, isLineValue } from "../play.ts";
-import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import type { FillFrame, FillRender } from "../render.ts";
 import { askedFaceOf, tilingType } from "../tessellation.ts";
@@ -526,15 +524,11 @@ export function tilingRender(module: FillRenderModule, play: FillPlay): FillRend
   const deal = module.deal as FillDeal;
   const pictures = picturesOf(module);
   return {
-    ...NO_MARGINS,
     preferredTileSize: PREFERRED_TILE_SIZE,
-    origin: tilingBorder,
-    gap: () => 0,
     computeSize: (p, ts) => canvasSize(deal, p, ts),
     colors: (background) => [...colors(background), ...pictures.colors(background)],
-    newDrawState: (_, ts) => bareDrawState(ts, new TileCache(0)),
+    newDrawState: (_, tileSize) => ({ tileSize }),
     numbersLeft: (b) => faceClues(module, b).filter((c) => !c.met).length,
-    keySwatch: () => null,
     redraw: (dr, ds, frame) => {
       const scene = {
         ...tilingScene(module, deal, play, dr, ds.tileSize, frame.state),

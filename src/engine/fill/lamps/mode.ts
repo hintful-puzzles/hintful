@@ -31,7 +31,7 @@ export const lamps: FillMode = {
     if (named === undefined) throw new Error("play: no board of lamps");
     const targetVerbs = lampsVerbs<FillDrawState>(module);
     return {
-      render: cx.decorate(lampsRender(module)),
+      render: lampsRender(module),
       inputs: {
         targetVerbs,
         interpretMove: (b, ui, ds, p, button) =>

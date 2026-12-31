@@ -19,13 +19,11 @@ import { hatchPeriod } from "../../render/hatch.ts";
 import { liveErrors } from "../../render/live-errors.ts";
 import { NOTHING_TO_CLEAR } from "../../render/ring.ts";
 import { drawSymbol } from "../../render/symbols.ts";
-import { TileCache } from "../../render/tile-cache.ts";
 import { sweepRanks, WIN_NONE, winSlot } from "../../render/win-wave.ts";
 import type { LaidLines } from "../../solve/describe-runtime.ts";
 import { rulesOf } from "../answer.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import { FACE } from "../marks.ts";
-import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import type { FillFrame, FillRender } from "../render.ts";
 import {
   closedBands,
@@ -206,13 +204,9 @@ export function bandsRender(module: FillModule): FillRender {
   const rules = rulesOf(module);
   return {
     preferredTileSize: PREFERRED_TILE_SIZE,
-    origin: () => 0,
-    gap: () => 0,
     computeSize: (p, ts) => bandsLayout(p, ts).size,
     colors: bandsPalette,
-    newDrawState: (_, tileSize) => bareDrawState(tileSize, new TileCache(0)),
-    ...NO_MARGINS,
-    keySwatch: () => null,
+    newDrawState: (_, tileSize) => ({ tileSize }),
     redraw: (dr, ds, frame) => redrawBands(rules, dr, ds.tileSize, frame),
   };
 }

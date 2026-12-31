@@ -16,7 +16,7 @@ import { pencilIndicatorBox } from "../../render/pencil-indicator.ts";
 import { drawSides, RECEIVED_FROM, topFace } from "../../render/raised.ts";
 import { type WinTone, winSlot } from "../../render/win-wave.ts";
 import type { FillBoard } from "../board.ts";
-import type { FillDrawState } from "../render.ts";
+import type { GridDrawState } from "../render.ts";
 import { slotAt } from "../slots.ts";
 import { type Layout, numberText } from "./geometry.ts";
 import { numeralInk } from "./layers/numerals.ts";
@@ -123,7 +123,7 @@ export function repaintMargins(
   cx: FillSetup,
   lay: Layout,
   dr: GameDrawing,
-  ds: FillDrawState,
+  ds: GridDrawState,
   b: FillBoard,
   shown: {
     readonly tiles: readonly (TileWords | null)[];

@@ -39,7 +39,7 @@ import {
   LINK,
   SIDE,
 } from "../marks.ts";
-import type { FillDrawState, FillFrame } from "../render.ts";
+import type { FillFrame, GridDrawState } from "../render.ts";
 import { marksSort } from "../solving.ts";
 import type { CellLayout } from "./cell-text.ts";
 import { numberText } from "./geometry.ts";
@@ -107,7 +107,7 @@ function cellText(
   cx: FillSetup,
   lay: CellLayout,
   b: FillBoard,
-  ds: FillDrawState,
+  ds: GridDrawState,
   [x, y]: readonly [number, number],
   pictured: boolean,
 ): RingClear {
@@ -305,7 +305,7 @@ function stripedLineOf(stripes: readonly MarkCell[], w: number, h: number): numb
  * rings, where it rings them. */
 function markNotes(
   cx: FillSetup,
-  ds: FillDrawState,
+  ds: GridDrawState,
   marks: ReturnType<typeof stepMarks>,
   w: number,
 ): void {
@@ -455,7 +455,7 @@ function insideWalls(
 function hintMarkStyle(
   cx: FillSetup,
   lay: CellLayout,
-  ds: FillDrawState,
+  ds: GridDrawState,
   { state, ui, shown }: { state: FillBoard; ui: FillFrame["ui"]; shown: FillBoard },
   step: {
     marks: ReturnType<typeof stepMarks>;
@@ -568,7 +568,7 @@ function markLineAndPieces(
 export function hintPass(
   cx: FillSetup,
   lay: CellLayout,
-  ds: FillDrawState,
+  ds: GridDrawState,
   { state, hint, deadEnd, ui }: FillFrame,
   shown: FillBoard,
 ): HintPass {
