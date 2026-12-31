@@ -65,17 +65,9 @@ function readsLayer(e: Expr, env: Env, seen: ReadonlySet<string> = new Set()): b
   return children(e).some((x) => readsLayer(x, env, seen));
 }
 
-/**
- * `finishedLayers`, the one value each layer a move assigns holds on every
- * finished position. Refused unless `finish` is, for each of them and no
- * other layer, one formula `forall c in cells: L(c) = t` whose `t` reads no
- * layer. One that a variation adds is of a layer it adds too, which is 0
- * without it. Nothing where no planner of it, scramble
- * or shuffle reads it: a tree the deal grows is what its shuffle starts from
- * and its slides go to.
- */
-export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
-  const { hint, deal } = applied.json;
+/** Whether anything of the game reads its finished board's layers. */
+function readsFinished({ json }: PlanningApplied): boolean {
+  const { hint, deal } = json;
   const grown = deal?.network !== undefined;
   const planned =
     hint !== undefined &&
@@ -84,10 +76,43 @@ export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
     );
   const shuffled = deal?.shuffle !== undefined && !grown;
   // Its reader takes the pieces from it.
-  const listed = (applied.json.id ?? []).some(
-    (s) => "list" in s && mayRepeat(entryOf(applied.json.position, s.list)),
+  const listed = (json.id ?? []).some(
+    (s) => "list" in s && mayRepeat(entryOf(json.position, s.list)),
   );
-  if (!planned && deal?.scramble === undefined && !shuffled && !listed) return [];
+  return planned || deal?.scramble !== undefined || shuffled || listed;
+}
+
+/** The layer `L` and the term `t` of `forall c in cells: L(c) = t`; `null`
+ * for a formula of another shape. */
+function layerTerm(
+  e: Expr,
+): { e: Extract<Expr, { k: "quant" }>; layer: string; t: Expr } | null {
+  if (e.k !== "quant" || e.q !== "forall" || e.binders.length !== 1) return null;
+  const [c] = e.binders;
+  const { body: eq } = e;
+  if (
+    c.kind !== "in" ||
+    c.of.k !== "name" ||
+    c.of.name !== "cells" ||
+    c.where !== null ||
+    eq.k !== "bin" ||
+    eq.op !== "=" ||
+    eq.a.k !== "call" ||
+    eq.a.args.length !== 1 ||
+    eq.a.args[0].k !== "name" ||
+    eq.a.args[0].name !== c.name
+  )
+    return null;
+  return { e, layer: eq.a.fn, t: eq.b };
+}
+
+/**
+ * Each layer a move assigns, with the one formula of `finish` that sets it.
+ * Refused unless `finish` is, for each of them and no other layer, one formula
+ * `forall c in cells: L(c) = t` whose `t` reads no layer. One that a variation
+ * adds is of a layer it adds too, which is 0 without it.
+ */
+function finishTerms(applied: PlanningApplied, env: Env) {
   const refuse = (why: string): never => {
     throw new CompileError(
       `finish: ${why}, and the finished board is read off one "forall c in cells: L(c) = t" for each layer a move assigns, whose t reads no layer`,
@@ -99,35 +124,31 @@ export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
     { e: Extract<Expr, { k: "quant" }>; t: Expr; on: string | null }
   >();
   for (const { src, on } of applied.finish) {
-    const e = src;
-    if (e.k !== "quant" || e.q !== "forall" || e.binders.length !== 1)
-      return refuse("a formula is of another shape");
-    const [c] = e.binders;
-    const { body: eq } = e;
-    if (
-      c.kind !== "in" ||
-      c.of.k !== "name" ||
-      c.of.name !== "cells" ||
-      c.where !== null ||
-      eq.k !== "bin" ||
-      eq.op !== "=" ||
-      eq.a.k !== "call" ||
-      eq.a.args.length !== 1 ||
-      eq.a.args[0].k !== "name" ||
-      eq.a.args[0].name !== c.name
-    )
-      return refuse("a formula is of another shape");
-    const layer = eq.a.fn;
+    const stated = layerTerm(src);
+    if (stated === null) return refuse("a formula is of another shape");
+    const { e, layer, t } = stated;
     const adds = on === null ? {} : applied.json.variations?.[on]?.add?.position;
     if (on !== null && !Object.hasOwn(adds ?? {}, layer))
       refuse(`${on} adds a formula of a layer it does not add`);
     if (!assigned.has(layer)) refuse(`a formula sets no layer a move assigns`);
     if (terms.has(layer)) refuse(`two formulas set ${layer}`);
-    if (readsLayer(eq.b, env)) refuse(`a formula reads a layer in its term`);
-    terms.set(layer, { e, t: eq.b, on });
+    if (readsLayer(t, env)) refuse(`a formula reads a layer in its term`);
+    terms.set(layer, { e, t, on });
   }
   for (const layer of assigned)
     if (!terms.has(layer)) refuse(`no formula sets ${layer}`);
+  return terms;
+}
+
+/**
+ * `finishedLayers`, the one value each layer a move assigns holds on every
+ * finished position ({@link finishTerms}). Nothing where no planner of it, scramble
+ * or shuffle reads it: a tree the deal grows is what its shuffle starts from
+ * and its slides go to.
+ */
+export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
+  if (!readsFinished(applied)) return [];
+  const terms = finishTerms(applied, env);
   const lines = body(env, 1, (out) => {
     for (const [layer, { e, t, on }] of terms) {
       const sort = needAt(env.position, layer, "the layer");

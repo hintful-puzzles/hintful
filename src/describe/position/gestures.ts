@@ -653,6 +653,32 @@ function aimingOf(move: string, gesture: AimJson, moves: readonly MoveBinders[])
   return { aims: move, ...gesture, ...(four ? { four: true as const } : {}) };
 }
 
+function pickingOf({ pick, noun, does, buttons }: Extract<Gesture, { pick: unknown }>) {
+  return {
+    picks: [pick[0], pick[1]] as const,
+    noun,
+    does,
+    buttons: Object.entries(buttons).map(([made, { sign, keys }]) => ({
+      move: made,
+      sign,
+      keys,
+    })),
+  };
+}
+
+function pointingOf(
+  move: string,
+  { point, at, does, snap }: Extract<Gesture, { point: unknown }>,
+) {
+  return {
+    puts: move,
+    point,
+    at: [at[0], at[1], at[2]] as const,
+    does,
+    ...(snap === undefined ? {} : { snap }),
+  };
+}
+
 export function gestureOf(
   gestures: PositionPlayJson["gestures"],
   applied: PlanningJson,
@@ -682,28 +708,9 @@ export function gestureOf(
       throw new CompileError(
         `play gestures ${move}: the keys and a drag beside a pick`,
       );
-    const { pick, noun, does, buttons } = gesture;
-    return {
-      picks: [pick[0], pick[1]] as const,
-      noun,
-      does,
-      buttons: Object.entries(buttons).map(([made, { sign, keys }]) => ({
-        move: made,
-        sign,
-        keys,
-      })),
-    };
+    return pickingOf(gesture);
   }
-  if ("point" in gesture) {
-    const { point, at, does, snap } = gesture;
-    return {
-      puts: move,
-      point,
-      at: [at[0], at[1], at[2]] as const,
-      does,
-      ...(snap === undefined ? {} : { snap }),
-    };
-  }
+  if ("point" in gesture) return pointingOf(move, gesture);
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
   if ("aim" in gesture) return aimingOf(move, gesture, moves);
   if ("carry" in gesture) return liftingOf(move, gesture, moves);

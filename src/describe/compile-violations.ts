@@ -255,6 +255,27 @@ function markReaderLine(mark: MarkRead, env: Env): string {
   return `const _ofMark = (_at: number, _d: number): number => ${of.code};`;
 }
 
+/** What `violations` takes, by what its body reads. */
+function violationParams(
+  c: Check,
+  {
+    clues,
+    varied,
+    narrowed,
+  }: { readonly clues: boolean; readonly varied: boolean; readonly narrowed: boolean },
+): string[] {
+  return [
+    c.triesValues ? "g0: ArrayLike<number>" : "g: ArrayLike<number>",
+    "sp: GridSpace",
+    ...(clues ? ["cl: Dealt"] : []),
+    // Taken beside the marks or the candidates whether a rule reads it or
+    // not, so that a caller's `variations` is never read as them.
+    ...(varied || c.readsMarks || narrowed ? ["variations: readonly string[]"] : []),
+    ...(c.readsMarks ? ["marks: ArrayLike<number>"] : []),
+    ...(narrowed ? ["cands: ArrayLike<number>"] : []),
+  ];
+}
+
 /**
  * The function `violations(g, sp, cl?, variations?)`: each statement of the
  * shape, the rules and the dealt clues' meanings that the board `g`, a value
@@ -341,18 +362,11 @@ export function violationCheck(
   ];
   if (holds.length > 0) holds.push("  return true;");
   if (c.readsMarks && mark !== null) scratch.unshift(markReaderLine(mark, cenv));
-  const params = [
-    c.triesValues ? "g0: ArrayLike<number>" : "g: ArrayLike<number>",
-    "sp: GridSpace",
-    ...(readsClues.yes ? ["cl: Dealt"] : []),
-    // Taken beside the marks or the candidates whether a rule reads it or
-    // not, so that a caller's `variations` is never read as them.
-    ...(statements.some((s) => s.on !== null) || c.readsMarks || narrowed
-      ? ["variations: readonly string[]"]
-      : []),
-    ...(c.readsMarks ? ["marks: ArrayLike<number>"] : []),
-    ...(narrowed ? ["cands: ArrayLike<number>"] : []),
-  ];
+  const params = violationParams(c, {
+    clues: readsClues.yes,
+    varied: statements.some((s) => s.on !== null),
+    narrowed,
+  });
   return violationLines(params, scratch, out.text(), holds);
 }
 
@@ -1601,6 +1615,58 @@ class Check {
     return made;
   }
 
+  /** A set over binders made once a walk: Path's numbers at the ends of a
+   * piece, the same from every square of it. The sure members are made over
+   * the sure walk and the possible ones over the possible walk, each kept by
+   * its own, since an open square is a sure walk of its own in an open region
+   * that is one possible walk. */
+  private keptMembers(
+    e: Extract<Expr, { k: "agg" }>,
+    memo: NonNullable<ReturnType<Check["overWalk"]>>,
+    scope: Scope,
+    [must, may, ok]: readonly [string, string, string],
+  ): void {
+    const { out } = this;
+    const [wm, wy, wok] = memo.walk;
+    const [hitM, hitY, okY, scrap] = ["_hit", "_hit", "_ok", "_scrap"].map((p) =>
+      Out.fresh(p),
+    );
+    out.emit(`const ${hitM} = ${memo.sure}.get(${wm});`);
+    out.open(`if (${hitM} !== undefined) {`);
+    out.emit(`${must} = ${hitM}.m;`);
+    out.emit(`${ok} = ${hitM}.ok;`);
+    out.emit(`${READ}.push(...${hitM}.r);`);
+    out.close();
+    out.open("else {");
+    const n0 = Out.fresh("_n");
+    out.emit(`const ${n0} = ${READ}.length;`);
+    out.emit(`const ${scrap}: number[] = [];`);
+    this.premade.set(memo.of, [wm, wm, wok]);
+    this.setLoop(e, scope, must, scrap, ok);
+    out.emit(
+      `${memo.sure}.set(${wm}, { m: ${must}, ok: ${ok}, r: ${READ}.slice(${n0}) });`,
+    );
+    out.close();
+    out.emit(`let ${okY} = true;`);
+    out.emit(`const ${hitY} = ${memo.may}.get(${wy});`);
+    out.open(`if (${hitY} !== undefined) {`);
+    out.emit(`${may} = ${hitY}.p;`);
+    out.emit(`${okY} = ${hitY}.ok;`);
+    out.close();
+    out.open("else {");
+    const n1 = Out.fresh("_n");
+    out.emit(`const ${n1} = ${READ}.length;`);
+    out.emit(`const ${scrap}: number[] = [];`);
+    this.premade.set(memo.of, ["([] as number[])", wy, wok]);
+    this.setLoop(e, scope, scrap, may, okY);
+    out.emit(`${READ}.length = ${n1};`);
+    out.emit(`${memo.may}.set(${wy}, { p: ${may}, ok: ${okY} });`);
+    out.close();
+    this.premade.delete(memo.of);
+    out.emit(`${ok} = ${ok} && ${okY};`);
+    out.emit(`if (!${ok}) ${must} = [];`);
+  }
+
   /**
    * The set `e` as {@link sureAndMaybe}'s three names. A set of the board's
    * elements read from the answer (`heldSet`) is bounded by its form:
@@ -1645,49 +1711,7 @@ class Check {
       this.setLoop(e, scope, must, may, ok);
       return [must, may, ok];
     }
-    // Made once a walk: Path's numbers at the ends of a piece, the same
-    // from every square of it. The sure members are made over the sure
-    // walk and the possible ones over the possible walk, each kept by its
-    // own, since an open square is a sure walk of its own in an open
-    // region that is one possible walk.
-    const [wm, wy, wok] = memo.walk;
-    const [hitM, hitY, okY, scrap] = ["_hit", "_hit", "_ok", "_scrap"].map((p) =>
-      Out.fresh(p),
-    );
-    out.emit(`const ${hitM} = ${memo.sure}.get(${wm});`);
-    out.open(`if (${hitM} !== undefined) {`);
-    out.emit(`${must} = ${hitM}.m;`);
-    out.emit(`${ok} = ${hitM}.ok;`);
-    out.emit(`${READ}.push(...${hitM}.r);`);
-    out.close();
-    out.open("else {");
-    const n0 = Out.fresh("_n");
-    out.emit(`const ${n0} = ${READ}.length;`);
-    out.emit(`const ${scrap}: number[] = [];`);
-    this.premade.set(memo.of, [wm, wm, wok]);
-    this.setLoop(e, scope, must, scrap, ok);
-    out.emit(
-      `${memo.sure}.set(${wm}, { m: ${must}, ok: ${ok}, r: ${READ}.slice(${n0}) });`,
-    );
-    out.close();
-    out.emit(`let ${okY} = true;`);
-    out.emit(`const ${hitY} = ${memo.may}.get(${wy});`);
-    out.open(`if (${hitY} !== undefined) {`);
-    out.emit(`${may} = ${hitY}.p;`);
-    out.emit(`${okY} = ${hitY}.ok;`);
-    out.close();
-    out.open("else {");
-    const n1 = Out.fresh("_n");
-    out.emit(`const ${n1} = ${READ}.length;`);
-    out.emit(`const ${scrap}: number[] = [];`);
-    this.premade.set(memo.of, ["([] as number[])", wy, wok]);
-    this.setLoop(e, scope, scrap, may, okY);
-    out.emit(`${READ}.length = ${n1};`);
-    out.emit(`${memo.may}.set(${wy}, { p: ${may}, ok: ${okY} });`);
-    out.close();
-    this.premade.delete(memo.of);
-    out.emit(`${ok} = ${ok} && ${okY};`);
-    out.emit(`if (!${ok}) ${must} = [];`);
+    this.keptMembers(e, memo, scope, [must, may, ok]);
     return [must, may, ok];
   }
 
@@ -2055,6 +2079,85 @@ function lastFilterOut(
   };
 }
 
+/** `latin(f, units)` as no two cells of a unit holding the same value, the
+ * value that repeats counted apart. */
+function latinApart(f: string, units: Expr, scope: Scope, repeat: Repeat): Expr {
+  const u = fresh("u", scope);
+  const c = fresh("c", scope);
+  const cells: Expr = { k: "call", fn: "cells", args: [nm(u)] };
+  const term: Expr = { k: "call", fn: f, args: [nm(c)] };
+  const once: Expr = {
+    k: "agg",
+    fn: "distinct",
+    binders: [
+      {
+        name: c,
+        kind: "in",
+        of: cells,
+        // The value that repeats is counted apart.
+        where:
+          repeat === null ? null : { k: "bin", op: "!=", a: term, b: repeat.value },
+      },
+    ],
+    where: null,
+    term,
+  };
+  const body: Expr =
+    repeat === null
+      ? once
+      : {
+          k: "bin",
+          op: "and",
+          a: once,
+          b: {
+            k: "bin",
+            op: "<=",
+            a: {
+              k: "agg",
+              fn: "count",
+              binders: [{ name: c, kind: "in", of: cells, where: null }],
+              where: { k: "bin", op: "=", a: term, b: repeat.value },
+              term: null,
+            },
+            b: repeat.times,
+          },
+        };
+  return {
+    k: "quant",
+    q: "forall",
+    binders: [{ name: u, kind: "in", of: units, where: null }],
+    body,
+  };
+}
+
+/** `distinct(term over b)` as no two members' terms equal. */
+function pairsApart(b: Binder, term: Expr, scope: Scope): Expr {
+  const other = fresh(`${b.name}_`, scope);
+  const of = b.of;
+  return {
+    k: "quant",
+    q: "forall",
+    binders: [
+      b,
+      {
+        name: other,
+        kind: "in",
+        of: { k: "call", fn: "before", args: [nm(b.name), of] },
+        where:
+          b.where === null
+            ? null
+            : substitute(b.where, new Map([[b.name, nm(other)]]), new Set()),
+      },
+    ],
+    body: {
+      k: "bin",
+      op: "!=",
+      a: term,
+      b: substitute(term, new Map([[b.name, nm(other)]]), new Set()),
+    },
+  };
+}
+
 /**
  * `e` restated where a form says more where it is written out: `latin(f, U)`
  * as no two cells of a unit holding the same value, and `distinct(t over x
@@ -2065,53 +2168,7 @@ function lastFilterOut(
 function desugared(e: Expr, scope: Scope, repeat: Repeat): Expr {
   if (e.k === "call" && e.fn === "latin" && e.args.length === 2) {
     const [f, units] = e.args;
-    if (f.k !== "name") return e;
-    const u = fresh("u", scope);
-    const c = fresh("c", scope);
-    const cells: Expr = { k: "call", fn: "cells", args: [nm(u)] };
-    const term: Expr = { k: "call", fn: f.name, args: [nm(c)] };
-    const once: Expr = {
-      k: "agg",
-      fn: "distinct",
-      binders: [
-        {
-          name: c,
-          kind: "in",
-          of: cells,
-          // The value that repeats is counted apart.
-          where:
-            repeat === null ? null : { k: "bin", op: "!=", a: term, b: repeat.value },
-        },
-      ],
-      where: null,
-      term,
-    };
-    const body: Expr =
-      repeat === null
-        ? once
-        : {
-            k: "bin",
-            op: "and",
-            a: once,
-            b: {
-              k: "bin",
-              op: "<=",
-              a: {
-                k: "agg",
-                fn: "count",
-                binders: [{ name: c, kind: "in", of: cells, where: null }],
-                where: { k: "bin", op: "=", a: term, b: repeat.value },
-                term: null,
-              },
-              b: repeat.times,
-            },
-          };
-    return {
-      k: "quant",
-      q: "forall",
-      binders: [{ name: u, kind: "in", of: units, where: null }],
-      body,
-    };
+    return f.k === "name" ? latinApart(f.name, units, scope, repeat) : e;
   }
   if (
     e.k === "agg" &&
@@ -2120,31 +2177,7 @@ function desugared(e: Expr, scope: Scope, repeat: Repeat): Expr {
     e.binders[0].kind === "in" &&
     e.term !== null
   ) {
-    const [b] = e.binders;
-    const other = fresh(`${b.name}_`, scope);
-    const of = b.of;
-    return {
-      k: "quant",
-      q: "forall",
-      binders: [
-        b,
-        {
-          name: other,
-          kind: "in",
-          of: { k: "call", fn: "before", args: [nm(b.name), of] },
-          where:
-            b.where === null
-              ? null
-              : substitute(b.where, new Map([[b.name, nm(other)]]), new Set()),
-        },
-      ],
-      body: {
-        k: "bin",
-        op: "!=",
-        a: e.term,
-        b: substitute(e.term, new Map([[b.name, nm(other)]]), new Set()),
-      },
-    };
+    return pairsApart(e.binders[0], e.term, scope);
   }
   return e;
 }

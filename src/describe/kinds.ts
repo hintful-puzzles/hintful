@@ -1021,6 +1021,24 @@ function placedWords(
   return beneath === undefined ? gameSays : laidOver(beneath, gameSays ?? {});
 }
 
+/** The parameters `v` reads, through the defaults of those not given. */
+function namesRead(
+  v: unknown,
+  args: Readonly<Record<string, unknown>>,
+  defaults: Readonly<Record<string, unknown>>,
+): Set<string> {
+  const read = new Set<string>();
+  const readIn = (v: unknown): void => {
+    for (const [, p] of JSON.stringify(v).matchAll(/\$(\w+)/g))
+      if (!read.has(p)) {
+        read.add(p);
+        if (!(p in args) && p in defaults) readIn(defaults[p]);
+      }
+  };
+  readIn(v);
+  return read;
+}
+
 /** The technique a placed kind stands for: `id`, its placing, the statement
  * with the game's nouns, and the plant that stays with it. */
 export function expandKind(
@@ -1049,15 +1067,7 @@ export function expandKind(
   // statement and plant read, through the defaults they read, are wanted.
   const silent = placed["says"] === false;
   const { says: _ks, ...formula } = kind.technique;
-  const read = new Set<string>();
-  const readIn = (v: unknown): void => {
-    for (const [, p] of JSON.stringify(v).matchAll(/\$(\w+)/g))
-      if (!read.has(p)) {
-        read.add(p);
-        if (!(p in args) && p in defaults) readIn(defaults[p]);
-      }
-  };
-  readIn([formula, kind.plant]);
+  const read = namesRead([formula, kind.plant], args, defaults);
   // A game that words the step itself, or places it unworded, owes only what
   // the statement and plant read; a `$name` its words still hold is refused
   // below.

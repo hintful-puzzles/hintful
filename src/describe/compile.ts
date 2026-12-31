@@ -417,6 +417,19 @@ const answerRead = (json: DescriptionJson, d: Description) => ({
   bounds: boundsOf(d.domain),
 });
 
+/** The sizes the engine itself reads off a board: those the fill engine's
+ * space cuts its blocks by (`spaceOf`), and the one that limits a probed
+ * board's rows. */
+function engineSizes(json: DescriptionJson, boxes: string | null): string[] {
+  const blocks = json.play === undefined ? null : blocksOf(json, boxes);
+  return [
+    ...(blocks ?? []).flatMap((a) => (typeof a === "string" ? [a] : [])),
+    ...Object.values(json.clues ?? {}).flatMap((c) =>
+      c.probed?.limit === undefined ? [] : [c.probed.limit],
+    ),
+  ];
+}
+
 /** What a game's module compiles in: its space, its partitions and marks,
  * and the sizes the engine reads off its board. */
 function gameEnv(
@@ -480,14 +493,7 @@ function gameEnv(
     supposed: [],
     kept: { defs: new Map(), used, terms: new Map() },
   };
-  // The fill engine's space reads the sizes the blocks are cut by off the
-  // board (`spaceOf`).
-  if (json.play !== undefined)
-    for (const a of blocksOf(json, boxes) ?? [])
-      if (typeof a === "string") env.sizes.read.add(a);
-  // As does the engine the size that limits a probed board's rows.
-  for (const c of Object.values(json.clues ?? {}))
-    if (c.probed?.limit !== undefined) env.sizes.read.add(c.probed.limit);
+  for (const name of engineSizes(json, boxes)) env.sizes.read.add(name);
   return env;
 }
 
@@ -521,6 +527,39 @@ function sortClues(d: Description, env: Env, clues: Map<string, ClueKind>): void
     clues.set(kind, needAt(sorted, kind, "the clue kind"));
 }
 
+/** The partitions the board deals. One among its units is dealt as any other
+ * is. */
+function dealtPartsOf({ boxes, boxesDealt, regions, squares }: Env): string[] {
+  return [
+    ...regions,
+    ...(boxesDealt && boxes !== null ? [boxes] : []),
+    ...(squares === null ? [] : [squares]),
+  ];
+}
+
+/** The runtime's types the clues dealt as lists are typed by. */
+function listTypes(clues: ReadonlyMap<string, ClueKind>): string[] {
+  return [
+    ...new Set(
+      [...clues.values()].flatMap((c) =>
+        c.fields !== null ? [] : [c.list ? "ListClues" : "ClueList"],
+      ),
+    ),
+  ].sort();
+}
+
+function ruleNameLines(json: DescriptionJson, d: Description): string[] {
+  return [
+    "/** The statements a violation names, so a game that draws one its own",
+    " * way names it by a name the description has. */",
+    `export type RuleName = ${quoted([
+      "domain",
+      ...[...ruleList(json), ...impliedList(json)].map((r) => r.name),
+      ...[...d.clueKinds.keys()].map((k) => `clue.${k}`),
+    ])};`,
+  ];
+}
+
 /**
  * A game's own techniques, its clue lists, and its ladder: every technique,
  * the library's it places included, by id and tier in the description's
@@ -539,7 +578,7 @@ export function compileGame(
   const d = loadDescription(every, libraries);
   const clues = new Map<string, ClueKind>();
   const env = gameEnv(json, d, clues);
-  const { boxes, regions, squares } = env;
+  const { boxes, squares } = env;
   const grid = d.json.space.grid ?? null;
   Out.own("", () => sortClues(d, env, clues));
   const domainLines = Out.own("domainOf", () =>
@@ -563,12 +602,7 @@ export function compileGame(
   );
   code.push(...keptCode(env, own));
   const sizes = [...env.sizes.read].sort();
-  // A partition among the units the board deals is dealt as any other is.
-  const dealtParts = [
-    ...regions,
-    ...(env.boxesDealt && boxes !== null ? [boxes] : []),
-    ...(squares === null ? [] : [squares]),
-  ];
+  const dealtParts = dealtPartsOf(env);
   const clueLines = dealtBlock(json, clues, dealtParts, sizes, boxes, squares);
   const ladder = ladderBlock({ json, d, env, own, compiled, stepVoice });
   const body = [
@@ -583,13 +617,7 @@ export function compileGame(
     ...readSizes,
     "",
     ...pointed,
-    "/** The statements a violation names, so a game that draws one its own",
-    " * way names it by a name the description has. */",
-    `export type RuleName = ${quoted([
-      "domain",
-      ...[...ruleList(json), ...impliedList(json)].map((r) => r.name),
-      ...[...d.clueKinds.keys()].map((k) => `clue.${k}`),
-    ])};`,
+    ...ruleNameLines(json, d),
     "",
     code.join("\n\n"),
   ].join("\n");
@@ -597,19 +625,7 @@ export function compileGame(
   return `${[
     HEADER(source),
     "",
-    runtimeImport(
-      env.used,
-      [
-        ...new Set(
-          [...clues.values()].flatMap((c) =>
-            c.fields !== null ? [] : [c.list ? "ListClues" : "ClueList"],
-          ),
-        ),
-      ].sort(),
-      dealtParts.length > 0,
-      runtime,
-      body,
-    ),
+    runtimeImport(env.used, listTypes(clues), dealtParts.length > 0, runtime, body),
     "",
     body,
   ].join("\n")}\n`;
@@ -1296,13 +1312,12 @@ function cellDomain(
   ];
 }
 
-/**
- * A wide domain, which no mask holds, as whether cell `c` may hold `d`: the
- * domain is `range(a, b)` or `{d in range(a, b) where P}`, so the engine
- * seeds each cell by asking it of every value. Always a cell's, so `domain`
- * alone is refused in a technique.
- */
-function wideDomain(domain: Expr, env: Env): string[] {
+/** The ends of a wide domain's range, its element's name and what filters it. */
+function wideRange(domain: Expr): {
+  readonly ends: readonly Expr[];
+  readonly d: string;
+  readonly where: Expr | null;
+} {
   let range: Expr = domain;
   let d = "d";
   let where: Expr | null = null;
@@ -1324,11 +1339,22 @@ function wideDomain(domain: Expr, env: Env): string[] {
     throw new CompileError(
       "a wide domain is `range(a, b)` or `{d in range(a, b) where P}`",
     );
+  return { ends: range.args, d, where };
+}
+
+/**
+ * A wide domain, which no mask holds, as whether cell `c` may hold `d`: the
+ * domain is `range(a, b)` or `{d in range(a, b) where P}`, so the engine
+ * seeds each cell by asking it of every value. Always a cell's, so `domain`
+ * alone is refused in a technique.
+ */
+function wideDomain(domain: Expr, env: Env): string[] {
+  const { ends, d, where } = wideRange(domain);
   env.cellDomain = true;
   // The range's top alone, which bounds the values the marks have room for.
   const top = new Out(1);
   const most = compileExpr(
-    range.args[1],
+    ends[1],
     new Map<string, Val>([["c", { code: "v_c", sort: elem(env.answerSort) }]]),
     env,
     top,
@@ -1342,7 +1368,7 @@ function wideDomain(domain: Expr, env: Env): string[] {
     ["c", { code: "v_c", sort: elem(env.answerSort) }],
     [d, { code: "v_d", sort: NUM }],
   ]);
-  const [a, b] = range.args.map((x) => {
+  const [a, b] = ends.map((x) => {
     const t = once(compileExpr(x, scope, env, out), out);
     expect(t, "num", "range");
     return t.code;

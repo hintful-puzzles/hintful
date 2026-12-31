@@ -21,7 +21,7 @@ import {
   type Val,
 } from "./compile-sorts.ts";
 import type { CalloutJson, DescriptionJson } from "./description.ts";
-import type { Expr } from "./expr.ts";
+import type { Binder, Expr } from "./expr.ts";
 
 const ROLES = ["outline", "stripes"] as const;
 
@@ -111,6 +111,87 @@ function boardHas(
   throw new CompileError(`${where} is on ${on}, which is no variation or ruleset`);
 }
 
+/** A callout's formulas as a finder's lines, which return its marks at the
+ * first binding that holds, and the sort of each mark by role and name. */
+function calloutCode(
+  where: string,
+  i: number,
+  callout: Parameters<typeof markFields>[1] & { readonly for: readonly Binder[] },
+  {
+    env,
+    measured,
+    domain,
+  }: {
+    readonly env: Env;
+    readonly measured: (e: Expr) => Expr;
+    readonly domain: readonly string[] | null;
+  },
+) {
+  const sorts: Record<string, Record<string, string>> = {};
+  const scratch: string[] = [];
+  const out = new Out(2);
+  // A least fixed point a formula reads is computed once, at the top.
+  const prelude = {
+    out: new Out(2),
+    fixed: new Map<string, string>(),
+    fixing: null,
+  };
+  const cenv: Env = { ...env, scratch, ...(env.position ? { prelude } : {}) };
+  Out.own(`callout${i}`, () => {
+    const binders = callout.for.map((b) => ({
+      ...b,
+      of: measured(b.of),
+      where: b.where === null ? null : measured(b.where),
+    }));
+    const named: Scope = new Map(
+      domain === null ? [] : [["domain", { code: "_domain", sort: setOf(NUM) }]],
+    );
+    bindingLoops(binders, named, cenv, out, (scope) => {
+      const fields = markFields(where, callout, sorts, (role, name, src) =>
+        compileExpr(
+          measuredPart(`${where} marks ${role} ${name}`, src, measured),
+          scope,
+          cenv,
+          out,
+        ),
+      );
+      out.emit(`return { ${fields.join(", ")} };`);
+    });
+  });
+  const lines = [
+    ...(/\b_domain\b/.test([...scratch, ...out.text()].join("\n"))
+      ? (domain ?? []).map((l) => `      ${l}`)
+      : []),
+    ...scratch.map((s) => `      ${s}`),
+    ...[...(env.position ? prelude.out.text() : []), ...out.text()].map(
+      (l) => `  ${l}`,
+    ),
+  ];
+  return { sorts, lines };
+}
+
+/** `measured(src)`, a refusal of it naming the part of the callout. */
+function measuredPart(part: string, src: Expr, measured: (e: Expr) => Expr): Expr {
+  try {
+    return measured(src);
+  } catch (e) {
+    throw new CompileError(`${part}: ${(e as Error).message}`);
+  }
+}
+
+/** The finders' parameters, one they do not read marked so. */
+function finderParams(params: readonly string[], text: string, env: Env): string[] {
+  // An answer game's module deals nothing where nothing reads it, so a last
+  // parameter no finder reads may have no type to name. A planning game's
+  // always names its deal, and its `rules` passes every parameter.
+  const read = params.map((p) =>
+    new RegExp(`\\b${p.slice(0, p.indexOf(":"))}\\b`).test(text),
+  );
+  return params
+    .slice(0, env.position ? params.length : read.lastIndexOf(true) + 1)
+    .map((p, i) => (read[i] ? p : `_${p}`));
+}
+
 /** What the module holds of its callouts: their words with each mark's sort,
  * and the finders, a function of `params` (what `env`'s formulas read) and
  * the board's variations. `domain` makes `_domain`, where the answer's
@@ -133,64 +214,17 @@ export function calloutsBlock(
     checkWords(where, callout);
     const { on } = callout;
     const has = on === undefined ? null : boardHas(where, on, json);
-    const sorts: Record<string, Record<string, string>> = {};
-    const scratch: string[] = [];
-    const out = new Out(2);
-    // A least fixed point a formula reads is computed once, at the top.
-    const prelude = {
-      out: new Out(2),
-      fixed: new Map<string, string>(),
-      fixing: null,
-    };
-    const cenv: Env = { ...env, scratch, ...(env.position ? { prelude } : {}) };
-    Out.own(`callout${i}`, () => {
-      const at = (part: string, src: Expr): Expr => {
-        try {
-          return measured(src);
-        } catch (e) {
-          throw new CompileError(`${where} ${part}: ${(e as Error).message}`);
-        }
-      };
-      const binders = callout.for.map((b) => ({
-        ...b,
-        of: measured(b.of),
-        where: b.where === null ? null : measured(b.where),
-      }));
-      const named: Scope = new Map(
-        domain === null ? [] : [["domain", { code: "_domain", sort: setOf(NUM) }]],
-      );
-      bindingLoops(binders, named, cenv, out, (scope) => {
-        const fields = markFields(where, callout, sorts, (role, name, src) =>
-          compileExpr(at(`marks ${role} ${name}`, src), scope, cenv, out),
-        );
-        out.emit(`return { ${fields.join(", ")} };`);
-      });
-    });
+    const { sorts, lines } = calloutCode(where, i, callout, { env, measured, domain });
     table.push(`  ${moduleJson({ says: callout.says, sorts })},`);
     finders.push(
       "    () => {",
       ...(has === null ? [] : [`      if (!(${has})) return null;`]),
-      ...(/\b_domain\b/.test([...scratch, ...out.text()].join("\n"))
-        ? (domain ?? []).map((l) => `      ${l}`)
-        : []),
-      ...scratch.map((s) => `      ${s}`),
-      ...[...(env.position ? prelude.out.text() : []), ...out.text()].map(
-        (l) => `  ${l}`,
-      ),
+      ...lines,
       "      return null;",
       "    },",
     );
   }
-  // An answer game's module deals nothing where nothing reads it, so a last
-  // parameter no finder reads may have no type to name. A planning game's
-  // always names its deal, and its `rules` passes every parameter.
-  const text = finders.join("\n");
-  const read = params.map((p) =>
-    new RegExp(`\\b${p.slice(0, p.indexOf(":"))}\\b`).test(text),
-  );
-  const named = params
-    .slice(0, env.position ? params.length : read.lastIndexOf(true) + 1)
-    .map((p, i) => (read[i] ? p : `_${p}`));
+  const named = finderParams(params, finders.join("\n"), env);
   return [
     "/** Each callout's words, and the sort of each element it marks, by role",
     " * and name. */",

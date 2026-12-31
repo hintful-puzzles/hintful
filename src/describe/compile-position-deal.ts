@@ -186,6 +186,34 @@ function onlyLines(
   });
 }
 
+/** Refuse a `times` that is no number only the deal reads, one that may be 0
+ * with no start for it, and one never 0 with one. */
+function checkTimes(
+  settings: readonly SettingOut[],
+  times: string,
+  { arranged, unset }: { readonly arranged: boolean; readonly unset: boolean },
+): void {
+  const where = "deal shuffle";
+  const s = settings.find((x) => x.id === times);
+  if (
+    s?.kind !== "number" ||
+    s.gives !== undefined ||
+    s.none !== undefined ||
+    s.decimal === true
+  )
+    throw new CompileError(`${where}: ${times} is no number only the deal reads`);
+  if (unset && arranged)
+    throw new CompileError(
+      `${where}: ${times} unset is moves, and a start is arranged`,
+    );
+  if (s.min === 0 && !arranged && !unset)
+    throw new CompileError(`${where}: ${times} may be 0, and no start is arranged`);
+  if (s.min > 0 && arranged)
+    throw new CompileError(`${where}: ${times} is never 0, and a start is arranged`);
+  if (s.min > 0 && unset)
+    throw new CompileError(`${where}: ${times} is never 0, and unset`);
+}
+
 /** `start` of a shuffle. Refused unless every move is legal, and does the
  * same, on every position, the layers are the pieces they move and how far
  * each is turned, `times` is
@@ -212,24 +240,10 @@ function shuffleBlock(
     throw new CompileError(`${where}: the moves move no one layer of pieces`);
   if (turning !== null && network !== undefined)
     throw new CompileError(`${where}: a tree, and its pieces turn`);
-  const s = settings.find((x) => x.id === times);
-  if (
-    s?.kind !== "number" ||
-    s.gives !== undefined ||
-    s.none !== undefined ||
-    s.decimal === true
-  )
-    throw new CompileError(`${where}: ${times} is no number only the deal reads`);
-  if (unset !== undefined && arrange !== undefined)
-    throw new CompileError(
-      `${where}: ${times} unset is moves, and a start is arranged`,
-    );
-  if (s.min === 0 && arrange === undefined && unset === undefined)
-    throw new CompileError(`${where}: ${times} may be 0, and no start is arranged`);
-  if (s.min > 0 && arrange !== undefined)
-    throw new CompileError(`${where}: ${times} is never 0, and a start is arranged`);
-  if (s.min > 0 && unset !== undefined)
-    throw new CompileError(`${where}: ${times} is never 0, and unset`);
+  checkTimes(settings, times, {
+    arranged: arrange !== undefined,
+    unset: unset !== undefined,
+  });
   /** The tree the engine grows, whose wires the moves are to move. */
   const grown = (): string => {
     if (network === undefined) return "null";
@@ -324,20 +338,18 @@ function checkSprinkleLayers(
     throw new CompileError(`${where}: ${once.layer} is not 1 once`);
 }
 
-/** A sprinkled start. Refused where a layer beside the two it makes is
- * left unmade, or a view it reads is none of a cell; where a fill comes
- * without its keep, or the other way; or where it is spread over classes off
- * a solid's tiling, or without the words of its room. */
-function sprinkleBlock(
-  applied: PlanningApplied,
-  { layer, counts, once, fill, keep, spread, room }: NonNullable<DealJson["sprinkle"]>,
-  env: Env,
-): string[] {
-  const { json } = applied;
+type Sprinkle = NonNullable<DealJson["sprinkle"]>;
+
+/** Refused where a layer beside the two a sprinkled start makes is left
+ * unmade, or a view it reads is none of a cell; where a fill comes without its
+ * keep, or the other way; or where it is spread over classes off a solid's
+ * tiling, or without the words of its room. */
+function checkSprinkle(
+  json: PlanningApplied["json"],
+  { layer, once, fill, keep, spread, room }: Sprinkle,
+  faces: readonly string[],
+): void {
   const where = "deal sprinkle";
-  const faces = Object.keys(json.position).filter(
-    (name) => json.position[name].over === "faces",
-  );
   checkSprinkleLayers(json, layer, once, faces);
   if ((fill === undefined) !== (keep === undefined))
     throw new CompileError(`${where}: a fill and its keep, each with the other`);
@@ -350,6 +362,48 @@ function sprinkleBlock(
     throw new CompileError(
       `${where}: spread over ${spread}, and no words for its room`,
     );
+}
+
+/** The start's `fill`: a value put on cells the rest of the board allows. */
+function sprinkledFill(
+  fill: NonNullable<Sprinkle["fill"]>,
+  keep: NonNullable<Sprinkle["keep"]>,
+  {
+    own,
+    fillLines,
+    where,
+  }: {
+    readonly own: string;
+    readonly fillLines: readonly string[];
+    readonly where: string;
+  },
+): string[] {
+  return [
+    "  fill: {",
+    `    value: ${fill.value},`,
+    `    count: ${own}: number => {`,
+    ...fillLines,
+    "    },",
+    `    where: ${where},`,
+    `    near: ${keep.near},`,
+    `    patience: ${keep.patience},`,
+    "  },",
+  ];
+}
+
+/** A sprinkled start, checked by {@link checkSprinkle}. */
+function sprinkleBlock(
+  applied: PlanningApplied,
+  sprinkle: Sprinkle,
+  env: Env,
+): string[] {
+  const { layer, counts, once, fill, keep, spread, room } = sprinkle;
+  const { json } = applied;
+  const faces = Object.keys(json.position).filter(
+    (name) => json.position[name].over === "faces",
+  );
+  checkSprinkle(json, sprinkle, faces);
+  const where = "deal sprinkle";
   const sized: Env = { ...bareOf(env), sizes: env.sizes };
   const num = (at: string, src: Expr, out: Out): string => {
     const v = compileExpr(src, new Map(), sized, out);
@@ -399,17 +453,7 @@ function sprinkleBlock(
     "  },",
     ...(fill === undefined || keep === undefined
       ? ["  fill: null,"]
-      : [
-          "  fill: {",
-          `    value: ${fill.value},`,
-          `    count: ${own}: number => {`,
-          ...fillLines,
-          "    },",
-          `    where: ${view(fill.where)},`,
-          `    near: ${keep.near},`,
-          `    patience: ${keep.patience},`,
-          "  },",
-        ]),
+      : sprinkledFill(fill, keep, { own, fillLines, where: view(fill.where) })),
     `  room: ${room === undefined ? "null" : JSON.stringify(room)},`,
     "};",
     "",

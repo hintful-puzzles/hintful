@@ -9,6 +9,15 @@ import type { Letters } from "./letters.ts";
 import type { SettingOut, SettingsJson } from "./setting.ts";
 import { tierIndex } from "./tiers.ts";
 
+function checkDecimal(id: string, s: SettingJson): void {
+  const { none, least, under: below, zero, spare, percent } = s;
+  const whole = [s.gives, none, least, below, s.atMost, s.onePer, zero, spare, percent];
+  if (s.decimal === true && [...whole, s.tiers].some((x) => x !== undefined))
+    throw new CompileError(
+      `settings ${id}: a decimal has a range, a default and words alone`,
+    );
+}
+
 /** A number: a size, within the size's range, or the deal's. */
 export function numberOut(
   json: SettingsJson,
@@ -27,12 +36,7 @@ export function numberOut(
       throw new CompileError(`settings ${id}: none, of a number something bounds`);
     letters.claim(none.letter, `settings ${id}`);
   }
-  const { least, under: below, zero, spare, percent } = s;
-  const whole = [s.gives, none, least, below, s.atMost, s.onePer, zero, spare, percent];
-  if (s.decimal === true && [...whole, s.tiers].some((x) => x !== undefined))
-    throw new CompileError(
-      `settings ${id}: a decimal has a range, a default and words alone`,
-    );
+  checkDecimal(id, s);
   if (size && s.brief === true)
     throw new CompileError(`settings ${id}: brief, as every size is`);
   if (min === undefined) throw new CompileError(`settings ${id}: no min`);
@@ -78,8 +82,8 @@ export function numberOut(
       zero: s.zero,
       unsaid: s.unsaid,
       onePer: s.onePer,
-      spare,
-      percent,
+      spare: s.spare,
+      percent: s.percent,
       absent: s.absent,
       tiers: byTier.length === 0 ? undefined : byTier,
     }),

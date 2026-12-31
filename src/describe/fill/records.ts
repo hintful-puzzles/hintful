@@ -20,7 +20,7 @@ import {
 import { freeNames } from "../compile-terms.ts";
 import type { Description, DescriptionJson } from "../description.ts";
 import type { Binder, Expr } from "../expr.ts";
-import { answerEnv, param } from "./emit.ts";
+import { answerEnv, appendHanded, emitHanded, handedTo, param } from "./emit.ts";
 
 /** `deal.records`: by clue kind at the board, the binding a record is read
  * at and a formula of it a field. */
@@ -28,6 +28,25 @@ export function recordsOf(
   json: DescriptionJson,
 ): NonNullable<NonNullable<DescriptionJson["deal"]>["records"]> {
   return json.deal?.records ?? {};
+}
+
+type RecordFields = NonNullable<
+  Description["clueKinds"] extends ReadonlyMap<string, infer K> ? K : never
+>["fields"];
+
+/** Refuse a formula of no field, a field with none, and one at an element. */
+function checkRecordFields(
+  fields: RecordFields,
+  given: Readonly<Record<string, unknown>>,
+  refuse: (why: string) => never,
+): void {
+  for (const f of Object.keys(given))
+    if (!fields.has(f)) refuse(`${f} is no field of the clue`);
+  for (const [f, x] of fields) {
+    if (given[f] === undefined) refuse(`the field ${f} is read off no formula`);
+    if (x.at !== null)
+      refuse(`the field ${f} is at an element, which no binding gives`);
+  }
 }
 
 /**
@@ -59,13 +78,7 @@ export function recordsBound(
   };
   const { for: binding, ...given } = bound;
   const fields = [...c.fields];
-  for (const f of Object.keys(given))
-    if (!c.fields.has(f)) refuse(`${f} is no field of the clue`);
-  for (const [f, x] of fields) {
-    if (given[f] === undefined) refuse(`the field ${f} is read off no formula`);
-    if (x.at !== null)
-      refuse(`the field ${f} is at an element, which no binding gives`);
-  }
+  checkRecordFields(c.fields, given, refuse);
   const readsClues = { yes: false };
   const scratch: string[] = [];
   const henv = answerEnv(env, readsClues, scratch);
@@ -98,18 +111,12 @@ export function recordsBound(
     derive.emit(`const ${at(f)}: ${x.list ? "Int32Array" : "number"}[] = [];`);
   // The clues dealt so far, which the binding reads where it reads any.
   const handed = `cl_${kind}`;
-  if (readsClues.yes)
-    derive.emit(
-      `const ${handed} = { ${[...dealt, ...[...env.sizes.read].map((n) => `${n}: sizes.${n}`)].join(", ")} } as unknown as Dealt;`,
-    );
+  if (readsClues.yes) emitHanded(derive, handed, dealt, env);
   // The binding runs in `deriveClues`, which holds no `cl`: a clue read, and
   // the clues handed to a definition that reads one (Crossing's runs between
   // its walls), are the ones dealt so far.
-  const handedFor = (text: string): string => text.replace(/\bcl\b/g, handed);
-  for (const e of loops.entries)
-    for (const line of "text" in e ? [e] : e.lines) line.text = handedFor(line.text);
-  for (const s of scratch) derive.emit(handedFor(s));
-  derive.append(loops);
+  for (const s of scratch) derive.emit(handedTo(s, handed));
+  appendHanded(derive, handed, loops);
   // Each record's place in the sorted order, its fields compared in turn.
   const order = `_order_${kind}`;
   derive.emit(
@@ -232,6 +239,18 @@ export function fieldsAsNames(
   }
 }
 
+/** `E` of a meaning `E = last(k)`, either way round; `null` for any other. */
+function equatedTo(m: Expr, last: string): Expr | null {
+  const isLast = (e: Expr): boolean =>
+    e.k === "call" &&
+    e.fn === last &&
+    e.args.length === 1 &&
+    e.args[0].k === "name" &&
+    e.args[0].name === "k";
+  if (m.k !== "bin" || m.op !== "=") return null;
+  return isLast(m.b) ? m.a : isLast(m.a) ? m.b : null;
+}
+
 /**
  * The records a clue at the board deals (Undead's totals): one for each
  * value of every field but the last, in their values' order, the last read
@@ -260,15 +279,7 @@ export function recordsDerived(
     refuse("whose fields are numbers");
   const keys = fields.slice(0, -1).map(([n]) => n);
   const last = need(fields.at(-1), "a record's last field")[0];
-  const isLast = (e: Expr): boolean =>
-    e.k === "call" &&
-    e.fn === last &&
-    e.args.length === 1 &&
-    e.args[0].k === "name" &&
-    e.args[0].name === "k";
-  const m = c.means;
-  const term =
-    m.k !== "bin" || m.op !== "=" ? null : isLast(m.b) ? m.a : isLast(m.a) ? m.b : null;
+  const term = equatedTo(c.means, last);
   if (term === null) refuse(`whose meaning is E = ${last}(k)`);
   const named = (f: string): string => `_r_${f}`;
   const read = fieldsAsNames(need(term, "a record's term"), new Set(keys), named);

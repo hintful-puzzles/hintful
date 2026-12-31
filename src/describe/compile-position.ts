@@ -247,6 +247,27 @@ function playBody(
   });
 }
 
+/** Every legal binding, pushed in binding order. */
+function enumerated(
+  { name, for: bs, when }: PlanningApplied["moves"][number],
+  fields: readonly string[],
+  env: Env,
+): string[] {
+  return body(env, 2, (en) =>
+    bindingLoops(bs, new Map(), env, en, (sc) => {
+      const fieldsOf = fields.map((f) => `${f}: ${boundTo(sc, f).code}`);
+      const push = `into.push({ move: ${JSON.stringify(name)}, ${fieldsOf.join(", ")} });`;
+      if (when === null) {
+        en.emit(push);
+        return;
+      }
+      const w = compileExpr(when, sc, env, en);
+      expect(w, "bool", `${name} when`);
+      en.emit(`if (${w.code}) ${push}`);
+    }),
+  );
+}
+
 function compileMove(
   m: PlanningApplied["moves"][number],
   layers: readonly string[],
@@ -269,23 +290,10 @@ function compileMove(
   const type = `${capitalized(m.name)}Move`;
   const tag = JSON.stringify(m.name);
 
-  // Every legal binding, pushed in binding order.
   const enBody =
     listed.length < bs.length
       ? ["    // Bound over every integer: checked and played, never listed."]
-      : body(env, 2, (en) =>
-          bindingLoops(bs, new Map(), env, en, (sc) => {
-            const fieldsOf = fields.map((f) => `${f}: ${boundTo(sc, f).code}`);
-            const push = `into.push({ move: ${tag}, ${fieldsOf.join(", ")} });`;
-            if (when === null) {
-              en.emit(push);
-              return;
-            }
-            const w = compileExpr(when, sc, env, en);
-            expect(w, "bool", `${m.name} when`);
-            en.emit(`if (${w.code}) ${push}`);
-          }),
-        );
+      : enumerated(m, fields, env);
 
   // A binding is legal where each binder holds it, in turn, and the guard.
   const scope = new Map<string, Val>();
@@ -669,6 +677,24 @@ function viewsOf(json: PlanningJson, names: readonly string[], env: Env): string
   );
 }
 
+/** A claim's id is a key and a part of a type in the module. */
+function checkClaimIds(game: string, { deadEnds }: PlanningApplied): void {
+  for (const { id } of deadEnds)
+    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(id))
+      throw new CompileError(`${game}: claim id ${id} is not a plain name`);
+}
+
+function rulesFunction(inner: readonly string[]): string[] {
+  const text = inner.join("\n");
+  return [
+    "/** The rules on one board: its grid, what it deals, and the variations it",
+    " * has on. */",
+    `export function rules(${param("sp", text)}: GridSpace, ${param("cl", text)}: Dealt, ${param("variations", text)}: readonly string[]): PositionRules<Position, Move, DeadEndId> {`,
+    ...inner,
+    "}",
+  ];
+}
+
 /** A planning game's rules, as a module. */
 export function compilePlanning(
   json: PlanningJson,
@@ -686,15 +712,9 @@ export function compilePlanning(
   const env = planningEnv(json, d, used);
   const moves = compiledMoves(applied, layers, json.game, env);
   const finished = formulas("finished", applied.finish, "all", env);
-  const lost = formulas(
-    "lost",
-    (d.lose ?? []).map((src) => ({ src, on: null })),
-    "any",
-    env,
-  );
-  for (const { id } of applied.deadEnds)
-    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(id))
-      throw new CompileError(`${json.game}: claim id ${id} is not a plain name`);
+  const lose = (d.lose ?? []).map((src) => ({ src, on: null }));
+  const lost = formulas("lost", lose, "any", env);
+  checkClaimIds(json.game, applied);
   const claims = claimPredicates(applied.deadEnds, env);
   const witnesses = claimWitnesses(applied.deadEnds, env);
   // A press that selects reads what it selects as a view.
@@ -721,7 +741,7 @@ export function compilePlanning(
   const weighed = [...positionWeighsBlock(d, moves, env), ...blockersBlock(json, env)];
   const bounded = [...valueBoundsBlock(applied, env), ...waveSourceBlock(applied, env)];
   // A lost position has no moves: it can only be undone.
-  const loses = (d.lose ?? []).length > 0;
+  const loses = lose.length > 0;
   const ids = applied.deadEnds.map((c) => JSON.stringify(c.id));
   const sizes = [...env.sizes.read].sort();
   const ropes = ropesOf(d);
@@ -752,11 +772,7 @@ export function compilePlanning(
     ...pointed,
     ...positionPlayBlock(json, d, moves, settings, turning),
     ...weighed,
-    "/** The rules on one board: its grid, what it deals, and the variations it",
-    " * has on. */",
-    `export function rules(${param("sp", inner.join("\n"))}: GridSpace, ${param("cl", inner.join("\n"))}: Dealt, ${param("variations", inner.join("\n"))}: readonly string[]): PositionRules<Position, Move, DeadEndId> {`,
-    ...inner,
-    "}",
+    ...rulesFunction(inner),
   ].join("\n")}\n`;
 }
 

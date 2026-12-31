@@ -671,20 +671,28 @@ function binderEnv(t: Technique, env: Env, tenv: Env, recheck: Recheck) {
   return { benv, foot, visitAt };
 }
 
-/** A technique's environments and its function body's start: the facts'
- * counters, the hoisting root, and the slot where kept candidates are read. */
-function techniqueBuild(t: Technique, fnName: string, env: Env): TechniqueBuild {
+/** The environment a technique's statements are compiled in, which writes what
+ * they read and keep to `kept`. A rung reads a cell's candidates many times a
+ * scan, so it keeps them; a technique run on placing or striking reads few,
+ * each time, and does not. */
+function techniqueEnv(
+  t: Technique,
+  fnName: string,
+  env: Env,
+  {
+    readsClues,
+    readsCands,
+    memos,
+    scratch,
+    held,
+    epoch,
+  }: Pick<
+    TechniqueBuild,
+    "readsClues" | "readsCands" | "memos" | "scratch" | "held" | "epoch"
+  >,
+): Env {
   const onPlace = t.on !== null;
-  const readsClues = { yes: false };
-  // A rung reads a cell's candidates many times a scan, so it keeps them;
-  // a technique run on placing or striking reads few, each time, and does
-  // not.
-  const scratch: string[] = [];
-  const held: string[] = [];
-  const epoch = { used: false };
-  const readsCands = { yes: false };
-  const memos = new Map<string, readonly string[]>();
-  const tenv: Env = {
+  return {
     ...env,
     readsClues,
     readsCands,
@@ -697,6 +705,20 @@ function techniqueBuild(t: Technique, fnName: string, env: Env): TechniqueBuild 
     epoch: onPlace ? null : epoch,
     factSays: factSaysOf(t, fnName),
   };
+}
+
+/** A technique's environments and its function body's start: the facts'
+ * counters, the hoisting root, and the slot where kept candidates are read. */
+function techniqueBuild(t: Technique, fnName: string, env: Env): TechniqueBuild {
+  const kept = {
+    readsClues: { yes: false },
+    readsCands: { yes: false },
+    memos: new Map<string, readonly string[]>(),
+    scratch: [],
+    held: [],
+    epoch: { used: false },
+  };
+  const tenv = techniqueEnv(t, fnName, env, kept);
   if (t.binders.some((b) => b.kind === "fill"))
     throw new CompileError(`${t.id}: a filling binds in a quantifier, not a technique`);
   const sorts = binderSorts(t, tenv);
@@ -740,12 +762,7 @@ function techniqueBuild(t: Technique, fnName: string, env: Env): TechniqueBuild 
     recheck,
     sorts,
     saysType: `${capitalized(fnName)}Says`,
-    readsClues,
-    readsCands,
-    memos,
-    scratch,
-    held,
-    epoch,
+    ...kept,
     keep,
     refills: [],
     clueMarks: {},

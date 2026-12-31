@@ -27,6 +27,32 @@ export function answerEnv(
   };
 }
 
+/** `text` with its reads of the clues made of `handed` (`emitHanded`). */
+export const handedTo = (text: string, handed: string): string =>
+  text.replace(/\bcl\b/g, handed);
+
+/** Emits `handed`, the clues `dealt` so far and the sizes: what a kind that
+ * reads clues is dealt by in `deriveClues`, which holds no `cl`. */
+export function emitHanded(
+  derive: Out,
+  handed: string,
+  dealt: readonly string[],
+  env: Env,
+): void {
+  const sizes = [...env.sizes.read].map((n) => `${n}: sizes.${n}`);
+  derive.emit(
+    `const ${handed} = { ${[...dealt, ...sizes].join(", ")} } as unknown as Dealt;`,
+  );
+}
+
+/** Appends `code`, its reads of the clues made of `handed`. */
+export function appendHanded(derive: Out, handed: string, code: Out): void {
+  for (const e of code.entries)
+    for (const line of "text" in e ? [e] : e.lines)
+      line.text = handedTo(line.text, handed);
+  derive.append(code);
+}
+
 /**
  * A module function `name(sp, cl)` of the board's space and sizes, `doc` its
  * JSDoc, returning what `returned` writes of its terms: each a number, a

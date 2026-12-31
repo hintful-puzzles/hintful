@@ -508,6 +508,51 @@ function growField(grow: DealtPartitions["grow"], sample: DealtPartitions["sampl
   };
 }
 
+/** The deal's fields of the board it is made on. */
+function boardFields(
+  json: DescriptionJson,
+  outline: ReturnType<typeof dealtId>["outline"],
+) {
+  const { grid } = json.space;
+  const by = tiledBy(json);
+  return {
+    ...(grid !== undefined && equalTrees(grid.w, grid.h) ? { square: true } : {}),
+    ...present("parts", partsSpaceOf(json)),
+    ...present("outline", outline),
+    ...present("tiling", by === null ? null : { by }),
+  };
+}
+
+/** The deal's fields of how it takes clues away, and turns a deal down. */
+function takenAwayFields(
+  json: DescriptionJson,
+  d: Description,
+  settings: readonly SettingOut[],
+  hide: ReturnType<typeof hideOf>,
+) {
+  const { stripFrom, hideFrom, unreached } = json.deal ?? {};
+  return {
+    ...present("move", moveOf(json, d, settings, hide)),
+    ...present("refuse", refuseOf(json, d)),
+    ...(stripFrom === undefined ? {} : { stripFrom }),
+    ...(hideFrom === undefined ? {} : { hideFrom }),
+    ...present("unreached", unreached && unreachedData(json, json.tiers ?? [])),
+  };
+}
+
+/** The deal's fields of an answer that is a latin square. */
+function latinFields(
+  json: DescriptionJson,
+  d: Description,
+  latin: ReturnType<typeof latinOf>,
+) {
+  return {
+    ...present("latin", latin),
+    ...present("onceEach", exchangedOf(json, d, "onceEach")),
+    ...present("everySet", exchangedOf(json, d, "everySet")),
+  };
+}
+
 function dealOf(
   json: DescriptionJson,
   d: Description,
@@ -524,7 +569,7 @@ function dealOf(
   const hides = hide !== null;
   const thorough = thoroughOf(json, settings, hides);
   checkHiding(json, hide);
-  const { stripFrom, hideFrom, symmetric } = json.deal ?? {};
+  const { symmetric } = json.deal ?? {};
   const tiers = json.tiers ?? [];
   const tierLetters = tierLettersOf(json, tiers);
   const universes = universesOf(json, d, env);
@@ -541,23 +586,15 @@ function dealOf(
   checkFirst(sample, settings, d);
   const symmetricDeal = symmetricOf(symmetric, settings);
   const tiered = dealtTierFields(json, d, settings, letters, tiers, tierLetters);
-  const { grid } = json.space;
   checkRetiredLetters(letters, tiered.sizeLetters, tiered.unusedLetters);
   const lettered = letteredOf(json, d);
   checkLettered(id, lettered);
   const deal = {
-    ...(grid !== undefined && equalTrees(grid.w, grid.h) ? { square: true } : {}),
-    ...present("parts", partsSpaceOf(json)),
-    ...present("outline", outline),
-    ...present("tiling", tiledBy(json) === null ? null : { by: tiledBy(json) }),
+    ...boardFields(json, outline),
     settings,
     sample: withBuildReads(dealtSample(json, d, sample, settings), d),
     ...present("hide", hide),
-    ...present("move", moveOf(json, d, settings, hide)),
-    ...present("refuse", refuseOf(json, d)),
-    ...(stripFrom === undefined ? {} : { stripFrom }),
-    ...(hideFrom === undefined ? {} : { hideFrom }),
-    ...present("unreached", json.deal?.unreached && unreachedData(json, tiers)),
+    ...takenAwayFields(json, d, settings, hide),
     ...present("tierFlag", tiered.tierFlag),
     ...present("unusedLetters", tiered.unusedLetters),
     ...present("unnamedTier", tiered.unnamedTier),
@@ -565,9 +602,7 @@ function dealOf(
     ...present("anyOrder", json.anyOrder ?? null),
     ...present("tierAliases", tiered.tierAliases),
     ...(typeof unpair === "string" ? { unpair } : {}),
-    ...present("latin", latin),
-    ...present("onceEach", exchangedOf(json, d, "onceEach")),
-    ...present("everySet", exchangedOf(json, d, "everySet")),
+    ...latinFields(json, d, latin),
     ...present("symmetric", symmetricDeal),
     ...present("thorough", thorough),
     ...present("divide", divided),

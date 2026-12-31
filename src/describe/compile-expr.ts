@@ -201,6 +201,49 @@ function hoisted(e: Expr, scope: Scope, env: Env, h: Hoist): Val | null {
   return val;
 }
 
+/** `|set|`, a mask's count or a list's length. */
+function sizeOf(set: Expr, scope: Scope, env: Env, out: Out): Val {
+  // The size of `{x in S where P}` over one binder is a count, its
+  // elements as distinct as S's: counted, never gathered.
+  const of = inlined(set, scope, env);
+  if (
+    of.k === "agg" &&
+    of.fn === "set" &&
+    of.binders.length === 1 &&
+    of.where === null &&
+    of.term?.k === "name" &&
+    of.term.name === of.binders[0].name
+  )
+    return compileNode(
+      { k: "agg", fn: "count", binders: of.binders, where: null, term: null },
+      scope,
+      env,
+      out,
+    );
+  const start = keptChain(set, env);
+  if (start !== null) {
+    const c = compileExpr(start, scope, env, out);
+    expectElem(c, "cell", "chain");
+    env.used.add("chainLength");
+    return {
+      code: `chainLength(sp, b, ${namedBy(Out.fresh("_x"), env)}, ${c.code})`,
+      sort: NUM,
+    };
+  }
+  const s = compileExpr(set, scope, env, out);
+  if (s.sort.k === "cands") return { code: `b.candCount(${s.code})`, sort: NUM };
+  if (isMask(s.sort)) {
+    env.used.add("popcount");
+    return { code: `popcount(${s.code})`, sort: NUM };
+  }
+  if (isArray(s.sort)) return { code: `${s.code}.length`, sort: NUM };
+  if (s.sort.k === "list") {
+    env.used.add("listLength");
+    return { code: `listLength(${s.code})`, sort: NUM };
+  }
+  throw new CompileError(`|…| of ${show(s.sort)}`);
+}
+
 function compileNode(e: Expr, scope: Scope, env: Env, out: Out): Val {
   switch (e.k) {
     case "num":
@@ -209,47 +252,8 @@ function compileNode(e: Expr, scope: Scope, env: Env, out: Out): Val {
       return name(e.name, scope, env, out);
     case "set":
       return setLiteral(e.elems, scope, env, out);
-    case "size": {
-      // The size of `{x in S where P}` over one binder is a count, its
-      // elements as distinct as S's: counted, never gathered.
-      const of = inlined(e.of, scope, env);
-      if (
-        of.k === "agg" &&
-        of.fn === "set" &&
-        of.binders.length === 1 &&
-        of.where === null &&
-        of.term?.k === "name" &&
-        of.term.name === of.binders[0].name
-      )
-        return compileNode(
-          { k: "agg", fn: "count", binders: of.binders, where: null, term: null },
-          scope,
-          env,
-          out,
-        );
-      const start = keptChain(e.of, env);
-      if (start !== null) {
-        const c = compileExpr(start, scope, env, out);
-        expectElem(c, "cell", "chain");
-        env.used.add("chainLength");
-        return {
-          code: `chainLength(sp, b, ${namedBy(Out.fresh("_x"), env)}, ${c.code})`,
-          sort: NUM,
-        };
-      }
-      const s = compileExpr(e.of, scope, env, out);
-      if (s.sort.k === "cands") return { code: `b.candCount(${s.code})`, sort: NUM };
-      if (isMask(s.sort)) {
-        env.used.add("popcount");
-        return { code: `popcount(${s.code})`, sort: NUM };
-      }
-      if (isArray(s.sort)) return { code: `${s.code}.length`, sort: NUM };
-      if (s.sort.k === "list") {
-        env.used.add("listLength");
-        return { code: `listLength(${s.code})`, sort: NUM };
-      }
-      throw new CompileError(`|…| of ${show(s.sort)}`);
-    }
+    case "size":
+      return sizeOf(e.of, scope, env, out);
     case "not": {
       const v = compileExpr(e.of, scope, env, out);
       expect(v, "bool", "not");
@@ -332,6 +336,41 @@ function suppose(
   return { env: inner, cell, value, many };
 }
 
+/** The terms a break clause's words read, as its node carries them: read
+ * here, where it held, under the suppositions in force, its parameters the
+ * arguments. */
+function breakTerms(name: string, inner: Scope, env: Env, out: Out): string {
+  const brk = env.breaks.of.get(name);
+  if (brk === undefined) return "";
+  const fields = brk.terms.map(({ name: term, expr }) => {
+    const v = compileExpr(expr, inner, env, out);
+    const key = `${name}.${term}`;
+    const was = env.breaks.sorts.get(key);
+    if (was !== undefined && !sameSort(was, v.sort))
+      throw new CompileError(`break ${name}: ${term} is read as two sorts`);
+    env.breaks.sorts.set(key, v.sort);
+    return `${term}: ${isArray(v.sort) ? `${v.code}.slice()` : v.code}`;
+  });
+  return `, says: { ${fields.join(", ")} }`;
+}
+
+/** The witness of an `or`: the side that held, the left first. */
+function armWitness(a: Expr, b: Expr, scope: Scope, env: Env, out: Out): string {
+  const of = (x: Expr): string => witnessOf(x, scope, env, out) ?? "null";
+  const r = Out.fresh("_wo");
+  out.emit(`let ${r}: Witness | null = null;`);
+  const held = compileExpr(a, scope, env, out);
+  expect(held, "bool", "witness");
+  const left = once(held, out);
+  out.open(`if (${left.code}) {`);
+  out.emit(`${r} = { held: "arm", arm: 0, of: ${of(a)} };`);
+  out.close();
+  out.open(`if (!${left.code}) {`);
+  out.emit(`${r} = { held: "arm", arm: 1, of: ${of(b)} };`);
+  out.close();
+  return r;
+}
+
 /**
  * What held in `e`, which is true here, as the code of a `Witness` value
  * (`describe-runtime.ts`) or `null` where nothing in it is worth reporting,
@@ -346,28 +385,9 @@ function suppose(
  * something that did not happen.
  */
 export function witnessOf(e: Expr, scope: Scope, env: Env, out: Out): string | null {
-  const bool = (x: Expr, sc: Scope = scope): Val => {
-    const v = compileExpr(x, sc, env, out);
-    expect(v, "bool", "witness");
-    return once(v, out);
-  };
   const of = (w: string | null): string => w ?? "null";
-  // A break clause's node carries the terms its words read, read here, where
-  // it held, under the suppositions in force, its parameters the arguments.
-  const said = (name: string, inner: Scope): string => {
-    const brk = env.breaks.of.get(name);
-    if (brk === undefined) return "";
-    const fields = brk.terms.map(({ name: term, expr }) => {
-      const v = compileExpr(expr, inner, env, out);
-      const key = `${name}.${term}`;
-      const was = env.breaks.sorts.get(key);
-      if (was !== undefined && !sameSort(was, v.sort))
-        throw new CompileError(`break ${name}: ${term} is read as two sorts`);
-      env.breaks.sorts.set(key, v.sort);
-      return `${term}: ${isArray(v.sort) ? `${v.code}.slice()` : v.code}`;
-    });
-    return `, says: { ${fields.join(", ")} }`;
-  };
+  const said = (name: string, inner: Scope): string =>
+    breakTerms(name, inner, env, out);
   if (e.k === "name" && !scope.has(e.name)) {
     const def = env.defs.get(e.name);
     if (def === undefined || def.params.length > 0) return null;
@@ -393,22 +413,7 @@ export function witnessOf(e: Expr, scope: Scope, env: Env, out: Out): string | n
     env.used.add("witnessAll");
     return parts.length === 1 ? parts[0] : `witnessAll(${parts.join(", ")})`;
   }
-  if (e.k === "bin" && e.op === "or") {
-    const r = Out.fresh("_wo");
-    out.emit(`let ${r}: Witness | null = null;`);
-    const left = bool(e.a);
-    out.open(`if (${left.code}) {`);
-    out.emit(
-      `${r} = { held: "arm", arm: 0, of: ${of(witnessOf(e.a, scope, env, out))} };`,
-    );
-    out.close();
-    out.open(`if (!${left.code}) {`);
-    out.emit(
-      `${r} = { held: "arm", arm: 1, of: ${of(witnessOf(e.b, scope, env, out))} };`,
-    );
-    out.close();
-    return r;
-  }
+  if (e.k === "bin" && e.op === "or") return armWitness(e.a, e.b, scope, env, out);
   if (e.k === "with") {
     const s = suppose(e, scope, env, out);
     const inner = witnessOf(e.body, scope, s.env, out);
@@ -1093,6 +1098,42 @@ function emitFillStep(
   out.emit(`if (${i} < 0) break;`);
 }
 
+/** The check that a filling gives the element `x` the one value `t`. */
+function pinCheck(
+  pinned: NonNullable<ReturnType<typeof pinOf>>,
+  { f, e, d }: Pick<FillNames, "f" | "e" | "d">,
+  scope: Scope,
+  env: Env,
+  out: Out,
+): (o: Out) => void {
+  const x = once(compileExpr(pinned.x, scope, env, out), out);
+  expectElem(x, env.answerSort, f);
+  const t = once(compileExpr(pinned.t, scope, env, out), out);
+  expect(t, "num", f);
+  return (o) => o.emit(`if (${e} === ${x.code} && ${d} !== ${t.code}) continue;`);
+}
+
+/** The check that no earlier member of `over`, a part of the filled set `s`,
+ * holds the value being given. */
+function distinctCheck(
+  over: Expr,
+  s: Val,
+  { f, e, d, i, j, a, fv }: Pick<FillNames, "f" | "e" | "d" | "i" | "j" | "a" | "fv">,
+  scope: Scope,
+  env: Env,
+  out: Out,
+): (o: Out) => void {
+  const T = once(compileExpr(over, scope, env, out), out);
+  if (!sameSort(T.sort, s.sort))
+    throw new CompileError(`distinct(${f}(…) over ${show(T.sort)})`);
+  const inT = (x: string): string =>
+    T.code === s.code ? "true" : `${T.code}.includes(${x})`;
+  return (o) =>
+    o.emit(
+      `if (${inT(e)}) { let ${j} = 0; while (${j} < ${i} && !(${fv}[${a}[${j}]] === ${d} && ${inT(`${a}[${j}]`)})) ${j}++; if (${j} < ${i}) continue; }`,
+    );
+}
+
 /**
  * Open the depth-first enumeration of a filling `fill f of S [from cand]`:
  * each element of `S` in order takes each of its values ascending, and the
@@ -1145,13 +1186,7 @@ export function fillLoop(
     const total =
       pinned === null && pair === null ? totalOf(c, f, setKey(s), scope, env) : null;
     if (pinned !== null) {
-      const x = once(compileExpr(pinned.x, scope, env, out), out);
-      expectElem(x, env.answerSort, f);
-      const t = once(compileExpr(pinned.t, scope, env, out), out);
-      expect(t, "num", f);
-      checks.push((o) =>
-        o.emit(`if (${e} === ${x.code} && ${d} !== ${t.code}) continue;`),
-      );
+      checks.push(pinCheck(pinned, { f, e, d }, scope, env, out));
     } else if (pair !== null) {
       paired = true;
       checks.push(
@@ -1161,15 +1196,8 @@ export function fillLoop(
       rest.push(c);
       checks.push(totalCheck(total, { d, i, j, a, fv }, scope, env, out));
     } else if (term !== null && distinctOverOne(term, over, f)) {
-      const T = once(compileExpr(over[0].of, scope, env, out), out);
-      if (!sameSort(T.sort, s.sort))
-        throw new CompileError(`distinct(${f}(…) over ${show(T.sort)})`);
-      const inT = (x: string): string =>
-        T.code === s.code ? "true" : `${T.code}.includes(${x})`;
-      checks.push((o) =>
-        o.emit(
-          `if (${inT(e)}) { let ${j} = 0; while (${j} < ${i} && !(${fv}[${a}[${j}]] === ${d} && ${inT(`${a}[${j}]`)})) ${j}++; if (${j} < ${i}) continue; }`,
-        ),
+      checks.push(
+        distinctCheck(over[0].of, s, { f, e, d, i, j, a, fv }, scope, env, out),
       );
     } else rest.push(c);
   }
@@ -1387,6 +1415,19 @@ function projectEachFilling(
   out.close();
 }
 
+/** Where the last of `names` to be bound is, `root` where none is; `null`
+ * where one is bound nowhere a term can be put. */
+function boundAt(names: ReadonlySet<string>, scope: Scope, root: Slot): Slot | null {
+  let slot = root;
+  for (const n of names) {
+    const v = scope.get(n);
+    if (v === undefined) continue;
+    if (v.at === undefined) return null;
+    if (v.at.seq > slot.seq) slot = v.at;
+  }
+  return slot;
+}
+
 /**
  * `exists fill f of S where ... and f(x) = t: B`, asked inside loops that
  * bind only `x` and `t`, as the projection it is: every filling the rest
@@ -1418,14 +1459,8 @@ function projection(
   freeNames(bnd.of, names, new Set());
   for (const c of rest) freeNames(c, names, own);
   freeNames(e.body, names, own);
-  let slot = h.root;
-  for (const n of names) {
-    const v = scope.get(n);
-    if (v === undefined) continue;
-    if (v.at === undefined) return null;
-    if (v.at.seq > slot.seq) slot = v.at;
-  }
-  if (slot.loops >= h.loops) return null;
+  const slot = boundAt(names, scope, h.root);
+  if (slot === null || slot.loops >= h.loops) return null;
   if (!env.epoch.used) {
     env.epoch.used = true;
     h.root.lines.push({ indent: 0, text: "let _epoch = 0;" });
@@ -1778,6 +1813,85 @@ function linkedAggregate(
   }
 }
 
+/** A binder over the board's edges that a condition filters. */
+type EdgesWhere = Binder & { readonly where: Expr };
+
+/** The binder of `set` where it is `{x in edges where P}`. */
+function edgesWhere(set: Expr, scope: Scope): EdgesWhere | null {
+  if (
+    set.k !== "agg" ||
+    set.fn !== "set" ||
+    set.binders.length !== 1 ||
+    set.where !== null ||
+    set.term?.k !== "name"
+  )
+    return null;
+  const [bnd] = set.binders;
+  if (
+    bnd.kind !== "in" ||
+    bnd.of.k !== "name" ||
+    bnd.of.name !== "edges" ||
+    scope.has("edges") ||
+    bnd.where === null ||
+    set.term.name !== bnd.name
+  )
+    return null;
+  return { ...bnd, where: bnd.where };
+}
+
+/** `P` of `{x in edges where P}` as a function of the module, of the edge and
+ * of the one number `a` it reads that is bound before it. */
+function edgeHolds(
+  bnd: EdgesWhere,
+  a: string | null,
+  {
+    scope,
+    env,
+    kept,
+  }: {
+    readonly scope: Scope;
+    readonly env: Env;
+    readonly kept: NonNullable<Env["kept"]>;
+  },
+) {
+  const v = `v_${bnd.name}`;
+  const readsClues = { yes: false };
+  const body = new Out(1);
+  const sc = new Map<string, Val>([[bnd.name, { code: v, sort: elem("edge") }]]);
+  if (a !== null) sc.set(a, { code: "a", sort: boundTo(scope, a).sort });
+  const own: Env = {
+    ...env,
+    used: kept.used,
+    readsClues,
+    readsSizes: undefined,
+    scratch: null,
+    hoist: null,
+    boardRoot: null,
+    concluding: false,
+    memo: false,
+    epoch: null,
+  };
+  const w = Out.own("", () => compileExpr(bnd.where, sc, own, body));
+  expect(w, "bool", `{${bnd.name} in edges where …}`);
+  body.emit(`return ${w.code};`);
+  const fn = `edgeHolds${kept.terms.size}`;
+  const text = body.text();
+  const param = (p: string): string =>
+    new RegExp(`\\b${p}\\b`).test(text.join("\n")) ? p : `_${p}`;
+  kept.defs.set(fn, {
+    sort: BOOL,
+    clues: readsClues.yes,
+    board: false,
+    code: [
+      "/** Whether an edge is in a set whose groups are kept on the marks. */",
+      `function ${fn}(${param("b")}: Marks, ${param("sp")}: GridSpace, ${readsClues.yes ? "cl: Dealt" : "_cl: null"}, ${v}: number, ${param("a")}: number): boolean {`,
+      ...text,
+      "}",
+    ].join("\n"),
+  });
+  return { fn, clues: readsClues.yes };
+}
+
 /**
  * Where `of`, the set a binder names, is `{x in edges where P}` and `P`
  * reads the marks only at the edge (`readsAtEdge`), and at most one number
@@ -1799,25 +1913,8 @@ export function keptEdgeSet(
     env.supposed.length > 0
   )
     return null;
-  const set = inlined(of, scope, env);
-  if (
-    set.k !== "agg" ||
-    set.fn !== "set" ||
-    set.binders.length !== 1 ||
-    set.where !== null ||
-    set.term?.k !== "name"
-  )
-    return null;
-  const [bnd] = set.binders;
-  if (
-    bnd.kind !== "in" ||
-    bnd.of.k !== "name" ||
-    bnd.of.name !== "edges" ||
-    scope.has("edges") ||
-    bnd.where === null ||
-    set.term.name !== bnd.name
-  )
-    return null;
+  const bnd = edgesWhere(inlined(of, scope, env), scope);
+  if (bnd === null) return null;
   const outer = new Set<string>();
   if (!readsAtEdge(bnd.where, bnd.name, scope, env, outer) || outer.size > 1)
     return null;
@@ -1825,43 +1922,7 @@ export function keptEdgeSet(
   const key = JSON.stringify(["edges", bnd.name, bnd.where, a ?? null]);
   let made = kept.terms.get(key);
   if (made === undefined) {
-    const v = `v_${bnd.name}`;
-    const readsClues = { yes: false };
-    const body = new Out(1);
-    const sc = new Map<string, Val>([[bnd.name, { code: v, sort: elem("edge") }]]);
-    if (a !== undefined) sc.set(a, { code: "a", sort: boundTo(scope, a).sort });
-    const own: Env = {
-      ...env,
-      used: kept.used,
-      readsClues,
-      readsSizes: undefined,
-      scratch: null,
-      hoist: null,
-      boardRoot: null,
-      concluding: false,
-      memo: false,
-      epoch: null,
-    };
-    const where = bnd.where;
-    const w = Out.own("", () => compileExpr(where, sc, own, body));
-    expect(w, "bool", `{${bnd.name} in edges where …}`);
-    body.emit(`return ${w.code};`);
-    const fn = `edgeHolds${kept.terms.size}`;
-    const text = body.text();
-    const param = (p: string): string =>
-      new RegExp(`\\b${p}\\b`).test(text.join("\n")) ? p : `_${p}`;
-    kept.defs.set(fn, {
-      sort: BOOL,
-      clues: readsClues.yes,
-      board: false,
-      code: [
-        "/** Whether an edge is in a set whose groups are kept on the marks. */",
-        `function ${fn}(${param("b")}: Marks, ${param("sp")}: GridSpace, ${readsClues.yes ? "cl: Dealt" : "_cl: null"}, ${v}: number, ${param("a")}: number): boolean {`,
-        ...text,
-        "}",
-      ].join("\n"),
-    });
-    made = { fn, clues: readsClues.yes };
+    made = edgeHolds(bnd, a ?? null, { scope, env, kept });
     kept.terms.set(key, made);
   }
   return {
@@ -2130,6 +2191,40 @@ function distinctAggregate({ out, r, label, term, loops }: Aggregating): void {
   });
 }
 
+/** Whether the values, in the binders' order and a = 1, spell a word the
+ * guesses are drawn from. */
+function wordAggregate({ e, out, r, term, loops }: Aggregating): void {
+  const letters = Out.fresh("_s");
+  out.emit(`const ${letters}: number[] = [];`);
+  loops((sc) => {
+    const t = term(sc);
+    expect(t, "num", e.fn);
+    out.emit(`${letters}.push(${t.code});`);
+  });
+  out.emit(`const ${r} = spellsGuess(${letters});`);
+}
+
+/** How many values two terms have in common, each taken once. */
+function commonAggregate({ e, env, out, r, loops }: Aggregating): void {
+  const terms = commonTerms(e);
+  // As a set's, one a site where there is a place for one.
+  const tally = Out.fresh("_s");
+  const made = `const ${tally} = new Int32Array(32);`;
+  if (env.scratch === null) out.emit(made);
+  else env.scratch.push(made);
+  env.used.add("pairOff");
+  out.emit(`${tally}.fill(0);`);
+  out.emit(`let ${r} = 0;`);
+  loops((sc) => {
+    const [a, b] = terms.map((x) => {
+      const t = once(compileExpr(x, sc, env, out), out);
+      expect(t, "num", e.fn);
+      return t.code;
+    });
+    out.emit(`${r} += pairOff(${tally}, ${a}, ${b});`);
+  });
+}
+
 function aggregate(
   e: Extract<Expr, { k: "agg" }>,
   scope: Scope,
@@ -2179,39 +2274,13 @@ function aggregate(
       distinctAggregate(ag);
       sort = BOOL;
       break;
-    case "word": {
-      // The values in the binders' order, a = 1.
-      const letters = Out.fresh("_s");
-      out.emit(`const ${letters}: number[] = [];`);
-      loops((sc) => {
-        const t = term(sc);
-        expect(t, "num", e.fn);
-        out.emit(`${letters}.push(${t.code});`);
-      });
-      out.emit(`const ${r} = spellsGuess(${letters});`);
+    case "word":
+      wordAggregate(ag);
       sort = BOOL;
       break;
-    }
-    case "common": {
-      const terms = commonTerms(e);
-      // As a set's, one a site where there is a place for one.
-      const tally = Out.fresh("_s");
-      const made = `const ${tally} = new Int32Array(32);`;
-      if (env.scratch === null) out.emit(made);
-      else env.scratch.push(made);
-      env.used.add("pairOff");
-      out.emit(`${tally}.fill(0);`);
-      out.emit(`let ${r} = 0;`);
-      loops((sc) => {
-        const [a, b] = terms.map((x) => {
-          const t = once(compileExpr(x, sc, env, out), out);
-          expect(t, "num", e.fn);
-          return t.code;
-        });
-        out.emit(`${r} += pairOff(${tally}, ${a}, ${b});`);
-      });
+    case "common":
+      commonAggregate(ag);
       break;
-    }
     case "set":
       sort = setAggregate(ag);
       break;
@@ -2968,6 +3037,104 @@ function expanded(fn: string, def: Definition, inner: Scope, env: Env, out: Out)
   return value;
 }
 
+/** Whether the rung keeps a definition read of `vs` ({@link rungKept}). */
+function keptByRung(def: Definition, vs: readonly Val[], env: Env): boolean {
+  return (
+    env.memo &&
+    env.supposed.length === 0 &&
+    (vs.length === 1 || vs.length === 2) &&
+    vs.every((v) => v.sort.k === "elem" && v.group === undefined) &&
+    loopDepth(def.body, env.defs) >= 2 &&
+    readsMarks(def.body, env) &&
+    !makesFact(def.body, env.defs)
+  );
+}
+
+/** A definition as `name`, a function of the module that keeps what it gives
+ * in a map of its own; `null` where it is neither a number nor a truth. */
+function markedFunction(
+  name: string,
+  fn: string,
+  def: Definition,
+  vs: readonly Val[],
+  { env, used }: Pick<NonNullable<Env["kept"]>, "used"> & { readonly env: Env },
+): KeptDefinition | null {
+  const ps = def.params.map((p) => `v_${p}`);
+  const readsClues = { yes: false };
+  const nested = new Map<string, readonly string[]>();
+  const body = new Out(1);
+  const val = Out.own(name, () =>
+    compileExpr(
+      def.body,
+      new Map(def.params.map((p, i) => [p, { code: ps[i], sort: vs[i].sort }])),
+      {
+        ...env,
+        used,
+        readsClues,
+        readsSizes: undefined,
+        readsCands: { yes: false },
+        memos: nested,
+        scratch: null,
+        hoist: null,
+        boardRoot: null,
+        shared: undefined,
+        epoch: null,
+        concluding: false,
+      },
+      body,
+    ),
+  );
+  if (val.sort.k !== "num" && val.sort.k !== "bool") return null;
+  const type = tsType(val.sort);
+  const lines = [...body.text(), `  const _made = ${val.code};`];
+  return {
+    sort: val.sort,
+    clues: readsClues.yes,
+    board: false,
+    maps: [`${name}Kept`, ...[...nested.values()].flat()],
+    code: keptByArgument({ name, fn, def, ps, type, lines, clues: readsClues.yes }),
+  };
+}
+
+/** The text of {@link markedFunction}. */
+function keptByArgument({
+  name,
+  fn,
+  def,
+  ps,
+  type,
+  lines,
+  clues,
+}: {
+  readonly name: string;
+  readonly fn: string;
+  readonly def: Definition;
+  readonly ps: readonly string[];
+  readonly type: string;
+  readonly lines: readonly string[];
+  readonly clues: boolean;
+}): string {
+  const reads = (n: string): string =>
+    lines.some((l) => new RegExp(`(?<!\\.)\\b${n}\\b`).test(l)) ? n : `_${n}`;
+  const map = `${name}Kept`;
+  // An element is an index from -1, `none`, past which the second
+  // argument's fits in 2^20, and the key a double holds exactly.
+  const at = ps.length === 1 ? ps[0] : `(${ps[0]} + 1) * 1048577 + (${ps[1]} + 1)`;
+  return [
+    `${noted([[`define.${fn}`, def.body]])}\nconst ${map} = new Map<number, ${type}>();`,
+    "",
+    `/** \`${fn}(${def.params.join(", ")})\` as the description defines it, kept by`,
+    " * the rung that reads it until a firing changes the marks. */",
+    `export function ${name}(${reads("b")}: Marks, ${reads("sp")}: GridSpace, ${clues ? "cl: Dealt, " : ""}${reads("cands")}: Int32Array, ${ps.map((p) => `${p}: number`).join(", ")}): ${type} {`,
+    `  const _was = ${map}.get(${at});`,
+    "  if (_was !== undefined) return _was;",
+    ...lines,
+    `  ${map}.set(${at}, _made);`,
+    "  return _made;",
+    "}",
+  ].join("\n");
+}
+
 /**
  * A definition that reads the marks, of one or two elements, kept by the
  * rung reading it for each argument until a firing changes the marks, as
@@ -2991,76 +3158,14 @@ function rungKept(
   env: Env,
 ): Val | null {
   const { memos, kept } = env;
-  if (
-    memos === undefined ||
-    kept === null ||
-    !env.memo ||
-    env.supposed.length > 0 ||
-    vs.length === 0 ||
-    vs.length > 2 ||
-    vs.some((v) => v.sort.k !== "elem" || v.group !== undefined) ||
-    loopDepth(def.body, env.defs) < 2 ||
-    !readsMarks(def.body, env) ||
-    makesFact(def.body, env.defs)
-  )
-    return null;
+  if (memos === undefined || kept === null || !keptByRung(def, vs, env)) return null;
   const name = `${fn}Marked`;
   const key = `rung ${fn}`;
   let made = kept.defs.get(key);
   if (made === undefined) {
-    const ps = def.params.map((p) => `v_${p}`);
-    const readsClues = { yes: false };
-    const nested = new Map<string, readonly string[]>();
-    const body = new Out(1);
-    const val = Out.own(name, () =>
-      compileExpr(
-        def.body,
-        new Map(def.params.map((p, i) => [p, { code: ps[i], sort: vs[i].sort }])),
-        {
-          ...env,
-          used: kept.used,
-          readsClues,
-          readsSizes: undefined,
-          readsCands: { yes: false },
-          memos: nested,
-          scratch: null,
-          hoist: null,
-          boardRoot: null,
-          shared: undefined,
-          epoch: null,
-          concluding: false,
-        },
-        body,
-      ),
-    );
-    if (val.sort.k !== "num" && val.sort.k !== "bool") return null;
-    const type = tsType(val.sort);
-    const map = `${name}Kept`;
-    // An element is an index from -1, `none`, past which the second
-    // argument's fits in 2^20, and the key a double holds exactly.
-    const at = ps.length === 1 ? ps[0] : `(${ps[0]} + 1) * 1048577 + (${ps[1]} + 1)`;
-    const lines = [...body.text(), `  const _made = ${val.code};`];
-    const reads = (n: string): string =>
-      lines.some((l) => new RegExp(`(?<!\\.)\\b${n}\\b`).test(l)) ? n : `_${n}`;
-    made = {
-      sort: val.sort,
-      clues: readsClues.yes,
-      board: false,
-      maps: [map, ...[...nested.values()].flat()],
-      code: [
-        `${noted([[`define.${fn}`, def.body]])}\nconst ${map} = new Map<number, ${type}>();`,
-        "",
-        `/** \`${fn}(${def.params.join(", ")})\` as the description defines it, kept by`,
-        " * the rung that reads it until a firing changes the marks. */",
-        `export function ${name}(${reads("b")}: Marks, ${reads("sp")}: GridSpace, ${readsClues.yes ? "cl: Dealt, " : ""}${reads("cands")}: Int32Array, ${ps.map((p) => `${p}: number`).join(", ")}): ${type} {`,
-        `  const _was = ${map}.get(${at});`,
-        "  if (_was !== undefined) return _was;",
-        ...lines,
-        `  ${map}.set(${at}, _made);`,
-        "  return _made;",
-        "}",
-      ].join("\n"),
-    };
+    const compiled = markedFunction(name, fn, def, vs, { env, used: kept.used });
+    if (compiled === null) return null;
+    made = compiled;
     kept.defs.set(key, made);
   }
   if (made.clues) env.readsClues.yes = true;
@@ -3309,6 +3414,37 @@ function keptRead(fn: string, made: KeptDefinition, vs: readonly Val[], env: Env
   return { code: `(${table.code}[${vs[0].code}] ?? ${call})`, sort: made.sort };
 }
 
+/** The set `arr` of the cells `c` that `holds` of, taken again until none is
+ * added. */
+function growSet(
+  out: Out,
+  {
+    arr,
+    c,
+    grew,
+    holds,
+  }: {
+    readonly arr: string;
+    readonly c: string;
+    readonly grew: string;
+    readonly holds: string;
+  },
+  body: Out,
+): void {
+  out.emit(`const ${arr} = new Uint8Array(sp.cells.length);`);
+  out.open(`for (let ${grew} = true; ${grew}; ) {`);
+  out.emit(`${grew} = false;`);
+  out.open(`for (let ${c} = 0; ${c} < sp.cells.length; ${c}++) {`);
+  out.emit(`if (${arr}[${c}] === 1) continue;`);
+  out.append(body);
+  out.open(`if (${holds}) {`);
+  out.emit(`${arr}[${c}] = 1;`);
+  out.emit(`${grew} = true;`);
+  out.close();
+  out.close();
+  out.close();
+}
+
 /**
  * The array holding definition `fn`'s least fixed point, computed once at
  * the top of the function being compiled: the least set of cells for which
@@ -3369,18 +3505,7 @@ function fixedPoint(
     out.emit(`const kept = ${sets}.get(${key});`);
     out.emit("if (kept !== undefined) return kept;");
   }
-  out.emit(`const ${arr} = new Uint8Array(sp.cells.length);`);
-  out.open(`for (let ${grew} = true; ${grew}; ) {`);
-  out.emit(`${grew} = false;`);
-  out.open(`for (let ${c} = 0; ${c} < sp.cells.length; ${c}++) {`);
-  out.emit(`if (${arr}[${c}] === 1) continue;`);
-  out.append(body);
-  out.open(`if (${v.code}) {`);
-  out.emit(`${arr}[${c}] = 1;`);
-  out.emit(`${grew} = true;`);
-  out.close();
-  out.close();
-  out.close();
+  growSet(out, { arr, c, grew, holds: v.code }, body);
   const made = names.length > 0 ? of : arr;
   if (names.length > 0) {
     out.emit(`${sets}.set(${key}, ${arr});`);

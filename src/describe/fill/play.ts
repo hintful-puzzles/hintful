@@ -527,6 +527,37 @@ function playData(
   };
 }
 
+/** The formulas a `play:` states, each as a function of the module. */
+function playFormulas(
+  json: DescriptionJson,
+  d: Description,
+  p: NonNullable<DescriptionJson["play"]>,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  const { whole, wash, walls, lines, trace, finished, closed, highlights } = p;
+  const features = p.numbers?.features;
+  return [
+    ...boardDomainOf(d, env, measured),
+    ...repeatOf(d, env, measured),
+    ...washedOf(wash?.when ?? null, env, measured),
+    ...wallsOf(walls ?? null, env, measured),
+    ...lineCountOf("takesOf", "lines takes", lines?.takes ?? null, env, measured),
+    ...lineCountOf("exitsOf", "lines exits", lines?.exits ?? null, env, measured),
+    ...ordersLinesOf(trace?.numbered?.ordered ?? null, env, measured),
+    ...finishedCellsOf(finished ?? null, env, measured),
+    ...closedOf(closed ?? null, env, measured),
+    ...highlightedOf(highlights, env, measured),
+    ...wholeOthersOf(whole?.others ?? null, env, measured),
+    ...toOfFn(d, p, env, measured),
+    ...featuresOfFn(features?.of ?? null, env, measured),
+    ...recordHoldsOf(json, d, env, measured),
+    ...(p.along === undefined || p.list === undefined
+      ? []
+      : recordSitesOf(json, d, p.list, env, measured)),
+  ];
+}
+
 /**
  * `play`, the engine's `FillPlay`, from the description's `play:`: its link
  * named by the clue kind the cell mark names. Nothing where there is no
@@ -551,7 +582,7 @@ export function playOf(
   const dotted = p.dealt === undefined ? false : dealtDotted(json, p.dealt);
   if (p.sequence !== undefined) checkSequence(json, d, p.sequence);
   if (p.reasoning !== undefined) checkReasoning(json, d, p.reasoning);
-  const { whole, wash, walls, lines, trace, finished, closed, highlights } = p;
+  const { whole } = p;
   checkLifted(json, d, p);
   checkClick(p);
   checkClosed(json, d, p);
@@ -582,7 +613,6 @@ export function playOf(
   checkSquareLines(p, json, d);
   if (p.cornerCrosses !== undefined && json.variations?.[p.cornerCrosses] === undefined)
     throw new CompileError(`play cornerCrosses: no variation ${p.cornerCrosses}`);
-  const features = p.numbers?.features;
   const plainPlay = plainPlayOf(p, tilingMarksOf(json), {
     notes,
     fullNotes,
@@ -592,23 +622,7 @@ export function playOf(
   const margins = marginsOf(d, env, p.labels?.start !== undefined);
   const partRules = partRulesOf(json, env);
   return [
-    ...boardDomainOf(d, env, measured),
-    ...repeatOf(d, env, measured),
-    ...washedOf(wash?.when ?? null, env, measured),
-    ...wallsOf(walls ?? null, env, measured),
-    ...lineCountOf("takesOf", "lines takes", lines?.takes ?? null, env, measured),
-    ...lineCountOf("exitsOf", "lines exits", lines?.exits ?? null, env, measured),
-    ...ordersLinesOf(trace?.numbered?.ordered ?? null, env, measured),
-    ...finishedCellsOf(finished ?? null, env, measured),
-    ...closedOf(closed ?? null, env, measured),
-    ...highlightedOf(highlights, env, measured),
-    ...wholeOthersOf(whole?.others ?? null, env, measured),
-    ...toOfFn(d, p, env, measured),
-    ...featuresOfFn(features?.of ?? null, env, measured),
-    ...recordHoldsOf(json, d, env, measured),
-    ...(p.along === undefined || p.list === undefined
-      ? []
-      : recordSitesOf(json, d, p.list, env, measured)),
+    ...playFormulas(json, d, p, env, measured),
     "",
     "/** How the player fills the board: the engine's `FillPlay`. */",
     `export const play = ${moduleJson(play)} as const satisfies FillPlay;`,

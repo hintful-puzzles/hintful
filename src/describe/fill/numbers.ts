@@ -18,6 +18,74 @@ import type { Expr } from "../expr.ts";
 import { children } from "../expr.ts";
 import { answerEnv, param } from "./emit.ts";
 
+/** The sets a clue's meaning ranges over. One its own binders choose, or one
+ * that reads the clue's value, is no set of cells the clue reads. */
+function setsRanged(means: Expr): Expr[] {
+  const sets: Expr[] = [];
+  const walk = (e: Expr, bound: ReadonlySet<string>): void => {
+    if (e.k === "quant" || e.k === "agg") {
+      const inner = new Set(bound);
+      for (const b of e.binders) {
+        const free = new Set<string>();
+        freeNames(b.of, free, new Set());
+        if (b.kind === "in" && ![...free].some((n) => inner.has(n))) sets.push(b.of);
+        inner.add(b.name);
+      }
+      for (const x of children(e)) walk(x, inner);
+      return;
+    }
+    for (const x of children(e)) walk(x, bound);
+  };
+  walk(means, new Set(["v"]));
+  return sets;
+}
+
+/** A number's entry in `clueCells`. One whose meaning ranges over no set, or
+ * over one its own binders choose, is refused. */
+function blockLines(kind: string, means: Expr, env: Env): string[] {
+  const sorts = needAt(env.clues, kind, "the clue kind");
+  const sets = setsRanged(means);
+  if (sets.length === 0)
+    throw new CompileError(
+      `clue ${kind}: a number on its cell ranges over the cells it counts, and this one ranges over none`,
+    );
+  const scratch: string[] = [];
+  const out = new Out(2);
+  const compiled = (e: Expr, into: string[], o: Out): Val =>
+    compileExpr(
+      e,
+      new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
+      answerEnv(env, { yes: false }, into),
+      o,
+    );
+  const ofAnswer = ({ sort }: Val): boolean =>
+    sort.k === "set" && sort.of.k === "elem" && sort.of.e === env.answerSort;
+  // A set of the answer's elements built from another (the edges toward a
+  // square's neighbors) reads the built one alone.
+  const read = sets.filter((e) => ofAnswer(compiled(e, [], new Out(2))));
+  const all = (read.length > 0 ? read : sets).reduce((a, b) => ({
+    k: "bin",
+    op: "+",
+    a,
+    b,
+  }));
+  const v = compiled(all, scratch, out);
+  if (!ofAnswer(v))
+    throw new CompileError(
+      `clue ${kind}: the sets its meaning ranges over are not the answer's ${env.answerSort}s`,
+    );
+  const body = [
+    ...scratch.map((s) => `    ${s}`),
+    ...out.text(),
+    `    return ${v.code};`,
+  ];
+  return [
+    `  ${kind}(${param("sp", "GridSpace", body)}, ${param("at", "number", body)}): readonly number[] {`,
+    ...body,
+    "  },",
+  ];
+}
+
 /**
  * `numbers`, the clue kinds a fill game writes as a number on their cell:
  * each at a cell, of more than one value, and not one drawn another way: the
@@ -28,8 +96,7 @@ import { answerEnv, param } from "./emit.ts";
  * cells each one's meaning reads, the sets its `means` ranges over with `at`
  * its cell. The engine draws a number's cells as its block, judges it done
  * where they are all decided, and searches the cells of the number with
- * fewest open. A number whose meaning ranges over no set, or over one its
- * own binders choose, is refused.
+ * fewest open.
  */
 export function numbersOf(
   json: DescriptionJson,
@@ -46,64 +113,7 @@ export function numbersOf(
   const cells: string[] = [];
   for (const [kind, c] of numbers) {
     if (plain.includes(kind)) continue;
-    const sorts = needAt(env.clues, kind, "the clue kind");
-    const sets: Expr[] = [];
-    // A set its own binders choose, or one that reads the clue's value, is
-    // no set of cells the clue reads.
-    const walk = (e: Expr, bound: ReadonlySet<string>): void => {
-      if (e.k === "quant" || e.k === "agg") {
-        const inner = new Set(bound);
-        for (const b of e.binders) {
-          const free = new Set<string>();
-          freeNames(b.of, free, new Set());
-          if (b.kind === "in" && ![...free].some((n) => inner.has(n))) sets.push(b.of);
-          inner.add(b.name);
-        }
-        for (const x of children(e)) walk(x, inner);
-        return;
-      }
-      for (const x of children(e)) walk(x, bound);
-    };
-    walk(measured(c.means), new Set(["v"]));
-    if (sets.length === 0)
-      throw new CompileError(
-        `clue ${kind}: a number on its cell ranges over the cells it counts, and this one ranges over none`,
-      );
-    const scratch: string[] = [];
-    const out = new Out(2);
-    const compiled = (e: Expr, into: string[], o: Out): Val =>
-      compileExpr(
-        e,
-        new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
-        answerEnv(env, { yes: false }, into),
-        o,
-      );
-    const ofAnswer = ({ sort }: Val): boolean =>
-      sort.k === "set" && sort.of.k === "elem" && sort.of.e === env.answerSort;
-    // A set of the answer's elements built from another (the edges toward a
-    // square's neighbors) reads the built one alone.
-    const read = sets.filter((e) => ofAnswer(compiled(e, [], new Out(2))));
-    const all = (read.length > 0 ? read : sets).reduce((a, b) => ({
-      k: "bin",
-      op: "+",
-      a,
-      b,
-    }));
-    const v = compiled(all, scratch, out);
-    if (!ofAnswer(v))
-      throw new CompileError(
-        `clue ${kind}: the sets its meaning ranges over are not the answer's ${env.answerSort}s`,
-      );
-    const body = [
-      ...scratch.map((s) => `    ${s}`),
-      ...out.text(),
-      `    return ${v.code};`,
-    ];
-    cells.push(
-      `  ${kind}(${param("sp", "GridSpace", body)}, ${param("at", "number", body)}): readonly number[] {`,
-      ...body,
-      "  },",
-    );
+    cells.push(...blockLines(kind, measured(c.means), env));
   }
   return [
     "",

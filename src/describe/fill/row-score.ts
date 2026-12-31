@@ -49,6 +49,21 @@ function scoredTerms(
   return terms;
 }
 
+/** One record, its row written over at each call: spread anew each time, it
+ * was most of what a score cost. */
+function recordedRow(kind: string, row: string, fields: readonly string[]): string[] {
+  return [
+    "  if (dealt !== scoredOn) {",
+    `    scoring = { ...dealt, ${kind}: { n: 1, ${fields
+      .map((f) => `${f}: ${f === row ? "[row]" : "[]"}`)
+      .join(", ")} } };`,
+    "    scoredOn = dealt;",
+    "  }",
+    "  const cl = scoring as Dealt;",
+    `  (cl.${kind}.${row} as unknown as ArrayLike<number>[])[0] = row;`,
+  ];
+}
+
 /** `scoreRow(g, sp, dealt, row)`, the fields kind `kind`'s record of `row`
  * holds beside it, against the whole answer `g`. */
 export function rowScoreOf(
@@ -106,19 +121,10 @@ export function rowScoreOf(
     out.emit(`const _r_${f}: number = Number(${v.code});`);
     return `${f}: _r_${f}`;
   });
-  // One record, its row written over at each call: spread anew each time, it
-  // was most of what a score cost.
   return scoreRowLines(
     kind,
     [
-      "  if (dealt !== scoredOn) {",
-      `    scoring = { ...dealt, ${kind}: { n: 1, ${[...clue.fields.keys()]
-        .map((f) => `${f}: ${f === row ? "[row]" : "[]"}`)
-        .join(", ")} } };`,
-      "    scoredOn = dealt;",
-      "  }",
-      "  const cl = scoring as Dealt;",
-      `  (cl.${kind}.${row} as unknown as ArrayLike<number>[])[0] = row;`,
+      ...recordedRow(kind, row, [...clue.fields.keys()]),
       "  const _k = 0;",
       ...(readsDomain ? head.text() : []),
       ...out.text(),

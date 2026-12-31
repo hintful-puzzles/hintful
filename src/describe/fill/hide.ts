@@ -10,7 +10,14 @@ import { SYMMETRIES, type Symmetry } from "../../engine/board/symmetry.ts";
 import { needAt } from "../../engine/contract/need.ts";
 import type { Under } from "../../engine/game-id/settings/under.ts";
 import { compileExpr } from "../compile-expr.ts";
-import { CompileError, type Env, isSetOf, Out, type Val } from "../compile-sorts.ts";
+import {
+  CompileError,
+  type Env,
+  isSetOf,
+  Out,
+  type Sort,
+  type Val,
+} from "../compile-sorts.ts";
 import { kindsRead } from "../compile-terms.ts";
 import type {
   ClueKind as DescribedKind,
@@ -308,17 +315,53 @@ export function hideFormulasOf(
   ];
 }
 
+/** A formula `deal.hide` states of a kind, and the function it makes. */
+interface HideFormula {
+  prop: "by" | "together" | "keep";
+  name: string;
+  sort: "number" | "boolean" | "readonly number[]";
+  none: string;
+  doc: readonly string[];
+}
+
+/** A formula's code, ending in its return, `depth` deep. */
+function hideReturn(
+  formula: Expr,
+  depth: number,
+  {
+    kind,
+    at,
+    f,
+    henv,
+  }: {
+    readonly kind: string;
+    readonly at: Sort;
+    readonly f: HideFormula;
+    readonly henv: Env;
+  },
+): string[] {
+  const out = new Out(depth);
+  const e = compileExpr(
+    formula,
+    new Map([["at", { code: "at", sort: at }]]),
+    henv,
+    out,
+  );
+  const [is, noun, returned] =
+    f.sort === "number"
+      ? [e.sort.k === "int" || e.sort.k === "num", "number", `Number(${e.code})`]
+      : f.sort === "boolean"
+        ? [e.sort.k === "bool", "truth", `Boolean(${e.code})`]
+        : [isSetOf(e.sort, "cell"), "set of squares", `Array.from(${e.code})`];
+  if (!is) throw new CompileError(`deal hide: ${kind}'s ${f.prop} is not a ${noun}`);
+  return [...out.text(), `${"  ".repeat(depth)}return ${returned};`];
+}
+
 function hideFormulaOf(
   json: DescriptionJson,
   env: Env,
   measured: (e: Expr) => Expr,
-  f: {
-    prop: "by" | "together" | "keep";
-    name: string;
-    sort: "number" | "boolean" | "readonly number[]";
-    none: string;
-    doc: readonly string[];
-  },
+  f: HideFormula,
 ): string[] {
   const tiers = json.tiers ?? [];
   const stated = hideEntries(json).flatMap(([kind, props]) => {
@@ -338,26 +381,9 @@ function hideFormulaOf(
   const lines: string[] = [];
   let tiered = false;
   for (const { kind, src } of stated) {
-    const sorts = needAt(env.clues, kind, "the clue kind");
-    /** A formula's code, ending in its return, `depth` deep. */
-    const returning = (formula: Expr, depth: number): string[] => {
-      const out = new Out(depth);
-      const e = compileExpr(
-        measured(formula),
-        new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
-        henv,
-        out,
-      );
-      const [is, noun, returned] =
-        f.sort === "number"
-          ? [e.sort.k === "int" || e.sort.k === "num", "number", `Number(${e.code})`]
-          : f.sort === "boolean"
-            ? [e.sort.k === "bool", "truth", `Boolean(${e.code})`]
-            : [isSetOf(e.sort, "cell"), "set of squares", `Array.from(${e.code})`];
-      if (!is)
-        throw new CompileError(`deal hide: ${kind}'s ${f.prop} is not a ${noun}`);
-      return [...out.text(), `${"  ".repeat(depth)}return ${returned};`];
-    };
+    const { at } = needAt(env.clues, kind, "the clue kind");
+    const returning = (formula: Expr, depth: number): string[] =>
+      hideReturn(measured(formula), depth, { kind, at, f, henv });
     let code: string[];
     if (isTree(src)) code = returning(src, 2);
     else {

@@ -31,7 +31,7 @@ import {
 import type { Binder, Expr } from "../expr.ts";
 import { parse } from "../expr.ts";
 import { exchangedOf, latinOf } from "./clue-steps.ts";
-import { answerEnv, param } from "./emit.ts";
+import { answerEnv, appendHanded, emitHanded, param } from "./emit.ts";
 import { UNIVERSE } from "./locations.ts";
 import {
   besideDealt,
@@ -471,6 +471,16 @@ function gapKind(x: Deriving, kind: string, c: Declared): void {
   x.dealt.push(`${kind}: clueList([], [], sp.cells.length)`);
 }
 
+/** Refuse a kind whose meaning reads one dealt after it. */
+function checkDealtBefore(x: Deriving, kind: string, c: Declared): void {
+  const dealtKinds = new Set(x.dealt.map((s) => s.slice(0, s.indexOf(":"))));
+  const late = [...kindsRead(c.means, x.d.defs)].filter((n) => !dealtKinds.has(n));
+  if (late.length > 0)
+    throw new CompileError(
+      `clue ${kind}: its meaning reads ${late.join(", ")}, which a sampled answer deals after it`,
+    );
+}
+
 /** Emits `clueHolds_<kind>`, whether a clue of the kind at `at` valued `v`
  * holds of the whole board. */
 function clueHolds(x: Deriving, k: DerivedKind): Holds {
@@ -504,14 +514,7 @@ function clueHolds(x: Deriving, k: DerivedKind): Holds {
   // other kind it reads is dealt before it (Undead's sightlines read its
   // mirrors), and handed it as the clues dealt so far.
   const before = readsClues.yes && ungrouped && !parts;
-  if (before) {
-    const dealtKinds = new Set(x.dealt.map((s) => s.slice(0, s.indexOf(":"))));
-    const late = [...kindsRead(c.means, x.d.defs)].filter((n) => !dealtKinds.has(n));
-    if (late.length > 0)
-      throw new CompileError(
-        `clue ${kind}: its meaning reads ${late.join(", ")}, which a sampled answer deals after it`,
-      );
-  }
+  if (before) checkDealtBefore(x, kind, c);
   const body = [
     ...scratch.map((s) => `  ${s}`),
     ...out.text(),
@@ -562,6 +565,17 @@ function dealtInGroups(x: Deriving, k: DerivedKind, h: Holds): void {
   );
 }
 
+/** How many places a kind's clue list has. */
+function placesOf(
+  { c, parts, universe }: DerivedKind,
+  per: string | null,
+  gated: boolean,
+): string {
+  if (parts) return `cl.${c.at}${gated ? "?" : ""}.parts.length${gated ? " ?? 0" : ""}`;
+  const length = `sp.${universe}.length`;
+  return per === null ? length : `perPlace(${length}, 0)`;
+}
+
 /** Each element in order, then each value in the values' order: a value
  * pushed at this element already is the one that holds first. */
 function derivedLoops(x: Deriving, k: DerivedKind, h: Holds): void {
@@ -575,8 +589,11 @@ function derivedLoops(x: Deriving, k: DerivedKind, h: Holds): void {
   // The clues dealt so far, and the sizes, a kind reading them is handed.
   const handed = before ? `cl_${kind}` : "cl";
   if (before)
-    derive.emit(
-      `const ${handed} = { ${[...x.grown.map((r) => `${r}: grown[${JSON.stringify(r)}]`), ...x.dealt, ...[...env.sizes.read].map((n) => `${n}: sizes.${n}`)].join(", ")} } as unknown as Dealt;`,
+    emitHanded(
+      derive,
+      handed,
+      [...x.grown.map((r) => `${r}: grown[${JSON.stringify(r)}]`), ...x.dealt],
+      env,
     );
   // A board a variation's partition is not dealt on has no clue at its
   // parts (Solo's cages and their totals, Killer's alone).
@@ -623,20 +640,11 @@ function derivedLoops(x: Deriving, k: DerivedKind, h: Holds): void {
       );
     },
   );
-  if (loops !== derive) {
-    for (const e of loops.entries)
-      for (const line of "text" in e ? [e] : e.lines)
-        line.text = line.text.replace(/\bcl\b/g, handed);
-    derive.append(loops);
-  }
+  if (before) appendHanded(derive, handed, loops);
   if (gated) derive.close();
   if (rule !== null) derive.close();
   if (per !== null) env.used.add("perPlace");
-  const count = parts
-    ? `cl.${c.at}${gated ? "?" : ""}.parts.length${gated ? " ?? 0" : ""}`
-    : per === null
-      ? `sp.${universe}.length`
-      : `perPlace(sp.${universe}.length, 0)`;
+  const count = placesOf(k, per, gated);
   x.dealt.push(`${kind}: clueList(${at}, ${vs}, ${count})`);
 }
 
@@ -683,6 +691,32 @@ function derivedBinders(x: Deriving, k: DerivedKind, per: string | null): Binder
   ];
 }
 
+/** The module's `oneIn` and `besideKinds`, each where a kind is one. */
+function groupedKinds(oneIn: Deriving["oneIn"], beside: Deriving["beside"]): string[] {
+  const onceKinds = Object.keys(oneIn);
+  return [
+    ...(onceKinds.length === 0
+      ? []
+      : [
+          "",
+          "/** Each kind dealt one in a group: a clue's group and its value there. */",
+          `export const oneIn = { ${onceKinds.map((k) => `${k}: { group: oneInGroup_${k}, value: oneInValue_${k} }`).join(", ")} };`,
+        ]),
+    ...(Object.keys(beside).length === 0
+      ? []
+      : [
+          "",
+          "/** Each kind dealt beside one dealt one in a group: that kind, and its value at a square. */",
+          `export const besideKinds = { ${Object.entries(beside)
+            .map(
+              ([k, of]) =>
+                `${k}: { of: ${JSON.stringify(of)}, value: besideValue_${k} }`,
+            )
+            .join(", ")} };`,
+        ]),
+  ];
+}
+
 /** The module's `oneIn` and `besideKinds`, the loop's sites, and
  * `deriveClues`. */
 function deriveCluesLines(x: Deriving): string[] {
@@ -705,24 +739,8 @@ function deriveCluesLines(x: Deriving): string[] {
   for (const n of sizes) dealt.push(`${n}: sizes.${n}`);
   const onceKinds = Object.keys(oneIn);
   const body = deriveBody(x, sizes);
-  if (onceKinds.length > 0) {
-    env.used.add("clueList");
-    holds.push(
-      "",
-      "/** Each kind dealt one in a group: a clue's group and its value there. */",
-      `export const oneIn = { ${onceKinds.map((k) => `${k}: { group: oneInGroup_${k}, value: oneInValue_${k} }`).join(", ")} };`,
-    );
-  }
-  if (Object.keys(beside).length > 0)
-    holds.push(
-      "",
-      "/** Each kind dealt beside one dealt one in a group: that kind, and its value at a square. */",
-      `export const besideKinds = { ${Object.entries(beside)
-        .map(
-          ([k, of]) => `${k}: { of: ${JSON.stringify(of)}, value: besideValue_${k} }`,
-        )
-        .join(", ")} };`,
-    );
+  if (onceKinds.length > 0) env.used.add("clueList");
+  holds.push(...groupedKinds(oneIn, beside));
   holds.push(...loopSitesOf(x.json, x.readingAnswer));
   return [
     ...holds,

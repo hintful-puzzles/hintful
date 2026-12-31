@@ -62,6 +62,35 @@ function markedRoles(
   ]);
 }
 
+/** A clause reads a lexicon word before a term, so a term of that name would
+ * silently never be said. */
+function checkShadowed(id: string, sorts: readonly ReadonlyMap<string, Sort>[]): void {
+  for (const name of new Set(sorts.flatMap((s) => [...s.keys()])))
+    if (STATED_WORDS.has(name))
+      throw new CompileError(
+        `${id}: a term named ${name} is shadowed by the lexicon's word of that name: rename the term`,
+      );
+}
+
+/** The terms that are a clue's number or a count. A term said plainly is said
+ * as the board draws a value, a letter past nine on a board of numbers, and
+ * these are no value: said plainly, Keen's cage of 16 was to "sum to g". */
+function countedTerms(says: Says, binders: readonly Binder[] | null): Set<string> {
+  if (binders === null) return new Set();
+  const lets = new Map(
+    binders.filter((b) => b.kind === "let").map((b) => [b.name, b.of]),
+  );
+  const counts = (e: Expr): boolean => {
+    const bound = e.k === "name" ? lets.get(e.name) : undefined;
+    return isCount(bound ?? e);
+  };
+  return new Set(
+    [...says.variants.flatMap((v) => v.terms), ...(says.fact?.terms ?? [])]
+      .filter((x) => x.expr !== null && counts(x.expr))
+      .map((x) => x.name),
+  );
+}
+
 /**
  * Every slot of a technique's stated clauses names what the technique states:
  * a number term or a lexicon word said plainly, a role it marks or a term of
@@ -93,34 +122,8 @@ export function checkStated(
     readonly binders?: readonly Binder[] | null;
   } = {},
 ): void {
-  // A clause reads a lexicon word before a term, so a term of that name would
-  // silently never be said.
-  for (const name of new Set(
-    [...variants, { sorts: factSorts ?? new Map() }].flatMap((v) => [
-      ...v.sorts.keys(),
-    ]),
-  ))
-    if (STATED_WORDS.has(name))
-      throw new CompileError(
-        `${id}: a term named ${name} is shadowed by the lexicon's word of that name: rename the term`,
-      );
-  // A term said plainly is said as the board draws a value, a letter past
-  // nine on a board of numbers. A clue's number or a count is no value: said
-  // plainly, Keen's cage of 16 was to "sum to g".
-  const lets = new Map(
-    (binders ?? []).filter((b) => b.kind === "let").map((b) => [b.name, b.of]),
-  );
-  const counts = (e: Expr): boolean => {
-    const bound = e.k === "name" ? lets.get(e.name) : undefined;
-    return isCount(bound ?? e);
-  };
-  const counted = new Set(
-    binders === null
-      ? []
-      : [...says.variants.flatMap((v) => v.terms), ...(says.fact?.terms ?? [])]
-          .filter((x) => x.expr !== null && counts(x.expr))
-          .map((x) => x.name),
-  );
+  checkShadowed(id, [...variants.map((v) => v.sorts), factSorts ?? new Map()]);
+  const counted = countedTerms(says, binders);
   const ck: StatedCheck = { id, units, counted };
   const check = (
     where: string,
@@ -549,19 +552,12 @@ function checkClauseTerms(s: Step, steps: readonly Step[]): void {
     }
 }
 
-/** The module's planner steps: each kind's clauses in `STATED`'s form, what
- * the planner supplies, and each wording's `when` as code. `stepVoice` is the
- * specifier the module imports `step-voice.ts` by. */
-export function stepsBlock(
-  steps: readonly Step[],
-  own: readonly Technique[],
-  words: GameWords | null,
-  stepVoice: string,
-): string[] {
-  if (steps.length === 0) return [];
-  checkSteps(steps, own);
-  const clauseTerms = (s: Step): string[] =>
-    s.terms.filter((t) => clauseOf(t.kind) !== null).map((t) => t.name);
+/** A step's terms that are another step's clause. */
+const clauseTerms = (s: Step): string[] =>
+  s.terms.filter((t) => clauseOf(t.kind) !== null).map((t) => t.name);
+
+/** `StepsById`, what the planner supplies for each kind of step. */
+function stepsInterface(steps: readonly Step[]): string[] {
   const sortsOf = (s: Step, role: string): string[] =>
     s.marks.filter((m) => m.role === role).map((m) => m.sort);
   return [
@@ -588,7 +584,12 @@ export function stepsBlock(
       return `  ${s.id}: { ring: ${JSON.stringify(s.ring)}; terms: ${terms}; marks: { ${marks} } };`;
     }),
     "}",
-    "",
+  ];
+}
+
+/** `STEPS`, each kind's clauses and the conditions they are said under. */
+function stepsTable(steps: readonly Step[]): string[] {
+  return [
     "/** Each kind of step the planner emits: its clauses by wording, the",
     " * condition under which each wording is the one said (`null`: always), and",
     " * its terms that are another step's clause, which the voice speaks. */",
@@ -619,21 +620,44 @@ export function stepsBlock(
       "  },",
     ]),
     "};",
+  ];
+}
+
+/** The game's own nouns, as the voice's leading fields. */
+function gameNouns(words: GameWords | null): string {
+  return [
+    ...(words?.cell === undefined ? [] : [`noun: ${JSON.stringify(words.cell)}, `]),
+    ...(words?.value === undefined
+      ? []
+      : [`valueNoun: ${JSON.stringify(words.value)}, `]),
+    ...(words?.alongside === undefined
+      ? []
+      : [`alongside: ${JSON.stringify(words.alongside)}, `]),
+  ].join("");
+}
+
+/** The module's planner steps: each kind's clauses in `STATED`'s form, what
+ * the planner supplies, and each wording's `when` as code. `stepVoice` is the
+ * specifier the module imports `step-voice.ts` by. */
+export function stepsBlock(
+  steps: readonly Step[],
+  own: readonly Technique[],
+  words: GameWords | null,
+  stepVoice: string,
+): string[] {
+  if (steps.length === 0) return [];
+  checkSteps(steps, own);
+  return [
+    ...stepsInterface(steps),
+    "",
+    ...stepsTable(steps),
     "",
     `import { ${steps.some((s) => clauseTerms(s).length > 0) ? "type StepClause, " : ""}stepVoice, type StepVoice, ${steps.some((s) => s.terms.some((t) => t.kind === "unit")) ? "type Unit, " : ""}type Voice } from "${stepVoice}";`,
     "",
     "/** The steps, spoken: a game declares once what its marks are drawn on and",
     " * how its values print, the description's nouns filled in. */",
     "export const voice = <E>(v: Voice<E>): StepVoice<StepsById<E>, E> =>",
-    `  stepVoice<StepsById<E>, E>(STEPS, { ${[
-      ...(words?.cell === undefined ? [] : [`noun: ${JSON.stringify(words.cell)}, `]),
-      ...(words?.value === undefined
-        ? []
-        : [`valueNoun: ${JSON.stringify(words.value)}, `]),
-      ...(words?.alongside === undefined
-        ? []
-        : [`alongside: ${JSON.stringify(words.alongside)}, `]),
-    ].join("")}...v });`,
+    `  stepVoice<StepsById<E>, E>(STEPS, { ${gameNouns(words)}...v });`,
     "",
   ];
 }
