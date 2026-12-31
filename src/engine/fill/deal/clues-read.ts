@@ -4,19 +4,11 @@
  */
 
 import { ladderTechniques, runLadder, type Said } from "../../solve/ladder-runtime.ts";
-import type { FillBoard } from "../board.ts";
+import type { FillBoard, TechniqueReads } from "../board.ts";
 import { listOf } from "../clues.ts";
 import type { SearchedFillModule } from "../search.ts";
 import { capsOf, marksOf } from "../solving.ts";
 import { offsetsOf } from "./keeping.ts";
-
-/** What a firing of a technique reads of the clues, by its bindings: the
- * clue of each kind listed at each element named, and each clue named by its
- * index in its kind (`techniques`' `reads`). */
-interface Reads {
-  readonly at: Readonly<Record<string, readonly string[]>>;
-  readonly clues: Readonly<Record<string, string>>;
-}
 
 /**
  * The clues of the kinds `kinds`, by their index in one numbering of them
@@ -41,9 +33,6 @@ export function readingRun(
 ): { read: ReadonlySet<number>; values: Int16Array; impossible: boolean } {
   const offsets = offsetsOf(board.dealt, kinds);
   const lists = kinds.map((k) => listOf(board.dealt, k));
-  const reads = module.techniques as unknown as Readonly<
-    Record<string, { readonly reads?: Reads }>
-  >;
   const read = new Set<number>();
   /** The clue of each of `of` at element `e` of their place, read. */
   const readAt = (of: readonly string[], e: number) => {
@@ -54,7 +43,7 @@ export function readingRun(
   };
   const atCells = kinds.filter((k) => module.deal?.universes[k] === "cells");
   const { marks, entries } = marksOf(module, board);
-  let current: Reads | null = null;
+  let current: TechniqueReads | null = null;
   marks.recorder = (rec) => {
     if (current === null) return;
     const binding = (
@@ -79,7 +68,7 @@ export function readingRun(
   const impossible = runLadder(
     marks,
     ladderTechniques(marks, entries, capsOf(module, cap), {}, (e) => {
-      current = reads[e.id]?.reads ?? null;
+      current = module.techniques[e.id]?.reads ?? null;
       return 0;
     }),
   );

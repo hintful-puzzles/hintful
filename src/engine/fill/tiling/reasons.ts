@@ -5,6 +5,8 @@
  * has to say. A technique named in no role is said by its own clauses.
  */
 
+import type { TilingStepId } from "./words.ts";
+
 export interface TilingReasoning {
   /** A clue's other edges, counted with the corners noted, settle an edge. */
   readonly bound?: string;
@@ -40,46 +42,18 @@ export interface TilingReasoning {
 
 export type TilingRole = Exclude<keyof TilingReasoning, "ahead">;
 
-/** A step the planner words, by its id in the description's `steps`. */
-export type TilingStepId =
-  | "boundLine"
-  | "boundEmpty"
-  | "cornerOtherLine"
-  | "cornerBothLines"
-  | "cornerOtherEmpty"
-  | "cornerNeither"
-  | "cornerExit"
-  | "matchingPair"
-  | "parityFace"
-  | "parityDot"
-  | "related"
-  | "cornerFromClue"
-  | "cornerAtDot"
-  | "cornerAcross"
-  | "cornerOppositeExit"
-  | "cornerFromPair"
-  | "pairAtClue"
-  | "pairAtDot"
-  | "pairAtCorner"
-  | "pairAcrossClue"
-  | "pairAcrossDot"
-  | "pairChain";
-
 /** What a role asks of its description: the steps it may be said by, the
  * terms its technique must say, and whether it reads a chain of pairs, which
  * the planner notes a link at a time (`pairChain`). `note` marks the roles
  * whose firings make notes, the others drawing lines. */
-export const TILING_ROLES: Readonly<
-  Record<
-    TilingRole,
-    {
-      readonly steps: readonly TilingStepId[];
-      readonly terms: readonly string[];
-      readonly note?: true;
-      readonly chain?: true;
-    }
-  >
-> = {
+interface RoleAsks {
+  readonly steps: readonly TilingStepId[];
+  readonly terms: readonly string[];
+  readonly note?: true;
+  readonly chain?: true;
+}
+
+export const TILING_ROLES = {
   bound: { steps: ["boundLine", "boundEmpty"], terms: ["f", "n"] },
   settles: {
     steps: ["cornerOtherLine", "cornerBothLines", "cornerOtherEmpty", "cornerNeither"],
@@ -115,7 +89,10 @@ export const TILING_ROLES: Readonly<
     note: true,
     chain: true,
   },
-};
+} as const satisfies Readonly<Record<TilingRole, RoleAsks>>;
+
+/** What `role` asks. */
+export const roleAsks = (role: TilingRole): RoleAsks => TILING_ROLES[role];
 
 /** Every role `reasoning` names, by its technique. */
 export function rolesOf(reasoning: TilingReasoning): ReadonlyMap<string, TilingRole> {

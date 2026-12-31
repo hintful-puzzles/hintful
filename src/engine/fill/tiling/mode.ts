@@ -17,8 +17,15 @@ import { tilingRender, tilingText } from "./draw.ts";
 import { tilingHint } from "./hint.ts";
 import { tilingInput } from "./input.ts";
 import { tilingPrefs, tilingUi } from "./ui.ts";
+import type { TilingWords } from "./words.ts";
 
-export const tiling: FillMode<Claimed<BornModule, "tiling">> = {
+type TilingModule = Claimed<BornModule, "tiling">;
+
+/** Whether the board's hint reasons over notes, and so has the words. */
+const reasons = (module: TilingModule): module is TilingModule & TilingWords =>
+  module.play.tiling?.reasoning !== undefined;
+
+export const tiling: FillMode<TilingModule> = {
   name: "tiling",
   claims: (module) => hasModeKey("tiling", module),
   // What the player's aids set beside a press (`aid.ts`) is not theirs to be
@@ -32,7 +39,7 @@ export const tiling: FillMode<Claimed<BornModule, "tiling">> = {
     const { play, deal } = module;
     const input = tilingInput<FillDrawState>(module);
     // A tiling's corners and pairs are notes of its own.
-    const hint = play.tiling?.reasoning === undefined ? null : tilingHint(module);
+    const hint = reasons(module) ? tilingHint(module) : null;
     const tracked = hint ?? cx.ladderHint;
     return {
       render: tilingRender(module, play),

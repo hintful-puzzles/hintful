@@ -11,10 +11,13 @@ import type { FillDrawState } from "../render.ts";
 import { sequenceHint } from "./hint.ts";
 import { sequenceBoard } from "./input.ts";
 import { sequencePrefs } from "./prefs.ts";
+import type { SequenceWords } from "./words.ts";
 
-export const sequence: FillMode<Claimed<BornModule, "sequence">> = {
+type SequenceModule = Claimed<BornModule, "sequence"> & SequenceWords;
+
+export const sequence: FillMode<SequenceModule> = {
   name: "sequence",
-  claims: (module) => hasModeKey("sequence", module),
+  claims: (module): module is SequenceModule => hasModeKey("sequence", module),
   build(cx): ModeBoard {
     const { id, module, reading } = cx;
     const board = sequenceBoard<FillDrawState>(

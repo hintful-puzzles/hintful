@@ -39,8 +39,8 @@ type Kind = "needless" | "absence" | "unknown" | "narrowing";
 const CEILINGS: Readonly<Record<Kind, number>> = {
   needless: 17,
   absence: 12,
-  unknown: 33,
-  narrowing: 358,
+  unknown: 26,
+  narrowing: 356,
 };
 /** Far below what the tree holds: under these, the scan is broken. */
 const FLOORS = { files: 500, casts: 200 };

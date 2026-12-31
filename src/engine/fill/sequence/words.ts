@@ -9,8 +9,14 @@
 
 import { type Sentence, SQUARE } from "../../contract/hint-words.ts";
 import { NARRATION_LIMIT } from "../../contract/wording-rules.ts";
-import type { StepClause, StepVoice, Voice } from "../../hint/step-voice.ts";
+import type {
+  StepClause,
+  StepVoice,
+  Voice,
+  WordedSteps,
+} from "../../hint/step-voice.ts";
 import { PATH_LINK, ROUTE_PATH } from "../marks.ts";
+import type { StepsSpoken } from "../step-groups.ts";
 import { lineOf, nearClauses, pointersSentence } from "./arrow-words.ts";
 import type { RuledOut } from "./arrows.ts";
 import type { LinkReading } from "./hint.ts";
@@ -25,6 +31,7 @@ import {
 } from "./premises.ts";
 import { type Run, runShortfall, runsOf, runWith } from "./runs.ts";
 import { NOWHERE } from "./sequence.ts";
+import type { SEQUENCE_STEPS } from "./step-ids.ts";
 
 type Shape = "row" | "column" | "diagonal";
 
@@ -248,15 +255,36 @@ interface Far<E> {
 
 export type SequenceVoice = StepVoice<SequenceSteps<number>, number>;
 
-/** What a compiled module of a numbered path gives the words: its `steps`,
- * spoken. */
-interface SequenceVoiceModule {
+/** What the hint reads of a compiled module of such a board: its `steps`,
+ * spoken. Those its planner never speaks there, the module may lack
+ * ({@link SequenceWordsOf}). */
+export interface SequenceWords {
   voice<E>(v: Voice<E>): StepVoice<SequenceSteps<E>, E>;
 }
 
+/** The same of a module that words the steps `K`. */
+interface Worded<K extends keyof SequenceSteps<unknown>> {
+  voice<E>(v: Voice<E>): StepVoice<WordedSteps<SequenceSteps<E>, K, E>, E>;
+}
+
+/** The words the module `M` must have, by whether its deal moves numbers out to
+ * arrows and whether it deals links. */
+export type SequenceWordsOf<M> = M extends {
+  readonly play: { readonly sequence: infer Sequence };
+  readonly deal: infer Deal;
+}
+  ? Worded<
+      StepsSpoken<
+        typeof SEQUENCE_STEPS,
+        | ("move" extends keyof Deal ? "arrows" : never)
+        | ("links" extends keyof Sequence ? "links" : never)
+      >
+    >
+  : unknown;
+
 /** The voice of the description's `steps`, speaking of squares by number. */
-export const sequenceVoice = (module: object): SequenceVoice =>
-  (module as SequenceVoiceModule).voice<number>({
+export const sequenceVoice = (module: SequenceWords): SequenceVoice =>
+  module.voice<number>({
     kind: SQUARE,
     kinds: { path: ROUTE_PATH, links: PATH_LINK },
     value: String,

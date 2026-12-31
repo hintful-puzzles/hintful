@@ -3,7 +3,8 @@
  * to.
  */
 
-import { sequenceStepIds } from "../../engine/fill/sequence/step-ids.ts";
+import { SEQUENCE_STEPS } from "../../engine/fill/sequence/step-ids.ts";
+import { stepsSpoken } from "../../engine/fill/step-groups.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 import { isValueAt, valuesOf } from "./values.ts";
@@ -46,10 +47,11 @@ export function checkSequence(
       throw new CompileError(`play sequence: ${id} is no technique of the ladder`);
   const worded = new Set(Object.keys(json.steps ?? {}));
   // A board has arrows only where its deal moves numbers out to them.
-  const arrows = json.deal?.move !== undefined;
-  const unworded = sequenceStepIds(arrows, links !== undefined).filter(
-    (id) => !worded.has(id),
-  );
+  const has = [
+    ...(json.deal?.move === undefined ? [] : ["arrows"]),
+    ...(links === undefined ? [] : ["links"]),
+  ];
+  const unworded = stepsSpoken(SEQUENCE_STEPS, has).filter((id) => !worded.has(id));
   if (unworded.length > 0)
     throw new CompileError(`play sequence: no step words ${unworded.join(", ")}`);
 }

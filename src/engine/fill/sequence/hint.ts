@@ -70,6 +70,7 @@ import {
   openNeighbors,
   type SequenceFiring,
   type SequenceReason,
+  type SequenceWords,
   sentenceOf,
   sequenceVoice,
 } from "./words.ts";
@@ -197,7 +198,7 @@ interface SequenceCx {
 /** A plan as its firings: what the hint words, and what a test reads to hold
  * each premise to the board it was shown on. */
 export function sequenceHint(
-  module: FillRenderModule,
+  module: FillRenderModule & SequenceWords,
   play: SequencePlay,
 ): SequenceHint & { firings(board: FillBoard): SequenceFiring[] } {
   const cx: SequenceCx = {

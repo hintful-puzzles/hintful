@@ -39,15 +39,8 @@ import { applyMove, type FillMove } from "../notes.ts";
 import { marksOf } from "../solving.ts";
 import { tiledPoint } from "../tessellation.ts";
 import { tilingNoteSlot } from "./notes.ts";
-import {
-  KINDS,
-  Planner,
-  type Speak,
-  type TiledWords,
-  type TilingHighlights,
-  type TilingStep,
-} from "./planner.ts";
-import { rolesOf, TILING_ROLES } from "./reasons.ts";
+import { KINDS, Planner, type TilingHighlights, type TilingStep } from "./planner.ts";
+import { roleAsks, rolesOf } from "./reasons.ts";
 import {
   AT_MOST_A_LINE,
   type CornerNote,
@@ -58,6 +51,7 @@ import {
   tilingWalk,
   type WalkedModule,
 } from "./walk.ts";
+import type { TilingWords } from "./words.ts";
 
 /**
  * Whether a note's own sentence can stop being true as the board fills. A fact
@@ -220,13 +214,13 @@ function planSteps(
   const { counts } = need(module.play?.tiling?.autoRuleOut, "play autoRuleOut");
   const list = listOf(board.dealt, counts);
   const clueAt = (face: number): number => list.valueAt[face] ?? -1;
-  const voice = (module as unknown as TiledWords).voice<Point>({
+  const voice = module.voice<Point>({
     kind: ASKED_EDGE,
     kinds: KINDS,
     nouns: { edge: "edge", angle: "corner", pair: "pair" },
     value: String,
   });
-  const speak = voice.sentence.bind(voice) as unknown as Speak;
+  const speak = voice.sentence.bind(voice);
   const pl = new Planner(module, walk, speak, board, clueAt);
   const noteOf = (id: number): Note => {
     const note = walk.notes.get(id);
@@ -333,7 +327,7 @@ function firingSteps(
   journey(pl, lineStart);
 }
 
-export type TilingHintModule = WalkedModule;
+export type TilingHintModule = WalkedModule & TilingWords;
 
 /** Every line firing from the walk's board, until it is solved or the ladder
  * runs dry. */
@@ -463,12 +457,12 @@ function refreshLines<H, R extends string>(
 function tilingRungs(module: TilingHintModule): readonly string[] {
   const reasoning = module.play?.tiling?.reasoning ?? {};
   const roles = rolesOf(reasoning);
-  const stated = Object.keys((module as unknown as TiledWords).STATED ?? {}).filter(
+  const stated = Object.keys(module.STATED ?? {}).filter(
     (kind) => !roles.has(kind.split(".")[0]),
   );
   const worded = new Set<string>(stated);
   for (const [id, role] of roles) {
-    const { steps, note, chain } = TILING_ROLES[role];
+    const { steps, note, chain } = roleAsks(role);
     if (note) for (const s of steps) worded.add(s);
     else worded.add(id);
     if (chain) worded.add("pairChain");

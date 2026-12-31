@@ -3,11 +3,8 @@
  * notes (`play.reasoning`).
  */
 
-import {
-  rolesOf,
-  TILING_ROLES,
-  type TilingStepId,
-} from "../../engine/fill/tiling/reasons.ts";
+import { roleAsks, rolesOf } from "../../engine/fill/tiling/reasons.ts";
+import type { TilingStepId } from "../../engine/fill/tiling/words.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 
@@ -37,7 +34,7 @@ export function checkReasoning(
   const worded = new Set(Object.keys(json.steps ?? {}));
   const needed = new Set<TilingStepId>();
   for (const [id, role] of rolesOf(reasoning)) {
-    const { steps, terms, chain } = TILING_ROLES[role];
+    const { steps, terms, chain } = roleAsks(role);
     for (const s of steps) needed.add(s);
     if (chain === true) needed.add("pairChain");
     const variants = technique(id).says?.variants ?? [];

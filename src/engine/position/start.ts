@@ -21,26 +21,34 @@ import type { PlannerName } from "./planners.ts";
 import type { PositionPlay } from "./play.ts";
 import type { Layers, PositionRules } from "./position-runtime.ts";
 
-/** What a start reads of the module that deals it. */
-export interface StartModule extends PositionModule<Layers, NamedMove, object, string> {
+/** What a deal reads of the module it deals for. */
+export interface DealingModule<P extends Layers, M, B, D extends string>
+  extends PositionModule<P, M, B, D> {
   readonly play: PositionPlay;
   /** The planner whose search a deal asks, where the game has one. */
   readonly planner?: PlannerMoves[PlannerName];
+  /** The definitions the game reads beside its rules, where it reads any. */
   views?(
     sp: GridSpace,
-    dealt: object,
+    dealt: B,
     variations: readonly string[],
-  ): Readonly<Record<string, (p: Layers, ...a: number[]) => readonly number[]>>;
+  ): Readonly<Record<string, (p: P, ...a: number[]) => readonly number[]>>;
+  /** The least and most value of each layer the ID writes as free values,
+   * where it writes any. */
   valueBounds?(
     sp: GridSpace,
-    sizes: object,
+    sizes: B,
   ): Readonly<Record<string, readonly [number, number]>>;
 }
 
+/** The same of a game of any layers and moves, as a start reads it. */
+export type StartModule = DealingModule<Layers, NamedMove, object, string>;
+
 /** `module` as a start reads it: this is where the type of the game's own layers
  * and moves is lost, once for every start. */
-export const startModule = (module: Pick<StartModule, "play" | "units">): StartModule =>
-  module as unknown as StartModule;
+export const startModule = <P extends Layers, M, B, D extends string>(
+  module: DealingModule<P, M, B, D>,
+): StartModule => module as unknown as StartModule;
 
 /** One board being dealt: the module dealing it, and what is dealt so far. */
 export interface Dealing {

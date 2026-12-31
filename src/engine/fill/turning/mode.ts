@@ -12,10 +12,13 @@ import { turningHint } from "./hint.ts";
 import { type TurningInput, turningInput } from "./input.ts";
 import { revealTurn, startView } from "./turning.ts";
 import { turningPrefs, turningUi } from "./ui.ts";
+import type { TurningWords } from "./words.ts";
 
-export const turning: FillMode<Claimed<BornModule, "turning">> = {
+type TurningModule = Claimed<BornModule, "turning"> & TurningWords;
+
+export const turning: FillMode<TurningModule> = {
   name: "turning",
-  claims: (module) => hasModeKey("turning", module),
+  claims: (module): module is TurningModule => hasModeKey("turning", module),
   build(cx): ModeBoard {
     const { id, module } = cx;
     const input: TurningInput<FillDrawState> = turningInput(module);

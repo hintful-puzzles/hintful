@@ -8,15 +8,14 @@
 import type { HintStep } from "../../contract/game.ts";
 import { CELL, type Sentence } from "../../contract/hint-words.ts";
 import type { Point } from "../../contract/types.ts";
-import { type Clauses, statedSentence } from "../../hint/stated.ts";
-import type { StepVoice, Voice } from "../../hint/step-voice.ts";
+import { statedSentence } from "../../hint/stated.ts";
+import type { StepVoice } from "../../hint/step-voice.ts";
 import type { FillBoard } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import { ASKED_EDGE, CORNER, FACE, PAIR } from "../marks.ts";
 import type { FillMove } from "../notes.ts";
 import { tiledPoint } from "../tessellation.ts";
 import { pairKey, tilingNoteSlot } from "./notes.ts";
-import type { TilingStepId } from "./reasons.ts";
 import {
   AT_MOST_A_LINE,
   type CornerNote,
@@ -28,30 +27,15 @@ import {
   termOf,
   type WalkedModule,
 } from "./walk.ts";
+import type { TilingStepId, TilingSteps } from "./words.ts";
 
 /** A step marks through its words alone. */
 export type TilingHighlights = Readonly<Record<string, never>>;
 
 export type TilingStep = HintStep<FillMove, TilingHighlights, string>;
 
-/** What a compiled module of such a board gives the words: its `steps`,
- * spoken, and its techniques' clauses. */
-export interface TiledWords {
-  voice<E>(v: Voice<E>): StepVoice<Record<TilingStepId, never>, E>;
-  readonly STATED?: Readonly<Record<string, { readonly step?: readonly Clauses[] }>>;
-}
-
 /** A step's sentence, its terms and marks as the description declares them. */
-export type Speak = (
-  id: TilingStepId,
-  said: {
-    readonly ring: readonly Point[];
-    readonly terms?: Readonly<Record<string, unknown>>;
-    readonly marks?: {
-      readonly outline: Readonly<Record<string, readonly Point[]>>;
-    };
-  },
-) => Sentence;
+export type Speak = StepVoice<TilingSteps<Point>, Point>["sentence"];
 
 /** What a reference to each sort a description names is drawn on. */
 export const KINDS = {
@@ -325,7 +309,7 @@ export class Planner {
     ring: (Point & { value: number })[],
   ): { rung: string; words: Sentence } | null {
     const { said } = p;
-    const stated = (this.module as unknown as TiledWords).STATED?.[kind]?.step;
+    const stated = this.module.STATED?.[kind]?.step;
     if (stated === undefined) return null;
     const marks = Object.fromEntries(
       Object.entries(said.marks).map(([role, sorts]) => [

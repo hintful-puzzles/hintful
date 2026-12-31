@@ -59,7 +59,10 @@ import { rowsOf } from "./probe/row-probe.ts";
 import type { RowRender } from "./render/rows.ts";
 import { rowRender } from "./render/rows.ts";
 import type { FillDrawState, FillLabels, FillLook } from "./render.ts";
+import type { SequenceWordsOf } from "./sequence/words.ts";
 import { gridText } from "./text-copy.ts";
+import type { TilingWordsOf } from "./tiling/words.ts";
+import type { TurningWordsOf } from "./turning/words.ts";
 import { fillChanged } from "./ui-changed.ts";
 
 /** What a game born from its description's compiled module holds. */
@@ -328,7 +331,17 @@ function shownHooks(
   };
 }
 
-export function fillGame(id: string, module: BornModule): FillGame {
+/** The words the hint of `M`'s mode speaks, by the keys `M` writes. A mode
+ * whose hint has steps of its own lists them here, and reads them off what it
+ * claims. A module typed as any {@link BornModule} is asked for none. */
+type WordsOf<M> = TurningWordsOf<M> & SequenceWordsOf<M> & TilingWordsOf<M>;
+
+/** The game a compiled module is. A generated module's `play` is typed as it is
+ * written, so one that lacks a word its hint reads is refused here. */
+export function fillGame<M extends BornModule>(
+  id: string,
+  module: M & WordsOf<M>,
+): FillGame {
   const { defaultParams, params, menu } = fillPresets(module);
   const rules = rulesOf(module);
   const parts = partsOf(id, module);

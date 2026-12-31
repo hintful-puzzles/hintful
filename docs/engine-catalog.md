@@ -2118,7 +2118,11 @@ move run what `partsOf` gives, the mode's and the extras' alike.
 its own, and names every other it reads, in `mode-keys.ts`, which is how the
 compiler refuses a board with two modes or with a key its mode ignores.
 Its record is typed by that key (`FillMode<Claimed<BornModule, "turning">>`), so
-its `build` reads the key as there.
+its `build` reads the key as there. **A mode whose hint speaks the description's
+`steps` types them in its `words.ts`**, says when its planner speaks each beside
+it, and joins `WordsOf` (`fill/game.ts`): `fillGame` then refuses a compiled
+module that lacks one, where a cast at the hint would say nothing until a player
+asks for it.
 
 The candidate modules (`fill/candidates/candidate-hint.ts`, `latin-hint.ts`,
 `latin-notes.ts`) are what the fill engine's own `candidates.ts` builds a

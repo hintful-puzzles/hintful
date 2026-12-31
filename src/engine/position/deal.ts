@@ -8,9 +8,9 @@ import { settingOf } from "../game-id/settings/settings.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { encodePosition } from "./desc.ts";
-import type { RelationDeal, RelationSource } from "./position-runtime.ts";
+import type { Layers, RelationDeal, RelationSource } from "./position-runtime.ts";
 import { rolledTables } from "./rolls.ts";
-import { type StartModule, startModule } from "./start.ts";
+import { type DealingModule, startModule } from "./start.ts";
 import { startKind } from "./starts.ts";
 
 /** Each relation `relations` says how to make, on a board of `size` cells. */
@@ -91,14 +91,15 @@ function grown(
 
 /** What a deal reads of a module beside what its start does: the relations the
  * board deals, and the start. */
-interface DealtModule extends Pick<StartModule, "play" | "units"> {
+interface DealtModule<P extends Layers, M, B, D extends string>
+  extends DealingModule<P, M, B, D> {
   relations(sp: GridSpace): Readonly<Record<string, RelationDeal>>;
   readonly start: object;
 }
 
 /** How `module` deals a board: its desc, and what Solve reads of the deal. */
-export function positionDeal(
-  module: DealtModule,
+export function positionDeal<P extends Layers, M, B, D extends string>(
+  module: DealtModule<P, M, B, D>,
 ): (p: BoardParams, rng: RandomState) => { desc: string; aux?: string } {
   const { play, start } = module;
   const of = startModule(module);

@@ -1,6 +1,7 @@
 /** What the compiler holds a board of turned pieces (`play.turns`) to. */
 
-import { turningStepIds } from "../../engine/fill/turning/step-ids.ts";
+import { stepsSpoken } from "../../engine/fill/step-groups.ts";
+import { TURNING_STEPS } from "../../engine/fill/turning/step-ids.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 
@@ -36,12 +37,9 @@ export function checkTurns(json: DescriptionJson, d: Description, p: PlayJson): 
       `play turns: \`reasons\` names ${unreasoned} other than once`,
     );
   const worded = new Set(Object.keys(json.steps ?? {}));
-  const { loop, seal, strand } = turns.reasons;
-  const unworded = turningStepIds({
-    loop: loop !== undefined,
-    seal: seal !== undefined,
-    strand: strand !== undefined,
-  }).filter((id) => !worded.has(id));
+  const unworded = stepsSpoken(TURNING_STEPS, Object.keys(turns.reasons)).filter(
+    (id) => !worded.has(id),
+  );
   if (unworded.length > 0)
     throw new CompileError(`play turns: no step words ${unworded.join(", ")}`);
 }

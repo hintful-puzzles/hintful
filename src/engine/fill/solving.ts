@@ -8,7 +8,6 @@ import { CellMarks, WideCellMarks } from "../solve/cell-marks.ts";
 import type { FiringTally } from "../solve/deduction-fixpoint.ts";
 import {
   type Caps,
-  type CompiledLadder,
   describedLadder,
   type Ladder,
   ladderTechniques,
@@ -134,13 +133,7 @@ export function capsOf(module: LadderedFillModule, tier: number): Caps {
 /** The ladder on the board's clues with its variations on, each library
  * technique the description places (`use: latin.*`) the engine's. */
 export const ladderOf = (module: LadderedFillModule, board: FillBoard) =>
-  describedLadder(
-    module as unknown as CompiledLadder<string, string, string>,
-    board.dealt as never,
-    {},
-    LATIN_LIBRARY,
-    board.variations,
-  );
+  describedLadder(module, board.dealt, LATIN_LIBRARY, board.variations);
 
 /** Whether `g` is an answer to the board: its clues, its variations on. */
 export function isAnswerOf(

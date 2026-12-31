@@ -323,10 +323,6 @@ export function techniqueFirings<S extends CellMarks>(
   return got === "contradiction" ? [] : got;
 }
 
-/** A game's own ids among a compiled module's: a library's are written
- * `<library>.<technique>`. */
-export type OwnId<Id extends string> = Exclude<Id, `${string}.${string}`>;
-
 /** A `fire` any compiled technique takes: its binding and facts are read
  * only by the reason the rung builds. */
 type AnyFire = Fire<unknown, never>;
@@ -366,55 +362,29 @@ type CompiledOnCell<C> =
       ) => number;
     };
 
-/** A compiled module's own techniques by id, each with whether it reads
- * what the board deals: a rung's, and one run on placing or on striking. */
-export type CompiledTechniquesOf<
-  Id extends string,
-  P extends string,
-  K extends string,
-> = Readonly<Record<OwnId<Id>, CompiledRun<never>>> &
-  Readonly<Record<OwnId<P> | OwnId<K>, CompiledOnCell<never>>>;
+/** One of a compiled module's own techniques, with whether it reads what the
+ * board deals: a rung's, or one run on placing or on striking, by the list its
+ * id is in, which its type cannot say. */
+export type CompiledTechnique = CompiledRun<never> | CompiledOnCell<never>;
 
-/** The clues the techniques `T` read: the module's `Dealt`, or `null` where
- * none reads any. */
-export type DealtOf<T> = [ReadDealt<T>] extends [never] ? null : ReadDealt<T>;
-type ReadDealt<T> = {
-  [Id in keyof T]: T[Id] extends {
-    readonly dealt: true;
-    readonly run: (b: Marks, sp: GridSpace, cl: infer C, ...rest: never[]) => number;
-  }
-    ? C
-    : never;
-}[keyof T];
-
-/** What a compiled module says about its ladder, and its own techniques. */
-export interface CompiledLadder<
-  Id extends string,
-  P extends string,
-  K extends string = never,
-  T extends CompiledTechniquesOf<Id, P, K> = CompiledTechniquesOf<Id, P, K>,
-> {
-  ladder: readonly CompiledEntry<Id>[];
-  placing: readonly { id: P; variation?: string }[];
-  striking: readonly { id: K; variation?: string }[];
-  techniques: T;
+/** A technique a compiled module runs on placing or on striking. */
+interface CompiledOnCellEntry {
+  readonly id: string;
+  /** The variation that adds it, where one does. */
+  readonly variation?: string;
 }
 
-/** The rungs a game supplies itself, by id: where it builds a technique's
- * reason, runs it otherwise than as compiled ({@link keptRung}), or gives a
- * library technique a reason that is not the library's. Every technique it
- * does not name the engine runs as compiled. */
-export type OwnRungs<
-  Id extends string,
-  P extends string,
-  S extends CellMarks,
-  K extends string = never,
-> = Partial<
-  Record<Id, Rung<S>> & Record<OwnId<P>, PlaceRung> & Record<OwnId<K>, StrikeRung>
->;
+/** What a compiled module says about its ladder, and its own techniques by id;
+ * a library's are written `<library>.<technique>`. */
+export interface CompiledLadder {
+  readonly ladder: readonly CompiledEntry[];
+  readonly placing: readonly CompiledOnCellEntry[];
+  readonly striking: readonly CompiledOnCellEntry[];
+  readonly techniques: Readonly<Record<string, CompiledTechnique>>;
+}
 
 /** A compiled module's own technique as a rung on the clues `dealt`. */
-function compiledOf<C, S extends CellMarks>(t: CompiledRun<C>, dealt: C): Rung<S> {
+function compiledOf<C>(t: CompiledRun<C>, dealt: C): Rung {
   return t.dealt ? compiledRung(t.run, dealt) : uncluedRung(t.run);
 }
 
@@ -443,63 +413,35 @@ export interface Library {
 const NO_LIBRARY: Library = { rungs: {}, placing: {} };
 
 /**
- * A compiled module's ladder with its rungs: those the game supplies from
- * `own`, each library technique from `library`, and every other technique as
- * compiled, run on the clues `dealt` where it reads them. A technique a
- * variation adds is left out unless `variations` has it on.
+ * A compiled module's ladder with its rungs: each library technique from
+ * `library`, and every other as compiled, run on the clues `dealt` where it
+ * reads them. A technique a variation adds is left out unless `variations` has
+ * it on.
  */
-export function describedLadder<
-  Id extends string,
-  P extends string,
-  S extends CellMarks,
-  K extends string = never,
-  T extends CompiledTechniquesOf<Id, P, K> = CompiledTechniquesOf<Id, P, K>,
->(
-  module: CompiledLadder<Id, P, K, T>,
-  dealt: DealtOf<T>,
-  own: OwnRungs<Id, P, S, K> = {},
+export function describedLadder<C>(
+  module: CompiledLadder,
+  dealt: C,
   library: Library = NO_LIBRARY,
   variations: readonly string[] = [],
-): Ladder<S> {
-  type C = DealtOf<T>;
-  const pairs = own as Readonly<
-    Record<string, Rung<S> | PlaceRung | StrikeRung | undefined>
-  >;
-  const compiled = module.techniques as unknown as Readonly<
-    Record<string, CompiledRun<C> | CompiledOnCell<C> | undefined>
-  >;
+): Ladder {
   const on = (e: { variation?: string }): boolean =>
     e.variation === undefined || variations.includes(e.variation);
-  // The module lists a rung's technique as a `CompiledRun` and one run on a
-  // cell as a `CompiledOnCell`, by the list its id is in.
-  const pick = <T, U>(
-    id: string,
-    lib: Readonly<Record<string, T>>,
-    ofCompiled: (t: U) => T,
-  ): T => {
-    const supplied = (pairs[id] as T | undefined) ?? lib[id];
-    if (supplied !== undefined) return supplied;
-    const t = compiled[id];
+  const own = (id: string): CompiledTechnique => {
+    const t = module.techniques[id];
     if (t === undefined) throw new Error(`no rung pairs ${id}`);
-    return ofCompiled(t as U);
+    return t;
   };
+  // The list an id is in says which of the two its technique is.
+  const run = (id: string) => own(id) as CompiledRun<C>;
+  const onCell = (id: string) => own(id) as CompiledOnCell<C>;
   return {
-    entries: module.ladder.filter(on).map((e) => ({
-      ...e,
-      run: pick(
-        e.id,
-        library.rungs as Readonly<Record<string, Rung<S>>>,
-        (t: CompiledRun<C>) => compiledOf<C, S>(t, dealt),
-      ),
-    })),
+    entries: module.ladder
+      .filter(on)
+      .map((e) => ({ ...e, run: library.rungs[e.id] ?? compiledOf(run(e.id), dealt) })),
     placing: module.placing
       .filter(on)
-      .map((e) =>
-        pick(e.id, library.placing, (t: CompiledOnCell<C>) => placingOf(t, dealt)),
-      ),
-    striking: module.striking
-      .filter(on)
-      .map((e) => pick(e.id, {}, (t: CompiledOnCell<C>) => strikingOf(t, dealt))),
+      .map(({ id }) => library.placing[id] ?? placingOf(onCell(id), dealt)),
+    striking: module.striking.filter(on).map(({ id }) => strikingOf(onCell(id), dealt)),
   };
 }
 

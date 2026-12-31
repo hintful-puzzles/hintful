@@ -348,25 +348,22 @@ export function decidedValues<G extends Uint8Array | Int8Array | Int16Array>(
   return held.includes(0) ? null : held;
 }
 
-/** A fill module with its ladder, as `describedLadder` reads it. Its ids are
- * any string, and a technique runs as a rung or on a cell by the list its id
- * is in (Light Up's bulb shines as it is placed), which `describedLadder`
- * reads apart; the type cannot say so for an id that is any string. */
+/** What a firing of a technique reads of the clues, by its bindings: the
+ * clue of each kind listed at each element named, and each clue named by its
+ * index in its kind. */
+export interface TechniqueReads {
+  readonly at: Readonly<Record<string, readonly string[]>>;
+  readonly clues: Readonly<Record<string, string>>;
+}
+
+/** A fill module with its ladder. */
 export type LadderedFillModule = FillModule &
-  Pick<CompiledLadder<string, never>, "ladder"> & {
+  CompiledLadder & {
     /** The scales it grades on besides `tiers`, each its tiers lowest first
      * (Solo's killer scale). */
     readonly scales?: Readonly<Record<string, readonly string[]>>;
-    readonly placing: readonly {
-      readonly id: string;
-      readonly variation?: string;
-    }[];
-    readonly striking: readonly {
-      readonly id: string;
-      readonly variation?: string;
-    }[];
-    /** Each of the description's own techniques: whether it reads the
-     * clues; the terms its firings say that name slots, which its words mark
+    /** Each of the description's own techniques: the clues its firings read;
+     * the terms its firings say that name slots, which its words mark
      * in the margin beyond a line's end, and those that name a clue, by its
      * kind, which they mark where it is drawn; whether it places reading no notes,
      * so the walk offers it before they are set up; whether its steps
@@ -380,7 +377,7 @@ export type LadderedFillModule = FillModule &
       Record<
         string,
         {
-          readonly dealt: boolean;
+          readonly reads: TechniqueReads;
           readonly kind?: string;
           readonly slotTerms?: readonly string[];
           readonly clueTerms?: Readonly<Record<string, string>>;

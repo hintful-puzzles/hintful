@@ -126,6 +126,33 @@ export type Said<S extends StepType, E> = Given<"terms", S["terms"]> &
       }
   );
 
+/** The steps `K` of `S`, as a description that words no other declares them: a
+ * clause term names only steps that are worded. */
+export type WordedSteps<
+  S extends { readonly [k in keyof S]: StepType },
+  K extends keyof S,
+  E,
+> = {
+  [Id in K]: {
+    ring: S[Id]["ring"];
+    terms: { [T in keyof S[Id]["terms"]]: WordedTerm<S[Id]["terms"][T], S, K, E> };
+    marks: S[Id]["marks"];
+  };
+};
+
+type WordedTerm<
+  T,
+  S extends { readonly [k in keyof S]: StepType },
+  K extends keyof S,
+  E,
+> = T extends { readonly step: infer Id }
+  ? Id extends K
+    ? { readonly step: Id; readonly said: Said<WordedSteps<S, K, E>[Id], E> }
+    : never
+  : T extends readonly (infer U)[]
+    ? readonly WordedTerm<U, S, K, E>[]
+    : T;
+
 export interface StepVoice<S extends { readonly [K in keyof S]: StepType }, E> {
   /** The step's sentence: the first wording whose condition holds. */
   sentence<K extends keyof S & string>(id: K, said: Said<S[K], E>): Sentence;

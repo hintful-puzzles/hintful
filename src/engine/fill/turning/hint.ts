@@ -29,7 +29,7 @@ import type {
 import { DEDUCTION_EXHAUSTED } from "../../contract/hint-refusal.ts";
 import { type Sentence, SQUARE } from "../../contract/hint-words.ts";
 import { type Judging, judgeWalked } from "../../hint/move-judge.ts";
-import type { StepVoice, Voice } from "../../hint/step-voice.ts";
+import type { StepVoice } from "../../hint/step-voice.ts";
 import { PLACE } from "../../solve/describe-runtime.ts";
 import { TIERS } from "../../solve/ladder-runtime.ts";
 import { ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
@@ -57,7 +57,7 @@ import {
   turnedOf,
   WIRE,
 } from "./turning.ts";
-import type { TurningSteps } from "./words.ts";
+import type { TurningSteps, TurningWords } from "./words.ts";
 
 /** What keep-track compares a move against. The marks are the step's words'. */
 export type TurnedHighlights =
@@ -67,11 +67,6 @@ export type TurnedHighlights =
       readonly value: typeof WIRE | typeof NO_WIRE;
     }
   | { readonly kind: "turn" | "lock"; readonly cell: number; readonly wires: number };
-
-/** A module's steps spoken, which every description of a turned board words. */
-interface TurningWords {
-  voice<E>(v: Voice<E>): StepVoice<TurningSteps<E>, E>;
-}
 
 /** What a step marks: a square or a side by its number, or a side with the
  * note a step places there. */
@@ -626,7 +621,7 @@ function tellFiring(
   );
 }
 
-export function turningHint(module: LadderedFillModule) {
+export function turningHint(module: LadderedFillModule & TurningWords) {
   const reasons = module.play?.turns?.reasons;
   if (reasons === undefined) throw new Error("turning hint: no board of turned pieces");
   const rungOf = new Map<string, Rung>(
@@ -643,7 +638,7 @@ export function turningHint(module: LadderedFillModule) {
    * known is locked by. */
   const [settled] = reasons.fit;
   const say = sayer(
-    (module as unknown as TurningWords).voice<Marked>({
+    module.voice<Marked>({
       kind: SQUARE,
       kinds: {
         side: ASKED_WIRE,

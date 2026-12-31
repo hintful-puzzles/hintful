@@ -7,7 +7,7 @@ import type { NotesLadder, RungContext } from "./candidate-plan.ts";
 import { byWrittenCell, latinStrikeRungs } from "./latin-notes.ts";
 
 describe("a Latin ladder run on the notes", () => {
-  const ladder = describedLadder<string, string, CellMarks>(
+  const ladder = describedLadder(
     {
       ladder: [
         { id: "latin.single", name: "single", tier: 0 },
@@ -18,7 +18,6 @@ describe("a Latin ladder run on the notes", () => {
       techniques: {},
     },
     null,
-    {},
     LATIN_LIBRARY,
   );
   /** The ladder as a 4 × 4 plan runs it: fresh marks over `grid`. */

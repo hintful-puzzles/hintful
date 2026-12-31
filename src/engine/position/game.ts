@@ -35,7 +35,6 @@ import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import {
   type PositionBoard,
-  type PositionModule,
   type PositionMove,
   type PositionState,
   positionPlay,
@@ -59,20 +58,18 @@ import {
   positionParams,
 } from "./params.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
-import type { PositionPlay } from "./play.ts";
 import { positionPlayed } from "./played.ts";
 import type { Layers, PositionRules, RelationDeal } from "./position-runtime.ts";
 import type { PositionDrawState } from "./render.ts";
 import { boardTiling, rolledTables, type SolidTiled } from "./rolls.ts";
 import { shufflesOf } from "./shuffle-deal.ts";
-import { type StartKind, startModule } from "./start.ts";
+import { type DealingModule, type StartKind, startModule } from "./start.ts";
 import { type DealtStart, startKind } from "./starts.ts";
 import { falseWaits, pathPieces, placePieces, type Wait } from "./waits.ts";
 
 /** What a planning game's compiled module holds of how it is played. */
 export interface PlayedPosition<P extends Layers, M, B, D extends string>
-  extends PositionModule<P, M, B, D> {
-  readonly play: PositionPlay;
+  extends DealingModule<P, M, B, D> {
   /** How the deal makes the starting position, where the game deals: the
    * params read the room it needs. */
   readonly start?: DealtStart<P, M, B>;
@@ -90,18 +87,6 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
   /** The cell a board of colors' win flash spreads from, where its `draw`
    * names one. */
   waveSource?(sp: GridSpace): number;
-  /** The definitions the game reads beside its rules, where it reads any. */
-  views?(
-    sp: GridSpace,
-    dealt: B,
-    variations: readonly string[],
-  ): Readonly<Record<string, (p: P, ...a: number[]) => readonly number[]>>;
-  /** The least and most value of each layer the ID writes as free values,
-   * where it writes any. */
-  valueBounds?(
-    sp: GridSpace,
-    sizes: B,
-  ): Readonly<Record<string, readonly [number, number]>>;
   /** The cells of the pieces that block the piece keyed at `key`, where the
    * player marks that one piece waits on another. */
   blockers?(p: P, sp: GridSpace, dealt: B, key: number): readonly number[];

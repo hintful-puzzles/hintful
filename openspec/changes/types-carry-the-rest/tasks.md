@@ -1,10 +1,10 @@
 ## Next
 
-1.1, `modules-carry-their-words`. No open questions.
+1.2, `line-values-known-to-the-mode`. No open questions.
 
 ## 1. The route, in order
 
-- [ ] 1.1 `modules-carry-their-words` archived
+- [x] 1.1 `modules-carry-their-words` archived
 - [ ] 1.2 `line-values-known-to-the-mode` archived
 - [ ] 1.3 `kinds-looked-up-once` archived
 - [ ] 1.4 `ropes-in-play-have-a-line` archived

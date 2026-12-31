@@ -13,6 +13,7 @@
 
 import { needAt } from "../../contract/need.ts";
 import type { Judging } from "../../hint/move-judge.ts";
+import type { StatedKinds } from "../../hint/stated.ts";
 import type { CellMarks } from "../../solve/cell-marks.ts";
 import type { GridSpace, Reads } from "../../solve/describe-runtime.ts";
 import {
@@ -34,7 +35,7 @@ import {
 import { spokenOf, techniqueOf } from "../hint/described-hint.ts";
 import { capsOf, isAnswerOf, marksOf } from "../solving.ts";
 import { pairEnds, tilingNoteSlot } from "./notes.ts";
-import { rolesOf, type TilingReasoning, type TilingRole } from "./reasons.ts";
+import { rolesOf, type TilingRole } from "./reasons.ts";
 
 /** The count a corner note's fact strikes: 0 where the corner needs a line, 2
  * where it takes one at most. */
@@ -262,10 +263,10 @@ export interface TilingWalk {
   contradiction(): boolean;
 }
 
+/** What the walk and the words read of the module: its ladder, and its
+ * techniques' clauses. */
 export interface WalkedModule extends LadderedFillModule {
-  readonly play?: LadderedFillModule["play"] & {
-    readonly reasoning?: TilingReasoning;
-  };
+  readonly STATED?: StatedKinds;
 }
 
 /** The ladder walked from `board`. The player's own notes are roots: no

@@ -2,7 +2,14 @@
  * each step it words, over the elements `E` it marks: its terms, and the
  * elements marked by role. */
 
-import type { StepClause } from "../../hint/step-voice.ts";
+import type {
+  StepClause,
+  StepVoice,
+  Voice,
+  WordedSteps,
+} from "../../hint/step-voice.ts";
+import type { StepsSpoken } from "../step-groups.ts";
+import type { TURNING_STEPS } from "./step-ids.ts";
 
 export interface TurningSteps<E> {
   tileFits: {
@@ -301,3 +308,22 @@ export interface TurningSteps<E> {
     marks: { stripes: { cell: readonly E[] } };
   };
 }
+
+/** What the hint reads of a compiled module of such a board: its `steps`,
+ * spoken. Those its planner never speaks there, the module may lack
+ * ({@link TurningWordsOf}). */
+export interface TurningWords {
+  voice<E>(v: Voice<E>): StepVoice<TurningSteps<E>, E>;
+}
+
+/** The same of a module that words the steps `K`. */
+interface Worded<K extends keyof TurningSteps<unknown>> {
+  voice<E>(v: Voice<E>): StepVoice<WordedSteps<TurningSteps<E>, K, E>, E>;
+}
+
+/** The words the module `M` must have, by the ideas it reasons with. */
+export type TurningWordsOf<M> = M extends {
+  readonly play: { readonly turns: { readonly reasons: infer Reasons } };
+}
+  ? Worded<StepsSpoken<typeof TURNING_STEPS, keyof Reasons>>
+  : unknown;
