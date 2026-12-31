@@ -12,7 +12,11 @@
 
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { CAPABILITY_SECTIONS, capabilities } from "../describe/capabilities.ts";
+import {
+  CAPABILITY_KINDS,
+  CAPABILITY_SECTIONS,
+  capabilities,
+} from "../describe/capabilities.ts";
 import { compiledPath } from "../describe/sources.ts";
 import { BORN_GAMES } from "../engine/testing/born-games.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
@@ -46,6 +50,11 @@ describe("the capabilities born games name", () => {
     expect(BORN_GAMES.length).toBeGreaterThan(0);
     expect(FIXTURES.length).toBeGreaterThan(0);
     expect(named).toContain("play.values");
+    // A key two kinds shared would let a fixture of one cover the other.
+    for (const { key, kinds } of CAPABILITY_KINDS) {
+      expect(new Set(kinds).size, key).toBe(kinds.length);
+      for (const kind of kinds) expect(named).toContain(`play.${key}: ${kind}`);
+    }
   });
 
   it("are each named by a fixture, or listed until one is", () => {

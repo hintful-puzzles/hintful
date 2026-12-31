@@ -86,7 +86,7 @@ const descriptions = readdirSync(GAMES, { withFileTypes: true })
   });
 const words = vocabulary();
 const named = new Map(descriptions.map((d) => [d.id, capabilities(d.loaded)]));
-const nameOf = (capability: string): string => capability.replace(/^.*[.]/, "");
+const nameOf = (capability: string): string => capability.replace(/^.*[.](.*: )?/, "");
 const keys = new Map(
   descriptions.map((d) => {
     const counted = new Set([...(named.get(d.id) ?? [])].map(nameOf));

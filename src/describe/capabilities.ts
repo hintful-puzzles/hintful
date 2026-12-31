@@ -2,8 +2,8 @@
  * What a description names for the engine to run, which is what a second game
  * can adopt: a key of `play`, of `deal`, of `deal.sample` or of `space` and
  * `space.grid` that the description schema names (a `deal` key it does not name
- * is prose, how a clue is dealt), a painter (`paint`), what it `produces` and
- * its `freedom`. The compiler's builtins are not counted: each call is run on
+ * is prose, how a clue is dealt), each kind of drawing and of gesture that
+ * `play` lists, a painter (`paint`), what it `produces` and its `freedom`. The compiler's builtins are not counted: each call is run on
  * boards by the soundness check of the technique that makes it
  * (`docs/descriptions.md` § "Checking a technique sound").
  */
@@ -47,6 +47,41 @@ export const CAPABILITY_SECTIONS: readonly {
   },
 ];
 
+/** Where a description lists things of several kinds, and the schema's kinds
+ * there: each an arm of its `oneOf`, told by the first key the arm requires. */
+export const CAPABILITY_KINDS: readonly {
+  key: "draw" | "gestures";
+  kinds: readonly string[];
+}[] = (["draw", "gestures"] as const).map((key) => {
+  const list = ((game["play"] as Json)["properties"] as Json)[key] as Json;
+  const each = (list["items"] ?? list["additionalProperties"]) as Json;
+  const arms = each["oneOf"] as readonly { readonly required: readonly string[] }[];
+  return { key, kinds: arms.map((arm) => arm.required[0]) };
+});
+
+/** The kinds of drawing and of gesture `play` lists. */
+const kindsListed = (play: Json): string[] =>
+  CAPABILITY_KINDS.flatMap(({ key, kinds }) =>
+    Object.values(play[key] ?? {}).flatMap((x) =>
+      kinds
+        .filter((kind) => isObject(x) && kind in x)
+        .map((kind) => `play.${key}: ${kind}`),
+    ),
+  );
+
+const fieldsOf = (x: unknown): unknown[] => (isObject(x) ? Object.values(x) : []);
+const under = (x: unknown, key: string): unknown => (isObject(x) ? x[key] : undefined);
+
+/** The painters `play` names. One is a single capability wherever it is named:
+ * a value's, a given's, or a picture's. */
+const paintersNamed = (play: Json): string[] =>
+  [
+    ...["values", "given"].flatMap((section) =>
+      fieldsOf(play[section]).map((v) => under(v, "paint")),
+    ),
+    ...fieldsOf(under(under(play["numbers"], "pictures"), "paint")),
+  ].flatMap((name) => (typeof name === "string" ? [`paint: ${name}`] : []));
+
 /** What `description` names for the engine to run. */
 export function capabilities(description: Json): Set<string> {
   const out = new Set<string>();
@@ -60,19 +95,7 @@ export function capabilities(description: Json): Set<string> {
   }
   const play = description["play"];
   if (isObject(play))
-    for (const section of ["values", "given"])
-      if (isObject(play[section]))
-        for (const v of Object.values(play[section]))
-          if (isObject(v) && typeof v["paint"] === "string")
-            out.add(`paint: ${v["paint"]}`);
-  // A painter is one capability wherever it is named: a value's, a given's,
-  // or a picture's.
-  const numbers = isObject(play) ? play["numbers"] : undefined;
-  const pictures = isObject(numbers) ? numbers["pictures"] : undefined;
-  const painted = isObject(pictures) ? pictures["paint"] : undefined;
-  if (isObject(painted))
-    for (const name of Object.values(painted))
-      if (typeof name === "string") out.add(`paint: ${name}`);
+    for (const kind of [...kindsListed(play), ...paintersNamed(play)]) out.add(kind);
   out.add(`produces: ${String(description["produces"])}`);
   const freedom = description["freedom"];
   if (isObject(freedom)) out.add(`freedom: ${String(freedom["kind"])}`);
