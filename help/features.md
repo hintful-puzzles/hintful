@@ -636,7 +636,11 @@ To open a game someone sent you, open its link, or paste the link into
 <command-link command="enter-gameid">*Open a shared game*</command-link> in
 the *Menu*, which is the way in from the installed app. Any puzzle’s link works
 from any puzzle. A game ID by itself, the part of a link after *id=*, opens a
-game of the puzzle you are on.
+game of the puzzle you are on. An ID for a board that has several solutions, or
+that can only be finished by a guess, does not open.
+
+You can write such a link yourself: add *?type=* and a type, or *?id=* and a game
+ID, to a puzzle’s address.
 
 ## Saving, loading, exporting and importing {#saved-games}
 

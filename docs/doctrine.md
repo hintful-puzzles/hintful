@@ -5,9 +5,10 @@ before a framework or cross-game design decision.
 
 ## The goal
 
-A puzzle collection where user-facing value comes first and new games and
-cross-game features are cheap to build. Quick-save, mistake checking,
-explained hints and per-game play aids are why the fork exists. Order work so
+To explore the whole space of single-player, turn-based puzzle games that leave
+nothing to luck once the board is dealt, in a collection where user-facing value
+comes first and new games and cross-game features are cheap to build. Explained
+hints, mistake checking, quick-save and per-game play aids are why it exists. Order work so
 that value lands early, and judge a game by whether it plays correctly.
 
 - **The scale is dozens to hundreds of games**: a free, ad-free, offline
@@ -15,6 +16,9 @@ that value lands early, and judge a game by whether it plays correctly.
   games a shared layer's fixed cost dominates; at dozens the marginal cost per
   game does, and every concern turned from hand-built into derived compounds.
   So weigh a framework investment at dozens of games.
+- **The space is explored by what its games share.** The capabilities and the
+  home screen's map, both read off the descriptions, show where the collection
+  is dense and where it has one game or none.
 - **The measure of "cheap" is one session.** A new game whose rules are well
   understood is written whole (logic, solver, generator, hint, presentation,
   tests, spec and help page) in one long session of under a million tokens.
@@ -191,21 +195,22 @@ corpus anchors on, or when the careful path it preserves is one no caller
 reads. Ask of an inherited invariant who reads it and what they would do
 without it; if nobody does, its cost is pure.
 
-## Upstream
+## Where the first games came from
 
-Nothing is merged from upstream and nothing tracks it. Its C is read, in
-`../puzzles/` or with `git show pre-ts-pivot:puzzles/<game>.c`, and never
-run, so a new question about upstream behavior is answered behaviorally.
+Many of the games began as ports of earlier collections, whose authors are
+credited in `CREDITS.md` and in the About dialog. That was how the project
+started and is not what it is measured by. The comments and guides call that C
+source "upstream", as a note of where a piece of logic came from.
 
-- **Matching the C is not a reason to leave a game unimproved.** "It would
-  change every board" is a cost to weigh. A divergence needs a stated
-  player-visible benefit, and tidiness is not one; where it drops an
-  assurance the change says what replaces it. Reading a solver or generator
-  quirk before diverging is
+- **No game is held to it.** Not its boards, its draws, its tiers, its solver,
+  its rendering or its words. "It would change every board" is a cost to weigh,
+  never a reason to leave a game unimproved. What stays is the credit and the
+  licenses.
+- **It is read and never run**, in `../puzzles/` or with
+  `git show pre-ts-pivot:puzzles/<game>.c`. Reading a solver or generator quirk
+  before changing it is
   [`solver-and-generator.md`](./solver-and-generator.md) § "Divergence and
   what it costs".
-- **Display code is not held to upstream**: rendering, layout, geometry,
-  animation and colors aim at neat visuals and clean code.
 - **Compatibility is with what this app wrote, and with no other app.** What a
   player holds from any build of it keeps opening (`src/guards/old-ids.test.ts`,
   `old-saves.test.ts`). A spelling only another app writes is neither kept nor
@@ -219,6 +224,3 @@ run, so a new question about upstream behavior is answered behaviorally.
 - **Do not recreate a directory named for a source tree that no longer
   exists.** The name misleads the next reader even when the contents are
   legitimate.
-- **Nothing ties a game to the C beyond what a player sees.** No test holds a
-  generator to upstream's boards, its draws or its tiers; what stays is the
-  credit and licenses.

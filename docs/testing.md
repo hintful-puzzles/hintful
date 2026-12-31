@@ -551,7 +551,7 @@ position holds fails the guard: it owes a save, `<id>.<what>.json`, that has it.
 ## When the boards a seed deals move
 
 Which board a seed deals is no one's promise: the app hands out boards, never
-seeds ([`doctrine.md`](./doctrine.md) § "Upstream"). A generator may change
+seeds ([`doctrine.md`](./doctrine.md) § "Where the first games came from"). A generator may change
 its draws, its order or its solver gate, and the boards it deals move with
 them. Nothing here holds a generator to upstream's C. What a change must keep
 is held by tests that re-record:

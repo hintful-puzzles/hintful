@@ -55,7 +55,7 @@ one set of names.
 | Before you start | always, for whether it is a game or a variation of one here; and where it comes from upstream or an unfinished port, or its board is not fixed until the first move |
 | What a game's spec holds | you are writing or changing `openspec/specs/<game>/spec.md` |
 | Comments, and what earns one | you are about to write a comment, or to cite a guide from one |
-| A game with no upstream to check against | the game is new to the collection and nothing says what a right board is |
+| What stands in for a second implementation | always, for a new game: nothing outside it says what a right board is |
 | Definition of done | you think the game is finished |
 | The acceptance gate | the suite is green and you are about to call game-facing work done |
 
@@ -351,9 +351,9 @@ explanation, and a count written in prose, whose query goes in its place
 ([`method.md`](./method.md) § "A count written in prose is a census nobody
 re-runs").
 
-## A game with no upstream to check against
+## What stands in for a second implementation
 
-A game new to the collection has no second implementation to compare with.
+A new game has no other implementation to compare with.
 Its change says what stands in for one, normally "every generated board is
 uniquely solvable at exactly its stated difficulty", which the `tiers` cases
 of its `cases.yaml` hold ([`testing.md`](./testing.md) § "What a new game
@@ -402,10 +402,9 @@ A game, or a change to one, is done when all of these hold:
 A game-facing change ships on behavioral quality the owner has accepted:
 rendering, animation and input, never a green suite alone. A suite that
 asserts only state transitions can be green while the game does not render.
-The rule of record is in
-[`ts-migration`](../openspec/specs/ts-migration/spec.md). A shortfall is
-never called "cosmetic" or "out of scope", and never deferred, without the
-owner's approval.
+The rule of record is the `game-acceptance` capability. A shortfall is never
+called "cosmetic" or "out of scope", and never deferred, without the owner's
+approval.
 
 1. **Land it behind a green suite**, make it reachable (`npm run dev`), and
    commit. Finished work is not held back for acceptance.

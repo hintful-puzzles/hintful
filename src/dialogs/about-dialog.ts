@@ -248,13 +248,8 @@ export function aboutBlurb() {
       maintained&nbsp;by&nbsp;<span translate="no">Yoni&nbsp;Lavi</span>.
     </p>
     <p>
-      It is a native TypeScript implementation of
-      <cite translate="no">Simon&nbsp;Tatham’s
-        Portable&nbsp;Puzzle&nbsp;Collection</cite>
-      and <span translate="no">Lennard&nbsp;Sprong’s</span>
-      <cite translate="no">puzzles-unreleased</cite> additions,
-      grown from <span translate="no">Mike&nbsp;Edmunds’</span>
-      <cite translate="no">puzzles-web</cite>.
+      Every puzzle runs on this project’s own engine. Many began in earlier
+      collections, whose makers are thanked in the credits.
     </p>
     <p>
       Version <span class="version">${appVersion}</span>

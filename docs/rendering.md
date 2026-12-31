@@ -700,7 +700,7 @@ now: Rome's did, until its board was born and drew its areas' walls.
 ### Display state in a narrow type
 
 **A display-only value stored in too narrow a type is a bug to fix, not to
-port.** On the drawing path a visual improvement is the point of the fork.
+port.** On the drawing path a visual improvement is the point.
 
 - **Tell:** a frame counter, phase index or animation step stored in a
   `bool` or a `char`; any bitmask copied into a narrower local before use.

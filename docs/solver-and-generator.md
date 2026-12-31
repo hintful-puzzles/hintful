@@ -934,9 +934,8 @@ never declared").
 
 ## Divergence and what it costs
 
-When a solver or generator diverges from upstream, and why, is
-[`doctrine.md`](./doctrine.md) § "Upstream" and the
-[`ts-migration`](../openspec/specs/ts-migration/spec.md) spec. What this
+That no solver or generator is held to the one it was ported from is
+[`doctrine.md`](./doctrine.md) § "Where the first games came from". What this
 guide adds:
 
 - **Say what replaces the oracle**, in the change: normally a property test

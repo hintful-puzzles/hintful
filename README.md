@@ -1,46 +1,49 @@
 # Hintful Puzzles
 
-A progressive web app (PWA) of [Simon Tatham's Portable Puzzle
-Collection][sgt-puzzles], plus additional puzzles from Lennard Sprong's
-[puzzles-unreleased][puzzles-unreleased], maintained by Yoni Lavi: every
-game implemented natively in TypeScript, with hints that explain the next
-move rather than just showing it.
-
-It is a fork of Mike Edmunds' [puzzles-web][puzzles-web], which adapted the
-upstream C collection to the browser through WebAssembly. This project
-replaced that engine with its own, **rewriting every game in TypeScript,
-top-down**, so that the codebase can grow *beyond* upstream: fast iteration
-on the UI and games, cheap addition of new games, and cross-game features
-upstream doesn't have (quick-save, mistake-checking, explained hints, per-game
-play aids). Targets Baseline 2023; works with touch, mouse, and keyboard
-across screen sizes.
+Logic puzzles to play in your browser, with hints that explain *why* the next
+move is forced rather than just showing it. Free, without ads, and playable
+offline.
 
 **Play it at <https://hintful.click>.** To run it locally, `npm install` and
 then `npm run dev`.
 
-[puzzles-unreleased]: https://github.com/x-sheep/puzzles-unreleased
-[puzzles-web]: https://github.com/medmunds/puzzles-web
-[sgt-puzzles]: https://www.chiark.greenend.org.uk/~sgtatham/puzzles/
+## What it is for
 
-## Status
+The aim is to explore the whole space of single-player, turn-based puzzle games
+that leave nothing to luck once the board is dealt, and to make each one worth
+learning:
 
-**The app works, and the migration is done.** Every puzzle is playable, and
-every one is a native TypeScript implementation running on this
-project's own engine. The C/WASM engine it grew up alongside — the sources, the
-Embind adapter, the Emscripten build, the worker's wasm path — was retired on
-2026-08-01 once the last game shipped. There is no C left to build and no wasm
-in the app.
+- **Every game teaches.** A hint points at the part of the board to look at,
+  says why the move is forced, and only then plays it, using marks the player
+  could have made. A game without a hint is a draft.
+- **Every board is fair.** It is generated on the spot, it can be solved, and
+  where a game has difficulties, a board is what its difficulty says.
+- **Every game gets what fits it.** Undo, checkpoints, sharing, zoom, and play
+  by touch, mouse or keyboard are in all of them, and mistake checking and notes
+  wherever they mean something: they belong to the engine, not to one game.
+- **Nothing nags.** No scores to beat, streaks, unlocks or accounts, and what
+  you play stays on your device.
 
-**The migration is deliberate divergence, not a faithful port.** We are
-not tracking upstream and not preserving byte-identical behavior or old
-save-game / shared-ID compatibility from before the pivot. Going forward, a
-shared game ID names the board itself (`params:desc`), never a seed, so it
-keeps opening that board.
+## How it is built
 
-The code is still rough in places. What the project is for is
-[`docs/doctrine.md`](docs/doctrine.md);
-the authoritative migration rules are the `ts-migration` capability spec
-at [`openspec/specs/ts-migration/spec.md`](openspec/specs/ts-migration/spec.md).
+**A game is a description, not a program.** Each game is a YAML file that states
+its rules, its techniques and their words, how it is played and what it looks
+like. A compiler turns that into TypeScript, and one engine runs every game: it
+generates the boards, solves them, explains the hints and draws the result.
+
+What a game can ask of the engine is a *capability*: a kind of rule, clue, deal,
+gesture or painting that any description can use. A new game is mostly a new
+combination of them, and where it needs one the engine lacks, the engine gains
+it for the games after it too. `npm run fan-in` lists the capabilities and how
+many games use each.
+
+The home screen's map is drawn from the same descriptions: which kind of puzzle
+each game is, and what it shares with the others. A game is on it by being
+described.
+
+What the project is for, and how that decides things, is
+[`docs/doctrine.md`](docs/doctrine.md). How to add a game is
+[`docs/new-game.md`](docs/new-game.md).
 
 ## Bug reports
 
@@ -54,39 +57,11 @@ include:
 * If you got the red "Uh-oh" crash dialog and chose *Send report*, add the
   event ID it showed afterwards.
 
-Simon Tatham's [*How to Report Bugs Effectively*][sgt-bugs] is worth a
-read.
-
 [issues]: https://github.com/hintful-puzzles/hintful/issues
-[sgt-bugs]: https://www.chiark.greenend.org.uk/~sgtatham/bugs.html
 
 # Technical details
 
 Everything below is for building or contributing.
-
-## How the migration worked
-
-- **`src/`** is the whole thing: the TypeScript web app, the engine
-  (`src/engine/` — midend, `Game` interface, drawing and color
-  contracts) and the games (`src/games/<id>/`).
-
-- **It went top-down.** A TS midend and a clean `Game` interface first, then
-  games in order of user-facing value (simplest first to establish the pattern,
-  then the ones we wanted to enhance, then outward), with leaf libraries pulled
-  in lazily as idiomatic TS when a game needed them. Each game ran on C until
-  its port was accepted at parity, then flipped over and its C was deleted.
-
-- **`puzzles/`** was a frozen git subtree of the upstream C collection, read as
-  a *reference* while porting. It is gone. What outlived it moved to where it
-  belongs: upstream's per-puzzle help text into this project's own pages, in
-  each game's description, the MIT
-  notices to [licenses/](licenses), and the two unbuilt experimental sources
-  kept for future greenfield games to the openspec changes that read them. The
-  C itself is in git history.
-
-This replaced an earlier bottom-up, byte-identical-fidelity plan
-(preserved on branch `legacy/seam-by-seam-fidelity` + tag
-`pre-ts-pivot`).
 
 ## Structure
 
@@ -103,7 +78,9 @@ templates under [templates/](templates/). `src/` is organized by role:
 * `src/engine/` — the `Game` interface, the `Midend`, the game registry,
   the drawing/color contracts and the in-process test harness.
   `src/engine/random/` is the seeded RNG, which every seeded test rests on.
-* `src/games/<id>/` — each game.
+* `src/describe/` — the compiler from a description to TypeScript, and the home
+  screen's map (`src/describe/catalog/`).
+* `src/games/<id>/` — each game: its description, and the cases that hold it.
 * `src/store/` — Dexie (IndexedDB) schema for settings and saved games.
 * `src/services/` — app services (service worker updates, error reporting);
   `src/utils/` — leaf helpers.
@@ -128,9 +105,8 @@ each other in both directions.
 
 ## Building
 
-Vite bundles the TypeScript PWA. That is the whole build — the games are
-TypeScript, so there is no compilation step ahead of it, and nothing is
-generated.
+`npm run describe` compiles the games' descriptions, and Vite bundles the PWA.
+Every command that needs the first runs it by itself.
 
 ### Prerequisites
 
@@ -204,9 +180,9 @@ pruned from time to time.
 
 ## License
 
-The web app code (including local modifications/additions to the puzzles
-code) is MIT — see [LICENSE.md](./LICENSE.md). The upstream notices in
-[licenses/](licenses) cover the ported games and the upstream help text
-adopted into the games' descriptions, also MIT. The built app bundles several open
-source packages; required notices are in the app's *About* dialog (open
-an issue if any seem missing).
+MIT: see [LICENSE.md](./LICENSE.md). Many of the games began as ports of earlier
+MIT-licensed collections, and the app's shell as a fork of another web app. Who
+made them is in [CREDITS.md](./CREDITS.md), and their notices, which must stay
+with the code, are in [licenses/](licenses). The built app bundles several open
+source packages; required notices are in the app's *About* dialog (open an issue
+if any seem missing).

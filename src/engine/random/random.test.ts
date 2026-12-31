@@ -2,7 +2,7 @@
  * What a generator asks of the RNG: a seed gives the same stream every time, a
  * copy or an encoded state continues it, and a draw stays in its range. Which
  * numbers the stream holds is not pinned: no board a player keeps names a seed
- * (docs/doctrine.md § "Upstream"). A Mines desc dealt before the first click is
+ * (docs/doctrine.md § "Where the first games came from"). A Mines desc dealt before the first click is
  * an RNG state, but the layout it deals also turns on the hint's ladder, which
  * moves it more often than this module ever would.
  */

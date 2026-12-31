@@ -2618,8 +2618,8 @@ numbers on every run, which every seeded test and `dealt` board rests on;
 continuing the stream. The stream is a port of upstream's `random.c`, but
 nothing holds it to upstream's or to its own past: the app hands out boards,
 never seeds, so changing which board a seed deals breaks no save and no
-shared ID ([`doctrine.md`](./doctrine.md) § "Upstream"). A change to the
-stream moves every seeded deal, so the hint walks re-record
+shared ID ([`doctrine.md`](./doctrine.md) § "Where the first games came
+from"). A change to the stream moves every seeded deal, so the hint walks re-record
 ([`testing.md`](./testing.md) § "When the boards a seed deals move").
 
 ### `points/` — points at exact coordinates, and lines between them

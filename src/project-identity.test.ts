@@ -62,9 +62,10 @@ describe("the About dialog presents this project's authorship and lineage", () =
     expect(panelText).toMatch(/maintained by Yoni Lavi/);
   });
 
-  it("describes a native TypeScript implementation, not a WebAssembly adaptation", () => {
-    expect(panelText).toMatch(/native TypeScript/);
-    expect(panelText).not.toMatch(/adaptation|WebAssembly|wasm/i);
+  it("describes the app on its own terms, and points to the credits", () => {
+    expect(panelText).not.toMatch(/adaptation|WebAssembly|wasm|implementation of/i);
+    expect(panelText).not.toMatch(/Tatham|Sprong|Edmunds|puzzles-web/);
+    expect(panelText).toMatch(/thanked in the credits/);
   });
 
   it("credits the lineage in chronological order, with puzzles-web named", () => {
@@ -74,10 +75,6 @@ describe("the About dialog presents this project's authorship and lineage", () =
       return at;
     });
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    // The blurb also walks the chain in order, ending at this project.
-    for (const name of ["Simon Tatham", "Lennard Sprong", "Mike Edmunds"]) {
-      expect(panelText).toContain(name);
-    }
     const mike = [...creditsEl.querySelectorAll("li")].find((li) =>
       li.textContent?.includes("Mike Edmunds"),
     );

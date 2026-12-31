@@ -27,7 +27,7 @@
  *    never touched it; the `why` was always a claim about one function.
  * 2. **No RNG draw-order cases.** Reordering a shuffle or a comparator changes
  *    *which board a seed deals*, which no one is promised (`docs/doctrine.md`
- *    § "Upstream"), so it is no defect and a case for it would manufacture a
+ *    § "Where the first games came from"), so it is no defect and a case for it would manufacture a
  *    finding.
  * 3. **The corpus includes a control group.** `wires.ts`, `divvy.ts` and
  *    `symmetric-blacks.ts` got purpose-written local tests in

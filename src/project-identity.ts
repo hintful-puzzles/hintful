@@ -16,8 +16,7 @@
  *
  * The app presents itself as **maintained by** its maintainer, never "by": the
  * puzzles are other people's designs. The header and the page titles name no
- * other project: the lineage is credited in the About dialog and the help
- * pages on the collection's origin, and the unsupported-browser page links to
+ * other project: the lineage is credited in the About dialog, and the unsupported-browser page links to
  * the predecessors as other places to play. Every player-facing sentence
  * outside the per-game help pages is this project's own writing; those pages keep
  * upstream's wording on purpose. The logo (`public/favicon.svg`) is this project's own

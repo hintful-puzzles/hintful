@@ -9,9 +9,8 @@ this file to 200 lines and 20,000 bytes.
 
 ## What this is
 
-Hintful Puzzles: a PWA of logic puzzles with hints that explain why. It is a
-TypeScript rewrite of Simon Tatham's C puzzle collection ("upstream"), forked
-from puzzles-web, and no C is left in the tree. `README.md` says the rest.
+Hintful Puzzles: a PWA exploring single-player, turn-based logic puzzles, with
+hints that explain why. A game is a description one engine runs (`README.md`).
 
 **For a fact about the tree, read the tree.** Which directories exist, what a
 command runs (`package.json`), what a file holds, and what the gate's steps are
@@ -89,10 +88,10 @@ incident only what a later session acts on: the rule, and the shape to look for.
 
 The long form of each of these is `docs/doctrine.md`.
 
-- **User-facing value comes first, and diverging from upstream is the point**:
-  explained hints, mistake checking, quick-save and play aids are why the fork
-  exists. A divergence needs a stated player-visible benefit, and tidiness is
-  not one. Where it drops an assurance, the change says what replaces it.
+- **User-facing value comes first**: explained hints, mistake checking,
+  quick-save and play aids are why the project exists. A change to how a game
+  plays needs a stated player-visible benefit, and tidiness is not one. Where it
+  drops an assurance, the change says what replaces it.
 - **Weigh every shared-layer decision at dozens to hundreds of games.** A
   game's directory holds what is essential to that puzzle. For everything else
   there is one obvious way, and the porter makes no decision that is not about
@@ -114,11 +113,12 @@ The long form of each of these is `docs/doctrine.md`.
   why the move is forced, and relies only on marks the player can make.
 - **No progression features**: no best times, streaks, statistics, achievements
   or unlocks, and no proposals for them.
-- **Upstream is not tracked and nothing is merged from it.** Its C is read, in
-  the sibling clone `../puzzles/` or git history, and never run. The app hands
+- **The project answers to no other collection.** "Upstream" in a comment or a
+  guide is the C the first games were ported from, never a standard. It is read,
+  in the sibling clone `../puzzles/` or git history, and never run. The app hands
   out boards, never seeds, so changing which board a seed deals breaks nothing.
-  Compatibility is with what this app wrote and a player may hold, never with
-  another app. The notices in `licenses/` stay verbatim.
+  Compatibility is with what this app wrote and a player may hold. The credits
+  stay, and the notices in `licenses/` verbatim.
 
 ## Method
 

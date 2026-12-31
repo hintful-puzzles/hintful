@@ -15,7 +15,7 @@ contributors of each layer:
 - Copyright © 2025–2026 Mike Edmunds, for the
   [puzzles-web](https://github.com/medmunds/puzzles-web) PWA shell that this
   project forks from.
-- Copyright © 2025– Yoni Lavi, for the TypeScript port work in this project.
+- Copyright © 2025– Yoni Lavi, for this project's engine, games and hints.
 
 The single MIT permission grant, conditions, and warranty disclaimer below
 apply to all four layers above.

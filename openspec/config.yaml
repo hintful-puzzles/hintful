@@ -6,10 +6,9 @@ schema: spec-driven
 # cited two AGENTS.md sections that no longer existed. A second copy of the brief
 # is a second thing to keep true.
 context: |
-  Hintful Puzzles (repository `hintful`) is a PWA of Simon Tatham's Portable
-  Puzzle Collection, rewritten from C/WASM into native TypeScript, with games
-  of its own. There is no C. A game is a YAML description, compiled to
-  TypeScript under `src/generated/` (not in git) by `npm run describe`.
+  Hintful Puzzles (repository `hintful`) is a PWA of logic puzzles with hints
+  that explain why, setting out to explore every kind of single-player,
+  turn-based puzzle. A game is a YAML description, compiled to TypeScript under `src/generated/` (not in git) by `npm run describe`.
   `npm install` is the entire setup.
 
   Read AGENTS.md at the repository root before proposing or implementing
