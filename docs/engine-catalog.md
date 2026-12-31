@@ -1452,8 +1452,10 @@ site, a module of `render/sites/` and a line of `render.ts`'s `SITES`.
 Something `play:` puts on a board beside what its mode gives it, whatever the
 mode, is an extra (`extra.ts`): one record holding all of it, its part of the
 `Ui` in a slot of its own (`extraSlot`), its preferences, its colors, what it
-draws and what it makes of a press. To add one, write the record and list it
-in `extras.ts`. The list's order is the order a press is offered in, and the
+draws and what it makes of a press. To add one, write the record in `extras/`,
+or in a directory of its own where it takes several modules, and list it in
+`extras.ts`. Its input on a board of numbers is a `TypedExtra`, on one of
+buttons a `ButtonExtra`; what it keeps on the board is below. The list's order is the order a press is offered in, and the
 shared modules run the list and name no extra; one that must (a hint's
 gesture on the band) asks `drawnOf` for it. An extra that needs a part of the
 board no field of the record reaches gives the record that field.
@@ -1516,7 +1518,7 @@ give its answer holds it in the desc**, masked, by the `held` segment
 checking and Solve read and no technique, hint or live error may, and its
 deal hides nothing (`deal/held.ts`). **A clue kind the player uncovers says
 `probed`** (exemplar fixture `sounding`): no desc writes it, a press on a slot
-is a move that reveals it off the held answer (`probe.ts`, `probe-input.ts`),
+is a move that reveals it off the held answer (`probe.ts`, `probe/input.ts`),
 so the board's clues are what the player has found out. A kind at a cell
 states `opens` (exemplar fixture `digging`): the primary button opens a square
 (`buttons.ts`), an opened one is fixed, a clue of `floods` opens its
@@ -1589,8 +1591,8 @@ and a scored row a step reads is striped where the step marks its record
 alone would tell the player what a probe should, `play.check` wins the board
 by a button** (`check.ts`): a wrong check shows one probed clue as evidence,
 and a probed clue is never a live error. Its `ready` and `wrong` are the
-status line's words. Where the ladder stops, the hint probes the first slot whose answer the settled squares do not give, then searches the revealed clues, then asks for the check, in the words of `probed.says` (`probe-hint.ts`). **A held answer the probes must pin
-down is dealt by `sample.pinned` and counted by `probe-answer.ts`**, every
+status line's words. Where the ladder stops, the hint probes the first slot whose answer the settled squares do not give, then searches the revealed clues, then asks for the check, in the words of `probed.says` (`probe/hint.ts`). **A held answer the probes must pin
+down is dealt by `sample.pinned` and counted by `probe/answer.ts`**, every
 probe made: a board of several answers is neither dealt nor loaded. `game-id.ts` is its params (a board sized by its blocks or by one number,
 `params/blocks.ts` and `span.ts`, in place of its width and height),
 each setting a module of `params/` that `fillParams` places in the params'
@@ -1609,8 +1611,12 @@ game born from its description registers. **What differs between kinds of
 board is a mode**: one record (`mode.ts`'s `FillMode`) in a directory of its
 own, saying which boards it claims and building their input, picture and
 whatever hint, reveal or `Ui` is its own, and listed in `modes.ts`. A new
-kind of board is a new mode; `fillGame` names none, and a module every mode
-shares is to name none either, which nothing checks. What a mode alone keeps in the `Ui`, a drag or a preference, is
+kind of board is a new mode; `fillGame` names none, and `module-layering.ts`
+refuses a shared module that runs a mode's or an extra's code. A mode that draws
+on the shared grid hands its renderer over as `ModeBoard.grid`; one with a
+picture of its own gives a `FillRender` and a draw state of what it draws from.
+A deal and a stretch of a game ID only one mode has are `deal.ts` and
+`segment.ts` in its directory. What a mode alone keeps in the `Ui`, a drag or a preference, is
 under its key, typed by the mode (`slot.ts`): it goes in the mode's slot and
 never on `FillUi`, and its preferences are the mode's `prefs`.
 
@@ -1850,7 +1856,7 @@ line it crosses once stands where that gives too much away.
 ### `loopgen.ts` — random loop generation
 
 A born game whose answer is one loop on a grid's or a tiling's edges samples
-it with `sample.loop` (`fill/loop-sample.ts`), which on a grid leans the growth
+it with `sample.loop` (`fill/deal/loop-sample.ts`), which on a grid leans the growth
 toward the cells a named clue holds at.
 
 `generateLoop(g, board, rng, bias?)` draws a random loop over a `Grid`.
@@ -1858,18 +1864,18 @@ Its order deals the boards; its header records the draw order. A
 `LoopgenBias` is told of each face colored and asked what a candidate would
 score; its scores are all it changes, so one that reads the whole board each
 time deals what an incremental one would, and is far simpler. Exemplar:
-`fill/loop-sample.ts`.
+`fill/deal/loop-sample.ts`.
 
 ### `wire-network.ts` — rewiring and scrambling wire tiles
 
 For a deal of a wired grid (`mechanics/wires.ts`): `rewireStalled` perturbs a
 grown network where a solver stalled, and `scrambleTurns` turns its tiles at
 random until they make no loop. Both draw in upstream Net's order. Exemplar:
-`fill/deal/turned.ts`.
+`turning/deal.ts`.
 
 ### `bands.ts` — convex bands round pegs, one on another
 
-`dealBands`: bands for a board of them (`fill/deal/bands.ts`), each the one of
+`dealBands`: bands for a board of them (`fill/bands/deal.ts`), each the one of
 many tries that shares most pegs with those laid, no two lines at so narrow an
 angle, or so near a peg, that the picture would mislead.
 

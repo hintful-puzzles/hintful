@@ -13,8 +13,8 @@ import { retryLimit } from "../../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import { ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
 import type { FillBoard, LadderedFillModule } from "../board.ts";
-import { dig } from "../dig.ts";
-import { probe, touching } from "../probe.ts";
+import { dig } from "../probe/dig.ts";
+import { probe, touching } from "../probe/probe.ts";
 import { capsOf, marksOf } from "../solving.ts";
 
 /** The perturbations in a row that leave no more cells opened than before,

@@ -20,7 +20,7 @@ import { type AnyGame, gatePresets } from "../engine/testing/hint-games.ts";
 import { type WalkBoard, walkHints } from "../engine/testing/hint-walk.ts";
 
 // A board of written rows places no value, so breaks no rule live: its rows
-// are scored (`engine/fill/row-probed.test.ts`).
+// are scored (`engine/fill/probe/row-probed.test.ts`).
 const RULED: [string, AnyGame][] = REGISTERED_GAMES.filter(
   ([id, g]) => g.rules !== undefined && !bornProbedByRows(id),
 );

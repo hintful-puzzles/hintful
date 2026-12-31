@@ -227,7 +227,56 @@ function kindsAsked(tree: Tree): string[] {
     );
 }
 
+const FILL = "src/engine/fill/";
+/** Where a fill board's modes and extras are registered. */
+const OWNERS_LISTED = ["modes.ts", "extras.ts"].map((p) => `${FILL}${p}`);
+/** The other lists that run an owner's part of one thing: its state, its space,
+ * its deal, its stretch of a game ID. */
+const OWNERS_RUN = [
+  ...OWNERS_LISTED,
+  ...["states.ts", "mode-spaces.ts", "deal.ts", "deal/samplers.ts", "desc.ts"].map(
+    (p) => `${FILL}${p}`,
+  ),
+];
+
+/** The owner a module of `fill/` is of: its directory, or itself where it is in
+ * none; `null` outside `fill/`. */
+const fillPartOf = (p: string): string | null =>
+  p.startsWith(FILL) ? (/^[^/]+/.exec(p.slice(FILL.length))?.[0] ?? null) : null;
+
+/** Each run-time import of a mode or an extra by a module of `fill/` that is
+ * neither one itself nor a list of them. */
+function ownersRun(tree: Tree): string[] {
+  const edges = tree.edges.filter((e) => ships(e.from) && e.kind !== "type");
+  const owners = new Set(
+    edges.flatMap(({ from, to }) =>
+      OWNERS_LISTED.includes(from) && to !== null ? [fillPartOf(to)] : [],
+    ),
+  );
+  if (owners.size === 0) return ["no mode or extra is listed"];
+  return shown(
+    edges.filter(({ from, to }) => {
+      const part = fillPartOf(from);
+      return (
+        part !== null &&
+        to !== null &&
+        !OWNERS_RUN.includes(from) &&
+        !owners.has(part) &&
+        owners.has(fillPartOf(to))
+      );
+    }),
+  );
+}
+
 type Files = Readonly<Record<string, string>>;
+
+const LISTED_OWNERS: Files = {
+  [`${FILL}modes.ts`]: 'import { lamps } from "./lamps/mode.ts";',
+  [`${FILL}extras.ts`]: 'import { carry } from "./carry.ts";',
+  [`${FILL}lamps/mode.ts`]: "",
+  [`${FILL}lamps/lamps.ts`]: "",
+  [`${FILL}carry.ts`]: "",
+};
 
 const LISTED_KINDS: Files = {
   [`${POSITION}drawings/registry.ts`]:
@@ -519,6 +568,28 @@ const RULES: readonly Rule[] = [
           'import { drawingBy } from "./drawings/registry.ts"; if ("move" in m) f();',
       },
       { ...LISTED_KINDS, [`${POSITION}desc.ts`]: 'if ("tiles" in segment) f();' },
+    ],
+  },
+  {
+    // A type runs nothing, and a union of what each owner declares names them
+    // all. An owner may act on another, or be built from it.
+    name: "a shared module of fill/ runs no mode's or extra's code: a registry hands it over",
+    offenders: ownersRun,
+    refuses: [
+      {},
+      {
+        ...LISTED_OWNERS,
+        [`${FILL}render/tile.ts`]: 'import { rows } from "../lamps/lamps.ts";',
+      },
+      { ...LISTED_OWNERS, [`${FILL}hint.ts`]: 'import { held } from "./carry.ts";' },
+    ],
+    passes: [
+      {
+        ...LISTED_OWNERS,
+        [`${FILL}hint.ts`]: 'import type { Lamps } from "./lamps/lamps.ts";',
+      },
+      { ...LISTED_OWNERS, [`${FILL}carry.ts`]: 'import "./lamps/lamps.ts";' },
+      { ...LISTED_OWNERS, [`${FILL}states.ts`]: 'import "./lamps/lamps.ts";' },
     ],
   },
   {

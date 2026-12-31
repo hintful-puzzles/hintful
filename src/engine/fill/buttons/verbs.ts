@@ -11,7 +11,7 @@ import { elementAtPoint } from "../edge-target.ts";
 import type { Edit } from "../edit.ts";
 import { lineFits } from "../line-room.ts";
 import type { FillUi } from "../play.ts";
-import { chord } from "../probe.ts";
+import { chord } from "../probe/probe.ts";
 import type { Button, Click } from "../square-click.ts";
 import type { VerbBase } from "./buttons.ts";
 

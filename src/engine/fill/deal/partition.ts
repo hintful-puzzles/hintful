@@ -17,7 +17,7 @@ import { type Clues, spaceOf } from "../board.ts";
 import { type DivisionAsked, dividePartition } from "../divide.ts";
 import { dividesOn, type FillDeal } from "../game-id.ts";
 import { growPartition } from "../grow.ts";
-import { squareSpace } from "../parts/parts.ts";
+import { squareSpace } from "../parts-space.ts";
 import { searchedPositions } from "../search.ts";
 import { partitionOf } from "../segments/segment.ts";
 import { solveBoard } from "../solving.ts";

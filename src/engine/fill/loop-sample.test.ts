@@ -10,7 +10,7 @@ import { FACE_BLACK, FACE_WHITE } from "../generate/loopgen.ts";
 import { randomNew, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import { paramSpaceOf } from "./board.ts";
-import { loopBias, sampleLoop } from "./loop-sample.ts";
+import { loopBias, sampleLoop } from "./deal/loop-sample.ts";
 import type { LoopSample } from "./sample.ts";
 
 const sample: LoopSample = {

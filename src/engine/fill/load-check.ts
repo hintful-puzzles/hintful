@@ -9,7 +9,7 @@ import { digsOut } from "./deal/mend-held.ts";
 import { holdsAnswer } from "./desc.ts";
 import type { FillParams } from "./game-id.ts";
 import type { FillMove } from "./notes.ts";
-import { opensCells } from "./probe.ts";
+import { opensCells } from "./probe/probe.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { solveBoard } from "./solving.ts";
 import { stateOf } from "./states.ts";

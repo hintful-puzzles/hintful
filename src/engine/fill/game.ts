@@ -26,7 +26,6 @@ import type { ClueKind } from "./board.ts";
 import { type FillBoard, notesDealtFull, writesRows } from "./board.ts";
 import { type CandidateFillModule, candidateFill } from "./candidates.ts";
 import type { DealtFillModule } from "./deal/context.ts";
-import { digHint } from "./dig-hint.ts";
 import { extrasOf } from "./extras.ts";
 import {
   calloutsOf,
@@ -49,15 +48,16 @@ import type { FillPlay, FillUi } from "./play.ts";
 import { fillPlayed } from "./played.ts";
 import { fillPrefs } from "./prefs.ts";
 import { type Board, type FillMenu, fillPresets } from "./presets.ts";
-import { opensCells } from "./probe.ts";
-import { probePlay } from "./probe-game.ts";
-import { probedHint } from "./probe-hint.ts";
+import { digHint } from "./probe/dig-hint.ts";
+import { probePlay } from "./probe/game.ts";
+import { probedHint } from "./probe/hint.ts";
+import { opensCells } from "./probe/probe.ts";
+import { rowHint } from "./probe/row-hint.ts";
+import { rowPlay } from "./probe/row-input.ts";
+import { rowsOf } from "./probe/row-probe.ts";
 import type { RowRender } from "./render/rows.ts";
 import { rowRender } from "./render/rows.ts";
 import type { FillDrawState, FillLabels, FillLook } from "./render.ts";
-import { rowHint } from "./row-hint.ts";
-import { rowPlay } from "./row-input.ts";
-import { rowsOf } from "./row-probe.ts";
 import { gridText } from "./text-copy.ts";
 import { fillChanged } from "./ui-changed.ts";
 

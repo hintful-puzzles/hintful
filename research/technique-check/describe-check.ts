@@ -53,7 +53,7 @@ import { treesOf } from "../../src/describe/load.ts";
 import { type GridType, gridNew } from "../../src/engine/board/grid/index.ts";
 import { PENTOMINO_LETTERS } from "../../src/engine/board/pentominoes.ts";
 import { descValue } from "../../src/engine/contract/desc-error.ts";
-import { readLines } from "../../src/engine/fill/segments/bands.ts";
+import { readLines } from "../../src/engine/fill/bands/segment.ts";
 import { readDesc } from "../../src/engine/game-id/desc-reader.ts";
 import {
   compass,

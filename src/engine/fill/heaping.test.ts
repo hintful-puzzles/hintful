@@ -27,6 +27,7 @@ import {
 import { randomNew } from "../random/index.ts";
 import { seeded } from "../testing/dealt.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
+import { selectUi } from "./extras/select.ts";
 import { fillGame } from "./game.ts";
 import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
 import { numberInput } from "./numbers/numbers.ts";
@@ -34,7 +35,6 @@ import type { FillUi } from "./play.ts";
 import { finishedOf } from "./render/layers/finished.ts";
 import { readWallsOf } from "./render/layers/read-walls.ts";
 import { searchBoard } from "./search.ts";
-import { selectUi } from "./select-input.ts";
 import { solveBoard } from "./solving.ts";
 
 type Board = FillBoard;

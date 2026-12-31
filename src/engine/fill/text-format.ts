@@ -21,7 +21,7 @@ import { type FillBoard, listOf } from "./board.ts";
 import { discClueAt, signedText } from "./discs.ts";
 import { BALL_GLYPH } from "./glyphs.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
-import { probedText } from "./probe.ts";
+import { probedText } from "./probe/probe.ts";
 import { slotClueAt } from "./slots.ts";
 import { marginClueAt } from "./value-margin.ts";
 

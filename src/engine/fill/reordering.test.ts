@@ -25,10 +25,10 @@ import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { asDealt, type FillBoard } from "./board.ts";
-import { dividersSlot } from "./dividers.ts";
+import { dividersSlot } from "./extras/dividers.ts";
+import { orderSlot } from "./extras/order.ts";
 import { fillGame } from "./game.ts";
 import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
-import { orderSlot } from "./order.ts";
 import type { FillUi } from "./play.ts";
 import { viewedStep, viewOf } from "./view.ts";
 

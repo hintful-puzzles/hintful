@@ -4422,7 +4422,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/number-picks.ts",
+    module: "src/engine/fill/extras/picks.ts",
     testedVia: "src/engine/fill/game.ts",
     cases: [
       {
@@ -4513,7 +4513,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/loop-sample.ts",
+    module: "src/engine/fill/deal/loop-sample.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/threading/threading.compiled.ts",
       "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
@@ -5442,7 +5442,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/select-input.ts",
+    module: "src/engine/fill/extras/select.ts",
     testedVia: "src/engine/fill/numbers/numbers.ts",
     cases: [
       {
@@ -8259,7 +8259,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/deal/turned.ts",
+    module: "src/engine/fill/turning/deal.ts",
     testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
     cases: [
       {
@@ -9016,7 +9016,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/probe.ts",
+    module: "src/engine/fill/probe/probe.ts",
     testedVia: [
       "src/engine/fill/edit.ts",
       "src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts",
@@ -9090,11 +9090,11 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/check.ts",
+    module: "src/engine/fill/probe/check.ts",
     testedVia: [
       "src/engine/fill/edit.ts",
       "src/engine/fill/game.ts",
-      "src/engine/fill/probe-input.ts",
+      "src/engine/fill/probe/input.ts",
       "src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts",
     ],
     cases: [
@@ -9113,7 +9113,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/probe-input.ts",
+    module: "src/engine/fill/probe/input.ts",
     testedVia: ["src/engine/fill/buttons/buttons.ts", "src/engine/fill/game.ts"],
     cases: [
       {
@@ -9132,7 +9132,7 @@ export const MODULES = [
   },
   // A board its probes pin to one answer.
   {
-    module: "src/engine/fill/probe-answer.ts",
+    module: "src/engine/fill/probe/answer.ts",
     testedVia: [
       "src/engine/fill/answer.ts",
       "src/engine/fill/deal/samplers.ts",
@@ -9169,7 +9169,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/probe-hint.ts",
+    module: "src/engine/fill/probe/hint.ts",
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts",
@@ -9219,7 +9219,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/dig-hint.ts",
+    module: "src/engine/fill/probe/dig-hint.ts",
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/digging/digging.compiled.ts",
@@ -9240,7 +9240,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/dig.ts",
+    module: "src/engine/fill/probe/dig.ts",
     testedVia: [
       "src/engine/fill/deal/mend-held.ts",
       "src/engine/fill/hint.ts",
@@ -9299,7 +9299,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/row-choose.ts",
+    module: "src/engine/fill/probe/row-choose.ts",
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts",
@@ -9320,7 +9320,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/row-hint.ts",
+    module: "src/engine/fill/probe/row-hint.ts",
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts",
@@ -9335,7 +9335,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/row-probe.ts",
+    module: "src/engine/fill/probe/row-probe.ts",
     testedVia: [
       "src/engine/fill/edit.ts",
       "src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts",
@@ -9410,7 +9410,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/row-input.ts",
+    module: "src/engine/fill/probe/row-input.ts",
     testedVia: ["src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts"],
     cases: [
       {
@@ -9486,7 +9486,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/row-input.ts",
+    module: "src/engine/fill/probe/row-input.ts",
     testedVia: ["src/generated/engine/testing/fixtures/wording/wording.compiled.ts"],
     cases: [
       {
@@ -9525,7 +9525,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/row-input.ts",
+    module: "src/engine/fill/probe/row-input.ts",
     testedVia: ["src/generated/engine/testing/fixtures/wording/wording.compiled.ts"],
     cases: [
       {
@@ -9537,7 +9537,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/row-words.ts",
+    module: "src/engine/fill/probe/row-words.ts",
     testedVia: ["src/generated/engine/testing/fixtures/wording/wording.compiled.ts"],
     cases: [
       {
@@ -9549,7 +9549,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/word-choose.ts",
+    module: "src/engine/fill/probe/word-choose.ts",
     testedVia: ["src/generated/engine/testing/fixtures/wording/wording.compiled.ts"],
     cases: [
       {

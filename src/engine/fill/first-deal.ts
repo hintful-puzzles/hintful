@@ -19,7 +19,7 @@ import {
 import { mendedAnswer } from "./deal/mend-held.ts";
 import { encodeDesc } from "./desc.ts";
 import { type FillDeal, type FillParams, givenOf } from "./game-id.ts";
-import { probe, probedList, touching } from "./probe.ts";
+import { probe, probedList, touching } from "./probe/probe.ts";
 import { isAnswerOf } from "./solving.ts";
 
 /** The deal's segment that holds such an answer. */

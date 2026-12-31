@@ -385,7 +385,7 @@ describe("every on-screen key a game offers reaches that game", () => {
               id in KEYPAD_WITHOUT_PENCIL
                 ? "KEYPAD_WITHOUT_PENCIL says its entry is typed"
                 : TYPED_ROW.has(id)
-                  ? "its guess is a working row (engine/fill/working-row.ts), typed a value at a time"
+                  ? "its guess is a working row (engine/fill/probe/working-row.ts), typed a value at a time"
                   : game.targetVerbs?.values !== undefined
                     ? "a selected target takes its value from a key (TargetVerbs.values)"
                     : "its notes are a pencil array, written by typing a symbol"

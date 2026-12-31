@@ -43,7 +43,7 @@ import { encodeDesc } from "../desc.ts";
 import type { LoopGaps, LoopSample } from "../sample.ts";
 import { maxOf } from "../segments/segment.ts";
 import { solveBoard } from "../solving.ts";
-import { squareSlot } from "../squares/state.ts";
+import { applyParts } from "../states.ts";
 import { refusalOf } from "./accept.ts";
 import type { DealContext } from "./context.ts";
 
@@ -257,18 +257,18 @@ class Draw {
 }
 
 /** How many of `lines` lines the ladder at the asked tier leaves undrawn on a
- * board of `clues`, with the player's marks `squares` where given. */
+ * board of `clues`, with the squares `square` marks where given. */
 function linesLeft(
   { module, board, p }: DealContext,
   clues: Clues,
-  squares: Uint8Array | null,
+  square: readonly number[] | null,
   value: number,
   lines: number,
 ): number {
   const dealt = board(clues);
   const { verdict, values } = solveBoard(
     module,
-    squares === null ? dealt : squareSlot.put(dealt, squares),
+    square === null ? dealt : applyParts(module, { square }, dealt),
     p.diff,
   );
   if (verdict === "solved") return 0;
@@ -298,12 +298,12 @@ function leftAlone(
     if (way === undefined) throw new Error("deal gaps: no clue of 0 among clues");
     return arrowValue(0, way);
   });
-  const squares = Uint8Array.from(loop.lines, (m) => (m === 0 ? 0 : 1));
+  const square = Array.from(loop.lines).flatMap((m, c) => (m === 0 ? [] : [c, 1]));
   const lines = g.reduce((k, x) => k + Number(x === value), 0);
   return linesLeft(
     cx,
     { ...cl, [gaps.clue]: clueList(at, v, n) },
-    squares,
+    square,
     value,
     lines,
   );

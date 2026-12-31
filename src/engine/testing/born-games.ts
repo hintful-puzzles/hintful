@@ -115,7 +115,7 @@ export function bornWithoutNotes(id: string): boolean {
 
 /**
  * Whether game `id` is born on the fill board and probes no clue kind at slots
- * (its compiled `probed`). Only such a board's hint searches (`probe-hint.ts`),
+ * (its compiled `probed`). Only such a board's hint searches (`probe/hint.ts`),
  * so a guard asking which games' code can leaves such a game out, as
  * {@link bornWithoutPlanner} does.
  */

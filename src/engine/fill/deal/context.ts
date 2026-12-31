@@ -32,10 +32,10 @@ import {
   sizesOf,
 } from "../game-id.ts";
 import type { GrowSizes } from "../grow.ts";
-import type { LoopSites } from "../loop-sample.ts";
 import type { SearchedFillModule } from "../search.ts";
 import { solveBoard } from "../solving.ts";
 import { type HideSettings, hideSettingsOf } from "./hide-settings.ts";
+import type { LoopSites } from "./loop-sample.ts";
 import type { BesideKind, OneInKind } from "./one-in.ts";
 import type { OneKindModule } from "./one-kind.ts";
 

@@ -3,10 +3,8 @@
 import { band } from "./band/extra.ts";
 import type { FillBoard, FillModule } from "./board.ts";
 import type { ButtonExtra } from "./button-extra.ts";
-import { carry } from "./carry.ts";
 import { claims } from "./claims/extra.ts";
 import { counts } from "./counts/extra.ts";
-import { dividers } from "./dividers.ts";
 import type {
   ExtraColors,
   ExtraLook,
@@ -14,12 +12,14 @@ import type {
   FillExtra,
   OwnDrawing,
 } from "./extra.ts";
-import { highlights } from "./highlights.ts";
-import { picks } from "./number-picks.ts";
-import { reorder } from "./order.ts";
+import { carry } from "./extras/carry.ts";
+import { dividers } from "./extras/dividers.ts";
+import { highlights } from "./extras/highlights.ts";
+import { reorder } from "./extras/order.ts";
+import { picks } from "./extras/picks.ts";
+import { select } from "./extras/select.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import type { Carried } from "./render/carried.ts";
-import { select } from "./select-input.ts";
 import { squares } from "./squares/extra.ts";
 import { ties } from "./ties/extra.ts";
 import type { TracedMarks } from "./trace-extra.ts";

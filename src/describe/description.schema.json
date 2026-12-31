@@ -2863,7 +2863,7 @@
             },
             "carry": {
               "const": true,
-              "description": "On a board of `numbers`, a drag carries a cell's value to another (`engine/fill/carry.ts`, upstream map.c's drag): a press picks up the value of the cell under it, or its notes where it holds none, drawn under the pointer, and the release puts them on the cell it is let go on; with the right button, or while notes are typed, it toggles the value carried as a note there instead. A release that changes nothing is a tap, which selects. Not where the values are `features` or every piece points, whose drag is their own, nor beside a `select`ion or typing `along` a list."
+              "description": "On a board of `numbers`, a drag carries a cell's value to another (`engine/fill/extras/carry.ts`, upstream map.c's drag): a press picks up the value of the cell under it, or its notes where it holds none, drawn under the pointer, and the release puts them on the cell it is let go on; with the right button, or while notes are typed, it toggles the value carried as a note there instead. A release that changes nothing is a tap, which selects. Not where the values are `features` or every piece points, whose drag is their own, nor beside a `select`ion or typing `along` a list."
             },
             "along": {
               "type": "object",
@@ -3589,7 +3589,7 @@
             },
             "check": {
               "type": "object",
-              "description": "On a board with a probed clue kind, the board is won by checking it (`engine/fill/check.ts`) and never by the marks alone: a button in the top left corner of the rim, offered while the marks, open squares read as `blank`, break no rule and no clue but a probed one. A wrong check shows one probed clue the marks would give otherwise, revealing it where the player had not, and the status line counts the wrong ones; a probed clue is then never a live error. Its keys are the status line's words: `ready` while the button is offered, `wrong` after a wrong check.",
+              "description": "On a board with a probed clue kind, the board is won by checking it (`engine/fill/probe/check.ts`) and never by the marks alone: a button in the top left corner of the rim, offered while the marks, open squares read as `blank`, break no rule and no clue but a probed one. A wrong check shows one probed clue the marks would give otherwise, revealing it where the player had not, and the status line counts the wrong ones; a probed clue is then never a live error. Its keys are the status line's words: `ready` while the button is offered, `wrong` after a wrong check.",
               "required": ["ready", "wrong"],
               "additionalProperties": false,
               "properties": {

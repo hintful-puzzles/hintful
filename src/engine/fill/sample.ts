@@ -203,7 +203,7 @@ export interface TourSample {
 }
 
 /** The answer of a board of turned pieces (`play.turns`): a tree of wire,
- * rewired where the ladder cannot settle it (`deal/turned.ts`). `walls` is
+ * rewired where the ladder cannot settle it (`turning/deal.ts`). `walls` is
  * the number setting giving the share of the sides it leaves unwired that are
  * walled; `quick`, the techniques a search tier's deal rewires and searches
  * by. */
@@ -469,7 +469,7 @@ export interface TetrominoSample {
 
 /** `value` put down a cell at a time, `from` to `to` of them, sizes the
  * params give, each on a random cell where the board so far keeps one answer
- * with every probe made (`probe-answer.ts`), and `rest` on every other cell:
+ * with every probe made (`probe/answer.ts`), and `rest` on every other cell:
  * an answer probes can pin down (Black Box's balls). Scattering them at once
  * and keeping a board only where it came out with one answer skews a range
  * toward its fewest, since more hide more cells, and past about twelve on 8x8

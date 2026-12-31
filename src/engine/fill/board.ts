@@ -24,14 +24,14 @@ import {
 } from "../solve/describe-runtime.ts";
 import { linesHeld, regionsHeld } from "../solve/described-rules.ts";
 import type { CompiledLadder } from "../solve/ladder-runtime.ts";
-import type { Checked } from "./check.ts";
 import type { Grown } from "./deal/context.ts";
 import { elementsOf, onlyValues } from "./domain.ts";
 import { readBeside } from "./edge-alone.ts";
 import type { FillDeal, Given } from "./game-id.ts";
 import { modeSpace } from "./mode-spaces.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
-import type { Probed } from "./probe.ts";
+import type { Checked } from "./probe/check.ts";
+import type { Probed } from "./probe/probe.ts";
 import { listOf, spaceOf } from "./space.ts";
 import { boardSlot } from "./state.ts";
 import { allowsOf, meantValues, partsOf, stateOf } from "./states.ts";

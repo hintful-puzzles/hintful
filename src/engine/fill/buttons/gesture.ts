@@ -21,7 +21,7 @@ import {
 } from "../hint.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import type { FillUi } from "../play.ts";
-import { opensCells } from "../probe.ts";
+import { opensCells } from "../probe/probe.ts";
 import type { FillDrawState } from "../render.ts";
 import { slotPoint } from "../slots.ts";
 import type { FillInput } from "./buttons.ts";

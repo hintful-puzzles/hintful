@@ -125,7 +125,7 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/generate/unlike-areas.ts › drawn": [
     "each pass that goes round again merges two regions",
   ],
-  "engine/fill/deal/turned.ts › network": [
+  "engine/fill/turning/deal.ts › network": [
     "a pass that does not reduce the ambiguous sections regenerates, under `attempt`",
   ],
   "engine/generate/wire-network.ts › severLoop": [

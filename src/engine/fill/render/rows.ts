@@ -33,9 +33,14 @@ import { ABSENT, ELSEWHERE, IN_PLACE } from "../../solve/describe-runtime/placed
 import { type FillBoard, spaceOf } from "../board.ts";
 import { boardGlyphs } from "../glyphs.ts";
 import type { FillUi } from "../play.ts";
+import {
+  type RowProbe,
+  rowLimit,
+  rowOutcome,
+  writtenRows,
+} from "../probe/row-probe.ts";
 import { recordAt } from "../record-list.ts";
 import type { FillDrawState, FillLook, GridDrawState, GridRender } from "../render.ts";
-import { type RowProbe, rowLimit, rowOutcome, writtenRows } from "../row-probe.ts";
 import { COL_CELL, COL_GRID, COL_INK } from "./palette.ts";
 import { type FillRenderModule, type FillSetup, fillSetup } from "./setup.ts";
 

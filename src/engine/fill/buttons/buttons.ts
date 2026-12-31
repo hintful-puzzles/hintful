@@ -61,7 +61,7 @@ import { pressedExtras } from "../extras.ts";
 import { aimedKind } from "../game-id.ts";
 import { overGround } from "../off-squares.ts";
 import { type FillPlay, type FillUi, putOutSpot } from "../play.ts";
-import { CHECK_SAYS, probeInput } from "../probe-input.ts";
+import { CHECK_SAYS, probeInput } from "../probe/input.ts";
 import { type Click, clickOf } from "../square-click.ts";
 import { cluesOf, dragLink, joining, linkable, linkEdit } from "./links.ts";
 import { clicking, elementAt, setting, taken } from "./verbs.ts";

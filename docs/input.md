@@ -981,7 +981,7 @@ label where its values are drawn as pictures (Undead's).
   a mode kept under another name never lights it. `pencil-mode-key.test.ts`
   holds the key to being there, to acting, and to showing the mode.
 - **A board with a `pencil` array offers a keypad, and so does a game with
-  a working row (`engine/fill/working-row.ts`); no other game does without a ledger
+  a working row (`engine/fill/probe/working-row.ts`); no other game does without a ledger
   entry.** `input-parity.test.ts` holds the biconditional (`hasPencilArray`,
   `workingRowGames`); any other keypad is named in `KEYPAD_WITHOUT_PENCIL`
   with the reason touch play needs it.
@@ -1065,7 +1065,7 @@ a born board of pictures, Rome's arrows, Map's colors and Guess's pegs
 somewhere the player sees** (the status bar). `input.requestKeys` cannot offer a key
 conditionally and `KeyLabel` has no disabled state, and a silent refusal reads
 as a broken key. Exemplar: the Submit key of a board of rows
-([`row-input.ts`](../src/engine/fill/row-input.ts)).
+([`row-input.ts`](../src/engine/fill/probe/row-input.ts)).
 
 The inert-panel-key probe of `input-parity.test.ts` primes the board with the
 panel's first key, and with a run of keys, before it tries the key under test.

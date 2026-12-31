@@ -23,7 +23,7 @@ import { hiddenKinds } from "../fill/deal/hide-settings.ts";
 import { encodeDesc } from "../fill/desc.ts";
 import { topValue } from "../fill/domain.ts";
 import { type FillDeal, type FillParams, givenOf } from "../fill/game-id.ts";
-import { letterValues } from "../fill/row-words.ts";
+import { letterValues } from "../fill/probe/row-words.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import { randomNew } from "../random/index.ts";
 import type { AnyGame } from "./enrollment.ts";

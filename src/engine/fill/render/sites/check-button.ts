@@ -7,7 +7,7 @@ import { COL_BACKGROUND, COL_CURSOR } from "../../../color/roles.ts";
 import { CELL } from "../../../contract/hint-words.ts";
 import { drawThickRectOutline } from "../../../render/draw.ts";
 import { NOTHING_TO_CLEAR } from "../../../render/ring.ts";
-import { offersCheck } from "../../check.ts";
+import { offersCheck } from "../../probe/check.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 

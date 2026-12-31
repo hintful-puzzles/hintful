@@ -24,9 +24,8 @@ import type { Clues } from "../board.ts";
 import { dividePartition } from "../divide.ts";
 import { elementsOf, topValue } from "../domain.ts";
 import { sampleGroup } from "../group-table.ts";
-import { sampleLoop, sampleTiledLoop } from "../loop-sample.ts";
 import { piecesOf } from "../params/tally.ts";
-import { probedAnswer } from "../probe-answer.ts";
+import { probedAnswer } from "../probe/answer.ts";
 import {
   type AreasSample,
   type LatinSample,
@@ -46,16 +45,17 @@ import {
 } from "../sample.ts";
 import { samplePieces } from "../sample-pieces.ts";
 import { searchedPositions } from "../search.ts";
+import { drawTurned } from "../turning/deal.ts";
 import { buildAnswer, climbBuild, DEAD_END } from "./build.ts";
 import type { DealContext, Grown } from "./context.ts";
 import { firstLaid } from "./first-laid.ts";
 import { keepingAll } from "./keeping.ts";
+import { sampleLoop, sampleTiledLoop } from "./loop-sample.ts";
 import { mendedWalls } from "./mend-walls.ts";
 import { divided, divisionAsked } from "./partition.ts";
 import { layDraw } from "./paths.ts";
 import { tetrominoRegions } from "./tetrominoes.ts";
 import { fullAnswer } from "./thinned.ts";
-import { drawTurned } from "./turned.ts";
 
 /** The positions the search for an answer under a divided partition may try
  * (`sample: { search: true }`) before the draw is thrown away and the

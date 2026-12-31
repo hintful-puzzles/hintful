@@ -35,9 +35,9 @@ import type { Edit } from "./edit.ts";
 import type { BoardRecord } from "./extra.ts";
 import { wrongFeatures } from "./features.ts";
 import type { FillMove } from "./notes.ts";
-import { opensCells, type Probed } from "./probe.ts";
-import { probedAnswer } from "./probe-answer.ts";
-import { rowOutcome, rowsOf, wonGrid } from "./row-probe.ts";
+import { probedAnswer } from "./probe/answer.ts";
+import { opensCells, type Probed } from "./probe/probe.ts";
+import { rowOutcome, rowsOf, wonGrid } from "./probe/row-probe.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { isAnswerOf, solveBoard } from "./solving.ts";
 import type { MarkRecord } from "./state.ts";
@@ -300,7 +300,7 @@ export function solve(
     return { ok: true, move: { row: Array.from(curr.held) } };
   }
   // A count past its budget settles nothing, and the held answer is taken. A
-  // board opened a square at a time has the one answer (`probe-answer.ts`),
+  // board opened a square at a time has the one answer (`probe/answer.ts`),
   // and one dealt at its first probe holds it only from then on.
   if (
     module.probed !== undefined &&

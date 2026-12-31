@@ -18,10 +18,10 @@ import {
   withChanges,
 } from "../contract/played.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
-import type { Checked } from "./check.ts";
 import { elementsOf } from "./domain.ts";
-import { probedList, withProbed } from "./probe.ts";
-import { noRows, recordRow, rowsOf, writtenRows } from "./row-probe.ts";
+import type { Checked } from "./probe/check.ts";
+import { probedList, withProbed } from "./probe/probe.ts";
+import { noRows, recordRow, rowsOf, writtenRows } from "./probe/row-probe.ts";
 import { boardSlot } from "./state.ts";
 import { partsOf, stateOf } from "./states.ts";
 

@@ -49,8 +49,8 @@ import {
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillMistake } from "./answer.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
-import { carryUi } from "./carry.ts";
 import { encodeDesc } from "./desc.ts";
+import { carryUi } from "./extras/carry.ts";
 import { fillGame } from "./game.ts";
 import { type PartsUi, partsUi } from "./parts/ui.ts";
 import { newFillUi } from "./play.ts";

@@ -517,7 +517,7 @@ boards the moves reach.
 Where the answer is hidden, some facts about it are forced and the next move
 almost never is. Keep the two halves apart in the plan, each to its own
 standard of proof. A board of scored rows is the engine's
-([`engine/fill/row-hint.ts`](../src/engine/fill/row-hint.ts), Guess).
+([`engine/fill/probe/row-hint.ts`](../src/engine/fill/probe/row-hint.ts), Guess).
 
 - **The forced half is marks**, placed as moves in a notation the player has
   ([`hints-marks.md`](./hints-marks.md) § "Give the facts a notation"). Each
@@ -540,7 +540,7 @@ standard of proof. A board of scored rows is the engine's
 
 A hint over hidden information reads only what the player has revealed, and a
 test proves it. A probed board's hint is the engine's
-([`engine/fill/probe-hint.ts`](../src/engine/fill/probe-hint.ts), Black Box).
+([`engine/fill/probe/hint.ts`](../src/engine/fill/probe/hint.ts), Black Box).
 
 - **Use one tracer for the truth and for partial knowledge.** The physics
   takes a function saying what a square holds, which may answer "not known",

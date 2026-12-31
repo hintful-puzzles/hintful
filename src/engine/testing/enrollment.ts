@@ -24,7 +24,7 @@
 import ts from "typescript";
 import "../../generated/games.ts";
 import { type Game, hasHint } from "../contract/game.ts";
-import type { WorkingRow } from "../fill/working-row.ts";
+import type { WorkingRow } from "../fill/probe/working-row.ts";
 import { getTsGame, registeredGameIds } from "../midend/registry.ts";
 import { linesMatching } from "./code-lines.ts";
 import { dealt } from "./dealt.ts";
@@ -278,7 +278,7 @@ export function workingRowExemption(
 ): KindExemption {
   const rows = workingRowGames();
   return {
-    kind: "a working row (engine/fill/working-row.ts)",
+    kind: "a working row (engine/fill/probe/working-row.ts)",
     ids: population.filter((id) => rows.includes(id)),
     reason,
   };

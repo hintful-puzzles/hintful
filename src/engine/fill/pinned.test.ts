@@ -1,5 +1,5 @@
 /**
- * A board its probes pin to one answer (`sample.pinned`, `probe-answer.ts`),
+ * A board its probes pin to one answer (`sample.pinned`, `probe/answer.ts`),
  * on the `sounding` fixture, against every layout tried.
  */
 

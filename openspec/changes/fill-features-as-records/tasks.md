@@ -1,8 +1,6 @@
 ## Next
 
-Task 3.1: design.md § "The check" says where it goes and what it would refuse
-today. Weigh doing 3.2 first, which settles some of those. No open questions. The record and what the pilot settled are in
-design.md § "The record".
+Task 4.1, then archive. No open questions.
 
 ## 1. The pilot
 
@@ -40,12 +38,13 @@ design.md § "The record".
 
 ## 3. Hold it
 
-- [ ] 3.1 A check refuses a shared module naming a mode or a moved feature.
+- [x] 3.1 A check refuses a shared module naming a mode or a moved feature.
       Plant one and see it fail.
-- [ ] 3.2 Group the directory by owner.
+- [x] 3.2 Group the directory by owner: `probe/`, `extras/`, and a mode's own deal
+      and stretch of a game ID beside it.
 
 ## 4. Close
 
 - [ ] 4.1 Snapshots and hint walks are unchanged; run the app on a game of each
       feature moved.
-- [ ] 4.2 `docs/engine-catalog.md` says what a feature is and how one is added.
+- [x] 4.2 `docs/engine-catalog.md` says what a feature is and how one is added.

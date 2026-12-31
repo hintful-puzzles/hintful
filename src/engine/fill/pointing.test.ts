@@ -34,8 +34,8 @@ import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, newBoard } from "./board.ts";
+import { highlightsUi } from "./extras/highlights.ts";
 import { fillGame } from "./game.ts";
-import { highlightsUi } from "./highlights.ts";
 import type { FillUi } from "./play.ts";
 
 type Board = FillBoard;

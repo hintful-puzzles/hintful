@@ -4,10 +4,11 @@
 import { type BandsEdit, bandsState } from "./bands/state.ts";
 import type { FillBoard, FillModule } from "./board.ts";
 import { claimsReading } from "./claims/claims.ts";
-import { type DividerMove, dividersPart } from "./dividers.ts";
+import type { Edit } from "./edit.ts";
+import { type DividerMove, dividersPart } from "./extras/dividers.ts";
+import { orderPart, type ReorderMove } from "./extras/order.ts";
 import { followState } from "./follow/state.ts";
 import { type LampsEdit, lampsState } from "./lamps/state.ts";
-import { orderPart, type ReorderMove } from "./order.ts";
 import { type SequenceEdit, sequenceState } from "./sequence/state.ts";
 import { type ShapingEdit, shapingState } from "./shaping/state.ts";
 import { type SpansEdit, spansState } from "./spans/state.ts";
@@ -104,6 +105,21 @@ export const meantValues = (module: FillModule, board: FillBoard): Int16Array =>
  * (`ExtraReading.insideFilled`). */
 export const insideFilled = (module: FillModule): boolean =>
   extraReadingOf(module)?.insideFilled === true;
+
+/** `board` with what each part keeps on it after `edit`, whose values, notes
+ * and marks it already holds. */
+export function applyParts(
+  module: FillModule,
+  edit: Edit,
+  board: FillBoard,
+): FillBoard {
+  return partsOf(module).reduce((b, { name, apply }) => {
+    const slot = boardSlot(name);
+    return apply === undefined
+      ? b
+      : slot.put(b, apply(module, slot.of(board), edit, b));
+  }, board);
+}
 
 /** The extras' own moves. */
 export type ExtraMove = DividerMove | ReorderMove;

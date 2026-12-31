@@ -38,13 +38,13 @@ import {
   COL_OPEN,
   COLORS,
 } from "./bands/palette.ts";
+import { readLines } from "./bands/segment.ts";
 import type { FillBoard } from "./board.ts";
 import type { FillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import { applyMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 import type { FillDrawState } from "./render.ts";
-import { readLines } from "./segments/bands.ts";
 
 const game = gameOf("banding") as unknown as FillGame;
 const params = (w: number, h: number, bands: number, diff = 1): FillParams => ({

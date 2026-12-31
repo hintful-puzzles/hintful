@@ -42,7 +42,6 @@ import {
   spaceOf,
 } from "./board.ts";
 import type { CandidateFillHint } from "./candidates.ts";
-import { dig } from "./dig.ts";
 import { discPoint } from "./discs.ts";
 import { besideAlone } from "./edge-alone.ts";
 import { elementAtPoint, pointOfElement } from "./edge-target.ts";
@@ -62,6 +61,7 @@ import {
 import { applyMove, type FillMove } from "./notes.ts";
 import { lineContinuity } from "./numbered.ts";
 import type { FillPlay } from "./play.ts";
+import { dig } from "./probe/dig.ts";
 import type { SequenceHighlights } from "./sequence/hint.ts";
 import { slotPoint } from "./slots.ts";
 import { capsOf, isAnswerOf, marksOf, marksSort, solveBoard } from "./solving.ts";

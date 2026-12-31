@@ -373,7 +373,7 @@ export class Narration {
 
   /** The same words, each mark drawn at the element `at` gives for the one
    * it names: for a board drawn elsewhere than it is stored (a fill board's
-   * display order, `engine/fill/order.ts`). The words are still said of the
+   * display order, `engine/fill/extras/order.ts`). The words are still said of the
    * elements named, so a later narrow keeps them as they are. */
   drawnAt(at: (e: unknown) => unknown): this {
     return this.remade(

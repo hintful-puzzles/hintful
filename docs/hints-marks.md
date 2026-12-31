@@ -1204,7 +1204,7 @@ never stalls where the certifier finishes, and record the sample in the
 change's design.
 
 Exemplar: the hint of a board opened a square at a time
-([`dig-hint.ts`](../src/engine/fill/dig-hint.ts)), which reads the opened
+([`dig-hint.ts`](../src/engine/fill/probe/dig-hint.ts)), which reads the opened
 numbers and none of the player's flags, and requirement "Mines ships an
 explained deductive hint from proved facts" in its spec.
 

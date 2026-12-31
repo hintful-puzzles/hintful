@@ -42,6 +42,7 @@ import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
 import { encodeDesc } from "../desc.ts";
 import { pointerHolds } from "../extras.ts";
 import type { FillParams } from "../game-id.ts";
+import type { PartsSpace } from "../parts-space.ts";
 import {
   type CarriedLook,
   type CarriedSprite,
@@ -70,7 +71,6 @@ import {
 } from "../render/parts-geometry.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import type { FillDrawState, FillFrame, FillLook, TypedRender } from "../render.ts";
-import type { PartsSpace } from "./parts.ts";
 import { partsUi } from "./ui.ts";
 
 const PREFERRED_TILE_SIZE = 32;

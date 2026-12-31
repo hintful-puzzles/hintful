@@ -611,7 +611,7 @@ function it does not have, naming it. What a description author acts on:
   (`cleared` and `unseen`, `hint/described-firing-hint.ts`). A clue kind
   `play.picks` names is a set of numbers the player looks for, two picked at
   once by a digit or a right press on a square's middle and drawn in their
-  colors (`fill/number-picks.ts`, the `matching` fixture's). `play.sets` lists every
+  colors (`fill/extras/picks.ts`, the `matching` fixture's). `play.sets` lists every
   set `deal.everySet` deals in the reference panel, a pick there lighting the
   pairs of squares that hold it (`fill/set-panel.ts`). `play.shapes` colors a
   finished region by which pentomino it is, and makes the twelve the board's keys
@@ -713,7 +713,7 @@ function it does not have, naming it. What a description author acts on:
   A wall is a domain formula fixing its side at none. `loops`, where the
   board has a loop rule, names it as read on the squares as turned too, and the
   preference for it (`fill/turning/draw.ts`). Its deal is
-  `sample.turned` (`fill/deal/turned.ts`), which names the number setting of
+  `sample.turned` (`turning/deal.ts`), which names the number setting of
   its walls and the `quick` techniques a search tier rewires by. A size the
   board's geometry reads and no rule names, the wrap here, is not among the
   clues a deal derives, so the sample hands it over with its own. Its hint
@@ -845,7 +845,7 @@ function it does not have, naming it. What a description author acts on:
   (`space.parts`, Map's regions): the rules read the parts, which have no
   geometry, and the squares are where the deal divides, the ID writes and
   the player presses. A relation `sides` is the parts sharing a side,
-  read off the partition (`Squares.sides`, `engine/fill/parts/parts.ts`), so no
+  read off the partition (`Squares.sides`, `engine/fill/parts-space.ts`), so no
   deal or ID writes it. Such a board is drawn by a renderer of its own over
   the squares (`engine/fill/parts/draw.ts`), which splits a jagged
   border's squares along their diagonals as upstream map.c does, seeded by

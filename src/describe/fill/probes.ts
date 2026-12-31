@@ -1,6 +1,6 @@
 /**
  * A probed clue kind (`clues.<kind>.probed`): what the compiled module says of
- * it, and what a board must be to hold one (`engine/fill/probe.ts`).
+ * it, and what a board must be to hold one (`engine/fill/probe/probe.ts`).
  */
 
 import { CompileError, moduleJson } from "../compile-sorts.ts";

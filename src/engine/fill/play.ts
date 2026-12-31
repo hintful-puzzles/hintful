@@ -360,7 +360,7 @@ export interface FillPlay {
    * edges at its two squares (`edge-alone.ts`). */
   readonly alone?: number;
   /** On an answer on the edges, the clue kind at a cell whose numbers the
-   * player picks, to see every square holding one (`number-picks.ts`). */
+   * player picks, to see every square holding one (`extras/picks.ts`). */
   readonly picks?: string;
   /** The reference aid of the sets of values the deal deals, one a part
    * (`set-panel.ts`): the clue kind holding them, what a set is called and

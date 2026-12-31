@@ -8,15 +8,15 @@
 import { rejectMove } from "../contract/assert-never.ts";
 import type { Partition } from "../solve/describe-runtime.ts";
 import { type FillBoard, type FillModule, spaceOf, writesRows } from "./board.ts";
-import { checkBoard } from "./check.ts";
 import { emptyBeside, emptyRuledBeside } from "./edge-alone.ts";
 import { edited, indexOf } from "./edit-writes.ts";
 import { firstProbe } from "./first-deal.ts";
-import { opensCells, probe } from "./probe.ts";
-import { writeRow } from "./row-probe.ts";
-import { boardSlot } from "./state.ts";
+import { checkBoard } from "./probe/check.ts";
+import { opensCells, probe } from "./probe/probe.ts";
+import { writeRow } from "./probe/row-probe.ts";
 import {
   ALL_PARTS,
+  applyParts,
   type ExtraEdits,
   type ModeEdits,
   partsOf,
@@ -147,7 +147,7 @@ export function applyEdit(module: FillModule, board: FillBoard, edit: Edit): Fil
     for (let c = 0; c < mark.length; c++)
       if (mark[c] >= 0 && !markWhile(values, sp, board.dealt, c)) mark[c] = -1;
   }
-  let after: FillBoard = {
+  const after = applyParts(module, edit, {
     ...board,
     // Any change ends what the last check said, and a death.
     checked: null,
@@ -155,12 +155,7 @@ export function applyEdit(module: FillModule, board: FillBoard, edit: Edit): Fil
     values,
     mark,
     pencil,
-  };
-  for (const { name, apply } of parts) {
-    if (apply === undefined) continue;
-    const slot = boardSlot(name);
-    after = slot.put(after, apply(module, slot.of(board), edit, after));
-  }
+  });
   return edit.check === undefined ? after : checkBoard(module, after);
 }
 

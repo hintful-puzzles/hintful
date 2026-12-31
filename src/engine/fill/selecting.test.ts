@@ -22,12 +22,12 @@ import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";
+import { selectUi } from "./extras/select.ts";
 import { fillGame } from "./game.ts";
 import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
 import { numberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
-import { selectUi } from "./select-input.ts";
 
 type Board = FillBoard;
 

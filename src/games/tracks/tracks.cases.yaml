@@ -191,7 +191,7 @@ input:
     events:
       - {press: [7, 1], button: left}
       - {drag: [11, 1], button: left}
-      - {release: [11, 1], button: left, holds: {squares.3: 1, squares.4: 1, squares.5: 1, values.6: 0}}
+      - {release: [11, 1], button: left, holds: {"mode:squares.3": 1, "mode:squares.4": 1, "mode:squares.5": 1, values.6: 0}}
       - {press: [7, 1], button: left}
       - {drag: [9, 1], button: left}
       - {drag: [11, 1], button: left}
@@ -201,4 +201,4 @@ input:
     events:
       - {press: [7, 1], button: right}
       - {drag: [11, 1], button: right}
-      - {release: [11, 1], button: right, holds: {squares.3: 2, squares.5: 2, values.6: 0}}
+      - {release: [11, 1], button: right, holds: {"mode:squares.3": 2, "mode:squares.5": 2, values.6: 0}}

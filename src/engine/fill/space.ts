@@ -16,7 +16,7 @@ import {
 } from "../solve/describe-runtime.ts";
 import type { ClueKind, Clues, FillModule } from "./board.ts";
 import { modeSpace } from "./mode-spaces.ts";
-import { partsStore } from "./parts/parts.ts";
+import { partsStore } from "./parts-space.ts";
 
 /** The clues of kind `kind`, which the caller knows is a clue kind and not a
  * partition. */

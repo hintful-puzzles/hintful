@@ -8,7 +8,7 @@ import type { AnswerReading } from "./answer.ts";
 import type { FillBoard } from "./board.ts";
 import type { BornModule } from "./game.ts";
 import type { FillPlay } from "./play.ts";
-import { rowsOf, writtenRows } from "./row-probe.ts";
+import { rowsOf, writtenRows } from "./probe/row-probe.ts";
 import { textFormat } from "./text-format.ts";
 
 /** The text copy of a board on the grid. */

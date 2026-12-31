@@ -16,13 +16,14 @@ import {
   type ListClues,
   type Partition,
 } from "../solve/describe-runtime.ts";
+import { bands } from "./bands/segment.ts";
 import type { ClueKind, Clues, FillModule, Undealt } from "./board.ts";
 import { perValuesOf } from "./domain.ts";
 import type { ClueMax, FillDeal } from "./game-id.ts";
 import { boardGlyphs, type ValueGlyphs } from "./glyphs.ts";
 import type { GrowSizes } from "./grow.ts";
+import { shown } from "./lamps/segment.ts";
 import { offKinds } from "./params/settings.ts";
-import { bands } from "./segments/bands.ts";
 import { blocks } from "./segments/blocks.ts";
 import { borders } from "./segments/borders.ts";
 import { cells } from "./segments/cells.ts";
@@ -41,13 +42,12 @@ import {
   placeCount,
   type SegmentKind,
 } from "./segments/segment.ts";
-import { shown } from "./segments/shown.ts";
 import { spans } from "./segments/spans.ts";
 import { stream } from "./segments/stream.ts";
-import { turned } from "./segments/turned.ts";
 import { wallRuns } from "./segments/wall-runs.ts";
 import { walls } from "./segments/walls.ts";
 import { letterRuns, repeated } from "./segments/words.ts";
+import { turned } from "./turning/segment.ts";
 
 /** Every segment kind, by the key an `id:` entry of it holds. The stream is
  * read by any of its three, since an entry of it may hold its own kind, its

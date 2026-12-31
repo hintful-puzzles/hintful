@@ -85,8 +85,8 @@ What the rest settled, in the order they moved:
 - **The order tiles are painted in**, and the order presses are offered in:
   both are behavior. A record gives its part; the list says the order.
 - **A check is probing's** (2026-12-31). It throws on a board that is not
-  probed, its button is a place `probe-input.ts` presses, its errors are the
-  count `probe-game.ts` keeps, and what a wrong one shows is a probe. An extra
+  probed, its button is a place `probe/input.ts` presses, its errors are the
+  count `probe/game.ts` keeps, and what a wrong one shows is a probe. An extra
   acts on a board without knowing its mode, and this one cannot, so it goes
   into probing's directory with the rest.
 - **The pictures of the nine modes that draw themselves stay apart.** They
@@ -116,27 +116,18 @@ filing.
 
 ## The check
 
-It belongs in `scripts/checks/module-layering.ts`, as a rule on edges, which
-reads imports and not words. An owner is a mode or an extra: its directory, or
-its one module, found from what the registries import (`modes.ts`, `extras.ts`,
-`states.ts`), so that a new one is held without being named in the check. The
-rule: a module of `fill/` that no owner has imports from none, but for the
-registries.
+It is a rule on run-time imports in `scripts/checks/module-layering.ts`. An owner
+is a mode or an extra, its directory or its one module, found from what
+`modes.ts` and `extras.ts` import, so that a new one is held without being named
+in the check. A module of `fill/` that is no owner's runs none's code, but for
+the lists that run each owner's part of one thing.
 
-What it would refuse, read off the imports on 2026-12-31:
+- An import of a type passes: `play.ts` and `hint.ts` compose a union of what
+  each owner declares, which runs nothing.
+- An owner may name another it acts on or is built from (`shaping` on `buttons`,
+  `parts` on `numbers`, `order` on `dividers`), as "The record" says.
+- A read of a mode's `play` key is not seen by it: the palette, the chains and
+  the text read `play.trace` as a fact of the board.
 
-- `hint.ts` takes from `turning`, `sequence` and `spans`, and `mode-spaces.ts`
-  from `turning` and `bands`.
-- `play.ts` takes types from `sequence`, `tiling` and `lamps`.
-- `space.ts` and `game-id.ts` take from `parts`, as does `deal/partition.ts`;
-  and `render/layers/layer.ts` and `mode.ts` take from `numbers`.
-- `features.ts` takes from `band`.
-- `deal/gaps.ts` takes `squareSlot`, to deal a board with squares marked; and
-  `deal/turned.ts`, `deal/bands.ts`, `deal/lamps.ts` and their like under
-  `segments/` are a mode's own deal, kept with the deals: those are the owner's
-  files in another place, which grouping by owner (3.2) settles.
-
-An owner may name another it acts on or is built from (`shaping` on `buttons`,
-`parts` on `numbers`, `order` on `dividers`), as "The record" says. A read of a
-mode's `play` key is a separate matter, and an import rule does not see it: the
-palette, the chains and the text read `play.trace` as a fact of the board.
+A mode's own deal and stretch of a game ID are `deal.ts` and `segment.ts` in its
+directory. What a deal divides a board of parts on is `parts-space.ts`, shared.

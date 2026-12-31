@@ -47,7 +47,6 @@ import {
   toggleNoteTakingMode,
 } from "../../mechanics/note-taking-cell.ts";
 import { pressedRaised } from "../../render/raised.ts";
-import { BALL_KEYS, ballMove, EMPTY_KEYS } from "../ball-keys.ts";
 import {
   type Clues,
   type FillBoard,
@@ -62,7 +61,6 @@ import {
   doneInput,
   markingDone,
 } from "../clues-done.ts";
-import { cycleDrag } from "../cycle-drag.ts";
 import { cyclesInput } from "../cycles.ts";
 import { keypadTop, topValue } from "../domain.ts";
 import { extrasOf } from "../extras.ts";
@@ -73,7 +71,6 @@ import { type AlongInput, alongInput, arrowWay, NONE_HELD } from "../list-typing
 import { type FillMove, markAll } from "../notes.ts";
 import type { PartsAim } from "../parts/aim.ts";
 import type { FillPlay, FillUi } from "../play.ts";
-import { pointingInput } from "../pointing.ts";
 import {
   noteTaking,
   PASS,
@@ -81,6 +78,9 @@ import {
   type TypedExtra,
   type TypedPress,
 } from "../typed-extra.ts";
+import { BALL_KEYS, ballMove, EMPTY_KEYS } from "./ball-keys.ts";
+import { cycleDrag } from "./cycle-drag.ts";
+import { pointingInput } from "./pointing.ts";
 
 /** `ui` as a board of numbers keeps it, which `newUi` gives it: the
  * note-taking cell's fields, and where the board keeps notes its mode and
