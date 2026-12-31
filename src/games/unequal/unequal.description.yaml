@@ -2,12 +2,12 @@
 
 game: unequal
 catalog:
-  name: Unequal
-  aliases: [Futoshiki]
+  name: Futoshiki
+  aliases: [Unequal]
   description: Latin square puzzle
   objective: Complete the latin square in accordance with the > signs.
   collection: original
-  similar: Futoshiki (ふと指揮)
+  similar: Futoshiki (不等式)
 help:
   rules: |-
     Fill in the grid with numbers from 1 to the grid size, so that every

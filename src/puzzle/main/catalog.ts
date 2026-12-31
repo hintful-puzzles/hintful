@@ -26,6 +26,8 @@ export const {
   puzzlesInFamily,
   collectionOf,
   aliasesOf,
+  addressOf,
+  gameAt,
 } = appCatalog;
 
 function familyEntry(family: PuzzleFamily): (typeof puzzleFamilies)[number] {

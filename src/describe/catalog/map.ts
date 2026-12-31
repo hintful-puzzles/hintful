@@ -63,37 +63,33 @@ function startOf(id: string, area: Polygon): Point {
   };
 }
 
-/** How wide `shape` is at `at`'s height, to the nearer side of `at` and as much
- * again. */
-function widthAt(shape: Polygon, at: Point): number {
-  let left = Number.NEGATIVE_INFINITY;
-  let right = Number.POSITIVE_INFINITY;
-  for (const [i, a] of shape.entries()) {
+/** What `shape` leaves free across, at the height `y`. */
+function spanAt(shape: Polygon, y: number): { left: number; right: number } {
+  const xs = shape.flatMap((a, i) => {
     const b = shape[(i + 1) % shape.length];
-    if (a.y <= at.y === b.y <= at.y) continue;
-    const x = a.x + ((at.y - a.y) / (b.y - a.y)) * (b.x - a.x);
-    if (x < at.x) left = Math.max(left, x);
-    else right = Math.min(right, x);
-  }
-  return 2 * Math.min(at.x - left, right - at.x);
+    return a.y <= y === b.y <= y ? [] : [a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x)];
+  });
+  return { left: Math.min(...xs), right: Math.max(...xs) };
 }
 
-/** Half the height of what a cell says, and of a whole country's name where the
- * map is drawn small: what is said is to fit across at both. */
-const SAID = { cell: 20, country: 60 };
-
-const roomAt = (shape: Polygon, { x, y }: Point, said: number): number =>
-  Math.min(...[-said, 0, said].map((dy) => widthAt(shape, { x, y: y + dy })));
+/** Half the height of what a cell says: a capability's words, a card's picture
+ * over its name, and a whole country's name where the map is drawn small. */
+const SAID = { shared: 20, card: 42, country: 60 };
 
 const pathOf = (shape: Polygon): string =>
   `M${shape.map((p) => `${Math.round(p.x)} ${Math.round(p.y)}`).join("L")}Z`;
 
+/** Where `shape` says its words: at its middle's height, and midway across what
+ * it leaves free all the way down them, which its middle need not be. */
 const spotOf = (shape: Polygon, said: number): MapSpot => {
-  const at = centerOf(shape);
+  const { y } = centerOf(shape);
+  const spans = [-said, 0, said].map((dy) => spanAt(shape, y + dy));
+  const left = Math.max(...spans.map((s) => s.left));
+  const right = Math.min(...spans.map((s) => s.right));
   return {
-    x: Math.round(at.x),
-    y: Math.round(at.y),
-    room: Math.round(roomAt(shape, at, said)),
+    x: Math.round((left + right) / 2),
+    y: Math.round(y),
+    room: Math.round(right - left),
     path: pathOf(shape),
   };
 };
@@ -159,7 +155,9 @@ function layCountry(
     sites.map((s) => startOf(s.start, area)),
     (at) =>
       joined.reduce((sum, [i, j]) => sum + far(at[i], at[j]), 3 * far(at[0], top)),
-  ).map((cell) => spotOf(cell, SAID.cell));
+  ).map((cell, i) =>
+    spotOf(cell, i > 0 && i <= cards.length ? SAID.card : SAID.shared),
+  );
   return {
     family,
     ...spotOf(area, SAID.country),

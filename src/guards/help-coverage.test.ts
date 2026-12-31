@@ -69,7 +69,13 @@ import { HINT_GAMES } from "../engine/testing/hint-games.ts";
 import { itOverWholeSweep } from "../engine/testing/slow.ts";
 import { nodesOf, parsed } from "../engine/testing/syntax.ts";
 import { insertGameLists, NO_RIGHT_CLICK } from "../puzzle/game-lists.ts";
-import { appCatalog, cardIds, nameOf, puzzleIds } from "../puzzle/main/catalog.ts";
+import {
+  appCatalog,
+  cardIds,
+  gameAt,
+  nameOf,
+  puzzleIds,
+} from "../puzzle/main/catalog.ts";
 import { type CommandPuzzle, commandList } from "../puzzle/main/command-list.ts";
 
 // The "All the puzzles" page, whose table rows link `../<puzzleId>`, as the
@@ -366,7 +372,7 @@ describe("the All-the-puzzles page lists the whole collection", () => {
   // writes a row per game.
   const listed = [
     ...puzzlesPage.matchAll(/^\|\s*\[[^\]]+]\(\.\.\/([a-z0-9]+)\)/gm),
-  ].map((m) => m[1]);
+  ].map((m) => gameAt(m[1]) ?? m[1]);
 
   it("lists every card", () => {
     const known = new Set(listed);

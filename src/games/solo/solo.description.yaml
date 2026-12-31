@@ -2,12 +2,12 @@
 
 game: solo
 catalog:
-  name: Solo
-  aliases: [Sudoku, Number Place]
+  name: Sudoku
+  aliases: [Solo, Number Place]
   description: Number placement puzzle
   objective: Fill the grid so every row, column and block has one of each digit.
   collection: original
-  similar: Sudoku, Diagonal (X) Sudoku, Hexdoku, Jigsaw Sudoku, Killer Sudoku, Mega Sudoku
+  similar: Diagonal (X) Sudoku, Hexdoku, Jigsaw Sudoku, Killer Sudoku, Mega Sudoku
 help:
   rules: |-
     Fill every square with a number so that each number appears once in

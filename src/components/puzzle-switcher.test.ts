@@ -14,7 +14,7 @@
  * health.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cardIds, nameOf, puzzlesInFamily } from "../puzzle/main/catalog.ts";
+import { cardIds, gameAt, nameOf, puzzlesInFamily } from "../puzzle/main/catalog.ts";
 import { db } from "../store/db.ts";
 import { settings } from "../store/settings.ts";
 import { PuzzleSwitcher } from "./puzzle-switcher.ts";
@@ -38,11 +38,11 @@ async function search(text: string): Promise<string[]> {
   const links =
     switcher.shadowRoot?.querySelectorAll<HTMLAnchorElement>("[part='match']");
   return [...(links ?? [])].map((a) => {
-    // The href is the routing layer's own puzzle URL; the id is its last
-    // meaningful segment. Reading the rendered href rather than a data
+    // The href is the routing layer's own puzzle URL; its last segment
+    // is the game's address. Reading the rendered href rather than a data
     // attribute is deliberate — the href is what a click actually follows.
     const path = new URL(a.href, "http://localhost/").pathname;
-    return path.replace(/\/$/, "").split("/").pop() ?? "";
+    return gameAt(path.replace(/\/$/, "").split("/").pop() ?? "") ?? "";
   });
 }
 

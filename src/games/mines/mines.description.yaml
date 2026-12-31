@@ -2,12 +2,11 @@
 
 game: mines
 catalog:
-  name: Mines
-  aliases: [Minesweeper]
+  name: Minesweeper
+  aliases: [Mines]
   description: Mine-finding puzzle
   objective: Find all the mines without treading on any of them.
   collection: original
-  similar: Minesweeper
 help:
   rules: |-
     Try to expose every square in the grid that is not one of the hidden

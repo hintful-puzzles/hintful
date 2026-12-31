@@ -2,12 +2,11 @@
 
 game: loopy
 catalog:
-  name: Loopy
-  aliases: [Slitherlink]
+  name: Slitherlink
+  aliases: [Loopy]
   description: Loop-drawing puzzle
   objective: Draw a single closed loop, given clues about number of adjacent edges.
   collection: original
-  similar: Slitherlink
   ruleset:
     name: Numbers
     rule: Every clue is a number, of the edges around it that are in the loop.
@@ -31,7 +30,7 @@ help:
     for. Neither takes any working out — marking them is bookkeeping rather than
     solving — so they arrive with the line you drew, and a single undo takes the
     whole lot back together. If you would rather keep your own board, turn off
-    **Rule out edges that counting has already settled** under Loopy preferences.
+    **Rule out edges that counting has already settled** under Slitherlink preferences.
 
     You can play entirely from the keyboard. Here you are marking the *edges*
     of the grid, so the cursor sits on a **dot**, where edges meet, and the
@@ -64,7 +63,7 @@ help:
         edges before you know which edges are lines. **Notes** lets you write it down.
         Press the **Marks** key on the keypad, or **P**, to turn notes mode on, the same
         way as in every other puzzle that takes notes; a small pencil shows at the top
-        right of the board while it is on, and pressing it again turns it off. (Loopy's right-click is
+        right of the board while it is on, and pressing it again turns it off. (Slitherlink's right-click is
         already how you rule an edge out, so it does not switch the mode here.)
 
         - **A corner** is the angle between two neighboring edges at a dot. Tap inside

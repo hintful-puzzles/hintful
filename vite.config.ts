@@ -97,6 +97,18 @@ const sentryFilterApplicationId = "code-from-puzzles-web";
  */
 const NOT_IN_SITEMAP = ["/404", "/unsupported"];
 
+/** Every path a game's page is written at: its address, and its id where that
+ * is another, for the links made before it had its name. The page there is the
+ * same one, which works offline and on any host, and names the address as its
+ * canonical URL. */
+const gamePaths = puzzles.puzzleIds.flatMap((id) => {
+  const address = puzzles.addressOf(id);
+  return [...new Set([address, id])].map((path) => ({ id, path, address }));
+});
+const FORMER_PATHS = gamePaths.flatMap(({ path, address }) =>
+  path === address ? [] : [`/${path}`, `/help/${path}`],
+);
+
 // Build src/preflight.ts for production and return its (public) url.
 // (It needs a lower build target than the main bundle, and must be kept
 // separate from it by placing in the public dir.)
@@ -262,7 +274,7 @@ async function siteOf(command: string, mode: string): Promise<Site> {
 
   const withCanonicalUrl: Transform = (data) => ({
     ...data,
-    canonicalUrl: canonicalUrlFor(data.urlPathname),
+    canonicalUrl: canonicalUrlFor(data["canonicalPathname"] ?? data.urlPathname),
   });
   const analytics_html = env["VITE_ANALYTICS_BLOCK"];
   const commonTemplateData = {
@@ -310,15 +322,16 @@ function playPages({ withCanonicalUrl, commonTemplateData }: Site): PageSet[] {
       ],
     },
     {
-      virtualPages: puzzles.puzzleIds.map((id) => {
+      virtualPages: gamePaths.map(({ id, path, address }) => {
         let iconUrl: string | null = `src/assets/icons/${id}-64d8.png`;
         if (!fs.existsSync(iconUrl)) {
           iconUrl = null;
         }
         return {
-          urlPathname: `${id}.html`,
+          urlPathname: `${path}.html`,
           data: {
             ...commonTemplateData,
+            canonicalPathname: `${address}.html`,
             puzzle: {
               name: puzzles.nameOf(id),
               title: puzzles.titleOf(id),
@@ -361,10 +374,10 @@ function helpPages({ withCanonicalUrl, commonTemplateData }: Site): PageSet[] {
     },
     {
       // The per-puzzle help pages, one per cataloged game, served at
-      // /help/<puzzleId>.html and rendered from the game's description.
-      virtualPages: puzzles.puzzleIds.map((gameId) => ({
-        urlPathname: `help/${gameId}.html`,
-        data: { gameId },
+      // /help/<address>.html and rendered from the game's description.
+      virtualPages: gamePaths.map(({ id, path, address }) => ({
+        urlPathname: `help/${path}.html`,
+        data: { gameId: id, canonicalPathname: `help/${address}.html` },
       })),
       transforms: [
         withDescription,
@@ -420,7 +433,7 @@ function sitemapPlugin(canonicalBaseUrl: string | null) {
         // agreement check in `canonical-coverage` compares resources
         // rather than strings instead, which is the correct comparison
         // rather than a loosened one.
-        exclude: NOT_IN_SITEMAP,
+        exclude: [...NOT_IN_SITEMAP, ...FORMER_PATHS],
       })
     : undefined;
 }

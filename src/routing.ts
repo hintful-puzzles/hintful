@@ -1,11 +1,11 @@
-import { isPuzzle } from "./puzzle/main/catalog.ts";
+import { addressOf, gameAt } from "./puzzle/main/catalog.ts";
 
 const baseUrl = new URL(import.meta.env.BASE_URL, window.location.href);
 
 export const homePageUrl = () => new URL("", baseUrl);
 
 export interface PuzzleUrlParams {
-  puzzleId: string; // from path
+  puzzleId: string; // from path, which is the game's address
   puzzleParams?: string; // from type param
   puzzleGameId?: string; // from id param
   position?: string; // from at param (what is played on it: position-link.ts)
@@ -34,7 +34,7 @@ export const puzzlePageUrl = ({
   position,
   chosenParams,
 }: PuzzleUrlParams) => {
-  const url = new URL(`./${puzzleId}`, baseUrl);
+  const url = new URL(`./${addressOf(puzzleId)}`, baseUrl);
   url.search = Object.entries({
     type: puzzleParams,
     id: puzzleGameId,
@@ -47,7 +47,7 @@ export const puzzlePageUrl = ({
 };
 
 export const helpUrl = (puzzleId?: string) =>
-  new URL(puzzleId ? `help/${puzzleId}` : "help/", baseUrl);
+  new URL(puzzleId ? `help/${addressOf(puzzleId)}` : "help/", baseUrl);
 
 export const isHelpUrl = (href: string | URL): boolean =>
   relativePathname(href)?.startsWith("help") ?? false;
@@ -72,17 +72,17 @@ const relativePathname = (href: string | URL): string | null => {
 };
 
 export function parsePuzzleUrl(href?: string | URL): PuzzleUrlParams | null {
-  // Extract puzzleId from /:puzzleId
   const url = new URL(href ?? window.location.href, baseUrl);
   const path = relativePathname(url);
-  if (path === null || !isPuzzle(path)) {
+  const puzzleId = path === null ? null : gameAt(path);
+  if (puzzleId === null) {
     return null;
   }
 
   return {
-    // The url is /:puzzleId?type=:puzzleParams
+    // The url is /:address?type=:puzzleParams
     // (e.g., "/blackbox?type=w8h8m5M5")
-    puzzleId: path,
+    puzzleId,
     puzzleParams: url.searchParams.get("type") ?? undefined,
     puzzleGameId: url.searchParams.get("id") ?? undefined,
     position: url.searchParams.get("at") ?? undefined,

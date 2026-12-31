@@ -3,7 +3,7 @@
 game: seismic
 catalog:
   name: Seismic
-  aliases: [Hakyuu, Ripple Effect]
+  aliases: [Hakyuu, Ripple Effect, Suguru, Tectonic]
   description: Number placement puzzle
   objective: Place numbers in each area, spacing equal numbers far enough apart.
   collection: unreleased

@@ -33,7 +33,7 @@ is as it was: the example counts for nothing, and your timer waits for you.
 
 ## On-screen keyboard {#virtual-keyboard}
 
-Puzzles you solve by typing, such as Solo and Keen, show an on-screen keypad
+Puzzles you solve by typing, such as Sudoku and Calcudoku, show an on-screen keypad
 so they can be played by touch. A word puzzle's keypad is laid out like a
 keyboard, and its keys show what your guesses have found out about each
 letter, marked as the board marks it.
@@ -179,8 +179,8 @@ In puzzles with pencil marks, you choose how a hint writes them, under
   and reasons from the marks from then on.
 
 Each puzzle starts on whichever suits it better: puzzles that mostly fall to
-squares with one possibility left, such as Solo and Seismic, start on the first;
-puzzles where nearly every square ends up needing marks, such as Keen and Towers,
+squares with one possibility left, such as Sudoku and Seismic, start on the first;
+puzzles where nearly every square ends up needing marks, such as Calcudoku and Skyscrapers,
 start on the second. The hints teach the same deductions either way.
 
 ### When there's no hint to give {#hint-refusals}
@@ -243,7 +243,7 @@ number.
 
 The check also asks the puzzle's [hint](#hints) whether there is any way on from
 here. A position can be past saving without a single square being wrong: a peg
-in *Pegs* that nothing can reach again, a gem in *Inertia* the ball can never get
+in *Peg Solitaire* that nothing can reach again, a gem in *Inertia* the ball can never get
 back to, or entries that contradict each other with none of them provably wrong.
 When the hint would ask you to undo, the check says why in the hint's own words,
 marks what it is about where it can, and **doesn't save**, so your saved position
@@ -263,7 +263,7 @@ and names the first of them where it can tell which that was: you may have
 worked it all out, or guessed. It can also tell you that the
 move was correct but that nothing on the board forces it yet: a lucky guess, or a
 step you saw further ahead than the board shows. A mark the board had already
-settled, such as a cross beside a *Tracks* square that already has both its
+settled, such as a cross beside a *Train Tracks* square that already has both its
 rails, is said to be one the board already shows. The check marks
 nothing on the board for your move; it only says what it found. Crosses and ruled-out
 candidates count as moves. Adding a pencil note to a square's notes doesn't,
@@ -356,7 +356,7 @@ shows the board's size as it was dealt.
 Turning your device never changes a game you're in the middle of: the next new
 game fits the new shape. A few boards are always dealt the way you chose them,
 because turned they would be a different puzzle: in Same Game, for one, things
-fall downward, and some of Loopy's grid types become a different grid on their
+fall downward, and some of Slitherlink's grid types become a different grid on their
 side. A puzzle none of whose boards turn says why on its help page, under *Not
 in this game*. Square boards, like every Latin square, are the same either way
 round.
@@ -413,7 +413,7 @@ presses narrow rather than reset.
 It is ::mark-all:: **Fill marks** (or **Update marks** once there are some to
 narrow), with the puzzle's own controls beside its number keys. On a keyboard
 it is also the <kbd>M</kbd> key, on any board where M is not something you
-type: on a Solo grid of 22 numbers or a Group of 13 letters it is a value, and
+type: on a Sudoku grid of 22 numbers or a Group of 13 letters it is a value, and
 the button is the way to fill.
 
 It's a move like any other, so ::undo:: undoes it.
@@ -421,7 +421,7 @@ It's a move like any other, so ::undo:: undoes it.
 ## Writing notes on the board {#pencil-mode}
 
 Many puzzles let you note what you are still working out — the numbers that could
-go in a square, or in Loopy the corners and pairs of edges you have worked
+go in a square, or in Slitherlink the corners and pairs of edges you have worked
 something out about. Those notes go in through a **notes mode**, which is the same
 in every puzzle that has one:
 
@@ -481,10 +481,10 @@ board has a dozen fragments on it, the honest answer is that you trace them with
 your eye.
 
 Where a puzzle can answer that, **resting the mouse pointer on part of what you
-have drawn lights up everything connected to it**. Loopy does this: hover any
+have drawn lights up everything connected to it**. Slitherlink does this: hover any
 line and the whole run of lines it belongs to is highlighted, so you can see at a
 glance whether the two ends you are about to join are already the same piece —
-which, in Loopy, is the difference between finishing the loop and closing a
+which, in Slitherlink, is the difference between finishing the loop and closing a
 small one by mistake.
 
 Nothing depends on it: it shows you something the board already contains, faster
@@ -507,7 +507,7 @@ over* or a *New game* you are at move 0.
 board to how it started, and the timer to zero. Undo straight afterwards and
 your moves are back, where you left them, with the time they took; ::redo::
 redo starts over again. Starting over on a board you
-have played nothing on does nothing. (In Mines the board "as it started" is the
+have played nothing on does nothing. (In Minesweeper the board "as it started" is the
 one just after your first square opened, so you needn't remember where you
 began.)
 
@@ -560,7 +560,7 @@ remembers its own choice.
 
 The clock starts with your first move, not when the board is dealt, and it
 stops while the app is out of sight. Once you have solved the board, the time
-is final: undoing afterwards will not restart it. If you lose (in Mines, say),
+is final: undoing afterwards will not restart it. If you lose (in Minesweeper, say),
 the clock waits while the board stays lost and carries on if you undo.
 Starting over sets the clock back to zero, as it does the board, and the help
 the app gave goes with it; undoing the Start over brings both back with your

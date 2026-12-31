@@ -79,8 +79,8 @@ controls leave out SHALL be dimmed in its place.
 
 #### Scenario: Favorites on the map
 
-- **WHEN** a player whose one favorite is Solo presses Favorites with the map shown
-- **THEN** Solo keeps its color and every other puzzle is dimmed, none moved
+- **WHEN** a player whose one favorite is Sudoku presses Favorites with the map shown
+- **THEN** Sudoku keeps its color and every other puzzle is dimmed, none moved
 
 #### Scenario: A chip was pressed on the list
 
@@ -97,7 +97,7 @@ the box is empty. Choosing the map during a search SHALL empty the box.
 #### Scenario: A player searches from the map
 
 - **WHEN** a player types "sudoku" with the map shown, and then empties the box
-- **THEN** Solo is listed, and then the map is shown again
+- **THEN** Sudoku is listed, and then the map is shown again
 
 ### Requirement: A window too narrow for the map opens it on the families alone
 

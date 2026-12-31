@@ -53,6 +53,7 @@ help:
       says: "{outline half: half the squares} of {stripes row: a row} hold one piece and the rest the other, as in a column"
 catalog:
   name: Unruly
+  aliases: [Binary Puzzle, Binairo, Takuzu, Tohu-Wa-Vohu]
   description: Two-piece grid puzzle
   objective: Fill the grid with blocks and discs, avoiding runs of three.
   collection: original

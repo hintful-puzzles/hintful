@@ -18,4 +18,5 @@ HIDATO® is a registered trademark of DOO-BEE TOYS & GAMES LTD;
 KENKEN® is a registered trademark of KENKEN PUZZLE LLC;
 PICROSS® is a registered trademark of Nintendo of America Inc.; 
 SUDOKU X® is a registered trademark of Happy Hippos Developments LLC;
-and WORDLE® is a registered trademark of The New York Times Company.</small>
+and WORDLE® is a registered trademark of The New York Times Company.
+In Japan, SUDOKU is a registered trademark of Nikoli Co., Ltd.</small>

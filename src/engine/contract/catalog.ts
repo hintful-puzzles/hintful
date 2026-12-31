@@ -44,10 +44,10 @@ interface AnyEntry {
   /**
    * Other names this puzzle is widely known by, for search to match on.
    *
-   * A player hunts for the word they know a puzzle by, and this collection
-   * renames most of them: Sudoku is Solo, Nonogram is Pattern, Minesweeper is
-   * Mines. Without this the home screen's search box answers "no puzzle
-   * matches" to the single most likely first query anyone types.
+   * A player hunts for the word they know a puzzle by. A game takes the best
+   * known name that nobody holds as a trademark for games, so what is here is
+   * the names others know it by, any that is a trademark, and the ones it had
+   * in this app before.
    *
    * **A declaration a mechanism consumes, not a manifest** — search reads it,
    * nothing asserts a game's membership from it, and a game with no other name
@@ -68,7 +68,7 @@ interface AnyEntry {
    *
    * Not `aliases`, which are what a player types into search: plain
    * spellings, and names of the puzzle itself only. This names related
-   * puzzles too (Killer Sudoku beside Solo), and a search for one should not
+   * puzzles too (Killer Sudoku beside Sudoku), and a search for one should not
    * find the other.
    */
   similar?: string;

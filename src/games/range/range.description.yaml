@@ -3,7 +3,7 @@
 game: range
 catalog:
   name: Range
-  aliases: [Kurodoko]
+  aliases: [Kurodoko, Kuromasu]
   description: Visible-distance puzzle
   objective: Place black squares to limit the visible distance from each numbered cell.
   collection: original

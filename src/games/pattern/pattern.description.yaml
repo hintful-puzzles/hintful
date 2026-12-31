@@ -2,12 +2,12 @@
 
 game: pattern
 catalog:
-  name: Pattern
-  aliases: [Nonogram, Picross, Griddlers, Paint by Numbers]
+  name: Nonogram
+  aliases: [Pattern, Picross, Griddlers, Hanjie, Paint by Numbers]
   description: Pattern puzzle
   objective: Fill in the pattern in the grid, given only the lengths of runs of black squares.
   collection: original
-  similar: Nonograms, Picross®
+  similar: Picross®, Hanjie
 help:
   rules: |-
     Shade some of the squares in the grid, so that the numbers in each row

@@ -2,8 +2,8 @@
 
 game: tracks
 catalog:
-  name: Tracks
-  aliases: [Train Tracks]
+  name: Train Tracks
+  aliases: [Tracks]
   description: Path-finding railway track puzzle
   objective: Fill in the railway track according to the clues.
   collection: original
@@ -33,13 +33,13 @@ help:
     no track shows a cross, the same "ruled out" mark the other puzzles use, and
     an edge the track can't cross shows a smaller one.
   hints: |-
-    Because Tracks decides two different kinds of thing — whole squares, and
+    Because Train Tracks decides two different kinds of thing — whole squares, and
     the individual sides between them — the mark tells you which one it
     means.
 
     {{hint-marks}}
 
-    Half of most Tracks deductions is a clue rather than anything on the grid, so
+    Half of most Train Tracks deductions is a clue rather than anything on the grid, so
     a hint that counts a row or column stripes it, through its number.
 
     Every hint is a deduction you could have made from what is on the board, so it

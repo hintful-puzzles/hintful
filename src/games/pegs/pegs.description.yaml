@@ -2,12 +2,12 @@
 
 game: pegs
 catalog:
-  name: Pegs
-  aliases: [Peg Solitaire]
+  name: Peg Solitaire
+  aliases: [Pegs]
   description: Peg solitaire puzzle
   objective: Jump pegs over each other to remove all but one.
   collection: original
-  similar: Peg Solitaire (classic marble jumping puzzle)
+  similar: (classic marble jumping puzzle)
 help:
   rules: |-
     Jump one peg over another to remove the one you jumped over. Try to
@@ -25,11 +25,11 @@ help:
     Enter or Space on a peg to pick it up, then an arrow key to jump it in
     that direction; press Enter or Space again instead to put it back down.
   hints: |-
-    No jump in Pegs is forced by logic, so the hint searches for a line of
+    No jump in Peg Solitaire is forced by logic, so the hint searches for a line of
     jumps that leaves one peg and shows you its first jump. Alongside it, the
     hint compares that jump with the other jumps you could make, because
     telling a jump that can still finish from one that cannot is what winning
-    at Pegs takes.
+    at Peg Solitaire takes.
 
     {{hint-marks}}
 

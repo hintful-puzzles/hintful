@@ -133,8 +133,8 @@ describe("a file brought to a device with games of its own", () => {
     const brought = await file();
     expect((await replacedBy(brought)).sort()).toEqual([
       "Pearl: the game in progress",
-      "Solo: the last save",
-      "Solo: “Hard one”",
+      "Sudoku: the last save",
+      "Sudoku: “Hard one”",
       "Your preferences and favorites",
     ]);
     await bringIn(brought, null);

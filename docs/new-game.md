@@ -170,6 +170,15 @@ player browses it under is read off `freedom` and `produces`
 the player makes. A new family needs a second member
 (`catalog-families.test.ts`).
 
+**Its `name:` is the one most players know the puzzle by**, unless somebody holds
+that as a US or EU trademark for games: look it up first. Where only enthusiasts
+know that name, a plain word that says what the puzzle is about is clearer:
+Bridges, and not Hashi. Any other name goes in
+`aliases`, and one that is a trademark is marked ® in `similar`. Its address is
+computed from the name (`CatalogLookups.addressOf`), and its id opens it too. The
+id is what saves are kept by and never changes, so the guides and the code call a
+game by its id: Loopy is Slitherlink.
+
 **It is on the home screen's map by being there too**
 ([`map.ts`](../src/describe/catalog/map.ts)). Where it gives a capability its
 second game, `npm run describe` names the capability: give it a player's word

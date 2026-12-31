@@ -259,7 +259,8 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
   private renderCard(puzzleId: string, at: MapSpot) {
     const card = cardData(puzzleId);
     if (card === null) return nothing;
-    const lines = wrapped(card.name, 13);
+    // As many letters to a line as its cell has room for, at their usual width.
+    const lines = wrapped(card.name, Math.min(13, Math.floor(at.room / 10)));
     const top = at.y - 40 - (lines.length - 1) * 9;
     const left = at.x - ICON / 2;
     return svg`<a

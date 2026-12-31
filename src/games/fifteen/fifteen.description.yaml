@@ -2,8 +2,8 @@
 
 game: fifteen
 catalog:
-  name: Fifteen
-  aliases: [15 Puzzle, Sliding puzzle]
+  name: 15 Puzzle
+  aliases: [Fifteen, Sliding puzzle]
   description: Sliding block puzzle
   objective: Slide the tiles around to arrange them into order.
   collection: original
@@ -18,7 +18,7 @@ help:
     A tile anywhere in the hole's row or column can be clicked: it slides
     along with every tile between it and the hole.
   hints: |-
-    Nothing in Fifteen is forced by logic, so the hint plans a way to
+    Nothing in the 15 Puzzle is forced by logic, so the hint plans a way to
     finish from wherever you are and tells you what each slide is for.
 
     {{hint-marks}}

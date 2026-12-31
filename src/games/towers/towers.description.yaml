@@ -2,12 +2,11 @@
 
 game: towers
 catalog:
-  name: Towers
-  aliases: [Skyscrapers]
+  name: Skyscrapers
+  aliases: [Towers]
   description: Tower-placing Latin square puzzle
   objective: Complete the latin square of towers in accordance with the clues.
   collection: original
-  similar: Skyscrapers
 help:
   rules: |-
     Fill in the grid with towers whose heights range from 1 to the grid

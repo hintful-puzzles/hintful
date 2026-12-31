@@ -1,6 +1,11 @@
 import "./main.ts";
 
-import { navigateToHomePage, type PuzzleUrlParams, parsePuzzleUrl } from "./routing.ts";
+import {
+  navigateToHomePage,
+  type PuzzleUrlParams,
+  parsePuzzleUrl,
+  puzzlePageUrl,
+} from "./routing.ts";
 
 // Register components
 import "./screens/puzzle-screen.ts";
@@ -20,9 +25,12 @@ function initialize({
     throw new Error("Missing #app in puzzle page");
   }
 
-  if (puzzleParams || puzzleGameId || chosenParams) {
-    // Strip params we consume from the url
-    const url = new URL(window.location.href);
+  // An address the game had under another name becomes the one it has, and the
+  // params consumed here are stripped.
+  const url = new URL(window.location.href);
+  const { pathname } = puzzlePageUrl({ puzzleId });
+  if (url.pathname !== pathname || puzzleParams || puzzleGameId || chosenParams) {
+    url.pathname = pathname;
     url.searchParams.delete("type"); // puzzleParams
     url.searchParams.delete("id"); // puzzleGameId
     url.searchParams.delete("at"); // position

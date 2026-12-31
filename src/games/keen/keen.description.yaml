@@ -2,8 +2,8 @@
 
 game: keen
 catalog:
-  name: Keen
-  aliases: [KenKen, Mathdoku, Calcudoku]
+  name: Calcudoku
+  aliases: [Keen, KenKen, Mathdoku]
   description: Arithmetic Latin square puzzle
   objective: Complete the latin square in accordance with the arithmetic clues.
   collection: original

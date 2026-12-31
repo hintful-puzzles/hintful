@@ -3,6 +3,7 @@
 game: flip
 catalog:
   name: Flip
+  aliases: [Lights Out]
   description: Tile inversion puzzle
   objective: Flip groups of squares to light them all up at once.
   collection: original

@@ -3,6 +3,7 @@
 game: slide
 catalog:
   name: Slide
+  aliases: [Klotski]
   description: Sliding block puzzle
   objective: Slide the blocks to let the key block out.
   collection: original

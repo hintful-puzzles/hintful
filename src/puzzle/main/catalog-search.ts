@@ -5,8 +5,8 @@
  *
  * The haystack is deliberately wide — a **name, its other names, its one-line
  * description, its family and its objective** — because a puzzle search is a recall aid, not a
- * filter over structured data. Someone typing "sudoku" wants Solo, someone
- * typing "loop" wants Loopy and Pearl and Tracks, and someone typing "letters"
+ * filter over structured data. Someone typing "solo" wants Sudoku, someone
+ * typing "loop" wants Slitherlink and Pearl and Train Tracks, and someone typing "letters"
  * wants ABCD. Missing the game they meant costs far more than surfacing one
  * they did not.
  */

@@ -15,7 +15,7 @@
 
 import type { CatalogLookups } from "./catalog-lookups.ts";
 
-type Catalog = Pick<CatalogLookups, "cardIds" | "nameOf" | "similarTo">;
+type Catalog = Pick<CatalogLookups, "cardIds" | "nameOf" | "addressOf" | "similarTo">;
 
 const TABLE = /^\{\{puzzle-list\}\}$/m;
 export const NO_RIGHT_CLICK = "{{no-right-click-games}}";
@@ -23,11 +23,11 @@ export const NO_RIGHT_CLICK = "{{no-right-click-games}}";
 /** The table, as markdown. */
 function puzzleListMarkdown(catalog: Catalog): string {
   const rows = catalog.cardIds
-    .map((id) => ({ id, name: catalog.nameOf(id) }))
+    .map((id) => ({ id, name: catalog.nameOf(id), address: catalog.addressOf(id) }))
     .sort((a, b) => a.name.localeCompare(b.name, "en"))
     .map(
-      ({ id, name }) =>
-        `| [${name}](../${id}) | [help](${id}) | ${catalog.similarTo(id)} |`,
+      ({ id, name, address }) =>
+        `| [${name}](../${address}) | [help](${address}) | ${catalog.similarTo(id)} |`,
     );
   return [
     "| Puzzle | Instructions | Similar/related puzzles[\\*](#tm) |",

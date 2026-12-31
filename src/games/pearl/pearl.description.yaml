@@ -209,7 +209,7 @@ play:
     blackRunsOn: ", as must {fit: {ring: the next ringed edge | the next ringed edges} | {ring: the next one | the next ones}} straight on"
     whiteRunsOn: ", {fit: and so must {ring: the next ringed edge | the next ringed edges} | and {ring: the next edge | the next edges}} through a white pearl"
   stones: pearl
-  lattice: { kw: appearance, name: Puzzle appearance, choices: [Traditional, Loopy-style] }
+  lattice: { kw: appearance, name: Puzzle appearance, choices: [Traditional, Slitherlink-style] }
   boards: [6x6, 6x8, 8x8, 8x10, 10x10, 10x12]
   default: 8x8
   defaultTier: Normal

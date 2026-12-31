@@ -3,7 +3,7 @@
 game: boats
 catalog:
   name: Boats
-  aliases: [Battleships]
+  aliases: [Battleships, Bimaru]
   description: Boat-placing puzzle
   objective: Find the fleet in the grid.
   collection: unreleased

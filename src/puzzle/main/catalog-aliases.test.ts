@@ -1,10 +1,9 @@
 /**
  * **The names a player might search by.**
  *
- * This collection renames most of the puzzles it ships: Sudoku is Solo,
- * Nonogram is Pattern, Minesweeper is Mines, Slitherlink is Loopy. A search box
- * that reads only the names *this* project uses answers "no puzzle matches" to
- * the most likely first query anyone types.
+ * Many puzzles go by several names, and some had another in this app before:
+ * Sudoku was Solo. A search box that reads only the name a game has now answers
+ * "no puzzle matches" to a player who knows another.
  *
  * Aliases are therefore catalog data, and two things are checked about them.
  *
@@ -102,6 +101,8 @@ describe("catalog aliases", () => {
     // structural tests above cannot show.
     for (const [query, expected] of [
       ["sudoku", "solo"],
+      ["solo", "solo"],
+      ["loopy", "loopy"],
       ["minesweeper", "mines"],
       ["nonogram", "pattern"],
       ["slitherlink", "loopy"],

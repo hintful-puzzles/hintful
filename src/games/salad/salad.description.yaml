@@ -5,6 +5,7 @@
 game: salad
 catalog:
   name: Salad
+  aliases: [ABC End View, Number Ball]
   description: Pseudo-Latin square puzzle
   objective: Place each character once per row and column, leaving some empty.
   collection: unreleased

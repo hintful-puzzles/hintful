@@ -48,10 +48,12 @@ export class CatalogLookups {
     return Object.keys(this.catalog);
   }
 
-  /** The games with a card of their own, sorted: the order the home screen
+  /** The games with a card of their own, sorted by name: the order the home screen
    * and the menus use. */
   get cardIds(): readonly string[] {
-    return this.puzzleIds.filter((id) => this.cardOf(id) === id);
+    return this.puzzleIds
+      .filter((id) => this.cardOf(id) === id)
+      .sort((a, b) => this.nameOf(a).localeCompare(this.nameOf(b), "en"));
   }
 
   /** What the card game `id` is under says of it, or `null` for an id the
@@ -100,6 +102,23 @@ export class CatalogLookups {
     const ruleset = this.rulesetOf(id);
     return ruleset === null ? this.nameOf(id) : `${this.nameOf(id)}: ${ruleset.name}`;
   };
+
+  /** The path game `id` is at, its page and its help page alike: its name, in
+   * plain lowercase letters and digits. A game listed as a ruleset shares its
+   * card's name, so it is at its id. */
+  readonly addressOf = (id: string): string =>
+    this.cardOf(id) === id
+      ? this.nameOf(id)
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "")
+      : id;
+
+  /** The game at `address`, or `null`. A game is at its id as well, where a
+   * link made before it had its name still points. */
+  readonly gameAt = (address: string): string | null =>
+    this.isPuzzle(address)
+      ? address
+      : (this.puzzleIds.find((id) => this.addressOf(id) === address) ?? null);
 
   /** The other names game `id` is known by. */
   readonly aliasesOf = (id: string): readonly string[] =>
