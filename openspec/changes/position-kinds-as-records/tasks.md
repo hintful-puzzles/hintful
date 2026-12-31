@@ -1,6 +1,6 @@
 ## Next
 
-Task 4.1. No open questions.
+Section 5. No open questions.
 
 ## 1. Starts
 
@@ -21,7 +21,7 @@ Task 4.1. No open questions.
 
 ## 4. The compiler
 
-- [ ] 4.1 Split `compile-position-play.ts`; one table of ID segments.
+- [x] 4.1 Split `compile-position-play.ts`; one table of ID segments.
 
 ## 5. Close
 

@@ -12,19 +12,6 @@ import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { bareOf, body, bound, ofGrid, param } from "./compile-position-code.ts";
 import { journeysMove } from "./compile-position-hint.ts";
 import {
-  densityOf,
-  everyCellFrom,
-  freeValues,
-  gestureOf,
-  isBit,
-  type MoveBinders,
-  networkOf,
-  rollsOf,
-  sizesWritten,
-  type Turning,
-  tiersOf,
-} from "./compile-position-play.ts";
-import {
   CompileError,
   type Env,
   expect,
@@ -44,6 +31,18 @@ import {
 } from "./description.ts";
 import { type Expr, isName, isTree, parse, parseBinders, states } from "./expr.ts";
 import type { SettingOut } from "./fill/settings.ts";
+import {
+  densityOf,
+  everyCellFrom,
+  isBit,
+  type MoveBinders,
+  networkOf,
+  type Turning,
+} from "./position/board.ts";
+import { gestureOf } from "./position/gestures.ts";
+import { freeValues, sizesWritten } from "./position/id-values.ts";
+import { rollsOf } from "./position/ids.ts";
+import { tiersOf } from "./position/sizes.ts";
 
 const CELL: Sort = { k: "elem", e: "cell" };
 

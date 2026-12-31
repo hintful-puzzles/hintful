@@ -2588,8 +2588,10 @@ moves never listed).
   single cell, by a layer's `arranged: "1"` or `once`, so the compiler
   decides it from the description and never from a board. The rest of what
   the engine's position board reads (`play:`, `id:`) is its schema
-  description, compiled by
-  [`compile-position-play.ts`](../src/describe/compile-position-play.ts).
+  description, put together by
+  [`compile-position-play.ts`](../src/describe/compile-position-play.ts) of what
+  each module of [`position/`](../src/describe/position/) compiles; a kind of
+  ID segment is a line of the table in its `ids.ts`.
 - **A piece of several cells is the cells that hold its number, and it is
   taken whole** on a journey, a move that names where its first cell was and
   where it lands, and no route
@@ -3311,7 +3313,7 @@ moves never listed).
   the number of moves is the same however the board is played.
 - **A step on a board drawn as `pieces` or `paths` marks the sort named for
   their layer** (`block`), each mark a set of cells: a whole piece, or the floor
-  it goes to (`markedOn` in `compile-position-play.ts`).
+  it goes to (`markedOn` in `describe/position/draw.ts`).
 - **The finished board is read off `finish`, never stated again.** What
   reads it (`toggles`, `homing`, `slides`, `stages`, a scramble or a shuffle) needs one formula `forall c in cells: L(c) = t` for
   each layer a move assigns, its `t` reading no layer; the compiler refuses

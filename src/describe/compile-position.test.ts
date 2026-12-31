@@ -16,10 +16,11 @@ import tumblingYaml from "../engine/testing/fixtures/tumbling/tumbling.descripti
 import walkingYaml from "../engine/testing/fixtures/walking/walking.description.yaml?raw";
 import webbingYaml from "../engine/testing/fixtures/webbing/webbing.description.yaml?raw";
 import { compilePlanning } from "./compile-position.ts";
-import { markedOn, rollsOf } from "./compile-position-play.ts";
 import { CompileError } from "./compile-sorts.ts";
 import type { PlanningJson } from "./description.ts";
 import { loadDescriptionFile, treesOf, type Written } from "./load.ts";
+import { markedOn } from "./position/draw.ts";
+import { rollsOf } from "./position/ids.ts";
 import {
   CATALOG,
   checkListing,

@@ -18,17 +18,6 @@ import { WAIT } from "../engine/position/waits.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { bareOf, body, bound, ofGrid, param } from "./compile-position-code.ts";
 import {
-  carryingOf,
-  drawnMovers,
-  isArranged,
-  isBit,
-  type MoveBinders,
-  markedOn,
-  mayRepeat,
-  positionGives,
-  turningOf,
-} from "./compile-position-play.ts";
-import {
   BOOL,
   CompileError,
   type Env,
@@ -48,6 +37,16 @@ import {
   type Step,
 } from "./description.ts";
 import { children, conjuncts, type Expr, isName, isTree, nameOf } from "./expr.ts";
+import {
+  isArranged,
+  isBit,
+  type MoveBinders,
+  mayRepeat,
+  positionGives,
+  turningOf,
+} from "./position/board.ts";
+import { drawnMovers, markedOn } from "./position/draw.ts";
+import { carryingOf } from "./position/gestures.ts";
 
 /** Whether `e` reads a layer of the position, itself or through a
  * definition. */

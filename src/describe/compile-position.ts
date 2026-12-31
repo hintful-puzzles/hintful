@@ -23,14 +23,7 @@ import {
   waveSourceBlock,
 } from "./compile-position-deal.ts";
 import { finishedBlock, positionHintBlock } from "./compile-position-hint.ts";
-import {
-  hungBy,
-  type MoveBinders,
-  positionPlayBlock,
-  positionSettings,
-  positionWeighsBlock,
-  turningOf,
-} from "./compile-position-play.ts";
+import { positionPlayBlock, positionWeighsBlock } from "./compile-position-play.ts";
 import {
   CompileError,
   type Env,
@@ -54,6 +47,8 @@ import {
 import { type Binder, conjuncts, type Expr, isName, isTree } from "./expr.ts";
 import { sumTerms } from "./fill/menu.ts";
 import { type Noted, noted, readDefinitions } from "./notes.ts";
+import { hungBy, type MoveBinders, turningOf } from "./position/board.ts";
+import { positionSettings } from "./position/sizes.ts";
 
 const capitalized = (id: string): string => id[0].toUpperCase() + id.slice(1);
 

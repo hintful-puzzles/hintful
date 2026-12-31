@@ -51,6 +51,9 @@ const SEGMENT_KINDS = {
 
 const codec = segmentCodec<Encoding, Decoding>()(SEGMENT_KINDS);
 
+/** The key naming a segment kind, which its entries hold. */
+export type PositionSegmentKey = keyof typeof SEGMENT_KINDS;
+
 /** A segment of the desc: an entry of the description's `id:`. */
 export type PositionSegment = EntryIn<typeof SEGMENT_KINDS>;
 
