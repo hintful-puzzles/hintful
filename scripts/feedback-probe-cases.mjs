@@ -6384,6 +6384,7 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/game-hooks.ts",
+    testedVia: "src/engine/fill/game.ts",
     cases: [
       {
         within: "statusbarOf",
