@@ -57,10 +57,23 @@ export type DescriptionJson = Stated<
 
 type AnyPlayJson = NonNullable<Game["play"]>;
 
-/** A fill game's `play`, whose boards the schema holds to one list. */
-export type PlayJson = Omit<AnyPlayJson, "boards"> & {
-  boards?: Extract<AnyPlayJson["boards"], readonly string[]>;
-};
+/** A fill game's `play`. */
+export type PlayJson = AnyPlayJson;
+
+/** The keys of `play:` the preset menu is stated by, on any game. */
+const MENU_KEYS = [
+  "boards",
+  "default",
+  "defaultTier",
+  "boardTiers",
+  "boardSkips",
+  "boardNames",
+  "variants",
+  "more",
+] as const satisfies readonly (keyof AnyPlayJson)[];
+
+/** What states a preset menu. */
+export type MenuJson = Pick<AnyPlayJson, (typeof MENU_KEYS)[number]>;
 
 /** The keys of `play:` a planning game takes: `compile-position-play.ts`
  * refuses any other, as a fill mode's `MODE_TAKES` does. */
@@ -75,10 +88,8 @@ export const POSITION_PLAY_KEYS = [
   "noMistakes",
   "noTranspose",
   "waits",
-  "boards",
-  "boardTiers",
+  ...MENU_KEYS,
   "bounds",
-  "default",
   "hintMarks",
   "wrap",
 ] as const satisfies readonly (keyof AnyPlayJson)[];

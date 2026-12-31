@@ -362,8 +362,11 @@ A game names its boards as `Game.menu`, at least three and smallest first,
 and the engine writes each at every tier (`PresetBoards` in
 [`engine/contract/game.ts`](../src/engine/contract/game.ts) says `variants`,
 `title`, `more`, `tiers` and `skips`).
-A game states them as `play.boards`, `play.boardTiers` and
-`play.boardSkips`.
+A description of either family states them by the same keys of `play:`
+(`MENU_KEYS` in [`describe/description.ts`](../src/describe/description.ts)).
+A board's name there is its size and its settings and never a tier, which
+`boardTiers`, `boardSkips` and `defaultTier` state apart; `boardNames` gives
+one a name of its own.
 A test reads the menu through `leafPresets(game)` or `presetMenu(game)`,
 never a copy of its own, which stays green when the menu moves.
 

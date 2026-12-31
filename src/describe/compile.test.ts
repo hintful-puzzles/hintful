@@ -962,7 +962,7 @@ describe("what the fill board reads of a description", () => {
         return j;
       },
     );
-    expect(code).toContain('boards = [{"w":4,"h":4,"sizes":{"ruleset":1}}]');
+    expect(code).toContain('menu = {"boards":[{"w":4,"h":4,"sizes":{"ruleset":1}}]');
   });
 
   it("offers a choice at no tier a size its bounds say has none", () => {
@@ -2401,7 +2401,7 @@ describe("what the fill board reads of a description", () => {
       compileAdjacent((j) => {
         j.play.boardSkips = { "7x7": ["Hard"] };
       }),
-    ).toContain('"skips":[{"w":7,"h":7,"tiers":[3]}]');
+    ).toContain('{"w":7,"h":7,"tiers":[2,4],"skips":[3]}');
     expect(
       edited((j) => {
         j.play.boardSkips = { "7x7": ["Tricky"] };
@@ -2504,7 +2504,7 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/deal hide: numbers last, a clue at the board's fields/);
   });
 
-  it("refuses a fill game's size with no most, and a board that names a flag", () => {
+  it("refuses a fill game's size with no most, and a board of a letter no setting has", () => {
     const abcd = "src/games/abcd/abcd.description.yaml";
     type Sized = { settings: Record<string, { gives?: string; max?: number }> };
     expect(() =>
@@ -2513,18 +2513,17 @@ describe("what the fill board reads of a description", () => {
         return j;
       }),
     ).toThrow(/a fill game's size has a max/);
-    const turning = "src/engine/testing/fixtures/turning/turning.description.yaml";
-    type Flagged = {
-      settings: Record<string, { kind: string; gives?: string; letter: string }>;
-      play: { boards: string[] };
-    };
-    expect(() =>
-      compileEdited(turning, (j: Flagged) => {
-        const flag = Object.values(j.settings).find((s) => s.gives === "variation");
-        j.play.boards = [`4x4${flag?.letter}`];
+    const pairing = "src/engine/testing/fixtures/pairing/pairing.description.yaml";
+    const offering = (b: string) =>
+      compileEdited(pairing, (j: { play: { boards: string[] } }) => {
+        j.play.boards.push(b);
         return j;
-      }),
-    ).toThrow(/ is no choice's code/);
+      });
+    // A variation's letter is one, as the ID writes it.
+    expect(offering("8x8u")).toMatch(
+      /menu = \{"boards":\[[^\n]*\{"w":8,"h":8,"variations":\["unique"\]\}\]/,
+    );
+    expect(() => offering("8x8q")).toThrow(/8x8q: q is no choice's code/);
   });
 
   it("refuses a breach label of no statement, off a square, or of a text no number", () => {

@@ -1,6 +1,6 @@
 ## Next
 
-Task 5: take on `one-params-and-menu`. No open questions.
+Task 6, the two small items, then archive this. No open questions.
 
 ## 1. The compiler's output is checked
 
@@ -20,7 +20,7 @@ Task 5: take on `one-params-and-menu`. No open questions.
 
 ## 5. Params and menus
 
-- [ ] 5.1 `one-params-and-menu` archived
+- [x] 5.1 `one-params-and-menu` archived
 
 ## 6. In passing (read from code 2026-12-31; re-check first)
 

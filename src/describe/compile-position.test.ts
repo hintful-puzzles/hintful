@@ -1627,7 +1627,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       );
       const code = compile({ ...d, sizes: { w: { min: 2, max: 9 }, h: { min: 3 } } });
       expect(code).toContain('"size":{"w":{"min":2,"max":9},"h":{"min":3}}');
-      expect(code).toContain('"bounds":{"area":{"min":2,"max":48}}');
+      expect(code).toContain('"bounds":{"all":{"area":{"min":2,"max":48}},"tiers":[]}');
       expect(code).toContain('"none":{"letter":"u","words":"no limit"},"brief":true');
       expect(code).toContain('{"w":3,"h":3,"settings":{"most":-1}}');
       expect(code).not.toContain('"max":null');
@@ -3841,12 +3841,14 @@ describe("the position compiler refuses an ill-formed move", () => {
         ...loaded
       } = loadDescriptionFile(combiningYaml, "combining.description.yaml") as Planning;
       const { large: _large, ...settings } = loaded.settings ?? {};
+      // No tiers, so none to open at.
+      const { defaultTier: _tier, ...untiered } = loaded.play ?? {};
       // With no deck, the ID's values are bounded by their domain.
       const combining = {
         ...loaded,
         settings,
         position: { value: { domain: "range(0, 999999)" } },
-        play: { ...loaded.play, boards: ["6"], default: "6" },
+        play: { ...untiered, boards: ["6"], default: "6" },
       } as Planning;
       const play = combining.play as NonNullable<Planning["play"]>;
       type Pick = Extract<(typeof play.gestures)[string], { pick: readonly string[] }>;
@@ -4103,6 +4105,17 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
       });
 
+      it("offers boards after the grid, as a fill game does", () => {
+        const { play } = combining;
+        const out = compile({
+          ...combining,
+          play: { ...play, variants: [{ board: "6l2", tier: "Normal" }] },
+        } as Planning);
+        expect(out).toContain(
+          '"variants":[{"w":6,"h":1,"sizes":{"places":6},"settings":{"large":2},"variations":[],"diff":1}]',
+        );
+      });
+
       it.each<[string, Planning, string]>([
         [
           "two decks with no count",
@@ -4164,20 +4177,12 @@ describe("the position compiler refuses an ill-formed move", () => {
           "tiers: and the deal aims at no count by them",
         ],
         [
-          "a board of a tier there is not",
-          {
-            ...combining,
-            play: { ...combining.play, boards: ["6l1dh"] },
-          } as Planning,
-          "play boards: 6l1dh: h is no tier's letter",
-        ],
-        [
           "a board of the menu that names a tier",
           {
             ...combining,
             play: { ...combining.play, boards: ["6l1de"] },
           } as Planning,
-          "play boards: 6l1de names a tier, which boardTiers gives a board",
+          "l1de: d is no choice's code",
         ],
         [
           "the tiers of a board the menu has not",
@@ -4194,6 +4199,14 @@ describe("the position compiler refuses an ill-formed move", () => {
             play: { ...combining.play, boardTiers: { "6l1": ["Easy", "Hard"] } },
           } as Planning,
           "play boardTiers: Hard is no tier",
+        ],
+        [
+          "a default at a tier the menu does not offer it at",
+          {
+            ...combining,
+            play: { ...combining.play, boardTiers: { "6l1": ["Easy", "Easy"] } },
+          } as Planning,
+          "play defaultTier: the menu does not offer the default board at Normal",
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json)).toThrow(message);
@@ -4917,21 +4930,10 @@ describe("the position compiler refuses an ill-formed move", () => {
           expect(() => compile(d)).toThrow("id: network of shade");
         });
 
-        it("offers named lists smallest first, in the order of the lists", () => {
-          const boards = { easy: ["2x2", "3x3"], hard: ["2x2r", "3x3r"] };
-          const code = compile(played({ boards }));
-          const named = [...code.matchAll(/"w":(\d),[^}]*\},"named":"(\w+)"/g)];
-          expect(named.map(([, w, name]) => [w, name].join(" "))).toEqual([
-            "2 easy",
-            "2 hard",
-            "3 easy",
-            "3 hard",
-          ]);
-        });
-
-        it("names no board of the list called unnamed, and sorts it with the rest", () => {
-          const boards = { easy: ["3x3"], "(unnamed)": ["2x2r"], hard: ["2x2"] };
-          const code = compile(played({ boards }));
+        it("offers its boards as listed, each by its name where it has one", () => {
+          const code = compile(
+            played({ boards: ["2x2", "2x2r", "3x3"], boardNames: { "2x2r": "Hard" } }),
+          );
           const from = code.indexOf('"boards":[');
           const menu = code.slice(from, code.indexOf('"default":', from));
           const offered = [
@@ -4939,16 +4941,18 @@ describe("the position compiler refuses an ill-formed move", () => {
           ];
           expect(offered.map(([, w, name]) => `${w} ${name ?? "-"}`)).toEqual([
             "2 -",
-            "2 hard",
-            "3 easy",
+            "2 Hard",
+            "3 -",
           ]);
         });
 
-        it("refuses a board in two lists", () => {
-          const boards = { easy: ["2x2"], hard: ["3x3", "2x2"] };
-          expect(() => compile(played({ boards }))).toThrow(
+        it("refuses a board listed twice, and a name of one that is not listed", () => {
+          expect(() => compile(played({ boards: ["2x2", "3x3", "2x2"] }))).toThrow(
             "play boards: 2x2 is offered twice",
           );
+          expect(() =>
+            compile(played({ boards: ["2x2"], boardNames: { "3x3": "Large" } })),
+          ).toThrow("play boardNames: 3x3 is not in boards");
         });
       });
     });

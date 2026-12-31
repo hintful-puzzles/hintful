@@ -1,23 +1,17 @@
 /** A planning game's params: the grid's size, then the settings its
  * description gives, each a kind any board may have, read in any order. */
 
-import { DIFFICULTY_KW, difficultyItem, noSuchTier } from "../contract/difficulty.ts";
+import { DIFFICULTY_KW, difficultyItem } from "../contract/difficulty.ts";
 import type { ParamBounds, ParamConfigItem } from "../contract/game.ts";
+import { type StatedBoard, startParams } from "../game-id/board-menu.ts";
 import { dimensionParamConfig, parseConfigInt } from "../game-id/params.ts";
 import { choice, dims, paramsCodec, unusedLetter } from "../game-id/params-codec.ts";
-import {
-  beyond,
-  type SizeBounds,
-  type TierBounds,
-  tierless,
-} from "../game-id/settings/bounds.ts";
+import { type BoardBounds, boundsRefusal } from "../game-id/settings/bounds.ts";
 import { choiceOf, isChoice, leastWords } from "../game-id/settings/choice.ts";
 import { isNumber } from "../game-id/settings/number.ts";
 import {
   type BoardParams,
   gridSize,
-  type PresetSettings,
-  puzzleWords,
   type SettingContext,
   type SettingKind,
 } from "../game-id/settings/setting.ts";
@@ -36,22 +30,6 @@ import {
   turns,
 } from "./tiling.ts";
 
-/** A board the menu offers: its size, and the settings it names. */
-export interface PositionPreset extends PresetSettings {
-  readonly w: number;
-  readonly h: number;
-  /** The variations it has on, where it has any. */
-  readonly variations?: readonly string[];
-  /** What the menu calls it after its size, where its settings do not. */
-  readonly named?: string;
-  /** The default board's tier's index, where the game has tiers and it is not
-   * the first. */
-  readonly diff?: number;
-  /** The first and last tier the menu offers it at, where that is not every
-   * one. */
-  readonly tiers?: readonly [first: number, last: number];
-}
-
 /** What the params are made from. */
 export interface PositionParams {
   /** The range of the width, and of the height; or the sizes each side is the
@@ -64,17 +42,15 @@ export interface PositionParams {
         readonly sum: { readonly w: readonly string[]; readonly h: readonly string[] };
       }
     | ListSize;
-  /** What the sides alone cannot say of a board: the most squares it may
-   * have, where that is fewer than any game's, or the least. */
-  readonly bounds?: SizeBounds;
-  /** Bounds a board is held to where it is dealt alone: a game ID outside
-   * them loads, as one upstream's generator wrote may. */
-  readonly dealt?: SizeBounds;
+  /** What the sides alone cannot say of a board, and of a board of a tier:
+   * the most squares it may have, where that is fewer than any game's, or the
+   * least. */
+  readonly bounds?: BoardBounds;
   readonly settings: readonly Setting[];
-  readonly default: PositionPreset;
+  readonly default: StatedBoard;
   /** The menu's boards: a tiled board's name says its sides only where its
    * choice's board here has others. */
-  readonly boards?: readonly PositionPreset[];
+  readonly boards?: readonly StatedBoard[];
   /** Letters older params write for a setting the game has no field for:
    * read in any order, changing nothing, and never written. */
   readonly unused?: readonly string[];
@@ -86,9 +62,6 @@ export interface PositionParams {
     /** What the Custom form says of the tiers. */
     readonly doc: string;
   };
-  /** What a board of a tier is held to, where the deal has none of it at some
-   * sizes. */
-  readonly tierBounds?: readonly TierBounds[];
 }
 
 /** A board whose cells are a list, not a grid's (Numgame's places): the size
@@ -273,16 +246,9 @@ function settle(sh: Shape, p: BoardParams): void {
 }
 
 /** The params of a menu's board. */
-function paramsOf(sh: Shape, board: PositionPreset): BoardParams {
-  const { w, h, variations } = board;
+function paramsOf(sh: Shape, board: StatedBoard): BoardParams {
   const { tiles } = sh;
-  const p: BoardParams = {
-    w,
-    h,
-    diff: board.diff ?? 0,
-    ...(variations === undefined ? {} : { variations }),
-  };
-  for (const s of sh.settings) kindOf(s).start(s, p, board);
+  const p = startParams(sh.settings, kindOf, board);
   // A tiling's sides are sizes no setting gives.
   if (tiles !== null)
     p.sizes = {
@@ -384,9 +350,9 @@ function paramConfigOf(sh: Shape): ParamConfigItem<BoardParams>[] {
           doc: `Size of the grid in squares.${leastWords(rulesetChoices(cx.deal))}`,
           bounds: size.w,
           heightBounds: size.h,
-          ...(play.bounds?.area?.max === undefined
+          ...(play.bounds?.all.area?.max === undefined
             ? {}
-            : { maxArea: play.bounds.area.max }),
+            : { maxArea: play.bounds.all.area.max }),
         })),
     ...(tiers === null
       ? []
@@ -451,14 +417,7 @@ function paramsRefusal(sh: Shape, p: BoardParams, full: boolean): string | null 
   // The deal's room, on a board that is one.
   const short = room?.refusal(p) ?? null;
   if (short !== null) return `The grid is too small to place ${short}.`;
-  const outside =
-    (play.bounds === undefined ? null : beyond(play.bounds, p)) ??
-    (full && play.dealt !== undefined ? beyond(play.dealt, p) : null);
-  if (outside !== null) return `${outside}.`;
-  // Only a full ID names a tier.
-  if (full && sh.tiers !== null && tierless(play.tierBounds ?? [], p))
-    return noSuchTier(puzzleWords(cx, p), sh.tiers.names[p.diff]);
-  return null;
+  return boundsRefusal(play.bounds ?? null, p, full, cx);
 }
 
 export function positionParams(play: PositionParams, room: DealRoom | null = null) {
@@ -468,7 +427,7 @@ export function positionParams(play: PositionParams, room: DealRoom | null = nul
   const paramConfig = paramConfigOf(sh);
   const codec = codecOf(sh, paramConfig, defaultParams);
   return {
-    paramsOf: (board: PositionPreset): BoardParams => paramsOf(sh, board),
+    paramsOf: (board: StatedBoard): BoardParams => paramsOf(sh, board),
     defaultParams,
     paramConfig,
     encodeParams: codec.encodeParams,

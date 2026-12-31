@@ -3,9 +3,9 @@
 import { MODE_TAKES, type ModeName, modesKeyed } from "../../engine/fill/mode-keys.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { DescriptionJson, PlayJson } from "../description.ts";
+import { tiledBy } from "../settings/setting.ts";
 import { checkBands } from "./bands.ts";
 import { checkLamps } from "./lamps.ts";
-import { tiledBy } from "./settings.ts";
 
 /** The keys each mode takes, held to be keys `play:` has. */
 const TAKES: Readonly<Record<ModeName, readonly (keyof PlayJson)[]>> = MODE_TAKES;

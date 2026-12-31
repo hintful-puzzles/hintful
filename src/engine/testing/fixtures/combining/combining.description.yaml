@@ -146,7 +146,8 @@ play:
   draw:
     - { cards: value, sort: number, row: 3, target: target }
   boards: ["6l1", "6l2"]
-  default: "6l1dn"
+  default: "6l1"
+  defaultTier: Normal
   noMistakes: Any combination that still leaves the target within reach is fine.
   hintMarks:
     ring: the two numbers to combine, and the operator to combine them with.

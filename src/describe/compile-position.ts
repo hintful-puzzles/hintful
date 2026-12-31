@@ -45,10 +45,10 @@ import {
   stepsOf,
 } from "./description.ts";
 import { type Binder, conjuncts, type Expr, isName, isTree } from "./expr.ts";
-import { sumTerms } from "./fill/menu.ts";
 import { type Noted, noted, readDefinitions } from "./notes.ts";
 import { hungBy, type MoveBinders, turningOf } from "./position/board.ts";
 import { positionSettings } from "./position/sizes.ts";
+import { sumTerms } from "./settings/board-names.ts";
 
 const capitalized = (id: string): string => id[0].toUpperCase() + id.slice(1);
 

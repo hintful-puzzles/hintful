@@ -30,7 +30,6 @@ import {
   type RelationSourceJson,
 } from "./description.ts";
 import { type Expr, isName, isTree, parse, parseBinders, states } from "./expr.ts";
-import type { SettingOut } from "./fill/settings.ts";
 import {
   densityOf,
   everyCellFrom,
@@ -43,6 +42,7 @@ import { gestureOf } from "./position/gestures.ts";
 import { freeValues, sizesWritten } from "./position/id-values.ts";
 import { rollsOf } from "./position/ids.ts";
 import { tiersOf } from "./position/sizes.ts";
+import type { SettingOut } from "./settings/setting.ts";
 
 const CELL: Sort = { k: "elem", e: "cell" };
 

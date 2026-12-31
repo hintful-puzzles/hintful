@@ -42,7 +42,7 @@ const BOARDS: readonly Board[] = Object.entries(modules)
   .sort(([a], [b]) => Number(a.includes("/games/")) - Number(b.includes("/games/")))
   .flatMap(([path, compiled]) => {
     const module = compiled as unknown as BornModule;
-    if (!("answerSort" in compiled) || !("boards" in compiled)) return [];
+    if (!("answerSort" in compiled) || !("menu" in compiled)) return [];
     const id = path.split("/").at(-2) as string;
     const text = Object.entries(texts).find(([p]) =>
       p.endsWith(`/${id}/${id}.description.yaml`),

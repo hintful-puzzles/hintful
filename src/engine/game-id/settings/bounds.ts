@@ -1,7 +1,8 @@
 /** Bounds on a board's size: what the sizes alone cannot say of it, each
  * told in a sentence. */
 
-import type { BoardParams } from "./setting.ts";
+import { noSuchTier } from "../../contract/difficulty.ts";
+import { type BoardParams, puzzleWords, type SettingContext } from "./setting.ts";
 
 type Bound = { readonly min?: number; readonly max?: number };
 
@@ -22,6 +23,9 @@ export interface SizeBounds {
  * the tier's index. */
 export interface BoardBounds {
   readonly all: SizeBounds;
+  /** Bounds a board is held to where it is dealt alone: a game ID outside
+   * them loads, as one upstream's generator wrote may. */
+  readonly dealt?: SizeBounds;
   readonly tiers: readonly TierBounds[];
 }
 
@@ -70,7 +74,7 @@ export const within = (bounds: SizeBounds, p: BoardParams): boolean =>
   beyond(bounds, p) === null;
 
 /** Whether board `p` is past a bound of its own tier's. */
-export const tierless = (tiers: readonly TierBounds[], p: BoardParams): boolean =>
+const tierless = (tiers: readonly TierBounds[], p: BoardParams): boolean =>
   tiers.some(({ tier, ...b }) => tier === p.diff && !within(b, p));
 
 /** What a board `p` past one of `bounds` is told, without its full stop, or
@@ -85,5 +89,24 @@ export function beyond(bounds: SizeBounds, p: BoardParams): string | null {
     if (b.min !== undefined && n < b.min) return `${m.below} ${b.min}`;
     if (b.max !== undefined && n > b.max) return `${m.above} ${b.max}`;
   }
+  return null;
+}
+
+/** Why board `p` is refused by its game's bounds, or `null`: by any board's,
+ * then, of a `full` ID, whose board is to be dealt at the tier it names, by a
+ * dealt board's and its tier's. */
+export function boundsRefusal(
+  bounds: BoardBounds | null,
+  p: BoardParams,
+  full: boolean,
+  cx: SettingContext,
+): string | null {
+  if (bounds === null) return null;
+  const { all, dealt, tiers } = bounds;
+  const outside =
+    beyond(all, p) ?? (full && dealt !== undefined ? beyond(dealt, p) : null);
+  if (outside !== null) return `${outside}.`;
+  if (full && tierless(tiers, p))
+    return noSuchTier(puzzleWords(cx, p), cx.tiers[p.diff]);
   return null;
 }

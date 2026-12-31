@@ -1,27 +1,19 @@
 /**
- * A planning game's settings, its board's size, and its menu of boards and
- * tiers.
+ * A planning game's settings, its board's size, and its tiers.
  */
 
 import { MAX_BOARD_AREA } from "../../engine/game-id/params.ts";
 import type { ListSize } from "../../engine/position/params.ts";
 import { SOLID_TILINGS } from "../../engine/position/tiling.ts";
 import { CompileError, type Env } from "../compile-sorts.ts";
-import {
-  type PlanningJson,
-  type PositionPlayJson,
-  piecesStarts,
-} from "../description.ts";
+import { type PlanningJson, piecesStarts } from "../description.ts";
 import { type Expr, equalTrees, nameOf, parse } from "../expr.ts";
-import { Letters } from "../fill/letters.ts";
-import { sizeOf, sumTerms } from "../fill/menu.ts";
-import { numberOut } from "../fill/number-setting.ts";
-import {
-  choiceOut,
-  flagOut,
-  type SettingOut,
-  type SettingsJson,
-} from "../fill/settings.ts";
+import { sumTerms } from "../settings/board-names.ts";
+import { choiceOut } from "../settings/choice.ts";
+import { flagOut } from "../settings/flag.ts";
+import { Letters } from "../settings/letters.ts";
+import { numberOut } from "../settings/number.ts";
+import type { SettingOut, SettingsJson } from "../settings/setting.ts";
 import { sizesWritten } from "./id-values.ts";
 
 /** Whether a planning game's deal reads setting `id`: the limit it carves to, how
@@ -93,36 +85,19 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
 }
 
 /** What a setting or a menu's board reads of `json`. */
-const boardJson = ({
+export const boardJson = ({
   sizes,
   space,
   settings,
   variations,
-}: PlanningJson): SettingsJson => ({
+  tiers,
+}: PlanningJson): SettingsJson & { readonly tiers?: readonly string[] } => ({
   sizes,
   space,
   ...(variations === undefined ? {} : { variations }),
   ...(settings === undefined ? {} : { settings }),
+  ...(tiers === undefined ? {} : { tiers }),
 });
-
-/** The list among a menu's lists by name whose boards its settings alone
- * name. */
-const UNNAMED = "(unnamed)";
-
-/** The boards a menu offers, each with the name of its list, or `null` where
- * its list has none. A board in two lists is refused. */
-export function offeredBoards(
-  boards: NonNullable<PositionPlayJson["boards"]>,
-): { readonly board: string; readonly named: string | null }[] {
-  if (Array.isArray(boards)) return boards.map((board) => ({ board, named: null }));
-  const offered = Object.entries(boards).flatMap(([named, list]) =>
-    list.map((board) => ({ board, named: named === UNNAMED ? null : named })),
-  );
-  for (const [i, { board }] of offered.entries())
-    if (offered.findIndex((o) => o.board === board) !== i)
-      throw new CompileError(`play boards: ${board} is offered twice`);
-  return offered;
-}
 
 /**
  * The grid's width and height as sums of sizes, where each is one: the sizes
@@ -206,20 +181,6 @@ export function tiersOf(json: PlanningJson): {
   return { names, letters, doc };
 }
 
-/** Board `b` of a menu as its params write it, its tier `d` and a letter
- * taken out, and that tier's index, the first where it names none. */
-function boardTier(
-  b: string,
-  tiers: ReturnType<typeof tiersOf>,
-): { readonly board: string; readonly diff: number } {
-  const m = tiers === null ? null : /d([a-z])(?![0-9])/.exec(b);
-  if (tiers === null || m === null) return { board: b, diff: 0 };
-  const diff = tiers.letters.indexOf(m[1]);
-  if (diff < 0)
-    throw new CompileError(`play boards: ${b}: ${m[1]} is no tier's letter`);
-  return { board: b.slice(0, m.index) + b.slice(m.index + 2), diff };
-}
-
 /** Size `n`'s one value, where its least and most are one. */
 const fixedLength = (json: PlanningJson, n: string): number | null => {
   const { min, max } = json.sizes[n];
@@ -290,65 +251,6 @@ function listSize(cells: string, json: PlanningJson): ListSize {
       area: { min, max: Math.min(max ?? MAX_BOARD_AREA, MAX_BOARD_AREA) },
     },
   };
-}
-
-/** The menu's boards, each with the tiers it is offered at where `boardTiers`
- * says, and the default board at its tier. */
-export function boardFields(
-  json: PlanningJson,
-  boards: NonNullable<NonNullable<PlanningJson["play"]>["boards"]>,
-  byDefault: string | null,
-  offered: ReturnType<typeof offeredBoards>,
-  tiers: ReturnType<typeof tiersOf>,
-) {
-  const sized = sizeOf(boardJson(json), true);
-  const boardOf = (b: string) => {
-    const { board, diff } = boardTier(b, tiers);
-    return { ...sized(board), ...(diff === 0 ? {} : { diff }) };
-  };
-  const spans = json.play?.boardTiers ?? {};
-  for (const b of Object.keys(spans))
-    if (!offered.some(({ board }) => board === b))
-      throw new CompileError(`play boardTiers: ${b} is not in boards`);
-  const spanOf = (b: string) => {
-    const span = spans[b]?.map((name) => {
-      const tier = tiers?.names.indexOf(name) ?? -1;
-      if (tier < 0) throw new CompileError(`play boardTiers: ${name} is no tier`);
-      return tier;
-    });
-    return span === undefined ? {} : { tiers: span };
-  };
-  return {
-    boards: offered
-      .map(({ board, named }) => ({
-        ...sized(board),
-        ...spanOf(board),
-        ...(named === null ? {} : { named }),
-      }))
-      // Lists by name are offered smallest first, and those of one size in
-      // the order of their lists.
-      .sort((a, b) => (Array.isArray(boards) ? 0 : a.w * a.h - b.w * b.h)),
-    default: boardOf(byDefault ?? offered[0]?.board ?? ""),
-  };
-}
-
-/** Refuses a menu whose boards name tiers, or that has not the default. */
-export function checkMenu(
-  offered: ReturnType<typeof offeredBoards>,
-  byDefault: string | null,
-  tiers: ReturnType<typeof tiersOf>,
-): void {
-  for (const { board } of offered)
-    if (boardTier(board, tiers).board !== board)
-      throw new CompileError(
-        `play boards: ${board} names a tier, which boardTiers gives a board`,
-      );
-  // The default names its tier, a board of the menu does not.
-  if (
-    byDefault !== null &&
-    !offered.some(({ board }) => board === boardTier(byDefault, tiers).board)
-  )
-    throw new CompileError(`play default: ${byDefault} is not in boards`);
 }
 
 /** The size of a planning game's board: its list, its grid's sums, or its

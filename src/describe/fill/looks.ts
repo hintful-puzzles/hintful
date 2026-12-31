@@ -7,14 +7,6 @@ import { PAINTERS, type Painter } from "../../engine/render/pieces/index.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { PlayJson } from "../description.ts";
 
-/** Refuses an alphabet (`letters`, a string) that draws two values alike:
- * a letter of either case types one value. */
-export function checkAlphabet(at: string, letters?: true | string): void {
-  if (typeof letters !== "string") return;
-  if (new Set(letters.toUpperCase()).size !== letters.length)
-    throw new CompileError(`${at}: letters ${letters} draws two values alike`);
-}
-
 /** Refuses pictures (`numbers.pictures`) a board cannot draw: a painter no
  * description may name; values painted that are not 1 up, or not those
  * named, or an alphabet

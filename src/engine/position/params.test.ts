@@ -26,7 +26,7 @@ const limit = {
 
 const play: PositionParams = {
   size: { w: { min: 5, max: 251 }, h: { min: 4 } },
-  bounds: { area: { max: 48 }, sum: { min: 10 } },
+  bounds: { all: { area: { max: 48 }, sum: { min: 10 } }, tiers: [] },
   settings: [limit],
   default: { w: 6, h: 7, settings: { limit: 25 } },
 };

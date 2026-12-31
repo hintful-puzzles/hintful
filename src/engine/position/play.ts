@@ -5,15 +5,16 @@
  */
 
 import type { HintMarkLegend } from "../contract/game.ts";
+import type { StatedMenu } from "../game-id/board-menu.ts";
 import type { PositionSegment } from "./desc.ts";
 import type { PositionDraw } from "./drawings/registry.ts";
 import type { PositionGesture } from "./gestures/registry.ts";
-import type { PositionParams, PositionPreset } from "./params.ts";
+import type { PositionParams } from "./params.ts";
 import type { Rolls } from "./rolls.ts";
 
 /** A planning game's `play:`, as its compiled module exports it. */
-export interface PositionPlay extends PositionParams {
-  readonly boards: readonly PositionPreset[];
+export interface PositionPlay extends PositionParams, StatedMenu {
+  readonly boards: StatedMenu["boards"];
   readonly gesture: PositionGesture;
   readonly draw: PositionDraw;
   /** Why no move can be a mistake, in a game whose player marks nothing. */

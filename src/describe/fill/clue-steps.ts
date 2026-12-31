@@ -21,7 +21,8 @@ import {
   oneKindOf,
 } from "../description.ts";
 import { type Expr, isTree } from "../expr.ts";
-import { answerEnv, param, tierIndex } from "./emit.ts";
+import { tierIndex } from "../settings/tiers.ts";
+import { answerEnv, param } from "./emit.ts";
 import { dealFlag, type SettingOut } from "./settings.ts";
 
 /** `deal.latin`: a kind on every cell the deal numbers as a Latin square

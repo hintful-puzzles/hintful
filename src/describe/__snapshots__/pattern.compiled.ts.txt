@@ -229,12 +229,8 @@ export const lineClues = [] as const;
 /** The list kinds at lines, each list drawn stacked before its line's start. */
 export const lineLists = ["runs"] as const;
 
-/** The preset menu's sizes, smallest first; the first is the default. */
-export const boards = [{"w":10,"h":10},{"w":10,"h":15},{"w":15,"h":15},{"w":20,"h":25},{"w":30,"h":30}] as const;
-
-/** The preset menu beside its grid: the default board, the tiers a board
- * stops at, and the variant boards. */
-export const menu = {"default":{"w":15,"h":15},"tiers":[],"variants":[]} as const;
+/** The preset menu: its boards, smallest first, and the one it opens on. */
+export const menu = {"boards":[{"w":10,"h":10},{"w":10,"h":15},{"w":15,"h":15},{"w":20,"h":25},{"w":30,"h":30}],"default":{"w":15,"h":15}} as const;
 
 /** What the sizes alone cannot say of a board, and of a board of a tier. */
 export const bounds = {"all":{},"tiers":[{"tier":1,"shorter":{"min":2},"longer":{"min":4}}]} as const;

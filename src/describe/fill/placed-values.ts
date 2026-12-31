@@ -6,7 +6,8 @@ import { EDGE_VALUE_PAINTERS } from "../../engine/render/pieces/edge-value.ts";
 import { CompileError, type Env } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 import { states } from "../expr.ts";
-import { checkAlphabet, checkPictures } from "./looks.ts";
+import { checkAlphabet } from "../settings/choice.ts";
+import { checkPictures } from "./looks.ts";
 import { checkPegs, probesRows } from "./row-score.ts";
 import { partBound } from "./values.ts";
 

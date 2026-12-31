@@ -89,6 +89,7 @@ boards and compiler are built from.
 | – `params.ts` — param-string decoding + config helpers |
 | – `param-label.ts` — the one label of a params set |
 | – `preset-grid.ts` — the preset menu, built from a game's boards |
+| – `board-menu.ts` — the menu a description states |
 | – `ruleset.ts` — the puzzles a game plays on one board |
 | – `only.ts` — what one setting leaves of the others |
 | – `config-narrowing.ts` — what a form offers of a narrowed field |
@@ -915,7 +916,18 @@ every tier of its difficulty item, then one board for each modifier or
 kind, then the `more` section. `presetMenu` (`param-label.ts`) calls it;
 a game never does. `MENU_SECTION_LINES` is the most lines a section holds. `preset-menu-shape.test.ts` holds the shape for every game.
 Choosing the boards: [`mechanics.md`](./mechanics.md) § "The preset menu is
-a grid". Exemplar: `src/engine/fill/game-id.ts`.
+a grid". A born game's comes from `board-menu.ts`.
+
+### `board-menu.ts` — the menu a description states
+
+`StatedMenu` is a compiled module's menu, `presetBoards` the `Game.menu` it
+is, and `startParams` a stated board's params; `boundsRefusal`
+(`settings/bounds.ts`) is the bounds' part of `validateParams`. Both
+families call them. **Each family orders its own params string, Custom
+fields and refusals before the bounds**: a fill game writes its tier between
+its settings and a planning game writes it last, and the check that a refusal
+is a sentence follows a call by its name, so one shared function handed the
+families' refusals as callbacks could not be read.
 
 ### `ruleset.ts` — the puzzles a game plays on one board
 
@@ -2053,7 +2065,7 @@ grammar. What a game's module holds for these is the compiler's
 `describe/compile-fill.ts`, which writes its parts in their order, each
 concept a module of `describe/fill/`; a segment kind the compiler reads is
 a line of `fill/id-checks.ts`'s `SEGMENTS`, keyed as `desc.ts`'s, and a
-params letter is claimed in `fill/letters.ts`. A new concept is a new
+params letter is claimed in `describe/settings/letters.ts`. A new concept is a new
 module.
 `hint.ts` is the hint, `describedFiringHint`'s hooks read off the board,
 the walk begun at the lowest tier that finishes the board as dealt; a step

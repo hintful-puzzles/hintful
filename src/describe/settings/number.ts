@@ -4,10 +4,10 @@
 import { CompileError, type Env } from "../compile-sorts.ts";
 import type { SettingJson } from "../description.ts";
 import { isName, nameOf, states } from "../expr.ts";
-import { tierIndex } from "./emit.ts";
+import { fieldOf, letterOf } from "./fields.ts";
 import type { Letters } from "./letters.ts";
-import { fieldOf, letterOf } from "./setting-fields.ts";
-import type { SettingOut, SettingsJson } from "./settings.ts";
+import type { SettingOut, SettingsJson } from "./setting.ts";
+import { tierIndex } from "./tiers.ts";
 
 /** A number: a size, within the size's range, or the deal's. */
 export function numberOut(

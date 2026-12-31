@@ -224,10 +224,17 @@ play:
     slide: { line: L, to: t, by: k }
   draw:
     - { network: tile, sort: tile, count: Active }
-  boards:
-    easy: [3x3b1, 4x4b1, 4x6b1]
-    medium: [3x3, 4x4, 4x6]
-    hard: [3x3w, 4x4w, 4x6w]
+  boards: [3x3b1, 3x3, 3x3w, 4x4b1, 4x4, 4x4w, 4x6b1, 4x6, 4x6w]
+  boardNames:
+    3x3b1: 3x3 easy
+    3x3: 3x3 medium
+    3x3w: 3x3 hard
+    4x4b1: 4x4 easy
+    4x4: 4x4 medium
+    4x4w: 4x4 hard
+    4x6b1: 4x6 easy
+    4x6: 4x6 medium
+    4x6w: 4x6 hard
   default: 3x3b1
   noMistakes: >-
     Every arrangement of the tiles is a step on the way to the answer, so no

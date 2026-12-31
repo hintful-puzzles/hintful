@@ -1,17 +1,16 @@
 /**
- * The preset menu of a fill game (`engine/fill/game.ts`'s presets): its boards, as
- * their params write them, the default and the tiers each stops at, the
- * variant boards, and the bounds the sizes alone cannot say.
+ * A board as a description names it (`play.boards`), read: its size, then each
+ * setting it names after it, as its params write them. A tier is no part of a
+ * board's name (`play.defaultTier`, `play.boardTiers`).
  */
 
 import { NONE } from "../../engine/game-id/settings/number.ts";
 import { SOLID_TILINGS, tilingArea } from "../../engine/position/tiling.ts";
 import { CompileError } from "../compile-sorts.ts";
-import type { DescriptionJson, PlayJson, SettingJson } from "../description.ts";
+import type { SettingJson } from "../description.ts";
 import type { Expr } from "../expr.ts";
-import { present } from "./emit.ts";
-import { blocksOf } from "./partitions.ts";
-import type { SettingsJson } from "./settings.ts";
+import { blocksOf } from "./blocks.ts";
+import type { SettingsJson } from "./setting.ts";
 
 /** The sizes a side of the grid is the sum of, or `null` where it is anything
  * else. */
@@ -59,7 +58,7 @@ function spanBoard(
   s: { readonly letter?: string },
   grid: { readonly w: Expr; readonly h: Expr },
   b: string,
-): MenuBoard {
+): NamedBoard {
   const m = /^(\d+)([a-z]?)$/.exec(b);
   if (m === null || (m[2] !== "" && m[2] !== s.letter))
     throw new CompileError(`play boards: ${b} is not ${id} and its letter`);
@@ -70,7 +69,7 @@ function spanBoard(
 }
 
 /** A menu's board: its sides, and the sizes, settings and variations it names. */
-interface MenuBoard {
+export interface NamedBoard {
   w: number;
   h: number;
   sizes?: Record<string, number>;
@@ -86,8 +85,8 @@ function listBoard(
   json: SettingsJson,
   cells: string,
   b: string,
-  read: (b: string) => MenuBoard,
-): MenuBoard {
+  read: (b: string) => NamedBoard,
+): NamedBoard {
   const range = json.sizes[cells];
   if (json.space.tiles !== undefined) return tiledBoard(json, cells, b, read);
   const bare = Object.entries(json.settings ?? {}).find(([, s]) => s.letter === "");
@@ -111,8 +110,8 @@ function tiledBoard(
   json: SettingsJson,
   cells: string,
   b: string,
-  read: (b: string) => MenuBoard,
-): MenuBoard {
+  read: (b: string) => NamedBoard,
+): NamedBoard {
   const tiles = json.space.tiles;
   const by = tiles === undefined ? undefined : json.settings?.[tiles.by];
   if (tiles === undefined || by?.choices === undefined)
@@ -152,8 +151,8 @@ function tiledBoard(
 function codedBoard(
   json: SettingsJson,
   b: string,
-  read: (bare: string) => MenuBoard,
-): MenuBoard | null {
+  read: (bare: string) => NamedBoard,
+): NamedBoard | null {
   for (const s of Object.values(json.settings ?? {})) {
     if (s.kind !== "code") continue;
     const found = Object.entries(s.codes).find(([c]) => b.endsWith(s.letter + c));
@@ -181,16 +180,16 @@ function codedBoard(
 }
 
 /** A board's `WxH` as its size, and each setting it names after it by its
- * letter and number (`8x8s2`, two stars), by a choice's code (`6x6T`) or,
- * where the menu `switches` variations, by a flag's letter; a size it does
- * not name at its least. A letter no setting's is refused. */
+ * letter and number (`8x8s2`, two stars), by a choice's code (`6x6T`) or by a
+ * flag's letter; a size it does not name at its least. A letter no setting's
+ * is refused. */
 export const sizeOf =
-  (json: SettingsJson, switches = false) =>
-  (b: string): MenuBoard => {
+  (json: SettingsJson) =>
+  (b: string): NamedBoard => {
     const { cells, ...space } = json.space;
     // Read as a strip, by the grid's reader.
     if (cells !== undefined)
-      return listBoard(json, cells, b, sizeOf({ ...json, space }, switches));
+      return listBoard(json, cells, b, sizeOf({ ...json, space }));
     const { grid } = space;
     const wide = grid === undefined ? null : sumTerms(grid.w);
     const high = grid === undefined ? null : sumTerms(grid.h);
@@ -201,12 +200,12 @@ export const sizeOf =
     )
       return sumBoard(json, b, wide, high);
     const named = Object.entries(json.settings ?? {});
-    const read = codedBoard(json, b, (bare) => sizeOf(json, switches)(bare));
+    const read = codedBoard(json, b, (bare) => sizeOf(json)(bare));
     if (read !== null) return read;
     const spanned = named.find(([, s]) => s.kind === "span");
     if (spanned !== undefined && grid !== undefined)
       return spanBoard(spanned[0], spanned[1], grid, b);
-    return letteredBoard(json, named, b, switches);
+    return letteredBoard(json, named, b);
   };
 
 /** A description's settings, by id. */
@@ -220,19 +219,13 @@ interface LetterReading {
   readonly ranges: readonly Extract<SettingJson, { kind: "range" }>[];
   /** The board's name, for a refusal. */
   readonly b: string;
-  readonly switches: boolean;
   readonly sizes: Record<string, number>;
   readonly settings: Record<string, number>;
   readonly variations: string[];
 }
 
 /** A board named `WxH` and its settings' letters, after a choice's word. */
-function letteredBoard(
-  json: SettingsJson,
-  named: Named,
-  b: string,
-  switches: boolean,
-): MenuBoard {
+function letteredBoard(json: SettingsJson, named: Named, b: string): NamedBoard {
   const { cut, written } = blocksWritten(json, named, b);
   const word = wordChoice(named, written);
   const m = /^(\d+)x(\d+)((?:[A-Za-z]\d+|[A-Za-z](?!\d))*)$/.exec(
@@ -258,7 +251,7 @@ function letteredBoard(
     else settings[word.id] = word.index;
   }
   const variations: string[] = [];
-  const reading = { json, named, ranges, b, switches, sizes, settings, variations };
+  const reading = { json, named, ranges, b, sizes, settings, variations };
   let tally: number | null = null;
   for (const [, letter, n] of m[3].matchAll(/([A-Za-z])(\d*)/g)) {
     if (n === "") bareLetter(reading, letter);
@@ -270,7 +263,7 @@ function letteredBoard(
     ...(Object.keys(sizes).length === 0 ? {} : { sizes }),
     ...(Object.keys(settings).length === 0 ? {} : { settings }),
     ...(variations.length === 0 ? {} : { variations }),
-    ...present("tally", tally),
+    ...(tally === null ? {} : { tally }),
   };
 }
 
@@ -324,8 +317,8 @@ function defaultSizes(json: SettingsJson, named: Named): Record<string, number> 
   );
 }
 
-/** A bare letter: a setting's none, a variation's flag where the menu
- * switches them, or a choice written by its code (`6x6T`, Tectonic). */
+/** A bare letter: a setting's none, a variation's flag, or a choice written by
+ * its code (`6x6T`, Tectonic). */
 function bareLetter(r: LetterReading, letter: string): void {
   const { json, named } = r;
   const none = named.find(([, s]) => s.none?.letter === letter);
@@ -334,7 +327,7 @@ function bareLetter(r: LetterReading, letter: string): void {
     return;
   }
   const flag = named.find(([, s]) => s.gives === "variation" && s.letter === letter);
-  if (r.switches && flag !== undefined) {
+  if (flag !== undefined) {
     r.variations.push(flag[0]);
     return;
   }
@@ -372,197 +365,4 @@ function numberedLetter(r: LetterReading, letter: string, n: string): number | n
   if (s.gives === "size") r.sizes[id] = Number(n);
   else r.settings[id] = Number(n);
   return null;
-}
-
-/** The tier the default board is dealt at, which the menu offers it at, or
- * `null` where the description states none. */
-function defaultTierOf(
-  p: Pick<PlayJson, "boards" | "boardTiers" | "defaultTier"> & { byDefault?: string },
-  tiers: readonly string[],
-  tierOf: (name: string, where: string) => number,
-): number | null {
-  const { defaultTier } = p;
-  if (defaultTier === undefined) return null;
-  const offered = p.boardTiers?.[p.byDefault ?? p.boards?.[0] ?? ""] ?? [
-    tiers[0],
-    tiers.at(-1),
-  ];
-  const at = tierOf(defaultTier, "defaultTier");
-  if (
-    at < tierOf(offered[0] ?? "", "defaultTier") ||
-    at > tierOf(offered[1] ?? "", "defaultTier")
-  )
-    throw new CompileError(
-      `play defaultTier: the menu does not offer the default board at ${defaultTier}`,
-    );
-  return at;
-}
-
-/** A board after the grid: one tier of one board. */
-function atTier(
-  json: DescriptionJson,
-  v: NonNullable<PlayJson["variants"]>[number],
-  where: string,
-  tierOf: (name: string, where: string) => number,
-) {
-  // A flag of the deal's is on by its name, and a variation by its own.
-  const flags = (v.with ?? []).filter((id) => {
-    const s = json.settings?.[id];
-    return s?.kind === "flag" && s.gives === undefined;
-  });
-  const variations = (v.with ?? []).filter((id) => !flags.includes(id));
-  for (const name of variations)
-    if (json.variations?.[name] === undefined)
-      throw new CompileError(`play ${where}: ${name} is no variation or flag`);
-  // A variant may need sizes no board of the grid has (ABCD's rule
-  // against diagonal touching, five letters or more).
-  const sized = sizeOf(json)(v.board);
-  return {
-    ...sized,
-    ...(flags.length === 0
-      ? {}
-      : {
-          settings: {
-            ...sized.settings,
-            ...Object.fromEntries(flags.map((id) => [id, 1])),
-          },
-        }),
-    variations,
-    diff: tierOf(v.tier, where),
-  };
-}
-
-/**
- * `menu`, what the preset menu offers beside its grid of `boards`: the
- * default board where it is not the first, the tiers a board stops at and
- * those it skips between, and the variant boards, a tier by its index.
- * Nothing where the description states none. A default or a board stopping
- * at tiers not in `boards`, a tier not in `tiers`, a skip outside its
- * board's first and last or a variation the description lacks is refused.
- */
-export function menuOf(
-  json: DescriptionJson,
-  p: Pick<
-    PlayJson,
-    | "boards"
-    | "boardTiers"
-    | "boardSkips"
-    | "variants"
-    | "more"
-    | "defaultTier"
-    | "boardNames"
-  > & {
-    byDefault?: string;
-  },
-): string[] {
-  const { boards, byDefault, defaultTier, boardTiers, boardSkips, variants, more } = p;
-  const { boardNames } = p;
-  if (
-    byDefault === undefined &&
-    defaultTier === undefined &&
-    boardTiers === undefined &&
-    boardSkips === undefined &&
-    variants === undefined &&
-    more === undefined &&
-    boardNames === undefined
-  )
-    return [];
-  const tiers = json.tiers ?? [];
-  const tierOf = (name: string, where: string): number => {
-    const i = tiers.indexOf(name);
-    if (i < 0) throw new CompileError(`play ${where}: ${name} is no tier`);
-    return i;
-  };
-  // The default may be a board of `boards` with a deal flag on.
-  const board = (b: string, where: string) => {
-    const got = sizeOf(json)(b);
-    const sized = (x: MenuBoard) => JSON.stringify([x.w, x.h, x.sizes ?? {}]);
-    if (
-      !boards?.includes(b) &&
-      !(
-        where === "default" &&
-        boards?.some((x) => sized(sizeOf(json)(x)) === sized(got))
-      )
-    )
-      throw new CompileError(`play ${where}: ${b} is not in boards`);
-    return got;
-  };
-  const dealtAt = defaultTierOf(p, tiers, tierOf);
-  const menu = {
-    ...(byDefault === undefined ? {} : { default: board(byDefault, "default") }),
-    ...present("defaultTier", dealtAt),
-    tiers: Object.entries(boardTiers ?? {}).map(([b, [first, last]]) => ({
-      ...board(b, "boardTiers"),
-      first: tierOf(first, "boardTiers"),
-      last: tierOf(last, "boardTiers"),
-    })),
-    ...(boardSkips === undefined
-      ? {}
-      : {
-          skips: Object.entries(boardSkips).map(([b, skipped]) => {
-            const [first, last] = (boardTiers?.[b] ?? [tiers[0], tiers.at(-1)]).map(
-              (t) => tierOf(t ?? "", "boardTiers"),
-            );
-            return {
-              ...board(b, "boardSkips"),
-              tiers: skipped.map((t) => {
-                const i = tierOf(t, "boardSkips");
-                if (i <= (first ?? 0) || i >= (last ?? 0))
-                  throw new CompileError(
-                    `play boardSkips: ${b} skips ${t}, not between its first and last tier`,
-                  );
-                return i;
-              }),
-            };
-          }),
-        }),
-    variants: (variants ?? []).map((v) => atTier(json, v, "variants", tierOf)),
-    ...(more === undefined
-      ? {}
-      : { more: more.map((v) => atTier(json, v, "more", tierOf)) }),
-    ...(boardNames === undefined
-      ? {}
-      : {
-          names: Object.entries(boardNames).map(([b, name]) => ({
-            ...board(b, "boardNames"),
-            name,
-          })),
-        }),
-  };
-  return [
-    "",
-    "/** The preset menu beside its grid: the default board, the tiers a board",
-    " * stops at, and the variant boards. */",
-    `export const menu = ${JSON.stringify(menu)} as const;`,
-  ];
-}
-
-/** The bounds of each tier that has any, by its index in `tiers`. One not in
- * `tiers` is refused. */
-export const tierBounds = (
-  tiers: readonly string[],
-  byTier: NonNullable<PlayJson["bounds"]>["tiers"],
-) =>
-  Object.entries(byTier ?? {}).map(([name, b]) => {
-    const tier = tiers.indexOf(name);
-    if (tier < 0) throw new CompileError(`play bounds: ${name} is no tier`);
-    return { tier, ...b };
-  });
-
-/**
- * `bounds`, what the sizes alone cannot say of a board (`play.bounds`), a
- * tier's by its index. Nothing where the description states none; a tier
- * not in `tiers` is refused.
- */
-export function boundsOf(json: DescriptionJson, bounds: PlayJson["bounds"]): string[] {
-  if (bounds === undefined) return [];
-  const { tiers: byTier, dealt, ...all } = bounds;
-  if (dealt !== undefined)
-    throw new CompileError("play bounds: dealt, of a planning game's deal alone");
-  const out = { all, tiers: tierBounds(json.tiers ?? [], byTier) };
-  return [
-    "",
-    "/** What the sizes alone cannot say of a board, and of a board of a tier. */",
-    `export const bounds = ${JSON.stringify(out)} as const;`,
-  ];
 }

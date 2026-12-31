@@ -8,6 +8,7 @@
 
 import type { Game, GameInput } from "../contract/game.ts";
 import type { MarkRole } from "../contract/hint-words.ts";
+import type { StatedMenu } from "../game-id/board-menu.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
 import { valueKeys } from "../input/key-labels.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
@@ -34,7 +35,7 @@ import {
   statusbarOf,
   turningOf,
 } from "./game-hooks.ts";
-import type { ClueMax, FillDeal, FillParams } from "./game-id.ts";
+import type { ClueMax, FillDeal, FillParams, FillPreset } from "./game-id.ts";
 import { pressReads } from "./game-press.ts";
 import { type FillHint, type FillHintModule, fillHint, tierOfBoard } from "./hint.ts";
 import { loadCheck } from "./load-check.ts";
@@ -47,7 +48,7 @@ import { placeAnimLength } from "./place-anim.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import { fillPlayed } from "./played.ts";
 import { fillPrefs } from "./prefs.ts";
-import { type Board, type FillMenu, fillPresets } from "./presets.ts";
+import { fillPresets } from "./presets.ts";
 import { digHint } from "./probe/dig-hint.ts";
 import { probePlay } from "./probe/game.ts";
 import { probedHint } from "./probe/hint.ts";
@@ -78,9 +79,8 @@ export interface BornModule
   readonly labels?: FillLabels;
   readonly deal: FillDeal;
   readonly clueMax: ClueMax;
-  readonly boards: readonly Board[];
-  /** The preset menu beside its grid of `boards`. */
-  readonly menu?: FillMenu;
+  /** The preset menu, and the board the game opens on. */
+  readonly menu: StatedMenu<FillPreset>;
   /** What the sizes alone cannot say of a board (`play.bounds`). */
   readonly bounds?: BoardBounds;
   /** Whether a board of these sizes has none with the deal flag `setting`

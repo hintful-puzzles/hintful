@@ -215,7 +215,9 @@ description cannot: the rules for writing one, and why.
 - **What the engine's fill board reads** (`play:`, `deal:`, `settings:`,
   `id:`, `catalog:`) is each its schema description, and the module named
   there; the compiler is [`compile-fill.ts`](../src/describe/compile-fill.ts),
-  a module a concept in [`fill/`](../src/describe/fill/), and each capability
+  a module a concept in [`fill/`](../src/describe/fill/). What any game's
+  settings and menu say is compiled in
+  [`settings/`](../src/describe/settings/), for a planning game too. Each capability
   has a fixture under `src/engine/testing/fixtures/`
   ([`testing.md`](./testing.md) § "A capability is tested on a fixture").
   A born game's compiled `<id>.game.ts` is `fillGame` of its module, or
@@ -2951,9 +2953,7 @@ moves never listed).
   Exemplar: `combining`; the game is Numgame.
 - **A planning game's tiers are what its deal aims at** (`tiers:`, as a fill
   game states its ladder): the compiler refuses tiers where `deal.aim`
-  counts by none. A full ID writes the tier as `d` and its first letter,
-  and a board of the menu names it so (`l1de`); the default may be a board
-  of the menu at another tier (`l1dn`). The game's difficulty contract is
+  counts by none. A full ID writes the tier as `d` and its first letter. The game's difficulty contract is
   the aim: a board is solved at a tier where the planner makes its size
   within the tier's count, and impossible where it makes it not at all.
   A tier's refusal names a list board by its setting's words, or by nothing
@@ -3424,8 +3424,7 @@ moves never listed).
   reads no formula of a move, so the move must be that falling removal, and
   every board it deals is cleared by the line it was built by. The `falling`
   fixture holds it to the hint's search, and Same Game is its game.
-- **A menu's lists by name may have one called `(unnamed)`**, whose boards
-  its settings name; and a number's `unsaid` may be a value, which a board's name then
+- **A number's `unsaid` may be a value**, which a board's name then
   leaves out in place of the default, or
   `never`, where a menu's boards differ by it and each should say it
   (Numgame's large numbers).

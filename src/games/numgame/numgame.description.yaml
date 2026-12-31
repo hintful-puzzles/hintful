@@ -196,7 +196,7 @@ play:
   # Normal by default, so that the first board's hint walks a split with a
   # step on each side of it: the board the cross-game guards deal is this one.
   boards: [l1, l2, l4]
-  default: l1dn
+  defaultTier: Normal
   noMistakes: Any combination that still leaves the target within reach is fine, so there is no single answer to check a move against.
   hintMarks:
     ring: the two numbers to combine, and the operator to combine them with.

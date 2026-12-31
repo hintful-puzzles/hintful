@@ -5,7 +5,7 @@
 
 import { CompileError } from "../compile-sorts.ts";
 import type { DescriptionJson } from "../description.ts";
-import { tierIndex } from "./emit.ts";
+import { tierIndex } from "../settings/tiers.ts";
 
 /** The retired tier letters, each the index of the tier it reads as. */
 export function tierAliasesOf(

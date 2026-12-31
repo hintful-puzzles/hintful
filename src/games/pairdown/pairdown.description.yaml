@@ -215,7 +215,7 @@ play:
     5x5: [Normal, Hard]
     5x6: [Hard, Hard]
     6x6: [Hard, Hard]
-  default: 4x4de
+  default: 4x4
   # Every board splitting can make was graded up to 2x6 and 3x4, each way it can
   # be turned, and these have none of the tier.
   bounds:

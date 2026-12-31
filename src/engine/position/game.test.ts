@@ -580,11 +580,11 @@ describe("the status bar of a board shuffled by a number of moves", () => {
   });
 });
 
-describe("a menu whose boards are in named lists", () => {
-  it("calls each its size and its list's name, and no other board", () => {
+describe("a menu whose boards have names", () => {
+  it("calls each by its name, and no other board", () => {
     const boards = [
-      { w: 3, h: 2, sizes: { back: 1 }, named: "easy" },
-      { w: 3, h: 2, sizes: { back: 2 }, named: "hard" },
+      { w: 3, h: 2, sizes: { back: 1 }, named: "3x2 easy" },
+      { w: 3, h: 2, sizes: { back: 2 }, named: "3x2 hard" },
     ];
     const named = positionParts("stepping", {
       ...stepping,

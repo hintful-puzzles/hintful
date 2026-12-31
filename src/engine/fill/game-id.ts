@@ -8,6 +8,7 @@ import { PENTOMINO_LETTERS } from "../board/pentominoes.ts";
 import type { Symmetry } from "../board/symmetry.ts";
 import { DIFFICULTY_KW, difficultyItem, noSuchTier } from "../contract/difficulty.ts";
 import type { ParamConfigItem } from "../contract/game.ts";
+import { type StatedBoard, startParams } from "../game-id/board-menu.ts";
 import { offeredChoices, putOnByRuleset } from "../game-id/only.ts";
 import {
   dimensionParamConfig,
@@ -25,9 +26,8 @@ import {
 } from "../game-id/params-codec.ts";
 import {
   type BoardBounds,
-  beyond,
+  boundsRefusal,
   type SizeBounds,
-  tierless,
 } from "../game-id/settings/bounds.ts";
 import { choiceOf, leastWords } from "../game-id/settings/choice.ts";
 import { dealOn, isFlag, noBoardWith, variationsOf } from "../game-id/settings/flag.ts";
@@ -450,17 +450,13 @@ export type ClueMax = {
   }["max"];
 };
 
-/** Each setting of `deal` set on `p`, a preset board's params, as `board`
- * names it or at its default. */
-export function startSettings(
-  deal: FillDeal,
-  p: FillParams,
-  board: TallyPreset,
-): FillParams {
-  const out = { ...p };
-  for (const s of deal.settings) kindOf(s).start(s, out, board);
-  return out;
-}
+/** A board a fill game's menu states, the tally by its size, its counts the
+ * size's default. */
+export type FillPreset = StatedBoard & TallyPreset;
+
+/** The params of a menu's board. */
+export const presetParams = (deal: FillDeal, board: FillPreset): FillParams =>
+  startParams(deal.settings, kindOf, board);
 
 /** The tier of params being read, until a segment names one. */
 const UNNAMED = -1;
@@ -549,7 +545,7 @@ export function fillParams(
   deal: FillDeal,
   tiers: readonly string[],
   defaults: () => FillParams,
-  bounds: BoardBounds = { all: {}, tiers: [] },
+  bounds: BoardBounds | null = null,
   holds: BoardHolds = {},
   usual: SettingContext["usual"] = (_p, id) => {
     const s = deal.settings.find((x) => x.id === id);
@@ -671,7 +667,7 @@ interface Refusing {
   readonly tiers: readonly string[];
   readonly cx: SettingContext;
   readonly holds: BoardHolds;
-  readonly bounds: BoardBounds;
+  readonly bounds: BoardBounds | null;
   readonly boardWords: (p: FillParams) => string;
 }
 
@@ -695,12 +691,8 @@ function fillRefusal(
   if (sampleRefusal(deal, p) !== null) return sampleRefusal(deal, p);
   if (full && noBoardRefusal(holds, p, cx) !== null)
     return noBoardRefusal(holds, p, cx);
-  const outside = beyond(bounds.all, p);
-  if (outside !== null) return `${outside}.`;
-  // A tier's own bounds hold of the board a deal makes, which only a full
-  // ID's tier names.
-  if (full && tierless(bounds.tiers, p))
-    return noSuchTier(puzzleWords(cx, p), tiers[p.diff]);
+  if (boundsRefusal(bounds, p, full, cx) !== null)
+    return boundsRefusal(bounds, p, full, cx);
   if (full && unreachedRefusal(holds, p, { deal, tiers }, boardWords) !== null)
     return unreachedRefusal(holds, p, { deal, tiers }, boardWords);
   if (step !== undefined && (p.w % step !== 0 || p.h % step !== 0))

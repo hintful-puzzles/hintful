@@ -101,14 +101,3 @@ export function present<K extends string, V>(
 ): Partial<Record<K, V>> {
   return value === null ? {} : ({ [key]: value } as Record<K, V>);
 }
-
-/** The index of tier `name`, refused where there is no such tier. */
-export function tierIndex(
-  tiers: readonly string[],
-  name: string,
-  where: string,
-): number {
-  const i = tiers.indexOf(name);
-  if (i < 0) throw new CompileError(`${where}: ${name} is no tier`);
-  return i;
-}

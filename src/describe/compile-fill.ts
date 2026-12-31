@@ -40,7 +40,7 @@ import {
 } from "./fill/clue-steps.ts";
 import { derivedClues } from "./fill/derive.ts";
 import { cornerCountOf, edgeMarkValuesOf, tieHoldsOf } from "./fill/edge-marks.ts";
-import { answerEnv, param, present, tierIndex } from "./fill/emit.ts";
+import { answerEnv, param, present } from "./fill/emit.ts";
 import {
   type HiddenKindOut,
   hideFormulasOf,
@@ -56,7 +56,6 @@ import {
   segmentNames,
 } from "./fill/id-checks.ts";
 import { leftOf } from "./fill/left.ts";
-import { Letters } from "./fill/letters.ts";
 import {
   partsOfKinds,
   recordsOfKinds,
@@ -94,12 +93,14 @@ import {
   ruledKinds,
   type SettingOut,
   settingsOf,
-  tiledBy,
   unreachedData,
   unreachedOf,
 } from "./fill/settings.ts";
 import { sightlinesOf } from "./fill/sightlines.ts";
 import { endKind, flagKind, markerKind } from "./fill/values.ts";
+import { Letters } from "./settings/letters.ts";
+import { tiledBy } from "./settings/setting.ts";
+import { tierIndex } from "./settings/tiers.ts";
 
 /** The fill board's part of a game's module, in the order it is written. */
 export function fillOf(

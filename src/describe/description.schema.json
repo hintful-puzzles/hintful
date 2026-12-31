@@ -37,14 +37,6 @@
     "outlineShape": {
       "enum": ["square", "sheared", "hexagonal", "dealt"]
     },
-    "boardList": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "string",
-        "pattern": "^([1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?|(?=[a-z]))([A-Za-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
-      }
-    },
     "formula": {
       "type": "string",
       "minLength": 1,
@@ -1544,7 +1536,12 @@
                   "hintMarks",
                   "wrap",
                   "noTranspose",
-                  "boardTiers"
+                  "boardTiers",
+                  "boardSkips",
+                  "boardNames",
+                  "defaultTier",
+                  "variants",
+                  "more"
                 ]
               }
             },
@@ -1593,11 +1590,6 @@
                     "noTranspose",
                     "waits"
                   ]
-                }
-              },
-              "properties": {
-                "boards": {
-                  "type": "array"
                 }
               }
             },
@@ -3687,7 +3679,7 @@
             "default": {
               "type": "string",
               "pattern": "^([1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?|(?=[a-z]))([A-Za-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$",
-              "description": "The default board, one of `boards`, where it is not the first, or one of them with a deal flag on by its letter alone, as the ID writes it (Magnets' `5x6S`, clues stripped); a planning game's may name another tier of one of them (`l1dn`, where the menu offers `l1de`)."
+              "description": "The default board, one of `boards`, where it is not the first, or one of them with a deal flag on by its letter alone, as the ID writes it (Magnets' `5x6S`, clues stripped)."
             },
             "defaultTier": {
               "type": "string",
@@ -3748,7 +3740,7 @@
                 },
                 "dealt": {
                   "type": "object",
-                  "description": "A planning game's bounds on a board it deals, held only where a board is dealt (the Custom dialog, a type link, New game): a game ID outside them still loads, as one upstream's generator wrote may. Its keys are `play.bounds`' own.",
+                  "description": "Bounds on a board the game deals, held only where a board is dealt (the Custom dialog, a type link, New game): a game ID outside them still loads, as one upstream's generator wrote may. Its keys are `play.bounds`' own.",
                   "additionalProperties": false,
                   "properties": {
                     "sum": {
@@ -3879,23 +3871,17 @@
               }
             },
             "boards": {
-              "description": "The sizes the preset menu offers, `WxH` (or as `blocks` writes them), each followed by the sizes beyond the grid's it gives by their letters (`8x8s2`, two stars; a size it does not name is at its `min`), a planning game's with the letter of each variation it has on, smallest first, each at every tier unless `boardTiers` says otherwise; the first at the easiest tier is the default board unless `default` names another. A game born from its description (`catalog:`) states them. A planning game may state several lists, by name: the menu then calls a board its size and its list's name (`3x3 easy`), and offers the boards smallest first, those of one size in the order of their lists. A list called `(unnamed)` is named by its boards' settings, as a board of one list with no name is (`12x12, 3 colors`).",
-              "oneOf": [
-                {
-                  "$ref": "#/$defs/boardList"
-                },
-                {
-                  "type": "object",
-                  "minProperties": 2,
-                  "additionalProperties": {
-                    "$ref": "#/$defs/boardList"
-                  }
-                }
-              ]
+              "description": "The sizes the preset menu offers, `WxH` (or as `blocks` writes them), each followed by the sizes beyond the grid's it gives by their letters (`8x8s2`, two stars; a size it does not name is at its `min`) and by the letter of each variation it has on, smallest first, each at every tier unless `boardTiers` says otherwise; the first at the easiest tier is the default board unless `default` names another. A game born from its description (`catalog:`) states them.",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "^([1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?|(?=[a-z]))([A-Za-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
+              }
             },
             "boardNames": {
               "type": "object",
-              "description": "A fill game's names for boards of `boards`, by the board as written there: the menu calls it that in place of its params' words (Guess's `Standard`).",
+              "description": "Names for boards of `boards`, by the board as written there: the menu calls it that in place of its params' words (Guess's `Standard`, Netslide's `3x3 easy`).",
               "additionalProperties": { "type": "string", "minLength": 1 }
             },
             "hintMarks": {

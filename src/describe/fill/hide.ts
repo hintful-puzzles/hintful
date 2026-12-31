@@ -25,7 +25,8 @@ import type {
   SizeBoundsJson,
 } from "../description.ts";
 import { type Expr, isTree, parse } from "../expr.ts";
-import { answerEnv, param, tierIndex } from "./emit.ts";
+import { tierIndex } from "../settings/tiers.ts";
+import { answerEnv, param } from "./emit.ts";
 import { dealFlag, type SettingOut } from "./settings.ts";
 import { underOf } from "./under.ts";
 import { lowBound, valuesOf } from "./values.ts";

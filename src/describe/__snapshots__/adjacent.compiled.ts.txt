@@ -283,12 +283,8 @@ export const play = {"numbers":{},"gaps":{"bar":"bar"},"done":{"bar":"bar"},"hin
 /** The clue kinds at lines, drawn past each line's end. */
 export const lineClues = [] as const;
 
-/** The preset menu's sizes, smallest first; the first is the default. */
-export const boards = [{"w":5,"h":5},{"w":7,"h":7}] as const;
-
-/** The preset menu beside its grid: the default board, the tiers a board
- * stops at, and the variant boards. */
-export const menu = {"defaultTier":1,"tiers":[{"w":5,"h":5,"first":0,"last":3},{"w":7,"h":7,"first":2,"last":4}],"variants":[]} as const;
+/** The preset menu: its boards, smallest first, and the one it opens on. */
+export const menu = {"boards":[{"w":5,"h":5,"tiers":[0,3]},{"w":7,"h":7,"tiers":[2,4]}],"default":{"w":5,"h":5,"diff":1}} as const;
 
 /** What the sizes alone cannot say of a board, and of a board of a tier. */
 export const bounds = {"all":{},"tiers":[{"tier":2,"longer":{"min":5}},{"tier":3,"longer":{"min":5}},{"tier":4,"longer":{"min":5}}]} as const;

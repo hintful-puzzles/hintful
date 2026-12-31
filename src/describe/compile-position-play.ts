@@ -13,19 +13,13 @@ import {
   POSITION_PLAY_KEYS,
   type PositionPlayJson,
 } from "./description.ts";
-import { tierBounds } from "./fill/menu.ts";
-import type { SettingOut } from "./fill/settings.ts";
 import { isCount, type MoveBinders, type Turning } from "./position/board.ts";
 import { drawOf } from "./position/draw.ts";
 import { checkGestures, type Draws, shownGesture } from "./position/gestures.ts";
 import { rollsOf, segmentsOf } from "./position/ids.ts";
-import {
-  boardFields,
-  checkMenu,
-  offeredBoards,
-  playSize,
-  tiersOf,
-} from "./position/sizes.ts";
+import { boardJson, playSize, tiersOf } from "./position/sizes.ts";
+import { boundsOf, menuOf } from "./settings/menu.ts";
+import type { SettingOut } from "./settings/setting.ts";
 
 /** `weighs`, what each move adds to the count, or nothing where the
  * description weighs none. */
@@ -183,30 +177,17 @@ export function positionPlayBlock(
   checkKeys(play);
   checkGestures(json, applied, play.gestures, moves);
   const size = playSize(json, settings);
-  const { tiers: byTier, dealt, ...bounds } = play.bounds ?? {};
-  const {
-    boards,
-    default: byDefault,
-    draw,
-    losses,
-    counted,
-    score,
-    left,
-    noMistakes,
-    noTranspose,
-    waits,
-  } = play;
+  const bounds = boundsOf(json.tiers ?? [], play.bounds);
+  const { boards, draw, losses, counted, score, left, noMistakes, noTranspose, waits } =
+    play;
   if ((losses === undefined) !== ((applied.lose ?? []).length === 0))
     throw new CompileError(
       "play losses: what the status bar counts where there is a lose, and only there",
     );
   if (boards === undefined || draw === undefined)
     throw new CompileError("play: a planning game states its boards and draw");
-  const offered = offeredBoards(boards);
   checkMistakes(json, applied, waits !== undefined, noMistakes !== undefined);
   const tiers = tiersOf(json);
-  const tierless = tierBounds(json.tiers ?? [], byTier);
-  checkMenu(offered, byDefault ?? null, tiers);
   const id = segmentsOf(json, applied, turning);
   const shuffles = json.deal?.shuffle?.times;
   checkStatusBar(json, applied, id, draw, play);
@@ -216,10 +197,9 @@ export function positionPlayBlock(
   // A field left undefined is left out of the JSON.
   const out = {
     size,
-    ...(Object.keys(bounds).length === 0 ? {} : { bounds }),
-    ...(dealt === undefined || Object.keys(dealt).length === 0 ? {} : { dealt }),
+    ...(bounds === null ? {} : { bounds }),
     settings,
-    ...boardFields(json, boards, byDefault ?? null, offered, tiers),
+    ...menuOf(boardJson(json), { ...play, boards }),
     gesture,
     ...(wrap === true ? { wrap } : {}),
     draw: drawOf(draw, applied),
@@ -234,7 +214,6 @@ export function positionPlayBlock(
     places: placedLayer(json) ?? undefined,
     ...retired(json, settings),
     ...(tiers === null ? {} : { tiers }),
-    ...(tierless.length === 0 ? {} : { tierBounds: tierless }),
     id,
     ...(rolls === null ? {} : { rolls }),
     hintMarks: play.hintMarks,

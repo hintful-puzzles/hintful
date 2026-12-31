@@ -70,8 +70,9 @@ import { blaming, gather, inherit } from "./errors.ts";
 import { type Binder, type Expr, isName, parse } from "./expr.ts";
 import { refuseCellOnly } from "./fill/cell-only.ts";
 import { readSizesOf } from "./fill/derived-sizes.ts";
-import { blocksOf, boxesDealtBy } from "./fill/partitions.ts";
+import { boxesDealtBy } from "./fill/partitions.ts";
 import { probedKinds } from "./fill/probed-kinds.ts";
+import { blocksOf } from "./settings/blocks.ts";
 
 // --- modules ----------------------------------------------------------------
 

@@ -4,7 +4,7 @@
 import { CompileError, type Env } from "../compile-sorts.ts";
 import type { DescriptionJson, SettingJson } from "../description.ts";
 import { type Expr, isName } from "../expr.ts";
-import type { Letters } from "./letters.ts";
+import type { Letters } from "../settings/letters.ts";
 import type { SettingOut } from "./settings.ts";
 
 /** A fewest and a most, each a size beyond the grid's, within its range

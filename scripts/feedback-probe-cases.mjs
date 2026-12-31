@@ -1213,12 +1213,6 @@ export const MODULES = [
     module: "src/engine/position/game.ts",
     cases: [
       {
-        within: "menuOf",
-        why: "a board of another list's settings has a named board's title",
-        find: "titles.get(encode(p, true))",
-        replace: "titles.get(encode(play.boards.map(paramsOf)[0], true))",
-      },
-      {
         within: "unturnedOf",
         why: "a tiling's grid of squares is never turned, as a list is",
         find: "isList(play.size) && play.size.tiles === undefined",
@@ -8931,16 +8925,25 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/presets.ts",
-    testedVia: [
-      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
-    ],
+    module: "src/engine/game-id/board-menu.ts",
     cases: [
       {
-        within: "fillPresets",
+        within: "presetBoards",
         why: "the rarer boards are left off the menu",
-        find: "...(more.length === 0 ? {} : { more: atTier(more) }),",
+        find: "...(menu.more === undefined ? {} : { more: menu.more.map(paramsOf) }),",
         replace: "",
+      },
+      {
+        within: "presetBoards",
+        why: "every board is offered as the first is",
+        find: "offers.get(encode(p, true))",
+        replace: "offers.get(encode(boards[0], true))",
+      },
+      {
+        within: "startParams",
+        why: "a menu's board loses the tier it names",
+        find: "const { w, h, diff = 0, variations = [] } = board;",
+        replace: "const { w, h, variations = [] } = board; const diff = 0;",
       },
     ],
   },

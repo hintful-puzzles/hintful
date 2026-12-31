@@ -1,5 +1,5 @@
 /**
- * The letters a fill game's params are written by (its settings' kinds say
+ * The letters a game's params are written by (its settings' kinds say
  * where), each held by one field: `d` by the tier, then each setting's in the
  * settings' order, then the tier flag's. One compile holds one registry, so
  * a field cannot take a letter another already holds.

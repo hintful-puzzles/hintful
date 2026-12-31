@@ -21,6 +21,7 @@ import type { MarkedDeadEnd } from "../contract/hint-refusal.ts";
 import { LISTED } from "../contract/sections.ts";
 import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import type { MoveTarget } from "../contract/types.ts";
+import { presetBoards } from "../game-id/board-menu.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
@@ -54,7 +55,6 @@ import {
   type DealRoom,
   isList,
   type PositionParams,
-  type PositionPreset,
   positionParams,
 } from "./params.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
@@ -258,45 +258,6 @@ function inputHooks<P extends Layers, M extends NamedMove, B, D extends string>(
   };
 }
 
-/** The boards `play` offers, each under its name where it has one. */
-function menuOf(
-  play: {
-    readonly boards: readonly PositionPreset[];
-    readonly size: PositionParams["size"];
-  },
-  paramsOf: (b: PositionPreset) => BoardParams,
-  encode: (p: BoardParams, full: boolean) => string,
-) {
-  const titles = new Map(
-    play.boards.flatMap((b) =>
-      b.named === undefined
-        ? []
-        : [
-            [
-              encode(paramsOf(b), true),
-              // A list has no sides to name.
-              isList(play.size) ? b.named : `${b.w}x${b.h} ${b.named}`,
-            ],
-          ],
-    ),
-  );
-  // The menu asks of a board at its easiest.
-  const spans = new Map(
-    play.boards.map((b) => [encode(paramsOf(b), true), b.tiers ?? null]),
-  );
-  return {
-    boards: play.boards.map(paramsOf),
-    ...(play.boards.every((b) => b.tiers === undefined)
-      ? {}
-      : {
-          tiers: (p: BoardParams) => spans.get(encode({ ...p, diff: 0 }, true)) ?? null,
-        }),
-    ...(titles.size === 0
-      ? {}
-      : { title: (p: BoardParams) => titles.get(encode(p, true)) ?? null }),
-  };
-}
-
 /** The parts of a planning game that need no deal and no planner. A board of
  * paths has its Solve here, since its moves alone give the line, and so has
  * one whose Solve places it as `finished` has it. */
@@ -321,7 +282,7 @@ export function positionParts<
   return {
     id,
     ...params,
-    menu: menuOf(play, paramsOf, params.encodeParams),
+    menu: presetBoards(play, paramsOf, params.encodeParams),
     ...(unturned !== null || isList(play.size)
       ? {}
       : { transposeParams: transposeDimensions<BoardParams>() }),

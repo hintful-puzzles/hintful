@@ -22,7 +22,7 @@ import { asDealt, newBoard, paramSpaceOf } from "./board.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
-import { fillParams, startSettings } from "./game-id.ts";
+import { fillParams, presetParams } from "./game-id.ts";
 import { applyMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 import {
@@ -285,7 +285,7 @@ describe("walls written as runs of capitals", () => {
 });
 
 const defaults = () =>
-  startSettings(stepping.deal, { w: 5, h: 5, diff: stepping.TIER.easy }, {});
+  presetParams(stepping.deal, { w: 5, h: 5, diff: stepping.TIER.easy });
 const game = fillParams(stepping.deal, stepping.tiers, defaults);
 
 /** Why the board `params` names is refused as a full ID's, or `null`. */

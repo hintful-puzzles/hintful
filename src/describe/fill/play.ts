@@ -23,6 +23,7 @@ import {
 } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 import { type Expr, equalTrees, isName, nameOf } from "../expr.ts";
+import { boundsOf, menuOf } from "../settings/menu.ts";
 import { checkBeneath, recordHoldsOf } from "./beneath.ts";
 import { checkClosed, closedOf } from "./closed.ts";
 import { faceMarks, notedMarks } from "./edge-marks.ts";
@@ -32,7 +33,6 @@ import { checkFollow, toOfFn } from "./follow.ts";
 import { checkLines } from "./lines.ts";
 import { linksOf } from "./links.ts";
 import { checkGaps, checkSigns, marginsOf } from "./locations.ts";
-import { boundsOf, menuOf, sizeOf } from "./menu.ts";
 import { checkWalkSteps, notesOf } from "./notes.ts";
 import {
   checkKeypad,
@@ -655,39 +655,24 @@ function namedListLines({
 /** The labels, the preset menu, the bounds and the hint's marks, as the
  * module writes them. */
 function menuLinesOf(json: DescriptionJson, p: PlayJson, env: Env): string[] {
-  const {
-    labels,
-    boards,
-    hintMarks,
-    default: byDefault,
-    defaultTier,
-    boardTiers,
-    boardSkips,
-    variants,
-    more,
-    boardNames,
-    bounds,
-  } = p;
+  const { labels, boards, hintMarks } = p;
+  const bounds = boundsOf(json.tiers ?? [], p.bounds);
   return [
     ...labelsOf(labels, env),
     ...(boards === undefined
       ? []
       : [
           "",
-          "/** The preset menu's sizes, smallest first; the first is the default. */",
-          `export const boards = ${JSON.stringify(boards.map(sizeOf(json)))} as const;`,
+          "/** The preset menu: its boards, smallest first, and the one it opens on. */",
+          `export const menu = ${JSON.stringify(menuOf(json, { ...p, boards }))} as const;`,
         ]),
-    ...menuOf(json, {
-      boards,
-      byDefault,
-      defaultTier,
-      boardTiers,
-      boardSkips,
-      variants,
-      more,
-      boardNames,
-    }),
-    ...boundsOf(json, bounds),
+    ...(bounds === null
+      ? []
+      : [
+          "",
+          "/** What the sizes alone cannot say of a board, and of a board of a tier. */",
+          `export const bounds = ${JSON.stringify(bounds)} as const;`,
+        ]),
     ...(hintMarks === undefined
       ? []
       : [
