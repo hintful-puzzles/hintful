@@ -1,10 +1,10 @@
 ## Next
 
-Task 1: take on `compiled-play-is-checked`. No open questions.
+Task 2: take on `position-kinds-as-records`. No open questions.
 
 ## 1. The compiler's output is checked
 
-- [ ] 1.1 `compiled-play-is-checked` archived
+- [x] 1.1 `compiled-play-is-checked` archived
 
 ## 2. The position family
 

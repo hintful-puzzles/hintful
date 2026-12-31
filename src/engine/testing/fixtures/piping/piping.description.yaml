@@ -106,11 +106,6 @@ play:
     reasons:
       fit: [fitLock, fitNote]
       strand: [strandLock, strandNote]
-  values:
-    1: { does: note a wire across a side, key: W, paint: line }
-    2: { does: note that none crosses it, key: X, paint: cross }
-  primary: 1
-  secondary: 2
   boards: [2x3]
   hintMarks:
     ring: what the step decides.

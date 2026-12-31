@@ -6,7 +6,8 @@
 # (`numbers.pictures`): each value placed and noted as its painter's piece,
 # typed by its letter, and drawn as the letter where the player's preference
 # says, `A` switching it, said and labeled by its name; and its counts read
-# as the player chooses (`countStyle`), on a description that names no game.
+# as the player chooses (`countStyle`); and a value dragged from its square
+# to another (`carry`), on a description that names no game.
 game: portraying
 produces: latin
 sizes:
@@ -40,6 +41,7 @@ play:
       pref: { kw: monsters, name: Monster representation }
   counts: { total: item }
   countStyle: { kw: count-style, name: Count display }
+  carry: true
   boards: [3x3]
   hintMarks:
     ring: the square the step decides.

@@ -1,6 +1,7 @@
 // Compiled by `npm run describe` from src/games/pattern/pattern.description.yaml: edit that, not this.
 
 import { type ClueList, type ListClues, type Fire, type GridSpace, type Marks, type Violation, type CalloutMarks, PLACE, clueList, freshBinding, heldIn, listAt, listClues, listLength, nth, overDomain, rangeMask, runFits, runStart, runsOf, sameList, sameSet, staleChecking, stoppedAt, stretch, undecided } from "../../../engine/solve/describe-runtime.ts";
+import type { FillPlay } from "../../../engine/fill/play.ts";
 
 const DEV = import.meta.env.DEV;
 
@@ -220,7 +221,7 @@ export function domainOf(_sp: GridSpace, _cl: Dealt, _c: number): number {
 }
 
 /** How the player fills the board: the engine's `FillPlay`. */
-export const play = {"values":{"1":{"does":"shade it","key":"S","glyph":"###","paint":"shade"},"2":{"does":"mark it clear","key":"X","glyph":" x ","paint":"clear"}},"primary":1,"secondary":2,"blank":2,"click":"cycle","straight":true,"dealt":"given"} as const;
+export const play = {"values":{"1":{"does":"shade it","key":"S","glyph":"###","paint":"shade"},"2":{"does":"mark it clear","key":"X","glyph":" x ","paint":"clear"}},"primary":1,"secondary":2,"blank":2,"click":"cycle","straight":true,"dealt":"given"} as const satisfies FillPlay;
 
 /** The clue kinds at lines, drawn past each line's end. */
 export const lineClues = [] as const;

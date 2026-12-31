@@ -1054,7 +1054,7 @@ describe("what the fill board reads of a description", () => {
         j.play.hintNotes = "implicit";
         return j;
       }),
-    ).toThrow(/hintNotes: the hint reads notes, and `marks` declares none/);
+    ).toThrow(/play: a board of buttons takes no hintNotes/);
   });
 
   it("places a firing's values in one step on a board of notes whose values rule nothing out", () => {
@@ -1360,7 +1360,7 @@ describe("what the fill board reads of a description", () => {
         delete j.play.numbers;
         delete j.marks;
       }),
-    ).toThrow(/play band: a band writes each value's glyph/);
+    ).toThrow(/play: a board of buttons takes no band/);
     expect(() =>
       compileHolding((j) => {
         j.play.list = "shoe";
@@ -1369,7 +1369,7 @@ describe("what the fill board reads of a description", () => {
   });
 
   it("refuses a carry where a press and a drag are another input's", () => {
-    type Json = { play: { carry?: true; select?: string } };
+    type Json = { play: { carry?: true } };
     const compiled = (name: string, over: (j: Json) => void) => {
       const source = `src/engine/testing/fixtures/${name}/${name}.description.yaml`;
       const formal = sources.get(source);
@@ -1386,8 +1386,8 @@ describe("what the fill board reads of a description", () => {
     };
     expect(compiled("mapping", () => {})).toContain('"carry":true');
     expect(() =>
-      compiled("mapping", (j) => {
-        j.play.select = "diagonal";
+      compiled("selecting", (j) => {
+        j.play.carry = true;
       }),
     ).toThrow(/play carry: a press and a drag are select's, and a carry's/);
     expect(() =>
@@ -1551,7 +1551,7 @@ describe("what the fill board reads of a description", () => {
         j.play.done = { count: "count" };
         return j;
       }),
-    ).toThrow(/play done: count is no clue kind drawn in a gap/);
+    ).toThrow(/play: a board of buttons takes no done/);
   });
 
   it("draws a line's clue one a value before the lines, and refuses a list or a label there", () => {
@@ -1607,7 +1607,7 @@ describe("what the fill board reads of a description", () => {
       '"select":"diagonal"',
     );
     expect(() => compileEdited(fixture("playing"), select)).toThrow(
-      /play select: a selection is typed into, and play has no `numbers`/,
+      /play: a board of buttons takes no select/,
     );
   });
 
@@ -1620,7 +1620,7 @@ describe("what the fill board reads of a description", () => {
     };
     expect(compileEdited(fixture("ruling"), (j) => j)).toContain('"dividers":true');
     expect(() => compileEdited(fixture("playing"), divide)).toThrow(
-      /play dividers: dividers are a board of numbers', and play has no `numbers`/,
+      /play: a board of buttons takes no dividers/,
     );
     expect(() => compileEdited(fixture("selecting"), divide)).toThrow(
       /play dividers: a divider is ruled between two labels/,
@@ -2025,7 +2025,7 @@ describe("what the fill board reads of a description", () => {
     };
     expect(compileEdited(fixture("reordering"), (j) => j)).toContain('"order":true');
     expect(() => compileEdited(fixture("playing"), order)).toThrow(
-      /play order: an order is a board of numbers', and play has no `numbers`/,
+      /play: a board of buttons takes no order/,
     );
     expect(() => compileEdited(fixture("selecting"), order)).toThrow(
       /play order: a line is dragged by its label/,
@@ -2962,7 +2962,7 @@ describe("what the fill board reads of a description", () => {
     const threading =
       "src/engine/testing/fixtures/threading/threading.description.yaml";
     type Threading = {
-      play: { trace?: object; lattice?: object; carries?: Record<string, string> };
+      play: { trace?: object; carries?: Record<string, string> };
     };
     const edited = (edit: (j: Threading) => void) =>
       compileEdited(threading, (j: Threading) => {
@@ -2983,14 +2983,7 @@ describe("what the fill board reads of a description", () => {
       edited((j) => {
         delete j.play.trace;
       }),
-    ).toThrow(/play carries: it carries lines drawn/);
-    expect(() =>
-      edited((j) => {
-        delete j.play.trace;
-        delete j.play.carries;
-        j.play.lattice = { kw: "look", name: "Look", choices: ["Grid", "Dots"] };
-      }),
-    ).toThrow(/play lattice: it draws the lines/);
+    ).toThrow(/play: a board of buttons takes no carries/);
   });
 
   it("reads a closed group as a region, and a status line's sizes, only where they can be", () => {
@@ -3491,6 +3484,43 @@ describe("a board has one mode", () => {
     expect(() =>
       compileSource(source, new Map([...sources, [source, changed]])),
     ).toThrow(/one board has one mode, not turning and follow/);
+  });
+
+  // Each planted key is one the mode's board would drop without a word.
+  it.each([
+    [
+      "net",
+      "  buttonOrder: { kw: b, name: B, choices: [x, y] }\n",
+      "turning",
+      "buttonOrder",
+    ],
+    ["ascent", "  wrap: true\n", "sequence", "wrap"],
+    ["bridges", "  countStyle: { kw: c, name: C }\n", "spans", "countStyle"],
+    // The options of a board on a tiling, off one.
+    ["pattern", "  ruledOut: { kw: r, name: R }\n", "buttons", "ruledOut"],
+    [
+      "pattern",
+      "  autoFollow: { kw: f, name: F, choices: [x, y, z] }\n",
+      "buttons",
+      "autoFollow",
+    ],
+    [
+      "palisade",
+      "  autoRuleOut: { kw: r, name: R, counts: number }\n",
+      "buttons",
+      "autoRuleOut",
+    ],
+  ])("so %s with a key it would ignore is refused", (game, line, mode, key) => {
+    const source = `src/games/${game}/${game}.description.yaml`;
+    const text = texts[`../games/${game}/${game}.description.yaml`];
+    expect(text.split("\nplay:\n").length).toBe(2);
+    const changed = loadDescriptionFile(
+      text.replace("\nplay:\n", `\nplay:\n${line}`),
+      source,
+    );
+    expect(() =>
+      compileSource(source, new Map([...sources, [source, changed]])),
+    ).toThrow(`play: a board of ${mode} takes no ${key}`);
   });
 });
 

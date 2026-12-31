@@ -76,6 +76,28 @@ import { probedKinds } from "./fill/probed-kinds.ts";
 
 // --- modules ----------------------------------------------------------------
 
+/** The names a module may need from beside the runtime, each by the engine
+ * module it is in. A spelled clue's reader is a module of its own, as it
+ * brings the word list with it. */
+const BESIDE = [
+  { from: "solve/spelled.ts", names: ["spelledTrails", "spelledWords"] },
+  { from: "generate/word-list/lay.ts", names: ["layWords"] },
+  { from: "generate/word-list/index.ts", names: ["commonWords"] },
+  { from: "solve/describe-runtime/worded.ts", names: ["spellsGuess", "wordList"] },
+  { from: "fill/play.ts", names: ["FillPlay"], type: true },
+] as const;
+
+/** The import lines of the {@link BESIDE} names the module has, each on a new
+ * line. */
+function besideImports(runtime: string, named: (n: string) => boolean): string {
+  return BESIDE.map(({ from, names, ...of }) => {
+    const had = names.filter(named);
+    if (had.length === 0) return "";
+    const module = runtime.replace("solve/describe-runtime.ts", from);
+    return `\nimport ${"type" in of ? "type " : ""}{ ${had.join(", ")} } from "${module}";`;
+  }).join("");
+}
+
 /** What a module needs from the runtime, as an import line: of the types and
  * the helpers the compiler used, those its code still names, since a set
  * compiled and then read another way (`linkedAggregate`) is never written,
@@ -100,25 +122,7 @@ function runtimeImport(
     ...(regions ? ["type Partition", "type Squares"] : []),
     ...[...used].sort(),
   ].filter(named);
-  // A spelled clue's reader is a module of its own, as it brings the word
-  // list with it.
-  const spellers = ["spelledTrails", "spelledWords"].filter(named);
-  const spelling =
-    spellers.length > 0
-      ? `\nimport { ${spellers.join(", ")} } from "${runtime.replace("describe-runtime.ts", "spelled.ts")}";`
-      : "";
-  const laying = named("layWords")
-    ? `\nimport { layWords } from "${runtime.replace("solve/describe-runtime.ts", "generate/word-list/lay.ts")}";`
-    : "";
-  const listing = named("commonWords")
-    ? `\nimport { commonWords } from "${runtime.replace("solve/describe-runtime.ts", "generate/word-list/index.ts")}";`
-    : "";
-  const lists = ["spellsGuess", "wordList"].filter(named);
-  const worded =
-    lists.length > 0
-      ? `\nimport { ${lists.join(", ")} } from "${runtime.replace("describe-runtime.ts", "describe-runtime/worded.ts")}";`
-      : "";
-  const line = `import { ${names.join(", ")} } from "${runtime}";${spelling}${laying}${listing}${worded}`;
+  const line = `import { ${names.join(", ")} } from "${runtime}";${besideImports(runtime, named)}`;
   // Read once a module: under Vitest each read of `import.meta.env` is a
   // lookup, and in the stale-read guard's condition, in every binding, it
   // doubled the cost of a solve (2026-11-10). A build folds it to `false`

@@ -221,6 +221,14 @@ description cannot: the rules for writing one, and why.
   A born game's compiled `<id>.game.ts` is `fillGame` of its module, or
   `positionGame` of a planning game's
   (§ "A planning game's position and moves").
+- **A mode states the keys of `play:` it takes**, in `MODE_TAKES`
+  ([`mode-keys.ts`](../src/engine/fill/mode-keys.ts)), and the compiler
+  refuses any other by name: a key a mode ignores would otherwise do nothing
+  without a word. A planning game's are `POSITION_PLAY_KEYS`. When a mode comes
+  to read a key, name it in the mode's list and state it on a fixture of the
+  mode: `mode-keys.test.ts` plays a board with each key and without, and fails
+  on one that changes nothing a player sees. A key that only some boards of a
+  mode take (an answer on the cells, a square grid) is a `check` in `fill/`.
 - **A setting that restricts another says so in the description** (a choice's
   or a variation's `tiers` and `only`), and the dialog, the refusal and the
   help follow (`engine/game-id/only.ts`). A field that restricts others may

@@ -140,15 +140,16 @@ function checkShapes(json: DescriptionJson, d: Description, p: PlayJson): void {
   checkShapeKeys(p, "shapes", PENTOMINO_LETTERS);
 }
 
-/** Refuses a value placed by a key of the shapes `letters`: one is picked by its
- * letter, and put back by B (`shaping/input.ts`). */
+/** Refuses a value placed or emptied by a key of the shapes `letters`: one is
+ * picked by its letter, and put back by B (`shaping/input.ts`). */
 function checkShapeKeys(p: PlayJson, of: string, letters: string): void {
-  const taken = Object.values(p.values ?? {})
-    .flatMap(({ key }) => key)
-    .filter((k) => `${letters}B`.includes(k));
+  const taken = [
+    ...Object.values(p.values ?? {}).flatMap(({ key }) => key),
+    ...(p.erase === undefined ? [] : [p.erase]),
+  ].filter((k) => `${letters}B`.includes(k));
   if (taken.length > 0)
     throw new CompileError(
-      `play ${of}: the key ${taken.join(", ")} picks a shape, and cannot place a value too`,
+      `play ${of}: the key ${taken.join(", ")} picks a shape, and cannot place or empty a value too`,
     );
 }
 
@@ -198,15 +199,11 @@ function checkAlone(json: DescriptionJson, p: PlayJson): void {
     );
 }
 
-/** Refuses a carry (`carry`) off a board of numbers, or where a press and
- * a drag are another input's: on features' slots, a pointing piece's way, a
- * selection's shape, a record held along the list. */
+/** Refuses a carry (`carry`) where a press and a drag are another input's: on
+ * features' slots, a pointing piece's way, a selection's shape, a record held
+ * along the list. */
 function checkCarry(p: PlayJson): void {
-  if (p.carry !== true) return;
-  if (p.numbers === undefined)
-    throw new CompileError(
-      "play carry: a carry holds a value, and play has no `numbers`",
-    );
+  if (p.carry !== true || p.numbers === undefined) return;
   const drags = [
     ...(p.numbers.features === undefined ? [] : ["numbers.features"]),
     ...(waysOf({
@@ -247,10 +244,6 @@ function checkSquareLines(p: PlayJson, json: DescriptionJson, d: Description): v
   // A divider is toggled by a press between two labels, and keyed by a line
   // both of rows and of columns, the same two of each.
   if (p.dividers === true) {
-    if (p.numbers === undefined)
-      throw new CompileError(
-        "play dividers: dividers are a board of numbers', and play has no `numbers`",
-      );
     if (p.labels?.start === undefined)
       throw new CompileError(
         "play dividers: a divider is ruled between two labels, and play has no `labels.start`",
@@ -270,10 +263,6 @@ function checkSquareLines(p: PlayJson, json: DescriptionJson, d: Description): v
   // them, so it is offered only where nothing else is fixed to a line's
   // place: no unit but the lines, and no clue but at a cell.
   if (p.order !== true) return;
-  if (p.numbers === undefined)
-    throw new CompileError(
-      "play order: an order is a board of numbers', and play has no `numbers`",
-    );
   if (p.labels?.start === undefined)
     throw new CompileError(
       "play order: a line is dragged by its label, and play has no `labels.start`",
@@ -425,6 +414,18 @@ function featuresPlayOf(numbers: PlayJson["numbers"]) {
   };
 }
 
+/** The lines the engine reads. A formula is compiled: `takes` to `takesOf`,
+ * `exits` to `exitsOf`, `ordered` to `ordersLines`. */
+function linesPlayOf(lines: PlayJson["lines"]) {
+  if (lines === undefined) return {};
+  return {
+    lines: {
+      ...(typeof lines.takes === "number" ? { takes: lines.takes } : {}),
+      ...(lines.one === undefined ? {} : { one: true }),
+    },
+  };
+}
+
 /** The play the engine reads: the description's `play:`, less what the
  * compiler checks or compiles to functions of its own, and with the notes,
  * dots and noted marks it found. */
@@ -438,6 +439,7 @@ function plainPlayOf(
     mirrored: _mirrored,
     rings: _rings,
     glance: _glance,
+    shape: _shape,
     askBefore: _askBefore,
     labels,
     boards,
@@ -479,16 +481,7 @@ function plainPlayOf(
     ...(walls === undefined ? {} : { walls: true }),
     // Its count is compiled to `piecesLeft`.
     ...(toPlace === undefined ? {} : { toPlace: toPlace.called }),
-    // A formula is compiled: `takes` to `takesOf`, `exits` to `exitsOf`,
-    // `ordered` to `ordersLines`.
-    ...(lines === undefined
-      ? {}
-      : {
-          lines: {
-            ...(typeof lines.takes === "number" ? { takes: lines.takes } : {}),
-            ...(lines.one === undefined ? {} : { one: true }),
-          },
-        }),
+    ...linesPlayOf(lines),
     ...tracePlayOf(p),
     ...(finished === undefined ? {} : { finished: true }),
     ...(closed === undefined ? {} : { closed: true }),
@@ -549,11 +542,11 @@ export function playOf(
   const p = json.play;
   const glyphClues = glyphCluesOf(json);
   if (p === undefined) return [];
-  // The schema gives a board of buttons all three, and one of numbers none.
+  // First, so that what follows reads only keys the board's mode takes.
+  checkSharedBoard(json, p);
   const values = p.values ?? {};
   checkValues(json, p, values);
   checkKeypad(json, d, env, p);
-  checkSharedBoard(json, p);
   checkNumbers(json, d, p);
   const dotted = p.dealt === undefined ? false : dealtDotted(json, p.dealt);
   if (p.sequence !== undefined) checkSequence(json, d, p.sequence);
@@ -584,7 +577,6 @@ export function playOf(
   checkGaps(p, d, env);
   checkDone(d, env, p);
   checkEnds(d, env, p);
-  checkSelect(p);
   checkCarry(p);
   checkBeneath(json, d, measured);
   checkSquareLines(p, json, d);
@@ -619,19 +611,11 @@ export function playOf(
       : recordSitesOf(json, d, p.list, env, measured)),
     "",
     "/** How the player fills the board: the engine's `FillPlay`. */",
-    `export const play = ${moduleJson(play)} as const;`,
+    `export const play = ${moduleJson(play)} as const satisfies FillPlay;`,
     ...margins,
     ...namedListLines({ glyphClues, partRules, distinctParts, sharedParts }),
     ...menuLinesOf(json, p, env),
   ];
-}
-
-/** Refuses a selection on a board of buttons, which drags a sweep. */
-function checkSelect(p: PlayJson): void {
-  if (p.select !== undefined && p.numbers === undefined)
-    throw new CompileError(
-      "play select: a selection is typed into, and play has no `numbers`",
-    );
 }
 
 /** The exports that list names, each left out where its list is empty. */

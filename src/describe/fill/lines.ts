@@ -66,17 +66,8 @@ function checkTakes(json: DescriptionJson, p: PlayJson): void {
     );
 }
 
-/** Refuses lines drawn square to square (`trace`) without `lines`, or beside
- * an input of the edges' own. */
+/** Refuses lines drawn square to square (`trace`) without `lines`. */
 function checkTrace(d: Description, p: PlayJson): void {
-  if (p.carries !== undefined && p.trace === undefined)
-    throw new CompileError(
-      "play carries: it carries lines drawn, and there is no `trace`",
-    );
-  if (p.lattice !== undefined && p.trace === undefined)
-    throw new CompileError(
-      "play lattice: it draws the lines a loop may take, and there is no `trace`",
-    );
   if (p.trace === undefined) return;
   if (p.lines === undefined)
     throw new CompileError("play trace: it draws lines, and there is no `lines`");
@@ -90,11 +81,6 @@ function checkTrace(d: Description, p: PlayJson): void {
       "play trace: `loops` and `numbered`, and a loop has no ends",
     );
   checkBack(p);
-  const beside = (["alone", "claims", "sweepWith", "picks", "links"] as const).filter(
-    (k) => p[k] !== undefined,
-  );
-  if (beside.length > 0)
-    throw new CompileError(`play trace: it takes the edges' input, and ${beside[0]}`);
 }
 
 /** Refuses lines that run one way (`trace.back`) without both ways painted a

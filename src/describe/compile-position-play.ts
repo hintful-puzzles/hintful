@@ -28,6 +28,7 @@ import {
   type PickJson,
   type PlanningApplied,
   type PlanningJson,
+  POSITION_PLAY_KEYS,
   type PointJson,
   type PositionPlayJson,
   type PositionSegmentJson,
@@ -1091,14 +1092,14 @@ function drawnTiling(
   solid: Extract<DrawJson, { solid: string }> | null,
   { position, space }: PlanningJson,
 ) {
-  const { tiling: layer, sort } = drawn;
+  const { tiling: layer } = drawn;
   if (space.tiles === undefined)
     throw new CompileError(
       "play draw: a tiling is a tiled board's, and cells are not tiles",
     );
   if (!Object.hasOwn(position, layer) || !isBit(position[layer]))
     throw new CompileError(`play draw: ${layer} is no layer of 0 or 1 a cell`);
-  if (solid === null) return { tiling: { layer, sort, solid: null } };
+  if (solid === null) return { tiling: { layer, solid: null } };
   const { solid: at, faces } = solid;
   if (!(Object.hasOwn(position, at) && isBit(position[at])))
     throw new CompileError(`play draw: ${at} is no layer of 0 or 1 a cell`);
@@ -1107,7 +1108,7 @@ function drawnTiling(
   const held = Object.hasOwn(position, faces) ? position[faces] : null;
   if (held === null || !isBit({ ...held, over: undefined }) || held.over !== "faces")
     throw new CompileError(`play draw: ${faces} is no layer of 0 or 1 a face`);
-  return { tiling: { layer, sort, solid: { at, faces } } };
+  return { tiling: { layer, solid: { at, faces } } };
 }
 
 /** Refuses what no piece of one cell, called `sort`, can be marked as. */
@@ -1315,14 +1316,7 @@ function drawnColors(
 }
 
 function drawnDiscs(
-  {
-    discs: layer,
-    hole,
-    off,
-    sort,
-    jumps,
-    numbered,
-  }: Extract<DrawJson, { discs: string }>,
+  { discs: layer, hole, off, jumps, numbered }: Extract<DrawJson, { discs: string }>,
   draw: Drawn,
   applied: PlanningJson,
 ) {
@@ -1337,7 +1331,6 @@ function drawnDiscs(
     discs: {
       layer,
       hole,
-      sort,
       ...(off === undefined ? {} : { off }),
       ...(jumps === undefined ? {} : { jumps }),
       ...(numbered === true ? { numbered } : {}),
@@ -2769,6 +2762,24 @@ function checkMenu(
     throw new CompileError(`play default: ${byDefault} is not in boards`);
 }
 
+/** The layer Solve places whole, on a game whose planner finds a line that may
+ * stop short, or be long and slow to find. */
+function placedLayer({ hint }: PlanningJson): string | null {
+  const planner = hint?.planner;
+  return planner !== undefined && ("slides" in planner || "stages" in planner)
+    ? planner.layer
+    : null;
+}
+
+/** Refuses a key of `play:` a planning game would ignore. */
+function checkKeys(play: PositionPlayJson): void {
+  const ignored = Object.keys(play).filter(
+    (k) => !(POSITION_PLAY_KEYS as readonly string[]).includes(k),
+  );
+  if (ignored.length > 0)
+    throw new CompileError(`play: a planning game takes no ${ignored.join(", ")}`);
+}
+
 /** `play`, what the engine builds the game from, or nothing where the
  * description has no `play:`. */
 export function positionPlayBlock(
@@ -2780,6 +2791,7 @@ export function positionPlayBlock(
 ): string[] {
   const { play } = json;
   if (play === undefined) return [];
+  checkKeys(play);
   checkGestures(json, applied, play.gestures, moves);
   const size = playSize(json, settings);
   const { tiers: byTier, dealt, ...bounds } = play.bounds ?? {};
@@ -2811,13 +2823,6 @@ export function positionPlayBlock(
   checkStatusBar(json, applied, id, draw, play);
   const gesture = shownGesture(play, draw, applied, moves);
   const { wrap } = play;
-  // A line these planners find may stop short, or be long and slow to find,
-  // so Solve places the board.
-  const planner = json.hint?.planner;
-  const places =
-    planner !== undefined && ("slides" in planner || "stages" in planner)
-      ? planner.layer
-      : undefined;
   const rolls = rollsOf(applied);
   // A field left undefined is left out of the JSON.
   const out = {
@@ -2837,7 +2842,7 @@ export function positionPlayBlock(
     score,
     left,
     shuffles,
-    places,
+    places: placedLayer(json) ?? undefined,
     ...retired(json, settings),
     ...(tiers === null ? {} : { tiers }),
     ...(tierless.length === 0 ? {} : { tierBounds: tierless }),
@@ -2847,7 +2852,7 @@ export function positionPlayBlock(
   };
   return [
     "/** What the engine builds the game from, beside its rules. */",
-    `export const play = ${moduleJson(out)} as const;`,
+    `export const play = ${moduleJson(out)} as const satisfies PositionPlay;`,
     "",
   ];
 }

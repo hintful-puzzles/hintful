@@ -1596,9 +1596,9 @@ asks the state: a state imports nothing that imports `states.ts`, and reads
 the board's space from `space.ts`.
 
 **A mark a hint reads is judged by Check & Save**, so a kind of mark is one
-`MarkRecord`, its judge and its clear, both required. A mode that reads a key
-of its own takes it from `mode-keys.ts`, which is how the compiler refuses a
-board with two.
+`MarkRecord`, its judge and its clear, both required. A mode takes the key of
+its own, and names every other it reads, in `mode-keys.ts`, which is how the
+compiler refuses a board with two modes or with a key its mode ignores.
 
 The candidate modules (`hint/candidate-hint.ts`, `latin-hint.ts`,
 `latin-notes.ts`) are what the fill engine's own `candidates.ts` builds a

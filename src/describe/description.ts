@@ -62,27 +62,30 @@ export type PlayJson = Omit<AnyPlayJson, "boards"> & {
   boards?: Extract<AnyPlayJson["boards"], readonly string[]>;
 };
 
-/** A planning game's `play`: the keys of it the schema allows there. */
+/** The keys of `play:` a planning game takes: `compile-position-play.ts`
+ * refuses any other, as a fill mode's `MODE_TAKES` does. */
+export const POSITION_PLAY_KEYS = [
+  "gestures",
+  "weighs",
+  "draw",
+  "losses",
+  "counted",
+  "score",
+  "left",
+  "noMistakes",
+  "noTranspose",
+  "waits",
+  "boards",
+  "boardTiers",
+  "bounds",
+  "default",
+  "hintMarks",
+  "wrap",
+] as const satisfies readonly (keyof AnyPlayJson)[];
+
+/** A planning game's `play`. */
 export type PositionPlayJson = Stated<
-  Pick<
-    AnyPlayJson,
-    | "gestures"
-    | "weighs"
-    | "draw"
-    | "losses"
-    | "counted"
-    | "score"
-    | "left"
-    | "noMistakes"
-    | "noTranspose"
-    | "waits"
-    | "boards"
-    | "boardTiers"
-    | "bounds"
-    | "default"
-    | "hintMarks"
-    | "wrap"
-  >,
+  Pick<AnyPlayJson, (typeof POSITION_PLAY_KEYS)[number]>,
   "gestures"
 >;
 

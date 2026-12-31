@@ -270,6 +270,11 @@ describe("the position compiler refuses an ill-formed move", () => {
         }),
         "play draw: a block moves, and only tiles show it",
       ],
+      [
+        "a key of a board that is filled",
+        blocks({ play: { ...play, buttonOrder: {} } as unknown as Planning["play"] }),
+        "play: a planning game takes no buttonOrder",
+      ],
     ])("refuses %s", (_, d, message) => {
       expect(() => compile(d)).toThrow(message);
     });
@@ -4300,7 +4305,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(code).toContain("fill: null,");
         expect(code).toContain("return { paint: new Int32Array(cl.nfaces) };");
         expect(code).toContain(
-          '"draw":{"tiling":{"layer":"blue","sort":"square","solid":{"at":"at","faces":"paint"}}}',
+          '"draw":{"tiling":{"layer":"blue","solid":{"at":"at","faces":"paint"}}}',
         );
       });
 

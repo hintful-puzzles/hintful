@@ -115,6 +115,7 @@ import { folder } from "./planners/folds.ts";
 import { mender } from "./planners/mends.ts";
 import { merger } from "./planners/merges.ts";
 import { reacher } from "./planners/reaches.ts";
+import type { PositionPlay } from "./play.ts";
 import { positionPlayed } from "./played.ts";
 import type { PointsDraw } from "./points-draw.ts";
 import { pointsInput } from "./points-input.ts";
@@ -124,13 +125,7 @@ import {
   PREFERRED_TILE_SIZE,
   positionSize,
 } from "./render.ts";
-import {
-  boardTiling,
-  type Rolls,
-  rolledTables,
-  type SolidTiled,
-  tileClasses,
-} from "./rolls.ts";
+import { boardTiling, rolledTables, type SolidTiled, tileClasses } from "./rolls.ts";
 import { ropedStart } from "./rope-deal.ts";
 import { runInput } from "./run-input.ts";
 import { type Scatter, scatteredStart } from "./scatter.ts";
@@ -154,47 +149,7 @@ import { falseWaits, pathPieces, placePieces, type Wait } from "./waits.ts";
 /** What a planning game's compiled module holds of how it is played. */
 export interface PlayedPosition<P extends Layers, M, B, D extends string>
   extends PositionModule<P, M, B, D> {
-  readonly play: PositionParams & {
-    readonly boards: readonly PositionPreset[];
-    readonly gesture: PositionGesture;
-    readonly draw: PositionDraw;
-    /** Why no move can be a mistake, in a game whose player marks nothing. */
-    readonly noMistakes?: string;
-    /** Why the board turned on its side would be another puzzle, in a game
-     * whose moves read a direction. */
-    readonly noTranspose?: string;
-    /** In a game whose player marks that one piece waits on another, that is
-     * blocked by it as `blockers` says, which Check compares the marks with:
-     * what the controls call a piece, and on a board of places, the layer that
-     * is not 0 on a place while its piece is there. */
-    readonly waits?: { readonly noun: string; readonly present?: string };
-    /** What the status bar calls the boards the player lost, in a game that
-     * has a lost position. */
-    readonly losses?: string;
-    /** What the moves counted are called, one and several, in a game that
-     * counts only some of its moves. */
-    readonly counted?: readonly [one: string, many: string];
-    /** The count of the board the moves score, which the status bar says
-     * after the moves, in a game that scores them. */
-    readonly score?: string;
-    /** What the status bar calls the paths it counts in place of the moves,
-     * in a game that counts them. */
-    readonly left?: string;
-    /** The number setting that says how many moves shuffle the start, in a
-     * game whose deal shuffles it. */
-    readonly shuffles?: string;
-    /** The layer of the pieces that Solve places as the finished board has
-     * them, in a game whose planner may find no line of moves. */
-    readonly places?: string;
-    /** Layers older saves hold and the position no longer has. */
-    readonly unusedLayers?: readonly string[];
-    /** Whether the cursor wraps round the board's edges. */
-    readonly wrap?: true;
-    readonly id: readonly PositionSegment[];
-    /** The tables a solid's rolls over its tiling fill, in a game that rolls
-     * one. */
-    readonly rolls?: Rolls;
-  };
+  readonly play: PositionPlay;
   /** How the deal makes the starting position, where the game deals: the
    * params read the room it needs. */
   readonly start?: DealtStart<P, M, B>;

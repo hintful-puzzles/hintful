@@ -737,7 +737,7 @@ export function compilePlanning(
   const runtimeNames = runtimeImports(pointed, used);
   return `${[
     ...importLines(
-      { source, runtime, positionRuntime },
+      { source, runtime, positionRuntime, played: json.play !== undefined },
       { names: runtimeNames, dealt: dealing.length > 0, ropes: ropes !== null },
     ),
     "",
@@ -850,16 +850,19 @@ function planningEnv(
 }
 
 /** The module's header and imports: the runtime names it calls, the rules'
- * types, and the rope board's rules where it has one. */
+ * types, the rope board's rules where it has one, and the type of its
+ * `play` where it states one. */
 function importLines(
   {
     source,
     runtime,
     positionRuntime,
+    played,
   }: {
     readonly source: string;
     readonly runtime: string;
     readonly positionRuntime: string;
+    readonly played: boolean;
   },
   {
     names,
@@ -878,6 +881,11 @@ function importLines(
     `import { ${names.join(", ")} } from "${runtime}";`,
     `import type { PositionRules${dealt ? ", RelationDeal" : ""} } from "${positionRuntime}";`,
     ...(ropes ? [`import { ropesLaid } from "${ropesModule}";`] : []),
+    ...(played
+      ? [
+          `import type { PositionPlay } from "${besideRuntime(positionRuntime, "position/play.ts")}";`,
+        ]
+      : []),
   ];
 }
 

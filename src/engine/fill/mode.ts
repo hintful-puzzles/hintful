@@ -12,6 +12,7 @@ import type { BornModule, FillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import { kindsAt } from "./game-id.ts";
 import type { FillHint, FillHintHooks, ModeHint } from "./hint.ts";
+import type { ModeName } from "./mode-keys.ts";
 import type { FillMove } from "./notes.ts";
 import type { NumberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
@@ -95,7 +96,7 @@ export interface ModeBoard {
 
 /** A fill mode. */
 export interface FillMode {
-  readonly name: string;
+  readonly name: ModeName;
   /** Whether a board of this compiled module is the mode's. Read in the
    * order of `FILL_MODES`, the first that says so taking the board. */
   claims(module: BornModule): boolean;

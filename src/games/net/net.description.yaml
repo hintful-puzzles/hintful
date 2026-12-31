@@ -296,11 +296,6 @@ play:
       loop: [loopLock, loopNote]
       seal: [sealLock, sealNote]
       strand: [strandLock, strandNote]
-  values:
-    1: { does: note a wire across a side, key: W, paint: line }
-    2: { does: note that none crosses it, key: X, paint: cross }
-  primary: 1
-  secondary: 2
   # Upstream's five sizes, its 9x9 made an upright 9x11, and three wrapping.
   boards: [5x5, 7x7, 9x11, 11x11, 11x13, 5x5w, 7x9w, 9x11w]
   # The hint finishes nearly every 5x5 board the solver stops on, so an

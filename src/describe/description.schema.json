@@ -1952,102 +1952,16 @@
         "play": {
           "type": "object",
           "description": "How the player plays, for a game the engine plays. A fill game's (`engine/fill/play.ts`): each value they place, the two buttons' values, the drag, and the link drawn as the one cell mark. A planning game's (`engine/position/game.ts`): its `gestures`, `weighs`, `draw`, `losses`, `left`, `noMistakes`, `waits`, and the menu's `boards`, `default` and `hintMarks`.",
-          "oneOf": [
-            {
-              "required": ["gestures"]
-            },
-            {
-              "required": ["values", "primary", "secondary"],
-              "not": {
-                "required": ["numbers"]
-              }
-            },
-            {
-              "required": ["numbers"],
-              "not": {
-                "anyOf": [
-                  {
-                    "required": ["values"]
-                  },
-                  {
-                    "required": ["primary"]
-                  },
-                  {
-                    "required": ["secondary"]
-                  }
-                ]
-              }
-            },
-            {
-              "required": ["sequence"],
-              "not": {
-                "anyOf": [
-                  {
-                    "required": ["values"]
-                  },
-                  {
-                    "required": ["numbers"]
-                  },
-                  {
-                    "required": ["dealt"]
-                  }
-                ]
-              }
-            },
-            {
-              "required": ["follow"],
-              "not": {
-                "anyOf": [
-                  {
-                    "required": ["values"]
-                  },
-                  {
-                    "required": ["numbers"]
-                  }
-                ]
-              }
-            },
-            {
-              "required": ["bands"],
-              "not": {
-                "anyOf": [
-                  { "required": ["values"] },
-                  { "required": ["primary"] },
-                  { "required": ["secondary"] },
-                  { "required": ["numbers"] }
-                ]
-              }
-            },
-            {
-              "required": ["lamps"],
-              "not": {
-                "anyOf": [
-                  { "required": ["values"] },
-                  { "required": ["primary"] },
-                  { "required": ["secondary"] },
-                  { "required": ["numbers"] }
-                ]
-              }
-            },
-            {
-              "required": ["spans"],
-              "not": {
-                "anyOf": [
-                  {
-                    "required": ["values"]
-                  },
-                  {
-                    "required": ["primary"]
-                  },
-                  {
-                    "required": ["secondary"]
-                  },
-                  {
-                    "required": ["numbers"]
-                  }
-                ]
-              }
-            }
+          "anyOf": [
+            { "required": ["gestures"] },
+            { "required": ["values", "primary", "secondary"] },
+            { "required": ["numbers"] },
+            { "required": ["turns"] },
+            { "required": ["sequence"] },
+            { "required": ["follow"] },
+            { "required": ["bands"] },
+            { "required": ["lamps"] },
+            { "required": ["spans"] }
           ],
           "additionalProperties": false,
           "properties": {

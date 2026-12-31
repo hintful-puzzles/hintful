@@ -86,7 +86,7 @@ function checkBoxes(json: DescriptionJson, d: Description): void {
     throw new CompileError(
       `play boxes: ${spelled.lengths}'s records are a length and how many of it`,
     );
-  if (p.trace === undefined || p.trace.numbered !== undefined)
+  if (p.trace?.numbered !== undefined)
     throw new CompileError(
       "play boxes: a slot colors its line, on a board whose lines are drawn and run through no numbers",
     );
@@ -133,28 +133,22 @@ function checkCounts(
   }
 }
 
-/** Refuses typing along a list's sites (`along`) on a board that is not one
- * of numbers with a list, or whose drag selects several squares, which a
- * value typed fills at once. */
+/** Refuses typing along a list's sites (`along`) on a board with no list, or
+ * whose drag selects several squares, which a value typed fills at once. */
 function checkAlong(p: PlayJson): void {
   if (p.along === undefined) return;
-  if (p.numbers === undefined || p.list === undefined)
+  if (p.list === undefined)
     throw new CompileError(
-      "play along: typing goes along a list's sites on a board of numbers, and play has no `numbers` or no `list`",
+      "play along: typing goes along a list's sites, and play has no `list`",
     );
   if (p.select !== undefined)
     throw new CompileError("play along: a selection is typed into at once");
 }
 
-/** Refuses the band of every value (`band`) on a board not of numbers,
- * whose values have no glyph to write, or beside a list or a row of counts,
+/** Refuses the band of every value (`band`) beside a list or a row of counts,
  * which are drawn where it is. */
 function checkBand(p: PlayJson): void {
   if (p.band === undefined) return;
-  if (p.numbers === undefined)
-    throw new CompileError(
-      "play band: a band writes each value's glyph, and play has no `numbers`",
-    );
   if (p.list !== undefined || p.counts !== undefined)
     throw new CompileError(
       "play band: the band is drawn beneath the board, where a `list` or `counts` is",
