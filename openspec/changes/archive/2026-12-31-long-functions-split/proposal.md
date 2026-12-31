@@ -26,8 +26,10 @@ than what they came from.
 
 ### Modified Capabilities
 
-(none)
+- `build-pipeline`: the target for a function's length is 70 lines.
 
 ## Impact
 
-`src/`, `biome.json`.
+`src/`, `scripts/`, `research/`, `vite-plugins/`, `biome.json`. The replay
+that compared the split code with the old found hints that failed after a
+player's own input; those are mended too, and a guard plays every game so.

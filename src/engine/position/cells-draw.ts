@@ -8,6 +8,7 @@
  * moves repaints the two squares it leaves and reaches.
  */
 
+import { cellCorner } from "../board/geometry.ts";
 import { mkhighlight } from "../color/color-mkhighlight.ts";
 import { BLACK, WHITE } from "../color/colors.ts";
 import {
@@ -799,7 +800,8 @@ function squareAt(
   ts: number,
 ): { readonly middle: Point; readonly standing: Outline } {
   const half = Math.floor(ts / 2);
-  const middle = { x: b + (c % w) * ts + half, y: b + Math.floor(c / w) * ts + half };
+  const corner = cellCorner(c, w, ts, b);
+  const middle = { x: corner.x + half, y: corner.y + half };
   return { middle, standing: standingOutline(paints[c], middle, ts) };
 }
 

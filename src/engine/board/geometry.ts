@@ -6,10 +6,23 @@
  * provides shared grid-coordinate helpers".
  */
 
+import type { Point } from "../contract/types.ts";
+
 /** Top-left pixel of cell `pos` along one axis. */
 export function coord(pos: number, tileSize: number, border: number): number {
   return pos * tileSize + border;
 }
+
+/** Top-left pixel of cell `c` of a board `w` cells wide. */
+export const cellCorner = (
+  c: number,
+  w: number,
+  tileSize: number,
+  border: number,
+): Point => ({
+  x: coord(c % w, tileSize, border),
+  y: coord(Math.floor(c / w), tileSize, border),
+});
 
 /**
  * Cell index containing `pixel` along one axis. Returns a negative

@@ -10,6 +10,7 @@
  * bare board.
  */
 
+import { cellCorner } from "../board/geometry.ts";
 import { SHAPE_FILLS, TWO } from "../color/colors.ts";
 import { cellSurface, GRID_DARK, HELD, INK, surfaceGrid } from "../color/palette.ts";
 import {
@@ -336,10 +337,7 @@ export function redrawDiscs<P extends Layers, B, M>(
   const ts = ds.tileSize;
   const b = border(ts);
   const values = state.position[layer];
-  const cellAt = (c: number) => ({
-    x: b + (c % w) * ts,
-    y: b + Math.floor(c / w) * ts,
-  });
+  const cellAt = (c: number) => cellCorner(c, w, ts, b);
   const { ringed, outlined, striped, arrowsAt } = discMarks(
     stepMarks(hint ?? frame.deadEnd),
     w,

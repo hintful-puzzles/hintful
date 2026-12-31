@@ -6,6 +6,7 @@
  * that does goes round the edge, and each has its arrows at its ends.
  */
 
+import { cellCorner } from "../board/geometry.ts";
 import { bevelOn, mkhighlight } from "../color/color-mkhighlight.ts";
 import { cellSurface, INK, TILE_FACE } from "../color/palette.ts";
 import { FIRST_GAME_SLOT, rolePalette } from "../color/roles.ts";
@@ -232,10 +233,7 @@ export function redrawTiles<P extends Layers, B, M>(
   const ringed = new Set(marks.of("ring", kind));
   const outlined = new Set(marks.of("outline", kind));
   const squares = new Set(marks.of("ring", SQUARE));
-  const cornerOf = (c: number): Point => ({
-    x: b + (c % w) * ts,
-    y: b + Math.floor(c / w) * ts,
-  });
+  const cornerOf = (c: number): Point => cellCorner(c, w, ts, b);
 
   const { cursor } = ui;
   const cursorAt = cursor?.visible === true ? cursor : null;

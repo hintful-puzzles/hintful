@@ -7,6 +7,7 @@
  * pivot of the block it turns, with an arrow the way it turns.
  */
 
+import { cellCorner } from "../board/geometry.ts";
 import { COL_CURSOR, FIRST_GAME_SLOT } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { type MarkKind, stepMarks } from "../contract/hint-words.ts";
@@ -171,7 +172,7 @@ function rotationOf<P extends Layers, B, M>(
   const n = sideOf(blocks, state.board);
   const { w } = state.board;
   const b = border(ts);
-  const first = { x: b + (moved.at % w) * ts, y: b + Math.floor(moved.at / w) * ts };
+  const first = cellCorner(moved.at, w, ts, b);
   const span = n * ts;
   const r = senseOf(blocks, draw, earlier, move) * (dir < 0 ? -1 : 1);
   const left = 1 - Math.min(1, animTime / turnTime(n));

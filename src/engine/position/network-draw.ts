@@ -5,6 +5,7 @@
  * nothing on its way, so no power crosses it.
  */
 
+import { cellCorner } from "../board/geometry.ts";
 import {
   D,
   DIRECTIONS,
@@ -258,10 +259,7 @@ export function redrawNetwork<P extends Layers, B, M>(
       outlined: outlined.has(c),
     };
   };
-  const cornerOf = (c: number): Point => ({
-    x: b + (c % w) * ts,
-    y: b + Math.floor(c / w) * ts,
-  });
+  const cornerOf = (c: number): Point => cellCorner(c, w, ts, b);
 
   let painted = motion !== null;
   const squares = Array.from({ length: w * h }, (_, c) => wiredAt(c));

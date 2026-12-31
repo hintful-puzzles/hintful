@@ -8,6 +8,7 @@
  * diff key").
  */
 
+import { cellCorner } from "../board/geometry.ts";
 import { FREE } from "../color/colors.ts";
 import { DRAG_ADD, GRID_DARK, INK, surfaceGrid } from "../color/palette.ts";
 import { COL_HINT_OUTLINE } from "../color/roles.ts";
@@ -247,13 +248,9 @@ function drawAimed(
   c: number,
 ): void {
   const b = border(ts);
-  const corner = (d: number): Point => ({
-    x: b + (d % w) * ts,
-    y: b + Math.floor(d / w) * ts,
-  });
-  const to = corner(onto);
+  const to = cellCorner(onto, w, ts, b);
   const run = {
-    from: pieceOutline(moverBox(corner(from), ts), "disc"),
+    from: pieceOutline(moverBox(cellCorner(from, w, ts, b), ts), "disc"),
     to: { x: to.x + ts / 2, y: to.y + ts / 2 },
     ends: c === onto,
   };

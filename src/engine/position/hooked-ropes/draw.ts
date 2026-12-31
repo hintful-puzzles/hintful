@@ -25,6 +25,7 @@
  * anywhere, so every frame is painted whole.
  */
 
+import { cellCorner } from "../../board/geometry.ts";
 import { mix } from "../../color/color-token.ts";
 import { FREE_TWELVE, FREE_TWELVE_TEXT } from "../../color/colors.ts";
 import { cellSurface, GRID_DARK, HELD, INK } from "../../color/palette.ts";
@@ -381,7 +382,7 @@ function sceneOf<P extends Layers, B>(
     width: ropeWidth(ts),
     pegR: Math.max(3, Math.round(ts * PEG_RADIUS)),
     pixel: pixelOn(ts),
-    cellAt: (c) => ({ x: b + (c % w) * ts, y: b + Math.floor(c / w) * ts }),
+    cellAt: (c) => cellCorner(c, w, ts, b),
   };
 }
 
