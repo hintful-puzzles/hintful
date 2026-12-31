@@ -391,6 +391,15 @@ export interface NoteEntry {
   readonly pencil: boolean;
 }
 
+/** Whether the highlight, `on` a cell or none, is on `e`'s. */
+const isAt = (on: Point | null, e: NoteEntry): boolean =>
+  on !== null && on.x === e.x && on.y === e.y;
+
+/** The taps that select the cell at `p` alone: two where it is `lit`, selected
+ * in a way that the first tap puts away. */
+const tapsAlone = (p: Point, lit: boolean): PointerAction[] =>
+  lit ? [click(p), click(p)] : [click(p)];
+
 /**
  * The taps and keys that make `entries` from the `Ui` as it is, by this
  * mechanic's own rules: tap a cell the highlight is not already on (a repeat
@@ -399,12 +408,14 @@ export interface NoteEntry {
  * player had it. A value typed where a note is `armed` would be a note, so the
  * Marks key goes on and off first, which puts the arming away. `at` is the middle of a cell in pixels. A value entry puts a
  * tapped highlight away and a note keeps it ({@link releaseHighlightAfterEntry}),
- * so notes in one cell share a tap.
+ * so notes in one cell share a tap. Where `several` cells are selected, a key
+ * would go into them all, so the cell is tapped again to be selected alone.
  */
 export function noteEntryGesture(
   ui: NoteTakingUi & Pick<FillUi, "armed">,
   at: (x: number, y: number) => Point,
   entries: readonly NoteEntry[],
+  several = false,
 ): PointerAction[] {
   const sticky = ui.notes?.typing?.sticky ?? false;
   const keep = ui.notes?.typing?.keepHighlight ?? true;
@@ -416,8 +427,9 @@ export function noteEntryGesture(
     : null;
   const out: PointerAction[] = [];
   for (const e of entries) {
-    if (on === null || on.x !== e.x || on.y !== e.y) {
-      out.push(click(at(e.x, e.y)));
+    const here = isAt(on, e);
+    if (!here || (several && out.length === 0)) {
+      out.push(...tapsAlone(at(e.x, e.y), here && (sticky || !mode)));
       if (!sticky) mode = false;
       on = { x: e.x, y: e.y };
       fromKeyboard = false;

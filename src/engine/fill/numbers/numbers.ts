@@ -54,6 +54,7 @@ import {
 } from "../clues-done.ts";
 import { cyclesInput } from "../cycles.ts";
 import { keypadTop, topValue } from "../domain.ts";
+import { selectUi } from "../extras/select.ts";
 import { extrasOf } from "../extras.ts";
 import { type FeatureInput, type FeatureSites, featureInput } from "../features.ts";
 import type { FillParams } from "../game-id.ts";
@@ -615,6 +616,9 @@ interface Played<D> {
   readonly ds: D;
 }
 
+/** Whether a key typed now would go into a selection of cells. */
+const gathers = (ui: FillUi): boolean => (selectUi.peek(ui).cells ?? []).length > 0;
+
 /** The taps and keys that make `move`, played through `input`. */
 function gestureOf<D extends { readonly tileSize: number }>(
   cx: NumbersCx<D>,
@@ -640,7 +644,7 @@ function gestureOf<D extends { readonly tileSize: number }>(
   if (isCandidateMove(move))
     return [
       ...lead,
-      ...candidateGesture(move, ui, pointAt, keyCode, markAll(module, b)),
+      ...candidateGesture(move, ui, pointAt, keyCode, markAll(module, b), gathers(ui)),
     ];
   // A hint marks no clue done.
   if ("type" in move) throw new Error(`no gesture for ${JSON.stringify(move)}`);
@@ -655,7 +659,7 @@ function gestureOf<D extends { readonly tileSize: number }>(
       pencil: false,
     });
   }
-  if (along === null) return noteEntryGesture(ui, pointAt, entries);
+  if (along === null) return noteEntryGesture(ui, pointAt, entries, gathers(ui));
   // A value typed along a site moves the selection on, so each tap and key is
   // played through the input on a copy of the Ui, a cell tapped only where
   // the selection is not on it already.

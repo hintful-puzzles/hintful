@@ -359,14 +359,17 @@ describe("a hint step's gesture", () => {
   });
 
   it("writes any number into any empty square, whatever is held", () => {
-    for (const [cell, n, held] of [
-      [15, 12, -1],
+    for (const [cell, n, ...held] of [
+      [15, 12],
       [5, 2, 0],
       [10, 12, 9],
       [6, 7, 9],
+      // A tap on the 10 just placed after the 9 would turn it to an 8.
+      [5, 8, 9, 10],
     ] as const) {
       const g = play("4x4mCde", "1h9f");
-      if (held >= 0) g.tap(held);
+      for (const c of held) g.tap(c);
+      g.moves.length = 0;
       const actions = game.hint.play.gesture?.(
         g.board(),
         g.ui,

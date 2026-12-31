@@ -474,6 +474,33 @@ describe("a board of parts drawn over its squares", () => {
     }
   });
 
+  it("sizes the numbers so that a ring round any region keeps off its neighbors'", () => {
+    const crowded = { ...game.decodeParams("10x10n25") };
+    const sizes = new Set<number>();
+    for (const seed of ["a", "b", "c", "d"]) {
+      const { state } = seeded(game, crowded, seed);
+      const ds = game.newDrawState(state, TS);
+      for (let x = 0; x < 25; x++) {
+        const hint = shown(phrase`${mark.this("ring", CELL, [{ x, y: 0 }], "region")}`);
+        const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
+        game.redraw(dr, ds, {
+          state,
+          prev: null,
+          dir: 1,
+          ui: uiWith({ partNumbers: true }),
+          animTime: 0,
+          flash: NO_FLASH,
+          mistakes: [],
+          hint,
+        });
+        for (const op of dr.ops) if (op.op === "text") sizes.add(op.size);
+      }
+    }
+    // Some board needs them smaller, and none any smaller than can be read.
+    expect(Math.min(...sizes)).toBeLessThan(Math.floor(0.6 * TS));
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(Math.floor(0.35 * TS));
+  });
+
   it("draws the notes as large dots by the stipple preference", () => {
     const b = board();
     const pencil = new Int32Array(6);

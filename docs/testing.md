@@ -1117,9 +1117,11 @@ so the slice replaces a `tiers.map(withTier(base))` loop.
 - **A hint is asked for after blind play as well as from a clean walk.**
   [`hint-after-play.test.ts`](../src/guards/hint-after-play.test.ts) plays
   random input on every game, its preferences moved off their values on every
-  other board, and plays the hint from there. A failure names the board and the
-  step; what it finds is a hint's gesture that assumes a mode, a note or a
-  place the player's input has changed.
+  other play, and plays the hint from there. A failure names the board and the
+  step; what it finds is a hint's gesture that assumes a mode, a note, a
+  selection or a place the player's input has changed. CI's few plays catch
+  little, so it is a game's deep tier and the push's hint sweeps that search,
+  and after a change to a gesture or to what a `Ui` holds, its slow tier.
 - **Say what still covers the presets between.** The slow tier walks them all
   (`npm run test:slow -- src/guards/hint-resume.test.ts`).
 - **Pay for the slice in seeds, not in presets.** For a property that is a

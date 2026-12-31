@@ -552,7 +552,8 @@ export const MARK_ALL_HELP =
  * `markAll`, for a game with the mark-all control, is the move that control
  * makes on this board right now (its `Game.markAll`): a strike it makes whole
  * (the obvious-clean step) is one press of it, as a player would clear them,
- * rather than a tap per note.
+ * rather than a tap per note. `several` says a key typed now would go into
+ * several cells.
  */
 export function candidateGesture(
   move: FillMove,
@@ -560,6 +561,7 @@ export function candidateGesture(
   at: (x: number, y: number) => Point,
   code: (n: number) => number,
   markAll?: FillMove | null,
+  several = false,
 ): PointerAction[] {
   if (!isCandidateMove(move))
     throw new Error(`no candidate gesture for ${JSON.stringify(move)}`);
@@ -574,15 +576,19 @@ export function candidateGesture(
   )
     return [markAllPress];
   if (move.type === "set") {
-    return noteEntryGesture(ui, at, [
-      { x: move.x, y: move.y, code: code(move.n), pencil: move.pencil },
-    ]);
+    return noteEntryGesture(
+      ui,
+      at,
+      [{ x: move.x, y: move.y, code: code(move.n), pencil: move.pencil }],
+      several,
+    );
   }
   const marks = [...move.marks].sort((a, b) => a.y - b.y || a.x - b.x || a.n - b.n);
   return noteEntryGesture(
     ui,
     at,
     marks.map((k) => ({ x: k.x, y: k.y, code: code(k.n), pencil: true })),
+    several,
   );
 }
 

@@ -16,8 +16,7 @@ import type { Edit } from "../edit.ts";
 import type { FillUi } from "../play.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import type { SequenceLayout } from "./geometry.ts";
-import { readOf, sequenceUi, sequenceUiOf } from "./selection.ts";
-import { numberAt } from "./sequence.ts";
+import { sequenceUi, sequenceUiOf } from "./selection.ts";
 
 /** The input a rehearsal plays through, and how its moves apply. */
 export interface Played<D> {
@@ -43,6 +42,10 @@ interface Playing<D> {
 type Tap = Extract<PointerAction, { kind: "key" } | { kind: "click" }>;
 
 const keyFor = (code: number): Tap => ({ kind: "key", code });
+
+/** A tap off the squares, which lets go of what is held and makes no move,
+ * where a tap on the square held may turn its number round. */
+const LET_GO: Tap = { kind: "click", button: "primary", at: { x: -1, y: -1 } };
 
 /** A tap on the middle of square `c`. */
 function tapAt(layout: SequenceLayout, c: number): Tap {
@@ -77,35 +80,11 @@ export function sequenceGesture<D>(
   return out;
 }
 
-/** The ways to write number `n` on square `cell` from `at`, simplest first. */
-function candidatesFor<D>(
-  played: Played<D>,
-  layout: SequenceLayout,
-  at: Playing<D>,
-  cell: number,
-  n: number,
-): Tap[][] {
-  const { board: b, ui: u } = at;
-  const s = sequenceUiOf(u);
-  const { f } = readOf(played.module, b);
+/** The ways to write number `n` on square `cell`, simplest first. */
+function candidatesFor(layout: SequenceLayout, cell: number, n: number): Tap[][] {
   const tap = tapAt(layout, cell);
   const typed = [...String(n)].map((d) => keyFor(d.charCodeAt(0)));
-  const deselect = s.held >= 0 ? [tapAt(layout, s.held)] : [];
-  // A number held away from the square moves the selection off it.
-  const away = Array.from(b.values.keys()).find(
-    (c) =>
-      numberAt(b.values, f, c) > 0 &&
-      c !== s.held &&
-      c !== s.tapCycle?.cell &&
-      !f.steps[c].includes(cell),
-  );
-  return [
-    [tap],
-    [tap, ...typed, tap],
-    [...deselect, tap, ...typed, tap],
-    [...deselect, ...deselect, tap, ...typed, tap],
-    ...(away === undefined ? [] : [[tapAt(layout, away), tap, ...typed, tap]]),
-  ];
+  return [[tap], [tap, ...typed, tap], [LET_GO, tap, ...typed, tap]];
 }
 
 /** The first of the candidates that makes exactly the one move writing `n`
@@ -123,7 +102,7 @@ function writing<D>(
   // rubbed out a digit at a time.
   const digits = s.typingCell < 0 ? 0 : String(s.typingNumber).length;
   const erase = Array.from({ length: digits }, () => keyFor(clearKey.button));
-  for (const candidate of candidatesFor(played, layout, at, cell, n)) {
+  for (const candidate of candidatesFor(layout, cell, n)) {
     const actions = [...erase, ...candidate];
     const r = rehearse(played, at, actions);
     const [made, ...more] = r.moves;

@@ -33,7 +33,7 @@ import {
   pencilIndicatorReach,
   repaintPencilIndicator,
 } from "../../render/pencil-indicator.ts";
-import { type RingClear, textBox } from "../../render/ring.ts";
+import { type RingClear, ringFits, textBox } from "../../render/ring.ts";
 import { TileCache } from "../../render/tile-cache.ts";
 import { sweepRanks, WIN_LEAD, WIN_NONE } from "../../render/win-wave.ts";
 import { rulesOf } from "../answer.ts";
@@ -112,20 +112,47 @@ interface PartRing {
   readonly thickness: number;
 }
 
-/** Where part `p`'s number is drawn: at its label point, the same in every
- * square that draws a piece of it. */
+/** The sizes the parts' numbers are tried at, in shares of a square. */
+const LABEL_SHARES = [0.6, 0.55, 0.5, 0.45, 0.4, 0.35, 0.3] as const;
+
+/** The size found for a board's numbers at each tile size, which every
+ * square's repaint reads. */
+const labelSizes = new WeakMap<PartsGeometry, Map<number, number>>();
+
+/** The size of every part's number at tile size `ts`: the largest at which a
+ * hint's ring goes round any one of them and keeps off its neighbors'. */
+function labelSize(g: PartsGeometry, ts: number): number {
+  const sizes = labelSizes.get(g) ?? new Map<number, number>();
+  labelSizes.set(g, sizes);
+  const known = sizes.get(ts);
+  if (known !== undefined) return known;
+  const parts = Array.from({ length: g.n }, (_, p) => p);
+  const roomy = (size: number): boolean =>
+    parts.every((p) => {
+      const { box, clear, room, thickness } = ringRound(g, p, ts, size);
+      return ringFits(box, clear, thickness, room) !== null;
+    });
+  const tried = LABEL_SHARES.map((share) => Math.floor(share * ts));
+  const size = tried.find(roomy) ?? tried[tried.length - 1];
+  sizes.set(ts, size);
+  return size;
+}
+
+/** Where part `p`'s number is drawn, `size` high: at its label point, the
+ * same in every square that draws a piece of it. */
 function labelOf(
   g: PartsGeometry,
   p: number,
   ts: number,
   o: number,
+  size: number,
 ): { origin: Point; options: DrawTextOptions } {
   return {
     origin: {
       x: o + Math.floor((ts * g.labels[p].x) / 2),
       y: o + Math.floor((ts * g.labels[p].y) / 2),
     },
-    options: glyphFont(Math.floor((3 * ts) / 5)),
+    options: glyphFont(size),
   };
 }
 
@@ -584,7 +611,7 @@ function drawLabels(dr: GameDrawing, g: PartsGeometry, s: number, ts: number): v
     const xo = g.labels[p].x - 2 * x;
     const yo = g.labels[p].y - 2 * y;
     if (xo < 0 || xo > 2 || yo < 0 || yo > 2) continue;
-    const label = labelOf(g, p, ts, origin(ts));
+    const label = labelOf(g, p, ts, origin(ts), labelSize(g, ts));
     dr.drawText(label.origin, label.options, COL_INK, String(p));
   }
 }
@@ -630,17 +657,28 @@ function drawErrors(dr: GameDrawing, errs: number, tile: Rect): void {
         );
 }
 
+/** The ring round part `p` as the board is shown, its parts `numbered` or
+ * not. */
+const ringOf = (g: PartsGeometry, p: number, ts: number, numbered: boolean): PartRing =>
+  ringRound(g, p, ts, numbered ? labelSize(g, ts) : null);
+
 /**
  * The ring round part `p`: a circle a square across at its label point. A
  * part is no shape a ring can go round, but its label point has the part
  * on every side for half a square (`parts-geometry.ts`), so the circle
  * lies inside it; it may reach half a square further, into its
  * neighbors, and no further than the board. Where the parts' numbers are
- * shown, it goes round the part's own and keeps off every other near it.
+ * shown, `numbers` high, it goes round the part's own and keeps off every
+ * other near it.
  */
-function ringOf(g: PartsGeometry, p: number, ts: number, numbered: boolean): PartRing {
+function ringRound(
+  g: PartsGeometry,
+  p: number,
+  ts: number,
+  numbers: number | null,
+): PartRing {
   const o = origin(ts);
-  const { origin: at } = labelOf(g, p, ts, o);
+  const { origin: at } = labelOf(g, p, ts, o, numbers ?? 0);
   const box = { x: at.x - ts / 2, y: at.y - ts / 2, w: ts, h: ts };
   const x0 = Math.max(o, box.x - ts / 2);
   const y0 = Math.max(o, box.y - ts / 2);
@@ -652,9 +690,9 @@ function ringOf(g: PartsGeometry, p: number, ts: number, numbered: boolean): Par
   };
   const enclose: Rect[] = [];
   const avoid: Rect[] = [];
-  if (numbered)
+  if (numbers !== null)
     for (let j = 0; j < g.n; j++) {
-      const label = labelOf(g, j, ts, o);
+      const label = labelOf(g, j, ts, o, numbers);
       const ink = textBox(label.origin, label.options, String(j));
       if (j === p) enclose.push(ink);
       else if (overlaps(ink, room)) avoid.push(ink);

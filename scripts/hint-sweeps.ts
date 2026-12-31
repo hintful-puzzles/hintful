@@ -25,6 +25,7 @@ const SWEEPS = [
   "src/engine/solve/hint-frontier.test.ts",
   "src/guards/ladder-continuity.test.ts",
   "src/guards/hint-resume.test.ts",
+  "src/guards/hint-after-play.test.ts",
 ];
 
 function refuse(message: string): never {

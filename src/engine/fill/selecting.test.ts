@@ -145,6 +145,24 @@ describe("a selection a drag makes", () => {
     expect(selectUi.of(keyed).cells).toEqual([]);
   });
 
+  it("is let go by a hint's gesture, which writes on its one square", () => {
+    const b = boardWith();
+    for (const sticky of [false, true])
+      for (const c of [0, 2]) {
+        const ui = dragged(b, 0, 10);
+        Object.assign(ui.notes?.typing ?? {}, { sticky });
+        const move = { type: "set", x: c, y: 0, n: 3, pencil: false, autoElim: false };
+        const made = [];
+        for (const a of input.gesture(b, ui, ds, move as FillMove))
+          if (a.kind === "click")
+            made.push(input.interpretMove(b, ui, ds, a.at, LEFT_BUTTON));
+          else if (a.kind === "key")
+            made.push(input.interpretMove(b, ui, ds, at(c), a.code));
+        const moves = made.filter((m) => m !== UI_UPDATE && m !== null);
+        expect(moves, `${c}, ${sticky}`).toEqual([move]);
+      }
+  });
+
   it("is a move a save holds, read back as it was written", () => {
     const move = { type: "setCells", cells: [0, 5], n: 2, autoElim: true };
     expect(fillMoveOf(JSON.parse(JSON.stringify(move)), "test")).toEqual(move);

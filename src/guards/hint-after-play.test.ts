@@ -8,9 +8,9 @@
  * hint guards follow the plan from the deal, so what the player's marks and
  * `Ui` do to a step is met only here.
  *
- * Such a state is rare, one board in some hundreds, so a default run shows
- * only that each game's hints survive a little play; the slow tier is the
- * search, `npm run test:slow -- src/guards/hint-after-play.test.ts`.
+ * Such a state is rare, one play in ten at most and often one in some
+ * hundreds, so CI's few plays catch little: a game's deep tier plays more when
+ * its code changes, and the slow tier is the search, `npm run test:slow -- src/guards/hint-after-play.test.ts`.
  */
 import { describe, expect, it } from "vitest";
 import type { ConfigValues } from "../engine/contract/types.ts";
@@ -25,11 +25,13 @@ import {
 } from "../engine/testing/input-probe.ts";
 import { leafPresets } from "../engine/testing/presets.ts";
 import { RecordingDrawing } from "../engine/testing/recording-drawing.ts";
-import { seedBudget } from "../engine/testing/slow.ts";
+import { deepBudget, seedBudget } from "../engine/testing/slow.ts";
 
-/** Boards a game is played on, and what is done on each. */
-const BOARDS = seedBudget(1, 24);
+/** Boards a game is played on, and what is done in one play. */
+const BOARDS = seedBudget(1, 4);
 const TURNS = 24;
+/** How often game `id` plays each board: a deal can cost more than its play. */
+const playsOf = (id: string): number => deepBudget(4, 24, id);
 /** Seconds past the end of any move's animation. */
 const LANDED = 3;
 
@@ -46,18 +48,18 @@ function setAway(m: AnyMidend): void {
   m.setPreferences(away);
 }
 
-/** Play board `k` of `game` blind, a hint after some of the turns, drawing as
- * the app does: how many hints were played. */
-function playedHints(game: AnyGame, k: number): number {
+/** Play board `k` of `game` blind for the `play`th time, a hint after some of the
+ * turns, drawing as the app does: how many hints were played. */
+function playedHints(game: AnyGame, k: number, play: number): number {
   const presets = leafPresets(game);
   const { params } = presets[k % presets.length];
   const { desc } = dealt(game, params, k);
   const m: AnyMidend = new Midend(game);
   expect(m.newGameFromId(`${game.encodeParams(params, true)}:${desc}`)).toBeNull();
-  if (k % 2 === 0) setAway(m);
+  if (play % 2 === 0) setAway(m);
   const size = m.size({ w: 600, h: 600 });
   const dr = new RecordingDrawing(m.getColorPalette());
-  const rs = randomNew(`hint-after-play-${game.id}-${k}`);
+  const rs = randomNew(`hint-after-play-${game.id}-${k}-${play}`);
   let hints = 0;
   for (let turn = 0; turn < TURNS; turn++) {
     if (randomUpto(rs, 3) > 0)
@@ -65,7 +67,8 @@ function playedHints(game: AnyGame, k: number): number {
     else if (m.hint() === null) {
       m.redraw(dr);
       if (m.executeHint() === null) hints++;
-    }
+      // Most often it is refused for a mistake the blind play left.
+    } else for (let back = randomUpto(rs, 6); back >= 0; back--) m.undo();
     m.redraw(dr);
     m.timer(LANDED);
     m.redraw(dr);
@@ -80,7 +83,9 @@ describe("a hint after the player's own input", () => {
   for (const [name, game] of HINT_GAMES) {
     it(`${name}: is played and drawn`, () => {
       walked++;
-      for (let k = 0; k < BOARDS; k++) played += playedHints(game, k);
+      for (let k = 0; k < BOARDS; k++)
+        for (let play = 0; play < playsOf(game.id); play++)
+          played += playedHints(game, k, play);
     });
   }
 
