@@ -1100,6 +1100,10 @@ Then one of these mends:
   the search with the dealt answer tried last, and its first answer is the
   other. Exemplar: [`fill/deal/one-in.ts`](../src/engine/fill/deal/one-in.ts)
   (`deal.oneIn` at a search tier, Rect's numbers).
+- **Turn a square of the answer.** Where the answer is groups in a joined
+  ground and the clues are read off it, turn a square the ladder leaves open,
+  or move a clue inside its group. Exemplar:
+  [`fill/deal/clumps.ts`](../src/engine/fill/deal/clumps.ts) (`sample.clumps`).
 - **Place the fill.** Where a draw is filled at random for a solver to pass,
   change the fill where the solver stops. A change that undoes no deduction
   costs no solve: the solver goes on from where it was, and only a change to

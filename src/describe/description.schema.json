@@ -6316,6 +6316,45 @@
                 },
                 {
                   "type": "object",
+                  "description": "The answer as clumps of `value`, squares joined side by side, in a ground of `rest` that is one group and covers no two by two: no clump of more than `most` squares, a number or a size the params give, and no more than the share `alone` of them single squares. The one kind of `deal.oneIn` has a clue in each. The answer is then mended: a square the ladder leaves open is turned, or a clue beside it moved inside its clump, until the ladder finishes the board at the tier and not at the tier below.",
+                  "required": ["clumps", "rest"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "clumps": {
+                      "type": "object",
+                      "required": ["value", "most", "alone"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "most": {
+                          "oneOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "alone": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      }
+                    },
+                    "rest": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
+                {
+                  "type": "object",
                   "description": "The answer as `value` put down a cell at a time, `from` to `to` of them, sizes the params give, each on a random cell where the board so far keeps one answer with every probe made, and `rest` on every other cell. Beside a probed clue kind and an `id` that holds the answer: what probes can pin down.",
                   "required": ["pinned", "rest"],
                   "additionalProperties": false,

@@ -1,0 +1,140 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: clumps of clear squares, each holding one number, its
+# size, in a shaded ground that is one group and covers no two by two, with the
+# plainest of the techniques such a board takes. For the fill engine's tests of
+# an answer sampled as clumps and mended until the ladder finishes it
+# (`sample.clumps`), on a description that names no game.
+game: clumping
+produces: shading
+sizes:
+  w: { min: 2, max: 12 }
+  h: { min: 2, max: 12 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  # 1 is a square of the ground, 2 one of a clump, which a number's is.
+  value:
+    sort: cell
+    domain: "{d in range(1, 2) where d = 2 or clue(number, c) < 0}"
+define:
+  # The squares of the clump that square c is on, as far as it is known.
+  clump(c): "through(c, {e in edges where value(end1(e)) = 2 and value(end2(e)) = 2})"
+  # The squares beside the squares S and not of them.
+  round(S): "{q in set(p over c in S, p in adj4(c)) where q not in S}"
+  # The ways between squares not known to be of a clump.
+  passes: "{e in edges where value(end1(e)) != 2 and value(end2(e)) != 2}"
+  # How many steps square c is from square d.
+  steps(c, d): "abs(x(c) - x(d)) + abs(y(c) - y(d))"
+shape:
+  - "connected({c in cells where value(c) = 1})"
+  - "forall k in corners: exists c in cells(k): value(c) != 1"
+rules:
+  # Every clump has one number.
+  numbered: "forall c in cells where value(c) = 2: count(k in clues(number) where at(k) in clump(c)) = 1"
+clues:
+  number:
+    at: cell
+    value: "range(1, |cells|)"
+    means: "value(at) = 2 and |clump(at)| = v"
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: shade it, key: S, glyph: "###", paint: shade }
+    2: { does: cross it out, key: X, glyph: " x ", paint: cross }
+  primary: 1
+  secondary: 2
+  # A number counts its clump, which is no block of squares.
+  plain: [number]
+  boards: [5x5]
+  hintMarks:
+    ring: the squares the step decides.
+    outline: the squares the step reasons from.
+deal:
+  answer: clumps grown at random in a joined ground, mended where the ladder stops short
+  number: one in each clump, at a random square of it, its size
+  tier: one of the tiers
+  sample: { clumps: { value: 2, most: w, alone: 0.3 }, rest: 1 }
+  oneIn: { number: "clump(at)" }
+id:
+  - digits: number
+    apart: _
+tiers: [Easy, Normal]
+names:
+  full: "a finished clump"
+  between: "a square between two clumps"
+  far: "a square no number reaches"
+  square: "a two by two of ground"
+  joined: "keeping the ground joined"
+  grows: "a clump's only way to grow"
+techniques:
+  # A clump with all its squares has none beside it. One with more makes the
+  # marks inconsistent.
+  - id: full
+    tier: Easy
+    for: >-
+      k in clues(number), I = clump(at(k)) where |I| >= v(k),
+      O = {q in round(I) where not known(q)} where |O| > 0 or |I| > v(k)
+    conclude: "|I| <= v(k) and forall q in O: place(q, 1)"
+    says:
+      marks: { outline: I, reads: "I + O" }
+      look: "{outline: this clump} has all its squares"
+      move: "{ring} must be {shaded}"
+  # A square beside the clumps of two numbers would join them.
+  - id: between
+    tier: Easy
+    for: >-
+      c in cells where not known(c),
+      K = {k in clues(number) where exists p in adj4(c): p in clump(at(k))} where |K| > 1
+    conclude: "place(c, 1)"
+    says:
+      marks: { outline: "set(at(k) over k in K)", reads: "{c} + set(p over k in K, p in clump(at(k)))" }
+      look: "{ring} would join the clumps of {outline: these numbers}"
+      move: "it must be {shaded}"
+  # A square further from every number than its clump could stretch.
+  - id: far
+    tier: Easy
+    for: "c in cells where not known(c) and (forall k in clues(number): steps(c, at(k)) >= v(k))"
+    conclude: "place(c, 1)"
+    says:
+      marks: { reads: "{c}" }
+      look: "no number can reach {ring}"
+      move: "it must be {shaded}"
+  # The open square of a two by two whose other three are ground.
+  - id: square
+    tier: Easy
+    for: >-
+      c in cells where not known(c), k in corners(c)
+      where (forall d in cells(k) where d != c: value(d) = 1)
+    conclude: "place(c, 2)"
+    says:
+      marks: { outline: "cells(k) - {c}" }
+      look: "{ring} would make a 2×2 with {outline: these three {shaded} squares}"
+      move: "it must be {unshaded}"
+  # A square without which two squares of the ground could not be joined.
+  - id: joined
+    tier: Easy
+    for: >-
+      E = passes, G = {c in cells where value(c) = 1}, K = cut_cells(E, G),
+      c in K where not known(c)
+    conclude: "place(c, 1)"
+    says:
+      marks: { outline: "{q in adj4(c) where value(q) != 2}", reads: "cells" }
+      look: "without {ring}, some {shaded} squares would be cut off from the rest"
+      move: "it must be {shaded}"
+  # A square without which a number's clump has no room for its squares: what
+  # it may take is no ground and is beside no other number's clump.
+  - id: grows
+    tier: Normal
+    for: >-
+      k in clues(number), a = at(k), I = clump(a) where |I| < v(k),
+      A = set(p over j in clues(number) where j != k, p in clump(at(j))), B = A + round(A),
+      R = {q in cells where value(q) != 1 and q not in B},
+      t in R where not known(t) and reaches(a, R, t) < v(k)
+    conclude: "place(t, 2)"
+    says:
+      marks: { outline: "{a}", reads: "R + I" }
+      look: "without {ring}, the clump of {outline: this number} has no room"
+      move: "it must be {unshaded}"

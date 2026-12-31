@@ -30,6 +30,7 @@ type Near = "adj4" | "adj8";
 export type Sample =
   | BandsSample
   | BuiltSample
+  | ClumpsSample
   | LampsSample
   | ScatterSample
   | DominoSample
@@ -83,6 +84,18 @@ export interface WordSample {
  * (`generate/unlike-areas.ts`: Filling's regions of numbers). */
 export interface AreasSample {
   readonly areas: true;
+}
+
+/** Clumps of `value` in a joined ground of `rest` that covers no two by two
+ * (`deal/clumps.ts`): none of more than `most` squares, a number or a size,
+ * and at most the share `alone` of them single squares. */
+export interface ClumpsSample {
+  readonly clumps: {
+    readonly value: number;
+    readonly most: number | string;
+    readonly alone: number;
+  };
+  readonly rest: number;
 }
 
 /** A partition of the cells, an answer on the edges: the board divided as

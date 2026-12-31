@@ -562,7 +562,7 @@ function it does not have, naming it. What a description author acts on:
   would test every edge of the board at every supposition (Path's
   `piece(c)` and `nearest(c)`).
 - **`reaches(c, S, t)` is how many cells of `S` stay reachable from `c`
-  with `t` taken out**, `c` not counted: all of `c`'s group in `S` where `t`
+  with `t` taken out**, `c` counted: all of `c`'s group in `S` where `t`
   is outside it, none where `t` is `c` or `c` is not in `S`. A region that
   must hold `d` cells grows through `t` where `reaches(c, R, t) < d`
   (Filling's `mustGrow`). Bind `S` once by `=`: one search of `c`'s group

@@ -1,12 +1,14 @@
 ## Next
 
-1.1, then 1.2: a deal that settles boards at a playable size comes before any
-technique. design.md holds what the screen found. Nothing waits on the owner.
+2.1: move the candidate to `src/games/nurikabe/` with `sample: { clumps: … }` in place
+of its scatter, then 2.2 from the six techniques of the `clumping` fixture
+(`src/engine/testing/fixtures/clumping/`), each proved sound there. Nothing waits on
+the owner.
 
 ## 1. Settle
 
-- [ ] 1.1 `docs/new-game.md` § "Before you start", its answers in design.md
-- [ ] 1.2 The deal's mend, and whether it is the engine's
+- [x] 1.1 `docs/new-game.md` § "Before you start", its answers in design.md
+- [x] 1.2 The deal's mend, which is the engine's: the `clumps` sample
 
 ## 2. Build
 

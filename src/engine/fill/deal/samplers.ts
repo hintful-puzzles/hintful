@@ -48,6 +48,7 @@ import { samplePieces } from "../sample-pieces.ts";
 import { searchedPositions } from "../search.ts";
 import { drawTurned } from "../turning/deal.ts";
 import { buildAnswer, climbBuild, DEAD_END } from "./build.ts";
+import { drawClumps } from "./clumps.ts";
 import type { DealContext, Grown } from "./context.ts";
 import { firstLaid } from "./first-laid.ts";
 import { keepingAll } from "./keeping.ts";
@@ -86,6 +87,7 @@ type SampleKey =
   | "areas"
   | "search"
   | "build"
+  | "clumps"
   | "dominoes"
   | "group"
   | "lines"
@@ -193,6 +195,7 @@ const SAMPLERS: { readonly [K in SampleKey]: Sampler<SampleKinds[K]> } = {
     if (g === null) return drawRejected("fill: the sample drew no answer");
     return { g, grown: cx.deal.divide === undefined ? null : grown };
   },
+  clumps: (sample, cx) => answer(drawClumps(sample, cx)),
   dominoes: (sample, cx) => answer(sampleDominoes(sample, cx.sp, cx.rs)),
   group(sample, cx) {
     const { hidden } = sample.group;

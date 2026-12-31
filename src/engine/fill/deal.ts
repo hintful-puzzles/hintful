@@ -27,6 +27,7 @@ import { climbBuild } from "./deal/build.ts";
 import { climbFill } from "./deal/climb.ts";
 import { CLUE_STEPS } from "./deal/clue-steps.ts";
 import { type DealtFillModule, dealContext, type Grown } from "./deal/context.ts";
+import { drawForTier } from "./deal/draw-for-tier.ts";
 import { setExchanges } from "./deal/every-set.ts";
 import { dealGaps } from "./deal/gaps.ts";
 import { dealHeld } from "./deal/held.ts";
@@ -39,7 +40,6 @@ import { grownRound } from "./deal/partition.ts";
 import { dealOnPatches } from "./deal/patches.ts";
 import { dealPaths } from "./deal/paths.ts";
 import { rulesHeld } from "./deal/rules-held.ts";
-import { drawSample } from "./deal/samplers.ts";
 import { type Draw, dealEveryClue, dealStripped } from "./deal/search-tier.ts";
 import { dealSwapped } from "./deal/swapped.ts";
 import { dealThinned } from "./deal/thinned.ts";
@@ -141,7 +141,7 @@ export function fillDraws(
     return { g, clues: hide.keeping(derived, hide.dealtShown(derived)) };
   };
   const draw: Draw = (tier) => {
-    const got = drawSample(sample, cx);
+    const got = drawForTier(sample, cx, tier);
     if (got === null) return null;
     const grown = got.grown ?? grownRound(cx, got.g, tier);
     return grown === null ? null : dealt(got.g, grown, tier, got.blank ?? [], got.own);

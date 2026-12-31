@@ -50,6 +50,7 @@ export function sampledValue(sample: SampleJson | null): number {
     "word" in sample
   )
     return 0;
+  if ("clumps" in sample) return sample.clumps.value;
   if ("dominoes" in sample) return sample.dominoes.value;
   if ("lines" in sample) return sample.lines.value;
   if ("loop" in sample) return sample.loop.value;
@@ -287,6 +288,7 @@ export function checkSample(
   if (sample !== null) checkShape(site, sample);
   checkUnpair(site);
   if (sample !== null && "scatter" in sample) checkScatter(sample, hides);
+  if (sample !== null && "clumps" in sample) checkClumps(site, sample);
 }
 
 /** The checks of the sample's own shape. */
@@ -332,6 +334,22 @@ function checkShape(site: SampleSite, sample: SampleJson): void {
         "deal sample thinned: the deal thins the answer, and hides nothing",
       );
   }
+}
+
+/** Clumps are on a grid's cells, with one kind dealt one in each and none
+ * hidden: the mend goes by every clue shown. */
+function checkClumps(
+  { json, hides }: SampleSite,
+  { clumps }: SampleOf<"clumps">,
+): void {
+  if (json.answer.value.sort !== "cell" || json.space.grid === undefined)
+    throw new CompileError("deal sample clumps: an answer on a grid's cells");
+  if (Object.keys(json.deal?.oneIn ?? {}).length !== 1)
+    throw new CompileError("deal sample clumps: one kind dealt one in each (oneIn)");
+  if (hides) throw new CompileError("deal sample clumps: the deal hides nothing");
+  const { most } = clumps;
+  if (typeof most === "string" && !(most in json.sizes))
+    throw new CompileError(`deal sample clumps: ${most} is no size the params give`);
 }
 
 /** Whether the answer is on the edges of a grid of squares. */

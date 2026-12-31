@@ -2011,7 +2011,8 @@ phases of a draw, each a module of `deal/` (a sampler a line of
 order, the hide or `add.ts` where clues are added, the acceptance), with the search tier's runners and the
 climb beside them. A kind the deal permutes rather than derives is dealt
 and mended by its own module (`once-each.ts`, a value once in each part;
-`every-set.ts`, a set of values to each part), and both reach a search tier
+`every-set.ts`, a set of values to each part), as is an answer of groups in a
+joined ground (`clumps.ts`); the first two reach a search tier
 by `swapped.ts`. `desc.ts` is
 its desc, from the description's `id:`: a segment kind is a module of
 `segments/` in `desc.ts`'s registry, under each key that names it (the

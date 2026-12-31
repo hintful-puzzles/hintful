@@ -1,0 +1,38 @@
+# A defect planted in each of the techniques the description states, keyed by
+# its id: the statement with a condition loosened, or a quantity read too
+# finely, which the soundness checks under research/technique-check must find
+# unsound.
+
+techniques:
+  # A clump read as finished a square early.
+  full:
+    for: >-
+      k in clues(number), I = clump(at(k)) where |I| >= v(k) - 1, O = {q in
+      round(I) where not known(q)} where |O| > 0 or |I| > v(k)
+  # A square beside one number's clump read as between two.
+  between:
+    for: >-
+      c in cells where not known(c), K = {k in clues(number) where exists p in
+      adj4(c): p in clump(at(k))} where |K| > 0
+  # A number read as reaching a square less.
+  far:
+    for: >-
+      c in cells where not known(c) and (forall k in clues(number): steps(c,
+      at(k)) >= v(k) - 1)
+  # Two squares of the ground read as three.
+  square:
+    for: >-
+      c in cells where not known(c), k in corners(c) where count(d in cells(k)
+      where d != c and value(d) = 1) >= 2
+  # Open squares read as ground to be joined.
+  joined:
+    for: >-
+      E = passes, G = {c in cells where value(c) != 2}, K = cut_cells(E, G), c
+      in K where not known(c)
+  # A clump read as needing a square more than it does.
+  grows:
+    for: >-
+      k in clues(number), a = at(k), I = clump(a) where |I| < v(k), A = set(p
+      over j in clues(number) where j != k, p in clump(at(j))), B = A +
+      round(A), R = {q in cells where value(q) != 1 and q not in B}, t in R
+      where not known(t) and reaches(a, R, t) <= v(k)

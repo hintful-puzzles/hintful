@@ -24,9 +24,9 @@ its own, of that many squares. The sea is one group and covers no 2×2 block.
 
 ### Modified Capabilities
 
-None known yet; the deal's mend (design.md) may add one to the engine.
+- `described-fill-game`: a sample of clumps in a joined ground, mended.
 
 ## Impact
 
-`src/games/nurikabe/`, its help page and icons, and the engine's deal if it gains
-the mend.
+`src/games/nurikabe/`, its help page and icons, and the engine's deal, which gains
+the sample.
