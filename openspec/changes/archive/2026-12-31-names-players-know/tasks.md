@@ -18,4 +18,4 @@
 
 ## 3. Done
 
-- [ ] 3.1 Live
+- [x] 3.1 Accepted by the owner

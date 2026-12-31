@@ -21,4 +21,4 @@
 
 ## 4. Accepted
 
-- [ ] 4.1 The owner has seen it
+- [x] 4.1 The owner has seen it
