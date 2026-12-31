@@ -1,0 +1,4 @@
+# An internal refactor: what a board holds is as before.
+schema: spec-driven
+created: 2026-12-31
+skip_specs: true

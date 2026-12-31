@@ -1,0 +1,4 @@
+# Tests alone change, so it states no requirement.
+schema: spec-driven
+created: 2026-12-31
+skip_specs: true
