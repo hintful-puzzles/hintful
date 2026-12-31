@@ -1,6 +1,6 @@
 ## Next
 
-Task 1.1, once `fill-features-as-records` is archived. No open questions.
+Task 1.1. No open questions.
 
 ## 1. Delete
 

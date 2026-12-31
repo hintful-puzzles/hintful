@@ -1,6 +1,6 @@
 ## Next
 
-Task 4.1, then archive. No open questions.
+Nothing: archive. No open questions.
 
 ## 1. The pilot
 
@@ -45,6 +45,6 @@ Task 4.1, then archive. No open questions.
 
 ## 4. Close
 
-- [ ] 4.1 Snapshots and hint walks are unchanged; run the app on a game of each
+- [x] 4.1 Snapshots and hint walks are unchanged; run the app on a game of each
       feature moved.
 - [x] 4.2 `docs/engine-catalog.md` says what a feature is and how one is added.

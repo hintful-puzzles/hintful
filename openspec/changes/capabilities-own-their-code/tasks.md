@@ -1,6 +1,6 @@
 ## Next
 
-Task 3: take on `fill-features-as-records`. No open questions.
+Task 4: take on `family-code-in-its-family`. No open questions.
 
 ## 1. The compiler's output is checked
 
@@ -12,7 +12,7 @@ Task 3: take on `fill-features-as-records`. No open questions.
 
 ## 3. The fill family
 
-- [ ] 3.1 `fill-features-as-records` archived
+- [x] 3.1 `fill-features-as-records` archived
 
 ## 4. The shared layers
 
