@@ -1,6 +1,6 @@
 ## Next
 
-Task 2.1. No open questions. The record and what the pilot settled are in
+Task 2.1, from `claims`. No open questions. The record and what the pilot settled are in
 design.md § "The record".
 
 ## 1. The pilot
@@ -19,7 +19,8 @@ design.md § "The record".
         (`game-hooks.ts`), a field of the edit and one of the board (`checked`).
         It throws on a board that is not probed, and `probe-input.ts`,
         `probe-hint.ts`, `probe-game.ts` and `sites/slots.ts` read it, so weigh
-        it as part of probing (design.md § "The flat directory") first.
+        it as part of probing (design.md § "The flat directory") first. It has
+        no board but a probed one, which is what speaks for it.
   - [x] `carry` and `select`: an extra's input on a board of numbers is a
         `TypedExtra` (`typed-extra.ts`). What the pointer holds is the extra's
         `held`, which both renderers draw.
@@ -29,7 +30,11 @@ design.md § "The record".
         the walls an extra draws (`DrawnExtra.walls`), and the view of a board
         in an order (`view.ts`) apart from the order that gives it.
   - [ ] `claims`: a drag in place of the verbs, tints, and the values the
-        answer check reads (`claimedValues`).
+        answer check reads (`claimedValues`, called by `board.ts`, `answer.ts`
+        and `solving.ts`: a mode's `ruled` and `judged` are the like of it).
+        Its drag is in `buttons/buttons.ts`, whose verbs its click falls to, so
+        a board of buttons needs what `TypedExtra` is to one of numbers; `tie`
+        and `squares` are input there too.
   - [ ] `tie`, then `squares`: a `MarkRecord` each, beside the above.
 - [ ] 2.2 Decide `trace`, `shaping` and `pieces`.
 - [ ] 2.3 Split `FillRender`, and delete the stubs of `render/bare.ts`.
