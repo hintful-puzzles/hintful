@@ -31,7 +31,7 @@ function typedInputs(cx: ModeContext, typed: NumberInput<FillDrawState>): ModeIn
     ...(typed.targetVerbs === null ? {} : { targetVerbs: typed.targetVerbs }),
     interpretMove: (b, ui, ds, p: Point, button: number) =>
       interpretOnView(b, linesOf(b, ui), (v) =>
-        typed.interpretMove(v, ui, ds as FillDrawState, p, button),
+        typed.interpretMove(v, ui, ds, p, button),
       ),
     // A board of features types nothing: its notes are its slots'.
     ...(cx.module.play.numbers?.features === undefined
@@ -83,7 +83,7 @@ export function typedBoard(
 ): ModeBoard {
   const { module } = cx;
   const { play } = module;
-  const drawing: TypedDrawing = drawn((b, ui) => typed?.previewed(b, ui) ?? b);
+  const drawing: TypedDrawing = drawn((b, ui) => typed.previewed(b, ui) ?? b);
   const { render, grid } = drawing;
   const aimed = parts?.(render) ?? null;
   const typed: NumberInput<FillDrawState> = numberInput(

@@ -89,7 +89,7 @@ export class SavedGameList extends SignalWatcher(LitElement) {
 
   private get selectedItem(): SavedGameListItem | null {
     return this.selectedItemKey
-      ? (this.items?.find((item) => item.key === this.selectedItemKey) ?? null)
+      ? (this.items.find((item) => item.key === this.selectedItemKey) ?? null)
       : null;
   }
 

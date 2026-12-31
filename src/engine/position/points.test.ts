@@ -178,21 +178,21 @@ describe("the keyboard", () => {
     const ui = newUi();
     press(ui, CURSOR_RIGHT);
     // From the top of the circle, the nearest to the right is its neighbor.
-    expect(POINTS.of(ui)?.cursor).toBe(1);
+    expect(POINTS.of(ui).cursor).toBe(1);
     press(ui, CURSOR_LEFT);
-    expect(POINTS.of(ui)?.cursor).toBe(0);
+    expect(POINTS.of(ui).cursor).toBe(0);
     press(ui, CURSOR_SELECT2);
-    expect(POINTS.of(ui)?.cursor).toBe(1);
+    expect(POINTS.of(ui).cursor).toBe(1);
     press(ui, CURSOR_SELECT2 | MOD_SHFT);
     press(ui, CURSOR_SELECT2 | MOD_SHFT);
-    expect(POINTS.of(ui)?.cursor).toBe(5);
+    expect(POINTS.of(ui).cursor).toBe(5);
   });
 
   it("picks a point up, carries it half a unit and puts it down", () => {
     const ui = newUi();
     press(ui, CURSOR_SELECT);
     press(ui, CURSOR_SELECT);
-    expect(POINTS.of(ui)?.held).toBe(0);
+    expect(POINTS.of(ui).held).toBe(0);
     press(ui, CURSOR_RIGHT);
     const move = press(ui, CURSOR_SELECT);
     const from = pixel(start, 0);
@@ -370,8 +370,8 @@ describe("the win flash", () => {
   const n = 10;
   const { desc } = played.newDesc(played.decodeParams(`${n}`), randomNew("flash"));
   const dealt = played.newState(played.decodeParams(`${n}`), desc);
-  const answer = played.solve?.(dealt, dealt);
-  if (!answer?.ok) throw new Error("the board does not solve");
+  const answer = played.solve(dealt, dealt);
+  if (!answer.ok) throw new Error("the board does not solve");
   const state = played.executeMove(dealt, answer.move);
 
   const paint = (flash: Flash) => {

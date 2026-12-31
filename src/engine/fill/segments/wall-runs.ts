@@ -39,7 +39,7 @@ export const wallRuns: SegmentKind<WallRunsSegment> = {
       });
       at.sort((a, b) => a - b);
     }
-    out[seg.wallRuns as keyof typeof out] = clueList(
+    out[seg.wallRuns] = clueList(
       at,
       at.map(() => 1),
       sp.edges.length,

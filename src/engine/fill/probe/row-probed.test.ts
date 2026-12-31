@@ -117,7 +117,7 @@ describe("a probed clue kind at the board", () => {
   });
 
   it("is a board of one row, which its params allow", () => {
-    expect(game.validateParams?.(P, true)).toBeNull();
+    expect(game.validateParams(P, true)).toBeNull();
     const id = `${game.encodeParams(P, false)}:${desc([1, 2, 2, 3])}`;
     expect(new Midend(game).newGameFromId(id)).toBeNull();
   });
@@ -147,7 +147,7 @@ describe("a probed clue kind at the board", () => {
 
   it("is solved by writing the answer", () => {
     const board = fresh();
-    const solved = game.solve?.(board, board);
+    const solved = game.solve(board, board);
     expect(solved).toEqual({ ok: true, move: { row: [1, 2, 2, 3] } });
   });
 
@@ -220,7 +220,7 @@ describe("a probed clue kind at the board", () => {
     const board = fresh();
     const ui = game.newUi(board);
     Object.assign(ui.cursor, { x: 0, y: 0, visible: true });
-    const ds = { tileSize: 48 } as Parameters<typeof game.interpretMove>[2];
+    const ds = { tileSize: 48 };
     // A move carries fields; a press that does nothing answers `null` or the
     // `Ui`'s update.
     const press = (key: string) => {
@@ -429,7 +429,7 @@ describe("the row being written", () => {
   });
 
   it("offers a Submit key beside the values", () => {
-    const keys = game.input?.requestKeys?.(P) ?? [];
+    const keys = game.input.requestKeys?.(P) ?? [];
     expect(keys.at(-1)).toEqual({ button: SUBMIT, label: "Submit" });
     expect(keys.map((k) => k.label).slice(0, 4)).toEqual(["1", "2", "3", "4"]);
   });
@@ -438,8 +438,8 @@ describe("the row being written", () => {
 describe("a row board's hint", () => {
   /** The steps of the hint on `board`, the midend's way. */
   const planned = (board: ReturnType<typeof fresh>) => {
-    const plan = game.hint?.plan(board, undefined, game.newUi(board));
-    if (plan?.ok !== true) throw new Error(`no hint: ${JSON.stringify(plan?.error)}`);
+    const plan = game.hint.plan(board, undefined, game.newUi(board));
+    if (plan.ok !== true) throw new Error(`no hint: ${JSON.stringify(plan.error)}`);
     return plan.steps;
   };
 
@@ -489,10 +489,10 @@ describe("a row board's hint", () => {
     const board = fresh();
     const [step] = planned(board);
     const track = (row: number[]) =>
-      game.hint?.keepTrack({ row, kept: [] }, step, board);
+      game.hint.keepTrack({ row, kept: [] }, step, board);
     expect(track([1, 1, 2, 2])).toBe("completed");
     expect(track([1, 1, 2, 3])).toBe("off");
-    expect(game.hint?.keepTrack({ notes: [0, 2] }, step, board)).toBe("off");
+    expect(game.hint.keepTrack({ notes: [0, 2] }, step, board)).toBe("off");
   });
 
   it("suggests only rows that fit every score, and finds the answer by them", () => {
@@ -561,7 +561,7 @@ describe("a row board's hint", () => {
     for (const k of "4444") press({ kind: "key", code: k.charCodeAt(0) });
     press({ kind: "key", code: SUBMIT });
     for (const step of planned(board)) {
-      for (const action of game.hint?.play.gesture?.(board, ui, ds, step.move, step) ??
+      for (const action of game.hint.play.gesture?.(board, ui, ds, step.move, step) ??
         [])
         press(action);
     }
@@ -573,8 +573,8 @@ describe("a row board's hint", () => {
 
   it("has no row to suggest once the board is lost", () => {
     const two = write([4, 4, 4, 4], write([4, 4, 4, 4], write([4, 4, 4, 4])));
-    const plan = game.hint?.plan(two, undefined, game.newUi(two));
-    expect(plan?.ok).toBe(false);
+    const plan = game.hint.plan(two, undefined, game.newUi(two));
+    expect(plan.ok).toBe(false);
   });
 });
 
@@ -583,8 +583,8 @@ describe("a row board's hint as drawn", () => {
   /** The ops of a frame showing step `k` of the plan on `board`, less the
    * marks of the reference at `without` in its words. */
   const shown = (board: ReturnType<typeof fresh>, k: number, without?: number) => {
-    const plan = game.hint?.plan(board, undefined, game.newUi(board));
-    if (plan?.ok !== true) throw new Error("no hint");
+    const plan = game.hint.plan(board, undefined, game.newUi(board));
+    if (plan.ok !== true) throw new Error("no hint");
     const step = plan.steps[k];
     const ui = game.newUi(board);
     game.changedState?.(ui, null, board);
@@ -708,9 +708,7 @@ describe("the rows as drawn", () => {
     const params = { ...P, sizes: { colors: 10, tries: 3 } };
     const { pegs } = drawn(["0"], params);
     expect(pegs(10)).toHaveLength(1);
-    expect((game.input?.requestKeys?.(params) ?? []).map((k) => k.label)).toContain(
-      "0",
-    );
+    expect((game.input.requestKeys?.(params) ?? []).map((k) => k.label)).toContain("0");
   });
 
   it("writes each row and its score above the grid's text", () => {

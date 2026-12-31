@@ -47,6 +47,6 @@ export const dots: SegmentKind<DotsSegment> = {
         },
         seg.closed ?? true,
       );
-    out[seg.dots as keyof typeof out] = clueList(at, v, n);
+    out[seg.dots] = clueList(at, v, n);
   },
 };

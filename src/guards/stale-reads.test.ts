@@ -74,7 +74,7 @@ describe("no compiled binding fires on a stale read", () => {
           const ui = game.newUi(state);
           for (let i = 0; i < STEPS && game.status(state) === "ongoing"; i++) {
             const res = game.hint.plan(state, aux, ui);
-            if (!res?.ok) break;
+            if (!res.ok) break;
             const step = res.steps[0];
             if (step === undefined) break;
             state = game.executeMove(state, step.move);

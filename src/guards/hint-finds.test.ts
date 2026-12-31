@@ -34,8 +34,8 @@ describe("a hint that found a line to the finish", () => {
         if (!plan.ok) break;
         if (n % STRIDE === 0) {
           asked++;
-          const solved = game.solve?.(start, state);
-          if (solved?.ok !== true) throw new Error(`${id}: Solve has no answer here`);
+          const solved = game.solve(start, state);
+          if (solved.ok !== true) throw new Error(`${id}: Solve has no answer here`);
           expect(solved.fromDeal).toBeUndefined();
           expect(game.status(game.executeMove(state, solved.move))).toBe("solved");
         }

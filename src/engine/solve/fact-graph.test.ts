@@ -194,8 +194,8 @@ describe("what a fact rests on", () => {
         for (const id of f.parents) {
           const parent = walk.graph.facts[id];
           expect(parent.firing).toBeLessThan(f.firing);
-          expect(parent.about?.space).toBe("cells");
-          expect(r?.cells).toContain(parent.about?.at);
+          expect(parent.about.space).toBe("cells");
+          expect(r?.cells).toContain(parent.about.at);
           withParents++;
         }
         checked++;

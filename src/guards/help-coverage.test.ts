@@ -798,7 +798,7 @@ describe("the populations the help asserts are derived, not trusted", () => {
    */
   it("names exactly the puzzles whose secondary-button gestures are off", () => {
     const flaggedIds = REGISTERED_GAMES.filter(
-      ([, g]) => g.input?.ignoresSecondaryButton === true,
+      ([, g]) => g.input.ignoresSecondaryButton === true,
     ).map(([id]) => id);
     const flagged = [...new Set(flaggedIds.map(nameOf))].sort();
     expect(

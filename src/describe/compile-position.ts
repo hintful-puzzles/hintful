@@ -231,7 +231,7 @@ function playBody(
         bindingLoops(ebs, scope, env, pl, (sc) => {
           const c = sc.get(last.name) as Val;
           for (const layer of named) {
-            const over = (env.position?.get(layer) as LayerSort | undefined)?.over;
+            const over = env.position?.get(layer)?.over;
             if (!(c.sort.k === "elem" && c.sort.e === over))
               throw new CompileError(
                 `${where}: ${last.name} is a ${show(c.sort)}, not a ${over}`,
@@ -378,7 +378,7 @@ function compileNotedMove(
   const move = compileMove(m, layers, game, env);
   const note = (formulas: readonly Noted[]): string => {
     const trees = formulas.flatMap(([, node]) =>
-      node !== null && isTree(node) ? [node as Expr] : [],
+      node !== null && isTree(node) ? [node] : [],
     );
     return `  ${noted([...formulas, ...readDefinitions(trees, env.defs)])}`;
   };

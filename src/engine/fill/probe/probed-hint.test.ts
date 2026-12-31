@@ -41,12 +41,12 @@ function follow(p: Params, id: string) {
   const said: string[] = [];
   for (let turns = 0; game.status(board) !== "solved"; turns++) {
     if (turns > 100) throw new Error("the walk does not end");
-    const plan = game.hint?.plan(board);
-    if (!plan?.ok) throw new Error(`no hint after ${rungs.join(" ")}: ${plan?.error}`);
+    const plan = game.hint.plan(board);
+    if (!plan.ok) throw new Error(`no hint after ${rungs.join(" ")}: ${plan.error}`);
     for (const step of plan.steps) {
-      expect(game.hint?.keepTrack(step.move, step, board)).toBe("completed");
+      expect(game.hint.keepTrack(step.move, step, board)).toBe("completed");
       board = game.executeMove(board, step.move);
-      rungs.push(step.rung as string);
+      rungs.push(step.rung);
       said.push(step.explanation);
       // A step a probe changes the board under is planned again.
       if ("probe" in step.move) break;
@@ -67,13 +67,13 @@ describe("a probed board's hint", () => {
   // inside the box.
   it("outlines a beam's slots past the edge, and says the other value is lost", () => {
     let board = game.newState(params(4, 4), desc(4, 4, [[1, 2]]));
-    let plan = game.hint?.plan(board);
-    for (let turns = 0; plan?.ok && plan.steps[0].rung === "probe"; turns++) {
+    let plan = game.hint.plan(board);
+    for (let turns = 0; plan.ok && plan.steps[0].rung === "probe"; turns++) {
       if (turns > 16) throw new Error("no beam settles a square");
       board = game.executeMove(board, plan.steps[0].move);
-      plan = game.hint?.plan(board);
+      plan = game.hint.plan(board);
     }
-    if (!plan?.ok) throw new Error("no hint");
+    if (!plan.ok) throw new Error("no hint");
     const [step] = plan.steps;
     expect(step.rung).toBe("ray");
     const outlined = stepMarks({ words: step.words }).of("outline", CELL);
@@ -100,8 +100,8 @@ describe("a probed board's hint", () => {
 
   it("asks for a press on the slot, saying whether any beam was sent", () => {
     const fresh = game.newState(params(4, 4), desc(4, 4, [[1, 2]]));
-    const plan = game.hint?.plan(fresh);
-    if (!plan?.ok) throw new Error("no hint");
+    const plan = game.hint.plan(fresh);
+    if (!plan.ok) throw new Error("no hint");
     expect(plan.steps).toHaveLength(1);
     expect(plan.steps[0].move).toEqual({ probe: [0] });
     expect(plan.steps[0].explanation).toContain("No beam is sent yet");
@@ -113,19 +113,19 @@ describe("a probed board's hint", () => {
     const marked = game.executeMove(fresh, {
       set: Array.from({ length: 16 }, (_, c) => [c, c === 9 ? 1 : 2]).flat(),
     });
-    const plan = game.hint?.plan(marked);
-    if (!plan?.ok) throw new Error("no hint");
+    const plan = game.hint.plan(marked);
+    if (!plan.ok) throw new Error("no hint");
     expect(plan.steps.map((s) => s.move)).toEqual([{ check: [] }]);
   });
 
   it("is over once the slot it asks for is revealed", () => {
     const fresh = game.newState(params(4, 4), desc(4, 4, [[1, 2]]));
-    const plan = game.hint?.plan(fresh);
-    if (!plan?.ok) throw new Error("no hint");
+    const plan = game.hint.plan(fresh);
+    if (!plan.ok) throw new Error("no hint");
     const [step] = plan.steps;
-    expect(game.hint?.keepTrack({ set: [0, 2] }, step, fresh)).toBe("off");
+    expect(game.hint.keepTrack({ set: [0, 2] }, step, fresh)).toBe("off");
     const probed = game.executeMove(fresh, step.move);
-    expect(game.hint?.refreshStep?.(step, probed)).toBeNull();
+    expect(game.hint.refreshStep?.(step, probed)).toBeNull();
   });
 
   it("rings the slot to probe, and the check's button", () => {

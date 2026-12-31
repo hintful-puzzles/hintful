@@ -40,7 +40,7 @@ import {
   stripModifiers,
 } from "../../input/pointer.ts";
 import type { ClueList, GridSpace } from "../../solve/describe-runtime.ts";
-import type { ClueKind, FillBoard, FillModule } from "../board.ts";
+import type { FillBoard, FillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import type { FillUi } from "../play.ts";
 import { boardSlot } from "../state.ts";
@@ -215,7 +215,7 @@ export function givenFace(
 ): number {
   const given = module.play?.tiling?.faces?.given;
   if (given === undefined) return 0;
-  return Math.max(0, (b.dealt[given as ClueKind] as ClueList).valueAt[f]);
+  return Math.max(0, (b.dealt[given] as ClueList).valueAt[f]);
 }
 
 /** The face the mark's keys act on: the one between the cursor's edge and the

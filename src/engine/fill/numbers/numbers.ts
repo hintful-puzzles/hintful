@@ -34,7 +34,6 @@ import {
 import { squareGrid, type TargetGeometry } from "../../input/target-verb.ts";
 import { pressedRaised } from "../../render/raised.ts";
 import {
-  type Clues,
   type FillBoard,
   type LadderedFillModule,
   paramSpaceOf,
@@ -597,7 +596,7 @@ function requestedKeys<D extends { readonly tileSize: number }>(
     board === undefined || module.play?.given !== undefined
       ? top
       : Math.max(top, topValue(module, sp, board.dealt));
-  const dealt = (board?.dealt ?? p.sizes ?? {}) as Clues;
+  const dealt = board?.dealt ?? p.sizes ?? {};
   const empty = emptyOf(module, sp, dealt);
   const glyphs = glyphsOf(module, dealt as Readonly<Record<string, unknown>>);
   const keys: KeyLabel[] = Array.from({ length: n }, (_, i) => i + 1)

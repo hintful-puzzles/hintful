@@ -14,7 +14,7 @@ import { fillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 
 const game = fillGame("sounding", sounding);
-const field = game.paramConfig?.find((i) => i.kw === "no-of-stones") as Extract<
+const field = game.paramConfig.find((i) => i.kw === "no-of-stones") as Extract<
   ParamConfigItem<FillParams>,
   { type: "string" }
 >;
@@ -49,8 +49,7 @@ describe("a range setting", () => {
   });
 
   it("is in order, and under the squares where a board is dealt", () => {
-    const refusal = (s: string, full = true) =>
-      game.validateParams?.(read(s), full) ?? null;
+    const refusal = (s: string, full = true) => game.validateParams(read(s), full);
     expect(refusal("w4h4m0M2")).toBe("No. of stones must be at least 1.");
     expect(refusal("w4h4m3M2")).toBe(
       "No. of stones may not have a minimum greater than its maximum.",
@@ -64,7 +63,7 @@ describe("a range setting", () => {
   });
 
   it("offers no difficulty where there is one", () => {
-    expect(game.paramConfig?.map((i) => i.kw)).not.toContain(DIFFICULTY_KW);
+    expect(game.paramConfig.map((i) => i.kw)).not.toContain(DIFFICULTY_KW);
     expect(game.deal.tiers).toBeUndefined();
   });
 

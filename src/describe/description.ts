@@ -1002,7 +1002,7 @@ function saidMarks(marks: StatedSays["marks"]): SaidMark[] {
   ][];
   return roles.flatMap(([role, src]): SaidMark[] =>
     isTree(src)
-      ? [{ role, sort: null, expr: src as Expr }]
+      ? [{ role, sort: null, expr: src }]
       : Object.entries(src).map(([sort, expr]) => ({ role, sort, expr })),
   );
 }

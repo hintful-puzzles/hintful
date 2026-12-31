@@ -519,6 +519,14 @@ step node scripts/checks/unused-exports.mjs
 # whole tree; build-side work for the same reason as the step above.
 step node scripts/checks/absence-spelling.mjs
 
+# --- 1b-vi-a. Production holds no more casts than it did. ~4s. ---
+#
+# A cast is believed and never checked, so a type that says less than the code
+# knows is worked around where it is read, and nothing says so. A ceiling a
+# kind of cast, which only falls. It reads types as the step above does, and
+# builds a program of its own, of the app's files alone.
+step node scripts/checks/cast-ceilings.ts
+
 # --- 1b-vii. No doc comment sits on another's member. ~0s. ---
 #
 # A regex over every tracked script, so here, where every commit and push runs

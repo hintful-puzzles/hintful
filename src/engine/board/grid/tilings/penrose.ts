@@ -419,7 +419,7 @@ export function transition(
   if (entry === undefined) {
     throw new PenroseTransitionError(`${child} is not a child of ${parent}`);
   }
-  return entry[edge] as TransitionResult;
+  return entry[edge];
 }
 
 /** Look up a step into `parent` through `edge` at `end`. */

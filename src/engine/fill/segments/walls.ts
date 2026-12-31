@@ -29,9 +29,7 @@ function wallsOf(p: Partition, w: number, h: number): Uint8Array {
 
 export const walls: SegmentKind<WallsSegment> = {
   encode(seg, { sp, dealt }) {
-    return encodeWallRuns(
-      wallsOf(dealt[seg.walls as keyof typeof dealt] as Partition, sp.w, sp.h),
-    );
+    return encodeWallRuns(wallsOf(dealt[seg.walls] as Partition, sp.w, sp.h));
   },
   decode(seg, { r, deal, sp, out, grown }) {
     const n = sp.cells.length;
@@ -55,6 +53,6 @@ export const walls: SegmentKind<WallsSegment> = {
     )
       r.fail(DESC_OUT_OF_RANGE);
     if (!equalParts(deal, seg.walls, sp, parts)) r.fail(DESC_MALFORMED);
-    out[seg.walls as keyof typeof out] = parts;
+    out[seg.walls] = parts;
   },
 };

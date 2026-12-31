@@ -140,7 +140,7 @@ describe("an untiered game's answer to whether deduction finishes a board", () =
       },
     );
     for (const [id, game] of deducing) {
-      const gameId = NOT_FINISHED[id] as string;
+      const gameId = NOT_FINISHED[id];
       const sep = gameId.indexOf(":");
       const params = game.decodeParams(gameId.slice(0, sep));
       const desc = gameId.slice(sep + 1);
@@ -164,7 +164,7 @@ describe("an untiered game's answer to whether deduction finishes a board", () =
       let board = game.newState(params, dealt(game, params).desc);
       while (game.status(board) !== "solved") {
         const plan = game.hint.plan(board);
-        if (!plan?.ok) throw new Error(`${id}: its hint did not finish a dealt board`);
+        if (!plan.ok) throw new Error(`${id}: its hint did not finish a dealt board`);
         for (const step of plan.steps) board = game.executeMove(board, step.move);
       }
       expect(game.deal.finishesByDeduction?.(board), id).toBe(true);

@@ -259,7 +259,7 @@ describe("a run drawn", () => {
 
     it("walks the man behind the crate and pushes it the whole run", () => {
       // The man's three steps: to (1,1), then the two pushes.
-      const length = game.animLength?.(p.s, after, 1, ui) ?? 0;
+      const length = game.animLength(p.s, after, 1, ui) ?? 0;
       expect(length).toBeCloseTo(Math.sqrt(3) * 0.1);
       // Two steps in, the crate is halfway along its two squares, on (3,1);
       // a step later, three quarters along.
@@ -268,7 +268,7 @@ describe("a run drawn", () => {
     });
 
     it("runs an undo back along the same squares", () => {
-      const length = game.animLength?.(after, p.s, -1, ui) ?? 0;
+      const length = game.animLength(after, p.s, -1, ui) ?? 0;
       expect(length).toBeCloseTo(Math.sqrt(3) * 0.1);
       expect(cratesAt(after, p.s, length / 3, -1)).toEqual([{ x: 3, y: 1 }]);
     });

@@ -1,7 +1,6 @@
 /** The walk of a board of linked chains (`play.follow`). */
 
-import { CELL, type MarkKind } from "../../contract/hint-words.ts";
-import type { Point } from "../../contract/types.ts";
+import { CELL } from "../../contract/hint-words.ts";
 import type { FillBoard } from "../board.ts";
 import type { FillHintModule, ModeHint, Walked } from "../hint.ts";
 import { ASKED_ARROW } from "../marks.ts";
@@ -50,7 +49,7 @@ function ringSorts(
   module: FillHintModule,
 ): ReturnType<NonNullable<ModeHint["ringSorts"]>> {
   return {
-    kinds: { arrow: ASKED_ARROW, square: CELL as MarkKind<Point> },
+    kinds: { arrow: ASKED_ARROW, square: CELL },
     of: (targets, b) => {
       const chains = chainsOf(module, b);
       return {

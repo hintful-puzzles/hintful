@@ -83,8 +83,9 @@ describe("licenseTextToHTML — markdown mode (this project's LICENSE.md)", () =
   });
 
   it("leaves no raw markdown syntax in the output", () => {
-    const text = renderLicense(LICENSE_SHAPED, undefined, { markdown: true })
-      .textContent as string;
+    const text = renderLicense(LICENSE_SHAPED, undefined, {
+      markdown: true,
+    }).textContent;
     // Literal parentheses are ordinary prose — only markdown constructs go.
     expect(text).not.toMatch(/\[[^\]]*\]\([^)]*\)/); // link syntax
     expect(text).not.toContain("`"); // code fences

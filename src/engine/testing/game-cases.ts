@@ -309,7 +309,7 @@ const NAMED: Readonly<Record<string, Color>> = Object.fromEntries(
     Array.isArray(v) &&
     v.length === 3 &&
     v.every(Number.isFinite)
-      ? [[k.toLowerCase().replaceAll("_", "-"), v as Color]]
+      ? [[k.toLowerCase().replaceAll("_", "-"), v]]
       : [],
   ),
 );
@@ -499,7 +499,7 @@ function stepShape(
   return {
     ...(e.has("rung") ? { rung: str(r, e.get("rung"), `${where}.rung`) } : {}),
     ...(setV === undefined ? {} : { set: setV as readonly number[] | false }),
-    ...(setsV === undefined ? {} : { sets: setsV as number }),
+    ...(setsV === undefined ? {} : { sets: setsV }),
     ...(e.has("marks") ? { marks: bool(r, e.get("marks"), `${where}.marks`) } : {}),
     ...(e.has("says") ? { says: said(r, e.get("says") as Node, `${where}.says`) } : {}),
   };
@@ -688,7 +688,7 @@ function positionCase(r: CaseReader, node: Node, where: string): PositionCase {
     const v = js(n);
     if (typeof v !== "string" && typeof v !== "boolean" && typeof v !== "number")
       fail(r, n, `${where}.preferences.${kw} is not a word, number, or true or false`);
-    preferences[kw] = v as string | boolean | number;
+    preferences[kw] = v;
   }
   const draws = drawsOf(r, e.get("draws"), `${where}.draws`);
   const breaks = e.get("breaks");
@@ -783,7 +783,7 @@ function wordingCase(r: CaseReader, node: Node, where: string): WordingCase {
     const v = named(r, js(n));
     if (typeof v !== "number" && typeof v !== "boolean")
       fail(r, n, `${where}.terms.${term} is not a number or true or false`);
-    terms[term] = v as number | boolean;
+    terms[term] = v;
   }
   const says = e.get("says");
   if (says === undefined) return fail(r, node, `${where} says nothing`);
@@ -890,7 +890,7 @@ function inputStep(r: CaseReader, n: Node, at: string): InputStep {
   return {
     line: lineOf(r, n),
     event,
-    ...(values_ === undefined ? {} : { values: values_ as number[] }),
+    ...(values_ === undefined ? {} : { values: values_ }),
     ...(s.has("holds") ? { holds: holds(r, s.get("holds"), `${at}.holds`) } : {}),
     ...(s.has("cursor")
       ? {
@@ -1208,7 +1208,7 @@ function stepsDiffer(
   state: unknown,
   steps: NonNullable<PositionCase["steps"]>,
 ): string[] {
-  const plan = game.hint?.plan(state);
+  const plan = game.hint.plan(state);
   if (plan === undefined) return ["has no hint"];
   if (!plan.ok) return [`the hint refuses: ${plan.error}`];
   const out: string[] = [];

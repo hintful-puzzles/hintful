@@ -70,7 +70,7 @@ describe("the settings of a board whose block turns", () => {
   });
 
   it("are a menu board's, its variation with them", () => {
-    expect(game.menu?.boards.map((p) => game.encodeParams(p, true))).toEqual([
+    expect(game.menu.boards.map((p) => game.encodeParams(p, true))).toEqual([
       "3x3n2",
       "3x3n2r",
       "3x3n2o",

@@ -136,8 +136,8 @@ describe("the hint of a board of words", () => {
     const g = play(word, spec);
     const rungs: string[] = [];
     while (game.status(g.board()) === "ongoing") {
-      const hint = game.hint?.plan(g.board(), undefined, g.ui);
-      if (hint?.ok !== true) throw new Error("no hint");
+      const hint = game.hint.plan(g.board(), undefined, g.ui);
+      if (hint.ok !== true) throw new Error("no hint");
       const [step] = hint.steps;
       rungs.push(step.rung ?? "");
       const { move } = step;
@@ -172,8 +172,8 @@ describe("the hint of a board of words", () => {
 
   it("says what it counted, and rings the row it suggests", () => {
     const g = play("BALD", "4g6");
-    const hint = game.hint?.plan(g.board(), undefined, g.ui);
-    if (hint?.ok !== true) throw new Error("no hint");
+    const hint = game.hint.plan(g.board(), undefined, g.ui);
+    if (hint.ok !== true) throw new Error("no hint");
     expect(hint.steps).toHaveLength(1);
     expect(hint.steps[0].explanation).toMatch(
       /^Nothing is scored yet. Guess [A-Z]{4} in the ringed squares.* common words will be left\.$/,

@@ -609,7 +609,7 @@ function sweepWords<S, U, D, T, M>(verbs: Verbs<S, U, D, T, M>): string {
   const both = !sweep.buttons || (sweep.buttons.length === 2 && verbs.secondary);
   const which = both
     ? "Keep the button down"
-    : sweep.buttons?.[0] === "primary"
+    : sweep.buttons[0] === "primary"
       ? "Keep the left button down"
       : "Keep the right button down";
   return (

@@ -187,9 +187,9 @@ describe("a placement's animation", () => {
     const b = board();
     const one = applyEdit(pairing, b, { set: [0, DISC] });
     const two = applyEdit(pairing, b, { set: [0, DISC, 1, BLOCK] });
-    expect(game.animLength?.(b, one, 1, newFillUi())).toBe(PLACE_ANIM_TIME);
-    expect(game.animLength?.(one, b, -1, newFillUi())).toBe(PLACE_ANIM_TIME);
-    expect(game.animLength?.(b, two, 1, newFillUi())).toBe(0);
+    expect(game.animLength(b, one, 1, newFillUi())).toBe(PLACE_ANIM_TIME);
+    expect(game.animLength(one, b, -1, newFillUi())).toBe(PLACE_ANIM_TIME);
+    expect(game.animLength(b, two, 1, newFillUi())).toBe(0);
   });
 
   it("does not run for a piece drawn whole", () => {
@@ -204,7 +204,7 @@ describe("a placement's animation", () => {
     );
     const c = b.values.indexOf(0);
     const piece = applyEdit(linking, b, { set: [c, 1] });
-    expect(game.animLength?.(b, piece, 1, newFillUi())).toBe(0);
+    expect(game.animLength(b, piece, 1, newFillUi())).toBe(0);
   });
 });
 

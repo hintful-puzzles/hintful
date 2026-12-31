@@ -50,7 +50,7 @@ describe("a planner that reaches, on `reaching`", () => {
           const found = planner.find();
           if (found.kind !== "found") throw new Error("a line the hint found");
           const facts = planner.factsOf(found.line, 1);
-          const line = found.line[0] as Pour;
+          const line = found.line[0];
           const into = line.t % s.board.w;
           const was = Array.from(
             { length: s.board.h },

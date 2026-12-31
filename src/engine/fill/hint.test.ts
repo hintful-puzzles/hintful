@@ -112,7 +112,7 @@ describe("a fill game's hint", () => {
     const ui = game.newUi(board);
     const at = (t: Point) =>
       game.targetVerbs?.geometry.pointAt(board, ds, { x: t.x, y: t.y }, ui);
-    expect(game.hint?.play.gesture?.(board, ui, ds, step.move, step)).toEqual(
+    expect(game.hint.play.gesture?.(board, ui, ds, step.move, step)).toEqual(
       (step.highlights?.targets ?? []).map((t) => click(at(t) as Point, "secondary")),
     );
   });
@@ -150,8 +150,8 @@ describe("a fill game's hint that asks for a link", () => {
   function firstLink(): { board: FillBoard; step: Step } {
     let board = linkingBoard();
     for (let asked = 0; asked < 40; asked++) {
-      const got = linkingGame.hint?.plan(board);
-      if (!got?.ok) throw new Error("no hint");
+      const got = linkingGame.hint.plan(board);
+      if (!got.ok) throw new Error("no hint");
       const [step] = got.steps;
       if (edit(step).mark !== undefined) return { board, step };
       board = applyMove(linking, board, step.move);
@@ -179,7 +179,7 @@ describe("a fill game's hint that asks for a link", () => {
         { x: c % W, y: Math.floor(c / W) },
         ui,
       );
-    expect(linkingGame.hint?.play.gesture?.(board, ui, ds, step.move, step)).toEqual([
+    expect(linkingGame.hint.play.gesture?.(board, ui, ds, step.move, step)).toEqual([
       drag(at(cell) as Point, at(anchor) as Point),
     ]);
   });
@@ -207,8 +207,8 @@ describe("a fill game's hint that asks for a link", () => {
   } {
     const rungs: string[] = [];
     for (let asked = 0; asked < 80; asked++) {
-      const got = linkingGame.hint?.plan(board);
-      if (!got?.ok) break;
+      const got = linkingGame.hint.plan(board);
+      if (!got.ok) break;
       rungs.push(got.steps[0].rung);
       board = applyMove(linking, board, got.steps[0].move);
     }

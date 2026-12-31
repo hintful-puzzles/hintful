@@ -69,7 +69,7 @@ const press = (
   board = fresh(),
 ): FillMove | null => {
   const made = game.interpretMove(board, game.newUi(board), ds, at, button);
-  return made === null || typeof made === "symbol" ? null : (made as FillMove);
+  return made === null || typeof made === "symbol" ? null : made;
 };
 const facesOf = (b: FillBoard) => [...(tilingNoteSlot.of(b).faces ?? [])];
 
@@ -107,7 +107,7 @@ describe("where a press aims", () => {
     ] as const) {
       const made = game.interpretMove(board, ui, ds, at, button);
       if (made !== null && typeof made !== "symbol")
-        board = game.executeMove(board, made as FillMove);
+        board = game.executeMove(board, made);
     }
     expect(facesOf(board)).toEqual([0, INSIDE, 0, 0, OUTSIDE, 0, 0, INSIDE, 0]);
     expect([...board.values].every((v) => v === 0)).toBe(true);
@@ -150,8 +150,8 @@ describe("what a mark is worth", () => {
 
   it("is what the hint goes on from", () => {
     const first = (b: FillBoard) => {
-      const plan = game.hint?.plan(b, undefined);
-      if (plan?.ok !== true) throw new Error("penning: no plan");
+      const plan = game.hint.plan(b, undefined);
+      if (plan.ok !== true) throw new Error("penning: no plan");
       return plan.steps;
     };
     const asked = first(fresh()).filter(

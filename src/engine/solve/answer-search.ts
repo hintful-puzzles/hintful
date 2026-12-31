@@ -166,7 +166,7 @@ export function answerUpToTwo<Found, Solution>(
   if (found === null) return { kind: "out-of-reach" };
   if (found.length === 0) return { kind: "none" };
   if (found.length > 1) return { kind: "several" };
-  return { kind: "one", solution: solution(found[0] as Found) };
+  return { kind: "one", solution: solution(found[0]) };
 }
 
 /**
@@ -196,7 +196,7 @@ export function solvedPositions<Position, Solution>(
       continue;
     }
     const next = search.assume(top);
-    for (let i = next.length - 1; i >= 0; i--) stack.push(next[i] as Position);
+    for (let i = next.length - 1; i >= 0; i--) stack.push(next[i]);
   }
   return found;
 }

@@ -176,9 +176,7 @@ export function speakerOf<P extends Layers, B, R extends string>(
     kind: speech.kind,
     value: speech.value,
     ...(speech.noun === null ? {} : { noun: speech.noun }),
-    ...(Object.keys(kinds).length > 0
-      ? { kinds: kinds as Record<string, MarkKind<unknown>> }
-      : {}),
+    ...(Object.keys(kinds).length > 0 ? { kinds } : {}),
   });
   const place = placing(on);
   // The module's `say` gives what its own `voice` takes, which it is

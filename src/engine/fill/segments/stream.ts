@@ -612,9 +612,8 @@ export const stream: SegmentKind<StreamSegment> = {
           ? listOf(seg.digits)
           : atFirstCells(
               listOf(seg.digits),
-              (dealt[partitionOfKind(deal, seg.digits) as keyof typeof dealt] as
-                | Partition
-                | undefined) ?? null,
+              (dealt[partitionOfKind(deal, seg.digits)] as Partition | undefined) ??
+                null,
               sp,
             );
     const codes = codesOf(seg);

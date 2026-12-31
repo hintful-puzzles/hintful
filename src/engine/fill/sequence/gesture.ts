@@ -145,10 +145,10 @@ function rehearse<D>(
   const send = (p: Point, button: number) => {
     const made = played.interpretMove(b, u, ds, p, button);
     if (made === null || made === UI_UPDATE) return;
-    const next = played.apply(b, made as Edit);
+    const next = played.apply(b, made);
     played.changedState(u, b, next);
     b = next;
-    moves.push(made as Edit);
+    moves.push(made);
   };
   for (const a of actions) {
     if (a.kind === "key") send({ x: 0, y: 0 }, a.code);

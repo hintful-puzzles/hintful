@@ -116,7 +116,7 @@ export const numberedAtCells = (
 
 /** Whether `module` has a clue kind at its tiling's faces. */
 export const numberedAtFaces = (deal: BornModule["deal"]): boolean =>
-  deal?.tiling !== undefined && kindsAt("faces", deal).length > 0;
+  deal.tiling !== undefined && kindsAt("faces", deal).length > 0;
 
 /** A new `Ui`'s cursor and drag on an answer on the edges, for a mode that
  * takes the edges' own cursor and keeps no drag of buttons. */

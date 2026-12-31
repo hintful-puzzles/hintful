@@ -1,7 +1,7 @@
 /** A planning game's drawing of `paths` (`path-draw.ts`). */
 
 import { gridText } from "../../board/grid-text.ts";
-import { CELL, type MarkKind, whole } from "../../contract/hint-words.ts";
+import { CELL, whole } from "../../contract/hint-words.ts";
 import { pathsColors } from "../path-art.ts";
 import {
   leaveTime,
@@ -31,6 +31,6 @@ export const pathsDrawing: DrawingKind<PathsDraw> = (draw, game) => {
     callouts: {},
     targets: null,
     // A reference names one path, over all its cells.
-    speech: { ...SQUARES, kind: whole(CELL) as MarkKind<unknown>, noun: paths.paths },
+    speech: { ...SQUARES, kind: whole(CELL), noun: paths.paths },
   };
 };

@@ -100,8 +100,8 @@ describe("a board of words laid as trails", () => {
   });
 
   it("refuses a count of words the grid cannot take", () => {
-    expect(game.validateParams?.(game.decodeParams("4x4n12de"), true)).not.toBeNull();
-    expect(game.validateParams?.(big, true)).toBeNull();
+    expect(game.validateParams(game.decodeParams("4x4n12de"), true)).not.toBeNull();
+    expect(game.validateParams(big, true)).toBeNull();
   });
 
   it("writes back the ID it reads, dark squares at its end among it", () => {

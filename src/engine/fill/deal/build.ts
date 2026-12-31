@@ -85,7 +85,7 @@ function blankOf(on: BuildBoard, sample: BuiltSample, draw: number, divided: Gro
     start,
     sp,
     { ...unmerged(deal, sp), ...divided },
-    givenBy(module as DealtFillModule, deal, p, sp),
+    givenBy(module, deal, p, sp),
   );
   // A Latin kind is a Latin square's on the cells built round, so the ladder
   // reads numbers none of which repeats (upstream singles.c's new_game_desc).

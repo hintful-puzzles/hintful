@@ -19,7 +19,7 @@
 
 import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { ClueKind, FillBoard } from "../board.ts";
+import type { FillBoard } from "../board.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import { listOf, spaceOf } from "../space.ts";
 import { boardSlot } from "../state.ts";
@@ -66,7 +66,7 @@ function linksOf(
   sp: GridSpace,
   { dealt }: FillBoard,
 ): Pick<SequenceFacts, "links" | "ties"> {
-  const kind = module.play?.sequence?.links?.clue as ClueKind | undefined;
+  const kind = module.play?.sequence?.links?.clue;
   const at = kind === undefined ? [] : [...listOf(dealt, kind).at];
   const links = new Map(
     at.map((e) => [e, [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]] as const] as const),
@@ -97,11 +97,11 @@ export function sequenceFacts(
           board.variations,
         );
   const off = new Set(on === null ? [] : offOutline(on, w, h));
-  const wallKind = deal?.outline?.off as ClueKind | undefined;
+  const wallKind = deal?.outline?.off;
   // A description with no outline states its walls in the number kind's
   // complement alone, so every square is drawn.
   const walls = new Set(wallKind === undefined ? [] : listOf(board.dealt, wallKind).at);
-  const arrowKind = deal?.move?.to as ClueKind | undefined;
+  const arrowKind = deal?.move?.to;
   const arrowList =
     arrowKind === undefined ? undefined : listOf(board.dealt, arrowKind);
   const arrows = new Map(

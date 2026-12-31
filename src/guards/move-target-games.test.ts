@@ -36,7 +36,7 @@ describe("a game's move target", () => {
   const met = { proved: 0, line: 0, hint: 0 };
 
   it.each(REGISTERED_GAMES)("%s: is no more than its own line takes", (_, game) => {
-    const p = game.menu?.boards[0] ?? game.defaultParams();
+    const p = game.menu.boards[0] ?? game.defaultParams();
     for (let n = 0; n < BOARDS; n++) {
       const { desc, aux } = game.newDesc(p, randomNew(`target ${n}`));
       const s = game.newState(p, desc);
@@ -70,7 +70,7 @@ describe("an Unreasonable level", () => {
     const top = (difficultyTiers(game)?.length ?? 0) - 1;
     const p =
       leafPresets(game).find((preset) => permitsSearch(game, preset.params))?.params ??
-      withTier(game, game.menu?.boards[0] ?? game.defaultParams(), top);
+      withTier(game, game.menu.boards[0] ?? game.defaultParams(), top);
     expect(permitsSearch(game, p)).toBe(true);
     for (let n = 0; n < SEARCHED; n++) {
       const { desc, aux } = game.newDesc(p, randomNew(`unreasonable ${n}`));

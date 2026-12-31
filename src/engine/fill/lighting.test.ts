@@ -152,7 +152,7 @@ describe("a board of lamps", () => {
     const verdict = (x: number, way: number) => {
       const before = game.newState(params(4, 1), DESC);
       const after = game.executeMove(before, { set: [x, way] });
-      return game.hint?.judgeMove?.(before, after)?.words.text;
+      return game.hint.judgeMove?.(before, after)?.words.text;
     };
     // Only one lamp has c, which wants it up.
     expect(verdict(2, UP)).toBe(

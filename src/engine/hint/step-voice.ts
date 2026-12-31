@@ -185,8 +185,7 @@ function voiceContext<E>(voice: Voice<E>, sort: string) {
     // A ring of sort `move` is the move itself, which the board shows
     // (Pegs' "go back for it"): its words may be a clause.
     ringKind:
-      kinds?.[sort] ??
-      (sort === "move" ? (MOVE as MarkKind<unknown> as MarkKind<E>) : voice.kind),
+      kinds?.[sort] ?? (sort === "move" ? (MOVE as MarkKind<unknown>) : voice.kind),
     noun,
     ...(noun === undefined ? {} : { ringNoun: noun }),
   };
@@ -195,8 +194,7 @@ function voiceContext<E>(voice: Voice<E>, sort: string) {
 /** What a step rings, and where its ring is of several sorts, the ring by
  * sort: each reference names one, as a mark role of several sorts does. */
 function ringOf<E>(sorts: StepType["ring"], said: Said<StepType, E>) {
-  if (typeof sorts === "string")
-    return { bySort: null, ring: (said.ring ?? []) as readonly E[] };
+  if (typeof sorts === "string") return { bySort: null, ring: said.ring ?? [] };
   const bySort = (said.ring ?? {}) as Readonly<Record<string, readonly E[]>>;
   return { bySort, ring: Object.values(bySort).flat() };
 }
@@ -226,7 +224,7 @@ function wordingOf<
   terms: S[K]["terms"],
 ): { clauses: Clauses; cx: StatedContext<E> } {
   const { id, step, voice, fit } = of;
-  const marks = (said.marks ?? {}) as S[K]["marks"];
+  const marks = said.marks ?? {};
   const { bySort, ring } = ringOf<E>(step.ring, said);
   const i = step.when.findIndex(
     (w) => w === null || w(terms, marks, ring, bySort ?? {}),
@@ -241,9 +239,7 @@ function wordingOf<
       ...(said.later === undefined ? {} : { later: said.later }),
       ...strikeOf(said, voice),
       terms: terms as Readonly<Record<string, unknown>>,
-      marks: (bySort === null
-        ? marks
-        : { ...marks, ring: bySort }) as StatedContext<E>["marks"],
+      marks: bySort === null ? marks : { ...marks, ring: bySort },
       at: () => {
         throw new Error(`step ${id}: a step has no element terms`);
       },

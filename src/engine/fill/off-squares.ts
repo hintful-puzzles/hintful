@@ -17,7 +17,7 @@ export function offSquares(module: FillModule, b: FillBoard): Uint8Array | null 
   const key = b.dealt as object;
   let got = known.get(key);
   if (got === undefined) {
-    const { at } = listOf(b.dealt, outline.off as keyof typeof b.dealt);
+    const { at } = listOf(b.dealt, outline.off);
     got = at.length === 0 ? null : new Uint8Array(b.w * b.h);
     for (const c of at) (got as Uint8Array)[c] = 1;
     known.set(key, got);

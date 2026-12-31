@@ -43,7 +43,7 @@ const dig = (cell: number, board = fresh()) =>
   game.executeMove(board, { probe: [cell] });
 const open = (board: ReturnType<typeof fresh>) =>
   Array.from(board.values.keys()).filter((c) => board.values[c] === 2);
-const ds = { tileSize: 32 } as Parameters<typeof game.interpretMove>[2];
+const ds = { tileSize: 32 };
 const ALL_BUT_CORNER = Array.from({ length: 15 }, (_, c) => c);
 
 describe("a probed clue kind at cells", () => {
@@ -87,7 +87,7 @@ describe("a probed clue kind at cells", () => {
     const staked = game.executeMove(dig(11), { set: [14, 1] });
     expect(game.mistakes?.find?.(staked)).toHaveLength(1);
     expect(game.mistakes?.find?.(dig(15, staked))).toEqual([]);
-    const plan = game.hint?.plan(dig(15, staked));
+    const plan = game.hint.plan(dig(15, staked));
     expect(plan).toMatchObject({ ok: false });
   });
 
@@ -496,7 +496,7 @@ describe("the params of a board that is dug", () => {
   });
 
   it("reads a share of the squares typed for the count", () => {
-    const item = game.paramConfig?.find((i) => i.kw === "stakes");
+    const item = game.paramConfig.find((i) => i.kw === "stakes");
     if (item?.type !== "string") throw new Error("no field");
     const p = { ...SEVEN };
     item.set(p, "40%");
@@ -504,8 +504,8 @@ describe("the params of a board that is dug", () => {
   });
 
   it("keeps nine squares clear of the count", () => {
-    expect(game.validateParams?.(SEVEN, true)).toBeNull();
-    expect(game.validateParams?.({ ...SEVEN, sizes: { stakes: 8 } }, true)).toBe(
+    expect(game.validateParams(SEVEN, true)).toBeNull();
+    expect(game.validateParams({ ...SEVEN, sizes: { stakes: 8 } }, true)).toBe(
       "There must be at least 9 more squares than stakes.",
     );
   });

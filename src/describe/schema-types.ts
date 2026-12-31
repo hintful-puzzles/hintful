@@ -5,7 +5,7 @@
  * Each schema `description` becomes the JSDoc an editor shows.
  */
 
-import { compile, type JSONSchema } from "json-schema-to-typescript";
+import { compile } from "json-schema-to-typescript";
 import { GENERATED } from "./sources.ts";
 
 /** Where the generated types are written. */
@@ -96,7 +96,7 @@ export async function schemaTypes(schema: Record<string, unknown>): Promise<stri
   const root = typed(schema) as Record<string, unknown>;
   root["oneOf"] = [{ $ref: "#/$defs/game" }, { $ref: "#/$defs/library" }];
   delete root["title"];
-  const body = await compile(root as JSONSchema, "DescriptionFile", {
+  const body = await compile(root, "DescriptionFile", {
     additionalProperties: false,
     bannerComment: "",
     declareExternallyReferenced: true,

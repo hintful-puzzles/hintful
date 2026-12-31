@@ -118,7 +118,7 @@ function alphabetDecoded(
       if (seg.hidden !== undefined && r.accept(seg.hidden)) continue;
       const n = c2n(r.char((ch) => c2n(ch) !== null));
       if (n === null || n > max(e)) r.fail(DESC_OUT_OF_RANGE);
-      read.push([e, n as number]);
+      read.push([e, n]);
     }
     if (seg.closed === true) r.expect(",");
   });
@@ -242,7 +242,7 @@ function endClues(r: DescReader, sp: GridSpace, ended: [number, number][]) {
 
 export const numbers: SegmentKind<NumbersSegment> = {
   encode(seg, { deal, sp, dealt, listOf, values }) {
-    const clue = dealt[seg.numbers as keyof typeof dealt] as FieldClue;
+    const clue = dealt[seg.numbers] as FieldClue;
     const bound =
       deal.universes[seg.numbers] === "board" ? recordsOf(deal, seg.numbers) : null;
     if (bound?.bound !== undefined) return boundEncoded(seg, clue, bound.fields[0]);

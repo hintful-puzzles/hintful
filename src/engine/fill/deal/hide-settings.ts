@@ -34,7 +34,7 @@ export function hideSettingsOf(
   variations: readonly string[],
 ): HideSettings {
   const kinds = hiddenKinds(deal, p, variations);
-  const kind = (kinds.length === 0 ? null : kinds[0]) as ClueKind | null;
+  const kind = kinds.length === 0 ? null : kinds[0];
   const symmetry = symmetricOf(deal, p);
   const whole = kinds.filter((k) => {
     const h = deal.hide?.find((x) => x.kind === k)?.whole;

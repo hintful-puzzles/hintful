@@ -10,7 +10,6 @@ import { TETROMINOES } from "../../engine/board/tetrominoes.ts";
 import { waysOf } from "../../engine/fill/glyphs.ts";
 import { compileExpr } from "../compile-expr.ts";
 import {
-  type ClueKind,
   CompileError,
   type Env,
   elem,
@@ -306,7 +305,7 @@ function checkDone(d: Description, env: Env, p: PlayJson): void {
   // own.
   for (const k of Object.keys(p.done ?? {})) {
     const at = d.clueKinds.get(k)?.at ?? "";
-    const margined = at === "line" && (env.clues.get(k) as ClueKind | undefined)?.per;
+    const margined = at === "line" && env.clues.get(k)?.per;
     if (
       p.spans?.clue !== k &&
       p.gaps?.[k] === undefined &&
@@ -331,7 +330,7 @@ function checkEnds(d: Description, env: Env, p: PlayJson): void {
   // theirs drawn at one end, so every clue is drawn and no square is empty.
   if (p.ends !== undefined) {
     const margined = [...d.clueKinds].filter(
-      ([k, c]) => c.at === "line" && (env.clues.get(k) as ClueKind | undefined)?.per,
+      ([k, c]) => c.at === "line" && env.clues.get(k)?.per,
     );
     const laid = [...p.ends.start, ...p.ends.end];
     if (margined.length === 0)

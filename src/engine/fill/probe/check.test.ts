@@ -36,7 +36,7 @@ type Board = ReturnType<typeof fresh>;
 const move = (m: object, board: Board) => game.executeMove(board, m);
 const stone = (c: number, board = fresh()) => move({ set: [c, 1] }, board);
 const check = (board: Board) => move({ check: [] }, board);
-const ds = { tileSize: 32 } as Parameters<typeof game.interpretMove>[2];
+const ds = { tileSize: 32 };
 
 describe("an explicit check", () => {
   it("is what wins the board, not the marks alone", () => {

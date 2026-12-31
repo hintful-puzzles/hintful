@@ -76,7 +76,7 @@ const sources = [
       query: "?raw",
       import: "default",
       eager: true,
-    }) as Record<string, string>,
+    }),
   ).map(([p, text]) => [resolveSpecifier("src/guards/x.ts", p), text] as const),
   // The build ships what it reads too: the help pages' generated list of marks
   // is `hint.marks` read by `vite-plugins/hint-marks.ts`.
@@ -85,7 +85,7 @@ const sources = [
       query: "?raw",
       import: "default",
       eager: true,
-    }) as Record<string, string>,
+    }),
   ).map(([p, text]) => [resolveSpecifier("src/guards/x.ts", p), text] as const),
 ];
 

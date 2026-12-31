@@ -39,9 +39,9 @@ describe("a board of rows scored by place", () => {
   it("is dealt, typed into and won", () => {
     const { desc } = game.newDesc(params, randomNew("placed"));
     let board = game.newState(params, desc);
-    const solved = game.solve?.(board, board);
-    expect(solved?.ok).toBe(true);
-    if (solved?.ok !== true) return;
+    const solved = game.solve(board, board);
+    expect(solved.ok).toBe(true);
+    if (solved.ok !== true) return;
     board = game.executeMove(board, solved.move);
     expect(game.status(board)).toBe("solved");
     expect(game.mistakes?.find).toBeUndefined();
@@ -55,7 +55,7 @@ describe("a board of rows scored by place", () => {
     g.press("boob\rslab\r");
     expect((g.board().dealt as wording.Dealt).score.n).toBe(2);
     const looks = Object.fromEntries(
-      (game.input?.keyStatus?.(g.board(), game.newUi(g.board())) ?? []).map((k) => [
+      (game.input.keyStatus?.(g.board(), game.newUi(g.board())) ?? []).map((k) => [
         String.fromCharCode(k.button),
         k.look,
       ]),
@@ -149,7 +149,7 @@ describe("typing a row scored by place", () => {
 
   it("has one action a square, so takes no secondary button", () => {
     const g = play();
-    expect(game.input?.ignoresSecondaryButton).toBe(true);
+    expect(game.input.ignoresSecondaryButton).toBe(true);
     g.press("bolt");
     expect(g.input(RIGHT_BUTTON, { x: 24, y: 24 })).toBeNull();
   });

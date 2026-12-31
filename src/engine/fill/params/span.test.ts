@@ -37,13 +37,13 @@ describe("a board sized by one number", () => {
     const p = game.decodeParams("6t");
     const item = game.paramConfig[0];
     if (item?.type !== "string") throw new Error("matching: a number is typed");
-    item.set?.(p, "3");
+    item.set(p, "3");
     expect([p.w, p.h]).toEqual([4, 5]);
-    expect(game.validateParams?.(p, true)).toBe(null);
-    item.set?.(p, "16");
+    expect(game.validateParams(p, true)).toBe(null);
+    item.set(p, "16");
     expect(setting && spanRefusal(setting, p)).toBe(
       "Highest number must be between 1 and 15.",
     );
-    expect(game.validateParams?.(p, true)).not.toBe(null);
+    expect(game.validateParams(p, true)).not.toBe(null);
   });
 });

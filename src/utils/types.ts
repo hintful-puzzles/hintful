@@ -23,7 +23,7 @@ function hasReadableProperty<T, K extends string>(
 ): obj is T & Readonly<Record<K, unknown>> {
   const descriptor = getPropertyDescriptor(obj, key);
   return descriptor
-    ? "value" in descriptor || typeof descriptor?.get === "function"
+    ? "value" in descriptor || typeof descriptor.get === "function"
     : false;
 }
 

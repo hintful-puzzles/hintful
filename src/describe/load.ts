@@ -444,7 +444,7 @@ function withBreaks(data: DescriptionFile, source: Source): DescriptionFile {
     const worded = withBrokeWords(t.says, null, brokeWords(said, look)) as object;
     return { ...t, says: { ...worded, terms, witness: true } };
   };
-  return withTechniques({ ...data, define }, (t, at) => rewrite(t as Saying, at));
+  return withTechniques({ ...data, define }, (t, at) => rewrite(t, at));
 }
 
 /** A file's techniques, and those its variations add. */

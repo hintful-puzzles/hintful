@@ -981,15 +981,14 @@ describe("what the fill board reads of a description", () => {
   it("refuses a sampled deal whose clue reads a kind dealt after it", () => {
     type Json = { clues: Record<string, { means: string }> };
     const reading = (j: Json) => {
-      (j.clues["count"] as { means: string }).means =
-        "count(c in cells(at) where clue(tree, c) >= 0) = v";
+      j.clues["count"].means = "count(c in cells(at) where clue(tree, c) >= 0) = v";
       return j;
     };
     expect(compileTents(reading)).toContain("clueHolds_count(g, sp, cl_count,");
     expect(() =>
       compileTents((j: Json) => {
         const { tree, ...rest } = reading(j).clues;
-        j.clues = { ...rest, tree: tree as { means: string } };
+        j.clues = { ...rest, tree: tree };
         return j;
       }),
     ).toThrow(

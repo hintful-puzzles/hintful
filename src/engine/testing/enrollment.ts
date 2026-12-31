@@ -327,7 +327,7 @@ export const gameSourceFiles: ReadonlyMap<string, readonly SourceFile[]> = (() =
   for (const [key, text] of Object.entries(engineDirs)) {
     if (key.includes(".test.")) continue;
     const path = fromHere(key);
-    const dir = path.split("/")[2] as string;
+    const dir = path.split("/")[2];
     if (familyDirs.has(dir))
       families.set(dir, [...(families.get(dir) ?? []), { path, text }]);
   }
@@ -351,9 +351,9 @@ export const gameSourceFiles: ReadonlyMap<string, readonly SourceFile[]> = (() =
         src === "src" &&
         engine === "engine" &&
         file !== undefined &&
-        families.has(dir as string)
+        families.has(dir)
       )
-        dirs.add(dir as string);
+        dirs.add(dir);
     }
     familiesOf.set(id, dirs);
   }

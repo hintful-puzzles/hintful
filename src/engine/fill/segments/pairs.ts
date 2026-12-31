@@ -17,7 +17,7 @@ const LETTERS = "LRTB*";
 
 export const pairs: SegmentKind<PairsSegment> = {
   encode(seg, { sp, dealt }) {
-    const { of, cells } = dealt[seg.pairs as keyof typeof dealt] as Partition;
+    const { of, cells } = dealt[seg.pairs] as Partition;
     const { w } = sp;
     let out = seg.before ?? "";
     for (const c of sp.cells) {
@@ -65,6 +65,6 @@ export const pairs: SegmentKind<PairsSegment> = {
       if (!number.has(part[c])) number.set(part[c], number.size);
       part[c] = number.get(part[c]) as number;
     }
-    out[seg.pairs as keyof typeof out] = partitionOf(part);
+    out[seg.pairs] = partitionOf(part);
   },
 };

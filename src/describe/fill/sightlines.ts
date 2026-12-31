@@ -30,7 +30,7 @@ interface SightlinesJson {
 function sightlinesJson(json: DescriptionJson): SightlinesJson | null {
   const sample = json.deal?.sample;
   if (sample === undefined || !("sightlines" in sample)) return null;
-  return (sample.sightlines as SightlinesJson | undefined) ?? null;
+  return sample.sightlines ?? null;
 }
 
 /**

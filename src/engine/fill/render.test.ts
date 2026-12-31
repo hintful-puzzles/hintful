@@ -384,8 +384,8 @@ describe("a step asking both values", () => {
     let board = game.newState(game.decodeParams("5x5de"), desc);
     const moves: FillMove[] = [];
     for (let i = 0; i < made; i++) {
-      const got = game.hint?.plan(board);
-      if (!got?.ok) throw new Error("no hint");
+      const got = game.hint.plan(board);
+      if (!got.ok) throw new Error("no hint");
       moves.push(got.steps[0].move);
       board = game.executeMove(board, got.steps[0].move);
     }

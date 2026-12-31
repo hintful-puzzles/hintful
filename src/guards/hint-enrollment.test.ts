@@ -99,7 +99,7 @@ describe("the per-commit preset slice is derived, and did not collapse", () => {
     // all means that guard and this one disagree, which is worth knowing.
     for (const { id, game } of rows) {
       expect(
-        game.paramConfig?.length,
+        game.paramConfig.length,
         `${id}: no paramConfig to derive axes from`,
       ).toBeGreaterThan(0);
     }

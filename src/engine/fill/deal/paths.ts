@@ -87,7 +87,7 @@ function numberList({ cx, sample }: On, at: Int16Array) {
   const cells = cx.sp.cells.filter((c) => at[c] !== 0);
   const most = cells.reduce((m, c) => Math.max(m, at[c]), 0);
   const limit = cx.module.clueMax[sample.paths.number];
-  if (limit !== undefined && cells.length > 0 && most > limit(cx.sp, 0, {} as Clues))
+  if (limit !== undefined && cells.length > 0 && most > limit(cx.sp, 0, {}))
     throw new Error(`deal paths: a number ${most} past the kind's largest`);
   return {
     [sample.paths.number]: clueList(
@@ -184,7 +184,7 @@ function singlePath(on: On, line: readonly number[]): Laid {
   const rs: RandomState = cx.rs;
   const walled = sample.paths.single?.walls;
   const limit = cx.module.clueMax[sample.paths.number];
-  const most = limit === undefined ? g.cells : limit(cx.sp, 0, {} as Clues);
+  const most = limit === undefined ? g.cells : limit(cx.sp, 0, {});
   /** The positions along the path that are numbered. */
   const marks = new Set([0, line.length - 1]);
   const taken = new Set<number>();

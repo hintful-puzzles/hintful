@@ -50,7 +50,7 @@ function probedByRows(
   const { row, limit, does } = stated;
   if (row === undefined || limit === undefined)
     refuse("at the board, with no row and limit");
-  if (json.sizes[limit as string] === undefined) refuse(`and ${limit} is no size`);
+  if (json.sizes[limit] === undefined) refuse(`and ${limit} is no size`);
   if (Object.values(json.marks ?? {}).some((m) => m.full === true))
     refuse("by rows, whose notes are dealt full, and `full` would place a value");
   if (json.play?.hintNotes !== undefined)
@@ -124,7 +124,7 @@ function checkRowWords(
       Object.keys(v.add?.rules ?? {}).map((r) => `${name}.${r}`),
     ),
   ];
-  const units = json.space?.units ?? [];
+  const { units } = json.space;
   if (units.length > 0) refuse("by rows, on a board with units");
   // A rule with breach labels says its words by them, which name what broke it.
   const unsaid = rules.filter(

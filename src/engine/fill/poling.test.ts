@@ -62,8 +62,7 @@ function clicked(
   let out: Board | null = null;
   for (const k of [button, button === LEFT_BUTTON ? LEFT_RELEASE : RIGHT_RELEASE]) {
     const got = input.interpretMove(out ?? b, ui, ds, middle(c), k);
-    if (got !== null && got !== UI_UPDATE)
-      out = game.executeMove(out ?? b, got as FillMove);
+    if (got !== null && got !== UI_UPDATE) out = game.executeMove(out ?? b, got);
   }
   return out;
 }
@@ -156,7 +155,7 @@ describe("a part played whole", () => {
       "3".charCodeAt(0),
     );
     if (typed === null || typed === UI_UPDATE) throw new Error("the key made no move");
-    expect(ends(game.executeMove(board(), typed as FillMove))).toEqual([1, 3]);
+    expect(ends(game.executeMove(board(), typed))).toEqual([1, 3]);
     expect(ends(applyEdit(poling, board(), { set: [0, 2] }))).toEqual([2, 2]);
     // A given end stays as dealt.
     const given = board({ 1: 2 });
@@ -292,7 +291,7 @@ describe("a part played whole", () => {
     const ui = game.newUi(b);
     const send = (c: number, button: number) => {
       const got = input.interpretMove(b, ui, ds, middle(c), button);
-      if (got !== null && got !== UI_UPDATE) b = game.executeMove(b, got as FillMove);
+      if (got !== null && got !== UI_UPDATE) b = game.executeMove(b, got);
     };
     send(0, LEFT_BUTTON);
     send(4, LEFT_DRAG);

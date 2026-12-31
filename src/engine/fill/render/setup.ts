@@ -209,7 +209,7 @@ function markFields(marks: ReturnType<typeof marksOf>) {
 /** What a setup passes on of its board's clue kinds. */
 function kindFields(kinds: ClueKinds) {
   const { framed: _framed, spelledLetters, ...passed } = kinds;
-  return { ...passed, darkBy: spelledLetters as ClueKind | null };
+  return { ...passed, darkBy: spelledLetters };
 }
 
 /** Which clue kinds a board draws, and where. */
@@ -220,21 +220,20 @@ function clueKindsOf(module: FillRenderModule, look: FillLook) {
   // The partition drawn as walls and fills: the one among the units where
   // the board has one (a Sudoku's blocks), else the first it deals.
   const boxes = module.boxes;
-  const walled = (boxes?.name ?? module.deal?.partitions?.[0]) as ClueKind | undefined;
+  const walled = boxes?.name ?? module.deal?.partitions?.[0];
   // A dealt partition beside those blocks is drawn inset inside its walls
   // (Solo's Killer cages), and its parts hold the board's part clues.
-  const inset = (
+  const inset =
     boxes === undefined
       ? undefined
-      : module.deal?.partitions?.find((r) => r !== boxes.name)
-  ) as ClueKind | undefined;
+      : module.deal?.partitions?.find((r) => r !== boxes.name);
   /** The clue kind drawn as a frame round its square's number
    * (`play.frames`), which is drawn as no number. */
-  const framed = (play.frames ?? null) as ClueKind | null;
+  const framed = play.frames ?? null;
   /** The clue kind the drawn lines run through (`play.trace.numbered`). */
   const numbered = play.trace?.numbered?.clue ?? null;
-  const discKinds = discKindsOf(module.deal) as ClueKind[];
-  const centerKinds = kindsAt("centers", module.deal) as ClueKind[];
+  const discKinds = discKindsOf(module.deal);
+  const centerKinds = kindsAt("centers", module.deal);
   const gapKinds = gapKindsOf(play);
   /** Whether the answer sits on the edges: each tile then draws its four
    * sides' values (`tile-word.ts`'s edge word), and holds none of its own. */
@@ -250,14 +249,12 @@ function clueKindsOf(module: FillRenderModule, look: FillLook) {
     inset,
     /** The partition whose parts the part clues sit at. */
     labeledBy: inset ?? walled,
-    partRules: (module.partRules ?? []) as readonly string[],
+    partRules: module.partRules ?? [],
     rules: rulesOf(module),
     framed,
-    numbers: ((module.numbers ?? []) as readonly ClueKind[]).filter(
-      (k) => k !== framed,
-    ),
+    numbers: (module.numbers ?? []).filter((k) => k !== framed),
     /** The clue kind drawn as a disc on its square (`play.stones`). */
-    stones: (play.stones ?? null) as ClueKind | null,
+    stones: play.stones ?? null,
     numbered,
     /** Whether the win flash runs along the drawn lines, along the one they
      * make or through the numbers, lighting them and no square's ground. */
@@ -268,7 +265,7 @@ function clueKindsOf(module: FillRenderModule, look: FillLook) {
     clueCells: module.clueCells ?? {},
     /** The kinds at the dealt partition's parts, each drawn at its part's
      * first cell as its number and its sign. */
-    partKinds: partKindsOf(module.deal) as ClueKind[],
+    partKinds: partKindsOf(module.deal),
     /** The kinds drawn on discs, where grid lines cross, and where those
      * sit. */
     discKinds,
@@ -304,17 +301,13 @@ type ClueKinds = ReturnType<typeof clueKindsOf>;
 function boxedOf(module: FillRenderModule, play: FillPlay) {
   return play.boxes === undefined
     ? null
-    : ({
+    : {
         records: play.boxes,
         ...(module.deal?.spelled?.[play.boxes] as {
           letters: string;
           lengths: string;
         }),
-      } as {
-        records: ClueKind;
-        letters: ClueKind;
-        lengths: ClueKind;
-      });
+      };
 }
 
 /** What the player marks a board with: values, notes, links and arrows. */
@@ -323,7 +316,7 @@ function marksOf(module: FillRenderModule, play: FillPlay) {
   /** The clue kind a link from a cell names the clue of: drawn to the clue's
    * square beside it, or, where the clue is at a center, as an arrow aimed at
    * it (`aimClues`). */
-  const aimClues = aimedKind(module) as ClueKind | null;
+  const aimClues = aimedKind(module);
   return {
     /** On a board of numbers (`play.numbers`), each value is drawn as its
      * glyph. */
@@ -378,7 +371,7 @@ function glyphsOf(module: FillRenderModule, look: FillLook, play: FillPlay) {
     glyphOf,
     labelStart,
     /** The clue kinds whose number is a value, drawn as its glyph. */
-    glyphClues: (look.glyphClues ?? []) as readonly ClueKind[],
+    glyphClues: look.glyphClues ?? [],
     features: featuresOf(module, play),
   };
 }

@@ -56,9 +56,9 @@ function edgeReading(module: BornModule): Partial<AnswerReading> {
 function clueReading(module: BornModule): Partial<AnswerReading> {
   const { play, deal } = module;
   const gapKinds = gapKindsOf(play);
-  const partKinds = partKindsOf(deal) as ClueKind[];
-  const discKinds = discKindsOf(deal) as ClueKind[];
-  const centerKinds = kindsAt("centers", deal) as ClueKind[];
+  const partKinds = partKindsOf(deal);
+  const discKinds = discKindsOf(deal);
+  const centerKinds = kindsAt("centers", deal);
   return {
     ...(deal.partitions === undefined
       ? {}
@@ -133,8 +133,8 @@ function printedReading(module: BornModule): Partial<AnswerReading> {
           // A stone's color has no numeral to print: its initial, `B` or `W`.
           numberText: (kind: ClueKind, n: number) =>
             kind === play.stones
-              ? (deal.said?.[kind as string]?.[n] ?? "")[0].toUpperCase()
-              : clueDrawn(deal, kind as string, n),
+              ? (deal.said?.[kind]?.[n] ?? "")[0].toUpperCase()
+              : clueDrawn(deal, kind, n),
         }
       : {}),
     ...(play.frames === undefined
@@ -158,7 +158,7 @@ export function readingOf(module: BornModule): AnswerReading {
   const marked = extrasOf(play).flatMap((extra) => extra.printed?.(play) ?? [])[0];
   return {
     blank: play.blank ?? null,
-    numbers: (module.numbers ?? []) as readonly ClueKind[],
+    numbers: module.numbers ?? [],
     ...printedReading(module),
     ...(marked === undefined ? {} : { marked }),
     glyphs: glyphsReading(module),

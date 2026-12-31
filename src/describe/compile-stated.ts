@@ -129,7 +129,7 @@ export function checkStated(
     roles: ReadonlyMap<string, ReadonlySet<string> | null>,
     words: ReadonlySet<string>,
   ): void => {
-    for (const [part, src] of Object.entries(clauses) as [string, Clause][]) {
+    for (const [part, src] of Object.entries(clauses)) {
       let slots: ClauseSlot[];
       try {
         slots = slotsOf(src);
@@ -298,7 +298,7 @@ export function checkOwnWords(own: readonly Technique[]): void {
       ...(t.says.fact?.words ?? []),
     ];
     for (const w of wordings)
-      for (const [part, src] of Object.entries(w.clauses) as [string, Clause][])
+      for (const [part, src] of Object.entries(w.clauses))
         for (const s of slotsOf(src))
           for (const name of [s.name, ...s.inner])
             if (name !== null && LIBRARY_ONLY_WORDS.has(name))

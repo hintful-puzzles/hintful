@@ -160,7 +160,7 @@ export const maxOf = (
   if (max === undefined) throw new Error(`id: ${String(kind)} has no values`);
   // A kind not at a part reads nothing of `cl`; one at a part is read after
   // its partition (the compiler holds `parts` after it).
-  return max(sp, at, cl as Clues);
+  return max(sp, at, cl);
 };
 
 /** A side of the board, whose slots are beyond its lines' ends, its slots

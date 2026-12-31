@@ -47,7 +47,6 @@ import { randomNew } from "../engine/random/index.ts";
 import { observeMidend } from "../engine/testing/drive-midend.ts";
 import { builtGames } from "../engine/testing/enrollment.ts";
 import {
-  type AnyGame,
   GESTURE_KINDS,
   probeBoard,
   randomGesture,
@@ -165,7 +164,7 @@ describe("every game that takes notes offers the Marks key", () => {
 
   for (const { id, game } of noteTaking) {
     it(`${id}: the mode the app is told is the mode the Ui holds, after every input`, () => {
-      const b = probeBoard(game as AnyGame, id);
+      const b = probeBoard(game, id);
       // Replaces the probe's own callbacks, whose move count this does not read.
       const d = observeMidend(b.m);
       const rs = randomNew(`pencil-report-${id}`);
@@ -209,7 +208,7 @@ describe("every game that takes notes offers the Marks key", () => {
     // so the drift would be silent.
     const selfListed = builtGames()
       .filter((g) =>
-        (g.game.input?.requestKeys?.(g.game.defaultParams()) ?? []).some(
+        (g.game.input.requestKeys?.(g.game.defaultParams()) ?? []).some(
           (k) => k.button === PENCIL_MODE_BUTTON,
         ),
       )

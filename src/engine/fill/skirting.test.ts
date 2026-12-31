@@ -291,7 +291,7 @@ describe("squares marked beside lines drawn square to square", () => {
 
 describe("squares the loop leaves out", () => {
   const solved = (b: FillBoard): FillBoard => {
-    const got = game.solve?.(b, b);
+    const got = game.solve(b, b);
     if (got === undefined || !got.ok) throw new Error("skirting: no solve");
     return game.executeMove(b, got.move);
   };

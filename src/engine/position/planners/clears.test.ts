@@ -16,7 +16,7 @@ import { clearer, groupsOf, namesCellFirst, removal } from "./clears.ts";
 const game = positionGame("falling", falling);
 type State = PositionState<falling.Position, falling.Dealt>;
 const SEEDS = 3;
-const boards = game.menu?.boards ?? [];
+const boards = game.menu.boards ?? [];
 const spaceOf = (s: State) => describedSpace(falling.units, s.board.w, s.board.h);
 const rulesOf = (s: State) => falling.rules(spaceOf(s), s.board.dealt, []);
 

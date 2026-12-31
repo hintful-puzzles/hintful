@@ -58,6 +58,6 @@ export const runs: SegmentKind<RunsSegment> = {
     return out;
   },
   decode(seg, { r, sp, out }) {
-    out[seg.runs as keyof typeof out] = readRunCells(r, sp.cells.length);
+    out[seg.runs] = readRunCells(r, sp.cells.length);
   },
 };

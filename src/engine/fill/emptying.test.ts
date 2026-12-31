@@ -47,7 +47,7 @@ function lineCounts(g: ArrayLike<number>, w: number): Map<number, number>[] {
  * has. */
 const folded = (w: number, k: number): Map<number, number> =>
   new Map([
-    ...Array.from({ length: k }, (_, i) => [i + 1, 1] as [number, number]),
+    ...Array.from({ length: k }, (_, i): [number, number] => [i + 1, 1]),
     [k + 1, w - k],
   ]);
 
@@ -141,7 +141,7 @@ describe("the empty square", () => {
     const move = press(b, c, key, notes);
     if (move === null || typeof move !== "object")
       throw new Error(`${key} made no move`);
-    return applyMove(emptying, b, move as FillMove);
+    return applyMove(emptying, b, move);
   };
 
   it("is typed by X, - and _, its glyph's key typing nothing", () => {
@@ -170,7 +170,7 @@ describe("the empty square", () => {
   });
 
   it("offers the symbols, X, O and the clear key", () => {
-    expect(game.input?.requestKeys?.(p).map((k) => k.label)).toEqual([
+    expect(game.input.requestKeys?.(p).map((k) => k.label)).toEqual([
       "1",
       "2",
       "3",
@@ -567,7 +567,7 @@ describe("values as a ruleset draws them", () => {
     const sight = dealt("5k3S", "keys").b;
     const balls = dealt("5k3B", "keys").b;
     const labels = (id: string) =>
-      game.input?.requestKeys?.(game.decodeParams(id)).map((k) => k.label);
+      game.input.requestKeys?.(game.decodeParams(id)).map((k) => k.label);
     expect(labels("5k3S")).toEqual(["A", "B", "C", "X", "O", "Clear"]);
     expect(labels("5k3B")).toEqual(["1", "2", "3", "X", "O", "Clear"]);
     const input = numberInput<{ tileSize: number }>(emptying, () => 0);

@@ -8,7 +8,9 @@ own before designing against it (`docs/method.md`).
 `as const`, take the type of the expression and of the target from the
 checker. Assignable both ways is needless; assignable once `NonNullable` is
 taken of the source is a hidden `!`; a cast of a cast to `unknown` is judged
-by the innermost expression; the rest narrow.
+by the innermost expression; the rest narrow. `scripts/checks/cast-ceilings.ts`
+now does this, and counts a cast of an `any[]` as narrowing, which this count
+did not.
 
 **What the count overstates.** With all 264 needless casts removed in memory,
 tests included, the compiler reported 61 errors in 21 files: a cast can steer

@@ -150,8 +150,8 @@ describe("a tiled board", () => {
   it("rolls the solid about the edge it crosses, and an undo rolls it back", () => {
     const { s } = board("c4x4", 5);
     const rolled = tumble.executeMove(s, roll(s, 1));
-    expect(tumble.animLength?.(s, rolled, 1, {})).toBeCloseTo(ROLL_TIME);
-    expect(tumble.animLength?.(rolled, s, -1, {})).toBeCloseTo(ROLL_TIME);
+    expect(tumble.animLength(s, rolled, 1, {})).toBeCloseTo(ROLL_TIME);
+    expect(tumble.animLength(rolled, s, -1, {})).toBeCloseTo(ROLL_TIME);
     const faces = (o: DrawOp[]) => opsOfKind(o, "polygon").slice(16);
     const before = faces(ops(null, s, 1, 0));
     const after = faces(ops(null, rolled, 1, 0));
@@ -186,8 +186,8 @@ describe("a tiled board", () => {
     expect(line.via).toHaveLength(length - 1);
     const total = Math.min(length * ROLL_TIME, LINE_TIME);
     const each = total / length;
-    expect(tumble.animLength?.(s, line, 1, {})).toBeCloseTo(total);
-    expect(tumble.animLength?.(line, s, -1, {})).toBeCloseTo(total);
+    expect(tumble.animLength(s, line, 1, {})).toBeCloseTo(total);
+    expect(tumble.animLength(line, s, -1, {})).toBeCloseTo(total);
     for (const k of [0, 1, length - 1]) {
       // A roll of the line, 40% through, is the single roll 40% through.
       const single = ops(states[k], states[k + 1], 1, ROLL_TIME * 0.4);

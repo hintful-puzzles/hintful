@@ -125,7 +125,7 @@ export class ScrollAnimationController implements ReactiveController {
       .filter(
         (animation) =>
           animation instanceof CSSAnimation &&
-          (animation as CSSAnimation).animationName.startsWith(namePrefix),
+          animation.animationName.startsWith(namePrefix),
       );
     for (const animation of animations) {
       animation.currentTime = currentTime;

@@ -39,7 +39,6 @@ import { randomNew } from "../random/index.ts";
 import { glyphFont } from "../render/draw.ts";
 import { textBox } from "../render/ring.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
-import type { Squares } from "../solve/describe-runtime.ts";
 import { seeded } from "../testing/dealt.ts";
 import {
   type DrawOp,
@@ -173,7 +172,7 @@ describe("a board of parts drawn over its squares", () => {
     expect(
       encodeDesc(mapping, mapping.deal, spaceOf(mapping, b), b.dealt as mapping.Dealt),
     ).toBe(DESC);
-    const g = partsGeometry((b.dealt as mapping.Dealt).map as Squares, DESC);
+    const g = partsGeometry((b.dealt as mapping.Dealt).map, DESC);
     const quadrants = (s: number) =>
       [TOP, BOTTOM, LEFT, RIGHT].map((t) => g.quadrants[t * 25 + s]).join("");
     const split = Array.from({ length: 25 }, (_, s) => s).filter(
@@ -330,7 +329,7 @@ describe("a board of parts drawn over its squares", () => {
   });
   /** Whether square `s` holds any of region `r`. */
   const holds = (b: Board, s: number, r: number) => {
-    const g = partsGeometry((b.dealt as mapping.Dealt).map as Squares, DESC);
+    const g = partsGeometry((b.dealt as mapping.Dealt).map, DESC);
     return [TOP, BOTTOM, LEFT, RIGHT].some((t) => g.quadrants[t * 25 + s] === r);
   };
 
@@ -338,7 +337,7 @@ describe("a board of parts drawn over its squares", () => {
     const b = board();
     const { step, r } = ringingStep(b);
     expect(stepMarks(step).of("ring", CELL)).toHaveLength(1);
-    const { labels } = partsGeometry((b.dealt as mapping.Dealt).map as Squares, DESC);
+    const { labels } = partsGeometry((b.dealt as mapping.Dealt).map, DESC);
     const o = (game.computeSize(p, TS).w - 5 * TS - 1) / 2;
     const rings = draw(b, [], uiWith(), step)
       .flat()
@@ -424,7 +423,7 @@ describe("a board of parts drawn over its squares", () => {
 
   it("numbers each region at its label point, in every square the number reaches, where the player shows them", () => {
     const b = board();
-    const { labels } = partsGeometry((b.dealt as mapping.Dealt).map as Squares, DESC);
+    const { labels } = partsGeometry((b.dealt as mapping.Dealt).map, DESC);
     const o = (game.computeSize(p, TS).w - 5 * TS - 1) / 2;
     const texts = (ui = uiWith()) =>
       draw(b, [], ui).flatMap((ops, s) =>
@@ -460,7 +459,7 @@ describe("a board of parts drawn over its squares", () => {
       .flat()
       .flatMap((op) => (op.op === "ring" ? [op] : []));
     expect(rings.length).toBeGreaterThan(0);
-    const { labels } = partsGeometry((b.dealt as mapping.Dealt).map as Squares, DESC);
+    const { labels } = partsGeometry((b.dealt as mapping.Dealt).map, DESC);
     const o = (game.computeSize(p, TS).w - 5 * TS - 1) / 2;
     const at = {
       x: o + Math.floor((TS * labels[r].x) / 2),
@@ -587,7 +586,7 @@ describe("a board of parts drawn over its squares", () => {
   it("walks the cursor over the squares, selecting the triangle on the side it moved toward", () => {
     const b = board();
     const ds = game.newDrawState(b, TS);
-    const g = partsGeometry((b.dealt as mapping.Dealt).map as Squares, DESC);
+    const g = partsGeometry((b.dealt as mapping.Dealt).map, DESC);
     const ui = game.newUi(b);
     // Tapped on square 6's bottom, region 0.
     tap(b, ui, ds, pointIn(6, BOTTOM));
@@ -716,7 +715,7 @@ describe("a board of parts drawn over its squares", () => {
 
   it("paints the keypad's keys in the colors, each labeled by the key it sends", () => {
     const colors = game.colors(DEFAULT_BACKGROUND);
-    const keys = game.input?.requestKeys?.(p) ?? [];
+    const keys = game.input.requestKeys?.(p) ?? [];
     expect(
       keys.slice(0, 4).map((k) => [k.label, rgbLabel(colors[k.swatch ?? -1])]),
     ).toEqual(FOUR_FILLS.map((c, k) => [String(k + 1), rgbLabel(c)]));
@@ -921,7 +920,7 @@ describe("a board of parts drawn over its squares", () => {
 describe("a map's deal, as upstream map.c's", () => {
   /** The params `id` names, refused or not, as a full ID or a brief one. */
   const refusal = (id: string, full = true): string | null =>
-    game.validateParams?.(game.decodeParams(id), full) ?? null;
+    game.validateParams(game.decodeParams(id), full);
 
   it("keeps a given of every color the answer holds", () => {
     // Without the keep, 12 of these 16 boards lack a color among their

@@ -18,7 +18,6 @@ import { dividersSlot, KEY_BAR, KEY_MINUS } from "./extras/dividers.ts";
 import { fillGame } from "./game.ts";
 import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
 import { numberInput } from "./numbers/numbers.ts";
-import type { FillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 
 type Board = FillBoard;
@@ -106,7 +105,7 @@ describe("a player's divider", () => {
         state: s,
         prev: null,
         dir: 1,
-        ui: game.newUi(s) as FillUi,
+        ui: game.newUi(s),
         animTime: 0,
         flash: NO_FLASH,
       });

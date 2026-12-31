@@ -739,7 +739,7 @@ function readOf(seg: IdSegment): SegmentRead<IdSegment> {
   if (key === undefined)
     throw new CompileError(`id: no segment kind for ${JSON.stringify(seg)}`);
   // `key` is in `seg`, so `seg` is the kind's own entry.
-  return SEGMENTS[key] as SegmentRead<IdSegment>;
+  return SEGMENTS[key];
 }
 
 /** The clue kinds, or the dealt partition, `seg` writes. */

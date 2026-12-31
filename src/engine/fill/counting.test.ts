@@ -70,14 +70,14 @@ describe("a size that is a number", () => {
   });
 
   it("refuses a number outside its range, even in a brief ID", () => {
-    expect(game.validateParams?.(game.decodeParams("4x4k5"), false)).toMatch(
+    expect(game.validateParams(game.decodeParams("4x4k5"), false)).toMatch(
       /Values must be between 2 and 4/,
     );
-    expect(game.validateParams?.(game.decodeParams("4x4k2"), false)).toBeNull();
+    expect(game.validateParams(game.decodeParams("4x4k2"), false)).toBeNull();
   });
 
   it("is a number in the Custom dialog, and said in a board's name", () => {
-    const field = game.paramConfig?.find((i) => i.kw === "values");
+    const field = game.paramConfig.find((i) => i.kw === "values");
     expect(field?.type).toBe("string");
     const p = game.decodeParams("4x4k4");
     expect(field?.get(p)).toBe("4");
@@ -139,7 +139,7 @@ describe("a clue one a value", () => {
 
 describe("values as letters", () => {
   it("are keyed as letters from A", () => {
-    const keys = game.input?.requestKeys?.(game.decodeParams("4x4k3")) ?? [];
+    const keys = game.input.requestKeys?.(game.decodeParams("4x4k3")) ?? [];
     expect(keys.map((k) => k.label)).toEqual(["A", "B", "C", "Clear"]);
     expect(keys.slice(0, 3).map((k) => k.button)).toEqual(["A", "B", "C"].map(code));
   });
@@ -394,7 +394,7 @@ describe("a clue one a value in the margin before its line", () => {
 
 describe("a size and a tier bounded by a setting", () => {
   const refusal = (id: string, full: boolean) =>
-    game.validateParams?.(game.decodeParams(id), full) ?? null;
+    game.validateParams(game.decodeParams(id), full);
 
   it("holds a size to its least under a variation, named by the variation", () => {
     expect(refusal("4x4k3D", false)).toBe(

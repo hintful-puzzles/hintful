@@ -40,7 +40,7 @@ const letter = (run: number): string => String.fromCharCode(96 + run);
 
 export const borders: SegmentKind<BordersSegment> = {
   encode(seg, { dealt }) {
-    const sq = dealt[seg.borders as keyof typeof dealt] as Squares;
+    const sq = dealt[seg.borders] as Squares;
     const { w, h, of } = sq;
     let out = "";
     let run = 1;
@@ -86,6 +86,6 @@ export const borders: SegmentKind<BordersSegment> = {
     const parts = partitionOf(regionNumbers(joined, w * h));
     // As many parts as the board has cells, which the params count.
     if (parts.cells.length !== sp.cells.length) r.fail(DESC_MALFORMED);
-    out[seg.borders as keyof typeof out] = squaresOf(parts, w, h);
+    out[seg.borders] = squaresOf(parts, w, h);
   },
 };

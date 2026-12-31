@@ -24,7 +24,7 @@ function fakePuzzle(puzzleId: string, initialState: string) {
     currentGameId: `${puzzleId}:seed#desc`,
     checkpoints: new Set<number>(),
     async saveGame(): Promise<Uint8Array<ArrayBuffer>> {
-      return new Uint8Array(bytes) as Uint8Array<ArrayBuffer>;
+      return new Uint8Array(bytes);
     },
     async loadGame(
       data: Uint8Array,

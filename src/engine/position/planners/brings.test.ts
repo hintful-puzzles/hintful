@@ -36,8 +36,8 @@ describe("a hint that brings the marked mover to its goal", () => {
 
   it("is Solve's line, from where the player is", () => {
     const s = dealt("6x6p2m4", "solve");
-    const solved = game.solve?.(s, s);
-    if (!solved?.ok) throw new Error("no line");
+    const solved = game.solve(s, s);
+    if (!solved.ok) throw new Error("no line");
     expect(game.status(game.executeMove(s, solved.move))).toBe("solved");
   });
 

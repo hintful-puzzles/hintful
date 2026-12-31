@@ -112,12 +112,12 @@ describe("numbers dealt as their region's size", () => {
 
   it("hints a board to its end by steps that fill, never one that only strikes", () => {
     const { b, answer } = dealt("7x9de", "hint");
-    const got = game.hint?.plan(b);
-    if (!got?.ok) throw new Error("no hint");
+    const got = game.hint.plan(b);
+    if (!got.ok) throw new Error("no hint");
     let state = b;
     for (let guard = 0; guard < 200; guard++) {
-      const next = game.hint?.plan(state);
-      if (!next?.ok) break;
+      const next = game.hint.plan(state);
+      if (!next.ok) break;
       expect(next.steps[0].explanation).not.toBe("");
       state = game.executeMove(state, next.steps[0].move);
     }
@@ -212,7 +212,7 @@ describe("a selection the player gathers", () => {
   });
 
   it("keeps a held press from becoming the other button, which has no action", () => {
-    expect(game.input?.ignoresSecondaryButton).toBe(true);
+    expect(game.input.ignoresSecondaryButton).toBe(true);
     const b = board();
     const ui = drag(b, [0, 4]);
     for (const button of [RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE])
@@ -285,7 +285,7 @@ describe("numbers hidden a region at a time", () => {
     for (let k = 0; k < n; k++) {
       const p = from.decodeParams("5x5de");
       const { desc, aux } = from.newDesc(p, randomNew(`bare-${k}`));
-      const b = from.newState(p, desc) as Board;
+      const b = from.newState(p, desc);
       const solved = from.solve(b, b, aux);
       if (!solved.ok) throw new Error(solved.error);
       const { values } = applyMove(module, b, fillMoveOf(solved.move, "test"));

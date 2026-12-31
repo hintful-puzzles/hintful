@@ -28,9 +28,7 @@ export const boxes: FillSite = {
         .map((c) => cx.numberText(boxed.letters, letters.v[letters.byAt[c]]))
         .join(""),
     );
-    const listed = shown.dealt[
-      boxed.lengths as keyof typeof shown.dealt
-    ] as unknown as FieldClue;
+    const listed = shown.dealt[boxed.lengths] as unknown as FieldClue;
     // A broken length's boxes are drawn in error.
     const [len] = lengthFields(listed);
     const broken = new Set([...errors.recordErrors].map((k) => len[k]));

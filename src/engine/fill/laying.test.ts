@@ -113,7 +113,7 @@ describe("a fill board of lines with sides dealt and ways off it", () => {
     const drawn = applyEdit(laying, fresh(), { set: [edge(5, 8), LINE] });
     expect(game.status(fresh())).toBe("ongoing");
     expect(game.status(drawn)).toBe("solved");
-    const got = game.solve?.(fresh(), fresh());
+    const got = game.solve(fresh(), fresh());
     if (got === undefined || !got.ok) throw new Error("laying: no solve");
     expect(game.status(game.executeMove(fresh(), got.move))).toBe("solved");
   });

@@ -40,7 +40,7 @@ const DIRS = [
 
 const dealt = (w: number, h: number, seed: string): State => {
   const p = game.decodeParams(`${w}x${h}`);
-  return seeded(game, p, seed).state as State;
+  return seeded(game, p, seed).state;
 };
 
 /** The squares a gem could lie on and the ball still come back to where it

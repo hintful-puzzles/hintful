@@ -33,7 +33,7 @@ const codesOf = (seg: PartsSegment) =>
 export const parts: SegmentKind<PartsSegment> = {
   encode(seg, { dealt, listOf }) {
     let out = seg.before ?? "";
-    const { cells } = dealt[seg.parts as keyof typeof dealt] as Partition;
+    const { cells } = dealt[seg.parts] as Partition;
     const codes = codesOf(seg);
     for (const r of byFirstCell(cells)) {
       const written = codes.flatMap(({ code, kind }) => {

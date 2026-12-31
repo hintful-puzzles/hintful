@@ -27,7 +27,7 @@ import type {
   MoveVerdict,
 } from "../../contract/game.ts";
 import { DEDUCTION_EXHAUSTED } from "../../contract/hint-refusal.ts";
-import { type MarkKind, type Sentence, SQUARE } from "../../contract/hint-words.ts";
+import { type Sentence, SQUARE } from "../../contract/hint-words.ts";
 import { type Judging, judgeWalked } from "../../hint/move-judge.ts";
 import type { StepVoice, Voice } from "../../hint/step-voice.ts";
 import { PLACE } from "../../solve/describe-runtime.ts";
@@ -644,10 +644,10 @@ export function turningHint(module: LadderedFillModule) {
   const [settled] = reasons.fit;
   const say = sayer(
     (module as unknown as TurningWords).voice<Marked>({
-      kind: SQUARE as MarkKind<Marked>,
+      kind: SQUARE,
       kinds: {
-        side: ASKED_WIRE as MarkKind<Marked>,
-        note: WIRE_SIDE as MarkKind<Marked>,
+        side: ASKED_WIRE,
+        note: WIRE_SIDE,
       },
       value: (d) => DIR_WORD[d],
     }),

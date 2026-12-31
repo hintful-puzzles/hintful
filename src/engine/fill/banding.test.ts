@@ -44,7 +44,6 @@ import type { FillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import { applyMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
-import type { FillDrawState } from "./render.ts";
 
 const game = gameOf("banding") as unknown as FillGame;
 const params = (w: number, h: number, bands: number, diff = 1): FillParams => ({
@@ -202,7 +201,7 @@ describe("the closed bands", () => {
 
 describe("the input of a board of bands", () => {
   const TS = 100;
-  const ds = { tileSize: TS } as FillDrawState;
+  const ds = { tileSize: TS };
   const at = (b: FillBoard, c: number): Point =>
     shownPoint(bandsLayout(b, TS), linesOf(b.dealt), b.w, c);
   const send = (b: FillBoard, ui: FillUi, events: readonly [number, Point][]) => {
@@ -252,7 +251,7 @@ describe("the input of a board of bands", () => {
   });
 
   it("offers a key for each color, painted and marked as its lines are", () => {
-    const keys = game.input?.requestKeys?.(params(4, 4, 3)) ?? [];
+    const keys = game.input.requestKeys?.(params(4, 4, 3)) ?? [];
     expect(keys.map((k) => k.label).join(" ")).toBe("1 2 3 4 5 6 7 8 9 a b c Clear");
     expect(keys.slice(0, COLORS).map((k) => k.symbol)).toEqual([
       ...Array(COLORS).keys(),

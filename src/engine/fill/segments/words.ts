@@ -22,7 +22,7 @@ export type LetterRunsSegment = {
 
 export const repeated: SegmentKind<RepeatedSegment> = {
   encode(seg, { deal, dealt }) {
-    const clue = dealt[seg.repeated as keyof typeof dealt] as FieldClue;
+    const clue = dealt[seg.repeated] as FieldClue;
     const [value, count] = recordsOf(deal, seg.repeated).fields;
     const counts = clue[count] as readonly number[];
     return (clue[value] as readonly number[])

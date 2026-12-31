@@ -131,8 +131,8 @@ describe("the shared color vocabulary", () => {
             ];
       const [al, ...arest] = colorToOKLCH(a);
       const [bl, ...brest] = colorToOKLCH(b);
-      const [ax, ay] = plane([al, ...arest] as OKLCH);
-      const [bx, by] = plane([bl, ...brest] as OKLCH);
+      const [ax, ay] = plane([al, ...arest]);
+      const [bx, by] = plane([bl, ...brest]);
       return Math.hypot(al - bl, ax - bx, ay - by);
     };
     const inDark = (c: Color): Color => darkValue(c) ?? c;

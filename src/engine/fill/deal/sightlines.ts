@@ -46,7 +46,7 @@ export function sightlinesLaid(
   if (sightClue === undefined || sightlinesOpen === undefined)
     throw new Error("deal: sightlines, and no clue they derive or cells they leave");
   const g = start.slice();
-  const read = { ...clues, ...sizesOf(p) } as Clues;
+  const read = { ...clues, ...sizesOf(p) };
   let open = sp.cells.filter((c) => g[c] === 0).length;
   const most = sightlinesOpen(sp, read, p.diff, open);
   const sets = sights(sp, clues[kinds.through] as ClueList);

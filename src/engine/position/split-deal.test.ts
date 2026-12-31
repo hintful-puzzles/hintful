@@ -16,7 +16,7 @@ const game = positionGame("doubling", doubling);
 const plannerOf = (w: number, h: number) =>
   merger(
     doubling.planner,
-    doubling.rules(describedSpace(doubling.units, w, h), {} as doubling.Dealt, []),
+    doubling.rules(describedSpace(doubling.units, w, h), {}, []),
   );
 
 describe("a board split from one number", () => {

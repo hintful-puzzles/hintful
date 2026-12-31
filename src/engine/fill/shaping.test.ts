@@ -222,7 +222,7 @@ describe("the shapes in the player's hand", () => {
 
   it("are its keys, the picked one said to be, each as it lies", () => {
     const g = playing();
-    const keys = game.input?.requestKeys?.(q) ?? [];
+    const keys = game.input.requestKeys?.(q) ?? [];
     expect(keys.map((k) => k.label).join("")).toBe(`${PENTOMINO_LETTERS}Borders`);
     const shapeOn = (cells: KeyLabel["cells"] = []) =>
       pentominoOf(
@@ -232,7 +232,7 @@ describe("the shapes in the player's hand", () => {
     expect(keys.slice(0, 12).map((k) => shapeOn(k.cells))).toEqual([
       ...PENTOMINO_LETTERS.split("").keys(),
     ]);
-    const status = () => game.input?.keyStatus?.(g.board(), g.ui) ?? [];
+    const status = () => game.input.keyStatus?.(g.board(), g.ui) ?? [];
     const picked = () =>
       status().flatMap((s) => (s.look === "picked" ? [s.button] : []));
     expect(picked()).toEqual([BACK_KEY]);
@@ -260,7 +260,7 @@ describe("the shapes in the player's hand", () => {
       const solved = game.solve(from, from, dealt.aux);
       if (!solved.ok) throw new Error("the board does not solve");
       const count = (b: typeof from): number =>
-        (game.input?.keyStatus?.(b, game.newUi(b)) ?? []).filter(
+        (game.input.keyStatus?.(b, game.newUi(b)) ?? []).filter(
           (s) => s.look === "faint" && s.spoken === "used",
         ).length;
       return [count(from), count(game.executeMove(from, solved.move))];

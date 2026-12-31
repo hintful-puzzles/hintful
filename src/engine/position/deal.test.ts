@@ -17,7 +17,7 @@ function board(w: number, h: number) {
   const moves = rules.moves(finished);
   /** What `line`, played from the finish, gives. */
   const dealtBy = (...line: readonly rolling.Move[]): string =>
-    line.reduce((p, m) => rules.play(p, m), finished as rolling.Position).drum.join();
+    line.reduce((p, m) => rules.play(p, m), finished).drum.join();
   /** `n` starts of `times` moves, as `over` changes how they are dealt. */
   const deals = (n: number, times: number, over: Partial<typeof rolling.start> = {}) =>
     Array.from({ length: n }, (_, i) =>

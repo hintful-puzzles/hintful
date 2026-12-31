@@ -14,7 +14,7 @@
  */
 
 import type { RulesOut } from "../contract/game.ts";
-import { CELL, type MarkKind } from "../contract/hint-words.ts";
+import { CELL } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import type { MovedFact } from "../hint/move-judge.ts";
 import type { StatedKinds } from "../hint/stated.ts";
@@ -602,7 +602,7 @@ function linkMarks(module: FillHintModule): Pick<FiringHintSpec, "marks"> {
       isMark: (t) => t.mark === true,
       markAt: (b, c) => b.mark[c],
       ring: {
-        kind: (aimsOf(module) ? AIM : LINK) as MarkKind<unknown>,
+        kind: aimsOf(module) ? AIM : LINK,
         of: (t: FillTarget, b: FillBoard): FillLink | FillAim => {
           const cell = t.y * b.w + t.x;
           return { cell, to: linkedCell(b, links, t.value) };

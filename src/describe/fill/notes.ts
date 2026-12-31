@@ -109,7 +109,7 @@ function checkShown(
   if (!notes)
     throw new CompileError(`${t.id}: says shown whole, and the board keeps no notes`);
   // One move places the values, and culls nothing they rule out.
-  if ((json.space?.units ?? []).length > 0 || concludes(t.conclude, "strike", env))
+  if (json.space.units.length > 0 || concludes(t.conclude, "strike", env))
     throw new CompileError(
       `${t.id}: says shown whole, and a value it places rules others out: a step placing them at once is a board's whose units are none, and whose technique only places`,
     );
@@ -263,7 +263,7 @@ function placedReach(
     sharedParts.push({ name, ...(by === undefined ? {} : { variation: by[0] }) });
   }
   // "Every other arrow" would claim a square's area holds one it never could.
-  const domain = json.answer?.value?.domain;
+  const domain = json.answer.value.domain;
   const reaches =
     d.json.space.units.length + distinctParts.length + sharedParts.length > 0;
   if (reaches && domain !== undefined && names(domain, "c"))
@@ -318,7 +318,7 @@ export function checkWalkSteps(
         throw new CompileError(
           `steps ${id}: the walk says it by the regions a placed value may not repeat in`,
         );
-  if (json.answer?.value?.repeat !== undefined)
+  if (json.answer.value.repeat !== undefined)
     check(REPEAT_STEPS, "a unit holds a value more than once", ["outline"]);
   // Optional: worded only where a part's hidden single needs its own reason.
   if (distinctParts.length > 0 && d.steps.some((s) => s.id === "hiddenSingle"))

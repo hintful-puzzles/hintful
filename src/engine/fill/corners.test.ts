@@ -195,10 +195,10 @@ describe("one clue a corner, of the kinds switched on", () => {
     expect(named(["sum", "difference", "same", "parity"])).toBe("5x5 Normal");
     expect(named(["sum"])).toBe("5x5 Normal, only sum");
     expect(named(["sum", "difference", "same"])).toBe("5x5 Normal, no parity");
-    expect(game.validateParams?.(withKinds([]), true)).toBe(
+    expect(game.validateParams(withKinds([]), true)).toBe(
       "At least one clue type must be enabled.",
     );
-    const box = game.paramConfig?.find((c) => c.kw === "parity-clues");
+    const box = game.paramConfig.find((c) => c.kw === "parity-clues");
     expect(box?.type).toBe("boolean");
   });
 });

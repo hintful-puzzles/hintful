@@ -475,7 +475,7 @@ const parsedParts = (parts: Clauses): StatedClauses =>
       part,
       typeof src === "string" ? parseClause(src) : src,
     ]),
-  ) as StatedClauses;
+  );
 
 /** Every wording a description states, each named by where. */
 function wordingsIn(file: DescriptionFile): Worded[] {

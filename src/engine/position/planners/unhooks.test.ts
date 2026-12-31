@@ -34,7 +34,7 @@ type Cx = PlannerContext<
 // All it reads of its game.
 const cx = {
   spaceOf: (s) => describedSpace(hooking.units, s.board.w, s.board.h),
-} as Pick<Cx, "spaceOf"> as Cx;
+} as Cx;
 const planner = unhooksPlanner(cx, HOW);
 
 const opened = (params: string, desc: string) =>

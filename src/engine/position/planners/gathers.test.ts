@@ -25,8 +25,7 @@ type Rules = PositionRules<tumbling.Position, tumbling.Move, never>;
 type Roll = Extract<tumbling.Move, { move: "roll" }>;
 
 const spaceOf = (s: State) => describedSpace(tumbling.units, s.board.w, s.board.h);
-const rulesOf = (s: State): Rules =>
-  tumbling.rules(spaceOf(s), s.board.dealt, []) as Rules;
+const rulesOf = (s: State): Rules => tumbling.rules(spaceOf(s), s.board.dealt, []);
 const tiledOf = (s: State) => {
   const sizes = s.board.dealt as unknown as Readonly<Record<string, number>>;
   const tiled = boardTiling(tumbling.play, { w: s.board.w, h: 1, diff: 0, sizes });

@@ -248,7 +248,7 @@ describe("Every registered game with paramConfig round-trips its presets", () =>
     it(`${id}: getCustomParams∘setCustomParams ≡ identity through ConfigValues`, () => {
       // Deliberately typed loose: this guard drives the non-generic
       // engine surface only.
-      const m = new Midend(game as AnyGame);
+      const m = new Midend(game);
       for (const p of allPresetParams(game)) {
         const encoded = game.encodeParams(p, true);
         const setErr = m.setParams(encoded);

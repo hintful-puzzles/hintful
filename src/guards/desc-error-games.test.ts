@@ -153,7 +153,7 @@ describe("a near-miss game ID", () => {
           ? 1
           : Math.max(1, Math.ceil(mutants.length / MUTANTS_PER_BOARD));
         for (let i = 0; i < mutants.length; i += stride) {
-          const desc = mutants[i] as string;
+          const desc = mutants[i];
           const gameId = `${board.params}:${desc}`;
           tried++;
           try {

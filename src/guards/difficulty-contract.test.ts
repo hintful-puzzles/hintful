@@ -85,7 +85,7 @@ const contractWithoutChoice: string[] = [];
 
 for (const { id, game } of registered) {
   const tiers = difficultyTiers(game);
-  const contract = game.deal.tiers as DifficultyContract<unknown> | undefined;
+  const contract = game.deal.tiers;
   if (tiers && !contract) missingContract.push(id);
   if (contract && !tiers) contractWithoutChoice.push(id);
   if (tiers && contract) tiered.push({ id, game, contract, tiers });

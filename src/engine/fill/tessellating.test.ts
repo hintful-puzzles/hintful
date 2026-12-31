@@ -128,8 +128,8 @@ describe("a fill board on a tiling", () => {
     expect(shown).toBeGreaterThan(0);
     expect(shown).toBeLessThan(board.tiling?.numFaces ?? 0);
     // The deal's answer is the board's, one loop its numbers allow.
-    const solved = game.solve?.(board, board, aux);
-    if (!solved?.ok) throw new Error("no answer");
+    const solved = game.solve(board, board, aux);
+    if (!solved.ok) throw new Error("no answer");
     expect(status(tessellating, reading, game.executeMove(board, solved.move))).toBe(
       "solved",
     );
@@ -145,7 +145,7 @@ describe("a fill board on a tiling", () => {
 
   it("bounds a tiling's width apart from its height, and names it in a refusal", () => {
     const refusal = (params: string) =>
-      game.validateParams?.(game.decodeParams(params), true);
+      game.validateParams(game.decodeParams(params), true);
     expect(refusal("3x5t1de")).toBe("Honeycomb: width must be at least 4.");
     expect(refusal("5x3t1de")).toBeNull();
     expect(refusal("3x3t2dn")).toBe("No 3x3 Penrose (rhombs) puzzle is Normal.");
@@ -508,7 +508,7 @@ describe("a board on a tiling, hinted", () => {
       answer.forEach((v, e) => {
         if (v !== 2) return;
         const after = game.executeMove(before, { set: [e, 2] });
-        const verdict = game.hint?.judgeMove?.(before, after);
+        const verdict = game.hint.judgeMove?.(before, after);
         expect(verdict?.followed, `edge ${e} without ${miss}`).toBe(true);
       });
     }
@@ -525,15 +525,15 @@ describe("a board on a tiling, hinted", () => {
 
   it("rings what is left of a step half taken", () => {
     const { board } = solvable("4x4t0");
-    const plan = game.hint?.plan(board);
-    if (!plan?.ok) throw new Error("no plan");
+    const plan = game.hint.plan(board);
+    if (!plan.ok) throw new Error("no plan");
     const set = (s: HintStep<Move>) => (s.move as { set?: number[] }).set ?? [];
     const at = plan.steps.findIndex((s) => set(s).length > 2);
     let state = board;
     for (const s of plan.steps.slice(0, at)) state = game.executeMove(state, s.move);
     const [e, v] = set(plan.steps[at]);
     const after = game.executeMove(state, { set: [e, v] });
-    const left = game.hint?.refreshStep?.(plan.steps[at], after);
+    const left = game.hint.refreshStep?.(plan.steps[at], after);
     if (!left) throw new Error("the step is gone");
     const rung = left.words?.refs.flatMap((r) => (r.role === "ring" ? r.elements : []));
     expect(rung).toHaveLength(set(left).length / 2);
@@ -549,30 +549,30 @@ describe("a board on a tiling, hinted", () => {
     const p = game.decodeParams("4x4t0dh");
     const { desc } = game.newDesc(p, randomNew("hinted4x4t0"));
     let state = game.newState(p, desc);
-    const plan = game.hint?.plan(state);
-    if (!plan?.ok) throw new Error("no plan");
+    const plan = game.hint.plan(state);
+    if (!plan.ok) throw new Error("no plan");
     const at = plan.steps.findIndex((s) => "corner" in s.move);
     for (const s of plan.steps.slice(0, at)) state = game.executeMove(state, s.move);
     const step = plan.steps[at];
     const [angle, mask] = (step.move as { corner: number[] }).corner;
     const keeps = (m: number) =>
-      game.hint?.keepTrack({ corner: [angle, m] }, step, state);
+      game.hint.keepTrack({ corner: [angle, m] }, step, state);
     expect(keeps(mask)).toBe("completed");
     const other = [AT_LEAST_ONE, AT_MOST_ONE, EXACTLY_ONE].find((m) => m !== mask);
     expect(keeps(other as number)).toBe("onTrack");
     const next = (angle + 1) % (tilingNoteSlot.of(state).corners?.length ?? 1);
-    expect(game.hint?.keepTrack({ corner: [next, mask] }, step, state)).toBe("off");
+    expect(game.hint.keepTrack({ corner: [next, mask] }, step, state)).toBe("off");
   });
 
   it("says of a right move it never showed that it follows", () => {
     const { board, answer } = solvable("4x4t0");
-    const plan = game.hint?.plan(board);
-    if (!plan?.ok) throw new Error("no plan");
+    const plan = game.hint.plan(board);
+    if (!plan.ok) throw new Error("no plan");
     const asked = (plan.steps[0].move as { set: number[] }).set;
     // An edge the first step does not ask for.
     const e = answer.findIndex((_, i) => !asked.includes(i));
     const after = game.executeMove(board, { set: [e, answer[e]] });
-    expect(game.hint?.judgeMove?.(board, after)?.followed).toBeDefined();
+    expect(game.hint.judgeMove?.(board, after)?.followed).toBeDefined();
   });
 });
 

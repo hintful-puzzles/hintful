@@ -89,7 +89,7 @@ describe("a probed clue kind", () => {
   it("is pressed by the cursor, which walks the rim", () => {
     const board = fresh();
     const ui = game.newUi(board);
-    const ds = { tileSize: 32 } as Parameters<typeof game.interpretMove>[2];
+    const ds = { tileSize: 32 };
     const key = (button: number) =>
       game.interpretMove(board, ui, ds, { x: 0, y: 0 }, button);
     key(CURSOR_UP);

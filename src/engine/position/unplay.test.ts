@@ -27,7 +27,7 @@ const SIZES: readonly (readonly [number, number])[] = [
 
 const dealt = (w: number, h: number, seed: string): State => {
   const p = game.decodeParams(`${w}x${h}`);
-  return seeded(game, p, seed).state as State;
+  return seeded(game, p, seed).state;
 };
 
 /** The squares of `kind` that are no wall, reached from `from` by steps to

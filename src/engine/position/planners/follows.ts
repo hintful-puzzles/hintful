@@ -7,7 +7,6 @@
  */
 
 import { GAME_OVER, PUZZLE_NOT_REASONABLE } from "../../contract/hint-refusal.ts";
-import type { MarkKind } from "../../contract/hint-words.ts";
 import { click, drag } from "../../input/hint-gesture.ts";
 import type { Planned } from "../planners.ts";
 import type { Layers } from "../position-runtime.ts";
@@ -222,7 +221,7 @@ export const followsPlanner: Builder<FollowsMove> = (cx, { follows: name, head }
       );
     },
     marked: {
-      kind: WAIT as MarkKind<unknown>,
+      kind: WAIT,
       of: (s, ring, c) => waitOf(waiting, s, ring, c),
     },
     // A drag makes a mark whatever piece the player has picked.

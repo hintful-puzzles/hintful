@@ -8,7 +8,6 @@
 import { drawRuledOutCross } from "../../../render/piece.ts";
 import { surfaceOf } from "../../../render/pieces/painter.ts";
 import { drawRingIn } from "../../../render/pieces/stock.ts";
-import type { ClueKind } from "../../board.ts";
 import { type FillBoard, listOf, spaceOf } from "../../board.ts";
 import { emptyOf } from "../../glyphs.ts";
 import { COL_INK } from "../palette.ts";
@@ -27,7 +26,7 @@ export const emptyIn = (cx: FillSetup, b: FillBoard): number =>
  * whose empty square is `empty`. */
 export function ballsOf(cx: FillSetup, b: FillBoard, empty: number): Int32Array {
   const out = new Int32Array(b.values.length);
-  const kind = cx.play.numbers?.empty?.ball as ClueKind | undefined;
+  const kind = cx.play.numbers?.empty?.ball;
   if (empty === 0 || kind === undefined) return out;
   for (const c of listOf(b.dealt, kind).at) out[c] |= BALL | BALL_GIVEN;
   const bit = 1 << empty;

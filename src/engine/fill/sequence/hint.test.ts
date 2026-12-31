@@ -190,7 +190,7 @@ describe("a numbered path with no arrows, on the `pacing` fixture", () => {
     let board = seeded(paced, paced.defaultParams(), "pacing-hint").state;
     for (let round = 0; round < 80 && paced.status(board) !== "solved"; round++) {
       const plan = paced.hint.plan(board, undefined, paced.newUi(board));
-      if (!plan?.ok) throw new Error(`no hint: ${plan?.error}`);
+      if (!plan.ok) throw new Error(`no hint: ${plan.error}`);
       for (const step of plan.steps) board = paced.executeMove(board, step.move);
     }
     expect(paced.status(board)).toBe("solved");

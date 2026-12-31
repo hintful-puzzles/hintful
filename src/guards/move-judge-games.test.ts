@@ -105,7 +105,7 @@ describe("judgeMove", () => {
       const { desc, aux } = dealt(game, params);
       let state = opened(id, game, game.newState(params, desc));
       const res = game.hint.plan(state, aux, game.newUi(state));
-      if (!res?.ok) throw new Error(`${id}: no hint on a fresh board`);
+      if (!res.ok) throw new Error(`${id}: no hint on a fresh board`);
       let judged = 0;
       // Each step is shown on the board its move is made from, and the
       // board decides it at once, so each is direct: a firing the hint
@@ -136,7 +136,7 @@ describe("judgeMove", () => {
         const { desc, aux } = dealt(game, params);
         const state = opened(id, game, game.newState(params, desc));
         const solved = game.solve(state, state, aux);
-        if (!solved?.ok) throw new Error(`${id}: no solve of its own board`);
+        if (!solved.ok) throw new Error(`${id}: no solve of its own board`);
         const after = game.executeMove(state, solved.move);
         const verdict = judge(state, after, game.newUi(state));
         expect(verdict?.followed, verdict?.words.text).toBe(true);

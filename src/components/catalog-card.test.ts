@@ -16,7 +16,7 @@ import type { CatalogCard } from "./catalog-card.ts";
 import "./catalog-card.ts";
 
 async function card(missing: readonly string[]): Promise<CatalogCard> {
-  const el = document.createElement("catalog-card") as CatalogCard;
+  const el = document.createElement("catalog-card");
   el.name = "Net";
   el.missing = missing;
   document.body.append(el);

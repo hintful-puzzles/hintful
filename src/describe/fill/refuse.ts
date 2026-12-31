@@ -105,7 +105,7 @@ function keepOf(
   if (keep === null) return [];
   const tiers = json.tiers ?? [];
   const byTier: readonly (readonly [number, Expr])[] = isTree(keep)
-    ? [[-1, keep as Expr]]
+    ? [[-1, keep]]
     : Object.entries(keep).map(([tier, src]) => {
         const i = tiers.indexOf(tier);
         if (i < 0) throw new CompileError(`${what}: no tier ${tier}`);

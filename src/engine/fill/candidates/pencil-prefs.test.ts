@@ -60,7 +60,7 @@ describe("Every game offering a shared pencil preference uses the shared wording
     const offenders: string[] = [];
     const seen = new Map<string, number>();
     for (const [id, game] of REGISTERED_GAMES) {
-      const prefs = (game.prefs ?? []) as GamePref<unknown>[];
+      const prefs = game.prefs ?? [];
       for (const pref of prefs) {
         const shared = SHARED_LABELS[pref.kw];
         if (shared === undefined) continue;

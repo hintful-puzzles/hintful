@@ -27,7 +27,7 @@ import { positionGame } from "./game.ts";
 
 const game = positionGame("webbing", webbing);
 const { hint } = game;
-if (hint?.keepTrack === undefined) throw new Error("webbing: no hint");
+if (hint.keepTrack === undefined) throw new Error("webbing: no hint");
 const { keepTrack } = hint;
 
 /** A dealt board of `n` points, walked by its hints to the finish, with each
@@ -38,8 +38,8 @@ function walk(n: number, seed: string) {
   let s = game.newState(params, desc);
   const steps = [];
   for (let asks = 0; asks < 40 && game.status(s) !== "solved"; asks++) {
-    const res = hint?.plan(s, aux, game.newUi(s));
-    if (!res?.ok) throw new Error(res?.error);
+    const res = hint.plan(s, aux, game.newUi(s));
+    if (!res.ok) throw new Error(res.error);
     for (const step of res.steps) {
       steps.push({ step, state: s });
       s = game.executeMove(s, step.move);

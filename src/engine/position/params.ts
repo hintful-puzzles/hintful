@@ -151,7 +151,7 @@ export const isList = (size: PositionParams["size"]): size is ListSize =>
 
 const kindOf = (s: Setting): SettingKind<Setting> =>
   // `s.kind` names the kind whose entry `s` is.
-  SETTING_KINDS[s.kind] as SettingKind<Setting>;
+  SETTING_KINDS[s.kind];
 
 /** What a planning game's params are read from: its description's params,
  * the deal's room, and what they say of the board's shape. */

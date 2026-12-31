@@ -184,7 +184,7 @@ describe("a fill board of hubs", () => {
         // Every square keeps a line.
         expect(desc).toMatch(/^[1-8]+$/);
         const board = game.newState(size, desc);
-        const got = game.solve?.(board, board, aux);
+        const got = game.solve(board, board, aux);
         if (got === undefined || !got.ok) throw new Error("hubbing: no solve");
         expect(game.status(game.executeMove(board, got.move))).toBe("solved");
       }

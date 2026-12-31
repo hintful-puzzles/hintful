@@ -126,7 +126,7 @@ function picturesOf(module: FillRenderModule): {
   const kind = module.play?.pictures ?? null;
   const said = kind === null ? {} : (module.deal?.said?.[kind] ?? {});
   const painters = Object.entries(said).map(
-    ([v, name]) => [Number(v), PAINTERS[name as PainterName] as Painter] as const,
+    ([v, name]) => [Number(v), PAINTERS[name as PainterName]] as const,
   );
   const by = new Map<number, { painter: Painter; first: number }>();
   let first = TILING_COL_PICTURES;
@@ -573,7 +573,7 @@ function tilingScene(
       const at = tilingPoint(g, ts, f.ix, f.iy);
       return { ...c, at, text: clueDrawn(deal, c.kind, c.value) };
     }),
-    on: { g, sp: spaceOf(module, b), ts } as Drawn,
+    on: { g, sp: spaceOf(module, b), ts },
   };
 }
 

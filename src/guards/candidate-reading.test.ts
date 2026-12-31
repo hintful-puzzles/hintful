@@ -204,7 +204,7 @@ function walkReading(
   const width = boardWidth(game, params);
   let state = game.newState(params, desc);
   const res = game.hint.plan(state, aux, uiFor(game, state, reading));
-  if (!res?.ok) {
+  if (!res.ok) {
     // A tier that allows trial and error may need it from the first
     // move: Group's Unreasonable 6x6 does on most boards.
     expect(permitsSearch(game, params), `${title}: refused on a fresh board`).toBe(
@@ -254,11 +254,11 @@ function resumeUnderOther(
   const other = READINGS.find((r) => r !== born.candidateReading);
   if (!other) throw new Error("two readings");
   const first = game.hint.plan(state, aux, uiFor(game, state, other));
-  const stride = resumeStride(first?.ok ? first.steps.length : 0);
+  const stride = resumeStride(first.ok ? first.steps.length : 0);
   for (let moves = 0; moves < 800; ) {
     if (game.status(state) === "solved") return;
     const res = game.hint.plan(state, aux, uiFor(game, state, other));
-    if (!res?.ok) {
+    if (!res.ok) {
       expect(permitsSearch(game, params), `gave up after ${moves} moves`).toBe(true);
       return;
     }

@@ -335,7 +335,7 @@ function spatialCall(fn: string, arity: number, ks: () => Kind[]): Kind | null {
     const [arg] = ks();
     if (arg.k === "fixed") return FIXED;
     if (arg.k !== "elems" && arg.k !== "free") throw new Whole();
-    const step = following.steps[arg.sort as keyof typeof following.steps];
+    const step = following.steps[arg.sort];
     if (step === undefined) throw new Whole();
     if (arg.k === "free") return { k: "free", sort: step[1] };
     return {

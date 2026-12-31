@@ -62,7 +62,7 @@ export function rulesetItem<P>(
 export function rulesetField<P>(game: {
   paramConfig: readonly ParamConfigItem<P>[];
 }): (ChoicesItem<P> & { rulesets: readonly Ruleset[] }) | null {
-  const item = game.paramConfig?.find((i) => i.kw === RULESET_KW);
+  const item = game.paramConfig.find((i) => i.kw === RULESET_KW);
   if (item?.type !== "choices" || !item.rulesets) return null;
   return { ...item, rulesets: item.rulesets };
 }

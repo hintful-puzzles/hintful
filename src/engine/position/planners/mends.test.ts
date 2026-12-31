@@ -133,8 +133,8 @@ describe("a line by what is astray", () => {
     for (const id of ["4h4e1", "5h4e2"]) {
       const p = game.decodeParams(id);
       const s = game.newState(p, game.newDesc(p, randomNew(`deal-${id}`)).desc);
-      const solved = game.solve?.(s, s);
-      if (!solved?.ok) throw new Error("no line");
+      const solved = game.solve(s, s);
+      if (!solved.ok) throw new Error("no line");
       const hint = game.hint.plan(s);
       if (!hint.ok) throw new Error("no hint");
       const { line } = solved.move as unknown as { line: hanging.Move[] };

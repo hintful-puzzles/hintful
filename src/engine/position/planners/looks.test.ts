@@ -37,7 +37,7 @@ describe("the measure of a region grown from a cell", () => {
 });
 
 describe("a planner that looks ahead, on `pouring`", () => {
-  const boards = game.menu?.boards ?? [];
+  const boards = game.menu.boards ?? [];
 
   it("gives its own line as par, on every board it deals", () => {
     for (const p of boards)

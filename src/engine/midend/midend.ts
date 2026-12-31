@@ -516,7 +516,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return {
       state: () => this.state,
       ui: () => this.ui,
-      solve: (state) => this.game.solve?.(this.dealt, state, this.aux) ?? null,
+      solve: (state) => this.game.solve(this.dealt, state, this.aux),
       plan: (state) => this.game.hint.plan(state, this.aux, this.ui),
       params: () => this.boardParams,
       desc: () => this.desc,
@@ -1833,7 +1833,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     const out: Record<number, Color> = {};
     resolvePalette(this.game).forEach((color, i) => {
       const dark = color && darkValue(color);
-      if (dark) out[i] = [...dark] as Color;
+      if (dark) out[i] = [...dark];
     });
     return out;
   }
@@ -2347,7 +2347,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       w: ts,
       h: ts,
     });
-    if (game.input?.keysActAt) {
+    if (game.input.keysActAt) {
       const at = game.input.keysActAt(state, ui, ds);
       return at && about(at);
     }
@@ -2416,7 +2416,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       ...(this.game.reference
         ? { referenceWatch: this.game.reference.watches(this.ui) }
         : {}),
-      ...(this.game.input?.keyStatus
+      ...(this.game.input.keyStatus
         ? { keyStatus: this.game.input.keyStatus(this.state, this.ui) }
         : {}),
     });

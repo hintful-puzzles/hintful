@@ -141,7 +141,7 @@ describe("a board of turned pieces, played", () => {
     press(b, ui, MOD_CTRL | CURSOR_LEFT);
     expect(turnedView(ui).source).toBe(7);
     expect(
-      game.input?.requestKeys?.({ w: 3, h: 3, diff: 0 }).map((k) => k.label),
+      game.input.requestKeys?.({ w: 3, h: 3, diff: 0 }).map((k) => k.label),
     ).toEqual(["Source", "Jumble"]);
   });
 
@@ -227,7 +227,7 @@ describe("a board of turned pieces, played", () => {
           const ui = game.newUi(b);
           ui.pencilMode = notes;
           turningUi.of(ui).placingSource = source;
-          const actions = game.hint?.play.gesture?.(b, ui, ds, move, {} as never) ?? [];
+          const actions = game.hint.play.gesture?.(b, ui, ds, move, {} as never) ?? [];
           const after = perform(b, ui, actions);
           const want = game.executeMove(b, move);
           expect(turnedOf(after).tiles).toEqual(turnedOf(want).tiles);

@@ -81,10 +81,10 @@ describe("a board of turned pieces, drawn", () => {
 
   it("spins a turned square, and nothing else animates", () => {
     const turned = game.executeMove(fresh(), SOLVING);
-    expect(game.animLength?.(fresh(), turned, 1, game.newUi(turned))).toBe(TURN_TIME);
-    expect(game.animLength?.(turned, fresh(), -1, game.newUi(turned))).toBe(TURN_TIME);
+    expect(game.animLength(fresh(), turned, 1, game.newUi(turned))).toBe(TURN_TIME);
+    expect(game.animLength(turned, fresh(), -1, game.newUi(turned))).toBe(TURN_TIME);
     const locked = game.executeMove(turned, { lock: [0, 1] });
-    expect(game.animLength?.(turned, locked, 1, game.newUi(turned))).toBe(0);
+    expect(game.animLength(turned, locked, 1, game.newUi(turned))).toBe(0);
 
     // Half way through, the square's box is drawn at an angle.
     const ds = preferredDrawState(game, fresh());
@@ -166,7 +166,7 @@ describe("a board of turned pieces, drawn", () => {
       const cells = opsOfKind(dr.ops, "polygon")
         .filter((o) => o.fill === COL_FLASH || o.fill === COL_FLASH_LEAD)
         .map((o) => {
-          slots.add(o.fill as number);
+          slots.add(o.fill);
           const xs = o.points.map(([x]) => x);
           const ys = o.points.map(([, y]) => y);
           const cx = (Math.min(...xs) + Math.max(...xs)) / 2;

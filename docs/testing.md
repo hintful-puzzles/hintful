@@ -1348,6 +1348,10 @@ top-level `metrics/` is for live instruments only.
    own score and length. A suppression states why
    the shape is inherent, or names the open change that replaces the
    function; that change deletes it.
+   Production's casts are ratcheted too, a ceiling a kind, in
+   [`cast-ceilings.ts`](../scripts/checks/cast-ceilings.ts), one of the gate's
+   fast checks. Over a ceiling, mend the type where it is made: a cast moved
+   into a helper that checks nothing is the same cast.
 2. **Confirm every finding against the config the project runs.** An isolated
    measuring config can report findings the real one does not have.
 3. **Know where an instrument clamps.** Biome's complexity counter saturates

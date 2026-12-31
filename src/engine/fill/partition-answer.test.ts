@@ -92,10 +92,10 @@ describe("a partition as an answer on the edges", () => {
   it("refuses a board that regions of three do not tile", () => {
     const game = fillGame("fencing", fencing);
     const params = (w: number, h: number) => ({ ...game.defaultParams(), w, h });
-    expect(game.validateParams?.(params(4, 4), true)).toBe(
+    expect(game.validateParams(params(4, 4), true)).toBe(
       "The region size must divide the number of squares, 16.",
     );
-    expect(game.validateParams?.(params(4, 3), true)).toBeNull();
+    expect(game.validateParams(params(4, 3), true)).toBeNull();
   });
 
   it("is drawn with each wall's two squares drawing its half, and the rim a wall", () => {

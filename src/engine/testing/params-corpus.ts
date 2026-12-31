@@ -84,7 +84,7 @@ function cardinalityFields(base: AnyParams): Set<string> {
   );
   return new Set(
     Object.keys(base).filter(
-      (k) => typeof base[k] === "number" && lengths.has(base[k] as number),
+      (k) => typeof base[k] === "number" && lengths.has(base[k]),
     ),
   );
 }
@@ -105,7 +105,7 @@ export function paramsCorpus(game: AnyGame): ParamsCase[] {
   cases.push(
     // The root's title names no line: the app shows the lines under it.
     ...presetCases({
-      ...(presetMenu(game as AnyGame) as TitledPresetMenu<AnyParams>),
+      ...(presetMenu(game) as TitledPresetMenu<AnyParams>),
       title: "",
     }),
   );

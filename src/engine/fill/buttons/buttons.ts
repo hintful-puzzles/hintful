@@ -692,7 +692,7 @@ function previewedOf<D extends Tiled>(
   const { drag } = ui;
   if (drag === undefined || b.values[drag.ey * b.w + drag.ex] !== opens) return b;
   const values = b.values.slice();
-  for (const c of edit.probe) values[c] = opens as number;
+  for (const c of edit.probe) values[c] = opens;
   return { ...b, values };
 }
 

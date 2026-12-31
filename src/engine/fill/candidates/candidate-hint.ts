@@ -677,7 +677,7 @@ function marksLeft(
     // The whole step at once (the obvious-clean strike is what the mark-all
     // control's second press makes), or a part of it: a board of features
     // strikes a letter's half of a square's notes at a press.
-    const marks = (pm as MarksMove).marks;
+    const marks = pm.marks;
     if (sameMarks(marks, sm.marks)) return [];
     if (marks.length === 0 || !marks.every((k) => sm.marks.some((s) => same(s, k))))
       return "off";

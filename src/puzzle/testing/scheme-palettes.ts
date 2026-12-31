@@ -23,7 +23,7 @@ export function gameOf(of: string | AnyGame): AnyGame {
   if (typeof of !== "string") return of;
   const game = getTsGame(of);
   if (!game) throw new Error(`${of} is not registered`);
-  return game as AnyGame;
+  return game;
 }
 
 /** The palette scheme a game declares, with its defaults. */
@@ -40,7 +40,7 @@ export function schemePalettes(of: string | AnyGame): {
   const authored: Record<number, Color> = {};
   light.forEach((c, i) => {
     const d = c && darkValue(c);
-    if (d) authored[i] = [...d] as Color;
+    if (d) authored[i] = [...d];
   });
   const dark = darkModePalette(
     light.map(colorToOKLCH),

@@ -100,7 +100,7 @@ function cornerPoint(g: Grid, sp: GridSpace, ts: number, angle: number): Point {
 }
 
 /** The marks a board of `module` puts on its faces (`play.faces`), or `null`. */
-const facesOf = (module: BornModule) => module.play?.tiling?.faces ?? null;
+const facesOf = (module: BornModule) => module.play.tiling?.faces ?? null;
 
 /** A target is an edge, by its index, or a face where faces are marked, by its
  * index past the edges'. */
@@ -217,7 +217,7 @@ function noteGesture<D extends Tiled>(
   }
   const [key, relation] = move.pair as readonly number[];
   const [from, to] = pairEnds(b.values.length, key).map((e) =>
-    geometry.pointAt(b as FillBoard, ds, e, {} as FillUi),
+    geometry.pointAt(b, ds, e, {} as FillUi),
   );
   const { button, times } = turns(
     PAIR_NOTES,
@@ -371,7 +371,7 @@ export function tilingInput<D extends Tiled>(module: BornModule): TilingInput<D>
         : aidedPress(module, play, b, ui, e, v);
     };
   const notes =
-    module.play?.tiling?.noted === undefined
+    module.play.tiling?.noted === undefined
       ? null
       : notesInput<D>((b) => spaceOf(module, b));
   const clicking = (button: Button): TargetVerb<FillBoard, FillUi, number, Edit> => ({
@@ -383,12 +383,7 @@ export function tilingInput<D extends Tiled>(module: BornModule): TilingInput<D>
     apply: setting((v) => click.next(button, v)),
   });
   const targetVerbs: TargetVerbs<FillBoard, FillUi, D, number, Edit> = {
-    geometry: pointedAt(module) as unknown as TargetGeometry<
-      FillBoard,
-      FillUi,
-      D,
-      number
-    >,
+    geometry: pointedAt(module),
     primary: clicking("primary"),
     secondary: rulingOut(clicking("secondary")),
     keyOnly: [

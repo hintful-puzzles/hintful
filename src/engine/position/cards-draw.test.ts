@@ -269,11 +269,11 @@ describe("a board of cards", () => {
   });
 
   it("writes its text: the target, then the rows, a made number with its sum", () => {
-    expect(fixture.textFormat?.(after)).toBe(
+    expect(fixture.textFormat(after)).toBe(
       "Target: 952\n25  53 (50 + 3)  -\n7  8  1\n",
     );
     const five = fixture.newState(fixture.decodeParams("5"), "1,2,3,4,5,1,0,0,0,0=9");
-    expect(fixture.textFormat?.(five)).toBe("Target: 9\n1  2  3\n4  5\n");
+    expect(fixture.textFormat(five)).toBe("Target: 9\n1  2  3\n4  5\n");
   });
 
   it("finds the card a press is on, and walks the cursor along its rows", () => {

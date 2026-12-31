@@ -249,7 +249,7 @@ describe("slides to a finished board that holds like pieces", () => {
           for (let asked = 0; on.status(s) !== "solved"; asked++) {
             expect(asked).toBeLessThan(60);
             const goal = finish.of(s, known ? aux : undefined) as wiring.Position;
-            const [first] = planOf(s, goal.wire as Int32Array) ?? [];
+            const [first] = planOf(s, goal.wire) ?? [];
             expect(Math.abs(first.move.by)).toBe(1);
             s = on.executeMove(s, first.move);
           }

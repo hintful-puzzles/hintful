@@ -36,7 +36,7 @@ import { clearMistakes, findMistakes, rulesOf, solve, status } from "./answer.ts
 import { type FillBoard, newBoard, ruledValues, spaceOf } from "./board.ts";
 import { applyDone } from "./clues-done.ts";
 import { encodeDesc } from "./desc.ts";
-import { applyEdit, type Edit } from "./edit.ts";
+import { applyEdit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import type { FillHint } from "./hint.ts";
@@ -166,7 +166,7 @@ describe("a fill board of spans", () => {
     const board = limit(draw(corners(), [RIGHT, 2]), TOP, 1);
     const got = solve(spanning, corners(), board);
     if (!got.ok) throw new Error(got.error);
-    const after = applyEdit(spanning, board, got.move as Edit);
+    const after = applyEdit(spanning, board, got.move);
     expect(status(spanning, reading, after)).toBe("solved");
     expect([...limitSlot.of(after)].every((v) => v === 0)).toBe(true);
   });
@@ -238,7 +238,7 @@ describe("a fill board of spans, dealt", () => {
       expect(Array.from(islands).some((c) => c % w === 0)).toBe(true);
       expect(Array.from(islands).some((c) => c % w === w - 1)).toBe(true);
       expect(list.list.length).toBeGreaterThan(0);
-      const got = game.solve?.(board, board, aux);
+      const got = game.solve(board, board, aux);
       if (got === undefined || !got.ok) throw new Error("spanning: no solve");
       expect(game.status(game.executeMove(board, got.move))).toBe("solved");
     }
@@ -246,7 +246,7 @@ describe("a fill board of spans, dealt", () => {
 
   it("refuses the boards its description says are never dealt at a tier", () => {
     const refusal = (p: Partial<FillParams> & { settings?: Record<string, number> }) =>
-      game.validateParams?.({ ...game.defaultParams(), w: 5, h: 5, ...p }, true);
+      game.validateParams({ ...game.defaultParams(), w: 5, h: 5, ...p }, true);
     const at = (islands: number, expansion = 10) => ({ islands, expansion });
     const unlooped = { variations: ["no loops"] };
     // Three islands, up to a share of 15% of 25 squares.
@@ -269,7 +269,7 @@ describe("a fill board of spans, dealt", () => {
     );
     // A desc's board is judged by what it holds, not by what a deal reaches.
     expect(
-      game.validateParams?.(
+      game.validateParams(
         { ...game.defaultParams(), w: 5, h: 5, diff: 1, settings: at(15) },
         false,
       ),
@@ -283,7 +283,7 @@ describe("a fill board of spans, dealt", () => {
         const p = paramsOf(7, 7, 0, { expansion: 50 }, variations);
         const { desc, aux } = game.newDesc(p, randomNew(`loops-${seed}`));
         const board = game.newState(p, desc);
-        const got = game.solve?.(board, board, aux);
+        const got = game.solve(board, board, aux);
         if (got === undefined || !got.ok) throw new Error("spanning: no solve");
         const answered = game.executeMove(board, got.move);
         const lines = spansOf(spanning, board).list.filter(

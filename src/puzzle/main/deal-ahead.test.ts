@@ -5,11 +5,7 @@
 import { releaseProxy } from "comlink";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "../../generated/games.ts";
-import type {
-  ChangeNotification,
-  DealtBoard,
-  PuzzleStaticAttributes,
-} from "../../engine/contract/types.ts";
+import type { ChangeNotification, DealtBoard } from "../../engine/contract/types.ts";
 import { dealBoard } from "../../engine/midend/deal.ts";
 import { getTsGame } from "../../engine/midend/registry.ts";
 import { engineOf } from "../../engine/testing/engine-of.ts";
@@ -109,7 +105,7 @@ function puzzleOf(id: string) {
     id,
     { terminate: () => (terminated = true) },
     adapter as unknown as RemoteWorkerPuzzle,
-    adapter.getStaticProperties() as PuzzleStaticAttributes,
+    adapter.getStaticProperties(),
     new DealAhead(id, store, startDeal),
   ]) as Puzzle;
   let gameId = "";
@@ -372,7 +368,7 @@ describe("a New game that finds no board kept", () => {
         ahead = asked[1].finish();
       }
       expect(await dealing).toBe("dealt");
-      expect(gameId()).toBe(`5x6dt:${(ahead as DealtBoard | null)?.desc}`);
+      expect(gameId()).toBe(`5x6dt:${ahead?.desc}`);
     },
   );
 

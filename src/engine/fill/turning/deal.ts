@@ -86,8 +86,7 @@ function network(
   const settle = () => {
     const board = cx.board(withGiven(cx, turnedClues(turns, g, tiles, bare)));
     const { marks, ok, entries } = marksOf(module, board);
-    const ladder =
-      stuck === null ? entries : entries.filter((e) => stuck.has(e.id as string));
+    const ladder = stuck === null ? entries : entries.filter((e) => stuck.has(e.id));
     const possible =
       ok && !runLadder(marks, ladderTechniques(marks, ladder, capsOf(module, cap), {}));
     let all = possible;

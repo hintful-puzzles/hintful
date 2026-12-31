@@ -71,7 +71,7 @@ function solveByHints(
   // game may cut a plan short (Mosaic's 24 steps), and a 50×50 Mosaic takes
   // more than a thousand moves.
   const first = game.hint.plan(state, aux);
-  const planned = first?.ok ? first.steps.length : 0;
+  const planned = first.ok ? first.steps.length : 0;
   const cap = Math.max(MOVE_CAP, 2 * planned);
   const stride = resumeStride(planned);
   for (let moves = 0; moves < cap; ) {
@@ -407,7 +407,7 @@ describe.runIf(CASES.length > 0)(
           const before = stateKey(state);
           const res = game.hint.plan(state, aux);
           expect(stateKey(state), `${at}: hint() mutated the state`).toBe(before);
-          if (!res?.ok) continue; // a refusal has no steps to check
+          if (!res.ok) continue; // a refusal has no steps to check
           let plain = frameOf(game, state);
           res.steps.forEach((step, i) => {
             // The frame the player sees with the step on display draws, and its
@@ -545,7 +545,7 @@ if (SHARE_LATIN.length > 0)
             plans++
           ) {
             const res = game.hint.plan(state, aux);
-            if (!res?.ok) break;
+            if (!res.ok) break;
             for (const step of res.steps) {
               // biome-ignore lint/suspicious/noExplicitAny: structural move/state access.
               const m = step.move as any;

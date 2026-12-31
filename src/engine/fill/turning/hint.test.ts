@@ -24,7 +24,7 @@ type Board = ReturnType<typeof comb>;
 
 function planOf(b: Board) {
   const r = game.hint.plan(b, undefined, game.newUi(b));
-  if (!r?.ok) throw new Error(`no hint: ${r?.error}`);
+  if (!r.ok) throw new Error(`no hint: ${r.error}`);
   return r.steps;
 }
 
@@ -128,7 +128,7 @@ describe("turned pieces with a misfit for their only reason, on `piping`", () =>
     let b = seeded(piped, piped.defaultParams(), "piping-hint").state;
     for (let round = 0; round < 80 && piped.status(b) !== "solved"; round++) {
       const plan = piped.hint.plan(b, undefined, piped.newUi(b));
-      if (!plan?.ok) throw new Error(`no hint: ${plan?.error}`);
+      if (!plan.ok) throw new Error(`no hint: ${plan.error}`);
       for (const step of plan.steps) b = piped.executeMove(b, step.move);
     }
     expect(piped.status(b)).toBe("solved");

@@ -41,7 +41,7 @@ import {
 } from "./board.ts";
 import { claimsOf } from "./claims/claims.ts";
 import { claimUi } from "./claims/drag.ts";
-import { type DealContext, dealContext } from "./deal/context.ts";
+import { dealContext } from "./deal/context.ts";
 import { partsOf } from "./deal/once-each.ts";
 import { oneInMended } from "./deal/one-in.ts";
 import { dealFill } from "./deal.ts";
@@ -261,13 +261,7 @@ describe("an Unreasonable board, its numbers moved while there is another answer
           sp.cells.length,
         ),
       };
-      const got = oneInMended(
-        cx as unknown as DealContext,
-        framing.oneIn,
-        { mark },
-        g,
-        marked,
-      ) as Marked | null;
+      const got = oneInMended(cx, framing.oneIn, { mark }, g, marked) as Marked | null;
       if (got === null) continue;
       mended++;
       expect(Array.from(got.number.at)).not.toEqual(at);
@@ -858,7 +852,7 @@ describe("a part claimed by a drag", () => {
   /** Board `b` after move `m`, which must be an edit. */
   const played = (b: FillBoard, m: unknown) => {
     if (m === null || typeof m !== "object") throw new Error(`no move: ${String(m)}`);
-    return game.executeMove(b, m as Edit);
+    return game.executeMove(b, m);
   };
 
   it("draws a rectangle dragged across squares round one number: its sides walls, its inside open", () => {

@@ -108,7 +108,7 @@ describe("the hint's line hatch", () => {
   // renderer it shares draws the hatch for others (Mosaic's fill renderer,
   // Tents' and Unruly's lines).
   const striping = (id: string): boolean => {
-    const roles = HINT_GAMES.find(([g]) => g === id)?.[1].hint.marks?.roles ?? {};
+    const roles = HINT_GAMES.find(([g]) => g === id)?.[1].hint.marks.roles ?? {};
     return Object.keys(roles).length === 0 || "stripes" in roles;
   };
   const hatching = gamesCallingMethod(REGISTERED_IDS, "drawHatch").filter(striping);
@@ -157,7 +157,7 @@ describe("a glyph over the hatch", () => {
   // its rect: one drawn first lies under the bands, as a note did at half its
   // contrast on the dark cell.
   const striping = (id: string): boolean => {
-    const roles = HINT_GAMES.find(([g]) => g === id)?.[1].hint.marks?.roles ?? {};
+    const roles = HINT_GAMES.find(([g]) => g === id)?.[1].hint.marks.roles ?? {};
     return Object.keys(roles).length === 0 || "stripes" in roles;
   };
   const hatching = gamesCallingMethod(REGISTERED_IDS, "drawHatch").filter(striping);

@@ -98,7 +98,7 @@ export function newStateOf(
     const state = stateOf(module);
     if (state?.settle !== undefined) return state.settle(module, board, board);
     // Full notes leave out what the givens rule out from the start.
-    return module.play?.fullNotes === true
+    return module.play.fullNotes === true
       ? settleFullNotes(module, board, board)
       : board;
   };

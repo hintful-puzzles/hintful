@@ -404,7 +404,7 @@ function colored<E>(
   }
   // A list of words the board spells, said as they are.
   if (Array.isArray(t) && t.length > 0 && t.every((w) => typeof w === "string"))
-    return Narration.verbatim((either ? joinOr : joinWith)(t as string[]));
+    return Narration.verbatim((either ? joinOr : joinWith)(t));
   const values =
     (name === "struck" || name === "struckOr") && cx.struck
       ? [...new Set(cx.struck)].sort((a, b) => a - b).map(cx.value)
@@ -416,7 +416,7 @@ function colored<E>(
   if (either && !Array.isArray(t))
     throw new Error(`stated clause: {either ${name}} is no values term`);
   if (values.every((v) => typeof v === "string"))
-    return either ? joinOr(values as string[]) : word(name, cx, null);
+    return either ? joinOr(values) : word(name, cx, null);
   return listOf(
     values.map((v) => (typeof v === "string" ? phrase`${v}` : v)),
     either || name === "struckOr" ? "or" : "and",
@@ -516,9 +516,7 @@ function termElements<E>(
 ): readonly E[] {
   // In a ring drawn on a kind of its own, `R` is that kind's element.
   const decided =
-    role === "ring" && cx.termKinds?.[name] === undefined
-      ? (cx.ringAt as typeof cx.at | undefined)
-      : undefined;
+    role === "ring" && cx.termKinds?.[name] === undefined ? cx.ringAt : undefined;
   const at = cx.termAt?.[name] ?? decided ?? cx.at;
   if (typeof t === "number") return [at(t)];
   if (Array.isArray(t)) return (t as number[]).map((i) => at(i));

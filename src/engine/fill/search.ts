@@ -197,7 +197,7 @@ export function searchedPositions(
   const entries =
     techniques === undefined
       ? root.entries
-      : root.entries.filter((e) => techniques.has(e.id as string));
+      : root.entries.filter((e) => techniques.has(e.id));
   const fork = (m: CellMarks): CellMarks => {
     const next = m.fork();
     next.placing = placing;

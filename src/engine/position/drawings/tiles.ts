@@ -2,7 +2,6 @@
  * the game's gesture turns blocks of them, those (`block-draw.ts`). */
 
 import { gridText } from "../../board/grid-text.ts";
-import type { MarkKind } from "../../contract/hint-words.ts";
 import { byIndex, drawnAs } from "../../hint/callouts.ts";
 import {
   blockColors,
@@ -87,7 +86,7 @@ export const tilesDrawing: DrawingKind<TilesDraw> = (draw, game) => {
     callouts: { cell: drawnAs(pieceKind(draw), (c, s: DrawnState) => tileOn(s, c)) },
     speech: {
       ...SQUARES,
-      kind: pieceKind(draw) as MarkKind<unknown>,
+      kind: pieceKind(draw),
       at: tileOn,
       follows: true,
     },

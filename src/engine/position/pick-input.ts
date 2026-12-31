@@ -140,7 +140,7 @@ export function pickInput<
     geometry: {
       ...geometry,
       noun: `${geometry.noun} or ${gesture.noun}`,
-    } as TargetVerbs<State, PositionUi, Ds, Point, PositionMove<M>>["geometry"],
+    },
     primary: {
       does: gesture.does,
       apply(s, { x, y }, ui) {
@@ -210,7 +210,7 @@ export function pickGesture<M extends { readonly move: string }>(
   const card = (c: number): Point => ({ x: c, y: 0 });
   const [p, q] = [cellOf(a), cellOf(b)];
   const held = pick?.at === p || pick?.at === q;
-  const first = held ? (pick?.at as number) : p;
+  const first = held ? pick?.at : p;
   const second = first === p ? q : p;
   const out: PointerAction[] = [];
   if (!held && pick !== null && pick !== undefined && pick.button !== null)

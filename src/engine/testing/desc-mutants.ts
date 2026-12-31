@@ -33,7 +33,7 @@ export function descMutants(desc: string, alphabet: readonly string[]): string[]
   const at = new Map(alphabet.map((c, i) => [c, i]));
   for (let i = 0; i < desc.length; i++) {
     const head = desc.slice(0, i);
-    const c = desc[i] as string;
+    const c = desc[i];
     const tail = desc.slice(i + 1);
     out.add(head);
     out.add(head + tail);

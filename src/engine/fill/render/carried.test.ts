@@ -15,9 +15,7 @@ const TS = 40;
 const at = { x: 100, y: 100 };
 
 function drawn(value: number, notes: number) {
-  const dr = new RecordingDrawing(
-    Array.from({ length: 22 }, () => [0.5, 0.5, 0.5] as [number, number, number]),
-  );
+  const dr = new RecordingDrawing(Array.from({ length: 22 }, () => [0.5, 0.5, 0.5]));
   drawCarried(dr, newCarriedSprite(), TS, { value, notes, at }, look);
   return dr.ops;
 }

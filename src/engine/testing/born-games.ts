@@ -153,8 +153,8 @@ export function openingMoves(id: string, game: AnyGame, state: unknown): unknown
   if (probed.row !== undefined)
     return bornWithoutNotes(id) ? [] : openingRows(id, game, state);
   if (probed.opens !== undefined) {
-    const plan = game.hint?.plan(state, undefined, game.newUi(state));
-    if (!plan?.ok) throw new Error(`${id}: no first probe to open the board`);
+    const plan = game.hint.plan(state, undefined, game.newUi(state));
+    if (!plan.ok) throw new Error(`${id}: no first probe to open the board`);
     return [plan.steps[0].move];
   }
   const { w, h } = state as { readonly w: number; readonly h: number };
@@ -167,8 +167,8 @@ function openingRows(id: string, game: AnyGame, state: unknown): unknown[] {
   const moves: unknown[] = [];
   let at = state;
   while (game.status(at) === "ongoing") {
-    const plan = game.hint?.plan(at, undefined, game.newUi(at));
-    if (!plan?.ok) throw new Error(`${id}: no row to open the board by`);
+    const plan = game.hint.plan(at, undefined, game.newUi(at));
+    if (!plan.ok) throw new Error(`${id}: no row to open the board by`);
     const move = plan.steps[0].move as { readonly row?: unknown };
     if (move.row === undefined) return moves;
     moves.push(move);

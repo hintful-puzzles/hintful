@@ -225,13 +225,7 @@ function planSteps(
     value: String,
   });
   const speak = voice.sentence.bind(voice) as unknown as Speak;
-  const pl = new Planner(
-    module as TilingHintModule,
-    walk,
-    speak,
-    board as FillBoard,
-    clueAt,
-  );
+  const pl = new Planner(module, walk, speak, board, clueAt);
   const noteOf = (id: number): Note => {
     const note = walk.notes.get(id);
     if (note === undefined) throw new Error(`tiling hint: fact ${id} is no note`);

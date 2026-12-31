@@ -24,8 +24,7 @@ type Rules = PositionRules<pushing.Position, pushing.Move, never>;
 type Push = Extract<pushing.Move, { move: "push" }>;
 
 const spaceOf = (s: State) => describedSpace(pushing.units, s.board.w, s.board.h);
-const rulesOf = (s: State): Rules =>
-  pushing.rules(spaceOf(s), s.board.dealt, []) as Rules;
+const rulesOf = (s: State): Rules => pushing.rules(spaceOf(s), s.board.dealt, []);
 const how = pushing.planner;
 
 const STEPS = [
@@ -116,7 +115,7 @@ const PINS = {
 } as const;
 
 const load = (w: number, h: number, desc: string): State =>
-  parts.newState(parts.decodeParams(`${w}x${h}`), desc) as State;
+  parts.newState(parts.decodeParams(`${w}x${h}`), desc);
 
 describe("a planner of pushes, on `pushing`", () => {
   it("makes the pushes the compiled move makes, and leaves the boards it leaves", () => {
@@ -130,7 +129,7 @@ describe("a planner of pushes, on `pushing`", () => {
         const pushes = rules.moves(s.position, "push");
         compared += pushes.length;
         if (pushes.length === 0) break;
-        s = parts.executeMove(s, pushes[randomUpto(rng, pushes.length)]) as State;
+        s = parts.executeMove(s, pushes[randomUpto(rng, pushes.length)]);
       }
     }
     // Most boards have a few pushes at each of their positions.
@@ -174,7 +173,7 @@ describe("a planner of pushes, on `pushing`", () => {
             from: { x: push.o % 8, y: Math.floor(push.o / 8) },
             to: { x: push.t % 8, y: Math.floor(push.t / 8) },
           });
-          s = parts.executeMove(s, push) as State;
+          s = parts.executeMove(s, push);
         }
       }
       boards++;
@@ -190,7 +189,7 @@ describe("a planner of pushes, on `pushing`", () => {
       for (let k = 0; k < step; k++) {
         const got = hint.plan(s);
         if (!got.ok) throw new Error(got.error);
-        for (const { move } of got.steps) s = parts.executeMove(s, move) as State;
+        for (const { move } of got.steps) s = parts.executeMove(s, move);
       }
       const got = hint.plan(s);
       if (!got.ok) throw new Error(got.error);
@@ -228,7 +227,7 @@ describe("a planner of pushes, on `pushing`", () => {
       let s = load(8, 7, board(rng, 8, 7, 3));
       const got = solve(s, s);
       if (!got.ok) throw new Error(got.error);
-      s = parts.executeMove(s, got.move) as State;
+      s = parts.executeMove(s, got.move);
       expect(parts.status(s)).toBe("solved");
     }
   });

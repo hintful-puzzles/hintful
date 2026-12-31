@@ -1059,7 +1059,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         "stopping.description.yaml",
       ) as Planning;
       const { play, position, id = [] } = stopping;
-      const moved = (over: object): Planning => ({ ...stopping, ...over }) as Planning;
+      const moved = (over: object): Planning => ({ ...stopping, ...over });
       const played = (over: object): Planning => moved({ play: { ...play, ...over } });
       const aim = (over: object): Planning =>
         played({ gestures: { slide: { ...play?.gestures["slide"], ...over } } });
@@ -2356,7 +2356,7 @@ describe("the position compiler refuses an ill-formed move", () => {
                 "forall c in cells: turn(c) = 0",
               ],
             },
-            { ...move, set: [...move.set, { for: "c = t", turn: "1" }] } as MoveJson,
+            { ...move, set: [...move.set, { for: "c = t", turn: "1" }] },
           ),
           "the moves assign other than value",
         ],
@@ -3464,8 +3464,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         tubingYaml,
         "tubing.description.yaml",
       ) as Planning;
-      const tubed = (over: Partial<Planning>): Planning =>
-        ({ ...tubing, ...over }) as Planning;
+      const tubed = (over: Partial<Planning>): Planning => ({ ...tubing, ...over });
 
       it("compiles the fixture's sides as the sums their settings give", () => {
         const code = compile(tubing);
@@ -3537,9 +3536,8 @@ describe("the position compiler refuses an ill-formed move", () => {
         hookingYaml,
         "hooking.description.yaml",
       ) as Planning;
-      const hooked = (over: Partial<Planning>): Planning =>
-        ({ ...hooking, ...over }) as Planning;
-      const carry = (hooking.moves as Record<string, MoveJson>)["carry"];
+      const hooked = (over: Partial<Planning>): Planning => ({ ...hooking, ...over });
+      const carry = hooking.moves["carry"];
 
       it("lays the rope after each move, and reads the pegs from 1", () => {
         const code = compile(hooking);
@@ -3687,8 +3685,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         seatingYaml,
         "seating.description.yaml",
       ) as Planning;
-      const seated = (over: Partial<Planning>): Planning =>
-        ({ ...seating, ...over }) as Planning;
+      const seated = (over: Partial<Planning>): Planning => ({ ...seating, ...over });
       const play = seating.play as NonNullable<Planning["play"]>;
       /** Six seats always, and a setting that is no size, as Numgame's. */
       const fixed = seated({
@@ -3926,7 +3923,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         ],
         [
           "values of every integer that no deck deals",
-          { ...combining, position: loaded.position } as Planning,
+          { ...combining, position: loaded.position },
           "id: values of value, of every integer, and no deck deals it",
         ],
       ])("refuses %s", (_, json, message) => {
@@ -3943,7 +3940,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       const play = doubling.play as NonNullable<Planning["play"]>;
       const [disc] = play.draw as NonNullable<typeof play.draw>;
       const merge = doubling.moves["merge"];
-      const over = (changed: object) => ({ ...doubling, ...changed }) as Planning;
+      const over = (changed: object) => ({ ...doubling, ...changed });
       const split = (changed: object) =>
         over({ deal: { split: { ...doubling.deal?.split, ...changed } } });
 
@@ -4218,8 +4215,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         pavingYaml,
         "paving.description.yaml",
       ) as Planning;
-      const paved = (over: Partial<Planning>): Planning =>
-        ({ ...paving, ...over }) as Planning;
+      const paved = (over: Partial<Planning>): Planning => ({ ...paving, ...over });
       const play = paving.play as NonNullable<Planning["play"]>;
       const settings = paving.settings as NonNullable<Planning["settings"]>;
       const { d1: _d1, ...withoutD1 } = paving.sizes;
@@ -4301,8 +4297,10 @@ describe("the position compiler refuses an ill-formed move", () => {
       const { hint: _planned, ...tumbling } = planned;
       const tumbled = (over: (d: Planning) => object): Planning =>
         ({ ...tumbling, ...over(tumbling) }) as Planning;
-      const plannedWith = (over: (d: Planning) => object): Planning =>
-        ({ ...planned, ...over(planned) }) as Planning;
+      const plannedWith = (over: (d: Planning) => object): Planning => ({
+        ...planned,
+        ...over(planned),
+      });
       const deal = tumbling.deal as NonNullable<Planning["deal"]>;
       const sprinkle = deal.sprinkle as NonNullable<typeof deal.sprinkle>;
 
@@ -4475,8 +4473,10 @@ describe("the position compiler refuses an ill-formed move", () => {
         pouringYaml,
         "pouring.description.yaml",
       ) as Planning;
-      const poured = (over: (d: Planning) => object): Planning =>
-        ({ ...pouring, ...over(pouring) }) as Planning;
+      const poured = (over: (d: Planning) => object): Planning => ({
+        ...pouring,
+        ...over(pouring),
+      });
       const planner = pouring.hint?.planner as object;
       const gesture = pouring.play?.gestures["pour"] as object;
 
@@ -4610,7 +4610,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           "nothing is no word of springs",
         ],
       ])("refuses %s", (_, over, message) => {
-        expect(() => compile({ ...fall, ...over(fall) } as Planning)).toThrow(message);
+        expect(() => compile({ ...fall, ...over(fall) })).toThrow(message);
       });
     });
 

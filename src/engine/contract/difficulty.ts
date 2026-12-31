@@ -210,7 +210,7 @@ export function offersSearch<Params>(game: {
 export function difficultyChoiceItem<Params>(game: {
   paramConfig: readonly ParamConfigItem<Params>[];
 }): Extract<ParamConfigItem<Params>, { type: "choices" }> | null {
-  const item = game.paramConfig?.find((i) => i.kw === DIFFICULTY_KW);
+  const item = game.paramConfig.find((i) => i.kw === DIFFICULTY_KW);
   return item?.type === "choices" ? item : null;
 }
 

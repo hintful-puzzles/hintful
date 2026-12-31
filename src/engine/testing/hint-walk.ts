@@ -50,7 +50,7 @@ export function* walkBoards(game: AnyGame, first = false): Generator<WalkBoard> 
   const presets = gatePresets(game);
   if (presets.length === 0) throw new Error("the gate slice holds no board");
   for (const { title, params } of first ? presets.slice(0, 1) : presets) {
-    const midend = new Midend(game) as WalkBoard["midend"];
+    const midend = new Midend(game);
     const observed = observeMidend(midend);
     const refused = beginDealt(midend, game, params);
     if (refused !== null)

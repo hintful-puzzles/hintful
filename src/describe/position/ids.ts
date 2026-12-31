@@ -480,7 +480,7 @@ function readOf(seg: PositionSegmentJson): SegmentRead<PositionSegmentJson> {
   if (key === undefined)
     throw new CompileError(`id: no segment kind for ${JSON.stringify(seg)}`);
   // `key` is in `seg`, so `seg` is the kind's own entry.
-  return SEGMENTS[key] as SegmentRead<PositionSegmentJson>;
+  return SEGMENTS[key];
 }
 
 /** The game ID's segments, refused unless they write each layer once, and

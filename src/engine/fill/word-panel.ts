@@ -49,9 +49,7 @@ interface Spelled {
 }
 
 function spelledBy(module: FillModule, kind: string): Spelled {
-  const by = module.deal?.spelled?.[kind] as
-    | { letters: ClueKind; lengths: ClueKind }
-    | undefined;
+  const by = module.deal?.spelled?.[kind];
   if (by === undefined) throw new Error(`play dictionary: ${kind} is not spelled`);
   return { records: kind, ...by };
 }
@@ -147,8 +145,7 @@ export function wordPanel(
     watches: (ui) => `${ui.spotItem}`,
     select(b, ui, key) {
       const listed = (word: string): boolean =>
-        lengthsOn(b).includes(word.length) &&
-        (commonWords as (n: number) => readonly string[])(word.length).includes(word);
+        lengthsOn(b).includes(word.length) && commonWords(word.length).includes(word);
       if (key !== null && !listed(key)) return null;
       if ((ui.spotItem ?? null) === key) return null;
       ui.spotItem = key;

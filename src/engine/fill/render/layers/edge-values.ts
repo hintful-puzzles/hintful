@@ -82,7 +82,7 @@ export function edgeWordsOf(
     const added =
       drawn !== null && lined(shown.values[e]) && drawn.values[e] !== shown.values[e];
     const dropped = drawn !== null && !lined(shown.values[e]) && lined(drawn.values[e]);
-    const held = dropped ? (drawn?.values[e] as number) : shown.values[e];
+    const held = dropped ? drawn.values[e] : shown.values[e];
     const barred = shown.fixed[e] !== 0 && held === blank;
     const v = barred ? 0 : held;
     if (v > VALUE_MASK) throw new Error(`edge ${e}: value ${v} has no room in a side`);

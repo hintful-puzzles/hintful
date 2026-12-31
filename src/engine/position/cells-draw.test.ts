@@ -277,8 +277,8 @@ describe("a token's travel", () => {
   }
 
   it("takes the root of the squares it crosses to show", () => {
-    expect(game.animLength?.(row, slid, 1, ui)).toBeCloseTo(0.2);
-    expect(game.animLength?.(row, slid, 1, { ...ui, settled: true })).toBe(0);
+    expect(game.animLength(row, slid, 1, ui)).toBeCloseTo(0.2);
+    expect(game.animLength(row, slid, 1, { ...ui, settled: true })).toBe(0);
   });
 
   const ballsOn = (ops: readonly DrawOp[], x: number, y: number) =>
@@ -360,7 +360,7 @@ describe("a token's route", () => {
   }
 
   it("goes round a wall by its steps, in the time of the squares it takes", () => {
-    const length = walker.animLength?.(start, across, 1, ui) ?? 0;
+    const length = walker.animLength(start, across, 1, ui) ?? 0;
     // Six steps: three down to the gap and three up, not the four across.
     expect(length).toBeCloseTo(Math.sqrt(6) * 0.1);
     expect(manAt(start, across, length / 2)).toEqual({ x: 2, y: 3 });
@@ -380,7 +380,7 @@ describe("a token's route", () => {
     const goal = Int32Array.from(across.position.goal);
     goal[19] = 1;
     const marked: Walked = { ...across, position: { ...across.position, goal } };
-    const length = walker.animLength?.(start, marked, 1, ui) ?? 0;
+    const length = walker.animLength(start, marked, 1, ui) ?? 0;
     const ds = walker.newDrawState(start, TS);
     const frame = (p: Walked | null, s: Walked, animTime: number) => {
       const dr = new RecordingDrawing(walker.colors(DEFAULT_BACKGROUND));
@@ -404,7 +404,7 @@ describe("a token's route", () => {
   });
 
   it("runs an undo back along the same route", () => {
-    const length = walker.animLength?.(across, start, -1, ui) ?? 0;
+    const length = walker.animLength(across, start, -1, ui) ?? 0;
     expect(length).toBeCloseTo(Math.sqrt(6) * 0.1);
     expect(manAt(across, start, length / 2, -1)).toEqual({ x: 2, y: 3 });
   });
@@ -434,7 +434,7 @@ describe("a token's route", () => {
         man,
       },
     };
-    const length = walker.animLength?.(before, after, 1, ui) ?? 0;
+    const length = walker.animLength(before, after, 1, ui) ?? 0;
 
     /** The ops of the frame `at` seconds from `prev` to `state`. */
     const frameAt = (prev: Walked, state: Walked, at: number, dir = 1) => {
@@ -474,9 +474,7 @@ describe("a token's route", () => {
       expect(manAt(before, after, (length * 3) / 4)).toEqual({ x: 1, y: 1 });
       // Undone, the man goes back the way he came, round the crate's old
       // square, not the short way round the square it stands on now.
-      expect(walker.animLength?.(after, before, -1, ui)).toBeCloseTo(
-        Math.sqrt(4) * 0.1,
-      );
+      expect(walker.animLength(after, before, -1, ui)).toBeCloseTo(Math.sqrt(4) * 0.1);
     });
 
     it("leaves the crate where it was until the man reaches it", () => {
@@ -527,11 +525,11 @@ describe("a token's route", () => {
           man,
         },
       };
-      expect(walker.animLength?.(before, taken, 1, ui)).toBe(0);
+      expect(walker.animLength(before, taken, 1, ui)).toBe(0);
     });
 
     it("slides it back over the man's first step of an undo", () => {
-      const back = walker.animLength?.(after, before, -1, ui) ?? 0;
+      const back = walker.animLength(after, before, -1, ui) ?? 0;
       const ops = frameAt(after, before, back / 8, -1);
       expect(cratesOn(ops, 3, 1).map((p) => p.x)).toEqual([expect.closeTo(2.5, 1)]);
       // The crate is not also standing on either square.

@@ -117,7 +117,7 @@ describe("a board with no solution, in a game with no mistake check", () => {
     );
     expect(unproving.map(([id]) => id)).toEqual(Object.keys(LET_THROUGH).sort());
     for (const [id, game] of unproving) {
-      expect(loading(game, LET_THROUGH[id] as string), id).toBeNull();
+      expect(loading(game, LET_THROUGH[id]), id).toBeNull();
     }
   });
 });

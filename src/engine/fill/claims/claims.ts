@@ -11,7 +11,7 @@
 import type { Rect } from "../../contract/types.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { regionsHeld, wallGroups } from "../../solve/described-rules.ts";
-import type { ClueKind, FillBoard, FillModule } from "../board.ts";
+import type { FillBoard, FillModule } from "../board.ts";
 import { breaksAlone } from "../breaks-alone.ts";
 import { listOf, spaceOf } from "../space.ts";
 import type { ExtraReading } from "../state.ts";
@@ -50,7 +50,7 @@ export function claimsOf(
 }
 
 function readClaims(module: FillModule, b: FillBoard, sp: GridSpace): Claims | null {
-  const kind = module.play?.claims as ClueKind | undefined;
+  const kind = module.play?.claims;
   const wall = module.play?.primary;
   const none = module.play?.secondary;
   const { oneRegion } = module;

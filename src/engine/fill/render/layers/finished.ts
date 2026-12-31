@@ -4,7 +4,6 @@
  * (`play.closed`), with no rule broken in it. */
 
 import { wallGroups } from "../../../solve/described-rules.ts";
-import type { ClueKind } from "../../board.ts";
 import {
   type FillBoard,
   type FillModule,
@@ -57,7 +56,7 @@ export function finishedOf(module: FillModule, b: FillBoard): Uint8Array | null 
  * Galaxies' black dot); `null` where the board has no such kind.
  */
 export function darkOf(module: FillModule, b: FillBoard): Uint8Array | null {
-  const kinds = kindsAt("centers", module.deal) as ClueKind[];
+  const kinds = kindsAt("centers", module.deal);
   const finished = kinds.length === 0 ? null : finishedOf(module, b);
   const wall = module.play?.primary;
   if (finished === null || wall === undefined) return null;

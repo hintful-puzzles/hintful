@@ -27,7 +27,6 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { Played } from "../engine/contract/played.ts";
 import { modeField } from "../engine/fill/state.ts";
 import { ALL_PARTS } from "../engine/fill/states.ts";
 import { takesNotes } from "../engine/input/key-labels.ts";
@@ -284,7 +283,7 @@ function writeFixture(game: AnyGame): Fixture {
   if (takesNotes(game.atHand(m["state"], m["ui"]))) {
     m.restartGame();
     m.processInput(0, 0, PENCIL_MODE_BUTTON);
-    for (const key of game.input?.requestKeys?.(params) ?? []) {
+    for (const key of game.input.requestKeys?.(params) ?? []) {
       for (const step of [CURSOR_RIGHT, CURSOR_RIGHT, CURSOR_DOWN, CURSOR_SELECT])
         m.processInput(0, 0, step);
       m.processInput(0, 0, key.button);
@@ -388,7 +387,7 @@ describe("a save whose moves no longer play opens as it was left", () => {
         if (fixture.marks) expect(marksOf(m)).toBe(fixture.marks[at]);
 
         // A link says the board and the position alone.
-        const linked = new Midend(game) as unknown as AnyMidend;
+        const linked = new Midend(game);
         const board = `${save.params}:${save.desc}`;
         expect(linked.newGameFromId(board, save.position), name).toBeNull();
         expect(linked.playedOn(), name).toEqual(
@@ -402,12 +401,15 @@ describe("a save whose moves no longer play opens as it was left", () => {
   // the same in every game, so one game's position holds each for all.
   it.skipIf(WRITING)("holds every layer the engine names", () => {
     const asked = new Set<string>();
-    const recorder = new Proxy({} as Played, {
-      getOwnPropertyDescriptor(_target, name) {
-        asked.add(String(name));
-        return undefined;
+    const recorder = new Proxy(
+      {},
+      {
+        getOwnPropertyDescriptor(_target, name) {
+          asked.add(String(name));
+          return undefined;
+        },
       },
-    });
+    );
     for (const { game, fixture } of HELD) {
       const params = game.decodeParams(fixture.save.params);
       const board = game.newState(params, fixture.save.desc) as object;

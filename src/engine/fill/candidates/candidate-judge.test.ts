@@ -24,7 +24,7 @@ const fresh = (): Board => game.newState(params, desc);
 const answer = (() => {
   const s = fresh();
   const solved = game.solve(s, s, aux);
-  if (!solved?.ok) throw new Error("Towers did not solve its own board");
+  if (!solved.ok) throw new Error("Towers did not solve its own board");
   return game.executeMove(s, solved.move).values;
 })();
 
@@ -60,7 +60,7 @@ describe("candidateJudge", () => {
   it("names a placement the board shows by its step's rung", () => {
     const s = fresh();
     const res = game.hint.plan(s, aux, game.newUi(s));
-    if (!res?.ok) throw new Error("no hint");
+    if (!res.ok) throw new Error("no hint");
     const step = res.steps[0];
     const v = game.hint.judgeMove?.(s, game.executeMove(s, step.move));
     expect(v?.followed).toBe(true);
@@ -71,7 +71,7 @@ describe("candidateJudge", () => {
   it("names directly a placement the board shows, though the hint takes it later", () => {
     const s = fresh();
     const res = game.hint.plan(s, aux, game.newUi(s));
-    if (!res?.ok) throw new Error("no hint");
+    if (!res.ok) throw new Error("no hint");
     // Another firing of the rung the hint opens with, which the board as
     // dealt shows as plainly.
     const later = res.steps
@@ -94,7 +94,7 @@ describe("candidateJudge", () => {
       const board = dealt(game, params, n);
       const s = game.newState(params, board.desc);
       const res = game.hint.plan(s, board.aux, game.newUi(s));
-      if (!res?.ok) continue;
+      if (!res.ok) continue;
       const later = res.steps.find(
         (step) => step.continuesPrevious === true && places(step),
       );

@@ -224,7 +224,7 @@ describe("the deal cards, aimed by what folds makes", () => {
     expect(fixture.encodeParams(p, false)).toBe("6");
     expect(tierNameOf(fixture, p)).toBe("Normal");
     expect(tierNameOf(fixture, fixture.defaultParams())).toBe("Normal");
-    expect(fixture.menu?.boards.map((b) => fixture.encodeParams(b, true))).toEqual([
+    expect(fixture.menu.boards.map((b) => fixture.encodeParams(b, true))).toEqual([
       "6l1de",
       "6l2de",
     ]);

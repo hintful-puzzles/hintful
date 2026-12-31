@@ -179,7 +179,7 @@ export type DrawingKind<D> = (draw: D, game: DrawnGame) => Drawing;
 
 /** A step's cells as the grid's squares, and a value as its number. */
 export const SQUARES: Speech = {
-  kind: CELL as MarkKind<unknown>,
+  kind: CELL,
   at: (s, c) => squareAt(c, s.board),
   noun: null,
   value: String,
@@ -188,7 +188,7 @@ export const SQUARES: Speech = {
 /** A step's cells by their index, as marks of `kind`. */
 export const byCell = (kind: MarkKind<number>): Speech => ({
   ...SQUARES,
-  kind: kind as MarkKind<unknown>,
+  kind,
   at: (_s, c) => c,
 });
 

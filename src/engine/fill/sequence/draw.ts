@@ -722,7 +722,7 @@ function sceneOf(
   const offLine =
     game.arrowKind === null
       ? []
-      : [...(liveErrors(game.rules, board).clues.get(game.arrowKind as string) ?? [])];
+      : [...(liveErrors(game.rules, board).clues.get(game.arrowKind) ?? [])];
   return {
     ...{ dr, board, f, layout, ts, at, through, apart, hinted, routed },
     dealt: dealtLinks(f, layout.hex, values, links),
@@ -793,7 +793,7 @@ function paintStale(
 export function sequenceRender(module: FillRenderModule): SequenceRender {
   const rules = rulesOf(module);
   const deal = module.deal;
-  const arrowKind = deal?.move?.to as ClueKind | undefined;
+  const arrowKind = deal?.move?.to;
 
   const outlineFor = (
     sizes: Readonly<Record<string, number>>,

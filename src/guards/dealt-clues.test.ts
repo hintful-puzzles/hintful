@@ -103,7 +103,7 @@ describe("a deal's clues are as its description says", () => {
       const b = game.newState(p, desc) as FillBoard;
       const id = `${game.encodeParams(p, true)}:${desc}`;
       const list = (kind: string) =>
-        b.dealt[kind as keyof typeof b.dealt] as unknown as {
+        b.dealt[kind] as unknown as {
           at: ArrayLike<number>;
           v: ArrayLike<number>;
         };

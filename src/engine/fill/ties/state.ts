@@ -70,7 +70,7 @@ export const tiePart = {
     edges: (b) => tieSlot.of(b).length,
     held: (b, e) => tieSlot.of(b)[e] === 1,
     ring: {
-      kind: ASKED_TIE as MarkKind<unknown>,
+      kind: ASKED_TIE,
       of: (t): Point => ({ x: t.x, y: t.y }),
     },
   }),

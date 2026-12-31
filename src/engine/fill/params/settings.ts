@@ -33,7 +33,7 @@ export type FillSetting = SettingIn<typeof FILL_KINDS>;
 /** The kind of setting `s` is. */
 export const kindOf = (s: FillSetting): SettingKind<FillSetting> =>
   // `s.kind` names the kind whose entry `s` is.
-  FILL_KINDS[s.kind] as SettingKind<FillSetting>;
+  FILL_KINDS[s.kind];
 
 /** Why board `p` cannot have setting `s` as it is, or `null`, as
  * `settingRefusal` says it of the kinds any board may have. Each refusal is

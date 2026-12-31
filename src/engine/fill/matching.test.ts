@@ -306,8 +306,8 @@ describe("a value an edge holds alone, a domino", () => {
     const p = { w: 4, h: 3, sizes: { n: 2 }, diff: matching.TIER.easy };
     const { desc } = dealFill(matching, matching.deal, p, randomNew("flashed"));
     const start = game.newState(p, desc);
-    const solved = game.solve?.(start, start);
-    if (!solved?.ok) throw new Error("the deal has no answer");
+    const solved = game.solve(start, start);
+    if (!solved.ok) throw new Error("the deal has no answer");
     const state = game.executeMove(start, solved.move);
     const run = winFlashRun(
       (flash) => {
@@ -354,8 +354,8 @@ describe("a value an edge holds alone, a domino", () => {
     let b = board;
     let asked = 0;
     for (let i = 0; i < 60; i++) {
-      const got = game.hint?.plan(b, undefined, newFillUi());
-      if (got?.ok !== true) break;
+      const got = game.hint.plan(b, undefined, newFillUi());
+      if (got.ok !== true) break;
       for (const step of got.steps) {
         const set = step.move !== undefined && "set" in step.move ? step.move.set : [];
         const read = ruledValues(matching, b);
@@ -436,8 +436,8 @@ describe("the numbers the player picks, two at once", () => {
     const { board: open } = dealt(3, matching.TIER.easy, "picked");
     const ui = game.newUi(open);
     picksUi.of(ui).held = [1, null];
-    const answer = game.solve?.(open, open);
-    if (answer?.ok !== true) throw new Error("the board has no answer");
+    const answer = game.solve(open, open);
+    if (answer.ok !== true) throw new Error("the board has no answer");
     game.changedState?.(ui, open, game.executeMove(open, answer.move));
     expect(picksUi.of(ui).held).toEqual([null, null]);
   });
@@ -490,10 +490,10 @@ describe("the panel of every set the deal deals", () => {
   it("lights every pair of squares holding the set picked, until a press on the board", () => {
     const ui = game.newUi(board);
     const ds = game.newDrawState(board, 32);
-    expect(aid.select?.(board, ui, "3-3")).toBeNull();
-    expect(aid.select?.(board, ui, "0-1")).toBe(UI_UPDATE);
+    expect(aid.select(board, ui, "3-3")).toBeNull();
+    expect(aid.select(board, ui, "0-1")).toBe(UI_UPDATE);
     expect(aid.model(board, ui).selected).toBe("0-1");
-    expect(aid.select?.(board, ui, "0-1")).toBeNull();
+    expect(aid.select(board, ui, "0-1")).toBeNull();
     // A press off every square and edge does nothing else, and still puts
     // the light out and repaints.
     expect(game.interpretMove(board, ui, ds, { x: 0, y: 0 }, LEFT_BUTTON)).toBe(
@@ -530,8 +530,8 @@ describe("the panel of every set the deal deals", () => {
     const { board: open } = dealt(3, matching.TIER.easy, "lit");
     const ui = game.newUi(open);
     ui.spotItem = "0-1";
-    const answer = game.solve?.(open, open);
-    if (answer?.ok !== true) throw new Error("the board has no answer");
+    const answer = game.solve(open, open);
+    if (answer.ok !== true) throw new Error("the board has no answer");
     game.changedState?.(ui, open, game.executeMove(open, answer.move));
     expect(ui.spotItem).toBeNull();
   });

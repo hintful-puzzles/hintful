@@ -22,7 +22,7 @@ type Step = NonNullable<ReturnType<ReturnType<typeof plannerOf>["easiest"]>>;
 const game = positionGame("doubling", doubling);
 
 const rulesOf = (w: number, h: number) =>
-  doubling.rules(describedSpace(doubling.units, w, h), {} as doubling.Dealt, []);
+  doubling.rules(describedSpace(doubling.units, w, h), {}, []);
 const plannerOf = (w: number, h: number) => merger(doubling.planner, rulesOf(w, h));
 const board = (...rows: number[][]): Position => ({
   number: Float64Array.from(rows.flat()),

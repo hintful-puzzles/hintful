@@ -912,7 +912,7 @@ function statedWords(
       ...(elements === undefined
         ? {}
         : {
-            ringKind: elements.ringKind as MarkKind<Point>,
+            ringKind: elements.ringKind,
             ringNoun: elements.ringNoun(state, cells.map(ring)),
             ringAt: (e: number) => ring(decidedAt(cells, at.index, e)),
           }),
@@ -1104,7 +1104,7 @@ function markingOf(
   if (ring === undefined) return {};
   return {
     marking: {
-      kind: ring.kind as MarkKind<Point>,
+      kind: ring.kind,
       els: set.map((t) => ring.of(t, state) as Point),
     },
   };

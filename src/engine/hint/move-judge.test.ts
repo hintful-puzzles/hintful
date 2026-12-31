@@ -94,7 +94,7 @@ describe("judgeMove", () => {
     for (const seed of ["mj-a", "mj-b", "mj-c"]) {
       const state = fresh(EASY, seed);
       const res = lightupGame.hint.plan(state);
-      if (!res?.ok) throw new Error("no hint");
+      if (!res.ok) throw new Error("no hint");
       const step = res.steps[0];
       const verdict = judge(state, lightupGame.executeMove(state, step.move));
       expect(verdict?.followed).toBe(true);
@@ -113,7 +113,7 @@ describe("judgeMove", () => {
     let state = game.newState(params, desc);
     for (let k = 0; k < 40; k++) {
       const res = game.hint.plan(state, aux, game.newUi(state));
-      if (!res?.ok) break;
+      if (!res.ok) break;
       const after = game.executeMove(state, res.steps[0].move);
       const text = game.hint.judgeMove?.(state, after)?.words.text ?? "";
       if (text.startsWith(DIRECT) && text.includes(", or ")) {
@@ -132,11 +132,11 @@ describe("judgeMove", () => {
       // A few moves in, past the steps the bare clues decide.
       let state = fresh(EASY, seed);
       const plan = lightupGame.hint.plan(state);
-      if (!plan?.ok) throw new Error("no hint");
+      if (!plan.ok) throw new Error("no hint");
       for (const step of plan.steps.slice(0, 6))
         state = lightupGame.executeMove(state, step.move);
       const res = lightupGame.hint.plan(state);
-      if (!res?.ok) continue;
+      if (!res.ok) continue;
       for (const step of res.steps.slice(1)) {
         const verdict = judge(state, lightupGame.executeMove(state, step.move));
         expect(verdict?.followed).toBe(true);
@@ -156,7 +156,7 @@ describe("judgeMove", () => {
     let { state } = dealt;
     for (let moves = 0; moves < 200; moves++) {
       const res = lightupGame.hint.plan(state);
-      if (!res?.ok) break;
+      if (!res.ok) break;
       state = lightupGame.executeMove(state, res.steps[0].move);
     }
     expect(lightupGame.status(state)).toBe("ongoing");
@@ -175,7 +175,7 @@ describe("judgeMove", () => {
   it("does not judge a move that takes a mark away", () => {
     const state = fresh(EASY, "mj-a");
     const res = lightupGame.hint.plan(state);
-    if (!res?.ok) throw new Error("no hint");
+    if (!res.ok) throw new Error("no hint");
     const marked = lightupGame.executeMove(state, res.steps[0].move);
     // Each square the step set, emptied again.
     const set = editOf(res.steps[0].move, "a Light Up step").set ?? [];
@@ -215,7 +215,7 @@ describe("judgeMove, where a chain began", () => {
     let state = start;
     for (let k = 0; k < 40; k++) {
       const res = game.hint.plan(state, aux, game.newUi(state));
-      if (!res?.ok) break;
+      if (!res.ok) break;
       moves.push(res.steps[0].move);
       state = game.executeMove(state, res.steps[0].move);
     }
@@ -251,7 +251,7 @@ describe("judgeMove, where a chain began", () => {
     for (const candidateReading of ["populate", "implicit"] as const) {
       const ui = { ...game.newUi(start), candidateReading };
       const res = game.hint.plan(start, aux, ui);
-      if (!res?.ok) throw new Error("no hint on the board as dealt");
+      if (!res.ok) throw new Error("no hint on the board as dealt");
       let named = 0;
       for (const step of res.steps) {
         let text = "";
@@ -483,7 +483,7 @@ describe("judgeMove, a mark no firing makes", () => {
   const path = [state];
   for (let k = 0; k < 300; k++) {
     const res = tracksGame.hint.plan(state, aux, tracksGame.newUi(state));
-    if (!res?.ok) break;
+    if (!res.ok) break;
     state = tracksGame.executeMove(state, res.steps[0].move);
     path.push(state);
   }

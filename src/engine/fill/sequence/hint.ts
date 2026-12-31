@@ -45,7 +45,7 @@ import {
   ladderTechniques,
   runLadder,
 } from "../../solve/ladder-runtime.ts";
-import type { ClueKind, FillBoard } from "../board.ts";
+import type { FillBoard } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import type { FillRenderModule } from "../render/setup.ts";
@@ -391,7 +391,7 @@ function linksOf(
   const board = cx.boardsOf.get(f.before);
   const clue = cx.play.links?.clue;
   if (board === undefined || clue === undefined) return [];
-  const { byAt } = listOf(board.dealt, clue as ClueKind);
+  const { byAt } = listOf(board.dealt, clue);
   return fewestLinks([...f.before.f.links.keys()], (kept) => {
     const dealt = {
       ...board.dealt,
@@ -401,7 +401,7 @@ function linksOf(
         byAt.length,
       ),
     };
-    const got = narrowed(cx, { ...board, dealt } as FillBoard, how);
+    const got = narrowed(cx, { ...board, dealt }, how);
     return (
       got?.placements(placer).some((p) => p.n === f.n && p.cell === f.cell) === true
     );

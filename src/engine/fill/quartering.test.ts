@@ -164,10 +164,10 @@ describe("the tetrominoes in the player's hand", () => {
 
   it("are the keys the board names, the last putting one back", () => {
     const g = playing();
-    const keys = game.input?.requestKeys?.(p) ?? [];
+    const keys = game.input.requestKeys?.(p) ?? [];
     expect(keys.map((k) => k.label)).toEqual(["L", "I", "T", "S", "Shade"]);
     const picked = () =>
-      (game.input?.keyStatus?.(g.board(), g.ui) ?? []).flatMap((s) =>
+      (game.input.keyStatus?.(g.board(), g.ui) ?? []).flatMap((s) =>
         s.look === "picked" ? [s.button] : [],
       );
     expect(picked()).toEqual([BACK_KEY]);

@@ -15,7 +15,7 @@ export type ListsSegment = { readonly lists: string; readonly order?: "columns" 
 
 export const lists: SegmentKind<ListsSegment> = {
   encode(seg, { deal, sp, dealt }) {
-    const lists = dealt[seg.lists as keyof typeof dealt] as ListClues;
+    const lists = dealt[seg.lists] as ListClues;
     return elements(sp, universeOf(deal, seg.lists), seg.order)
       .map((e) => Array.from(listAt(lists, e) ?? []).join("."))
       .join("/");

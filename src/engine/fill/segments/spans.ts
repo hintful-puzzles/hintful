@@ -52,7 +52,7 @@ export const spans: SegmentKind<SpansSegment> = {
       }
     }
     if (r.peekIs((ch) => isDigit(ch) || isSpanLetter(ch))) r.fail(DESC_TOO_LONG);
-    out[seg.spans as keyof typeof out] = clueList(
+    out[seg.spans] = clueList(
       at,
       at.map(() => 0),
       n,

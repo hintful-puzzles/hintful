@@ -2687,7 +2687,7 @@ describe("Midend mistake overlay (findMistakes lifecycle)", () => {
         hint,
         mistakes,
       } = frame;
-      fakeGame.redraw?.(dr, ds, {
+      fakeGame.redraw(dr, ds, {
         prev,
         state: s,
         dir,

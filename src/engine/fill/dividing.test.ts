@@ -13,14 +13,13 @@ import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import { type FillBoard, spaceOf } from "./board.ts";
+import { spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("dividing", dividing);
-type Board = FillBoard;
 
 const params = (w: number, caged: boolean): FillParams => ({
   w,
@@ -31,7 +30,7 @@ const params = (w: number, caged: boolean): FillParams => ({
 const deal = (w: number, caged: boolean, seed: string) => {
   const p = params(w, caged);
   const { desc } = game.newDesc(p, randomNew(seed));
-  return { p, desc, b: game.newState(p, desc) as Board };
+  return { p, desc, b: game.newState(p, desc) };
 };
 
 describe("a partition a modifier adds", () => {
@@ -100,7 +99,7 @@ describe("a partition a modifier adds", () => {
     const p = params(4, true);
     const { desc } = game.newDesc(p, randomNew("sums"));
     const [givens, cages, sums] = desc.split(",");
-    const b = game.newState(p, desc) as Board;
+    const b = game.newState(p, desc);
     const { cells } = (b.dealt as dividing.Dealt).cage;
     const values = new Array<number>(16).fill(0);
     cells.forEach((cs, r) => {
@@ -132,7 +131,7 @@ describe("a partition a modifier adds", () => {
     expect(written((r) => cells[r][0])).toBe(sums);
     const last = written((r) => cells[r].at(-1) as number);
     expect(validateDesc(game, p, `${givens},${cages},${last}`)).toBeNull();
-    const read = game.newState(p, `${givens},${cages},${last}`) as Board;
+    const read = game.newState(p, `${givens},${cages},${last}`);
     expect([...(read.dealt as dividing.Dealt).total.v]).toEqual([
       ...(b.dealt as dividing.Dealt).total.v,
     ]);
@@ -145,9 +144,9 @@ describe("a partition a modifier adds", () => {
   });
 
   it("bounds the board where it is on", () => {
-    expect(game.validateParams?.(params(6, false), true)).toBeNull();
-    expect(game.validateParams?.(params(5, true), true)).toBeNull();
-    expect(game.validateParams?.(params(6, true), true)).toBe(
+    expect(game.validateParams(params(6, false), true)).toBeNull();
+    expect(game.validateParams(params(5, true), true)).toBeNull();
+    expect(game.validateParams(params(6, true), true)).toBe(
       "Cages: width and height must both be at most 5.",
     );
   });

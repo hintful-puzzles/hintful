@@ -132,7 +132,7 @@ export function traceInput<D extends Tiled>(
   });
 
   return {
-    crossDrag: drawing.crossDrag as TraceInput<D>["crossDrag"],
+    crossDrag: drawing.crossDrag,
     interpretMove(b, ui, ds, p, button) {
       // A press on the board puts a lit word out, and repaints where it does
       // nothing else.

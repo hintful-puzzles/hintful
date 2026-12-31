@@ -993,7 +993,7 @@ function wordsBeneath(
       t.says = Object.fromEntries(
         Object.entries(t.says).filter(([k, v]) => k === "marks" || !unsaid(v)),
       ) as typeof t.says;
-    return { ...t.says, terms: { ...t.says?.terms, ...terms } };
+    return { ...t.says, terms: { ...t.says.terms, ...terms } };
   }
   // A frame is laid only under a game's words: a game whose hint narrates
   // the firing itself (Mines') gives none, and so takes no words.

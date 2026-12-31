@@ -15,7 +15,7 @@ import { PuzzleButton } from "../../engine/contract/types.ts";
 import type { PuzzleViewInteractive } from "./view-interactive.ts";
 
 function makeView(): PuzzleViewInteractive {
-  return document.createElement("puzzle-view-interactive") as PuzzleViewInteractive;
+  return document.createElement("puzzle-view-interactive");
 }
 
 /**

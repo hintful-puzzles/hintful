@@ -63,7 +63,7 @@ import {
 function polygon(f: GridFace): Ring {
   return f.dots.map((d) => {
     if (d === null) throw new Error("face with a null dot");
-    return [d.x, d.y] as [number, number];
+    return [d.x, d.y];
   });
 }
 

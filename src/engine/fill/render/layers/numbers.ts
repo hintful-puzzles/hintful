@@ -88,7 +88,7 @@ function numberStatesOf(cx: FillSetup, b: FillBoard): Map<number, number> {
     const cellsOf = clueCells[kind];
     list.at.forEach((c, k) => {
       if (bad.has(k)) out.set(c, NUMBER_BROKEN);
-      else if (cx.arrowed(kind as string)) {
+      else if (cx.arrowed(kind)) {
         if (arrowCounted(cx, b, c, list.v[k])) out.set(c, NUMBER_DONE);
       } else if (kind === numbered) {
         if (whole?.has(c)) out.set(c, NUMBER_DONE);
@@ -185,7 +185,7 @@ export function shownClue(
   if (n === cx.opening?.floods) return null;
   if (at.kind === cx.stones)
     return { n, text: "", frame, stone: cx.stoneAt(at.kind, n) };
-  if (cx.arrowed(at.kind as string))
+  if (cx.arrowed(at.kind))
     return { n, text: String(arrowNumber(n)), frame, arrow: arrowStep(n) };
   const text = cx.numberText(at.kind, n);
   if (at.kind === cx.boxed?.letters) return { n, text, frame, boxed: true };

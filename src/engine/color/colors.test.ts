@@ -133,7 +133,7 @@ describe("the named colors", () => {
       ["the ten free colors (flood, guess)", free(10), 0.12],
       [
         "four region fills (map)",
-        colors.FOUR_FILLS.map((c, i) => [`fill${i}`, c] as [string, Color]),
+        colors.FOUR_FILLS.map((c, i) => [`fill${i}`, c]),
         0.077,
       ],
       // No upstream set to beat. Any two of these may be the fills of regions
@@ -143,7 +143,7 @@ describe("the named colors", () => {
       // in their place, since each is the eight's first members.
       [
         "eight region fills (the region palette)",
-        colors.REGION_FILLS.map((c, i) => [`fill${i}`, c] as [string, Color]),
+        colors.REGION_FILLS.map((c, i) => [`fill${i}`, c]),
         0.07,
       ],
       [

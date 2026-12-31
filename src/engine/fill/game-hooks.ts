@@ -68,7 +68,7 @@ export function newUiOf(
     if (panelLights(play)) ui.spotItem = null;
     // A sheared store has no cell at its top left; the cursor starts on
     // the first that is the board's.
-    if (module.deal?.outline?.shape === "sheared")
+    if (module.deal.outline?.shape === "sheared")
       ui.cursor.x =
         Array.from({ length: b.w }, (_, x) => x).find((x) =>
           inHexagon(b.w, b.h, x, 0),

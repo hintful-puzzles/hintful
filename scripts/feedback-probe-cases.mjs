@@ -5838,8 +5838,8 @@ export const MODULES = [
       {
         within: "clueKindsOf",
         why: "the kind drawn as frames is drawn as a number too",
-        find: "(k) => k !== framed,",
-        replace: "() => true,",
+        find: "(k) => k !== framed",
+        replace: "() => true",
       },
     ],
   },

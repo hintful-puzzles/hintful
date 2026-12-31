@@ -218,7 +218,7 @@ describe("save codec", () => {
       // each existed omits it, and most saves still do. Their guards must
       // reject a wrong *type* without rejecting absence.
       const { privDesc: _p, ui: _u, restarts: _r, ...without } = valid;
-      expect(decodeSave(encodeSave(without as SaveEnvelope))).toEqual(without);
+      expect(decodeSave(encodeSave(without))).toEqual(without);
     });
 
     it("rejects JSON that is not an object at all", () => {

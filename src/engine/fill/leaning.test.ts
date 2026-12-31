@@ -74,8 +74,8 @@ function draw(b: Board, hint?: ReturnType<typeof stepOf>): readonly DrawOp[] {
 }
 
 function stepOf(b: Board) {
-  const plan = game.hint?.plan(b);
-  if (plan?.ok !== true) throw new Error("no hint");
+  const plan = game.hint.plan(b);
+  if (plan.ok !== true) throw new Error("no hint");
   return plan.steps[0];
 }
 
@@ -513,8 +513,8 @@ describe("a tie in the hint", () => {
   const b = board(4, 4, "e11a1b13b13a3f");
   const sp = spaceOf(leaning, b);
   const plan = () => {
-    const got = game.hint?.plan(b);
-    if (got?.ok !== true) throw new Error("no plan");
+    const got = game.hint.plan(b);
+    if (got.ok !== true) throw new Error("no plan");
     return got.steps;
   };
   const [tie, then] = plan();
@@ -531,8 +531,8 @@ describe("a tie in the hint", () => {
   });
 
   it("is not asked where the player has made it", () => {
-    const got = game.hint?.plan(tied);
-    if (got?.ok !== true) throw new Error("no plan");
+    const got = game.hint.plan(tied);
+    if (got.ok !== true) throw new Error("no plan");
     expect(got.steps[0].move).toEqual(then.move);
   });
 
@@ -556,7 +556,7 @@ describe("a tie in the hint", () => {
   it("is the hint's gesture: a press on the side in notes mode", () => {
     const ds = game.newDrawState(b, TS);
     const ui = game.newUi(b);
-    const actions = game.hint?.play.gesture?.(b, ui, ds, tie.move, tie) ?? [];
+    const actions = game.hint.play.gesture?.(b, ui, ds, tie.move, tie) ?? [];
     expect(actions.map((a) => a.kind)).toEqual(["key", "click", "key"]);
     const made: unknown[] = [];
     for (const a of actions) {
@@ -572,7 +572,7 @@ describe("a tie in the hint", () => {
   });
 
   it("is a move Check & Save finds a deduction for", () => {
-    const verdict = game.hint?.judgeMove?.(b, tied);
+    const verdict = game.hint.judgeMove?.(b, tied);
     expect(verdict?.followed).toBe(true);
     expect(verdict?.words.text).toContain("two squares sharing a number's line");
   });

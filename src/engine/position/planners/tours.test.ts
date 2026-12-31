@@ -32,7 +32,7 @@ function board(name: string, w: number, h: number): State {
   for (const letter of "wmgs")
     for (let n = 0; n < fifth; n++) kinds[randomUpto(rng, w * h)] = letter;
   kinds[randomUpto(rng, w * h)] = "S";
-  return parts.newState(parts.decodeParams(`${w}x${h}`), kinds.join("")) as State;
+  return parts.newState(parts.decodeParams(`${w}x${h}`), kinds.join(""));
 }
 
 const spaceOf = (s: State) => describedSpace(gliding.units, s.board.w, s.board.h);
@@ -86,7 +86,7 @@ describe("a planner that tours, on `gliding`", () => {
 
   it("says what a grab strands, and the one safe way", () => {
     const { desc, w, h, step } = STRANDS;
-    let s = parts.newState(parts.decodeParams(`${w}x${h}`), desc) as State;
+    let s = parts.newState(parts.decodeParams(`${w}x${h}`), desc);
     for (let k = 0; k < step; k++) {
       const got = hint.plan(s);
       if (!got.ok) throw new Error("a board it has a hint on");
@@ -194,7 +194,7 @@ describe("a planner that tours, on `gliding`", () => {
     // From the ball's seventh square here, neither grown tour finds the way
     // the first six slides began.
     const desc = "sbbbbbsbsggwsmwbgbmbgwswsbbbSbbbgmwsbmbgbg";
-    let s = parts.newState(parts.decodeParams("7x6"), desc) as State;
+    let s = parts.newState(parts.decodeParams("7x6"), desc);
     for (let step = 0; parts.status(s) === "ongoing"; step++) {
       const got = hint.plan(s);
       if (!got.ok) throw new Error(`refused at step ${step}`);

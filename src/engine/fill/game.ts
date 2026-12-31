@@ -200,8 +200,7 @@ function changeAndInput(
 function mistakesOf(module: BornModule): NonNullable<FillGame["mistakes"]> {
   return {
     find: (b) => findMistakes(module, b),
-    clear: (b, mistakes) =>
-      clearMistakes(module, b, mistakes as readonly FillMistake[]),
+    clear: (b, mistakes) => clearMistakes(module, b, mistakes),
   };
 }
 

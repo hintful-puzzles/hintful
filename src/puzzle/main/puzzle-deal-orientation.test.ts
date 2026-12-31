@@ -4,10 +4,7 @@
 // Worker itself is absent, and nothing here draws.
 import { describe, expect, it } from "vitest";
 import "../../generated/games.ts";
-import type {
-  ChangeNotification,
-  PuzzleStaticAttributes,
-} from "../../engine/contract/types.ts";
+import type { ChangeNotification } from "../../engine/contract/types.ts";
 import { engineOf } from "../../engine/testing/engine-of.ts";
 import type { RemoteWorkerPuzzle } from "../worker/worker.ts";
 import { TsWorkerPuzzle } from "../worker/worker-adapter.ts";
@@ -28,7 +25,7 @@ function puzzleOf(id: string) {
     id,
     {} as unknown as Worker,
     adapter as unknown as RemoteWorkerPuzzle,
-    adapter.getStaticProperties() as PuzzleStaticAttributes,
+    adapter.getStaticProperties(),
   ]) as Puzzle;
   return { puzzle, board: () => board };
 }

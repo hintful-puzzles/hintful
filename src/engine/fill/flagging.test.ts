@@ -179,7 +179,7 @@ describe("a fill board whose squares are marked", () => {
 
   it("keeps no mark once solved for the player", () => {
     const board = applyEdit(flagging, fresh(), { square: [4, LINE] });
-    const got = game.solve?.(fresh(), board);
+    const got = game.solve(fresh(), board);
     if (got === undefined || !got.ok) throw new Error("flagging: no solve");
     const solved = game.executeMove(board, got.move);
     expect([...squareSlot.of(solved)]).toEqual(new Array(9).fill(0));

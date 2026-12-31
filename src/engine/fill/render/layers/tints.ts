@@ -111,7 +111,7 @@ export function tintsOf(look: TintLook, b: FillBoard): Uint32Array | null {
  * of it; and then what the extras tint (`DrawnExtra.tints`).
  */
 function clueWords({ module, play, extras }: TintLook, b: FillBoard): Uint32Array {
-  const kind = play.colored as ClueKind | undefined;
+  const kind = play.colored;
   const clue =
     kind === undefined ? new Int32Array(b.w * b.h).fill(-1) : tintsOfClues(b, kind);
   const out = Uint32Array.from(clue, (t) => t + 1);

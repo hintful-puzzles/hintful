@@ -1,6 +1,5 @@
 /** A planning game's drawing of `points` joined by lines (`points-draw.ts`). */
 
-import type { MarkKind } from "../../contract/hint-words.ts";
 import { byIndex } from "../../hint/callouts.ts";
 import {
   CROSSING,
@@ -47,7 +46,7 @@ export const pointsDrawing: DrawingKind<PointsDraw> = (draw, { puts }) => {
     targets: null,
     speech: {
       ...byCell(POINT),
-      places: { spot: SPOT as MarkKind<never>, cleared: CROSSING as MarkKind<never> },
+      places: { spot: SPOT, cleared: CROSSING },
     },
     points,
   };

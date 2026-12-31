@@ -4,7 +4,6 @@
  */
 
 import { slotsOf } from "../engine/hint/stated-clauses.ts";
-import type { Clause } from "../language/narration.ts";
 import { traitsOf, walkingCode } from "./builtins.ts";
 import { CompileError, type Env, isArray, Out, type Val } from "./compile-sorts.ts";
 import type { Definition, Says } from "./description.ts";
@@ -91,7 +90,7 @@ export function drawBrokeSets(
   const drawn = new Map<string, Set<string>>();
   for (const w of v.words)
     for (const src of Object.values(w.clauses))
-      for (const s of slotsOf(src as Clause))
+      for (const s of slotsOf(src))
         if (
           s.role !== null &&
           MARK_ROLES.has(s.role) &&

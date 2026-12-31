@@ -812,7 +812,7 @@ export function secondaryAction(game: AnyGame, id: string): SecondaryAction {
     { ...game, input: { ...game.input, ignoresSecondaryButton: false } },
     id,
   );
-  const followUps = followUpsOf(game.input?.requestKeys?.(params) ?? []);
+  const followUps = followUpsOf(game.input.requestKeys?.(params) ?? []);
 
   /**
    * The secondary gestures to try. A press alone is not enough: Rome's
@@ -1141,7 +1141,7 @@ function tellNever(game: AnyGame, g: ChangedGesture): void {
   game.changedState?.(never, under, now);
   // A game may write the step's animation to the `Ui` it is asked with.
   const dir = g.change === "an Undo" ? -1 : 1;
-  game.animLength?.(under, now, dir, never);
+  game.animLength(under, now, dir, never);
   game.flashLength?.(under, now, dir, never);
 }
 

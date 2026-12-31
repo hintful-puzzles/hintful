@@ -193,8 +193,8 @@ describe("a board whose ends are to be brought home", () => {
   });
 
   it("copies as text with each socket's rope and each fixed end", () => {
-    expect(game.textFormat?.(plugged("0f-1;14-15//0-3;12-15"))).toContain("aA*");
-    expect(game.textFormat?.(opened("0-3;12-15/"))).toMatch(/^a\.\.a\n/);
+    expect(game.textFormat(plugged("0f-1;14-15//0-3;12-15"))).toContain("aA*");
+    expect(game.textFormat(opened("0-3;12-15/"))).toMatch(/^a\.\.a\n/);
   });
 });
 

@@ -63,7 +63,7 @@ describe("a size a planning game's setting gives", () => {
 describe("a whole planning game", () => {
   const toggle = positionGame("toggling", toggling);
   type State = PositionState<toggling.Position, toggling.Dealt>;
-  const boards = toggle.menu?.boards ?? [];
+  const boards = toggle.menu.boards ?? [];
 
   /** The fewest presses that finish `s`, and how many sets of presses do, by
    * trying every set with the compiled moves. */

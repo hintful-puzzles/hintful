@@ -22,7 +22,6 @@ import { Midend } from "../engine/midend/midend.ts";
 import { randomNew } from "../engine/random/index.ts";
 import { HINT_GAMES } from "../engine/testing/hint-games.ts";
 import {
-  type AnyGame,
   type AnyMidend,
   GESTURE_KINDS,
   probeBoard,
@@ -75,7 +74,7 @@ describe("pressing Hint over and over finishes any board", () => {
   it.each(searchTiers)(
     "%s: from a board of the tier that allows trial and error",
     (id, game, preset) => {
-      const m = new Midend(game as AnyGame);
+      const m = new Midend(game);
       const err = m.newGameFromId(
         `${game.encodeParams(preset.params, true)}#hint-finishes-${id}`,
       );

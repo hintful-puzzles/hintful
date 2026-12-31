@@ -29,7 +29,7 @@ const dealt = (p: FillParams, seed: string): FillBoard => seeded(game, p, seed).
 
 /** The Custom dialog's field `kw`. */
 const field = (kw: string) => {
-  const item = game.paramConfig?.find((i) => i.kw === kw);
+  const item = game.paramConfig.find((i) => i.kw === kw);
   if (item === undefined) throw new Error(`blocking: no field ${kw}`);
   return item;
 };
@@ -66,7 +66,7 @@ describe("a board sized by its blocks, written as upstream solo.c writes it", ()
 
   it("refuses blocks past their sizes and a grid past its bounds", () => {
     const refusal = (id: string, full = false) =>
-      game.validateParams?.(game.decodeParams(id), full);
+      game.validateParams(game.decodeParams(id), full);
     expect(refusal("2x4")).toMatch(/Rows of sub-blocks/);
     expect(refusal("7j")).toMatch(/Columns of sub-blocks/);
     expect(refusal("3")).toMatch(/at most 6/);
@@ -74,7 +74,7 @@ describe("a board sized by its blocks, written as upstream solo.c writes it", ()
   });
 
   it("offers its preset boards as their IDs read", () => {
-    expect(game.menu?.boards).toEqual(
+    expect(game.menu.boards).toEqual(
       ["2x2", "2x3", "5j"].map((id) => game.decodeParams(id)),
     );
   });
@@ -82,7 +82,7 @@ describe("a board sized by its blocks, written as upstream solo.c writes it", ()
 
 describe("the Custom dialog of a board sized by its blocks", () => {
   it("offers columns, rows, and the game mode after them", () => {
-    expect(game.paramConfig?.slice(0, 3).map((i) => i.kw)).toEqual([
+    expect(game.paramConfig.slice(0, 3).map((i) => i.kw)).toEqual([
       "columns-of-sub-blocks",
       "rows-of-sub-blocks",
       "ruleset",

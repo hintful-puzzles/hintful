@@ -1,7 +1,6 @@
 /** A planning game's drawing of `pieces` of several cells (`../pieces.ts`). */
 
 import { boxedGridText } from "../../board/grid-text.ts";
-import type { MarkKind } from "../../contract/hint-words.ts";
 import { CELL, whole } from "../../contract/hint-words.ts";
 import { GATED } from "../../contract/sections.ts";
 import {
@@ -64,7 +63,7 @@ export const piecesDrawing: DrawingKind<PiecesDraw> = (draw, game) => ({
   // A reference names one piece, over all its cells.
   speech: {
     ...SQUARES,
-    kind: whole(CELL) as MarkKind<unknown>,
+    kind: whole(CELL),
     noun: draw.pieces.layer,
   },
   ...(draw.pieces.gate === undefined ? {} : { unturned: GATED }),

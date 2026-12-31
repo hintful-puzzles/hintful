@@ -147,7 +147,7 @@ function narrowings<P>(
         const shared =
           typeof n.only === "boolean" || typeof other.only === "boolean"
             ? n.only === other.only
-            : n.only.some((i) => (other.only as readonly number[]).includes(i));
+            : n.only.some((i) => other.only.includes(i));
         if (!shared)
           throw new Error(
             `"${a.d.by.kw}" and "${b.d.by.kw}" leave nothing of "${n.item.kw}" between them`,

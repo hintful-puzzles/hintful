@@ -326,7 +326,7 @@ describe("hint narration form, cross-game", () => {
           const { desc, aux } = dealt(game, params, seed);
           const state = game.newState(params, desc);
           const res = game.hint.plan(state, aux);
-          if (!res?.ok) continue;
+          if (!res.ok) continue;
           res.steps.forEach((step, i) => {
             const at = `${name}/${title}/${seed} step ${i}: "${step.explanation}"`;
 
@@ -622,7 +622,7 @@ function walkBoard(
     round++
   ) {
     const res = game.hint.plan(state, aux, ui);
-    if (!res?.ok) break;
+    if (!res.ok) break;
     for (const [i, step] of res.steps.entries()) {
       if (walked++ >= BOUND_STEPS) break;
       const journey = journeyOf(res.steps, i);
@@ -800,7 +800,7 @@ describe("no hint leaves a chain for the player to carry, at any tier", () => {
           }
           const { desc, aux } = board;
           const res = game.hint.plan(game.newState(params, desc), aux);
-          if (!res?.ok) continue;
+          if (!res.ok) continue;
           checked++;
           for (const step of res.steps) {
             expect(
@@ -868,7 +868,7 @@ function lintBoard(
   for (let round = 0; round < LINT_ROUNDS; round++) {
     if (game.status(state) === "solved") break;
     const res = game.hint.plan(state, aux);
-    if (!res?.ok) break;
+    if (!res.ok) break;
     for (const step of res.steps) {
       linted++;
       lintStep(name, game, where, step);

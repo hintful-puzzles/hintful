@@ -227,10 +227,7 @@ function scanHintPositions<P, S, M, U, D, H, R extends string>(
  * params its encoding reads as, does not hold, or `null`. */
 function unstated(params: unknown, read: unknown): string | null {
   const map = (o: unknown, key: string) =>
-    ((o as Record<string, Record<string, unknown> | undefined>)[key] ?? {}) as Record<
-      string,
-      unknown
-    >;
+    (o as Record<string, Record<string, unknown> | undefined>)[key] ?? {};
   for (const key of ["sizes", "settings"])
     for (const [name, v] of Object.entries(map(params, key)))
       if (map(read, key)[name] !== v) return `${key}.${name}: ${String(v)}`;
@@ -539,7 +536,7 @@ export function describeHintPins<
   const rungs = game.hint.rungs;
   if (!rungs) throw new Error(`${game.id} declares no hintRungs to pin`);
   const unreached = Object.keys(spec.unreached ?? {});
-  const further = (spec.kinds ?? {}) as Record<string, HintKind<S, M, H, R>>;
+  const further = spec.kinds ?? {};
   for (const name of Object.keys(further))
     if ((rungs as readonly string[]).includes(name))
       throw new Error(`${game.id}: the kind "${name}" has a rung's name`);

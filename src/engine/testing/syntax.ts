@@ -37,7 +37,7 @@ export function* nodesOf(root: ts.Node): Generator<ts.Node> {
     ts.forEachChild(n, (k) => {
       kids.push(k);
     });
-    for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i] as ts.Node);
+    for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]);
   }
 }
 

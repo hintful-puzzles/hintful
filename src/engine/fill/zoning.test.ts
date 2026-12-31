@@ -129,12 +129,12 @@ describe("a ruleset written as its bare letter", () => {
   });
 
   it("is the Custom dialog's game mode, and the menu's board", () => {
-    const mode = game.paramConfig?.find((c) => c.kw === "ruleset");
+    const mode = game.paramConfig.find((c) => c.kw === "ruleset");
     expect(mode?.type === "choices" ? mode.choices : null).toEqual([
       "Sides",
       "Corners",
     ]);
-    expect(game.menu?.boards.map((b) => game.encodeParams(b, false))).toContain("5x5D");
+    expect(game.menu.boards.map((b) => game.encodeParams(b, false))).toContain("5x5D");
   });
 
   it("deals the ruleset's areas, equal numbers apart at a corner too", () => {
@@ -258,7 +258,7 @@ describe("the walk of a board's notes in areas", () => {
 
 describe("typing", () => {
   it("offers keys to the largest area drawn, and refuses a number past the cell's area", () => {
-    const keys = game.input?.requestKeys?.(params(5)) ?? [];
+    const keys = game.input.requestKeys?.(params(5)) ?? [];
     expect(keys.filter((k) => /^[0-9]$/.test(k.label)).map((k) => k.label)).toEqual([
       "1",
       "2",
@@ -282,7 +282,7 @@ describe("typing", () => {
     // A 3x3 with no wall inside it: one area of nine, from an ID dealt
     // elsewhere. Its keypad must type the 9 its area owes.
     const digits = (b?: Board) =>
-      (game.input?.requestKeys?.(params(3), b) ?? [])
+      (game.input.requestKeys?.(params(3), b) ?? [])
         .map((k) => k.label)
         .filter((l) => /^[0-9]$/.test(l));
     expect(digits(board(3, 3, "l,i")).at(-1)).toBe("9");

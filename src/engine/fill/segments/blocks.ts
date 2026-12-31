@@ -24,7 +24,7 @@ export type BlocksSegment = {
 
 export const blocks: SegmentKind<BlocksSegment> = {
   encode(seg, { sp, dealt }) {
-    const partition = dealt[seg.blocks as keyof typeof dealt] as Partition | undefined;
+    const partition = dealt[seg.blocks] as Partition | undefined;
     if (partition === undefined) return "";
     const { of } = partition;
     return (
@@ -42,7 +42,7 @@ export const blocks: SegmentKind<BlocksSegment> = {
     readBlockStructure(r, joined, sp.w, sp.h);
     const parts = partitionOf(regionNumbers(joined, n));
     if (!equalParts(deal, seg.blocks, sp, parts)) r.fail(DESC_MALFORMED);
-    out[seg.blocks as keyof typeof out] = parts;
+    out[seg.blocks] = parts;
     if (seg.after !== undefined) r.expect(seg.after);
   },
 };
