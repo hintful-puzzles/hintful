@@ -481,6 +481,31 @@ function joinedFit(
   return true;
 }
 
+/** A line that would close a loop with the drawn ones. */
+const closedRung = (
+  { line, emark, cells, edges }: PathExtra,
+  marked: Adj<Cell>,
+): Technique =>
+  new Technique(
+    "closed",
+    [["e", () => edges]],
+    (e) =>
+      lift(
+        (ed: Edge) =>
+          Z3.And(
+            emark.at(ed).eq(2),
+            Reach(
+              new Map([[ed[0], Z3.Bool.val(true)]]),
+              ed[1],
+              everyCell(cells),
+              marked,
+            ).z(1),
+          ),
+        e["e"],
+      ),
+    (e) => lift((ed: Edge) => Z3.Not(line.at(ed)), e["e"]),
+  );
+
 /** Path's rungs, general in `takes` and `fits`: each reads them from the game
  * it is checked in. */
 export function pathLadder(gm: Game<PathExtra>): Technique[] {
@@ -537,25 +562,7 @@ export function pathLadder(gm: Game<PathExtra>): Technique[] {
         ),
       (e) => lift((ed: Edge) => Z3.Not(line.at(ed)), e["e"]),
     ),
-    new Technique(
-      "closed",
-      [["e", () => edges]],
-      (e) =>
-        lift(
-          (ed: Edge) =>
-            Z3.And(
-              emark.at(ed).eq(2),
-              Reach(
-                new Map([[ed[0], Z3.Bool.val(true)]]),
-                ed[1],
-                everyCell(cells),
-                marked,
-              ).z(1),
-            ),
-          e["e"],
-        ),
-      (e) => lift((ed: Edge) => Z3.Not(line.at(ed)), e["e"]),
-    ),
+    closedRung(gm.extra, marked),
     stuckRung(gm.extra, local),
   ];
 }

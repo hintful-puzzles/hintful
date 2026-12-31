@@ -105,6 +105,17 @@ if (process.argv[2] === "--route") {
   process.exit(0);
 }
 
+/** Each block of the route's `lines`: its bold lead and its text. */
+function routeBlocks(lines) {
+  const blocks = [];
+  for (const line of lines) {
+    const lead = /^\*\*(.+?)\*\*/.exec(line)?.[1];
+    if (lead) blocks.push({ lead: lead.replace(/\.$/, ""), text: "" });
+    if (blocks.length > 0) blocks.at(-1).text += `${line}\n`;
+  }
+  return blocks;
+}
+
 /**
  * `--route`: what `new-game.md` § "The route by kind of game" has an author
  * of each kind read before any source, in lines and bytes. A kind reads
@@ -120,13 +131,7 @@ function printRoute() {
   const at = route.headings.findIndex((h) => h.text === heading);
   const end = route.headings.slice(at + 1).find((h) => h.level <= 2);
   const lines = route.text.split("\n").slice(route.headings[at].line, end?.line);
-  /** Each block of the route: its bold lead and its text. */
-  const blocks = [];
-  for (const line of lines) {
-    const lead = /^\*\*(.+?)\*\*/.exec(line)?.[1];
-    if (lead) blocks.push({ lead: lead.replace(/\.$/, ""), text: "" });
-    if (blocks.length > 0) blocks.at(-1).text += `${line}\n`;
-  }
+  const blocks = routeBlocks(lines);
   const block = (lead) => blocks.find((b) => b.lead.startsWith(lead));
   const shared = [block("Every game")];
   const deduction = block("A game solved by deduction");

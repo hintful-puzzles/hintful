@@ -207,6 +207,25 @@ export function nurikabe(g: Grid): Game<Clued> {
   });
 }
 
+const mochikoroVerify =
+  (g: Grid): Verify =>
+  (a) => {
+    const v = a["value"];
+    const cl = a["clue"];
+    if (!oneComp(g.cells, g.adj8, (c) => v.at(c) === 0) || !no2x2(g, v, 1))
+      return false;
+    for (const comp of comps(g.cells, g.adj4, (c) => v.at(c) === 0)) {
+      const ks = comp.filter((c) => cl.at(c) > 0);
+      if (
+        !isRectangle(comp) ||
+        ks.length > 1 ||
+        ks.some((k) => cl.at(k) !== comp.length)
+      )
+        return false;
+    }
+    return g.cells.every((c) => cl.at(c) === 0 || v.at(c) === 0);
+  };
+
 /** Mochikoro (corpus 2): clear cells connected diagonally too, every clear
  * area a rectangle holding at most one clue, its size; no 2x2 shaded. */
 export function mochikoro(g: Grid): Game<Clued> {
@@ -266,22 +285,7 @@ export function mochikoro(g: Grid): Game<Clued> {
     );
   }
 
-  const verify: Verify = (a) => {
-    const v = a["value"];
-    const cl = a["clue"];
-    if (!oneComp(g.cells, g.adj8, (c) => v.at(c) === 0) || !no2x2(g, v, 1))
-      return false;
-    for (const comp of comps(g.cells, g.adj4, (c) => v.at(c) === 0)) {
-      const ks = comp.filter((c) => cl.at(c) > 0);
-      if (
-        !isRectangle(comp) ||
-        ks.length > 1 ||
-        ks.some((k) => cl.at(k) !== comp.length)
-      )
-        return false;
-    }
-    return g.cells.every((c) => cl.at(c) === 0 || v.at(c) === 0);
-  };
+  const verify = mochikoroVerify(g);
 
   return new Game("Mochikoro", rules, consistent, { value, clue }, verify, {
     value,

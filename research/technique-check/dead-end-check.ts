@@ -656,6 +656,55 @@ function positionKey(world: World, layers: readonly Layer[]): (p: Layers) => num
   };
 }
 
+/** Every move from each of `all`, by position, in one array. What refuses the
+ * world, or leaves its window, is written to `result`. */
+function forwardEdges(
+  result: WorldResult,
+  d: PlanningJson,
+  rules: ReturnType<Module["rules"]>,
+  all: Layers[],
+  of: {
+    readonly layers: readonly Layer[];
+    readonly tallies: readonly string[];
+    readonly show: (p: Layers) => string;
+    readonly inactiveClear: (p: Layers) => boolean;
+    readonly outside: (p: Layers) => boolean;
+    readonly idOf: (p: Layers) => number;
+  },
+): Graph {
+  const start = new Int32Array(all.length + 1);
+  const to: number[] = [];
+  const permute = d.freedom.kind === "permute";
+  if (permute && of.layers.some((l) => l.open))
+    result.broken = "permute: a layer whose domain is not finite moves no piece";
+  const firstMoves = permute ? JSON.stringify(rules.moves(all[0])) : "";
+  for (let i = 0; i < all.length && result.broken === null; i++) {
+    const p = all[i];
+    const ms = rules.moves(p);
+    if (permute && JSON.stringify(ms) !== firstMoves)
+      result.broken = `permute: the moves differ at ${of.show(p)}`;
+    let leaves = false;
+    for (const m of ms) {
+      const q = rules.play(p, m);
+      for (const n of of.tallies) q[n].fill(0);
+      const clear = of.inactiveClear(q);
+      const j = clear ? of.idOf(q) : -1;
+      if (j < 0 && clear && of.outside(q)) {
+        leaves = true;
+        continue;
+      }
+      if (j < 0) {
+        result.broken = `${JSON.stringify(m)} leaves the layers' values from ${of.show(p)}`;
+        break;
+      }
+      to.push(j);
+    }
+    if (leaves) result.beyond++;
+    start[i + 1] = to.length;
+  }
+  return { all, start, to };
+}
+
 /** One world searched whole: every claim of `mod` on every position. */
 export function checkWorld(
   d: PlanningJson,
@@ -708,45 +757,22 @@ export function checkWorld(
     missed: 0,
     beyond: 0,
   };
-  // Forward edges, by position, in one array.
-  const start = new Int32Array(all.length + 1);
-  const to: number[] = [];
-  const permute = d.freedom.kind === "permute";
-  if (permute && layers.some((l) => l.open))
-    result.broken = "permute: a layer whose domain is not finite moves no piece";
-  const firstMoves = permute ? JSON.stringify(rules.moves(all[0])) : "";
-  for (let i = 0; i < all.length && result.broken === null; i++) {
-    const p = all[i];
-    const ms = rules.moves(p);
-    if (permute && JSON.stringify(ms) !== firstMoves)
-      result.broken = `permute: the moves differ at ${show(p, mod.layers)}`;
-    let leaves = false;
-    for (const m of ms) {
-      const q = rules.play(p, m);
-      for (const n of tallies) q[n].fill(0);
-      const j = inactiveClear(q) ? (ids.get(key(q)) ?? -1) : -1;
-      if (j < 0 && inactiveClear(q) && outside(q)) {
-        leaves = true;
-        continue;
-      }
-      if (j < 0) {
-        result.broken = `${JSON.stringify(m)} leaves the layers' values from ${show(p, mod.layers)}`;
-        break;
-      }
-      to.push(j);
-    }
-    if (leaves) result.beyond++;
-    start[i + 1] = to.length;
-  }
+  const graph = forwardEdges(result, d, rules, all, {
+    layers,
+    tallies,
+    show: (p) => show(p, mod.layers),
+    inactiveClear,
+    outside,
+    idOf: (p) => ids.get(key(p)) ?? -1,
+  });
   if (result.broken !== null) return result;
   // Where nothing moves, a position finishes only as it stands, so a claim
   // is tested against nothing but the finish.
-  if (to.length === 0) {
+  if (graph.to.length === 0) {
     result.moveless = true;
     return result;
   }
-  const graph: Graph = { all, start, to };
-  if (permute) {
+  if (d.freedom.kind === "permute") {
     result.broken = permuteBroken(graph, rules, mod, layers, cells);
     if (result.broken !== null) return result;
   }

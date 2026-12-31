@@ -197,20 +197,8 @@ export type Inherited =
  * goes to sampled boards. */
 const WHOLE = 0.4;
 
-/**
- * `json`'s one technique checked in every world of the candidate, at each
- * order, on each board with an answer, the first unsound board ending it.
- * The technique gets {@link CHECK_BUDGET_MS}, shared among the boards left as
- * each begins, so a quick board leaves its time to the next.
- */
-export async function checkInherited(
-  json: DescriptionJson,
-  libraries: readonly LibraryJson[],
-  say: (line: string) => void,
-): Promise<Inherited> {
-  const id = json.techniques?.[0];
-  if (id === undefined || "use" in id) throw new Error("one stated technique");
-  const worlds = worldsOf(json, libraries, say);
+/** Every board to check, in each world at each order. */
+function boardsOf(worlds: ReturnType<typeof worldsOf>) {
   const boards: {
     where: string;
     w: (typeof worlds)[number];
@@ -228,6 +216,24 @@ export async function checkInherited(
           order,
           sizes,
         });
+  return boards;
+}
+
+/**
+ * `json`'s one technique checked in every world of the candidate, at each
+ * order, on each board with an answer, the first unsound board ending it.
+ * The technique gets {@link CHECK_BUDGET_MS}, shared among the boards left as
+ * each begins, so a quick board leaves its time to the next.
+ */
+export async function checkInherited(
+  json: DescriptionJson,
+  libraries: readonly LibraryJson[],
+  say: (line: string) => void,
+): Promise<Inherited> {
+  const id = json.techniques?.[0];
+  if (id === undefined || "use" in id) throw new Error("one stated technique");
+  const worlds = worldsOf(json, libraries, say);
+  const boards = boardsOf(worlds);
   const deadline = performance.now() + CHECK_BUDGET_MS;
   const checked: string[] = [];
   let held = false;

@@ -71,6 +71,23 @@ export interface SoloExtra {
   n: number;
 }
 
+/** Whether an answer is a Solo's: every line and block holding each digit once,
+ * a jigsaw's blocks being regions of `n` cells. */
+const soloVerify =
+  (g: Grid, n: number, jigsaw: boolean): Verify =>
+  (a) => {
+    const v = a["value"];
+    const lab = a["region"];
+    const regs = regionsOf(g.cells, lab);
+    if (
+      jigsaw &&
+      !(regionsOk(g, lab, n) && [...regs.values()].every((cs) => cs.length === n))
+    )
+      return false;
+    const groups = [...g.rows, ...g.cols, ...regs.values()];
+    return groups.every((grp) => new Set(grp.map((c) => v.at(c))).size === grp.length);
+  };
+
 /** Solo (language.md's sample): a Latin square over rows, columns and blocks.
  * Jigsaw deals the blocks as any n connected regions of n cells; here they are
  * variables, so a check covers every jigsaw of the size. */
@@ -126,18 +143,7 @@ export function solo(
     ),
   );
 
-  const verify: Verify = (a) => {
-    const v = a["value"];
-    const lab = a["region"];
-    const regs = regionsOf(g.cells, lab);
-    if (
-      jigsaw &&
-      !(regionsOk(g, lab, n) && [...regs.values()].every((cs) => cs.length === n))
-    )
-      return false;
-    const groups = [...g.rows, ...g.cols, ...regs.values()];
-    return groups.every((grp) => new Set(grp.map((c) => v.at(c))).size === grp.length);
-  };
+  const verify = soloVerify(g, n, jigsaw);
 
   const sees = (a: Cell, b: Cell): B =>
     Z3.And(
@@ -287,47 +293,54 @@ function soloIntersect({
   );
 }
 
+/** subset, naked pair: two cells of u whose candidates lie in {d1, d2} strike
+ * d1 and d2 from the rest of u. */
+function nakedPair(
+  { value, units, cells, inUnit, only }: SoloTerms,
+  pairs: readonly (readonly [number, number])[],
+): Technique {
+  return new Technique(
+    "subset",
+    [
+      ["u", () => units],
+      ["p", () => pairs],
+      ["a", () => cells],
+      ["b", () => cells],
+      ["c", () => cells],
+      ["i", () => [0, 1]],
+    ],
+    (e) =>
+      And(
+        inUnit(e["u"], e["a"]),
+        inUnit(e["u"], e["b"]),
+        inUnit(e["u"], e["c"]),
+        lift(
+          (a: Cell, b: Cell, c: Cell) => Z3.Bool.val(new Set([a, b, c]).size === 3),
+          e["a"],
+          e["b"],
+          e["c"],
+        ),
+        lift((a: Cell, p: readonly number[]) => only(a, p), e["a"], e["p"]),
+        lift((b: Cell, p: readonly number[]) => only(b, p), e["b"], e["p"]),
+      ),
+    (e) =>
+      lift(
+        (c: Cell, p: readonly number[], i: number) => value.at(c).neq(p[i]),
+        e["c"],
+        e["p"],
+        e["i"],
+      ),
+  );
+}
+
 /** The pair subsets: naked (subset) and hidden. */
 function soloSubsets(t: SoloTerms): Technique[] {
-  const { value, units, digits, cells, notCand, inUnit, only } = t;
+  const { value, units, digits, cells, notCand, inUnit } = t;
   const pairs: (readonly [number, number])[] = [];
   for (const d1 of digits)
     for (const d2 of digits) if (d1 < d2) pairs.push(tup(d1, d2));
   return [
-    // subset, naked pair: two cells of u whose candidates lie in {d1, d2}
-    // strike d1 and d2 from the rest of u.
-    new Technique(
-      "subset",
-      [
-        ["u", () => units],
-        ["p", () => pairs],
-        ["a", () => cells],
-        ["b", () => cells],
-        ["c", () => cells],
-        ["i", () => [0, 1]],
-      ],
-      (e) =>
-        And(
-          inUnit(e["u"], e["a"]),
-          inUnit(e["u"], e["b"]),
-          inUnit(e["u"], e["c"]),
-          lift(
-            (a: Cell, b: Cell, c: Cell) => Z3.Bool.val(new Set([a, b, c]).size === 3),
-            e["a"],
-            e["b"],
-            e["c"],
-          ),
-          lift((a: Cell, p: readonly number[]) => only(a, p), e["a"], e["p"]),
-          lift((b: Cell, p: readonly number[]) => only(b, p), e["b"], e["p"]),
-        ),
-      (e) =>
-        lift(
-          (c: Cell, p: readonly number[], i: number) => value.at(c).neq(p[i]),
-          e["c"],
-          e["p"],
-          e["i"],
-        ),
-    ),
+    nakedPair(t, pairs),
     // subset, hidden pair: d1 and d2 have no candidate in u outside a and b, so
     // a holds one of them.
     new Technique(
@@ -510,6 +523,19 @@ function seismicVerify(g: Grid, k: number, tectonic: boolean): Verify {
   };
 }
 
+/** Whether two equal numbers `n` at `a` and `b` clash. */
+const clashIn =
+  (g: Grid, tectonic: boolean) =>
+  (a: Cell, b: Cell, n: number | I): B => {
+    if (a === b) return Z3.Bool.val(false);
+    if (tectonic) return Z3.Bool.val(g.adj8.at(a).includes(b));
+    const dx = Math.abs(a[0] - b[0]);
+    const dy = Math.abs(a[1] - b[1]);
+    if (dx === 0 || dy === 0)
+      return typeof n === "number" ? Z3.Bool.val(dx + dy <= n) : n.ge(dx + dy);
+    return Z3.Bool.val(false);
+  };
+
 /** Seismic (collection): areas of size N hold 1..N once; two equal numbers n
  * may not `clash`. Seismic's clash: same row or column, n or fewer apart.
  * Tectonic's: the eight neighbors. The areas are variables. */
@@ -528,15 +554,7 @@ export function seismic(g: Grid, k: number, tectonic: boolean): Game<SeismicExtr
     return t;
   };
 
-  const clash = (a: Cell, b: Cell, n: number | I): B => {
-    if (a === b) return Z3.Bool.val(false);
-    if (tectonic) return Z3.Bool.val(g.adj8.at(a).includes(b));
-    const dx = Math.abs(a[0] - b[0]);
-    const dy = Math.abs(a[1] - b[1]);
-    if (dx === 0 || dy === 0)
-      return typeof n === "number" ? Z3.Bool.val(dx + dy <= n) : n.ge(dx + dy);
-    return Z3.Bool.val(false);
-  };
+  const clash = clashIn(g, tectonic);
 
   const rules: Formula[] = [Atom(reg.wellformed())];
   rules.push(

@@ -550,6 +550,32 @@ interface Probe {
 
 type Facts = ReturnType<typeof facts>;
 
+/** What an engine module's push reaches, and the saving: what it does not. */
+function verifyEnginePush(
+  expect: Probe["expect"],
+  engine: ReturnType<Probe["push"]>,
+): void {
+  // A glob in a helper must be read. Below the families, whose text every guard reads:
+  expect(
+    engine.whole.includes("src/guards/hint-em-dash.test.ts"),
+    "engine-source.ts's glob puts hint-em-dash in whole for an engine module",
+  );
+  expect(
+    engine.scope.includes("salad") && !engine.scope.includes("untangle"),
+    "hint-plan.ts reaches Salad and not Untangle",
+  );
+  // The other direction: the saving itself. A broad glob added to a helper
+  // every hint guard imports (`hint-games.ts`, `enrollment.ts`) would make
+  // them all whole on every engine push, and nothing would go red, only slow.
+  // `engine-source.ts` and `test-source.ts` exist so that it does not.
+  for (const guard of ["hint-resume", "hint-quality", "mark-all"]) {
+    expect(
+      engine.narrow.includes(`src/guards/${guard}.test.ts`),
+      `${guard} narrows on an engine module only some games reach`,
+    );
+  }
+}
+
 /** A push's plan narrows to the games it reaches, and reads the globs it
  * must. */
 function verifyPushes({ expect, push, keen }: Probe): void {
@@ -588,27 +614,7 @@ function verifyPushes({ expect, push, keen }: Probe): void {
     "the registry is read by every guard itself, so hint-resume runs whole",
   );
 
-  // A glob in a helper must be read. Below the families, whose text every guard reads:
-  const engine = push(["src/engine/hint/hint-plan.ts"]);
-  expect(
-    engine.whole.includes("src/guards/hint-em-dash.test.ts"),
-    "engine-source.ts's glob puts hint-em-dash in whole for an engine module",
-  );
-  expect(
-    engine.scope.includes("salad") && !engine.scope.includes("untangle"),
-    "hint-plan.ts reaches Salad and not Untangle",
-  );
-  // The other direction: the saving itself. A broad glob added to a helper
-  // every hint guard imports (`hint-games.ts`, `enrollment.ts`) would make
-  // them all whole on every engine push, and nothing would go red, only slow.
-  // `engine-source.ts` and `test-source.ts` exist so that it does not.
-  for (const guard of ["hint-resume", "hint-quality", "mark-all"]) {
-    expect(
-      engine.narrow.includes(`src/guards/${guard}.test.ts`),
-      `${guard} narrows on an engine module only some games reach`,
-    );
-  }
-
+  verifyEnginePush(expect, push(["src/engine/hint/hint-plan.ts"]));
   const test = push(["src/guards/hint-quality.test.ts"]);
   expect(
     test.whole.includes("src/guards/hint-quality.test.ts") &&

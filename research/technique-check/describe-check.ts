@@ -4344,6 +4344,29 @@ function unsoundModel(
   return model;
 }
 
+/** Some binding of the binders past the first `split`, whose premise holds and
+ * whose conclusion does not. */
+function unsoundBindings(
+  t: Technique,
+  split: number,
+  head: { readonly env: Env; readonly g: Bx },
+  ctx: Ctx,
+  stop: () => void,
+): Bx {
+  const parts: Bx[] = [];
+  bindings(t.binders, split, head.env, head.g, ctx, (env, g) => {
+    stop();
+    const premise =
+      t.premise === null ? true : bool(evaluate(t.premise, env, ctx), "premise");
+    const concl = bool(
+      evaluate(t.conclude, env, { ...ctx, concluding: true }),
+      "conclusion",
+    );
+    parts.push(and(g, premise, not(concl)));
+  });
+  return or(...parts);
+}
+
 async function checkWithin(
   d: Description,
   t: Technique,
@@ -4393,18 +4416,7 @@ async function checkWithin(
       .map((b) => show(head.env.get(b.name) ?? null))
       .join(" ");
     if (done % 50 === 0) progress?.(done, heads.length, key);
-    const parts: Bx[] = [];
-    bindings(t.binders, split, head.env, head.g, ctx, (env, g) => {
-      stop();
-      const premise =
-        t.premise === null ? true : bool(evaluate(t.premise, env, ctx), "premise");
-      const concl = bool(
-        evaluate(t.conclude, env, { ...ctx, concluding: true }),
-        "conclusion",
-      );
-      parts.push(and(g, premise, not(concl)));
-    });
-    const bad = or(...parts);
+    const bad = unsoundBindings(t, split, head, ctx, stop);
     if (bad === false) continue;
     queries++;
     // Split deeper, a run makes thousands of queries, and what the solver
