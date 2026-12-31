@@ -81,7 +81,7 @@ export const picks: FillExtra = {
   start,
   won: start,
   // Upstream Dominosa's two highlight colors.
-  colors: { numberInks: [RED, GREEN] },
+  colors: () => ({ numberInks: [RED, GREEN] }),
   drawn({ play, metrics, marginValues }) {
     const kind = play.picks;
     if (kind === undefined) throw new Error("play picks: the board has none");

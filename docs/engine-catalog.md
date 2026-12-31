@@ -1490,9 +1490,9 @@ The band of every value (`band/`, `play.band`, Subsets' sets) is laid by
 the list's `listPixels` across the board's width, gaps included
 (`metrics.spanTiles`), so a list and a band share one layout and one press
 geometry (`BandLaid`, which is drawn and a press reads);
-its values are the board's domain, not a clue. Its spotlight is the last
-of the board's highlights (`render/layers/wash.ts`), so a player's wash
-over the squares is one lane whichever control asks for it. A square is
+its values are the board's domain, not a clue. Its spotlight is one of the
+board's washes (`render/layers/wash.ts`), so a wash over whole squares is
+one lane whichever control asks for it. A square is
 put in focus for the band by its badge, in the gap above it
 (`band/badges.ts`), and a site drawn in a gap keys on what the gap shows
 (`ds.gaps.shown`), since the gaps site clears a gap whole. The keyboard

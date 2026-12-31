@@ -52,11 +52,11 @@ export interface TileFrame {
   readonly dark: boolean;
   /** The labels of a breach on the cell (`breaches.ts`), or `null`. */
   readonly breach: Breach | null;
-  /** The player's highlight on the cell (`play.highlights`), by its index,
-   * `-1` for none. */
+  /** The wash on the cell (`FillPalette.cellWashes`), by its index, `-1` for
+   * none. */
   readonly highlight: number;
-  /** Whether that highlight draws the piece quieter (`faded`) and leaves the
-   * surface as it was. */
+  /** Whether that wash is the piece's color, and leaves the surface as it was
+   * (`CellWash.faded`). */
   readonly faded: boolean;
   /** The value's piece as drawn: none on an open cell, or where the wash
    * leaves it out. */

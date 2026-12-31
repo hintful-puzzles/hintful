@@ -63,10 +63,9 @@ export function newUiOf(
   const extras = extrasOf(play);
   return (b) => {
     const ui = board.newUi?.() ?? newFillUi();
-    if (play.highlights !== undefined) ui.highlights = play.highlights.map((h) => h.on);
     board.start?.(ui, b);
     if (counting) ui.deaths = 0;
-    for (const extra of extras) extra.start?.(ui);
+    for (const extra of extras) extra.start?.(ui, play);
     if (panelLights(play)) ui.spotItem = null;
     // The app reads a `Ui` with a pencil mode as one that takes notes.
     if (play.tie !== undefined) Object.assign(ui, { pencilMode: false, pin: null });

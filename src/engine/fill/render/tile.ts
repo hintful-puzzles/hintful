@@ -223,7 +223,7 @@ function tileFrameOf(
     dark: t.dark,
     breach: t.breach,
     highlight: t.highlight,
-    faded: cx.play.highlights?.[t.highlight]?.paint === "faded",
+    faded: cx.pal.cellWashes[t.highlight]?.faded === true,
     piece: v === 0 || t.lk & WASH_HIDES ? null : cell.pieceOf(v),
     lay,
     litLines: cx.lineWave,

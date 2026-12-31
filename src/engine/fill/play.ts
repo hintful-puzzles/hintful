@@ -548,9 +548,6 @@ export interface FillUi {
   washedMarks: boolean;
   /** The buttons' order preference (`FillPlay.buttonOrder`). */
   buttonsSwapped?: boolean;
-  /** On a board with highlights (`FillPlay.highlights`), each one's
-   * preference, in their order: whether it is shown. */
-  highlights?: boolean[];
   /** The covering preference (`FillPlay.covers`): whether a number shows on
    * the piece that covers it. */
   hiddenShown: boolean;

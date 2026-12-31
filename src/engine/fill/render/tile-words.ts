@@ -228,7 +228,7 @@ function packFrame(
     ds.joints,
     shown,
     words.word,
-    (c) => cx.play.highlights?.[highlit[c] - 1]?.paint === "faded",
+    (c) => cx.pal.cellWashes[highlit[c] - 1]?.faded === true,
   );
   ds.chained.clear();
   chainsOf(cx, shown)?.words.forEach((word, i) => {

@@ -1,8 +1,8 @@
 /**
  * The preferences any born fill game may offer, each from what its `play`
- * declares: a wash, a cover, highlights, the note-taking cell's, pictures
- * against glyphs, typing along a list and the raised look; then each extra's.
- * A mode's own are in its directory.
+ * declares: a wash, a cover, each extra's, the note-taking cell's, pictures
+ * against glyphs, typing along a list and the raised look. A mode's own are in
+ * its directory.
  */
 
 import type { GamePref } from "../contract/game.ts";
@@ -46,13 +46,13 @@ interface PrefsModule {
 export function fillPrefs(module: PrefsModule, play: FillPlay): GamePref<FillUi>[] {
   return [
     ...markPrefs(play),
+    ...extrasOf(play).flatMap((extra) => extra.prefs?.(play) ?? []),
     ...notesPrefs(module, play),
     ...glyphPrefs(play),
-    ...extrasOf(play).flatMap((extra) => extra.prefs?.(play) ?? []),
   ];
 }
 
-/** The wash, aim rings, button order, cover and highlights. */
+/** The wash, aim rings, button order and cover. */
 function markPrefs(play: FillPlay): GamePref<FillUi>[] {
   return [
     ...(play.wash?.pref === undefined ? [] : [flag(play.wash.pref, "washedMarks")]),
@@ -83,17 +83,6 @@ function markPrefs(play: FillPlay): GamePref<FillUi>[] {
           } satisfies GamePref<FillUi>,
         ]),
     ...(play.covers === undefined ? [] : [flag(play.covers.pref, "hiddenShown")]),
-    ...(play.highlights ?? []).map(
-      ({ pref, on }, k): GamePref<FillUi> => ({
-        ...pref,
-        type: "boolean",
-        get: (ui) => ui.highlights?.[k] ?? on,
-        set: (ui, v) => {
-          ui.highlights ??= (play.highlights ?? []).map((h) => h.on);
-          ui.highlights[k] = v;
-        },
-      }),
-    ),
   ];
 }
 

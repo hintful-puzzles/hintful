@@ -35,6 +35,7 @@ import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, newBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
+import { highlightsUi } from "./highlights.ts";
 import type { FillUi } from "./play.ts";
 
 type Board = FillBoard;
@@ -269,7 +270,7 @@ describe("highlights the player switches on and off", () => {
     expect(pref("out").get(ui)).toBe(true);
     expect(pref("loop").get(ui)).toBe(false);
     pref("loop").set(ui, true);
-    expect(ui.highlights).toEqual([true, true]);
+    expect(highlightsUi.of(ui).shown).toEqual([true, true]);
   });
 
   it("washes the squares each holds of, while it is shown", () => {
@@ -291,7 +292,7 @@ describe("highlights the player switches on and off", () => {
     });
     const s = arrows();
     const ui = both.newUi(s);
-    ui.highlights = [true, true];
+    highlightsUi.put(ui, { shown: [true, true] });
     const dr = new RecordingDrawing(colors);
     both.redraw(dr, both.newDrawState(s, TS), {
       state: s,

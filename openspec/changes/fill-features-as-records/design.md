@@ -34,6 +34,12 @@ What moving the three settled:
 - **An extra answers a press before the mode sees it**, so `pressReads` puts
   out a lit item, as the mode's input would have.
 
+What the rest settled, in the order they moved:
+
+- **An extra's preferences come after the marks' and before the notes'**, where
+  the highlights' were: what a game has of its own is offered ahead of what
+  every game with notes has. Undead's count style moved up with them.
+
 ## What stays central
 
 - **The order tiles are painted in**, and the order presses are offered in:

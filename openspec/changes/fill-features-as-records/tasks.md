@@ -14,9 +14,7 @@ design.md § "The record".
 
 - [ ] 2.1 The other features, a commit for each few; `squares` and `tie` last.
       Traced 2026-12-31, by what each asks of the record that it lacks:
-  - [ ] `highlights`: nothing kept on the board. `start`, `prefs` and `colors`
-        fit; `lit` is one wash, and it has a list of them, each with a paint
-        (`faded` is read by `tile-words.ts`, `tile.ts` and `layers/joints.ts`).
+  - [x] `highlights`: an extra's washes are a list, each with its paint.
   - [ ] `check`: a site in the board's rim, words in the status line
         (`game-hooks.ts`), a field of the edit and one of the board (`checked`).
   - [ ] `carry` and `select`: part of the numbers' input, so they answer inside

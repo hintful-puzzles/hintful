@@ -28,6 +28,15 @@ export interface BoardRecord {
   readonly count: number;
 }
 
+/** A color over whole squares. */
+export interface CellWash {
+  /** On a board whose background is `bg`. */
+  color(bg: Color): Color;
+  /** Whether it is the color of the square's piece, drawn quieter, and leaves
+   * the surface as it was. */
+  readonly faded?: true;
+}
+
 /** What an extra colors, each where its slot is in every board's palette
  * (`render/palette-slots.ts`). */
 export interface ExtraColors {
@@ -35,8 +44,8 @@ export interface ExtraColors {
   readonly numberInks?: readonly Color[];
   /** Whether it draws what is all placed in the done gray. */
   readonly graysPlaced?: true;
-  /** The wash of the squares {@link DrawnExtra.lit} names. */
-  readonly spotlight?: Color;
+  /** The washes {@link DrawnExtra.lit} lays. */
+  readonly washes?: readonly CellWash[];
 }
 
 /** What an extra is drawn on: one game's look. */
@@ -85,8 +94,9 @@ export interface DrawnExtra {
     paint(f: SiteFrame, tiles: TileCache): void;
   };
   press?(press: ExtraPress): ExtraAnswer;
-  /** The squares it lights, over every highlight. */
-  lit?(b: FillBoard, ui: FillUi): Iterable<number>;
+  /** Lays its washes: `lay(c, k)` puts its wash `k` on square `c`, over any
+   * laid there before, an earlier extra's too. */
+  lit?(b: FillBoard, ui: FillUi, lay: (c: number, k: number) => void): void;
   /** Which of its inks the number on square `c` takes, from 1, or 0. */
   inkOf?(b: FillBoard, ui: FillUi, c: number): number;
 }
@@ -96,14 +106,14 @@ export interface FillExtra<D extends DrawnExtra = DrawnExtra> {
   /** Whether a board of `play` has it. */
   has(play: FillPlay): boolean;
   /** Puts what it keeps in a new `Ui`. */
-  start?(ui: FillUi): void;
+  start?(ui: FillUi, play: FillPlay): void;
   /** Ends what helped find the answer, which a finished board shows without
    * it. */
   won?(ui: FillUi): void;
   prefs?(play: FillPlay): readonly GamePref<FillUi>[];
   /** The records the text copy prints beneath the grid. */
   records?(play: FillPlay): (b: FillBoard) => readonly BoardRecord[];
-  readonly colors?: ExtraColors;
+  colors?(play: FillPlay): ExtraColors;
   drawn?(look: ExtraLook): D;
 }
 
@@ -111,6 +121,8 @@ export interface FillExtra<D extends DrawnExtra = DrawnExtra> {
 export interface ExtraOn {
   readonly extra: FillExtra;
   readonly drawn: DrawnExtra;
+  /** Where its washes begin among those of all the board's extras. */
+  readonly firstWash: number;
 }
 
 /** `extra` as drawn among `on`, `null` where the board has none. */

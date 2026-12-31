@@ -17,10 +17,10 @@ import {
   SHAPE_FILLS,
   TEAL,
 } from "../../color/colors.ts";
-import { INK } from "../../color/palette.ts";
+import { GOAL_WASH, INK } from "../../color/palette.ts";
 import type { Color } from "../../contract/types.ts";
 import { CHAIN_COLORS } from "../../mechanics/line-chains.ts";
-import type { ExtraColors } from "../extra.ts";
+import type { CellWash, ExtraColors } from "../extra.ts";
 import { type FillPlay, lights } from "../play.ts";
 
 /** The fills a dealt partition's parts take: the region palette's first four,
@@ -50,6 +50,13 @@ export const PIECE_FILLS: readonly Color[] = [0, 2, 4, 8, 6].map((k) => FREE[k])
  * outline of a shape held over it. */
 const pencils = (play: FillPlay): boolean =>
   play.tie !== undefined || play.shapes !== undefined || play.pieces !== undefined;
+
+/** What is laid over whole squares: each of the extras' washes, then a lit
+ * item's (`lights`), where it could go. */
+const washesOver = (play: FillPlay, extras: ExtraColors): readonly CellWash[] => [
+  ...(extras.washes ?? []),
+  ...(lights(play) ? [{ color: () => GOAL_WASH }] : []),
+];
 
 /** The slots of what the player puts on the board, from `COL_WASH`: the
  * selection, typed entries and notes, the done gray, the sites' washes, the
@@ -96,8 +103,9 @@ export function markSlots(
   const COL_ALONG_COLUMN = COL_DONE + 2;
   const COL_ALONG_INK = COL_DONE + 3;
   const COL_PREVIEW = COL_DONE + 4;
-  /** Each of the player's highlights (`play.highlights`), in their order,
-   * after every slot above the board uses. */
+  const cellWashes = washesOver(play, extras);
+  /** The first of {@link cellWashes}, after every slot above the board
+   * uses. */
   const COL_HIGHLIGHT_PAINT = !typed
     ? penciled
       ? COL_PENCIL_BODY + 1
@@ -109,13 +117,9 @@ export function markSlots(
       : marksDone
         ? COL_DONE + 1
         : COL_DONE;
-  /** A struck part's glyph (`play.click.strike`), past the highlights and
-   * the spotlight. */
+  /** A struck part's glyph (`play.click.strike`), past those washes. */
   const struck = typeof play.click === "object" && play.click.strike !== undefined;
-  const COL_STRIKE =
-    COL_HIGHLIGHT_PAINT +
-    (play.highlights?.length ?? 0) +
-    (extras.spotlight !== undefined || lights(play) ? 1 : 0);
+  const COL_STRIKE = COL_HIGHLIGHT_PAINT + cellWashes.length;
   /** On a board that keeps notes, the ink a hint strikes one in
    * (`HINT_STRIKE`), past the struck part's glyph where the board has one. */
   const COL_HINT_STRIKE = struck ? COL_STRIKE + 1 : COL_STRIKE;
@@ -138,6 +142,7 @@ export function markSlots(
     COL_ALONG_COLUMN,
     COL_ALONG_INK,
     COL_PREVIEW,
+    cellWashes,
     COL_HIGHLIGHT_PAINT,
     struck,
     COL_STRIKE,

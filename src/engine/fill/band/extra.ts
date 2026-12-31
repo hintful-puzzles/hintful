@@ -117,13 +117,20 @@ function badgeAt(
   return null;
 }
 
+/** Washes the squares that can still hold the value lit in the band. */
+const spotlight: NonNullable<DrawnExtra["lit"]> = (b, ui, lay) => {
+  const v = bandUi.peek(ui).spotlit ?? 0;
+  if (v === 0) return;
+  for (const c of b.values.keys()) if (canHold(b, c, v)) lay(c, 0);
+};
+
 export const band: FillExtra<DrawnBand> = {
   has: (play) => play.band === true,
   start: (ui) => {
     bandUi.put(ui, { ...NO_BAND_UI });
   },
   // A spotlight in a hue no highlight or selection's wash takes.
-  colors: { graysPlaced: true, spotlight: GREEN_WASH },
+  colors: () => ({ graysPlaced: true, washes: [{ color: () => GREEN_WASH }] }),
   drawn(look) {
     const places = placesOf(look);
     const { laid, grid, badgeBox } = places;
@@ -153,10 +160,7 @@ export const band: FillExtra<DrawnBand> = {
         const c = badgeAt(places, b, ts, p);
         return c === null ? "pass" : pressBadge(ui, c);
       },
-      lit(b, ui) {
-        const v = bandUi.peek(ui).spotlit ?? 0;
-        return v === 0 ? [] : [...b.values.keys()].filter((c) => canHold(b, c, v));
-      },
+      lit: spotlight,
       enter: (b, ui, c) => enterBand(b, ui, c, grid(b)),
       focusOf: (ui) => bandUi.peek(ui).focus ?? -1,
       valuePoint(b, ts, v) {

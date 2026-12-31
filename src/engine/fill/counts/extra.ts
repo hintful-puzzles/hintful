@@ -48,7 +48,7 @@ export const counts: FillExtra = {
     const counted = countedBy(play);
     return (b) => countRecords(b, counted);
   },
-  colors: { graysPlaced: true },
+  colors: () => ({ graysPlaced: true }),
   drawn({ play, metrics, marginValues }) {
     const counted = countedBy(play);
     return {

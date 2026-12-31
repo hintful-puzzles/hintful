@@ -27,10 +27,8 @@ import {
   darkRegion,
   ERROR_TEXT,
   ERROR_WASH,
-  fadedPiece,
   GIVEN_SURFACE,
   GOAL,
-  GOAL_WASH,
   GRID_DARK,
   HELD_SQUARE,
   HINT_STRIKE,
@@ -54,8 +52,8 @@ import { CHAIN_COLORS } from "../../mechanics/line-chains.ts";
 import type { PencilIndicatorStyle } from "../../render/pencil-indicator.ts";
 import type { EdgeValuePainter } from "../../render/pieces/edge-value.ts";
 import { PAINTERS, type Painter, type PainterName } from "../../render/pieces/index.ts";
-import type { ExtraColors } from "../extra.ts";
-import { type FillPlay, lights } from "../play.ts";
+import type { CellWash, ExtraColors } from "../extra.ts";
+import type { FillPlay } from "../play.ts";
 import { edgePaintOf, edgeTextOf } from "../text-format.ts";
 import {
   COUNT_INKS,
@@ -210,7 +208,9 @@ export interface FillPalette {
   readonly COL_ALONG_COLUMN: number;
   readonly COL_ALONG_INK: number;
   readonly COL_PREVIEW: number;
-  /** Highlight `k`'s slot is this one plus `k`. */
+  /** What is laid over whole squares, wash `k`'s slot the next one plus
+   * `k`. */
+  readonly cellWashes: readonly CellWash[];
   readonly COL_HIGHLIGHT_PAINT: number;
   /** A struck part's glyph, where the board's presses strike. */
   readonly COL_STRIKE: number;
@@ -292,52 +292,7 @@ type PaletteContext = Omit<FillPalette, "colors"> &
 /** The palette of a board of `play` shaped as `shape` says. */
 export function fillPalette(play: FillPlay, shape: PaletteShape): FillPalette {
   const p = paletteContext(play, shape);
-  return {
-    byValue: p.byValue,
-    edgeByValue: p.edgeByValue,
-    COL_GIVEN: p.COL_GIVEN,
-    COL_NUMBER_LIGHT: p.COL_NUMBER_LIGHT,
-    COL_NUMBER_LIGHT_DONE: p.COL_NUMBER_LIGHT_DONE,
-    COL_NUMBER_DONE: p.COL_NUMBER_DONE,
-    COL_WALL: p.COL_WALL,
-    COL_REGION: p.COL_REGION,
-    COL_DOT: p.COL_DOT,
-    COL_DOT_LIGHT: p.COL_DOT_LIGHT,
-    COL_WASH: p.COL_WASH,
-    washesCursor: p.washesCursor,
-    COL_HIGHLIGHT: p.COL_HIGHLIGHT,
-    COL_ENTRY: p.COL_ENTRY,
-    COL_PENCIL: p.COL_PENCIL,
-    COL_PENCIL_BODY: p.COL_PENCIL_BODY,
-    COL_DONE: p.COL_DONE,
-    COL_ALONG_ROW: p.COL_ALONG_ROW,
-    COL_ALONG_COLUMN: p.COL_ALONG_COLUMN,
-    COL_ALONG_INK: p.COL_ALONG_INK,
-    COL_PREVIEW: p.COL_PREVIEW,
-    COL_HIGHLIGHT_PAINT: p.COL_HIGHLIGHT_PAINT,
-    COL_STRIKE: p.COL_STRIKE,
-    COL_HINT_STRIKE: p.COL_HINT_STRIKE,
-    COL_FINISHED: p.COL_FINISHED,
-    COL_TINT: p.COL_TINT,
-    COL_TINT_LINE: p.COL_TINT_LINE,
-    COL_DRAG: p.COL_DRAG,
-    COL_DARK_FINISHED: p.COL_DARK_FINISHED,
-    COL_NUMBER_INK: p.COL_NUMBER_INK,
-    COL_STROKE: p.COL_STROKE,
-    COL_STONE: p.COL_STONE,
-    COL_CHAIN: p.COL_CHAIN,
-    COL_CHAIN_TEXT: p.COL_CHAIN_TEXT,
-    COL_CHAIN_EDGE: p.COL_CHAIN_EDGE,
-    COL_SQUARE: p.COL_SQUARE,
-    COL_DARK: p.COL_DARK,
-    COL_LIT: p.COL_LIT,
-    COL_CHECK: p.COL_CHECK,
-    COL_BROKEN: p.COL_BROKEN,
-    COL_COUNT: p.COL_COUNT,
-    COL_SCORE: p.COL_SCORE,
-    PENCIL_STYLE: p.PENCIL_STYLE,
-    colors: (bg) => paletteColors(p, bg),
-  };
+  return { ...p, colors: (bg) => paletteColors(p, bg) };
 }
 
 /** `shape`, all it leaves out filled in. */
@@ -495,7 +450,7 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
     notes,
     penciled,
     struck,
-    extras,
+    cellWashes,
     COL_WASH,
     COL_HIGHLIGHT,
     COL_ENTRY,
@@ -536,17 +491,9 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
     out[COL_PENCIL] = pencilColor(bg);
     out[COL_PENCIL_BODY] = PENCIL_BODY;
   }
-  (play.highlights ?? []).forEach(({ paint }, k) => {
-    out[COL_HIGHLIGHT_PAINT + k] =
-      paint === "goal" ? GOAL_WASH : paint === "error" ? ERROR_WASH : fadedPiece(bg);
+  cellWashes.forEach(({ color }, k) => {
+    out[COL_HIGHLIGHT_PAINT + k] = color(bg);
   });
-  // An extra's spotlight, one past the highlights.
-  if (extras.spotlight !== undefined)
-    out[COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0)] = extras.spotlight;
-  // A lit item's squares (`lights`): where it could go, the goal's
-  // color, which neither pick takes.
-  if (lights(play))
-    out[COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0)] = GOAL_WASH;
   // Upstream Magnets' blue `?`, bold: the notes' pencil is too pale to
   // stay legible under the hint's stripes on the dark cell.
   if (struck) out[COL_STRIKE] = BLUE_BOLD;

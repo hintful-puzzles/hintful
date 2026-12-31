@@ -73,7 +73,7 @@ export function packJoints(
 }
 
 /** Draw the spills `packed` into the tile, in the color of the pieces that
- * spill or, `faded`, in that of highlight `quiet`. */
+ * spill or, `faded`, in that of the wash that fades them. */
 export function paintJoints(cx: FillSetup, packed: number, frame: TileFrame): void {
   if (packed === 0) return;
   const ink = [...cx.pal.byValue.values()].find((p) => p.painter.reaches !== undefined)
@@ -81,7 +81,7 @@ export function paintJoints(cx: FillSetup, packed: number, frame: TileFrame): vo
   if (ink === undefined) throw new Error("render: a spill of no piece");
   const quiet =
     cx.pal.COL_HIGHLIGHT_PAINT +
-    (cx.play.highlights ?? []).findIndex((h) => h.paint === "faded");
+    cx.pal.cellWashes.findIndex((wash) => wash.faded === true);
   for (let k = 0; k < 4; k++) {
     const spill = (packed >> (2 * k)) & 3;
     if (spill === 0) continue;
