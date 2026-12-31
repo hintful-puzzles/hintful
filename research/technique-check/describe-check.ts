@@ -2270,11 +2270,12 @@ function aggregate(e: Extract<Expr, { k: "agg" }>, env: Env, ctx: Ctx): V {
   }
 }
 
-/** The set of edges `v` is, the empty set of values among them. */
-function edgeSetArg(v: V, fn: string): Extract<V, { k: "eset" }> {
-  const E = v.k === "vset" && v.mem.every((g) => g === false) ? allOf("edge", []) : v;
-  if (E.k !== "eset") throw new TypeError(`${fn}: not a set of edges`);
-  return E;
+/** The set of `sort`'s elements `v` is, the empty set of values among them. */
+function setArg(v: V, sort: "cell" | "edge", fn: string): Extract<V, { k: "eset" }> {
+  const S = holdsNothing(v) ? allOf(sort, []) : v;
+  if (S.k !== "eset" || (S.sort !== sort && S.mem.length > 0))
+    throw new TypeError(`${fn}: not a set of ${sort}s`);
+  return S;
 }
 
 /** Whether each cell is reached from `from` in as many steps as the board has
@@ -2300,7 +2301,7 @@ function reachedFrom(ctx: Ctx, from: number, open: (edge: number) => Bx): Bx[] {
 /** `through(c, E)`, read as reach: a cell is in it where a cell beside it is,
  * across an edge of the set. */
 function through(fn: string, vs: readonly V[], ctx: Ctx): V {
-  const E = edgeSetArg(vs[1], fn);
+  const E = setArg(vs[1], "edge", fn);
   return lift(vs[0], fn, (c) => (c < 0 ? allOf("cell", []) : joinedTo(ctx, c, E)));
 }
 
@@ -2308,7 +2309,7 @@ function through(fn: string, vs: readonly V[], ctx: Ctx): V {
  * edge of the set is, in as many steps as there are faces. */
 function joinedFaces(fn: string, vs: readonly V[], ctx: Ctx): V {
   const { sp } = ctx.board;
-  const E = edgeSetArg(vs[1], fn);
+  const E = setArg(vs[1], "edge", fn);
   return lift(vs[0], fn, (f) => {
     if (f < 0) return allOf("face", []);
     let reach: Bx[] = sp.faces.map((x) => x === f);
@@ -2351,7 +2352,7 @@ function laidCall(
  * joined to `c`, or over a line of it, or is joined to a line of it. */
 function upwardOf(fn: string, vs: readonly V[], ctx: Ctx): V {
   const { sp } = ctx.board;
-  const E = edgeSetArg(vs[1], fn);
+  const E = setArg(vs[1], "edge", fn);
   return lift(vs[0], fn, (c) => {
     if (c < 0) return allOf("cell", []);
     const own = reachedFrom(ctx, c, (e) => inEset(e, E));
@@ -2404,7 +2405,7 @@ function joinedTo(ctx: Ctx, c: number, E: Extract<V, { k: "eset" }>): V {
  * is not reached from its first across the other members. */
 function cutEdges(fn: string, vs: readonly V[], ctx: Ctx): V {
   const { sp } = ctx.board;
-  const E = edgeSetArg(vs[0], fn);
+  const E = setArg(vs[0], "edge", fn);
   const edges = sp.edgeEnds.length / 2;
   const inE: Bx[] = Array.from({ length: edges }, (_, x) => inEset(x, E));
   const mem: Alt[] = [];
@@ -2423,9 +2424,8 @@ function cutEdges(fn: string, vs: readonly V[], ctx: Ctx): V {
  * `q`. */
 function cutCells(fn: string, vs: readonly V[], ctx: Ctx): V {
   const { sp } = ctx.board;
-  const E = edgeSetArg(vs[0], fn);
-  const S = vs[1];
-  if (S.k !== "eset" || S.sort !== "cell") throw new TypeError(`${fn}: a set of cells`);
+  const E = setArg(vs[0], "edge", fn);
+  const S = setArg(vs[1], "cell", fn);
   const inE = Array.from({ length: sp.edgeEnds.length / 2 }, (_, x) => inEset(x, E));
   const inS = sp.cells.map((c) => inEset(c, S));
   const whole = sp.cells.map((a) => reachedFrom(ctx, a, (e) => inE[e]));
