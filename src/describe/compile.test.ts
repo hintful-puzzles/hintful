@@ -206,6 +206,46 @@ describe("a function's fresh names are its own", () => {
   });
 });
 
+describe("a walk whose test calls a definition", () => {
+  // The walk's test is written on one line. Under a supposition a definition is
+  // written out there, opening with a comment that names it, which took the
+  // rest of the line with it.
+  it("keeps the test whole", () => {
+    const source = "src/engine/testing/fixtures/clumping/clumping.description.yaml";
+    const clumping = sources.get(source);
+    if (clumping === undefined || !isFormal(clumping))
+      throw new Error(`${source} moved`);
+    const all = new Map(sources);
+    all.set(source, {
+      ...clumping,
+      define: {
+        ...clumping.define,
+        "clear(q)": parse(
+          "value(q) != 1 and not (exists p in adj4(q): p in round({q}))",
+        ),
+        "land(c)": parse(
+          "through(c, {e in edges where clear(end1(e)) and clear(end2(e))})",
+        ),
+      },
+      techniques: (clumping.techniques ?? []).map((t) =>
+        "id" in t && t.id === "far"
+          ? {
+              ...t,
+              for: parseBinders(
+                "c in cells where not known(c) and (with place(c, 2): |land(c)| < 2)",
+              ),
+            }
+          : t,
+      ),
+    });
+    const walks = compileSource(source, all)
+      .split("\n")
+      .filter((l) => l.includes("throughWhere(sp,"));
+    expect(walks.length).toBeGreaterThan(0);
+    expect(walks.filter((l) => l.includes("//"))).toEqual([]);
+  });
+});
+
 describe("a wide domain's numbers are never a mask", () => {
   // Ascent's numbers run past 31, so a set of them built as 32 bits wraps.
   const source = "src/games/ascent/ascent.description.yaml";

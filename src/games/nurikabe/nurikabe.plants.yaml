@@ -1,0 +1,89 @@
+# A defect planted in each of the techniques the description states, keyed by
+# its id: the statement with a condition loosened, or a quantity read too
+# finely, which the soundness checks under research/technique-check must find
+# unsound.
+
+techniques:
+  # An island read as finished a square early.
+  full:
+    for: >-
+      k in clues(number), I = island(at(k)) where |I| >= v(k) - 1, O = {q in
+      round(I) where not known(q)} where |O| > 0 or |I| > v(k)
+  # A square beside one number's island read as between two.
+  between:
+    for: >-
+      c in cells where not known(c), K = {k in clues(number) where exists p in
+      adj4(c): p in island(at(k))} where |K| > 0
+  # Two squares of the sea read as three.
+  square:
+    for: >-
+      c in cells where not known(c), k in corners(c) where count(d in cells(k)
+      where d != c and value(d) = 1) >= 2
+  # One of two ways to grow read as the only one.
+  onlyWay:
+    for: >-
+      k in clues(number), I = island(at(k)) where |I| < v(k),
+      W = ways(I, k) where |W| <= 2
+    conclude: "|W| >= 1 and place(nth(W, 0), 2)"
+  # Open squares read as sea to be joined.
+  joined:
+    for: >-
+      E = passes, G = {c in cells where value(c) != 2}, K = cut_cells(E, G), c
+      in K where not known(c)
+  # A number read as reaching a square less.
+  far:
+    for: >-
+      c in cells where not known(c) and (forall k in clues(number): steps(c,
+      at(k)) >= v(k) - 1)
+  # A square beside one way to finish read as beside them all.
+  corner:
+    for: >-
+      k in clues(number), I = island(at(k)) where |I| = v(k) - 1,
+      W = ways(I, k) where |W| > 1,
+      c in adj4(nth(W, 0)) where not known(c)
+  # One of two ways to grow read as the only one.
+  stray:
+    for: >-
+      c in cells where value(c) = 2, A = island(c) where c = nth(A, 0) and |numbered(A)| = 0,
+      W = {q in round(A) where not known(q)} where |W| <= 2
+    conclude: "|W| >= 1 and place(nth(W, 0), 2)"
+  # An island that would be just full read as past its number.
+  over:
+    for: >-
+      c in cells where not known(c), J = joins(c),
+      k in numbered(J) where |J| + 1 >= v(k) and |J - island(at(k))| > 0
+  # An island read as needing a square more than it does.
+  room:
+    for: >-
+      k in clues(number), a = at(k) where |island(a)| < v(k), L = land(k),
+      t in L where not known(t) and reaches(a, L, t) <= v(k)
+  # A square some number's island can't get to read as past them all.
+  shut:
+    for: >-
+      k in clues(number), c in cells where not known(c) and c not in land(k)
+  # An island two squares short read as one that would be finished.
+  finish:
+    for: >-
+      k in clues(number), I = island(at(k)) where |I| >= v(k) - 2,
+      c in ways(I, k), S = I + {c}, O = round(S),
+      x in corners where (exists d in cells(x): d in O)
+      and (forall d in cells(x): value(d) = 1 or (d in O and not known(d)))
+  # An island left just room enough read as left too little.
+  crowd:
+    for: >-
+      k in clues(number), I = island(at(k)) where |I| < v(k), c in ways(I, k),
+      j in clues(number) where j != k and |island(at(j))| < v(j) and steps(c, at(j)) <= v(j)
+      and |through(at(j), {e in edges where open_to(end1(e), j) and open_to(end2(e), j)
+      and steps(end1(e), c) > 1 and steps(end2(e), c) > 1})| <= v(j)
+  # Any square within a number's reach read as on its way.
+  link:
+    for: >-
+      c in cells where value(c) = 2, A = island(c) where c = nth(A, 0) and |numbered(A)| = 0,
+      K = {k in clues(number) where c in land(k)} where |K| <= 1,
+      k in K, t in land(k) where not known(t)
+  # Any square within a number's reach read as on its way.
+  pool:
+    for: >-
+      x in corners where (forall d in cells(x): value(d) != 2),
+      K = {k in clues(number) where exists d in cells(x): d in land(k)} where |K| <= 1,
+      k in K, t in land(k) where not known(t)

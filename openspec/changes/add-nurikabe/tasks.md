@@ -1,9 +1,7 @@
 ## Next
 
-2.1: move the candidate to `src/games/nurikabe/` with `sample: { clumps: … }` in place
-of its scatter, then 2.2 from the six techniques of the `clumping` fixture
-(`src/engine/testing/fixtures/clumping/`), each proved sound there. Nothing waits on
-the owner.
+3.2: the owner plays it. Everything else is built and pushed. Once accepted, archive
+(`docs/work-management.md` § "Before archiving").
 
 ## 1. Settle
 
@@ -12,10 +10,10 @@ the owner.
 
 ## 2. Build
 
-- [ ] 2.1 The description, its plants and its cases, from the candidate
-- [ ] 2.2 Its techniques, each checked sound, and its tiers
-- [ ] 2.3 The hint's words, read cold (`hint-read`)
-- [ ] 2.4 The spec, the help page and the icon
+- [x] 2.1 The description, its plants and its cases, from the candidate
+- [x] 2.2 Its techniques, each checked sound, and its tiers
+- [x] 2.3 The hint's words, read cold (`hint-read`)
+- [x] 2.4 The spec, the help page and the icon
 
 ## 3. Bring it to the owner
 

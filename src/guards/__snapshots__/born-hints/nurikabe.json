@@ -1,0 +1,17 @@
+{
+  "full": "This 1 is an island by itself, so these squares must be shaded.",
+  "between": "This square would join the islands of these numbers, so it must be shaded.",
+  "square": "This square would make a 2×2 with these three shaded squares, so it must be clear.",
+  "onlyWay": "This island needs 1 more square and has only one way to grow, so this square must be clear.",
+  "joined": "Without this square, some shaded squares would be cut off from the rest, so it must be shaded.",
+  "far": "This square is too far from every number to be on its island, so it must be shaded.",
+  "stray": "This clear square must join a number's island, with only one way to grow, so this square must be clear.",
+  "over": "This square would join the outlined squares into an island of 3, too many for its 2, so it must be shaded.",
+  "corner": "One striped square will finish this island, and this square, touching each of them, would make it too big, so it must be shaded.",
+  "room": "Without this square, the island of this 6 has no room for 6 squares, so it must be clear.",
+  "shut": "Every number's island is too small to reach this square, or cut off from it by sea or another island, so it must be shaded.",
+  "finish": "This square would finish this island, and the sea round it would fill this 2×2, so it must be shaded.",
+  "crowd": "With this square added to the striped island, this 5 would have room for only the outlined squares, so it must be shaded.",
+  "link": "Without this square, this 3 couldn't reach the striped square, and no other number can, so it must be clear.",
+  "pool": "Without this square, this 4 couldn't reach this 2×2 to break it up, and no other number can, so it must be clear."
+}

@@ -1,0 +1,3 @@
+5x5 Easy #0: 20 steps, solved, b7ae540b23ce009b [between:1 far:7 full:4 joined:4 square:3 stray:1]
+5x5 Normal #0: 18 steps, solved, f89a1d4b3be3a6e1 [between:1 far:8 full:2 shut:3 square:2 stray:2]
+5x5 Tricky #0: 17 steps, solved, f7615057a2245f15 [between:1 far:4 full:4 joined:2 link:1 onlyWay:2 square:3]

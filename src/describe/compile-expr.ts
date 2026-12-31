@@ -2546,6 +2546,15 @@ function latin(args: readonly Expr[], scope: Scope, env: Env, out: Out): Val {
   return { code: r, sort: BOOL };
 }
 
+/** The statements of `out` as one line, as every term's code is. A comment
+ * among them would take the rest of the line with it, so it is left out. */
+const onOneLine = (out: Out): string =>
+  out
+    .text()
+    .map((l) => l.trim())
+    .filter((l) => !l.startsWith("//"))
+    .join(" ");
+
 /**
  * `through(c, {e in edges where P})`, its set stated in place rather than
  * bound: a walk from `c` that asks `P` of each edge it meets
@@ -2576,10 +2585,9 @@ function throughStated(
       ? { code: "true", sort: BOOL }
       : compileExpr(bnd.where, inner, { ...env, hoist: null }, body);
   expect(test, "bool", "through's set");
-  const lines = body.text().join(" ");
   env.used.add("throughWhere");
   return {
-    code: `throughWhere(sp, ${c.code}, (${e}: number): boolean => { ${lines} return ${test.code}; })`,
+    code: `throughWhere(sp, ${c.code}, (${e}: number): boolean => { ${onOneLine(body)} return ${test.code}; })`,
     sort: setOf(elem("cell")),
   };
 }
@@ -2961,11 +2969,10 @@ export function namedBy(x: string, env: Env): string {
     out,
   );
   expectElem(v, "cell", "the answer's to");
-  // One line, as every term's code is.
   return [
     `(${x}: number): number => {`,
     `if (${x} < 0) return -1;`,
-    ...out.text().map((l) => l.trim()),
+    onOneLine(out),
     `return ${v.code};`,
     "}",
   ].join(" ");

@@ -49,6 +49,9 @@ export interface ValuedKind {
   readonly c: { readonly value: Expr | null };
   readonly sorts: ClueKind;
   readonly withheld: readonly number[];
+  /** Whether its meaning reads what is dealt, its own kind's clues or a size
+   * among them, and not the answer alone. */
+  readonly readsDealt: boolean;
 }
 
 /** The lines of `<name>(g, sp, cl, at)`: the first of the kind's values, but
@@ -56,7 +59,7 @@ export interface ValuedKind {
  * beside the clues `cl`; `null` where none does. */
 export function valueLines(
   name: string,
-  { kind, c, sorts, withheld }: ValuedKind,
+  { kind, c, sorts, withheld, readsDealt }: ValuedKind,
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
@@ -77,8 +80,14 @@ export function valueLines(
       (sc) => {
         const v = boundTo(sc, "v").code;
         const skip = withheld.map((n) => `${v} !== ${n} && `).join("");
+        // The clue is dealt to its meaning only where that would read it: a
+        // list made for every value was three quarters of a deal of clumps at
+        // 10x10 (2026-12-31).
+        const dealt = readsDealt
+          ? `{ ...cl, ${kind}: clueList([at], [${v}], sp.cells.length) }`
+          : "cl";
         out.emit(
-          `if (${skip}clueHolds_${kind}(g, sp, { ...cl, ${kind}: clueList([at], [${v}], sp.cells.length) }, at, ${v})) return ${v};`,
+          `if (${skip}clueHolds_${kind}(g, sp, ${dealt}, at, ${v})) return ${v};`,
         );
       },
     );

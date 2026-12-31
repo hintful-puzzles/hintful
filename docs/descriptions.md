@@ -2331,7 +2331,7 @@ the check. What a small board cannot cover:
   verdict is current is not checked again**, and each verdict is recorded
   as it is proved, so a run cut short keeps what it finished;
   `CHECK_AGAIN=1` checks every one regardless. `CHECK_TECHNIQUES` narrows a
-  run to some techniques, by id, checks them whatever is recorded, and keeps
+  run to some techniques, by id and comma-separated, checks them whatever is recorded, and keeps
   the others' verdicts, so one game's techniques can be checked side by
   side. **A query that outgrows z3's
   2 GB heap aborts and leaves the run hung**, not failed: watch its output

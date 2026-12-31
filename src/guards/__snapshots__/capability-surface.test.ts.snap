@@ -846,6 +846,26 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor pick",
   },
   {
+    "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
+    "id": "nurikabe",
+    "members": [
+      "deal.tiers",
+      "hint",
+      "hint.judgeMove",
+      "hint.play.gesture",
+      "hint.refreshStep",
+      "mistakes.clear",
+      "mistakes.find",
+      "rules",
+      "search.revealOne",
+      "statusParts",
+      "targetVerbs",
+      "textFormat",
+      "transposeParams",
+    ],
+    "ui": "cursor drag dragOk hiddenShown last linkArmed path pressed washedMarks",
+  },
+  {
     "drawState": "drag jumps tileSize tiles",
     "id": "pairdown",
     "members": [

@@ -247,6 +247,26 @@ async function noteUnchecked(worlds: ReturnType<typeof worldsOf>): Promise<void>
       }
 }
 
+/** Refuse an id among `asked`, where any are, that none of `files` states: it would check
+ * nothing and pass. */
+function refuseUnstated(
+  asked: readonly string[] | null,
+  files: readonly ReturnType<typeof loadDescriptionFile>[],
+): void {
+  const idsOf = (f: (typeof files)[number]): string[] => {
+    if (isLibrary(f)) return Object.keys(f.techniques);
+    if (!isFormal(f)) return [];
+    return (withEveryVariation(f).techniques ?? []).flatMap((t) =>
+      "id" in t ? [t.id] : [],
+    );
+  };
+  const stated = new Set(files.flatMap(idsOf));
+  expect(
+    (asked ?? []).filter((id) => !stated.has(id)),
+    "CHECK_TECHNIQUES, comma-separated, names no technique by",
+  ).toEqual([]);
+}
+
 /** The shares of {@link CHECK_BUDGET_MS} by which a technique's whole proof,
  * and then its asking on sampled boards, stop: the rest is its plants'. */
 const WHOLE = 0.4;
@@ -268,6 +288,7 @@ it("the techniques the app compiles are sound, and each planted defect is not", 
   const only = process.env["CHECK_GAMES"]?.split(",") ?? null;
   // CHECK_TECHNIQUES narrows a game's run further, by technique id.
   const techniques = process.env["CHECK_TECHNIQUES"]?.split(",") ?? null;
+  refuseUnstated(techniques, [...files.values()]);
   // A technique whose recorded verdict is current is not checked again, unless
   // CHECK_AGAIN=1 or CHECK_TECHNIQUES names it; each verdict is recorded as
   // it is proved, so a run cut short keeps what it finished.

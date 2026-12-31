@@ -1,8 +1,6 @@
 ## Context
 
-`research/technique-check/candidates/nurikabe.description.yaml` states the rules, a
-play and a deal, and the engine deals from it. It moves to
-`src/games/nurikabe/` and the candidate goes.
+The candidate the screen read is now `src/games/nurikabe/`.
 
 ## What the screen found, 2026-12-31
 
@@ -64,10 +62,40 @@ board is wide (8 at 10x10).
 - **Hold down the islands of one square.** Uncapped, they were over half of all
   islands, and such a board is little but ones. A cap of three in ten costs 90 ms
   at 10x10 and one of two in ten 750 ms, so three.
-- **Built, and measured on the `clumping` fixture**, whose six techniques are what
-  this game's ladder starts from: every seed tried dealt, in a median of 16 ms at 5x5
-  and 138 ms at 7x7 at its upper tier, and 0.7 s at 7x7 at its lower. 10x10 takes
-  2 s, up to 6.7 s, where the prototype took 90 ms with more techniques and a solver
-  written for it. So look at 10x10 again once the ladder is the game's own.
+- **Built, and tested on the `clumping` fixture**, with six techniques.
 - **`range.cut` does not carry** because it takes every square not ruled out to be of
   the group. The sea's reading is `cut_cells` over the squares known to be sea.
+
+## The ladder, measured 2027-01-01
+
+Fifteen techniques in three tiers, the fixture's six among them. Ten deals a cell, every
+one at the tier asked:
+
+| Board | Easy | Normal | Tricky |
+| --- | --- | --- | --- |
+| 7x7 | under 0.1 s | under 0.1 s | 0.1 s |
+| 10x10 | 0.7 s | 0.6 s | 0.3 s |
+| 12x12 | 3 s | 2 s | 2 s |
+
+- **The deal's time was not the ladder's.** Three quarters of a 10x10 deal made a clue
+  list for each value a number might have. The compiler now makes none where the clue's
+  meaning reads no clue, which Rectangles' deal gains by too.
+- **One supposing technique is not a tier.** With `finish` alone at Tricky a 5x5 board took
+  a median of 108 draws, most of them mended to boards Normal finished. `crowd`, `link` and
+  `pool` brought it to 14.
+- **`stray` and `over` are Easy's.** Each reads one group of squares. Without them a 10x10
+  Easy deal took twice as many draws.
+- **The menu ends at 10x10.** 12x12 is left as a Custom size.
+
+## The name
+
+Nurikabe is what players call it. Nikoli applied for it as a US trademark in 2011
+(serial 85234495) and a trademark listing gives the application as dead; no other was
+found (2026-12-31). The register itself was not read.
+
+## The hint, read cold twice
+
+A reader who saw only the board, the sentence and the help found one sentence untrue
+(`shut` blamed the sea where a number was only too small) and four that never said what
+would break; those five are reworded. On the second read none was untrue or lost. What it
+still asks of a player at Normal and Tricky is a look at which other numbers fall short.

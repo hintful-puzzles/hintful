@@ -547,7 +547,13 @@ function dealtInGroups(x: Deriving, k: DerivedKind, h: Holds): void {
   const { kind, c, sorts, rule } = k;
   if (h.per !== null)
     throw new CompileError(`deal oneIn: ${kind} is a clue one a value`);
-  const dealt = { kind, c, sorts, withheld: h.withheld };
+  const dealt = {
+    kind,
+    c,
+    sorts,
+    withheld: h.withheld,
+    readsDealt: h.henv.readsClues.yes || h.readsSizes.yes,
+  };
   if (h.group !== null) {
     onceOf(dealt, h.group, h.henv, x.measured, x.holds, x.once);
     return;

@@ -626,6 +626,23 @@ bump:h  full=l1dn  brief=l1
 bump:sizes.places  full=l1dn  brief=l1"
 `;
 
+exports[`encoded params are byte-stable > nurikabe 1`] = `
+"default  full=6x8de  brief=6x8
+preset:5x5 Easy  full=5x5de  brief=5x5
+preset:5x5 Normal  full=5x5dn  brief=5x5
+preset:5x5 Tricky  full=5x5dt  brief=5x5
+preset:6x8 Normal  full=6x8dn  brief=6x8
+preset:6x8 Tricky  full=6x8dt  brief=6x8
+preset:8x10 Easy  full=8x10de  brief=8x10
+preset:8x10 Normal  full=8x10dn  brief=8x10
+preset:8x10 Tricky  full=8x10dt  brief=8x10
+preset:10x10 Easy  full=10x10de  brief=10x10
+preset:10x10 Normal  full=10x10dn  brief=10x10
+preset:10x10 Tricky  full=10x10dt  brief=10x10
+bump:w  full=7x8de  brief=7x8
+bump:h  full=6x9de  brief=6x9"
+`;
+
 exports[`encoded params are byte-stable > pairdown 1`] = `
 "default  full=4x4de  brief=4x4
 preset:3x3 Easy  full=3x3de  brief=3x3
