@@ -12,7 +12,7 @@ import { type Line, setOver, type Tangle } from "./sweep.ts";
 function tangle(lines: Point[][], over: readonly boolean[]): Tangle {
   let next = 0;
   const made = lines.map(
-    (pts): Line => ({ pts: [...pts], ids: pts.slice(1).map(() => next++) }),
+    (pts, rope): Line => ({ rope, pts: [...pts], ids: pts.slice(1).map(() => next++) }),
   );
   const t: Tangle = {
     lines: made,

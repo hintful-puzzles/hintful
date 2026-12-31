@@ -16,12 +16,13 @@ import { type HookedBoard, lineOf, pegPoint } from "./board.ts";
 import { type DrawnRope, drawnRopes, meetings, overAt, rounded } from "./drawn.ts";
 import { tweened } from "./tween.ts";
 
-/** A place two ropes cross, `a` not after `b`, or one crosses itself: how far
- * along each, as a point's index and the way to the next, and whether `a`
- * lies over. */
+/** A place two ropes cross, `a` not after `b`, or one crosses itself: the two
+ * and their lines, how far along each, as a point's index and the way to the
+ * next, and whether `a` lies over. */
 export interface Meeting {
   readonly a: number;
   readonly b: number;
+  readonly lines: readonly [readonly Point[], readonly Point[]];
   readonly x: number;
   readonly y: number;
   readonly over: boolean;
@@ -57,7 +58,7 @@ function meetingsOf(
         // A rope's own stretches meet at every point of it.
         if (a === b && Math.floor(y) < Math.floor(x) + 2) continue;
         const above = over(a, x, b, y);
-        if (above !== null) out.push({ a, b, x, y, over: above });
+        if (above !== null) out.push({ a, b, lines: [s, t], x, y, over: above });
       }
     }
   return out;
@@ -117,12 +118,12 @@ interface Placed {
   readonly over: boolean;
 }
 
-const placed = ({ lines, meets }: Picture): Placed[] =>
-  meets.map(({ a, b, x, y, over }) => ({
+const placed = ({ meets }: Picture): Placed[] =>
+  meets.map(({ a, b, lines: [s, t], x, y, over }) => ({
     a,
     b,
-    u: partAt(need(lines[a], "the line of a rope"), x),
-    v: partAt(need(lines[b], "the line of a rope"), y),
+    u: partAt(s, x),
+    v: partAt(t, y),
     over,
   }));
 

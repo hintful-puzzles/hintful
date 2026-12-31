@@ -217,8 +217,14 @@ describe("the order ropes are painted in", () => {
       ],
       "111",
     );
-    expect(layered(pictureOf(three, pixel, null), 0)).toEqual(
-      [2, 1, 0].map((rope) => ({ rope, from: 0, to: Infinity })),
+    const picture = pictureOf(three, pixel, null);
+    expect(layered(picture, 0)).toEqual(
+      [2, 1, 0].map((rope) => ({
+        rope,
+        line: picture.lines[rope],
+        from: 0,
+        to: Infinity,
+      })),
     );
   });
 
@@ -241,13 +247,12 @@ describe("the order ropes are painted in", () => {
   /** How far the cut ends of `pieces` come from the middle of the ropes over
    * them, drawn 10 pixels wide and kept 6 clear: the least and the most of
    * their nearest points. */
-  const clearOf = ({ lines }: Picture, pieces: readonly Piece[]): number[] =>
-    pieces.flatMap(({ rope, starts, ends }) =>
+  const clearOf = (pieces: readonly Piece[]): number[] =>
+    pieces.flatMap(({ line, starts, ends }) =>
       [starts, ends].flatMap((under, k) => {
         if (under === undefined) return [];
-        const [line, other] = [rope, under.rope].map((r) => lines[r] as Point[]);
-        const { rest } = endAt({ line, under, other, before: k === 1, gap: 6 }, 10);
-        const near = stretch(other, under.along - 24, under.along + 24);
+        const { rest } = endAt({ line, under, before: k === 1, gap: 6 }, 10);
+        const near = stretch(under.line, under.along - 24, under.along + 24);
         return [Math.sqrt(Math.min(...rest.map((p) => lineDist2(p, near))))];
       }),
     );
@@ -266,7 +271,7 @@ describe("the order ropes are painted in", () => {
       "00101",
     );
     const picture = pictureOf(spot, pixel, null);
-    const clear = clearOf(picture, layered(picture, 0));
+    const clear = clearOf(layered(picture, 0));
     expect(clear.length).toBeGreaterThan(1);
     for (const d of clear) expect(d).toBeCloseTo(6, 0);
   });

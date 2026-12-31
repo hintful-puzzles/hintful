@@ -6,7 +6,7 @@
  */
 
 import { distance } from "../../board/plane.ts";
-import { need, needAt } from "../../contract/need.ts";
+import { needAt } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { spreadApart } from "./apart.ts";
 import {
@@ -81,9 +81,9 @@ const meeting = ({ lines }: Tangle, line: Line, p: Point, q: Point): number[] =>
 /** How far from its peg an end is tried as a bend, in the bends' grid. */
 const NUDGES = [0, 1, -1, 2, -2, 3, -3];
 
-/** Takes the last end of `line`, rope `a`, off its peg, to be a bend beside
- * it: the nearest place where its last stretch crosses what it did. */
-function lift(t: Tangle, a: number, line: Line): void {
+/** Takes the last end of `line` off its peg, to be a bend beside it: the
+ * nearest place where its last stretch crosses what it did. */
+function lift(t: Tangle, line: Line): void {
   const n = line.pts.length;
   const [next, peg] = [line.pts[n - 2], line.pts[n - 1]];
   // Its last stretch, but where the one before it is the rope's own too.
@@ -91,7 +91,9 @@ function lift(t: Tangle, a: number, line: Line): void {
   const met = (p: Point) => meeting(t, line, next, p).filter((q) => q !== own);
   const was = met(peg);
   const places = NUDGES.flatMap((dy) =>
-    NUDGES.map((dx) => bendPoint(a, { x: peg.x + dx / GRAIN, y: peg.y + dy / GRAIN })),
+    NUDGES.map((dx) =>
+      bendPoint(line.rope, { x: peg.x + dx / GRAIN, y: peg.y + dy / GRAIN }),
+    ),
   ).filter((p) => !line.pts.some((q) => q.x === p.x && q.y === p.y));
   const at = places.find((p) => met(p).join() === was.join()) ?? places[0];
   const id = line.ids[n - 2];
@@ -104,17 +106,17 @@ function lift(t: Tangle, a: number, line: Line): void {
 /** `board`, opened, with a rope's end laid at its new socket and no rope
  * pulled straight yet: its stretch over everything, from a bend where it was. */
 function laid(board: HookedBoard, { rope: a, end, to }: EndMove): Tangle | Refusal {
-  if (board.ropes[a] === null) return "off";
-  if (takenSockets(board)[to] !== false) return "occupied";
   const t = opened(board);
-  const line = need(t.lines[a], "the line of a rope");
+  const line = t.lines[a];
+  if (line === null) return "off";
+  if (takenSockets(board)[to] !== false) return "occupied";
   const turn = () => {
     if (end === 1) return;
     line.pts.reverse();
     line.ids.reverse();
   };
   turn();
-  lift(t, a, line);
+  lift(t, line);
   const [from, goal] = [line.pts[line.pts.length - 1], pegPoint(board.sockets, to)];
   const id = t.next++;
   for (const q of meeting(t, line, from, goal)) setOver(t, id, q, true);

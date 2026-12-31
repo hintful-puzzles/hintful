@@ -17,6 +17,7 @@ import type { Picture } from "./picture.ts";
  * far, in pixels. */
 export interface Piece {
   readonly rope: number;
+  readonly line: readonly Point[];
   readonly from: number;
   readonly to: number;
   /** The crossing it is cut short at, at its `from` or its `to`: it lies over
@@ -25,11 +26,12 @@ export interface Piece {
   readonly ends?: Under;
 }
 
-/** Where a rope goes under another: how far along it, and how far along the
- * other, `rope`. */
+/** Where a rope goes under another: how far along it, and the other, its line
+ * and how far along that. */
 export interface Under {
   readonly at: number;
   readonly rope: number;
+  readonly line: readonly Point[];
   readonly along: number;
 }
 
@@ -37,6 +39,7 @@ export interface Under {
  * peg the rope runs over or off it, the two of one passing alike. */
 interface Place {
   readonly rope: number;
+  readonly line: readonly Point[];
   readonly at: number;
   readonly spot?: string;
 }
@@ -137,6 +140,14 @@ function within(line: readonly Point[], p: Point, r: number): [number, number][]
   return out;
 }
 
+/** The place `x` of rope `rope`'s `line`, a point's index and the way to the
+ * next. */
+const placeOn = (rope: number, line: readonly Point[], x: number): Place => ({
+  rope,
+  line,
+  at: lengthTo(line, x),
+});
+
 /** Each rope that runs within `pegR` of another's peg as if it crossed
  * the peg's rope there: as where it crosses that rope nearest the peg, and over
  * it where it crosses it nowhere. */
@@ -146,13 +157,12 @@ function oversAtPegs(
   pegR: number,
 ): Over[] {
   const pegs = lines.flatMap((l, rope) =>
-    l === null ? [] : [0, l.length - 1].map((x) => ({ rope, x, at: l[x] })),
+    l === null ? [] : [0, l.length - 1].map((x) => ({ rope, own: l, x, at: l[x] })),
   );
   return pegs.flatMap((peg) =>
     lines.flatMap((line, rope): Over[] => {
       if (line === null || rope === peg.rope) return [];
-      const own = need(lines[peg.rope], "the line of a rope");
-      const pegged = { rope: peg.rope, at: lengthTo(own, peg.x) };
+      const pegged = placeOn(peg.rope, peg.own, peg.x);
       const met = crossings.flatMap(({ top, low }) => {
         if (top.rope === rope && low.rope === peg.rope)
           return [{ over: true, at: top.at }];
@@ -165,7 +175,7 @@ function oversAtPegs(
         const [nearest] = met.sort((p, q) => off(p) - off(q));
         const spot = `${peg.rope} ${peg.x} ${from}`;
         return [from, to].map((at): Over => {
-          const passes = { rope, at, spot };
+          const passes = { rope, line, at, spot };
           return nearest?.over === false
             ? { top: pegged, low: passes }
             : { top: passes, low: pegged };
@@ -179,17 +189,13 @@ function oversAtPegs(
  * pegs it ends in, which a rope within `pegR` of one touches. */
 export function layered(picture: Picture, pegR: number): Piece[] {
   const { lines, meets } = picture;
-  const along = (rope: number, x: number) => ({
-    rope,
-    at: lengthTo(need(lines[rope], "the line of a rope"), x),
-  });
-  const crossings = meets.map(({ a, b, x, y, over }): Over => {
-    const [p, q] = [along(a, x), along(b, y)];
+  const crossings = meets.map(({ a, b, lines: [s, t], x, y, over }): Over => {
+    const [p, q] = [placeOn(a, s, x), placeOn(b, t, y)];
     return over ? { top: p, low: q } : { top: q, low: p };
   });
   const overs = [...crossings, ...oversAtPegs(picture, crossings, pegR)];
-  let pieces: Piece[] = lines.flatMap((l, rope) =>
-    l === null ? [] : [{ rope, from: 0, to: Infinity }],
+  let pieces: Piece[] = lines.flatMap((line, rope) =>
+    line === null ? [] : [{ rope, line, from: 0, to: Infinity }],
   );
   for (;;) {
     const { order, ring } = sorted(pieces, overs);
@@ -199,7 +205,7 @@ export function layered(picture: Picture, pegR: number): Piece[] {
     const { piece, over, under, by } = cut;
     // Under the covering rope's middle, which hides the lower half's end.
     const at = over.at < under.at ? under.at : under.at + 1e-6;
-    const edge = { at: under.at, rope: by.rope, along: by.at };
+    const edge = { at: under.at, rope: by.rope, line: by.line, along: by.at };
     const [before, after] = [
       { ...piece, to: at, ends: undefined },
       { ...piece, from: at, starts: undefined },
@@ -229,13 +235,12 @@ export function stretch(line: readonly Point[], from: number, to: number): Point
   return out;
 }
 
-/** The end of a rope cut where it goes under another: its line and the
- * other's, whether the end comes before the crossing along the line or after,
- * and how far from the middle of the rope over it that one's edge is. */
+/** The end of a rope cut where it goes under another: its line, whether the
+ * end comes before the crossing along it or after, and how far from the
+ * middle of the rope over it that one's edge is. */
 export interface CutEnd {
   readonly line: readonly Point[];
   readonly under: Under;
-  readonly other: readonly Point[];
   readonly before: boolean;
   readonly gap: number;
 }
@@ -245,7 +250,7 @@ export interface CutEnd {
  * other's edge, and the outline of the rest, from there up to that edge as it
  * runs, bends and all. */
 export function endAt(
-  { line, under, other, before, gap }: CutEnd,
+  { line, under, before, gap }: CutEnd,
   wide: number,
 ): { readonly body: number; readonly rest: readonly Point[] } {
   const back = before ? -1 : 1;
@@ -254,7 +259,7 @@ export function endAt(
     : stretch(line, under.at, Infinity);
   // The covering rope, near the crossing alone.
   const near = 4 * gap;
-  const cover = stretch(other, under.along - near, under.along + near);
+  const cover = stretch(under.line, under.along - near, under.along + near);
   /** The point `far` before the crossing, `off` to the side of the middle. */
   const place = (far: number, off: number): Point => {
     let left = far;

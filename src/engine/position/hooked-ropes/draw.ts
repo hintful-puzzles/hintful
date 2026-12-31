@@ -229,18 +229,15 @@ const widthAt = (width: number, size: number): number =>
 /** The end of `piece` cut at `under`, `null` where it is whole there, on ropes
  * drawn `width` wide. */
 function cutEnd(
-  { lines, sizes }: Picture,
+  { sizes }: Picture,
   width: number,
-  { rope, starts, ends }: Piece,
+  { line, starts, ends }: Piece,
   before: boolean,
 ): CutEnd | null {
   const under = before ? ends : starts;
   if (under === undefined) return null;
-  const [line, other] = [rope, under.rope].map((r) =>
-    need(lines[r], "the line of a rope"),
-  );
   const gap = widthAt(width, sizes[under.rope]) / 2 + EDGE;
-  return { line, under, other, before, gap };
+  return { line, under, before, gap };
 }
 
 /** A piece of a rope: its edge, then its body, each as far as the edge of a
@@ -251,8 +248,7 @@ function paintPiece(
   width: number,
   piece: Piece,
 ): void {
-  const { rope, from, to } = piece;
-  const line = need(picture.lines[rope], "the line of a rope");
+  const { rope, line, from, to } = piece;
   const wide = widthAt(width, picture.sizes[rope]);
   const head = cutEnd(picture, width, piece, false);
   const tail = cutEnd(picture, width, piece, true);
@@ -285,9 +281,8 @@ function paintRopes(
   // As far from a peg's middle as a rope's edge still touches it.
   const reach = pegR + width / 2 + EDGE;
   for (const piece of layered(picture, reach)) {
-    const { rope, from, to } = piece;
+    const { rope, line, from, to } = piece;
     paintPiece(dr, picture, width, piece);
-    const line = need(picture.lines[rope], "the line of a rope");
     for (const end of [0, 1] as const) {
       const pegged = end === 0 ? from === 0 : to === Infinity;
       if (pegged && (pulled?.rope !== rope || pulled.end !== end))
@@ -466,7 +461,7 @@ export function redrawRopes<P extends Layers, B, M>(
   paintRopes(dr, scene, picture, pulled);
   if (pulled !== null) {
     const at = endOf(
-      need(picture.lines[pulled.rope], "the line of a rope"),
+      need(picture.lines[pulled.rope], "the line of the rope a drag holds"),
       pulled.end,
     );
     paintPeg(dr, scene.task, pegR, at, pulled.rope, pulled.end);

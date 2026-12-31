@@ -7,12 +7,11 @@
  */
 
 import { between } from "../../board/plane.ts";
-import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { bendPoint } from "./board.ts";
 import { crossedAt } from "./geometry.ts";
 import { MOST_ROOM, roomFor, type Weave, weaveOf } from "./readable.ts";
-import { pairOf, shift, type Tangle } from "./sweep.ts";
+import { type Line, pairOf, shift, type Tangle } from "./sweep.ts";
 
 /** How far a bend is moved at a time, in holes, and in how many directions. */
 const STEPS = [0.12, 0.25, 0.4];
@@ -29,33 +28,33 @@ interface Met extends Weave {
 }
 
 interface Stretch {
-  readonly rope: number;
+  readonly line: Line;
   readonly segment: number;
 }
 
-/** Where segment `i` of rope `a` crosses the ropes of `lines` that `among`
- * says, itself never. */
+/** Where segment `i` of `line` crosses the ropes of `lines` that `among` says,
+ * itself never. */
 function crossingsAlong(
   { lines, over }: Tangle,
-  a: number,
+  line: Line,
   i: number,
-  among: (b: number) => boolean,
+  among: (other: Line) => boolean,
 ): Met[] {
-  const { pts, ids } = need(lines[a], "the line of a rope");
+  const { rope: a, pts, ids } = line;
   const [p, q] = [pts[i], pts[i + 1]];
   const out: Met[] = [];
-  for (const [b, r] of lines.entries()) {
-    if (r === null || b === a || !among(b)) continue;
+  for (const r of lines) {
+    if (r === null || r === line || !among(r)) continue;
     for (let j = 0; j + 1 < r.pts.length; j++) {
       const f = crossedAt(p, q, r.pts[j], r.pts[j + 1]);
       if (f === null) continue;
       const by = [
-        { rope: a, segment: i },
-        { rope: b, segment: j },
+        { line, segment: i },
+        { line: r, segment: j },
       ] as const;
       const [mine, theirs] = [
         [a, p, q],
-        [b, r.pts[j], r.pts[j + 1]],
+        [r.rope, r.pts[j], r.pts[j + 1]],
       ] as const;
       const above = over.get(pairOf(ids[i], r.ids[j])) === ids[i] < r.ids[j];
       const [top, low] = above ? [mine, theirs] : [theirs, mine];
@@ -68,7 +67,8 @@ function crossingsAlong(
 /** Every crossing of two ropes of `t`. */
 const allCrossings = (t: Tangle): Met[] =>
   t.lines.flatMap(
-    (l, a) => l?.ids.flatMap((_, i) => crossingsAlong(t, a, i, (b) => b > a)) ?? [],
+    (l) =>
+      l?.ids.flatMap((_, i) => crossingsAlong(t, l, i, (r) => r.rope > l.rope)) ?? [],
   );
 
 /** How piled up `p` and `q` are: how much nearer than {@link roomFor} them. */
@@ -91,21 +91,17 @@ function piled(some: readonly Met[], rest: readonly Met[]): number {
 
 /** The bends beside the crossings `all` piled up, of which one is a rope's in
  * `stirred`. */
-function bendsBy(
-  { lines }: Tangle,
-  all: readonly Met[],
-  stirred: ReadonlySet<number>,
-): [number, number][] {
-  const found = new Map<string, [number, number]>();
+function bendsBy(all: readonly Met[], stirred: ReadonlySet<number>): [Line, number][] {
+  const found = new Map<string, [Line, number]>();
   for (const [i, p] of all.entries())
     for (let j = i + 1; j < all.length; j++) {
       if (pile(p, all[j]) === 0) continue;
       const by = [...p.by, ...all[j].by];
-      if (!by.some(({ rope }) => stirred.has(rope))) continue;
-      for (const { rope, segment } of by)
+      if (!by.some(({ line }) => stirred.has(line.rope))) continue;
+      for (const { line, segment } of by)
         for (const k of [segment, segment + 1])
-          if (k > 0 && k < need(lines[rope], "the line of a rope").pts.length - 1)
-            found.set(`${rope} ${k}`, [rope, k]);
+          if (k > 0 && k < line.pts.length - 1)
+            found.set(`${line.rope} ${k}`, [line, k]);
     }
   return [...found.values()];
 }
@@ -113,36 +109,36 @@ function bendsBy(
 /** Moves the one bend that spreads the crossings piled up most; gives whether
  * any does. */
 function spreadOnce(t: Tangle, stirred: ReadonlySet<number>): boolean {
-  const tries: { rope: number; k: number; to: Point; less: number }[] = [];
+  const tries: { line: Line; k: number; to: Point; less: number }[] = [];
   const all = allCrossings(t);
-  for (const [rope, k] of bendsBy(t, all, stirred)) {
-    const { pts } = need(t.lines[rope], "the line of a rope");
+  for (const [line, k] of bendsBy(all, stirred)) {
+    const { pts } = line;
     // Only the two stretches that meet at the bend move with it.
     const moves = (s: Stretch) =>
-      s.rope === rope && (s.segment === k - 1 || s.segment === k);
+      s.line === line && (s.segment === k - 1 || s.segment === k);
     const rest = all.filter(({ by }) => !by.some(moves));
     const much = () =>
       piled(
-        [k - 1, k].flatMap((i) => crossingsAlong(t, rope, i, () => true)),
+        [k - 1, k].flatMap((i) => crossingsAlong(t, line, i, () => true)),
         rest,
       );
     const [from, now] = [pts[k], much()];
     for (const step of STEPS)
       for (let way = 0; way < DIRECTIONS; way++) {
         const turn = (2 * Math.PI * way) / DIRECTIONS;
-        const to = bendPoint(rope, {
+        const to = bendPoint(line.rope, {
           x: from.x + step * Math.cos(turn),
           y: from.y + step * Math.sin(turn),
         });
         pts[k] = to;
         // Of two that spread them alike, the shorter way.
         const less = now - much() - step / 20;
-        if (less > WORTHWHILE) tries.push({ rope, k, to, less });
+        if (less > WORTHWHILE) tries.push({ line, k, to, less });
       }
     pts[k] = from;
   }
   tries.sort((p, q) => q.less - p.less);
-  return tries.some(({ rope, k, to }) => shift(t, rope, k, to) === null);
+  return tries.some(({ line, k, to }) => shift(t, line, k, to) === null);
 }
 
 /** Moves bends of `t`, at rest, until the crossings piled up by the ropes

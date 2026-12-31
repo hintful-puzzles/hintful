@@ -21,13 +21,14 @@
  */
 
 import { between, distance, turn } from "../../board/plane.ts";
-import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { crossedAt } from "./geometry.ts";
 
-/** A rope as it is being worked on: its points, peg to peg, and a number for
- * each segment, its own on the board. */
+/** A rope in play as it is being worked on: its number on the board, its
+ * points, peg to peg, and a number for each segment, its own on the board.
+ * What works on a rope is given this, and changes it in place. */
 export interface Line {
+  readonly rope: number;
   pts: Point[];
   ids: number[];
 }
@@ -86,7 +87,7 @@ interface Part {
 
 /** A strand of a rope in the triangle, from side to side or to its end. */
 interface Strand {
-  readonly rope: number;
+  readonly line: Line;
   readonly parts: Part[];
   /** Where it crosses the triangle's sides: which, and with which segment. */
   readonly met: { readonly side: number; readonly id: number }[];
@@ -96,7 +97,7 @@ interface Strand {
 /** The triangle a step takes a stretch of rope across, with what the
  * stretch lies along before and after. */
 interface Step {
-  readonly rope: number;
+  readonly line: Line;
   /** The first of the segments the step takes away. */
   readonly at: number;
   readonly corners: readonly [Point, Point, Point];
@@ -182,11 +183,11 @@ function sidesCrossed(
   return met.length < 2 ? met : met.sort((x, y) => x.t - y.t);
 }
 
-/** The strands of the walk along `pts` in the triangle. `corner` is the
+/** The strands in the triangle of the walk along `pts`, of `line`. `corner` is the
  * corner it starts at, a rope running on from the stretch itself, or -1
  * where it starts at a peg, as it ends. */
 function strandsAlong(
-  rope: number,
+  line: Line,
   pts: readonly Point[],
   ids: readonly number[],
   corners: Step["corners"],
@@ -195,7 +196,7 @@ function strandsAlong(
 ): Strand[] {
   const out: Strand[] = [];
   const opened = (pegged: boolean): Strand => {
-    const strand = { rope, parts: [], met: [], pegged };
+    const strand = { line, parts: [], met: [], pegged };
     out.push(strand);
     return strand;
   };
@@ -223,28 +224,28 @@ function strandsAlong(
 /** Every strand in `step`'s triangle but the stretch itself. */
 function strandsIn(
   { lines }: Tangle,
-  { rope, at, corners, straightens }: Step,
+  { line: moved, at, corners, straightens }: Step,
 ): Strand[] {
   const out: Strand[] = [];
   const span = spanOf(corners);
-  for (const [r, line] of lines.entries()) {
+  for (const line of lines) {
     if (line === null) continue;
     const { pts, ids } = line;
-    if (r !== rope) {
-      out.push(...strandsAlong(r, pts, ids, corners, span, -1));
+    if (line !== moved) {
+      out.push(...strandsAlong(line, pts, ids, corners, span, -1));
       continue;
     }
     const after = at + (straightens ? 2 : 1);
     out.push(
       ...strandsAlong(
-        r,
+        line,
         pts.slice(0, at + 1).reverse(),
         ids.slice(0, at).reverse(),
         corners,
         span,
         0,
       ),
-      ...strandsAlong(r, pts.slice(after), ids.slice(after), corners, span, 2),
+      ...strandsAlong(line, pts.slice(after), ids.slice(after), corners, span, 2),
     );
   }
   return out;
@@ -267,7 +268,7 @@ function overWithin(t: Tangle, x: Strand, y: Strand): boolean {
  * its bend of that index, or if it runs straight there, between the ends of
  * that segment, at a point of it. */
 export interface Held {
-  readonly by: readonly number[];
+  readonly by: readonly Line[];
   readonly at:
     | { readonly peg: Point }
     | { readonly bend: number }
@@ -298,18 +299,19 @@ interface Passed {
  * `null` where it does not, or what holds it: a hook, where it lies over at
  * one place and under at another, or the peg of a rope it lies under. */
 function liesBefore(t: Tangle, step: Step, strand: Strand): boolean | null | Held {
-  const line = need(t.lines[step.rope], "the line of a rope");
   const orders = strand.met
     .filter(({ side }) => (side === 2) !== step.straightens)
-    .map(({ side, id }) => liesOver(t, line.ids[step.at + (side === 1 ? 1 : 0)], id));
+    .map(({ side, id }) =>
+      liesOver(t, step.line.ids[step.at + (side === 1 ? 1 : 0)], id),
+    );
   if (orders.length === 0) return null;
   const [above] = orders;
   if (orders.includes(!above))
     return {
-      by: [strand.rope],
-      at: strand.rope === step.rope ? null : hookedAt(strand),
+      by: [strand.line],
+      at: strand.line === step.line ? null : hookedAt(strand),
     };
-  if (!above && strand.pegged) return { by: [strand.rope], at: { peg: pegOf(strand) } };
+  if (!above && strand.pegged) return { by: [strand.line], at: { peg: pegOf(strand) } };
   return above;
 }
 
@@ -339,7 +341,7 @@ function passing(t: Tangle, step: Step): Passed[] | Held {
     else return above;
   }
   const between = (strand: Strand, other: Passed): Held => ({
-    by: [strand.rope, other.strand.rope],
+    by: [strand.line, other.strand.line],
     at: null,
   });
   for (const { strand, above } of known) {
@@ -363,7 +365,7 @@ function take(t: Tangle, step: Step, tried = false): Held | null {
   const past = passing(t, step);
   if (!Array.isArray(past)) return past;
   if (tried) return null;
-  const { pts, ids } = need(t.lines[step.rope], "the line of a rope");
+  const { pts, ids } = step.line;
   const [gone, made] = step.straightens ? [2, 1] : [1, 2];
   const fresh = Array.from({ length: made }, () => t.next++);
   const old = ids.slice(step.at, step.at + gone);
@@ -380,17 +382,17 @@ function take(t: Tangle, step: Step, tried = false): Held | null {
   return null;
 }
 
-/** Straightens rope `rope` at its bend `at` (its point of that index), or
- * says what holds it there. */
+/** Straightens `line` at its bend `at` (its point of that index), or says
+ * what holds it there. */
 export function straighten(
   t: Tangle,
-  rope: number,
+  line: Line,
   at: number,
   tried = false,
 ): Held | null {
-  const { pts } = need(t.lines[rope], "the line of a rope");
+  const { pts } = line;
   const corners = [pts[at - 1], pts[at], pts[at + 1]] as const;
-  return take(t, { rope, at: at - 1, corners, straightens: true }, tried);
+  return take(t, { line, at: at - 1, corners, straightens: true }, tried);
 }
 
 /** How near a bend may be put to another point of its rope: on it, the two
@@ -403,16 +405,15 @@ const noPlace = ({ last }: Tangle, pts: readonly Point[], to: Point, but: number
   Math.min(to.x, to.y, last.x - to.x, last.y - to.y) < -0.49 ||
   pts.some((p, i) => i !== but && distance(p, to) < APART);
 
-/** Moves the bend `at` of rope `rope` to `to`, or says what holds it: itself
- * where it can have no bend there. */
-export function shift(t: Tangle, rope: number, at: number, to: Point): Held | null {
-  const line = need(t.lines[rope], "the line of a rope");
-  if (noPlace(t, line.pts, to, at)) return { by: [rope], at: null };
+/** Moves the bend `at` of `line` to `to`, or says what holds it: itself where
+ * it can have no bend there. */
+export function shift(t: Tangle, line: Line, at: number, to: Point): Held | null {
+  if (noPlace(t, line.pts, to, at)) return { by: [line], at: null };
   const was = { pts: [...line.pts], ids: [...line.ids] };
   const corners = [line.pts[at], to, line.pts[at + 1]] as const;
   t.undo = [];
   const held =
-    take(t, { rope, at, corners, straightens: false }) ?? straighten(t, rope, at);
+    take(t, { line, at, corners, straightens: false }) ?? straighten(t, line, at);
   if (held !== null) {
     line.pts = was.pts;
     line.ids = was.ids;
@@ -424,10 +425,10 @@ export function shift(t: Tangle, rope: number, at: number, to: Point): Held | nu
   return held;
 }
 
-/** Puts a bend at `to`, a point of segment `segment` of rope `rope`. */
-export function bend(t: Tangle, rope: number, segment: number, to: Point): boolean {
-  const { pts } = need(t.lines[rope], "the line of a rope");
+/** Puts a bend at `to`, a point of segment `segment` of `line`. */
+export function bend(t: Tangle, line: Line, segment: number, to: Point): boolean {
+  const { pts } = line;
   if (noPlace(t, pts, to, -1)) return false;
   const corners = [pts[segment], to, pts[segment + 1]] as const;
-  return take(t, { rope, at: segment, corners, straightens: false }) === null;
+  return take(t, { line, at: segment, corners, straightens: false }) === null;
 }
