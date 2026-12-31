@@ -2,7 +2,8 @@
  * The front page: an intro, then the whole catalog, as a map or as a dense list
  * of `catalog-card` rows, narrowed by a search box, an `All / Favorites /
  * In progress` filter and, for the list, a row of family chips, which the map's
- * countries say already. Which of the two is kept as the player's.
+ * countries say already. Which of the two is kept as the player's, and so is
+ * the order of the list: an order hides no game.
  * What a search finds is a list in either.
  *
  * **One content axis.** The intro and the list share one column and one left
@@ -31,12 +32,13 @@ import {
 import { familiesOffered, searchResults } from "../puzzle/main/catalog-search.ts";
 import { puzzlePageUrl } from "../routing.ts";
 import {
+  cardsBy,
   isCardInProgress,
   isFavoriteCard,
   openedFrom,
   setFavoriteCard,
 } from "../store/cards.ts";
-import type { CatalogView } from "../store/db.ts";
+import type { CatalogOrder, CatalogView } from "../store/db.ts";
 import { settings } from "../store/settings.ts";
 import { cssNative, cssWATweaks } from "../utils/css.ts";
 import { ScrollAnimationController } from "../utils/scroll-animation-controller.ts";
@@ -66,6 +68,12 @@ const FILTERS: { id: CatalogFilter; label: string }[] = [
 const VIEWS: { id: CatalogView; label: string }[] = [
   { id: "map", label: "Map" },
   { id: "list", label: "List" },
+];
+
+const ORDERS: { id: CatalogOrder; label: string }[] = [
+  { id: "name", label: "Name" },
+  { id: "newest", label: "Newest first" },
+  { id: "played", label: "Recently played" },
 ];
 
 @customElement("home-screen")
@@ -211,11 +219,20 @@ export class HomeScreen extends SignalWatcher(Screen) {
     return settings.catalogView === "map" ? null : this.family;
   }
 
+  /** Whether the list is in the player's order. A search ranks what it finds
+   * by how well it matches, and the map has places and no order. */
+  private get ordered(): boolean {
+    return settings.catalogView === "list" && !this.search.trim();
+  }
+
   /** The puzzles left in by the filter and the search box, and on the list by
-   * the family. */
-  private get listedIds(): readonly string[] {
+   * the family, or `null` until their order is known: drawn before, the rows
+   * would jump. */
+  private get listedIds(): readonly string[] | null {
     const family = this.narrowedTo;
-    const filtered = this.visibleIds.filter((puzzleId) => {
+    const all = this.ordered ? cardsBy(settings.catalogOrder) : this.visibleIds;
+    if (all === null) return null;
+    const filtered = all.filter((puzzleId) => {
       switch (this.filter) {
         case "favorites":
           if (!isFavoriteCard(puzzleId)) return false;
@@ -260,6 +277,19 @@ export class HomeScreen extends SignalWatcher(Screen) {
     `;
   }
 
+  private renderOrder() {
+    return html`
+      <label part="order">
+        Sort by
+        <select @change=${this.handleOrderChange}>${ORDERS.map(
+          ({ id, label }) => html`
+            <option value=${id} .selected=${settings.catalogOrder === id}>${label}</option>
+          `,
+        )}</select>
+      </label>
+    `;
+  }
+
   private renderCatalog() {
     const listed = this.listedIds;
     const map = settings.catalogView === "map";
@@ -291,6 +321,7 @@ export class HomeScreen extends SignalWatcher(Screen) {
             )}
           </div>
           ${this.renderViews()}
+          ${this.viewKnown && this.ordered ? this.renderOrder() : null}
           ${
             families.length > 0
               ? html`<div part="families" role="group" aria-label="Family">
@@ -310,8 +341,8 @@ export class HomeScreen extends SignalWatcher(Screen) {
           }
         </div>
 
-        ${listed.length === 0 ? html`<p part="empty">${this.emptyMessage}</p>` : null}
-        ${this.viewKnown ? this.renderPuzzles(listed) : null}
+        ${listed?.length === 0 ? html`<p part="empty">${this.emptyMessage}</p>` : null}
+        ${this.viewKnown && listed !== null ? this.renderPuzzles(listed) : null}
       </section>
     `;
   }
@@ -376,6 +407,12 @@ export class HomeScreen extends SignalWatcher(Screen) {
         ?.querySelector<HTMLInputElement>('[part="search"] input')
         ?.focus();
     }
+  }
+
+  private handleOrderChange({ target }: Event) {
+    if (!(target instanceof HTMLSelectElement)) return;
+    const chosen = ORDERS.find(({ id }) => id === target.value);
+    if (chosen) settings.catalogOrder = chosen.id;
   }
 
   private handleSearchInput(event: Event) {

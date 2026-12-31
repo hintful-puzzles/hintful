@@ -6,6 +6,7 @@ catalog:
   description: Switch-flipping puzzle
   objective: Set each switch up or down so that every lamp is lit.
   collection: own
+  added: 2026-12-29
 help:
   rules: |-
     Set every switch up or down so that **every lamp is lit**.

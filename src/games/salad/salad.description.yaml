@@ -9,6 +9,7 @@ catalog:
   description: Pseudo-Latin square puzzle
   objective: Place each character once per row and column, leaving some empty.
   collection: unreleased
+  added: 2025-12-22
   similar: ABC End View, Nanbaboru (ナンバーボール), Number Ball
 help:
   rules: |-

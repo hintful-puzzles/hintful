@@ -6,6 +6,7 @@ catalog:
   description: Rotational sliding block puzzle
   objective: Rotate the tiles around themselves to arrange them into order.
   collection: original
+  added: 2025-05-09
 help:
   rules: |-
     Rotate square sections of the grid to arrange the squares into

@@ -7,6 +7,7 @@ catalog:
   description: Pattern puzzle
   objective: Fill in the pattern in the grid, given only the lengths of runs of black squares.
   collection: original
+  added: 2025-05-09
   similar: Picross®, Hanjie
 help:
   rules: |-

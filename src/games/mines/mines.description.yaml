@@ -7,6 +7,7 @@ catalog:
   description: Mine-finding puzzle
   objective: Find all the mines without treading on any of them.
   collection: original
+  added: 2025-05-09
 help:
   rules: |-
     Try to expose every square in the grid that is not one of the hidden

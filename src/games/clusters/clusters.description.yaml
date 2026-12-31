@@ -6,6 +6,7 @@ catalog:
   description: Two-piece cluster puzzle
   objective: Fill the grid with clusters of blocks and discs, with every dead end given.
   collection: unreleased
+  added: 2025-12-22
   similar: Kurasuta (クラスター)
 help:
   rules: |-

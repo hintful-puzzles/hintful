@@ -7,6 +7,7 @@ catalog:
   description: Tube-sorting puzzle
   objective: Pour balls between tubes until each tube holds one color.
   collection: own
+  added: 2026-11-18
   similar: Water Sort, Color Sort
 help:
   rules: |-

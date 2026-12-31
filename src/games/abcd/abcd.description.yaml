@@ -6,6 +6,7 @@ catalog:
   description: Letter placement puzzle
   objective: Place letters according to the numbers. Identical letters cannot touch.
   collection: unreleased
+  added: 2025-12-22
   similar: ABC-Kombi
 help:
   rules: |-

@@ -6,6 +6,7 @@ catalog:
   description: Rope-untangling puzzle
   objective: Move the ends of hooked ropes between holes until every rope can be taken out, or is in its own two sockets.
   collection: own
+  added: 2026-12-21
 help:
   rules: |-
     Ropes run between pegs in a board of holes, hooked round each other. A

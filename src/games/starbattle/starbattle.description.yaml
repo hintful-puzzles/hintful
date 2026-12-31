@@ -9,6 +9,7 @@ catalog:
     Place stars so that every row, column and region holds the same number and
     no two touch.
   collection: own
+  added: 2026-10-13
   similar: Queens, Two Not Touch
 help:
   rules: |-

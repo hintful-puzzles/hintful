@@ -7,6 +7,7 @@ catalog:
   description: Tile inversion puzzle
   objective: Flip groups of squares to light them all up at once.
   collection: original
+  added: 2025-05-09
 help:
   rules: |-
     Light up every square: an unlit square holds a {{pair:0}} and a lit one

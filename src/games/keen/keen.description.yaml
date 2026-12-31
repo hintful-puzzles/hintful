@@ -7,6 +7,7 @@ catalog:
   description: Arithmetic Latin square puzzle
   objective: Complete the latin square in accordance with the arithmetic clues.
   collection: original
+  added: 2025-05-09
   similar: KenKen®, Mathdoku
 help:
   rules: |-

@@ -7,6 +7,7 @@ catalog:
   description: Polyomino puzzle
   objective: Mark every square with the area of its containing region.
   collection: original
+  added: 2025-05-09
   similar: Fillomino
 help:
   rules: |-

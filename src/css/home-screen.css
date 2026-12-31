@@ -167,6 +167,26 @@ footer > * {
   }
 }
 
+[part="order"] {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-font-size-body);
+
+  select {
+    min-height: var(--app-tap-min);
+    padding-inline: 0.5rem;
+    border: 1px solid var(--app-color-control-border);
+    border-radius: var(--app-radius-control);
+    background-color: var(--app-color-ground);
+    color: var(--app-color-text);
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
 /*
  * The family chips: a line of their own under the search and the filters, and
  * wrapping rather than scrolling sideways, so every family stays in view on a
@@ -232,7 +252,7 @@ footer > * {
  * than clips), so the binding constraint here is the arithmetic, not the row.
  *
  * Rows fill **left to right** (the default `row` flow), which is what a reader
- * of an alphabetical list expects — a column-flowing masonry would make "the
+ * of a sorted list expects — a column-flowing masonry would make "the
  * one after Keen" mean "scroll back to the top of the next column".
  */
 [part="list"] {

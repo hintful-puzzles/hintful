@@ -8,9 +8,9 @@ arrive often, and in a list by name nothing says which they are.
 
 ## What Changes
 
-- The home screen's List gains a selector of its order: by name, as now, and
-  newest first, with any other order that earns its place (design.md).
-- Each game's `catalog:` block says when the game was added.
+- The home screen's List gains a selector of its order: by name, as now,
+  newest first, or recently played.
+- The `catalog:` block of each game with a card says when the game was added.
 
 ## Capabilities
 

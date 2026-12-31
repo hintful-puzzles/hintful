@@ -7,6 +7,7 @@ catalog:
   description: Puck-sliding puzzle
   objective: Slide the pucks against walls and each other until the marked one stops on its target.
   collection: own
+  added: 2026-12-26
   similar: Ricochet Robots, Inertia
 help:
   rules: |-

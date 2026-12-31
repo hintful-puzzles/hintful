@@ -6,6 +6,7 @@ catalog:
   description: Hexagonal shading puzzle
   objective: Shade cells in the hexagonal grid, each one supported from below.
   collection: unreleased
+  added: 2025-12-22
   similar: Tawamurenga
 help:
   rules: |-

@@ -7,6 +7,7 @@ catalog:
   description: Sliding block puzzle
   objective: Slide the tiles around to arrange them into order.
   collection: original
+  added: 2025-05-09
   similar: (classic sliding tile puzzle)
 help:
   rules: |-

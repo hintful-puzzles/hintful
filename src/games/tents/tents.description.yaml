@@ -81,6 +81,7 @@ catalog:
   description: Tent-placing puzzle
   objective: Place a tent next to each tree.
   collection: original
+  added: 2025-05-09
 produces: shading
 sizes:
   w: { min: 4 }

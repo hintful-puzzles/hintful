@@ -9,6 +9,7 @@ catalog:
     Fill the squares with digits so each run adds up to its number, with no
     digit twice in a run.
   collection: own
+  added: 2027-01-01
 help:
   rules: |-
     Fill every square that is not a wall with a digit from 1 to 9.

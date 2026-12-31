@@ -10,6 +10,7 @@ import {
 } from "../puzzle/main/layout.ts";
 import { liveQuerySignal } from "../utils/signals.ts";
 import {
+  type CatalogOrder,
   type CatalogView,
   COMMON_SETTINGS_ID,
   type CommonSettings,
@@ -269,6 +270,9 @@ class Settings {
   @commonSetting<CatalogView>({ default: "map" })
   declare catalogView: CatalogView;
 
+  @commonSetting<CatalogOrder>({ default: "name" })
+  declare catalogOrder: CatalogOrder;
+
   @commonSetting({ default: true })
   declare showMouseButtonToggle: boolean;
 
@@ -507,6 +511,18 @@ class Settings {
         }),
       );
     },
+  );
+
+  /** Reactive: {@link recentlyPlayed}, and `null` until it is read. Settings
+   * that cannot be read are of no puzzle played, so a reader that waits for
+   * this does not wait for ever. */
+  get playedOrder(): readonly PuzzleId[] | null {
+    return this._playedOrder.get();
+  }
+
+  private readonly _playedOrder = liveQuerySignal<readonly PuzzleId[] | null>(
+    null,
+    () => this.recentlyPlayed().catch(() => []),
   );
 
   /** The puzzles played here, the most recently played first. */

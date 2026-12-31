@@ -52,6 +52,7 @@ catalog:
   description: Weighted shading puzzle
   objective: Shade squares so each row and column adds up to its number.
   collection: own
+  added: 2026-11-22
 produces: shading
 sizes:
   # Past 9 one sampled answer in hundreds is a board, and Normal's line

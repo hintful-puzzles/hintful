@@ -7,6 +7,7 @@ catalog:
   description: Loop-drawing puzzle
   objective: Draw a single closed loop, given clues about number of adjacent edges.
   collection: original
+  added: 2025-05-09
   ruleset:
     name: Numbers
     rule: Every clue is a number, of the edges around it that are in the loop.

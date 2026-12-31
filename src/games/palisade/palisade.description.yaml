@@ -7,6 +7,7 @@ catalog:
   description: Grid-division puzzle
   objective: Divide the grid into equal-sized areas in accordance with the clues.
   collection: original
+  added: 2025-05-09
   similar: Five Cells
 help:
   rules: |-

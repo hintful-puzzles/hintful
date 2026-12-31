@@ -6,6 +6,7 @@ catalog:
   description: Square-connecting puzzle
   objective: Connect the squares into a path following the arrows.
   collection: original
+  added: 2025-05-09
   similar: Arrow Path, Arrows, Pfeilpfad
 help:
   rules: |-

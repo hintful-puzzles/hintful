@@ -12,6 +12,7 @@ const card = (name: string, more: Partial<PuzzleData> = {}): PuzzleData => ({
   description: `${name} puzzle`,
   objective: "Play.",
   collection: "original",
+  added: "2026-01-01",
   family: "lines",
   ...more,
 });
@@ -29,6 +30,16 @@ const catalog: Catalog = {
   straight: card("Straight", { aliases: ["Rod"], ruleset: plain, similar: "Lines" }),
 };
 const ask = new CatalogLookups(catalog);
+
+it("lists the card added last first, and those of one day by name", () => {
+  const days = new CatalogLookups({
+    a: card("Old", { added: "2025-12-31" }),
+    b: card("Zinc", { added: "2026-02-01" }),
+    c: card("Amber", { added: "2026-02-01" }),
+    d: card("Middle", { added: "2026-01-31" }),
+  });
+  expect(days.newestCardIds).toEqual(["c", "b", "d", "a"]);
+});
 
 describe("a game listed as a ruleset of another", () => {
   it("is a puzzle of its own, under the other's card", () => {

@@ -9,6 +9,7 @@ catalog:
     Shade a sea that is all joined, leaving round each number an island of that
     many squares.
   collection: own
+  added: 2027-01-01
 help:
   rules: |-
     Shade some squares as sea, and leave the rest clear as islands.

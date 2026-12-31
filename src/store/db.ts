@@ -10,6 +10,7 @@ import type { ControlsSide, ShapeLayout } from "../puzzle/main/layout.ts";
 
 // Settings shared by all puzzles
 export type CatalogView = "map" | "list";
+export type CatalogOrder = "name" | "newest" | "played";
 
 export interface CommonSettings {
   // App level settings
@@ -21,6 +22,8 @@ export interface CommonSettings {
   favoritePuzzles?: PuzzleId[];
   /** How the home screen shows the catalog. */
   catalogView?: CatalogView;
+  /** What the home screen's list is sorted by. */
+  catalogOrder?: CatalogOrder;
 
   // Preferences shared between all puzzles
   puzzlePreferences?: ConfigValues;
@@ -82,8 +85,9 @@ export interface PuzzleSettings {
 
   /**
    * When this game was last played, in milliseconds since the epoch: a visit
-   * on which a board had a move on it. It orders the quick-switch's recently
-   * played games (owner, 2026-11-09), and is never shown or counted.
+   * on which a board had a move on it. It orders the recently played games of
+   * the quick-switch (owner, 2026-11-09) and of the home screen's list, and is
+   * never shown or counted.
    */
   lastPlayed?: number;
 

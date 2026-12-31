@@ -7,6 +7,7 @@ catalog:
   description: Light-bulb placing puzzle
   objective: Place bulbs to light up all the squares.
   collection: original
+  added: 2025-05-09
   similar: Akari
 help:
   rules: |-

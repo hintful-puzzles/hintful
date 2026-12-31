@@ -7,6 +7,7 @@ catalog:
   description: Path-finding railway track puzzle
   objective: Fill in the railway track according to the clues.
   collection: original
+  added: 2025-05-09
 help:
   rules: |-
     Complete the track from A to B so that the rows and

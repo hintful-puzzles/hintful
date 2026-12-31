@@ -8,6 +8,7 @@ catalog:
   description: Group theory puzzle
   objective: Complete the unfinished Cayley table of a group.
   collection: original
+  added: 2026-07-20
 help:
   rules: |-
     Fill the grid with the letters along its top and left. With row *a*,

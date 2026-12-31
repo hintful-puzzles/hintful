@@ -7,6 +7,7 @@ catalog:
   description: Loop-drawing puzzle
   objective: Draw a single closed loop, given clues about corner and straight squares.
   collection: original
+  added: 2025-05-09
   similar: Masyu
 help:
   rules: |-

@@ -56,6 +56,15 @@ export class CatalogLookups {
       .sort((a, b) => this.nameOf(a).localeCompare(this.nameOf(b), "en"));
   }
 
+  /** The cards, the one added last first, and those of one day by name. A
+   * ruleset listed under a card later does not move it: the card is not new. */
+  get newestCardIds(): readonly string[] {
+    const added = (id: string): string => this.cardData(id)?.added ?? "";
+    return this.cardIds.toSorted((a, b) =>
+      added(a) === added(b) ? 0 : added(a) < added(b) ? 1 : -1,
+    );
+  }
+
   /** What the card game `id` is under says of it, or `null` for an id the
    * catalog does not know. */
   readonly cardData = (id: string): PuzzleData | null => {

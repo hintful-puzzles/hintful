@@ -7,6 +7,7 @@ catalog:
   description: Sliding block puzzle
   objective: Slide the blocks to let the key block out.
   collection: original
+  added: 2026-07-30
   similar: Klotski
 help:
   rules: |-

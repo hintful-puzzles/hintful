@@ -7,6 +7,7 @@ catalog:
   description: Boat-placing puzzle
   objective: Find the fleet in the grid.
   collection: unreleased
+  added: 2025-12-22
   similar: Battleships Solitaire, Bimaru, Marinespiel
 help:
   rules: |-

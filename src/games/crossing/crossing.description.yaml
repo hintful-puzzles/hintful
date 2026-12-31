@@ -7,6 +7,7 @@ catalog:
   description: Number crossword puzzle
   objective: Place each number from the list into the crossword.
   collection: unreleased
+  added: 2026-07-24
   similar: Nansuke, Number Skeleton
 help:
   rules: |-

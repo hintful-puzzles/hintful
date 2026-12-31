@@ -7,6 +7,7 @@ catalog:
   description: Visible-distance puzzle
   objective: Place black squares to limit the visible distance from each numbered cell.
   collection: original
+  added: 2025-05-09
   similar: Kurodoko (黒どこ), Kuromasu
 help:
   rules: |-

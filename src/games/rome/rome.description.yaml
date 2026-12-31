@@ -6,6 +6,7 @@ catalog:
   description: Arrow-placing puzzle
   objective: Fill the grid with arrows leading to a goal.
   collection: unreleased
+  added: 2025-12-22
   similar: Arrows, Roma
 help:
   rules: |-

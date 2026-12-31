@@ -7,6 +7,7 @@ catalog:
   description: Number placement puzzle
   objective: Place numbers in each area, spacing equal numbers far enough apart.
   collection: unreleased
+  added: 2026-07-28
   similar: Hakyuu, Ripple Effect, Tectonic, Suguru
 help:
   rules: |-

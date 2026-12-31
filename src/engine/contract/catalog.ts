@@ -79,6 +79,10 @@ export interface PuzzleData extends AnyEntry {
   name: string;
   description: string;
   objective: string;
+  /** The day players first had the game in this app, as `YYYY-MM-DD`: a game
+   * that came with one of the ported collections has the day the collection
+   * came, or the day it was finished if it came unfinished. */
+  added: string;
   /**
    * The one family this puzzle belongs to — what a player browses the
    * collection by ("what else is like this one?"). The compiler writes it, and

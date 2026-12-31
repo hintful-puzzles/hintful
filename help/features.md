@@ -14,8 +14,11 @@ narrow screen the map opens with the kinds alone: press one to see its puzzles
 up close, move sideways to its neighbors, and press *Whole map*, or go back, to
 see all the kinds again.
 
+The list is sorted by name. **Sort by** above it can put the newest puzzles
+first instead, or the ones you played last, and your choice is kept.
+
 The search box finds a puzzle by its name, by other names it goes by, by its
-kind, or by what you do in it. What it finds is shown as a list; empty the box, or
+kind, or by what you do in it. What it finds is shown as a list, the closest match first; empty the box, or
 press **Map**, to have the map back.
 
 ## The first time you open a puzzle {#first-open}

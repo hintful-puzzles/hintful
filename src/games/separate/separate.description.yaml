@@ -6,6 +6,7 @@ catalog:
   description: Rectangle-dividing puzzle
   objective: Partition the grid into regions containing one of each letter.
   collection: original
+  added: 2026-07-04
 help:
   rules: |-
     Draw lines along the grid edges to divide the grid into connected

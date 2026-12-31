@@ -7,6 +7,7 @@ catalog:
   description: Word-path puzzle
   objective: Divide the letters into words, each traced through letters side by side.
   collection: own
+  added: 2026-11-19
   similar: Wend
 help:
   rules: |-

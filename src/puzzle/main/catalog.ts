@@ -14,6 +14,7 @@ export const appCatalog = new CatalogLookups(catalog);
 export const {
   puzzleIds,
   cardIds,
+  newestCardIds,
   isPuzzle,
   cardOf,
   cardData,

@@ -7,6 +7,7 @@ catalog:
   description: Tower-placing Latin square puzzle
   objective: Complete the latin square of towers in accordance with the clues.
   collection: original
+  added: 2025-05-09
 help:
   rules: |-
     Fill in the grid with towers whose heights range from 1 to the grid

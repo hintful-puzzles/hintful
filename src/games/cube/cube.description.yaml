@@ -6,6 +6,7 @@ catalog:
   description: Rolling cube puzzle
   objective: Pick up all the painted squares by rolling the cube over them.
   collection: original
+  added: 2025-05-09
 help:
   rules: |-
     Roll the cube around the grid, picking up the painted squares on its

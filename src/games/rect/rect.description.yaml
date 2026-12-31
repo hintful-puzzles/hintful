@@ -7,6 +7,7 @@ catalog:
   description: Rectangles puzzle
   objective: Divide the grid into rectangles, each holding one clue and the size or shape it asks for.
   collection: original
+  added: 2025-05-09
   similar: Shikaku, Patches
 help:
   rules: |-

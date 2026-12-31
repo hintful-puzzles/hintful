@@ -7,6 +7,7 @@ catalog:
   description: Tangled-bands puzzle
   objective: Work out which lines are the same rubber band, and paint each band in a color of its own.
   collection: own
+  added: 2026-12-25
 help:
   rules: |-
     Several rubber bands are stretched round pegs, one on top of another, and

@@ -6,6 +6,7 @@ catalog:
   description: Barrel-pushing puzzle
   objective: Push all the barrels into the target squares.
   collection: original
+  added: 2026-07-21
   similar: Sokoban (倉庫番)
 help:
   rules: |-

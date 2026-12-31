@@ -6,6 +6,7 @@ catalog:
   description: Gem-collecting puzzle
   objective: Collect all the gems without running into any of the mines.
   collection: original
+  added: 2025-05-09
 help:
   rules: |-
     Slide the ball around the grid picking up the gems. Every time the

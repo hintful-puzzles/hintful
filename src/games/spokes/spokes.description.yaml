@@ -6,6 +6,7 @@ catalog:
   description: Wheel-connecting puzzle
   objective: Connect all hubs using horizontal, vertical and diagonal lines.
   collection: unreleased
+  added: 2025-12-22
 help:
   rules: |-
     Draw lines between the numbered hubs, following these rules:

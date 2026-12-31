@@ -6,7 +6,8 @@
  */
 
 import type { PuzzleId } from "../engine/contract/types.ts";
-import { cardOf, groupOf } from "../puzzle/main/catalog.ts";
+import { cardIds, cardOf, groupOf, newestCardIds } from "../puzzle/main/catalog.ts";
+import type { CatalogOrder } from "./db.ts";
 import { savedGames } from "./saved-games.ts";
 import { settings } from "./settings.ts";
 
@@ -28,6 +29,25 @@ export const isCardInProgress = (cardId: PuzzleId): boolean =>
 export function openedFrom(cardId: PuzzleId): PuzzleId {
   const seen = (id: PuzzleId): number => settings.lastSeen.get(id) ?? 0;
   return groupOf(cardId).reduce((best, id) => (seen(id) > seen(best) ? id : best));
+}
+
+/** Every card, in `order`, or `null` while what decides it is still being
+ * read. By when they were last played, those never played here follow by
+ * name. */
+export function cardsBy(order: CatalogOrder): readonly PuzzleId[] | null {
+  switch (order) {
+    case "name":
+      return cardIds;
+    case "newest":
+      return newestCardIds;
+    case "played": {
+      if (settings.playedOrder === null) return null;
+      const played = settings.playedOrder
+        .map(cardOf)
+        .filter((id) => cardIds.includes(id));
+      return [...new Set([...played, ...cardIds])];
+    }
+  }
 }
 
 /** The cards played here, the most recently played first. */

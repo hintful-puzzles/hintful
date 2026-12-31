@@ -7,6 +7,7 @@ catalog:
   description: Block-clearing puzzle
   objective: Clear the grid by removing touching groups of the same color squares.
   collection: original
+  added: 2025-05-09
   similar: Chain Shot, Clickomania, Mahki
 help:
   rules: |-

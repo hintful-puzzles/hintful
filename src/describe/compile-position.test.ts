@@ -5001,6 +5001,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       description: "A toy",
       objective: "Play.",
       collection: "own",
+      added: "2026-01-01",
     });
     const plain = { name: "Plain", rule: "As it is." };
     const listing = { collection: "own", ruleset: { of: "top", ...plain } };
@@ -5073,6 +5074,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         description: "A toy",
         objective: "Play.",
         collection: "toy",
+        added: "2026-01-01",
       },
       play: {
         gestures: { flip: { tap: "c", does: "flip it" } },

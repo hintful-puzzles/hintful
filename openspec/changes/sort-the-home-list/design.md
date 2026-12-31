@@ -10,13 +10,20 @@
   games lived under `src/native/games/` before 2026-08-02, and history has to be
   followed there.
 
-## To decide while building
+## Decided while building
 
-- **Other orders.** Recently played is the likely third: the app already keeps when
-  a game was last opened. Nothing that scores or counts play
-  (`docs/doctrine.md`, no progression features).
-- **Whether the order is kept.** The view is kept and the filters are not, because a
-  forgotten filter looks like missing games. An order hides nothing, so keeping it
-  is the default answer.
-- **What a search does with it.** A search ranks its results by how well they match;
-  that ranking should win while there is a search.
+- **A date is the day players first had the game here.** The original collection
+  has the day the app began (2025-05-09) and the unreleased one the day it was
+  merged (2025-12-22). A game that was hidden as unfinished has the day it was
+  finished: Group, Sokoban, Slide, Crossing, Seismic. Separate and every game since
+  has the day it was added.
+- **A game listed as a ruleset of another has no date.** Nothing would read it: the
+  list shows cards, and Slitherlink at the top for a new ruleset would say that
+  Slitherlink is new.
+- **Three orders: name, newest first, recently played.** The third is the
+  quick-switch's, by when a game was last played and not opened. Nothing scores or
+  counts play (`docs/doctrine.md`, no progression features).
+- **The order is kept.** The view is kept and the filters are not, because a
+  forgotten filter looks like missing games; an order hides nothing.
+- **A search ranks its results by how well they match**, so the selector is away
+  while there is one, as the family chips are.

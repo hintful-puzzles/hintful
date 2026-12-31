@@ -6,6 +6,7 @@ catalog:
   description: Set-defining puzzle
   objective: Place each set once, in accordance with the subset clues.
   collection: unreleased
+  added: 2025-12-22
   similar: Sabusettorinku (サブセットリンク)
 help:
   rules: |-

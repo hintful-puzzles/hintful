@@ -7,6 +7,7 @@ catalog:
   description: Path-finding puzzle
   objective: Place each number once to create a path.
   collection: unreleased
+  added: 2025-12-22
   similar: "Hidato®, Hidoku, King's Journey, Numbrix, Rikudo"
 help:
   callouts:
