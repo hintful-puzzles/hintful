@@ -71,15 +71,15 @@ screen cannot be undone.
 ### Requirement: The home screen shows the catalog as a map or as a list
 
 The home screen SHALL offer the catalog as a map and as a list, both under the
-same search and filters, and SHALL keep the view a player chooses. The map SHALL
+same filters, and SHALL keep the view a player chooses. The map SHALL
 have no family chips, since its countries show the families. Until
 they choose, it SHALL show the map.
 On the map each puzzle SHALL be a link in its family's country, and one the
 controls leave out SHALL be dimmed in its place.
 
-#### Scenario: A search on the map
+#### Scenario: Favorites on the map
 
-- **WHEN** a player types "sudoku" with the map shown
+- **WHEN** a player whose one favorite is Solo presses Favorites with the map shown
 - **THEN** Solo keeps its color and every other puzzle is dimmed, none moved
 
 #### Scenario: A chip was pressed on the list
@@ -87,6 +87,17 @@ controls leave out SHALL be dimmed in its place.
 - **WHEN** a player presses "Regions" beside the list and changes to the map
 - **THEN** the map shows every family's puzzles, and the list is still narrowed
   when they change back
+
+### Requirement: A search from the map is answered with a list
+
+While the search box holds text, the home screen SHALL show what it finds as a
+list, whichever view the player keeps, and SHALL show the kept view again once
+the box is empty. Choosing the map during a search SHALL empty the box.
+
+#### Scenario: A player searches from the map
+
+- **WHEN** a player types "sudoku" with the map shown, and then empties the box
+- **THEN** Solo is listed, and then the map is shown again
 
 ### Requirement: A window too narrow for the map opens it on the families alone
 
@@ -105,9 +116,9 @@ that stays in reach, SHALL show the countries again.
 - **WHEN** a player opens a puzzle from a country and goes back
 - **THEN** the map shows that country
 
-#### Scenario: A search over the countries
+#### Scenario: Favorites over the countries
 
-- **WHEN** a search leaves some of a family's puzzles and none of another's
+- **WHEN** the Favorites filter leaves some of a family's puzzles and none of another's
 - **THEN** the first country says how many, and the second is dimmed
 
 ### Requirement: The map shows what puzzles share

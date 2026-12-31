@@ -16,7 +16,9 @@ player would name.
   draws paths, and a player's phone does no layout.
 - **Places are stable.** Countries start from written places and cells from
   places their ids give, so a new game moves its neighbors a little.
-- **Dimmed, never moved.** A search or a filter dims the puzzles it leaves out,
+- **A search is answered with a list** (owner, on seeing it), since a player who
+  types a name wants the puzzle and not its place.
+- **Dimmed, never moved.** A filter dims the puzzles it leaves out,
   so a player learns where things are.
 - **No chips on the map** (owner, on seeing it): the countries say the same.
 - **A narrow window opens the map on the families' names**, and pressing one

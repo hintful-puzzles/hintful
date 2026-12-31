@@ -18,7 +18,7 @@ cards where their hand-given `family` did (measured 2026-12-31).
 - Net, Rubber Bands and Wordtrail say they produce lines, and Subsets numbers:
   each said regions.
 - The home screen shows the catalog as a map or as a list, under the same
-  search, filters and chips. The map is laid out by `npm run describe`, so a
+  filters, and answers a search with the list. The map is laid out by `npm run describe`, so a
   described game is on it.
 - `npm run describe` names each capability that a new game has made a shared one
   and the map has no word for, and a test holds that there is none.

@@ -3,7 +3,7 @@
  * and among them, paler, what the puzzles share. `npm run describe` lays it out
  * (`src/describe/catalog/map.ts`), so nothing here knows a game.
  *
- * It is another view of the home screen's list and obeys its search and filters: a
+ * It is another view of the home screen's list and obeys its filters: a
  * puzzle they leave out is dimmed in its place, never moved, so a player learns
  * where things are. A puzzle's cell is a link to it, and a pale cell shows which
  * puzzles have what it names.

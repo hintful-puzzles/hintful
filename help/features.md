@@ -15,7 +15,8 @@ up close, move sideways to its neighbors, and press *Whole map*, or go back, to
 see all the kinds again.
 
 The search box finds a puzzle by its name, by other names it goes by, by its
-kind, or by what you do in it.
+kind, or by what you do in it. What it finds is shown as a list; empty the box, or
+press **Map**, to have the map back.
 
 ## The first time you open a puzzle {#first-open}
 

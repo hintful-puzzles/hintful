@@ -3,6 +3,7 @@
  * of `catalog-card` rows, narrowed by a search box, an `All / Favorites /
  * In progress` filter and, for the list, a row of family chips, which the map's
  * countries say already. Which of the two is kept as the player's.
+ * What a search finds is a list in either.
  *
  * **One content axis.** The intro and the list share one column and one left
  * edge; the intro keeps a reading measure by *capping* its width, never by
@@ -204,7 +205,8 @@ export class HomeScreen extends SignalWatcher(Screen) {
     return cardIds;
   }
 
-  /** The family that narrows what is shown: the map shows every one. */
+  /** The family that narrows what is shown. Beside the map there is no chip to
+   * release it by, in a search from it either. */
   private get narrowedTo(): PuzzleFamily | null {
     return settings.catalogView === "map" ? null : this.family;
   }
@@ -229,6 +231,18 @@ export class HomeScreen extends SignalWatcher(Screen) {
     return searchResults(filtered, this.search);
   }
 
+  /** The view on screen. A player who types a name is after the few puzzles it
+   * finds, not after where they are. */
+  private get view(): CatalogView {
+    return this.search.trim() ? "list" : settings.catalogView;
+  }
+
+  /** Shows and keeps a view. The map has no search to show, so it ends one. */
+  private chooseView(view: CatalogView) {
+    settings.catalogView = view;
+    if (view === "map") this.search = "";
+  }
+
   private renderViews() {
     return html`
       <div part="filters" role="group" aria-label="View">
@@ -237,10 +251,8 @@ export class HomeScreen extends SignalWatcher(Screen) {
             <button
                 part="filter"
                 type="button"
-                aria-pressed=${String(this.viewKnown && settings.catalogView === id)}
-                @click=${() => {
-                  settings.catalogView = id;
-                }}
+                aria-pressed=${String(this.viewKnown && this.view === id)}
+                @click=${() => this.chooseView(id)}
             >${label}</button>
           `,
         )}
@@ -305,8 +317,7 @@ export class HomeScreen extends SignalWatcher(Screen) {
   }
 
   private renderPuzzles(listed: readonly string[]) {
-    if (settings.catalogView === "map")
-      return html`<catalog-map .listed=${listed}></catalog-map>`;
+    if (this.view === "map") return html`<catalog-map .listed=${listed}></catalog-map>`;
     return html`<div part="list">
       ${repeat(
         listed,
