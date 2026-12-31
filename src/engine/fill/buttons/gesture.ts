@@ -4,12 +4,11 @@
  */
 
 import type { HintStep } from "../../contract/game.ts";
-import type { Point, Rect } from "../../contract/types.ts";
+import type { Point } from "../../contract/types.ts";
 import { click, drag, key, type PointerAction } from "../../input/hint-gesture.ts";
 import { PENCIL_MODE_BUTTON } from "../../input/pointer.ts";
 import { verbClicks } from "../../input/target-verb.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
-import { claimBox, claimsOf } from "../claims.ts";
 import { pointOfElement, pointOfSquare } from "../edge-target.ts";
 import type { Edit } from "../edit.ts";
 import type { BornModule } from "../game.ts";
@@ -61,18 +60,8 @@ export function buttonGesture(
   // places none, so names no element of an answer on the edges.
   const aim = input.aim;
   const linked = new Set(aim !== null ? [] : marks.filter((_, i) => i % 2 === 0));
-  // A side is tied by a press on it in notes mode.
-  const tie = input.tie;
-  const ties: PointerAction[] = [];
-  for (let i = 0; tie !== null && i < (move.tie ?? []).length; i += 2)
-    ties.push(click(tie.pointAt(b, ds, (move.tie ?? [])[i])));
-  // A step that leaves a part claimed is a drag across it, where that drag
-  // makes the step's board.
-  const claim = input.claim;
-  if (claim !== null) {
-    const dragged = claimDrag(module, claim, b, ui, ds, move);
-    if (dragged !== null) return dragged;
-  }
+  const made = input.extraGesture(b, ui, ds, move);
+  if (made !== null) return made;
   const clicks = clickTargets(module, b, move, linked);
   // An arrow is dragged from its clue, a link to the clue's square beside
   // it.
@@ -94,19 +83,15 @@ export function buttonGesture(
     ),
     ...drags,
   ];
-  // In notes mode a press on a square marks a side instead (`fill/tie-notes.ts`).
-  const toggled = (of: PointerAction[]): PointerAction[] => [
-    key(PENCIL_MODE_BUTTON),
-    ...of,
-    key(PENCIL_MODE_BUTTON),
-  ];
-  if (ties.length > 0) return ui.pencilMode === true ? ties : toggled(ties);
-  return ui.pencilMode === true ? toggled(actions) : actions;
+  // In notes mode a press is an extra's, so the step is played out of it.
+  return ui.pencilMode === true
+    ? [key(PENCIL_MODE_BUTTON), ...actions, key(PENCIL_MODE_BUTTON)]
+    : actions;
 }
 
 /** The targets a step clicks: the squares it places, then the values it sets
  * that no link drag places. A value the board already holds is no click, since
- * a second would take it off (a claim's wall the hint reads as none is one).
+ * a second would take it off (a wall the hint reads as none is one).
  * The squares the secondary value rules out go first: a placement may bring
  * that value onto them (`rulesOut`), and a click after would take it off
  * again. */
@@ -156,37 +141,4 @@ function probePresses(
     now = applyMove(module, now, { probe: [c] });
   }
   return presses;
-}
-
-/** A step that leaves a part claimed is a drag across it, where that drag
- * makes the step's board; `null` where none does. */
-function claimDrag(
-  module: BornModule,
-  claim: NonNullable<FillInput<FillDrawState>["claim"]>,
-  b: FillBoard,
-  ui: FillUi,
-  ds: FillDrawState,
-  move: Edit,
-): PointerAction[] | null {
-  const set = move.set ?? [];
-  const sp = spaceOf(module, b);
-  /** Whether an edge the step sets has a square in box `r`. */
-  const touches = (r: Rect): boolean => {
-    for (let i = 0; i < set.length; i += 2)
-      for (const c of [sp.edgeEnds[2 * set[i]], sp.edgeEnds[2 * set[i] + 1]]) {
-        const [x, y] = [c % b.w, Math.floor(c / b.w)];
-        if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return true;
-      }
-    return false;
-  };
-  const after = applyMove(module, b, move);
-  const claims = claimsOf(module, after, spaceOf(module, after));
-  for (const q of new Set(claims?.owner ?? [])) {
-    if (q < 0) continue;
-    const box = claimBox(claims?.owner ?? new Int32Array(0), q, b.w);
-    if (box === null || !touches(box)) continue;
-    const dragged = claim.gesture(b, ui, ds, box, after);
-    if (dragged !== null) return dragged;
-  }
-  return null;
 }

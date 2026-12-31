@@ -13,7 +13,6 @@ import {
   RED,
   RED_BOLD,
   REGION_FILLS,
-  REGION_LINES,
   SHAPE_FILLS,
   TEAL,
 } from "../../color/colors.ts";
@@ -46,10 +45,10 @@ export const COUNT_INKS: readonly Color[] = [
  * that color, a mistake's red or the hint's blues. */
 export const PIECE_FILLS: readonly Color[] = [0, 2, 4, 8, 6].map((k) => FREE[k]);
 
-/** Whether the board draws in pencil what is no value's note: a mark, or the
- * outline of a shape held over it. */
-const pencils = (play: FillPlay): boolean =>
-  play.tie !== undefined || play.shapes !== undefined || play.pieces !== undefined;
+/** Whether the board draws in pencil what is no value's note: an extra's mark,
+ * or the outline of a shape held over it. */
+const pencils = (play: FillPlay, extras: ExtraColors): boolean =>
+  extras.penciled === true || play.shapes !== undefined || play.pieces !== undefined;
 
 /** What is laid over whole squares: each of the extras' washes, then a lit
  * item's (`lights`), where it could go. */
@@ -77,11 +76,10 @@ export function markSlots(
   const washesCursor = typed || cornered;
   const COL_HIGHLIGHT = play.wash !== undefined ? COL_WASH + 1 : COL_WASH;
   const COL_ENTRY = COL_HIGHLIGHT + 1;
-  /** On a board that keeps notes (`play.notes`), ties (`play.tie`) or
-   * penciled letters (`play.shapes`), their
-   * pencil and the pencil-mode indicator's body. */
+  /** On a board that keeps notes (`play.notes`), or draws anything else in
+   * pencil ({@link pencils}), the pencil and the pencil-mode indicator's body. */
   const notes = play.notes === true;
-  const penciled = pencils(play);
+  const penciled = pencils(play, extras);
   // A board of no numbers fills neither slot before these, so its pencil
   // takes the first of them that is free.
   const COL_PENCIL = typed ? COL_ENTRY + 1 : washesCursor ? COL_ENTRY : COL_HIGHLIGHT;
@@ -163,7 +161,7 @@ export const tintFills = (play: FillPlay): readonly Color[] =>
         : [];
 
 /** The slots of the pieces and the scores, from `COL_FINISHED`: the tints,
- * the drag, the extras' number inks (`inks` of them), strokes, stones, chains,
+ * the drag, the extras' number inks, strokes, stones, chains,
  * squares, the probe's and the check's, and a score's pegs; with the flags
  * that place them. */
 export function pieceSlots(
@@ -172,24 +170,18 @@ export function pieceSlots(
   centered: boolean,
   darkSquares: boolean,
   trap: string | null,
-  inks: number,
+  extras: ExtraColors,
 ) {
   /** The colored clues' fills (`play.colored`), or the shapes'
    * (`play.shapes`), past the finished shade. */
   const COL_TINT =
     COL_FINISHED + (play.closed === true || play.finished === true ? 1 : 0);
-  /** The claims' line colors (`play.claims`), past the fills. */
+  /** The line colors an extra tints walls in, past the fills. */
   const COL_TINT_LINE = COL_TINT + tintFills(play).length;
   /** The aim drag's color, on a board whose arrows aim at clues at centers,
    * past the slots above it uses. */
-  const colored = COL_TINT_LINE > COL_TINT;
   const aiming = centered && play.links !== undefined;
-  const COL_DRAG =
-    colored && play.claims !== undefined
-      ? COL_TINT_LINE + REGION_LINES.length
-      : colored
-        ? COL_TINT_LINE
-        : COL_TINT;
+  const COL_DRAG = COL_TINT_LINE + (extras.tintLines?.length ?? 0);
   /** A finished region holding a dark clue at a center (Galaxies' black
    * dot), past the drag's color. */
   const COL_DARK_FINISHED = COL_DRAG + 1;
@@ -201,7 +193,7 @@ export function pieceSlots(
         ? COL_DRAG + 1
         : COL_DRAG;
   /** The stroke's two colors, past those inks. */
-  const COL_STROKE = COL_NUMBER_INK + inks;
+  const COL_STROKE = COL_NUMBER_INK + (extras.numberInks?.length ?? 0);
   /** The stones' two colors (`play.stones`), past the stroke's. */
   const COL_STONE = COL_STROKE + (play.trace === undefined ? 0 : 2);
   /** Whether pieces of line take colors: by their numbers, or by the boxes
@@ -230,7 +222,6 @@ export function pieceSlots(
   return {
     COL_TINT,
     COL_TINT_LINE,
-    colored,
     aiming,
     COL_DRAG,
     COL_DARK_FINISHED,

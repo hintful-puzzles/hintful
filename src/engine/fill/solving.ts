@@ -25,10 +25,9 @@ import {
   type LadderedFillModule,
   spaceOf,
 } from "./board.ts";
-import { claimedValues } from "./claims.ts";
 import { domainMask, wideMost, wideOf } from "./domain.ts";
 import { aimedKind } from "./game-id.ts";
-import { stateOf } from "./states.ts";
+import { meantValues, partsOf, stateOf } from "./states.ts";
 
 /** The ladder's marks on the board's values and marks, copied, whether they
  * hold of the board's clues, and the ladder's rungs. A value on the board
@@ -39,10 +38,10 @@ export function marksOf(
   board: FillBoard,
 ): { marks: CellMarks; ok: boolean; entries: Ladder["entries"] } {
   const sp = spaceOf(module, board);
-  // A claim's walls are its squares' clue's, not the region's end, until it
-  // is settled: the ladder reads them as the player means them.
-  const values = claimedValues(module, board, () => sp).slice();
-  const kept = stateOf(module)?.ladder?.(module, board, values);
+  const values = meantValues(module, board).slice();
+  const kept = partsOf(module).flatMap(
+    ({ ladder }) => ladder?.(module, board, values) ?? [],
+  );
   const marks =
     module.wideDomain === true
       ? new WideCellMarks(sp, wideMost(module, sp, board.dealt), values, (c, d) =>
@@ -64,20 +63,14 @@ export function marksOf(
   board.squares?.forEach((v, c) => {
     if (v !== 0) marks.edgeCands[c] &= 1 << v;
   });
-  kept?.bound?.(marks);
-  // A side the player tied has the one meaning a tie states.
-  const tie = module.play?.tie;
-  if (tie !== undefined)
-    board.tie?.forEach((tied, e) => {
-      if (tied === 1) marks.edgeCands[e] &= 1 << tie.value;
-    });
+  for (const { bound } of kept) bound?.(marks);
   // A wide domain's marks are seeded by what they were made with.
   const ok = marks.seed(
     values,
     module.wideDomain === true ? undefined : (c) => module.domainOf(sp, board.dealt, c),
   );
   marks.marked.set(board.mark);
-  kept?.narrow?.(marks.cands);
+  for (const { narrow } of kept) narrow?.(marks.cands);
   // A square an arrow's clue sits in the middle of has nothing to aim at, so
   // the player draws none there, and it is the clue's.
   const aimed = aimedKind(module);

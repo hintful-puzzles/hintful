@@ -19,7 +19,6 @@ import {
 import type { LineDrag } from "../mechanics/line-drawing.ts";
 import type { EdgePainterName } from "../render/pieces/edge.ts";
 import type { AimDrag } from "./aim-drag.ts";
-import type { ClaimDrag } from "./claim-drag.ts";
 import type { LampsSays } from "./lamps/hint.ts";
 import type { Way } from "./list-typing.ts";
 import type { SelectShape } from "./select.ts";
@@ -201,7 +200,7 @@ export interface FillPlay {
   /** A letter that empties a cell, beside Backspace and Delete. */
   readonly erase?: string;
   /** The note the player may make across a side two squares share
-   * (`tie-notes.ts`): the mark on the edges it asserts, and the one value it says
+   * (`ties/`): the mark on the edges it asserts, and the one value it says
    * the mark holds. */
   readonly tie?: {
     readonly mark: string;
@@ -389,7 +388,7 @@ export interface FillPlay {
    * (`render/layers/tints.ts`). */
   readonly colored?: string;
   /** On a board whose closed groups are regions (`closed`), the clue kind
-   * at a cell a group is claimed for (`claims.ts`): one the walls close
+   * at a cell a group is claimed for (`claims/`): one the walls close
    * off, every edge inside it open, holding one clue of the kind. Its walls
    * are read as none until its rules hold, so it may still grow; a drag
    * draws one. */
@@ -482,9 +481,6 @@ export interface FillPlay {
  * alone keeps is in the mode's slot (`slot.ts`). */
 export interface FillUi {
   cursor: GridCursor;
-  /** On a board whose parts are claimed by a drag (`FillPlay.claims`), the
-   * drag under way, `null` where none is (`claim-drag.ts`). */
-  claim?: ClaimDrag | null;
   /** On a board whose squares are marked (`play.squares`), the press on it
    * until its release. */
   squarePress?: SquarePress | null;
@@ -551,9 +547,8 @@ export interface FillUi {
   pencilSticky?: boolean;
   pencilKeepHighlight?: boolean;
   autoPencil?: boolean;
-  /** On a board with ties (`FillPlay.tie`), the square Enter pinned in notes
-   * mode, waiting for its partner, or on a tiling with pair notes the edge
-   * Space pinned; `null` where none is. */
+  /** On a board whose notes each join two places, the one the keyboard pinned
+   * in notes mode, waiting for its partner; `null` where none is. */
   pin?: number | null;
   /** On a board that keeps notes, how its hint reads a cell with none (the
    * `hint-notes` preference). */

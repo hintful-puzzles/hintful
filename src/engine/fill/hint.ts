@@ -57,7 +57,6 @@ import { lineAt } from "./line-room.ts";
 import {
   AIM,
   ASKED_EDGE,
-  ASKED_TIE,
   CENTER,
   FACE,
   type FillAim,
@@ -73,6 +72,7 @@ import type { SequenceHighlights } from "./sequence/hint.ts";
 import { slotPoint } from "./slots.ts";
 import { capsOf, isAnswerOf, marksOf, marksSort, solveBoard } from "./solving.ts";
 import type { SpansHighlights } from "./spans/hint.ts";
+import { extraPartsOf, insideFilled } from "./states.ts";
 import { askedFaceOf, askedFacePoint, tiledPoint } from "./tessellation.ts";
 import { tilingNoteSlot } from "./tiling/notes.ts";
 import type { TurnedHighlights } from "./turning/hint.ts";
@@ -83,8 +83,9 @@ import type { TurnedHighlights } from "./turning/hint.ts";
 export interface FillTarget extends Point {
   readonly value: number;
   readonly mark?: true;
-  /** As a `tie`, the side the point is on, to be tied (`play.tie`). */
-  readonly tie?: true;
+  /** The edit's field an extra's mark is written in, on the side the point is
+   * on (`ExtraPart.asks`). */
+  readonly field?: string;
 }
 
 /** What a step of the fill walk marks. */
@@ -294,6 +295,9 @@ type FillSpec = FiringHintSpec<
   FiringFillHint
 >;
 
+/** How a step asks for a mark across a side. */
+export type AskedSides = NonNullable<FillSpec["ties"]>;
+
 export type Walked = ReturnType<FillSpec["walk"]>;
 
 /** What a mode's board changes in the walk of the ladder (`mode.ts`). */
@@ -369,7 +373,7 @@ export function fillHint(
     target: (at, n) => ({ ...at, value: n }),
     want: (t) => t.value,
     ...linkMarks(module),
-    ...tieMarks(module),
+    ...sideMarks(module),
     move: (targets, b) => fillMoveOf(module, targets, b),
     ...(module.STATED === undefined ? {} : { stated: module.STATED }),
     ...(pieces === null ? {} : { piece: (n: number) => pieces[n] }),
@@ -614,15 +618,15 @@ function boardReads(
   };
 }
 
-/** Where a claim's inside is drawn as its fill, opening it draws nothing; but
- * opening a wall the board draws, which a claim's reading takes as none, does.
+/** Where a closed group's inside is drawn as its fill, opening it draws nothing;
+ * but opening a wall the board draws, which its reading takes as none, does.
  * And a value held alone empties what else is at its squares, so ruling one of
  * those out in the same step draws nothing. A board of lines shows what they
  * settle, so no step asks a cross for it. */
 function unseenOf(module: FillHintModule): Pick<FillSpec, "unseen"> {
   const opens = module.probed?.opens;
   if (
-    (module.oneRegion === undefined || module.play?.claims === undefined) &&
+    (module.oneRegion === undefined || !insideFilled(module)) &&
     module.play?.alone === undefined &&
     module.play?.lines === undefined &&
     opens === undefined
@@ -689,29 +693,13 @@ function linkMarks(module: FillHintModule): Pick<FillSpec, "marks"> {
   };
 }
 
-/** A side a firing ties is a step of its own, placed before the step that
- * cites it, and marked by the player as a side tied (`play.tie`). */
-function tieMarks(module: FillHintModule): Pick<FillSpec, "ties"> {
-  const tie = module.play?.tie;
-  if (tie === undefined) return {};
-  return {
-    ties: {
-      value: tie.value,
-      target: (b, e) => ({
-        ...pointOfElement(spaceOf(module, b), e),
-        value: 1,
-        tie: true,
-      }),
-      isTie: (t) => t.tie === true,
-      edgeAt: (b, p) => edgeOf(module, b, p),
-      edges: (b) => b.tie?.length ?? 0,
-      held: (b, e) => b.tie?.[e] === 1,
-      ring: {
-        kind: ASKED_TIE as MarkKind<unknown>,
-        of: (t: FillTarget): Point => ({ x: t.x, y: t.y }),
-      },
-    },
-  };
+/** The mark across a side an extra has a step ask for (`ExtraPart.asks`): a
+ * step of its own, placed before the step that cites it. */
+function sideMarks(module: FillHintModule): Pick<FillSpec, "ties"> {
+  const ties = extraPartsOf(module)
+    .find((part) => part.asks)
+    ?.asks?.(module);
+  return ties === undefined ? {} : { ties };
 }
 
 /** The move that makes `targets` on `b`. */
@@ -729,19 +717,22 @@ function fillMoveOf(
     module.answerSort === "edge" ? [edgeOf(module, b, t), t.value] : cell(t);
   const beside = besideOf(module);
   const besideAt = (t: FillTarget): number => beside?.index(b, t) ?? -1;
-  const values = targets.filter((t) => t.mark !== true && t.tie !== true);
+  const values = targets.filter((t) => t.mark !== true && t.field === undefined);
   const set = values.filter((t) => besideAt(t) < 0).flatMap(element);
   const marked = values
     .filter((t) => besideAt(t) >= 0)
     .flatMap((t) => [besideAt(t), t.value]);
-  const tie = targets
-    .filter((t) => t.tie === true)
-    .flatMap((t) => [edgeOf(module, b, t), t.value]);
+  const own: Record<string, number[]> = {};
+  for (const t of targets) {
+    if (t.field === undefined) continue;
+    own[t.field] ??= [];
+    own[t.field].push(edgeOf(module, b, t), t.value);
+  }
   const mark = targets.filter((t) => t.mark === true).flatMap(cell);
   return {
     ...(set.length > 0 ? { set } : {}),
     ...(mark.length > 0 ? { mark } : {}),
-    ...(tie.length > 0 ? { tie } : {}),
+    ...own,
     ...(beside !== null && marked.length > 0 ? { [beside.field]: marked } : {}),
   };
 }

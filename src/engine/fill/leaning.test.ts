@@ -41,8 +41,9 @@ import { type FillBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { applyEdit } from "./edit.ts";
 import { fillGame } from "./game.ts";
-import { ASKED_TIE, SIDE } from "./marks.ts";
+import { SIDE } from "./marks.ts";
 import { marksOf, solveBoard } from "./solving.ts";
+import { ASKED_TIE, tieSlot } from "./ties/state.ts";
 
 const game = fillGame("leaning", leaning);
 type Board = FillBoard;
@@ -390,7 +391,7 @@ describe("a tie across a side", () => {
     send(PENCIL_MODE_BUTTON);
     const tied = () => {
       const sp = spaceOf(leaning, state);
-      return Array.from(state.tie ?? [], (v, e) => [v, e])
+      return Array.from(tieSlot.of(state), (v, e) => [v, e])
         .filter(([v]) => v === 1)
         .map(([, e]) => [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]]);
     };
@@ -454,8 +455,8 @@ describe("a tie across a side", () => {
     let cleared = marked;
     for (const move of game.mistakes?.clear?.(marked, mistakes) ?? [])
       cleared = game.executeMove(cleared, move);
-    expect(cleared.tie?.[edges[0]]).toBe(1);
-    expect(cleared.tie?.[edges[1]]).toBe(0);
+    expect(tieSlot.of(cleared)[edges[0]]).toBe(1);
+    expect(tieSlot.of(cleared)[edges[1]]).toBe(0);
   });
 
   it("is two bars across the side, red where wrong, repainted when let go", () => {
@@ -499,8 +500,9 @@ describe("a tie across a side", () => {
   });
 
   it("is kept by no board without one declared", () => {
-    expect(() => applyEdit(leaning, { ...dealt, tie: null }, { tie: [0, 1] })).toThrow(
-      /no ties/,
+    const { tie: _tie, ...play } = leaning.play;
+    expect(() => applyEdit({ ...leaning, play }, dealt, { tie: [0, 1] })).toThrow(
+      /keeps no `tie`/,
     );
   });
 });

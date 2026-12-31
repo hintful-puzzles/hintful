@@ -8,9 +8,6 @@
  * ring goes round both squares instead, numbers and all: it is empty where
  * the piece must go, and holds any other value's mark on the side between
  * them.
- *
- * A side a step asks the player to tie (`play.tie`) is ringed the same way,
- * with the tie's bars inside.
  */
 
 import type { GameDrawing } from "../../../contract/game.ts";
@@ -19,7 +16,6 @@ import { squaresOfEdge } from "../../edge-target.ts";
 import type { AskedEdge } from "../../marks.ts";
 import type { CellLayout } from "../cell-text.ts";
 import type { HintPass } from "../hint.ts";
-import { drawTieBars } from "../layers/ties.ts";
 import type { FillPalette } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 
@@ -94,7 +90,7 @@ function drawEdgeRing(
 
 /** The pill across the side at half-grid point `at`, its inside drawn by
  * `inside` about the side's middle, `long` across it. */
-function ringSide(
+export function ringSide(
   lay: CellLayout,
   hint: HintPass,
   dr: GameDrawing,
@@ -133,15 +129,9 @@ function ringSide(
 }
 
 export const edgeRings: FillSite = {
-  on: (cx) => cx.onEdges || cx.play.tie !== undefined,
+  on: (cx) => cx.onEdges,
   paint({ dr, ds, cx, lay, hint }) {
     for (const e of hint.askedEdges)
       drawEdgeRing(cx.pal, lay, hint, dr, ds.tileSize, e);
-    for (const at of hint.askedTies) {
-      const [a, z] = squaresOfEdge(at);
-      ringSide(lay, hint, dr, ds.tileSize, at, (ink, middle) =>
-        drawTieBars(dr, ds.tileSize, middle, a.y === z.y, ink),
-      );
-    }
   },
 };

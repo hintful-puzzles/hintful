@@ -7,9 +7,10 @@
  * ladder never reads it and Check & Save judges it (`tieHolds`).
  */
 
-import { type EdgeLayout, edgeAt, squareEdges } from "../board/square-edges.ts";
-import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
-import type { Point } from "../contract/types.ts";
+import { type EdgeLayout, edgeAt, squareEdges } from "../../board/square-edges.ts";
+import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
+import type { Point } from "../../contract/types.ts";
+import { click, key } from "../../input/hint-gesture.ts";
 import {
   CURSOR_SELECT,
   CURSOR_SELECT2,
@@ -22,33 +23,21 @@ import {
   PENCIL_MODE_BUTTON,
   showCursor,
   stripModifiers,
-} from "../input/pointer.ts";
-import { beginSweep, dragMarkVerbs, endSweep, sweepTo } from "../input/target-verb.ts";
-import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
-import type { Edit } from "./edit.ts";
-import type { FillUi } from "./play.ts";
-
-/** What the ties' input reads of its draw state. */
-interface Tiled {
-  readonly tileSize: number;
-}
-
-export interface TieInput<D> {
-  /** What `raw` does in the ties' own right, `"pass"` where the board's
-   * verbs take it. */
-  interpret(
-    board: FillBoard,
-    ui: FillUi,
-    ds: D,
-    p: Point,
-    raw: number,
-  ): Edit | UiUpdate | null | "pass";
-  /** A point a press marks edge `e` from, inside one of its squares. */
-  pointAt(board: FillBoard, ds: D, e: number): Point;
-}
+} from "../../input/pointer.ts";
+import {
+  beginSweep,
+  dragMarkVerbs,
+  endSweep,
+  sweepTo,
+} from "../../input/target-verb.ts";
+import { type FillBoard, spaceOf } from "../board.ts";
+import type { ButtonInput, ButtonsOn, Tiled } from "../button-extra.ts";
+import type { Edit } from "../edit.ts";
+import type { FillUi } from "../play.ts";
+import { tieSlot } from "./state.ts";
 
 const toggle = (b: FillBoard, e: number): Edit => ({
-  tie: [e, b.tie?.[e] === 1 ? 0 : 1],
+  tie: [e, tieSlot.of(b)[e] === 1 ? 0 : 1],
 });
 
 /** Enter or Space: pin the cursor's square, or tie it to the pinned one, over
@@ -74,11 +63,8 @@ function pinned(
   return UI_UPDATE;
 }
 
-/** The ties' input on a board drawn `origin(tileSize, board)` pixels in. */
-export function tieInput<D extends Tiled>(
-  module: FillModule,
-  origin: (tileSize: number, board: FillBoard) => number,
-): TieInput<D> {
+/** The sides of the squares of a board of `module`'s, by where they lie. */
+function sidesOf<D extends Tiled>({ module, origin }: ButtonsOn<D>) {
   const layout = (b: FillBoard, ds: D): EdgeLayout => ({
     tile: ds.tileSize,
     border: origin(ds.tileSize, b),
@@ -111,27 +97,51 @@ export function tieInput<D extends Tiled>(
     const q = center(b, ds, z);
     return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
   };
-  const verbs = dragMarkVerbs<FillBoard, FillUi, D, number, Edit>({
+  /** A point a press marks edge `e` from: well toward the side, from inside
+   * its first square. */
+  const pointAt = (b: FillBoard, ds: D, e: number): Point => {
+    const from = center(b, ds, squaresOf(b, e)[0]);
+    const to = middle(b, ds, e);
+    return {
+      x: Math.round(from.x + (to.x - from.x) * 0.75),
+      y: Math.round(from.y + (to.y - from.y) * 0.75),
+    };
+  };
+  return { between, aimed, middle, pointAt };
+}
+
+/** A drag's marking of every side it passes that held what the first held. */
+function tieVerbs<D extends Tiled>(
+  aimed: (b: FillBoard, ds: D, p: Point) => number | null,
+  middle: (b: FillBoard, ds: D, e: number) => Point,
+) {
+  return dragMarkVerbs<FillBoard, FillUi, D, number, Edit>({
     noun: "side",
     button: "either",
     target: aimed,
     apply: toggle,
     pointAt: middle,
     sweep: {
-      holds: (b, e) => b.tie?.[e] ?? 0,
+      holds: (b, e) => tieSlot.of(b)[e],
       within: (ds) => ds.tileSize * 0.3,
     },
   });
+}
+
+export function tieInput<D extends Tiled>(on: ButtonsOn<D>): ButtonInput<D> {
+  const { between, aimed, middle, pointAt } = sidesOf(on);
+  const verbs = tieVerbs(aimed, middle);
 
   return {
-    pointAt: (b, ds, e) => {
-      // Well toward the side, from inside its first square.
-      const from = center(b, ds, squaresOf(b, e)[0]);
-      const to = middle(b, ds, e);
-      return {
-        x: Math.round(from.x + (to.x - from.x) * 0.75),
-        y: Math.round(from.y + (to.y - from.y) * 0.75),
-      };
+    // A side is tied by a press on it in notes mode.
+    gesture(b, ui, ds, { tie = [] }) {
+      if (tie.length === 0) return null;
+      const made = tie.flatMap((e, i) =>
+        i % 2 === 0 ? [click(pointAt(b, ds, e))] : [],
+      );
+      return ui.pencilMode === true
+        ? made
+        : [key(PENCIL_MODE_BUTTON), ...made, key(PENCIL_MODE_BUTTON)];
     },
     interpret(b, ui, ds, p, raw) {
       const button = stripModifiers(raw);

@@ -3,45 +3,18 @@
  * one the walls close off, every edge inside it open, holding one clue of
  * the kind, which is what a rectangle dragged round a clue leaves. Its walls
  * stand for "these squares are the clue's", not yet for the region's end:
- * until its rules hold, they are read as none (`claimedValues`), so a claim
+ * until its rules hold, they are read as none (`claimsReading`), so a claim
  * may still grow. Nothing is stored beside the edges: the open value inside
  * is what tells a claim from a group walled off by chance.
  */
 
-import type { Rect } from "../contract/types.ts";
-import type { ClueList, GridSpace } from "../solve/describe-runtime.ts";
-import { regionsHeld, wallGroups } from "../solve/described-rules.ts";
-import type { ClueKind, FillBoard, FillModule } from "./board.ts";
-
-/** The clues of kind `kind` on board `b`. */
-const listOf = (b: FillBoard, kind: ClueKind): ClueList => b.dealt[kind] as ClueList;
-
-/**
- * Whether a rule breaks in group `G` of the values `g` on board `b`, its
- * space `sp`, read on its own: with
- * every edge it does not touch undecided, so a wall it shares with a group in
- * error is no break of its own, as a clue on a square outside it is none.
- */
-export function breaksAlone(
-  module: FillModule,
-  b: FillBoard,
-  sp: GridSpace,
-  g: ArrayLike<number>,
-  G: readonly number[],
-): boolean {
-  const inside = new Uint8Array(sp.cells.length);
-  for (const c of G) inside[c] = 1;
-  const alone = new Uint8Array(g.length);
-  for (const e of sp.edges)
-    if (inside[sp.edgeEnds[2 * e]] === 1 || inside[sp.edgeEnds[2 * e + 1]] === 1)
-      alone[e] = g[e];
-  const universes = module.deal?.universes ?? {};
-  const outside = (kind: string, k: number): boolean =>
-    universes[kind] === "cells" && inside[listOf(b, kind).at[k]] === 0;
-  return module
-    .violations(alone, sp, b.dealt, b.variations)
-    .some((v) => v.clue < 0 || !outside(v.rule.slice("clue.".length), v.clue));
-}
+import type { Rect } from "../../contract/types.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import { regionsHeld, wallGroups } from "../../solve/described-rules.ts";
+import type { ClueKind, FillBoard, FillModule } from "../board.ts";
+import { breaksAlone } from "../breaks-alone.ts";
+import { listOf, spaceOf } from "../space.ts";
+import type { ExtraReading } from "../state.ts";
 
 /** What the claims on a board are. */
 export interface Claims {
@@ -86,12 +59,8 @@ function readClaims(module: FillModule, b: FillBoard, sp: GridSpace): Claims | n
   const g = b.values;
   const { of, cells } = wallGroups(g, sp, wall);
   // A group with an edge inside it not open is no claim.
-  const shut = new Set<number>();
-  for (const e of sp.edges) {
-    const r = of[sp.edgeEnds[2 * e]];
-    if (r === of[sp.edgeEnds[2 * e + 1]] && g[e] !== none) shut.add(r);
-  }
-  const clues = new Set(listOf(b, kind).at);
+  const shut = shutGroups(g, sp, of, none);
+  const clues = new Set(listOf(b.dealt, kind).at);
   const owner = new Int32Array(sp.cells.length).fill(-1);
   const settled = new Uint8Array(sp.cells.length);
   /** Per group by its root, 1 where its walls stand. */
@@ -122,7 +91,33 @@ function readClaims(module: FillModule, b: FillBoard, sp: GridSpace): Claims | n
     else open = true;
   }
   const standing = Uint8Array.from(of, (r) => stands[r]);
-  if (!open) return { owner, settled, standing, values: g };
+  const claims = { owner, settled, standing };
+  return { ...claims, values: open ? opened(g, sp, wall, claims) : g };
+}
+
+/** The groups, by `of`'s root of each, with an edge inside not `none`. */
+function shutGroups(
+  g: Int16Array,
+  sp: GridSpace,
+  of: ArrayLike<number>,
+  none: number,
+): ReadonlySet<number> {
+  const shut = new Set<number>();
+  for (const e of sp.edges) {
+    const r = of[sp.edgeEnds[2 * e]];
+    if (r === of[sp.edgeEnds[2 * e + 1]] && g[e] !== none) shut.add(r);
+  }
+  return shut;
+}
+
+/** `g` with each wall of a claim not yet settled read as none
+ * (`Claims.values`). */
+function opened(
+  g: Int16Array,
+  sp: GridSpace,
+  wall: number,
+  { owner, settled, standing }: Omit<Claims, "values">,
+): Int16Array {
   const values = Int16Array.from(g);
   /** Whether the walls of square `c`'s group may be read as none from the
    * square `d` across: `c`'s is a claim not settled, and `d`'s is neither a
@@ -135,20 +130,16 @@ function readClaims(module: FillModule, b: FillBoard, sp: GridSpace): Claims | n
     const z = sp.edgeEnds[2 * e + 1];
     if (opens(a, z) || opens(z, a)) values[e] = 0;
   }
-  return { owner, settled, standing, values };
+  return values;
 }
 
-/** The values of board `b`, its space `space()`, with each wall of a claim
- * not yet settled read as none (`Claims.values`); the values themselves
- * where the board has no claim, read at no cost where its play states none. */
-export function claimedValues(
-  module: FillModule,
-  b: FillBoard,
-  space: () => GridSpace,
-): Int16Array {
-  if (module.play?.claims === undefined) return b.values;
-  return claimsOf(module, b, space())?.values ?? b.values;
-}
+/** A board's values with each wall of a claim not yet settled read as none
+ * (`Claims.values`). A claim's inside is its fill, which says its open edges. */
+export const claimsReading: ExtraReading = {
+  claims: (module) => module.play?.claims !== undefined,
+  meant: (module, b) => claimsOf(module, b, spaceOf(module, b))?.values ?? b.values,
+  insideFilled: true,
+};
 
 /** The box the squares of `owner` held by the claim of clue `q` span, on a
  * board `w` wide, where they fill it; `null` where they do not, or none is

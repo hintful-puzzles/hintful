@@ -41,7 +41,6 @@ import {
   paintLeadingDiagonal,
   paintSurface,
 } from "./layers/surface.ts";
-import { paintTies } from "./layers/ties.ts";
 import type { FillSetup } from "./setup.ts";
 import { paintRaised, repainted } from "./three-d.ts";
 import {
@@ -76,27 +75,36 @@ interface TilePass {
   /** The number of values, where each note has a place of its own, else 0. */
   readonly places: number;
   readonly labeled: boolean;
+  /** What the extras draw in the tiles, each with its words. */
+  readonly inTiles: FillDrawState["inTiles"];
 }
 
 /** One cell's tile: its words `t`, what the draw state marks on it, and the
  * raised values of the cells next door that reach into it, `spill`. */
 interface TileCell {
   readonly at: readonly [number, number, number];
+  /** Its index, by which the extras' words of it are read. */
+  readonly i: number;
   readonly t: TileWords;
   /** The notes the hint's step strikes from it. */
   readonly struck: number;
   readonly ringed: number;
-  readonly tied: number;
   readonly shaped: number;
   readonly joints: number;
   readonly chain: number;
   readonly spill: readonly RaisedAt[];
 }
 
+/** What the extras draw in tile `i`. */
+function paintExtras({ cx, inTiles }: TilePass, i: number, frame: TileFrame): void {
+  for (const [drawn, lane] of inTiles)
+    drawn.inTiles?.paint(lane.packed[i], cx.pal, frame);
+}
+
 /** One cell's tile, its spill painted over it in turn. */
 function drawTile(pass: TilePass, cell: TileCell): void {
   const { cx, lay, dr, ts, crossed, empty, glyph, lattice, places, labeled } = pass;
-  const { at, t, struck, ringed, tied, shaped, joints, chain, spill } = cell;
+  const { at, i, t, struck, ringed, shaped, joints, chain, spill } = cell;
   const { pal, typed, play } = cx;
   const { k: word, hk: hintWord, lk: lineWord, nk: noteWord, part } = t;
   const [x, y] = at;
@@ -153,7 +161,7 @@ function drawTile(pass: TilePass, cell: TileCell): void {
   paintNumberLayer(cx, frame, shaped);
   if (t.tk & SQUARE_NONE) paintNone(pal, frame, play.squares?.paint);
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
-  paintTies(tied, pal.COL_PENCIL, frame);
+  paintExtras(pass, i, frame);
   paintCursors(cx, frame, framed);
 
   for (const s of spill) paintRaised(cx, lay.f.top, dr, s.tile, s, glyph);
@@ -356,6 +364,33 @@ function paintCursors(cx: FillSetup, frame: TileFrame, framed: boolean): void {
     );
 }
 
+/** What every tile of board `b`'s frame is painted with. */
+function tilePassOf(
+  cx: FillSetup,
+  lay: CellLayout,
+  dr: GameDrawing,
+  ds: FillDrawState,
+  b: FillBoard,
+  shown: Pick<TilePass, "lattice" | "labeled">,
+): TilePass {
+  const cross = cx.play.cornerCrosses;
+  return {
+    cx,
+    lay,
+    dr,
+    ts: ds.tileSize,
+    crossed: cross !== undefined && b.variations.includes(cross),
+    empty: emptyIn(cx, b),
+    glyph: cx.glyphOf(b),
+    // A board that deals its notes full keeps each value's note in one place.
+    places: notesDealtFull(cx.module)
+      ? topValue(cx.module, spaceOf(cx.module, b), b.dealt)
+      : 0,
+    inTiles: ds.inTiles,
+    ...shown,
+  };
+}
+
 /** Each tile that changed, with the raised values next door over it. */
 export function paintTiles(
   cx: FillSetup,
@@ -371,18 +406,9 @@ export function paintTiles(
   },
 ): void {
   const { tiles, raisedInto, lattice, labeled } = shown;
-  const ts = ds.tileSize;
   const { w, h } = b;
   const repaint = repainted(lay.f.threeD, w, h, tiles);
-  const cross = cx.play.cornerCrosses;
-  const crossed = cross !== undefined && b.variations.includes(cross);
-  const empty = emptyIn(cx, b);
-  const glyph = cx.glyphOf(b);
-  // A board that deals its notes full keeps each value's note in one place.
-  const places = notesDealtFull(cx.module)
-    ? topValue(cx.module, spaceOf(cx.module, b), b.dealt)
-    : 0;
-  const pass = { cx, lay, dr, ts, crossed, empty, glyph, lattice, places, labeled };
+  const pass = tilePassOf(cx, lay, dr, ds, b, { lattice, labeled });
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
@@ -394,10 +420,10 @@ export function paintTiles(
       }
       drawTile(pass, {
         at: [x, y, h],
+        i,
         t,
         struck: ds.struck.struck[i],
         ringed: ds.ringedNotes.struck[i],
-        tied: ds.tied.packed[i],
         shaped: ds.shaped.packed[i],
         joints: ds.joints.packed[i],
         chain: ds.chained.packed[i],

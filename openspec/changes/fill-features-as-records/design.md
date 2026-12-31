@@ -51,6 +51,20 @@ What the rest settled, in the order they moved:
   because such a board's own input is offered a press after them and takes a
   value typed. It is given the press with where it landed worked out, so it
   needs neither the renderer nor the draw state.
+- **An extra's input on a board of buttons is the like of that**
+  (`ButtonExtra`): it is offered a press before the verbs, is given them, since
+  a click it does not want is theirs, and says the preview and the hint's
+  gesture of its own drag.
+- **An extra may have the board read otherwise than it is drawn** without
+  keeping anything on it (`ExtraReading`): the rules, the ladder and the answer
+  check all ask `meantValues`, and none knows why a wall is not one yet.
+- **A mark an extra keeps is its part's**: the field of the edit, the judge and
+  the bound on the ladder moved up from the modes' record to `BoardPart`, so
+  `applyEdit`, Check & Save and the ladder run one list. An extra's marks are
+  judged after every board's, since Clear takes them in that order.
+- **What an extra draws in the tiles has a lane of its own**
+  (`DrawnExtra.inTiles`), keyed by the extra: a tile is painted again when the
+  extra's word for it changes, and the tile's own words do not grow.
 - **The view is the engine's, the order an extra's.** The renderer and the
   input read a board drawn in whatever order an extra gives (`lines`), and an
   extra that keeps something on the board says how a view holds it.

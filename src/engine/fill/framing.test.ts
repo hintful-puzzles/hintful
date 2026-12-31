@@ -39,7 +39,8 @@ import {
   ruledValues,
   spaceOf,
 } from "./board.ts";
-import { claimsOf } from "./claims.ts";
+import { claimsOf } from "./claims/claims.ts";
+import { claimUi } from "./claims/drag.ts";
 import { type DealContext, dealContext } from "./deal/context.ts";
 import { partsOf } from "./deal/once-each.ts";
 import { oneInMended } from "./deal/one-in.ts";
@@ -991,7 +992,7 @@ describe("a part claimed by a drag", () => {
     );
     const dropped = keyed(ESCAPE);
     expect(dropped.made).toBe(UI_UPDATE);
-    expect(dropped.ui.claim).toBeNull();
+    expect(claimUi.of(dropped.ui).drag).toBeNull();
   });
 
   it("plays each hint step, a rectangle decided, as a drag across it", () => {

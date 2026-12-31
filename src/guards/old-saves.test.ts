@@ -29,7 +29,7 @@
 import { describe, expect, it } from "vitest";
 import type { Played } from "../engine/contract/played.ts";
 import { modeField } from "../engine/fill/state.ts";
-import { BOARD_STATES } from "../engine/fill/states.ts";
+import { ALL_PARTS } from "../engine/fill/states.ts";
 import { takesNotes } from "../engine/input/key-labels.ts";
 import {
   CURSOR_DOWN,
@@ -107,12 +107,13 @@ const MODE_FIELDS: Readonly<Record<string, string>> = {
   dividers: modeField("dividers"),
   order: modeField("order"),
   joins: modeField("sequence"),
+  tie: modeField("tie"),
   turned: modeField("turning"),
 };
 
 /** The modes whose own field no position names: their marks are compared
  * beside the positions, so that one is added without writing those again. */
-const APART = BOARD_STATES.map((s) => s.name).filter(
+const APART = ALL_PARTS.map((s) => s.name).filter(
   (name) => !Object.values(MODE_FIELDS).includes(modeField(name)),
 );
 
@@ -485,7 +486,7 @@ describe("a save written by an earlier build opens at the position it was saved 
         save.moves.flatMap((move) => Object.keys(move ?? {})),
       ),
     );
-    const owed = BOARD_STATES.flatMap((s) => s.fields ?? []);
+    const owed = ALL_PARTS.flatMap((s) => s.fields ?? []);
     expect(owed.filter((field) => !written.has(field))).toEqual([]);
   });
 });

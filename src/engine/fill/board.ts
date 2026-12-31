@@ -25,7 +25,6 @@ import {
 import { linesHeld, regionsHeld } from "../solve/described-rules.ts";
 import type { CompiledLadder } from "../solve/ladder-runtime.ts";
 import type { Checked } from "./check.ts";
-import { claimedValues } from "./claims.ts";
 import type { Grown } from "./deal/context.ts";
 import { elementsOf, onlyValues } from "./domain.ts";
 import { readBeside } from "./edge-alone.ts";
@@ -35,7 +34,7 @@ import { type FillPlay, isLineValue } from "./play.ts";
 import type { Probed } from "./probe.ts";
 import { listOf, spaceOf } from "./space.ts";
 import { boardSlot } from "./state.ts";
-import { partsOf, stateOf } from "./states.ts";
+import { meantValues, partsOf, stateOf } from "./states.ts";
 
 export { boardSizeOf, listOf, paramSpaceOf, type SpaceOf, spaceOf } from "./space.ts";
 
@@ -267,14 +266,13 @@ export interface FillModule {
   tourSteps?(sp: GridSpace, cl: Clues): number[][];
 }
 
-/** The board's values with each wall of a claim not yet settled read as
- * none (`claims.ts`) and each open washed cell as the secondary value, as
- * the rules and the live errors read them; the values themselves where
- * neither changes one. */
+/** The board's values as the player means them (`meantValues`) and each open
+ * washed cell as the secondary value, as the rules and the live errors read
+ * them; the values themselves where neither changes one. */
 export function washedValues(module: FillModule, board: FillBoard): Int16Array {
   const { washed } = module;
   const secondary = module.play?.secondary;
-  const values = claimedValues(module, board, () => spaceOf(module, board));
+  const values = meantValues(module, board);
   if (washed === undefined || secondary === undefined) return values;
   const sp = spaceOf(module, board);
   return Int16Array.from(values, (v, c) =>
@@ -282,9 +280,9 @@ export function washedValues(module: FillModule, board: FillBoard): Int16Array {
   );
 }
 
-/** The board's values as the rules and the live errors read them: each wall
- * of a claim not yet settled as none (`claims.ts`), each open washed cell as
- * the secondary value, and each open edge inside a closed group as none
+/** The board's values as the rules and the live errors read them: as the
+ * player means them (`meantValues`), each open washed cell as the secondary
+ * value, and each open edge inside a closed group as none
  * ({@link heldValues}). */
 export function ruledValues(module: FillModule, board: FillBoard): Int16Array {
   return (
@@ -464,10 +462,6 @@ export interface FillBoard {
    * keeps them (`play.notes`, `notes.ts`); `null` where it keeps none. The
    * ladder never reads them. */
   readonly pencil: Int32Array | null;
-  /** 1 an edge the player tied (`play.tie`, `tie-notes.ts`), by the space's own
-   * numbering; `null` on a board that keeps none. The ladder never reads
-   * them. */
-  readonly tie: Uint8Array | null;
   /** Of each clue kind the player may mark done (`play.done`, `clues-done.ts`),
    * 1 a clue they marked, by its index in the kind's list. */
   readonly done: Readonly<Record<string, Uint8Array>>;
@@ -541,7 +535,6 @@ export function newBoard(
               values[c] === 0 ? module.domainOf(sp, dealt, c) : 0,
             )
           : new Int32Array(w * h),
-    tie: module.play?.tie === undefined ? null : new Uint8Array(sp.edges.length),
     squares: module.play?.squares === undefined ? null : new Uint8Array(w * h),
     done: Object.fromEntries(
       Object.keys(module.play?.done ?? {}).map((k) => [
@@ -579,7 +572,6 @@ export function asDealt(module: FillModule, board: FillBoard): FillBoard {
     values: Int16Array.from(board.values, (v, c) => (board.fixed[c] ? v : 0)),
     mark: new Int32Array(board.mark.length).fill(-1),
     pencil: board.pencil === null ? null : new Int32Array(board.pencil.length),
-    tie: board.tie === null ? null : new Uint8Array(board.tie.length),
     squares: board.squares === null ? null : new Uint8Array(board.squares.length),
     done: Object.fromEntries(
       Object.entries(board.done).map(([kind, flags]) => [

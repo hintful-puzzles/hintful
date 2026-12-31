@@ -12,7 +12,7 @@ import {
   ruledValues,
   spaceOf,
 } from "../../board.ts";
-import { breaksAlone } from "../../claims.ts";
+import { breaksAlone } from "../../breaks-alone.ts";
 import { kindsAt } from "../../game-id.ts";
 
 /** Each board's finished cells, a board being immutable. */

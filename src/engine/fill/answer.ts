@@ -29,7 +29,6 @@ import {
   spaceOf,
   writesRows,
 } from "./board.ts";
-import { claimedValues } from "./claims.ts";
 import type { DiscPlace } from "./discs.ts";
 import type { Edit } from "./edit.ts";
 import type { BoardRecord } from "./extra.ts";
@@ -42,16 +41,15 @@ import { rowOutcome, rowsOf, wonGrid } from "./row-probe.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { isAnswerOf, solveBoard } from "./solving.ts";
 import type { MarkRecord } from "./state.ts";
-import { type ModeMarkKind, stateOf } from "./states.ts";
+import { extraPartsOf, meantValues, type OwnMarkKind, stateOf } from "./states.ts";
 import type { MarginSides } from "./value-margin.ts";
 
 /** A cell the player's board holds against the answer: its value, the mark
- * on it, or its notes, which leave the answer out; or a tie the answer does
- * not bear out, `cell` then its edge; or a mode's own mark (`state.ts`),
- * `cell` then what that says. */
+ * on it, or its notes, which leave the answer out; or a mode's or an extra's
+ * own mark (`state.ts`), `cell` then what that says. */
 export interface FillMistake {
   readonly cell: number;
-  readonly kind: CoreMarkKind | ModeMarkKind;
+  readonly kind: CoreMarkKind | OwnMarkKind;
   /** On a board of features, the slots of the cell its value or notes decide
    * against the answer, a bit a feature; absent where none does. */
   readonly slots?: number;
@@ -367,9 +365,8 @@ const value: MarkRecord<"value"> = {
   kind: "value",
   slotted: true,
   judge(module, board, answer) {
-    // A wall of a claim that may still grow is no mistake: it says whose its
-    // squares are, which an open edge inside it the answer walls says wrong.
-    const values = claimedValues(module, board, () => spaceOf(module, board));
+    // A mark that does not yet mean what it is drawn as is no mistake.
+    const values = meantValues(module, board);
     return [...answer.keys()].filter((c) => values[c] !== 0 && values[c] !== answer[c]);
   },
   clear: (_module, _board, at) => ({ set: [at, 0] }),
@@ -455,20 +452,6 @@ const note: MarkRecord<"note"> = {
         },
 };
 
-/** Each tie the answer does not bear out (`tieHolds`). */
-const tie: MarkRecord<"tie"> = {
-  kind: "tie",
-  judge(module, board, answer) {
-    const ties = board.tie;
-    if (ties === null) return [];
-    const sp = spaceOf(module, board);
-    return [...ties.keys()].filter(
-      (e) => ties[e] === 1 && module.tieHolds?.(answer, sp, board.dealt, e) === false,
-    );
-  },
-  clear: (_module, _board, at) => ({ tie: [at, 0] }),
-};
-
 /** Each square's mark the answer does not bear out, judged alone: no two
  * squares' marks exclude each other. */
 const square: MarkRecord<"square"> = {
@@ -487,17 +470,19 @@ const square: MarkRecord<"square"> = {
 };
 
 /** Every board's kinds of mark, in the order their mistakes are listed. */
-const EVERY_BOARD = [value, mark, note, tie, square] as const;
+const EVERY_BOARD = [value, mark, note, square] as const;
 
 type CoreMarkKind = (typeof EVERY_BOARD)[number]["kind"];
 
 /** The kinds of mark of a board of `module`'s: the mode's own, then every
- * board's, each replaced by the mode's of that kind where it has one. */
+ * board's, each replaced by the mode's of that kind where it has one, then the
+ * extras'. */
 function marksOfBoard(module: FillModule): readonly MarkRecord[] {
   const own = stateOf(module)?.marks ?? [];
   return [
     ...own.filter((o) => !EVERY_BOARD.some((r) => r.kind === o.kind)),
     ...EVERY_BOARD.map((r) => own.find((o) => o.kind === r.kind) ?? r),
+    ...extraPartsOf(module).flatMap((part) => part.marks ?? []),
   ];
 }
 
@@ -550,10 +535,9 @@ function clearing(
 }
 
 /** One edit, each mistaken mark cleared and each mistaken cell emptied, then
- * the moves of the marks no edit writes. Emptying an edge inside a claim ends
- * the claim, and its walls are then read as walls (`claimedValues`), which may
- * be wrong too: the cells are emptied again until none of the board's values
- * is a mistake. */
+ * the moves of the marks no edit writes. Emptying a cell may change how the
+ * others are read (`meantValues`), so that one of them is wrong too: the cells
+ * are emptied again until none of the board's values is a mistake. */
 export function clearMistakes(
   module: SearchedFillModule,
   board: FillBoard,

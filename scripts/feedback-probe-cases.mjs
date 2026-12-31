@@ -5545,14 +5545,8 @@ export const MODULES = [
       {
         within: "value",
         why: "a wall of a claim that may still grow is found a mistake",
-        find: "const values = claimedValues(module, board, () => spaceOf(module, board));",
+        find: "const values = meantValues(module, board);",
         replace: "const values = board.values;",
-      },
-      {
-        within: "tie",
-        why: "a tie the answer bears out is the one found wrong",
-        find: "module.tieHolds?.(answer, sp, board.dealt, e) === false",
-        replace: "module.tieHolds?.(answer, sp, board.dealt, e) === true",
       },
     ],
   },
@@ -5571,26 +5565,45 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/tie-notes.ts",
+    module: "src/engine/fill/ties/state.ts",
     testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
     cases: [
       {
-        within: "tieInput",
+        within: "tie",
+        why: "a tie the answer bears out is the one found wrong",
+        find: "module.tieHolds?.(answer, sp, board.dealt, e) === false",
+        replace: "module.tieHolds?.(answer, sp, board.dealt, e) === true",
+      },
+      {
+        within: "tiePart",
+        why: "the ladder starts blind to the sides the player tied",
+        find: "if (tied === 1) marks.edgeCands[e] &= only;",
+        replace: "",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/ties/input.ts",
+    testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    cases: [
+      {
+        within: "tieVerbs",
         why: "a drag begun on an open side lets go the tied ones it passes",
-        find: "holds: (b, e) => b.tie?.[e] ?? 0,",
+        find: "holds: (b, e) => tieSlot.of(b)[e],",
         replace: "holds: () => 0,",
       },
     ],
   },
 
   {
-    module: "src/engine/fill/render/layers/ties.ts",
+    module: "src/engine/fill/ties/draw.ts",
     testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
     cases: [
       {
         within: "packTies",
         why: "a wrong tie is drawn as a right one",
-        find: "const code = wrong.has(e) ? WRONG : cited.has(e) ? CITED : PLAYER;",
+        find: "const code = wrong.has(e) ? WRONG : outlined.has(e) ? CITED : PLAYER;",
         replace: "const code = PLAYER;",
       },
     ],
@@ -5722,12 +5735,6 @@ export const MODULES = [
         why: "a finished rectangle keeps the plain finished shade, not its clue's fill",
         find: "for (const c of G) out[c] = clue[held] + 1;",
         replace: "",
-      },
-      {
-        within: "clueWords",
-        why: "a claim short of its size wears no fill until it holds",
-        find: "out[c] = (out[c] & ~TINT_FILL) | (clue[owner[c]] + 1);",
-        replace: "out[c] = out[c];",
       },
     ],
   },
@@ -6006,7 +6013,7 @@ export const MODULES = [
       {
         within: "marksOf",
         why: "the hint reads a claim's walls as the region's end before it holds",
-        find: "const values = claimedValues(module, board, () => sp).slice();",
+        find: "const values = meantValues(module, board).slice();",
         replace: "const values = board.values.slice();",
       },
       {
@@ -6145,8 +6152,8 @@ export const MODULES = [
     cases: [
       {
         within: "redraw",
-        why: "a claim drag under way draws the board as it was, not as the drag would leave it",
-        find: "liveDrag(ui.claim)?.dragged === true ||",
+        why: "an extra's drag under way draws the board as it was, not as the drag would leave it",
+        find: "cx.extraDragging(ui) ||",
         replace: "false ||",
       },
       {
@@ -6263,7 +6270,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/claim-drag.ts",
+    module: "src/engine/fill/claims/drag.ts",
     testedVia: "src/engine/fill/game.ts",
     cases: [
       {
@@ -6314,7 +6321,21 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/claims.ts",
+    module: "src/engine/fill/claims/tints.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "claimTints",
+        why: "a claim short of its size wears no fill until it holds",
+        find: "out[c] = (out[c] & ~TINT_FILL) | (clue[owner[c]] + 1);",
+        replace: "out[c] = out[c];",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/breaks-alone.ts",
+    testedVia: "src/engine/fill/game.ts",
     cases: [
       {
         within: "breaksAlone",
@@ -6328,26 +6349,32 @@ export const MODULES = [
         find: "const alone = new Uint8Array(g.length);",
         replace: "const alone = Uint8Array.from(g);",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/claims/claims.ts",
+    cases: [
       {
-        within: "readClaims",
+        within: "shutGroups",
         why: "a group walled off by chance, its inside undecided, is read as a claim",
         find: "if (r === of[sp.edgeEnds[2 * e + 1]] && g[e] !== none) shut.add(r);",
         replace: "if (r === of[sp.edgeEnds[2 * e + 1]] && g[e] === wall) shut.add(r);",
       },
       {
-        within: "readClaims",
+        within: "opened",
         why: "a claim's walls read as none though its rules hold",
         find: "owner[c] >= 0 && settled[c] === 0 && owner[d] < 0 && standing[d] === 0;",
         replace: "owner[c] >= 0 && owner[d] < 0 && standing[d] === 0;",
       },
       {
-        within: "readClaims",
+        within: "opened",
         why: "a wall two claims share is read as none",
         find: "owner[c] >= 0 && settled[c] === 0 && owner[d] < 0 && standing[d] === 0;",
         replace: "owner[c] >= 0 && settled[c] === 0 && standing[d] === 0;",
       },
       {
-        within: "readClaims",
+        within: "opened",
         why: "a wall against a region that holds is read as none",
         find: "owner[c] >= 0 && settled[c] === 0 && owner[d] < 0 && standing[d] === 0;",
         replace: "owner[c] >= 0 && settled[c] === 0 && owner[d] < 0;",
@@ -6360,8 +6387,8 @@ export const MODULES = [
     cases: [
       {
         within: "statusbarOf",
-        why: "the status line leaves out the size of the box a claim drag spans",
-        find: "...(size === null ? [] : [size]),",
+        why: "the status line leaves out what an extra says there",
+        find: "...(extras?.(ui) ?? []),",
         replace: "",
       },
     ],
@@ -7555,18 +7582,6 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/solving.ts",
-    testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
-    cases: [
-      {
-        within: "marksOf",
-        why: "the ladder starts blind to the sides the player tied",
-        find: "if (tied === 1) marks.edgeCands[e] &= 1 << tie.value;",
-        replace: "",
-      },
-    ],
-  },
-  {
     module: "src/engine/solve/describe-runtime/lines.ts",
     testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
     cases: [
@@ -7579,13 +7594,13 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/render/layers/ties.ts",
+    module: "src/engine/fill/ties/draw.ts",
     testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
     cases: [
       {
         within: "packTies",
         why: "a tie a step reasons from is drawn as any other",
-        find: "cited.has(e) ? CITED : PLAYER",
+        find: "outlined.has(e) ? CITED : PLAYER",
         replace: "PLAYER",
       },
     ],

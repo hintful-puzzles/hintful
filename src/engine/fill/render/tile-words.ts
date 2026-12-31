@@ -27,7 +27,6 @@ import { labelsOf } from "./layers/part-clues.ts";
 import { joinsOf } from "./layers/piece.ts";
 import { readWallsOf } from "./layers/read-walls.ts";
 import { ruledSides } from "./layers/surface.ts";
-import { packTies } from "./layers/ties.ts";
 import { tintsOf } from "./layers/tints.ts";
 import { highlightsOf, washesOf } from "./layers/wash.ts";
 import type { FillSetup } from "./setup.ts";
@@ -118,8 +117,8 @@ interface TileWordInputs {
   readonly lineWord: Int32Array;
   readonly edgeWord: Int32Array;
   readonly hintWord: (x: number, y: number) => number;
-  /** The sides whose ties the hint reasons from. */
-  readonly citedTies: ReadonlySet<number>;
+  /** The sides the hint reasons from that are an extra's marks. */
+  readonly ownSides: ReadonlySet<number>;
   readonly breaches: ReadonlyMap<number, Breach>;
   readonly aimWord: Int32Array | null;
 }
@@ -208,7 +207,7 @@ function cursorWords(cx: FillSetup, b: FillBoard, ui: FillFrame["ui"]) {
 }
 
 /** Packs into the draw state what a frame's tiles read across cells: its
- * highlights, ties, joints and chains. Returns each cell's highlight. */
+ * highlights, the extras' words, joints and chains. Returns each cell's highlight. */
 function packFrame(
   cx: FillSetup,
   ds: FillDrawState,
@@ -221,7 +220,11 @@ function packFrame(
   highlit.forEach((k, i) => {
     ds.highlit.add(i, k);
   });
-  packTies(cx, ds.tied, shown, mistakes ?? [], words.citedTies, ui);
+  const seen = { b: shown, ui, mistakes: mistakes ?? [], outlined: words.ownSides };
+  for (const [drawn, lane] of ds.inTiles) {
+    lane.clear();
+    drawn.inTiles?.pack(lane, seen);
+  }
   if (cx.play.shapes !== undefined || cx.play.pieces !== undefined)
     packShaped(cx.module, ds.shaped, shown, ui);
   packJoints(
@@ -274,7 +277,7 @@ function tileWordsFrame(
   );
   const washes = washesOf(cx, shown, ui);
   const finished = finishedOf(cx.module, shown);
-  const tints = tintsOf(cx.module, cx.play, shown);
+  const tints = tintsOf(cx, shown);
   const readWalls = readWallsOf(cx.module, shown);
   // On a board of walls a numbered square is lifted as a given, telling the
   // clues from the rest; where every square holds a number there is nothing

@@ -15,11 +15,17 @@ import { firstProbe } from "./first-deal.ts";
 import { opensCells, probe } from "./probe.ts";
 import { writeRow } from "./row-probe.ts";
 import { boardSlot } from "./state.ts";
-import { BOARD_STATES, type ModeEdits, stateOf } from "./states.ts";
+import {
+  ALL_PARTS,
+  type ExtraEdits,
+  type ModeEdits,
+  partsOf,
+  stateOf,
+} from "./states.ts";
 
-/** An edit: every board's fields, and each mode's own, which its state
- * declares (`state.ts`). */
-export interface Edit extends ModeEdits {
+/** An edit: every board's fields, and each mode's and extra's own, which its
+ * part of the board declares (`state.ts`). */
+export interface Edit extends ModeEdits, ExtraEdits {
   /** Slots whose clue of the probed kind the move reveals (`probe.ts`). */
   readonly probe?: readonly number[];
   /** A row written and scored, a value a cell (`row-probe.ts`). */
@@ -43,8 +49,6 @@ export interface Edit extends ModeEdits {
   /** Cell, notes, ...: an open cell's notes written whole once the values
    * are set, bit `v` value `v`'s note. */
   readonly notes?: readonly number[];
-  /** Edge, 1 or 0, ...: the edge tied or let go (`play.tie`). */
-  readonly tie?: readonly number[];
   /** Square, value, ...: the player's mark on a square beside an answer on
    * the edges (`play.squares`), 0 to clear it. */
   readonly square?: readonly number[];
@@ -67,9 +71,8 @@ const PAIRED: ReadonlySet<string> = new Set([
   "aided",
   "mark",
   "notes",
-  "tie",
   "square",
-  ...BOARD_STATES.flatMap((state) => state.fields ?? []),
+  ...ALL_PARTS.flatMap((part) => part.fields ?? []),
 ]);
 
 function isEdit(move: unknown): move is Edit {
@@ -123,16 +126,17 @@ export function wholeWrites(
  * The board after `edit`: its values, then its notes, then its marks, then
  * every mark whose `while` the new values break dropped. A fixed cell, a
  * cell off the board, a mark on one, a square's mark on a board that keeps
- * none, notes on a cell holding a value or on
- * a board that keeps none, a limit on a board that keeps none, or a tie on an edge the board has not or on a
- * board that keeps none breaks the edit, which throws: an edit the engine
- * builds never does, so one that does was not built by it.
+ * none, notes on a cell holding a value or on a board that keeps none, or a
+ * field of a part the board has not breaks the edit, which throws: an edit the
+ * engine builds never does, so one that does was not built by it.
  */
 export function applyEdit(module: FillModule, board: FillBoard, edit: Edit): FillBoard {
   board = revealed(module, board, edit);
-  const state = stateOf(module);
-  for (const other of BOARD_STATES) {
-    const field = other === state ? undefined : other.fields?.find((f) => f in edit);
+  const parts = partsOf(module);
+  for (const other of ALL_PARTS) {
+    const field = parts.includes(other)
+      ? undefined
+      : other.fields?.find((f) => f in edit);
     if (field !== undefined) throw new Error(`edit: the board keeps no \`${field}\``);
   }
   const values = board.values.slice();
@@ -155,12 +159,12 @@ export function applyEdit(module: FillModule, board: FillBoard, edit: Edit): Fil
     values,
     mark,
     pencil,
-    tie: edited(board.tie, edit.tie ?? [], "keeps no ties"),
     squares: edited(board.squares, edit.square ?? [], "marks no squares"),
   };
-  if (state?.apply !== undefined) {
-    const slot = boardSlot(state.name);
-    after = slot.put(after, state.apply(module, slot.of(board), edit, after));
+  for (const { name, apply } of parts) {
+    if (apply === undefined) continue;
+    const slot = boardSlot(name);
+    after = slot.put(after, apply(module, slot.of(board), edit, after));
   }
   return edit.check === undefined ? after : checkBoard(module, after);
 }

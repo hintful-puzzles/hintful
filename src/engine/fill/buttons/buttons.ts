@@ -9,6 +9,7 @@ import { passed } from "../../board/plane.ts";
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
 import type { Point } from "../../contract/types.ts";
 import { isDigit } from "../../game-id/decimal.ts";
+import type { PointerAction } from "../../input/hint-gesture.ts";
 import {
   cursorDelta,
   endDrag,
@@ -54,7 +55,7 @@ import {
 } from "../../solve/describe-runtime.ts";
 import { type AimInput, aimDragSays, aimInput, aimRules } from "../aim-drag.ts";
 import type { FillBoard, FillModule } from "../board.ts";
-import { CLAIM_DRAG_SAYS, type ClaimInput, claimInput } from "../claim-drag.ts";
+import type { ButtonInput, Tiled } from "../button-extra.ts";
 import {
   edgeGeometry,
   edgeReach,
@@ -63,6 +64,7 @@ import {
   squaresOfEdge,
 } from "../edge-target.ts";
 import { applyEdit, type Edit } from "../edit.ts";
+import { pressedExtras } from "../extras.ts";
 import { aimedKind } from "../game-id.ts";
 import { holdsLine } from "../line-room.ts";
 import { overGround } from "../off-squares.ts";
@@ -70,7 +72,6 @@ import { type FillPlay, type FillUi, newFillUi, putOutSpot } from "../play.ts";
 import { CHECK_SAYS, probeInput } from "../probe-input.ts";
 import { type Click, clickOf } from "../square-click.ts";
 import { SQUARE_DRAG_SAYS, type SquareDragInput, squareDrag } from "../square-drag.ts";
-import { type TieInput, tieInput } from "../tie-notes.ts";
 import { cluesOf, dragLink, joining, linkable, linkEdit } from "./links.ts";
 import { clicking, elementAt, markedAt, setting, taken } from "./verbs.ts";
 
@@ -162,11 +163,6 @@ const KEY_L = [..."Ll"].map((ch) => ch.charCodeAt(0));
 const PASS = "pass";
 type Arm = Edit | UiUpdate | null | typeof PASS;
 
-/** What a fill game's input reads of its draw state. */
-export interface Tiled {
-  readonly tileSize: number;
-}
-
 /** A fill game's input: its verbs, `interpretMove`, and the edit a live drag
  * would make, which the renderer previews. */
 export interface FillInput<D> {
@@ -183,15 +179,12 @@ export interface FillInput<D> {
   pendingEdit(board: FillBoard, ui: FillUi): Edit | null;
   /** The board as the live drag would leave it, for the renderer. */
   previewed(board: FillBoard, ui: FillUi): FillBoard;
-  /** On a board whose parts are claimed by a drag (`FillPlay.claims`), its
-   * drag, `null` on any other. */
-  readonly claim: ClaimInput<D> | null;
+  /** The hint's gesture for the step `move` where an extra's own input makes
+   * it (`ButtonInput.gesture`), `null` where none does. */
+  extraGesture(b: FillBoard, ui: FillUi, ds: D, move: Edit): PointerAction[] | null;
   /** On a board whose arrows aim at clues at centers, their drag, `null` on
    * any other. */
   readonly aim: AimInput<D> | null;
-  /** On a board whose sides take a note (`FillPlay.tie`), its input, `null`
-   * on any other. */
-  readonly tie: TieInput<D> | null;
   /** The link edit joining cell `c` to the clue `q`'s cell, or parting them:
    * what a link drag between them makes. */
   linkEdit(board: FillBoard, c: number, q: number): Edit;
@@ -261,10 +254,9 @@ interface ButtonsCx<D extends Tiled> extends VerbBase<D> {
   /** A board whose rows are drawn sheared is pointed at and walked as one. */
   readonly sheared: boolean;
   readonly targetVerbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>;
-  readonly claim: ClaimInput<D> | null;
+  readonly extras: readonly ButtonInput<D>[];
   readonly aim: AimInput<D> | null;
   readonly probing: ReturnType<typeof probeInput<D>>;
-  readonly tie: TieInput<D> | null;
   readonly marking: SquareDragInput<D> | null;
 }
 
@@ -283,9 +275,14 @@ export function fillInput<D extends Tiled>(
     targetVerbs: cx.targetVerbs,
     pendingEdit: (b, ui) => pendingEdit(cx, b, ui),
     linkEdit: (b, c, q) => linkEdit(cx.play.primary, b, c, q),
-    claim: cx.claim,
+    extraGesture(b, ui, ds, move) {
+      for (const extra of cx.extras) {
+        const made = extra.gesture?.(b, ui, ds, move) ?? null;
+        if (made !== null) return made;
+      }
+      return null;
+    },
     aim: cx.aim,
-    tie: cx.tie,
     previewed: (b, ui) => previewedOf(cx, b, ui),
     interpretMove: (b, ui, ds, p, raw) => interpreted(cx, b, ui, ds, p, raw),
   };
@@ -324,10 +321,9 @@ function buttonsCx<D extends Tiled>(
     ...base,
     sheared,
     targetVerbs,
-    claim:
-      onEdges && play.claims !== undefined
-        ? claimInput<D>(module, play, targetVerbs, origin)
-        : null,
+    extras: pressedExtras(play).map((extra) =>
+      extra.input<D>({ module, play, verbs: targetVerbs, origin }),
+    ),
     aim:
       aimed === null
         ? null
@@ -339,7 +335,6 @@ function buttonsCx<D extends Tiled>(
             origin,
           ),
     probing: probeInput<D>(module, origin, gap),
-    tie: play.tie === undefined ? null : tieInput<D>(module, origin),
     marking:
       squared === null
         ? null
@@ -408,17 +403,17 @@ function buttonTargetVerbs<D extends Tiled>(
   };
 }
 
-/** What a drag on a board of buttons does: a claim, an aim, the sweep along
- * the edges, or the words of a drag over squares. */
+/** What a drag on a board of buttons does: an extra's own, an aim, the
+ * sweep along the edges, or the words of a drag over squares. */
 function dragVerbs<D extends Tiled>(
   base: VerbBase<D>,
   aimed: ReturnType<typeof aimedKind>,
   mirrored: boolean,
 ): Pick<TargetVerbs<FillBoard, FillUi, D, Point, Edit>, "drags" | "sweep"> {
   const { module, play, onEdges, squares, origin, geometry } = base;
-  // A drag that claims a part is the board's own arm, beside the verbs'
-  // clicks; it is no sweep.
-  if (onEdges && play.claims !== undefined) return { drags: CLAIM_DRAG_SAYS };
+  // An extra's own drag is beside the verbs' clicks; it is no sweep.
+  const own = pressedExtras(play).find((extra) => extra.drags !== undefined);
+  if (own !== undefined) return { drags: own.drags };
   if (!onEdges)
     return {
       drags: [
@@ -467,8 +462,9 @@ function pendingEdit<D extends Tiled>(
   b: FillBoard,
   ui: FillUi,
 ): Edit | null {
-  const { claim, aim, marking, opens, axes } = cx;
-  if (claim !== null) return claim.pending(b, ui);
+  const { extras, aim, marking, opens, axes } = cx;
+  const dragged = extras.find((extra) => extra.pending !== undefined);
+  if (dragged !== undefined) return dragged.pending?.(b, ui) ?? null;
   if (aim !== null) return aim.pending(b, ui);
   if (marking !== null) return marking.pending(b, ui);
   const drag = ui.drag;
@@ -692,6 +688,22 @@ function movesCursor(sheared: boolean, raw: number): boolean {
   );
 }
 
+/** What the first of the board's extras to take a button makes of it. */
+function offered<D extends Tiled>(
+  { extras }: ButtonsCx<D>,
+  b: FillBoard,
+  ui: FillUi,
+  ds: D,
+  p: Point,
+  raw: number,
+): Arm {
+  for (const extra of extras) {
+    const made = extra.interpret(b, ui, ds, p, raw);
+    if (made !== PASS) return made;
+  }
+  return PASS;
+}
+
 /** A button on an answer on the edges. */
 function onEdge<D extends Tiled>(
   cx: ButtonsCx<D>,
@@ -701,8 +713,10 @@ function onEdge<D extends Tiled>(
   p: Point,
   raw: number,
 ): Edit | UiUpdate | null {
-  const claimed = (cx.claim ?? cx.aim)?.interpret(b, ui, ds, p, raw) ?? "pass";
-  if (claimed !== "pass") return claimed;
+  const own = offered(cx, b, ui, ds, p, raw);
+  if (own !== PASS) return own;
+  const aimed = cx.aim?.interpret(b, ui, ds, p, raw) ?? "pass";
+  if (aimed !== "pass") return aimed;
   const marked = cx.marking?.interpret(b, ui, ds, p, raw) ?? "pass";
   if (marked !== "pass") return marked;
   return interpretTargetVerbs(cx.targetVerbs, b, ui, ds, p, raw);
@@ -736,7 +750,7 @@ function interpreted<D extends Tiled>(
   p: Point,
   raw: number,
 ): Edit | UiUpdate | null {
-  const { tie, play, geometry } = cx;
+  const { play, geometry } = cx;
   // On the edges the verbs are all of it: a drag is their sweep, and an arrow
   // with Shift or Ctrl moves the cursor as a bare one does.
   if (cx.onEdges) {
@@ -746,10 +760,8 @@ function interpreted<D extends Tiled>(
     const got = onEdge(cx, b, ui, ds, p, raw);
     return lit ? (got ?? UI_UPDATE) : got;
   }
-  // Notes mode's presses and Enter are the ties'.
-  // `null` is its answer too, a press that marks nothing and draws no line.
-  const tied = tie === null ? "pass" : tie.interpret(b, ui, ds, p, raw);
-  if (tied !== "pass") return tied;
+  const own = offered(cx, b, ui, ds, p, raw);
+  if (own !== PASS) return own;
   const button = stripModifiers(raw);
   const probed = cx.probing?.(b, ui, ds, p, raw) ?? "pass";
   if (probed !== "pass") return probed;

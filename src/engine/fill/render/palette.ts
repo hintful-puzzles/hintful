@@ -13,7 +13,6 @@ import {
   GRAY_WASH,
   GREEN,
   ORANGE_BOLD,
-  REGION_LINES,
   WHITE,
   YELLOW_WASH,
 } from "../../color/colors.ts";
@@ -222,8 +221,10 @@ export interface FillPalette {
   /** The first of the four fills a colored clue wears (`play.colored`),
    * tint `t` this one plus `t`. */
   readonly COL_TINT: number;
-  /** The first of the four line colors a claim's walls take while it may
-   * still grow (`play.claims`), line `t` this one plus `t`. */
+  /** What the board's extras color. */
+  readonly extras: ExtraColors;
+  /** The first of the line colors an extra tints walls in
+   * (`ExtraColors.tintLines`), line `t` this one plus `t`. */
   readonly COL_TINT_LINE: number;
   /** An arrow a drag under way would draw, and the ring round a clue it may
    * aim at (`aim-drag.ts`). */
@@ -347,7 +348,7 @@ function paletteContext(play: FillPlay, shape: PaletteShape): PaletteContext {
     centered,
     darkSquares,
     trap,
-    extras.numberInks?.length ?? 0,
+    extras,
   );
   return {
     ...resolved,
@@ -451,6 +452,7 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
     penciled,
     struck,
     cellWashes,
+    extras,
     COL_WASH,
     COL_HIGHLIGHT,
     COL_ENTRY,
@@ -502,10 +504,9 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
   tintFills(play).forEach((fill, k) => {
     out[COL_TINT + k] = fill;
   });
-  if (play.colored !== undefined && play.claims !== undefined)
-    REGION_LINES.forEach((line, k) => {
-      out[COL_TINT_LINE + k] = line;
-    });
+  (extras.tintLines ?? []).forEach((line, k) => {
+    out[COL_TINT_LINE + k] = line;
+  });
 }
 
 /** The colors of a square marked to hold a line and one marked to hold none:

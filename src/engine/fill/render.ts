@@ -67,7 +67,7 @@ import { centers } from "./render/sites/centers.ts";
 import { checkButton } from "./render/sites/check-button.ts";
 import { discs } from "./render/sites/discs.ts";
 import { edgeRings } from "./render/sites/edge-rings.ts";
-import { extrasBeneath, extrasOverGaps } from "./render/sites/extras.ts";
+import { extrasBeneath, extrasOverGaps, extrasRings } from "./render/sites/extras.ts";
 import { gaps } from "./render/sites/gaps.ts";
 import { hintRings } from "./render/sites/hint-rings.ts";
 import { labels } from "./render/sites/labels.ts";
@@ -148,9 +148,9 @@ export interface FillDrawState {
   /** Per cell, the player's highlight on it (`highlightsOf`), a lane the
    * tiles' key has no room for. */
   readonly highlit: OverlaySidecar;
-  /** Per cell, the ties on its sides and the pin (`ties.ts`), a lane the
-   * tiles' key has no room for. */
-  readonly tied: OverlaySidecar;
+  /** Per cell, by the extra, its word of what it draws there
+   * (`DrawnExtra.inTiles`), a lane the tiles' key has no room for. */
+  readonly inTiles: ReadonlyMap<DrawnExtra, OverlaySidecar>;
   /** Per cell, on a board of shapes, its penciled letter and the shape held
    * over it (`shaping/letters.ts`), a lane the tiles' key has no room for. */
   readonly shaped: OverlaySidecar;
@@ -272,6 +272,7 @@ const SITES: readonly FillSite[] = [
   centers,
   linkRings,
   edgeRings,
+  extrasRings,
   tally,
   recordList,
   extrasBeneath,
@@ -401,7 +402,7 @@ function wordsOf(
     (ui.stroke ?? null) !== null ? state : null,
   );
   // On the edges a value's index is an edge's, and a square's mark its own.
-  if (!cx.onEdges) addMistakes(word, edgeWord, mistakes);
+  if (!cx.onEdges) addMistakes(word, edgeWord, mistakes, cx.extras);
   else
     for (const m of mistakes)
       if (m.kind === "square" || m.kind === "letter") word[m.cell] |= MISTAKE;
@@ -421,11 +422,11 @@ function redraw(
   const flash = lossBlink(stored.flash);
   // The live errors, on the board as the drag would leave it: read on the
   // board as it is stored, where its rules hold.
-  // A drag under way, the sweep's, a claim's or an arrow's, is drawn as it
+  // A drag under way, the sweep's, an extra's or an arrow's, is drawn as it
   // would leave the board.
   const dragging =
     ui.drag?.live === true ||
-    liveDrag(ui.claim)?.dragged === true ||
+    cx.extraDragging(ui) ||
     liveDrag(ui.aim)?.dragged === true ||
     (ui.stroke ?? null) !== null;
   const previewedStored = dragging ? previewed(stored.state, ui) : stored.state;
@@ -470,7 +471,7 @@ function redraw(
     lineWord,
     edgeWord,
     hintWord: hint.hintWord,
-    citedTies: hint.citedTies,
+    ownSides: hint.ownSides,
     breaches,
     aimWord,
   });
@@ -507,15 +508,32 @@ function canvasSize(cx: FillSetup, p: FillParams, size: number): Size {
   );
 }
 
+/** The lanes of the tiles, each a word a cell the tiles' key has no room for. */
+function lanesOf(cx: FillSetup, cells: number) {
+  const lane = () => new OverlaySidecar(cells);
+  return {
+    struck: lane(),
+    ringedNotes: lane(),
+    highlit: lane(),
+    shaped: lane(),
+    joints: lane(),
+    chained: lane(),
+    inTiles: new Map(
+      cx.extras.flatMap(({ drawn }) =>
+        drawn.inTiles === undefined ? [] : [[drawn, lane()] as const],
+      ),
+    ),
+  };
+}
+
 function newFillDrawState(
   cx: FillSetup,
   b: FillBoard,
   tileSize: number,
 ): FillDrawState {
   const { module, metrics } = cx;
-  const lane = () => new OverlaySidecar(b.w * b.h);
-  const [struck, ringedNotes, highlit, tied] = [lane(), lane(), lane(), lane()];
-  const [shaped, joints, chained] = [lane(), lane(), lane()];
+  const lanes = lanesOf(cx, b.w * b.h);
+  const { inTiles, ...own } = lanes;
   return {
     tileSize: metrics.tileOf(tileSize),
     parts: partsOf(cx, b),
@@ -524,16 +542,10 @@ function newFillDrawState(
     labeled: { shown: false },
     tiles: new TileCache(b.w * b.h, {
       words: 7,
-      overlays: [struck, ringedNotes, highlit, tied, shaped, joints, chained],
+      overlays: [...Object.values(own), ...inTiles.values()],
     }),
     breaches: new Array<string | null>(b.w * b.h).fill(null),
-    struck,
-    ringedNotes,
-    highlit,
-    tied,
-    shaped,
-    joints,
-    chained,
+    ...lanes,
     clues: new TileCache(b.w + b.h),
     lists: new TileCache(b.w + b.h),
     labels: new TileCache(cx.labelStart === null ? 0 : b.w + b.h),

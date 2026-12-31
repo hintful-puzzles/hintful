@@ -32,7 +32,6 @@ import {
   AIM,
   ASKED_CELL,
   ASKED_EDGE,
-  ASKED_TIE,
   type AskedEdge,
   CENTER,
   type FillAim,
@@ -90,10 +89,9 @@ export interface HintPass {
    * it asks, whose piece its ring holds: with one ring for both, "this square"
    * points as much at the other's. Empty for a step of one value. */
   readonly askedPieces: readonly (MarkCell & { readonly value: number })[];
-  /** The sides a step asks the player to tie, at their half-grid points, and
-   * those whose ties it reasons from, by edge. */
-  readonly askedTies: readonly Point[];
-  readonly citedTies: ReadonlySet<number>;
+  /** The sides a step reasons from, by edge, where an extra's marks are drawn
+   * across them (`DrawnExtra.outlinesSides`). */
+  readonly ownSides: ReadonlySet<number>;
 }
 
 /** Whether value `v` is drawn as a piece: the player draws pictures, or it is
@@ -363,11 +361,11 @@ function markOutlinedSides(
   cx: FillSetup,
   state: FillBoard,
   marks: ReturnType<typeof stepMarks>,
-  tying: boolean,
+  own: boolean,
   hintWord: Int32Array,
 ): void {
   const { w } = state;
-  if (!tying && marksSort(cx.module, "edge"))
+  if (!own && marksSort(cx.module, "edge"))
     for (const e of marks.of("outline", SIDE)) {
       const [a, b] = squaresOfEdge(e);
       const d = dirTo(w, a.y * w + a.x, b.y * w + b.x);
@@ -613,17 +611,17 @@ export function hintPass(
   const whole = (l: FillLink): boolean => ringed.has(l.cell) && ringed.has(l.to);
   const inPill = new Set(askedLinks.filter(whole).flatMap((l) => [l.cell, l.to]));
   const unlinked = targets.filter((c) => !inPill.has(c.y * w + c.x));
-  // A side a step reasons from on a board of ties is a tie, drawn in the
-  // outline's color; elsewhere it is an edge, a line on its tiles.
-  const tying = cx.play.tie !== undefined;
-  const citedTies = new Set(
-    tying
+  // A side a step reasons from is an extra's mark, which that draws, or else
+  // an edge, a line on its tiles.
+  const own = cx.extras.some(({ drawn }) => drawn.outlinesSides === true);
+  const ownSides = new Set(
+    own
       ? marks
           .of("outline", SIDE)
           .map((p) => elementAtPoint(spaceOf(cx.module, state), p))
       : [],
   );
-  markOutlinedSides(cx, state, marks, tying, hintWord);
+  markOutlinedSides(cx, state, marks, own, hintWord);
   const stripes = marks.of("stripes", CELL).filter(onGrid);
   markLineAndPieces(cx, w, stripes, asked.askedPieces, hintWord);
   return {
@@ -637,7 +635,6 @@ export function hintPass(
     whole,
     askedAims: cx.aimClues === null ? [] : marks.of("ring", AIM),
     ...asked,
-    askedTies: tying ? marks.of("ring", ASKED_TIE) : [],
-    citedTies,
+    ownSides,
   };
 }

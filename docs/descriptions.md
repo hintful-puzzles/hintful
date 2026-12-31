@@ -645,14 +645,14 @@ function it does not have, naming it. What a description author acts on:
   finished region holding it (the `framing` fixture, Rectangles'). A kind
   `play.claims` reads a group walled round one of its clues, every edge
   inside it open, as the clue's claim, which is what a rectangle the player
-  drags leaves (`fill/claims.ts`): its walls say whose its squares are, so
+  drags leaves (`fill/claims/claims.ts`): its walls say whose its squares are, so
   until its rules hold they are no walls to the rules, the hint and Check &
   Save, and it wears its clue's colors. The open value inside is what tells
   a claim from a box walled off by chance, so nothing is saved beside the
   edges. On such a board a drag draws a rectangle in place of sweeping
   edges, clears inside one with the right button, and moves a claim's
   sides from inside it, and a press is a click on its release
-  (`fill/claim-drag.ts`, Rect's input moved whole), drawn as it would
+  (`fill/claims/drag.ts`, Rect's input moved whole), drawn as it would
   leave the board while it is under way; the hint plays a rectangle it
   decides as that drag, and asks for no step that only opens a region the
   walls close, whose inside the board already draws as its fill (the

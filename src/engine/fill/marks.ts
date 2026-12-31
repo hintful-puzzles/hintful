@@ -20,10 +20,6 @@ export const ASKED_EDGE: MarkKind<AskedEdge> = { name: "edge", key: CELL.key };
  * carries the one it asks, whose piece its ring holds. */
 export const ASKED_CELL: MarkKind<Point & { readonly value?: number }> = CELL;
 
-/** A side a step asks the player to tie (`play.tie`), at its half-grid
- * point. */
-export const ASKED_TIE: MarkKind<Point> = { name: "tie", key: CELL.key };
-
 /** A clue at a center a step reasons from, at its half-grid point. */
 export const CENTER: MarkKind<Point> = { name: "center", key: CELL.key };
 

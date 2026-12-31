@@ -35,7 +35,6 @@ export const buttons: FillMode = {
         const { x, y } = firstMiddle(module, b);
         ui.cursor = newCursor(x, y);
         withoutDrag(ui);
-        if (play.claims !== undefined) ui.claim = null;
         if (aimedKind(module) !== null) ui.aim = null;
       },
       gesture: (b, ui, ds, move, step) =>

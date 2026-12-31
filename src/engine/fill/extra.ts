@@ -9,12 +9,17 @@
 import type { GamePref, UiUpdate } from "../contract/game.ts";
 import type { Color, Point } from "../contract/types.ts";
 import { type SlotOf, uiSlot } from "../input/ui-slot.ts";
+import type { OverlaySidecar } from "../render/overlay-sidecar.ts";
 import type { TileCache } from "../render/tile-cache.ts";
+import type { FillMistake } from "./answer.ts";
 import type { FillBoard, FillModule } from "./board.ts";
+import type { ButtonExtra } from "./button-extra.ts";
 import type { FillMove } from "./notes.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import type { Carried } from "./render/carried.ts";
 import type { Beneath, FillMetrics } from "./render/geometry.ts";
+import type { TileFrame } from "./render/layers/layer.ts";
+import type { FillPalette } from "./render/palette.ts";
 import type { FillRenderModule, FillSetup } from "./render/setup.ts";
 import type { SiteFrame } from "./render/sites/site.ts";
 import type { TypedExtra } from "./typed-extra.ts";
@@ -48,6 +53,12 @@ export interface ExtraColors {
   readonly graysPlaced?: true;
   /** The washes {@link DrawnExtra.lit} lays. */
   readonly washes?: readonly CellWash[];
+  /** Whether the board has a notes mode for it, what is marked in which is
+   * drawn in pencil. */
+  readonly penciled?: true;
+  /** The line colors of the sides {@link DrawnExtra.tints} tints, one a fill
+   * of a colored clue's. */
+  readonly tintLines?: readonly Color[];
   /** Whether it draws {@link DrawnExtra.walls}, in the color of a part's. */
   readonly walls?: true;
 }
@@ -78,6 +89,17 @@ export interface ExtraPress {
 export type ExtraAnswer =
   FillMove | UiUpdate | null | "pass" | { readonly types: number };
 
+/** What an extra's words of the tiles are packed from. */
+export interface TilesSeen {
+  /** The board as the drag under way would leave it. */
+  readonly b: FillBoard;
+  readonly ui: FillUi;
+  readonly mistakes: readonly FillMistake[];
+  /** The edges a step outlines, where the extra has them for its own
+   * ({@link DrawnExtra.outlinesSides}). */
+  readonly outlined: ReadonlySet<number>;
+}
+
 /** An extra on one game's grid. */
 export interface DrawnExtra {
   /** What it draws beneath the board, where a board has at most one thing. */
@@ -101,11 +123,31 @@ export interface DrawnExtra {
   /** Lays its washes: `lay(c, k)` puts its wash `k` on square `c`, over any
    * laid there before, an earlier extra's too. */
   lit?(b: FillBoard, ui: FillUi, lay: (c: number, k: number) => void): void;
+  /** What it draws in each square's tile, over all but the cursor. */
+  readonly inTiles?: {
+    /** The kind of the player's mark drawn there, a mistaken one's drawing
+     * its own and not its square's. */
+    readonly kind: string;
+    /** Packs into the empty `into` a word a square, which its tile is painted
+     * again by. */
+    pack(into: OverlaySidecar, seen: TilesSeen): void;
+    paint(word: number, pal: FillPalette, frame: TileFrame): void;
+  };
+  /** Whether a side a step reasons from is a mark of its own, which it draws
+   * in the outline's color, and no edge's value. */
+  readonly outlinesSides?: true;
+  /** Rings what a step asks of it, over the tiles. */
+  rings?(f: SiteFrame): void;
   /** Which of its inks the number on square `c` takes, from 1, or 0. */
   inkOf?(b: FillBoard, ui: FillUi, c: number): number;
   /** The sides of square `(x, y)` it draws a wall along, as `regionWalls`
    * numbers a wall's. */
   walls?(b: FillBoard, x: number, y: number): number;
+  /** Tints squares, and the walls and open edges at them, over what the
+   * colored clues do: writes into `out`, each square's tint word
+   * (`tile-word.ts`), from `clue`, the fill of the clue each holds, -1 for
+   * none. */
+  tints?(b: FillBoard, clue: Int32Array, out: Uint32Array): void;
   /** The squares highlighted as the cursor's is, beside it. */
   chosen?(b: FillBoard, ui: FillUi): readonly number[];
   /** Whether what it chose stands apart from the cursor: the cursor's square
@@ -133,6 +175,13 @@ export interface FillExtra<D extends DrawnExtra = DrawnExtra> {
   drawn?(look: ExtraLook): D;
   /** Its input, where the board is one of numbers. */
   typed?(module: FillModule): TypedExtra;
+  /** Its input, where the board is one of buttons. */
+  readonly pressed?: ButtonExtra;
+  /** Whether a drag of its own is under way, which the board is then drawn as
+   * its release would leave it. */
+  dragging?(ui: FillUi): boolean;
+  /** What it says first in the status line, `null` while it says nothing. */
+  status?(ui: FillUi): string | null;
   /** The order it gives the board's lines, rows and columns alike: the line
    * drawn at each place. The board is drawn and pressed as its view
    * (`view.ts`). */

@@ -11,9 +11,9 @@
  * here from Rect's own input.
  */
 
-import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
-import type { Point, Rect } from "../contract/types.ts";
-import { drag, type PointerAction } from "../input/hint-gesture.ts";
+import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
+import type { Point, Rect } from "../../contract/types.ts";
+import { drag, type PointerAction } from "../../input/hint-gesture.ts";
 import {
   beginDrag,
   CURSOR_SELECT,
@@ -32,20 +32,25 @@ import {
   moveDrag,
   RIGHT_BUTTON,
   stripModifiers,
-} from "../input/pointer.ts";
-import { buttonVerb, pressTarget, type TargetVerbs } from "../input/target-verb.ts";
-import type { ClueList } from "../solve/describe-runtime.ts";
-import type { ClueKind } from "./board.ts";
-import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
+} from "../../input/pointer.ts";
+import { buttonVerb, pressTarget } from "../../input/target-verb.ts";
+import type { ClueList } from "../../solve/describe-runtime.ts";
+import type { ClueKind } from "../board.ts";
+import { type FillBoard, spaceOf } from "../board.ts";
+import type { ButtonInput, ButtonsOn, Tiled } from "../button-extra.ts";
+import { applyEdit, type Edit } from "../edit.ts";
+import { extraSlot } from "../extra.ts";
+import type { FillUi } from "../play.ts";
 import { claimBox, claimsOf } from "./claims.ts";
-import { applyEdit, type Edit } from "./edit.ts";
-import type { FillPlay, FillUi } from "./play.ts";
 
 /** A drag that claims a part, under way. Its ends are half-grid points:
  * `(2x + 1, 2y + 1)` the middle of square `(x, y)`, an even coordinate a line.
  * A secondary one clears the edges inside the box, and the arrows move the far
  * end of one a key began. */
-export type ClaimDrag = GridDrag<Claimed>;
+type ClaimDrag = GridDrag<Claimed>;
+
+/** The drag under way, `null` where none is. */
+export const claimUi = extraSlot<{ drag: ClaimDrag | null }>("claim");
 
 interface Claimed {
   /** Where the press was in a claim: the claim's box, and the square
@@ -122,69 +127,29 @@ const inBox = (r: Rect, x: number, y: number): boolean =>
 const sameBox = (a: Rect, b: Rect): boolean =>
   a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
-/** The input of a board whose parts are claimed by a drag. */
-export interface ClaimInput<D> {
-  /** What the button does: an edit, `UI_UPDATE`, `null`, or `"pass"` where
-   * it is not the drag's, which the verbs then take. */
-  interpret(
-    b: FillBoard,
-    ui: FillUi,
-    ds: D,
-    p: Point,
-    raw: number,
-  ): Edit | UiUpdate | null | "pass";
-  /** The edit releasing the drag where it is now would make, `null` where
-   * it would make none. */
-  pending(b: FillBoard, ui: FillUi): Edit | null;
-  /** The hint's gesture for a step that leaves `box` claimed, a drag from
-   * its top left corner to its bottom right one, or `null` where that drag
-   * would not make the step's board. */
-  gesture(
-    b: FillBoard,
-    ui: FillUi,
-    ds: D,
-    box: Rect,
-    after: FillBoard,
-  ): PointerAction[] | null;
-}
-
-/**
- * The claim drag `play` states, on a board drawn `origin(tileSize, board)`
- * pixels in from the canvas's top and left, its clicks the verbs'.
- */
-export function claimInput<D extends { readonly tileSize: number }>(
-  module: FillModule,
-  play: FillPlay,
-  verbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>,
-  origin: (tileSize: number, board: FillBoard) => number,
-): ClaimInput<D> {
+/** The claim drag `on.play` states, its clicks the verbs'. */
+export function claimInput<D extends Tiled>(on: ButtonsOn<D>): ButtonInput<D> {
+  const { play } = on;
   const cx: ClaimCx<D> = {
-    module,
+    ...on,
     kind: play.claims as ClueKind,
     wall: play.primary as number,
     none: play.secondary as number,
-    verbs,
-    origin,
   };
   return {
     interpret: (b, ui, ds, p, raw) => interpret(cx, b, ui, ds, p, raw),
-    pending: (b, ui) => pending(cx, b, ui),
-    gesture: (b, ui, ds, box, after) => gesture(cx, b, ui, ds, box, after),
+    pending: (b, ui) => pending(cx, b, liveDrag(claimUi.of(ui).drag)),
+    gesture: (b, ui, ds, move) => stepGesture(cx, b, ui, ds, move),
   };
 }
 
-/** What a claim drag reads: the board's module, what `play` claims and
- * draws, the verbs a click is, and where the board is drawn. */
-interface ClaimCx<D> {
-  readonly module: FillModule;
+/** What a claim drag reads, beside what any input is built on: what `play`
+ * claims and draws. */
+interface ClaimCx<D> extends ButtonsOn<D> {
   readonly kind: ClueKind;
   readonly wall: number;
   readonly none: number;
-  readonly verbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>;
-  readonly origin: (tileSize: number, board: FillBoard) => number;
 }
-
-type Tiled = { readonly tileSize: number };
 
 /** The claim holding square `(x, y)` as its box, where its squares fill
  * the box they span; `null` where none does. */
@@ -256,13 +221,13 @@ function resized<D extends Tiled>(
   return editOf(b, into);
 }
 
+/** The edit releasing `cd` where it is now would make. */
 function pending<D extends Tiled>(
   cx: ClaimCx<D>,
   b: FillBoard,
-  ui: FillUi,
+  cd: ClaimDrag | null,
 ): Edit | null {
   const { module } = cx;
-  const cd = liveDrag(ui.claim);
   if (cd === null || !cd.dragged || cd.of.box === null) return null;
   const { box } = cd.of;
   if (cd.secondary) {
@@ -413,7 +378,7 @@ function interpret<D extends Tiled>(
   raw: number,
 ): Edit | UiUpdate | null | "pass" {
   const button = stripModifiers(raw);
-  const cd = liveDrag(ui.claim);
+  const cd = liveDrag(claimUi.of(ui).drag);
   if (isMouseDown(button) || isMouseDrag(button) || isMouseRelease(button))
     return pointer(cx, b, ui, inTiles(cx, b, ds, p), button);
   if (cd?.keyboard === true) return keyboard(cx, b, ui, cd, button);
@@ -427,7 +392,7 @@ function interpret<D extends Tiled>(
     kx % 2 === 1 &&
     ky % 2 === 1
   ) {
-    ui.claim = begin(
+    claimUi.of(ui).drag = begin(
       cx,
       b,
       { sx: kx, sy: ky, x: (kx - 1) / 2, y: (ky - 1) / 2 },
@@ -446,19 +411,20 @@ function pointer<D extends Tiled>(
   [fx, fy]: [number, number],
   button: number,
 ): Edit | UiUpdate | "pass" {
-  const cd = liveDrag(ui.claim);
+  const kept = claimUi.of(ui);
+  const cd = liveDrag(kept.drag);
   const [hx, hy] = coordRound(fx, fy);
   const [x, y] = [Math.floor(fx), Math.floor(fy)];
   if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
     if (hx < 0 || hy < 0 || hx > 2 * b.w || hy > 2 * b.h) return "pass";
-    ui.claim = begin(cx, b, { sx: hx, sy: hy, x, y }, button);
+    kept.drag = begin(cx, b, { sx: hx, sy: hy, x, y }, button);
     ui.cursor.visible = false;
     return UI_UPDATE;
   }
   if (cd === null) {
     // One the engine ended does nothing more, its click included.
-    if (ui.claim?.keyboard !== false) return "pass";
-    if (isMouseRelease(button)) ui.claim = null;
+    if (kept.drag?.keyboard !== false) return "pass";
+    if (isMouseRelease(button)) kept.drag = null;
     return UI_UPDATE;
   }
   if (cd.keyboard) return "pass";
@@ -467,10 +433,10 @@ function pointer<D extends Tiled>(
     moveTo(cx, b, cd, [hx, hy], [x, y]);
     return UI_UPDATE;
   }
-  ui.claim = null;
+  kept.drag = null;
   if ((button === LEFT_RELEASE) === cd.secondary) return UI_UPDATE;
   moveTo(cx, b, cd, [hx, hy], [x, y]);
-  if (cd.dragged) return pending(cx, b, { ...ui, claim: cd }) ?? UI_UPDATE;
+  if (cd.dragged) return pending(cx, b, cd) ?? UI_UPDATE;
   return click(cx, b, ui, cd, button);
 }
 
@@ -501,12 +467,12 @@ function keyboard<D extends Tiled>(
   button: number,
 ): Edit | UiUpdate | null | "pass" {
   if (isCancelKey(button)) {
-    ui.claim = null;
+    claimUi.of(ui).drag = null;
     return UI_UPDATE;
   }
   if (button === CURSOR_SELECT || button === CURSOR_SELECT2) {
-    ui.claim = null;
-    return pending(cx, b, { ...ui, claim: cd }) ?? UI_UPDATE;
+    claimUi.of(ui).drag = null;
+    return pending(cx, b, cd) ?? UI_UPDATE;
   }
   const delta = cursorDelta(button);
   if (delta === null) return "pass";
@@ -521,6 +487,39 @@ function keyboard<D extends Tiled>(
   return UI_UPDATE;
 }
 
+/** The hint's gesture for the step `move`: where it leaves a part it touches
+ * claimed, a drag across that part, if the drag makes the step's board. */
+function stepGesture<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
+  ui: FillUi,
+  ds: D,
+  move: Edit,
+): PointerAction[] | null {
+  const { module } = cx;
+  const set = move.set ?? [];
+  const sp = spaceOf(module, b);
+  /** Whether an edge the step sets has a square in box `r`. */
+  const touches = (r: Rect): boolean => {
+    for (let i = 0; i < set.length; i += 2)
+      for (const c of [sp.edgeEnds[2 * set[i]], sp.edgeEnds[2 * set[i] + 1]])
+        if (inBox(r, c % b.w, Math.floor(c / b.w))) return true;
+    return false;
+  };
+  const after = applyEdit(module, b, move);
+  const owner = claimsOf(module, after, spaceOf(module, after))?.owner;
+  if (owner === undefined) return null;
+  for (const q of new Set(owner)) {
+    const box = q < 0 ? null : claimBox(owner, q, b.w);
+    if (box === null || !touches(box)) continue;
+    const dragged = gesture(cx, b, ui, ds, box, after);
+    if (dragged !== null) return dragged;
+  }
+  return null;
+}
+
+/** A drag that leaves `box` claimed, from its top left corner to its bottom
+ * right one, or `null` where that does not make the board `after`. */
 function gesture<D extends Tiled>(
   cx: ClaimCx<D>,
   b: FillBoard,
@@ -539,7 +538,8 @@ function gesture<D extends Tiled>(
   const to = at(box.x + box.w - CORNER_NUDGE, box.y + box.h - CORNER_NUDGE);
   // Played through the input on a copy of the Ui, so a press in a claim the
   // player drew, which resizes it, is checked to make the step too.
-  const tried: FillUi = { ...ui, cursor: { ...ui.cursor }, claim: null };
+  const tried: FillUi = { ...ui, cursor: { ...ui.cursor } };
+  claimUi.put(tried, { drag: null });
   interpret(cx, b, tried, ds, from, LEFT_BUTTON);
   interpret(cx, b, tried, ds, to, LEFT_DRAG);
   const made = interpret(cx, b, tried, ds, to, LEFT_RELEASE);
@@ -560,7 +560,7 @@ export const CLAIM_DRAG_SAYS =
 
 /** The size of the box a claim drag spans, as `3x2`, while one does. */
 export function claimSize(ui: FillUi): string | null {
-  const cd = liveDrag(ui.claim);
+  const cd = liveDrag(claimUi.of(ui).drag);
   const box = cd?.of.box ?? null;
   return cd?.dragged === true && box !== null ? `${box.w}x${box.h}` : null;
 }

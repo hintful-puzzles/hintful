@@ -6,17 +6,20 @@
  * own half, in its tile's clip.
  */
 
-import { COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
-import type { GameDrawing } from "../../../contract/game.ts";
-import type { Point } from "../../../contract/types.ts";
-import { drawMarkSides, MARK_ALL } from "../../../render/hint-mark.ts";
-import type { OverlaySidecar } from "../../../render/overlay-sidecar.ts";
-import type { FillMistake } from "../../answer.ts";
-import { type FillBoard, spaceOf } from "../../board.ts";
-import type { FillUi } from "../../play.ts";
-import type { FillSetup } from "../setup.ts";
-import { DIRS, dirTo } from "../tile-word.ts";
-import type { TileFrame } from "./layer.ts";
+import { COL_ERROR, COL_HINT_OUTLINE } from "../../color/roles.ts";
+import type { GameDrawing } from "../../contract/game.ts";
+import type { Point } from "../../contract/types.ts";
+import { drawMarkSides, MARK_ALL } from "../../render/hint-mark.ts";
+import type { OverlaySidecar } from "../../render/overlay-sidecar.ts";
+import { type FillModule, spaceOf } from "../board.ts";
+import { squaresOfEdge } from "../edge-target.ts";
+import type { TilesSeen } from "../extra.ts";
+import type { TileFrame } from "../render/layers/layer.ts";
+import type { FillPalette } from "../render/palette.ts";
+import { ringSide } from "../render/sites/edge-rings.ts";
+import type { SiteFrame } from "../render/sites/site.ts";
+import { DIRS, dirTo } from "../render/tile-word.ts";
+import { ASKED_TIE, tieSlot } from "./state.ts";
 
 /** A cell's word: two bits a side, in `DIRS`'s order, and the pin. */
 const PLAYER = 1;
@@ -25,24 +28,18 @@ const CITED = 3;
 const SIDE_BITS = 2;
 const PIN = 1 << 8;
 
-/** Pack into `into`, a word a cell, the ties of board `b` as shown. */
+/** Packs into `into`, a word a cell, the ties of a board as shown. */
 export function packTies(
-  cx: FillSetup,
+  module: FillModule,
   into: OverlaySidecar,
-  b: FillBoard,
-  mistakes: readonly FillMistake[],
-  cited: ReadonlySet<number>,
-  ui: FillUi,
+  { b, ui, mistakes, outlined }: TilesSeen,
 ): void {
-  into.clear();
-  const { tie } = b;
-  if (tie === null) return;
   const wrong = new Set(mistakes.filter((m) => m.kind === "tie").map((m) => m.cell));
-  const { edgeEnds } = spaceOf(cx.module, b);
-  tie.forEach((tied, e) => {
+  const { edgeEnds } = spaceOf(module, b);
+  tieSlot.of(b).forEach((tied, e) => {
     if (tied !== 1) return;
     const [a, z] = [edgeEnds[2 * e], edgeEnds[2 * e + 1]];
-    const code = wrong.has(e) ? WRONG : cited.has(e) ? CITED : PLAYER;
+    const code = wrong.has(e) ? WRONG : outlined.has(e) ? CITED : PLAYER;
     into.add(a, code << (SIDE_BITS * dirTo(b.w, a, z)));
     into.add(z, code << (SIDE_BITS * dirTo(b.w, z, a)));
   });
@@ -50,9 +47,10 @@ export function packTies(
   if (pin !== null) into.add(pin, PIN);
 }
 
-/** The ties on a cell's sides, from its word `word`, its bars in `pencil`. */
-export function paintTies(word: number, pencil: number, frame: TileFrame): void {
+/** The ties on a cell's sides, from its word `word`. */
+export function paintTies(word: number, pal: FillPalette, frame: TileFrame): void {
   if (word === 0) return;
+  const pencil = pal.COL_PENCIL;
   const { dr, ts, tx, ty } = frame;
   if (word & PIN) {
     const band = {
@@ -75,7 +73,7 @@ export function paintTies(word: number, pencil: number, frame: TileFrame): void 
 
 /** A tie's two bars about `at`, the middle of its side, which runs down the
  * board where `across` says the two squares lie side by side. */
-export function drawTieBars(
+function drawTieBars(
   dr: GameDrawing,
   ts: number,
   at: Point,
@@ -92,6 +90,17 @@ export function drawTieBars(
         ? { x: at.x - reach, y: at.y + off, w: 2 * reach + 1, h: t }
         : { x: at.x + off, y: at.y - reach, w: t, h: 2 * reach + 1 },
       color,
+    );
+  }
+}
+
+/** The ring round each side a step asks the player to tie, a pill across it as
+ * an edge's is (`sites/edge-rings.ts`), with the tie's bars inside. */
+export function ringTies({ dr, ds, lay, hint }: SiteFrame): void {
+  for (const at of hint.marks.of("ring", ASKED_TIE)) {
+    const [a, z] = squaresOfEdge(at);
+    ringSide(lay, hint, dr, ds.tileSize, at, (ink, middle) =>
+      drawTieBars(dr, ds.tileSize, middle, a.y === z.y, ink),
     );
   }
 }

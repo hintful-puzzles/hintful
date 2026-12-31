@@ -1,6 +1,6 @@
 ## Next
 
-Task 2.1, from `claims`. No open questions. The record and what the pilot settled are in
+Task 2.1, from `squares`. No open questions. The record and what the pilot settled are in
 design.md § "The record".
 
 ## 1. The pilot
@@ -29,13 +29,18 @@ design.md § "The record".
   - [x] `dividers` and `order`, their input and drawing: a `TypedExtra` each,
         the walls an extra draws (`DrawnExtra.walls`), and the view of a board
         in an order (`view.ts`) apart from the order that gives it.
-  - [ ] `claims`: a drag in place of the verbs, tints, and the values the
-        answer check reads (`claimedValues`, called by `board.ts`, `answer.ts`
-        and `solving.ts`: a mode's `ruled` and `judged` are the like of it).
-        Its drag is in `buttons/buttons.ts`, whose verbs its click falls to, so
-        a board of buttons needs what `TypedExtra` is to one of numbers; `tie`
-        and `squares` are input there too.
-  - [ ] `tie`, then `squares`: a `MarkRecord` each, beside the above.
+  - [x] `claims`: its input is a `ButtonExtra` (`button-extra.ts`), what
+        `TypedExtra` is to a board of numbers; how it has the board read is an
+        `ExtraReading` (`state.ts`), and its fills are `DrawnExtra.tints`.
+  - [x] `tie`: its edit field, mark and bound on the ladder are its `BoardPart`'s,
+        how a hint asks for it `ExtraPart.asks`, and its drawing
+        `DrawnExtra.inTiles` and `rings`.
+  - [ ] `squares`: `board.squares` to a slot, its layer, edit field `square`,
+        `MarkRecord` and bound on the ladder as `ties/state.ts` has them, and
+        `square-drag.ts` as a `ButtonExtra`. Its readers past those are the
+        room a square leaves its edges (`takesAt`, `squareMasks`), what a click
+        aims at (`edge-target.ts`), `trace/squares.ts`, the hint's `besideOf`,
+        and the shade (`paint`) in the live errors, the numbers and the text.
 - [ ] 2.2 Decide `trace`, `shaping` and `pieces`.
 - [ ] 2.3 Split `FillRender`, and delete the stubs of `render/bare.ts`.
 

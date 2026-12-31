@@ -13,8 +13,7 @@ import { inHexagon } from "../solve/describe-runtime.ts";
 import type { AnswerReading, rulesOf } from "./answer.ts";
 import type { FillBoard } from "./board.ts";
 import { checkStatus } from "./check.ts";
-import { claimSize } from "./claim-drag.ts";
-import { extrasOf } from "./extras.ts";
+import { extraStatus, extrasOf } from "./extras.ts";
 import type { BornModule, FillGame } from "./game.ts";
 import { type FillDeal, turnedParams } from "./game-id.ts";
 import { markedSorts } from "./hint.ts";
@@ -67,8 +66,6 @@ export function newUiOf(
     if (counting) ui.deaths = 0;
     for (const extra of extras) extra.start?.(ui, play);
     if (panelLights(play)) ui.spotItem = null;
-    // The app reads a `Ui` with a pencil mode as one that takes notes.
-    if (play.tie !== undefined) Object.assign(ui, { pencilMode: false, pin: null });
     // A sheared store has no cell at its top left; the cursor starts on
     // the first that is the board's.
     if (module.deal?.outline?.shape === "sheared")
@@ -128,9 +125,8 @@ export function referenceOf(
   return {};
 }
 
-/** The status line, where the board has anything to say there: the size of
- * the box a claim drag spans while one does, the stated line, then what is
- * left to do. */
+/** The status line, where the board has anything to say there: what its
+ * extras say, the stated line, then what is left to do. */
 export function statusbarOf(
   module: BornModule,
   render: FillRender,
@@ -140,28 +136,26 @@ export function statusbarOf(
   numbersCounted: boolean,
 ): Pick<FillGame, "statusParts"> {
   const { play, deal } = module;
+  const extras = extraStatus(play);
   const count = countOf(module, reading, numbersCounted ? render.numbersLeft : null);
   if (
     count === null &&
     play.status === undefined &&
-    play.claims === undefined &&
+    extras === null &&
     !counting &&
     rowed === null
   )
     return {};
   return {
-    statusParts: (b, ui) => {
-      const size = claimSize(ui);
-      return [
-        ...(size === null ? [] : [size]),
-        ...(play.status === undefined ? [] : [statusLine(play.status, deal, b)]),
-        ...(count === null ? [] : leftSaid(module, reading, count, b)),
-        ...(play.check !== undefined ? checkStatus(module, b, ui.deaths ?? 0) : []),
-        ...(opening
-          ? openingStatus(b, module.probed?.opens as number, ui.deaths ?? 0)
-          : []),
-        ...(rowed === null ? [] : [rowed.status(b, ui)]),
-      ];
-    },
+    statusParts: (b, ui) => [
+      ...(extras?.(ui) ?? []),
+      ...(play.status === undefined ? [] : [statusLine(play.status, deal, b)]),
+      ...(count === null ? [] : leftSaid(module, reading, count, b)),
+      ...(play.check !== undefined ? checkStatus(module, b, ui.deaths ?? 0) : []),
+      ...(opening
+        ? openingStatus(b, module.probed?.opens as number, ui.deaths ?? 0)
+        : []),
+      ...(rowed === null ? [] : [rowed.status(b, ui)]),
+    ],
   };
 }

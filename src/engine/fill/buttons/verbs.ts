@@ -5,6 +5,7 @@
 import type { Point } from "../../contract/types.ts";
 import type { TargetVerb } from "../../input/target-verb.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
+import type { Tiled } from "../button-extra.ts";
 import { besideAlone } from "../edge-alone.ts";
 import { elementAtPoint, squareAtPoint } from "../edge-target.ts";
 import type { Edit } from "../edit.ts";
@@ -12,7 +13,7 @@ import { holdsLine, lineFits } from "../line-room.ts";
 import type { FillUi } from "../play.ts";
 import { chord } from "../probe.ts";
 import type { Button, Click } from "../square-click.ts";
-import type { Tiled, VerbBase } from "./buttons.ts";
+import type { VerbBase } from "./buttons.ts";
 
 /** The square whose mark target `t` is, `-1` where it is not one. */
 export function markedAt(squares: unknown, b: FillBoard, t: Point): number {

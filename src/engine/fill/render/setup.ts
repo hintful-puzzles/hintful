@@ -13,7 +13,13 @@ import { type FillBoard, listOf, spaceOf, writesRows } from "../board.ts";
 import { discKindsOf, discPlaceOf } from "../discs.ts";
 import { endsOf } from "../exits.ts";
 import type { ExtraOn } from "../extra.ts";
-import { drawExtras, extraColors, linesDrawn, pointerHolds } from "../extras.ts";
+import {
+  drawExtras,
+  extraColors,
+  extraDragging,
+  linesDrawn,
+  pointerHolds,
+} from "../extras.ts";
 import {
   aimedKind,
   type ClueMax,
@@ -187,6 +193,8 @@ const extraFields = (play: FillPlay, extras: readonly ExtraOn[]) => ({
    * each `null` where no extra gives one. */
   linesOf: linesDrawn(play),
   heldBy: pointerHolds(play),
+  /** Whether an extra has a drag under way. */
+  extraDragging: extraDragging(play),
   /** Whether an extra draws walls (`DrawnExtra.walls`). */
   ruled: extras.some(({ drawn }) => drawn.walls !== undefined),
 });
@@ -320,9 +328,9 @@ function marksOf(module: FillRenderModule, play: FillPlay) {
      * glyph. */
     typed: play.numbers !== undefined,
     notes,
-    /** Whether the board has a notes mode: for candidate notes, or for
-     * ties. */
-    penciled: notes || play.tie !== undefined,
+    /** Whether the board has a notes mode: for candidate notes, or for an
+     * extra's (`ExtraColors.penciled`). */
+    penciled: notes || extraColors(play).penciled === true,
     /** Where the board draws its values raised (`play.numbers.raised`). */
     raises: play.numbers?.raised === true,
     /** Whether the player's preference draws a board of numbers' values as

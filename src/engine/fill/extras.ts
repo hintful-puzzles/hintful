@@ -2,7 +2,9 @@
 
 import { band } from "./band/extra.ts";
 import type { FillBoard } from "./board.ts";
+import type { ButtonExtra } from "./button-extra.ts";
 import { carry } from "./carry.ts";
+import { claims } from "./claims/extra.ts";
 import { counts } from "./counts/extra.ts";
 import { dividers } from "./dividers.ts";
 import type { ExtraColors, ExtraLook, ExtraOn, FillExtra } from "./extra.ts";
@@ -12,6 +14,7 @@ import { reorder } from "./order.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import type { Carried } from "./render/carried.ts";
 import { select } from "./select-input.ts";
+import { ties } from "./ties/extra.ts";
 
 /** In the order a press is offered to them, their preferences to the player,
  * and their washes laid, a later one's over an earlier's. A header's drag is
@@ -25,6 +28,8 @@ const EXTRAS: readonly FillExtra[] = [
   reorder,
   select,
   dividers,
+  claims,
+  ties,
 ];
 
 /** The extras a board of `play` has. */
@@ -49,6 +54,25 @@ export function linesDrawn(
 ): (b: FillBoard, ui: FillUi) => Int32Array | null {
   const by = extrasOf(play).find((extra) => extra.lines !== undefined);
   return (b, ui) => by?.lines?.(b, ui) ?? null;
+}
+
+/** Whether an extra of a board of `play` has a drag under way. */
+export function extraDragging(play: FillPlay): (ui: FillUi) => boolean {
+  const by = extrasOf(play).filter((extra) => extra.dragging !== undefined);
+  return (ui) => by.some((extra) => extra.dragging?.(ui) === true);
+}
+
+/** The input of the extras a board of buttons of `play` has. */
+export const pressedExtras = (play: FillPlay): readonly ButtonExtra[] =>
+  extrasOf(play).flatMap((extra) => extra.pressed ?? []);
+
+/** What the extras of a board of `play` say first in the status line, `null`
+ * where none ever says anything. */
+export function extraStatus(play: FillPlay): ((ui: FillUi) => string[]) | null {
+  const by = extrasOf(play).filter((extra) => extra.status !== undefined);
+  return by.length === 0
+    ? null
+    : (ui) => by.flatMap((extra) => extra.status?.(ui) ?? []);
 }
 
 /** What an extra of a board of `play` has the pointer hold, `null` while none

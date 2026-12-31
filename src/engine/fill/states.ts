@@ -3,6 +3,7 @@
 
 import { type BandsEdit, bandsState } from "./bands/state.ts";
 import type { FillBoard, FillModule } from "./board.ts";
+import { claimsReading } from "./claims/claims.ts";
 import { type DividerMove, dividersPart } from "./dividers.ts";
 import { followState } from "./follow/state.ts";
 import { type LampsEdit, lampsState } from "./lamps/state.ts";
@@ -10,7 +11,15 @@ import { orderPart, type ReorderMove } from "./order.ts";
 import { type SequenceEdit, sequenceState } from "./sequence/state.ts";
 import { type ShapingEdit, shapingState } from "./shaping/state.ts";
 import { type SpansEdit, spansState } from "./spans/state.ts";
-import { type BoardPart, type BoardState, boardSlot, type ExtraPart } from "./state.ts";
+import {
+  type BoardPart,
+  type BoardState,
+  boardSlot,
+  type ExtraPart,
+  type ExtraReading,
+  type OwnMove,
+} from "./state.ts";
+import { type TieEdit, tiePart } from "./ties/state.ts";
 import { type TilingEdit, tilingState } from "./tiling/state.ts";
 import { type TurningEdit, turningState } from "./turning/state.ts";
 
@@ -34,13 +43,7 @@ export type ModeEdits = BandsEdit &
   TilingEdit &
   TurningEdit;
 
-/** The kinds of mark the modes add to every board's. */
-export type ModeMarkKind = Extract<
-  (typeof STATES)[number],
-  { readonly marks: readonly unknown[] }
->["marks"][number]["kind"];
-
-export const BOARD_STATES: readonly BoardState[] = STATES;
+const BOARD_STATES: readonly BoardState[] = STATES;
 
 /** The record of the mode that claims a board of `module`'s, or `null`. No
  * board has two (`mode-keys.ts`). */
@@ -48,14 +51,47 @@ export const stateOf = (module: FillModule): BoardState | null =>
   BOARD_STATES.find((s) => s.claims(module)) ?? null;
 
 /** What extras keep on a board. */
-const EXTRA_PARTS: readonly ExtraPart[] = [dividersPart, orderPart];
+const PARTS = [dividersPart, orderPart, tiePart] as const;
+const EXTRA_PARTS: readonly ExtraPart[] = PARTS;
+
+/** Every part a board of some module keeps. */
+export const ALL_PARTS: readonly BoardPart[] = [...STATES, ...PARTS];
+
+/** The extras' own fields of an edit. */
+export type ExtraEdits = TieEdit;
+
+type MarksIn<R> = Extract<R, { readonly marks: readonly unknown[] }>["marks"][number];
+
+/** The kinds of mark the modes and the extras add to every board's. */
+export type OwnMarkKind =
+  MarksIn<(typeof STATES)[number]>["kind"] | MarksIn<(typeof PARTS)[number]>["kind"];
+
+/** The parts the extras of a board of `module`'s keep. */
+export const extraPartsOf = (module: FillModule): readonly ExtraPart[] =>
+  EXTRA_PARTS.filter((part) => part.claims(module));
+
+/** The extras that say how a board's values are read. */
+const EXTRA_READINGS: readonly ExtraReading[] = [claimsReading];
+
+const extraReadingOf = (module: FillModule): ExtraReading | null =>
+  EXTRA_READINGS.find((reading) => reading.claims(module)) ?? null;
+
+/** The values of `board` as the player means them (`ExtraReading.meant`): its
+ * own, where no extra reads them. */
+export const meantValues = (module: FillModule, board: FillBoard): Int16Array =>
+  extraReadingOf(module)?.meant(module, board) ?? board.values;
+
+/** Whether an extra's fill says the open edges inside a closed group
+ * (`ExtraReading.insideFilled`). */
+export const insideFilled = (module: FillModule): boolean =>
+  extraReadingOf(module)?.insideFilled === true;
 
 /** The extras' own moves. */
 export type ExtraMove = DividerMove | ReorderMove;
 
 /** The extra whose move `move` is, or `null`. */
-const moverOf = (move: unknown): ExtraPart["move"] | null =>
-  EXTRA_PARTS.find((part) => part.move.shaped(move))?.move ?? null;
+const moverOf = (move: unknown): OwnMove | null =>
+  EXTRA_PARTS.find((part) => part.move?.shaped(move))?.move ?? null;
 
 /** Whether `move` has the shape of an extra's, as a save holds it. */
 export const isExtraMove = (move: unknown): move is ExtraMove => moverOf(move) !== null;
@@ -92,6 +128,6 @@ export function withPartsViewed(board: FillBoard, lines: Int32Array): FillBoard 
  * mode's, then the extras'. */
 export function partsOf(module: FillModule): readonly BoardPart[] {
   const state = stateOf(module);
-  const extras = EXTRA_PARTS.filter((part) => part.claims(module));
+  const extras = extraPartsOf(module);
   return state === null ? extras : [state, ...extras];
 }

@@ -24,6 +24,7 @@ import type {
   LadderedFillModule,
 } from "./board.ts";
 import type { Edit } from "./edit.ts";
+import type { AskedSides } from "./hint.ts";
 import type { FillMove } from "./notes.ts";
 
 /** A mode's or an extra's own field of a board, under its name: `FillBoard`
@@ -75,7 +76,7 @@ export interface MarkRecord<K extends string = string> {
   readonly slotted?: true;
 }
 
-/** How a ladder's run reads what a mode keeps. */
+/** How a ladder's run reads what an owner keeps. */
 export interface LadderState {
   /** Writes what the player's marks bound, before the values are seeded. */
   bound?(marks: CellMarks): void;
@@ -110,6 +111,16 @@ export interface BoardPart<S extends object = object> {
   readonly played: SlotPlayed<S>;
   /** The field as dealt, where the player's marks are in it. */
   asDealt?(state: S): S;
+
+  /** The owner's own fields of an edit, each a list of pairs. */
+  readonly fields?: readonly string[];
+  /** The owner's field after `edit`, whose values `board` already holds. */
+  apply?(module: FillModule, state: S, edit: Edit, board: FillBoard): S;
+  /** The owner's kinds of mark; a mode's of a kind every board has replaces
+   * it. */
+  readonly marks?: readonly MarkRecord[];
+  /** Readies a ladder's run, writing into `values` what is certain. */
+  ladder?(module: FillModule, board: FillBoard, values: Int16Array): LadderState;
 }
 
 /** A move of an extra's own, which writes its part of the board. */
@@ -127,10 +138,26 @@ export interface OwnMove<M extends object = object> {
 /** What an extra keeps on a board. */
 export interface ExtraPart<S extends object = object, M extends object = object>
   extends BoardPart<S> {
-  readonly move: OwnMove<M>;
+  /** Its own move, where no edit writes its part. */
+  readonly move?: OwnMove<M>;
+  /** How a hint's step asks for its mark across a side, where a firing may
+   * cite one the player has not made. */
+  asks?(module: FillModule): AskedSides;
   /** The field as a view of the board drawn in the order `lines` holds it,
    * `null` where a view has none. Without this a view has the board's. */
   viewed?(state: S, lines: Int32Array): S | null;
+}
+
+/** How an extra has the values of a board read, where the player's marks do
+ * not all mean what they are drawn as. It keeps nothing on the board. */
+export interface ExtraReading {
+  claims(module: FillModule): boolean;
+  /** The board's values as the player means them, which the rules, the live
+   * errors, the ladder and the answer check read. */
+  meant(module: FillModule, board: FillBoard): Int16Array;
+  /** Whether an open edge inside a closed group is said by the group's fill,
+   * so that opening one draws nothing. */
+  readonly insideFilled?: true;
 }
 
 export interface BoardState<S extends object = object> extends BoardPart<S> {
@@ -149,10 +176,6 @@ export interface BoardState<S extends object = object> extends BoardPart<S> {
   /** The clue kind a cell is dealt holding, beside `play.dealt`. */
   given?(module: FillModule): ClueKind | null;
 
-  /** The mode's own fields of an edit, each a list of pairs. */
-  readonly fields?: readonly string[];
-  /** The mode's field after `edit`, whose values `board` already holds. */
-  apply?(module: FillModule, state: S, edit: Edit, board: FillBoard): S;
   /** The elements a value set at `c` is written to, where not `c` alone. */
   writes?(module: FillModule, board: FillBoard, c: number): readonly number[];
   /** What the board makes of itself after a move from `before`, or as it
@@ -175,11 +198,6 @@ export interface BoardState<S extends object = object> extends BoardPart<S> {
   fill?(module: FillModule, board: FillBoard, answer: Int16Array): Edit;
   /** What filling a board with its answer takes off the mode's marks. */
   unfill?(board: FillBoard): Edit;
-  /** The mode's kinds of mark; one of a kind every board has replaces it. */
-  readonly marks?: readonly MarkRecord[];
-
-  /** Readies a ladder's run, writing into `values` what is certain. */
-  ladder?(module: FillModule, board: FillBoard, values: Int16Array): LadderState;
   /** The values a finished run decides, or `null` while it has not. */
   decided?(
     module: FillModule,
