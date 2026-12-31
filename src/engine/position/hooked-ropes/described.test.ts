@@ -33,8 +33,9 @@ import {
 import { DEFAULT_BACKGROUND } from "../../testing/render-scenario.ts";
 import { anyTangle, randomlyMoved } from "../../testing/ropes.ts";
 import { statusAt } from "../../testing/status-at.ts";
+import { positionDeal } from "../deal.ts";
 import { encodePosition } from "../desc.ts";
-import { positionDeal, positionParts } from "../game.ts";
+import { positionParts } from "../game.ts";
 import type { Lifted } from "../input.ts";
 import { border } from "../render.ts";
 import { type HookedBoard, liesOn } from "./board.ts";

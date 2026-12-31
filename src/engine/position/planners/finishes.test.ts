@@ -11,7 +11,8 @@ import { randomNew } from "../../random/index.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
 import { bindingDefects } from "../../testing/hint-binding.ts";
 import type { PositionState } from "../board.ts";
-import { positionDeal, positionGame } from "../game.ts";
+import { positionDeal } from "../deal.ts";
+import { positionGame } from "../game.ts";
 import { JumpBoard, jumper } from "./finishes.ts";
 
 const game = positionGame("pegging", pegging);

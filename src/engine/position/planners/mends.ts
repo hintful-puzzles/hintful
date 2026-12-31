@@ -26,7 +26,13 @@ import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
 import type { PlannerFacts } from "../planners.ts";
-import { type Builder, cellOf, type Planner, type PlannerContext } from "./planner.ts";
+import {
+  type Builder,
+  cellOf,
+  type Planner,
+  type PlannerContext,
+  type Sorter,
+} from "./planner.ts";
 
 /** The move `mends` plans, the game's one; the binders that are the cell it
  * takes from and the cell it lands on; the layer, a value a slot of each
@@ -276,3 +282,9 @@ function build<
 }
 
 export const mendsPlanner: Builder<MendsMove> = build;
+
+export const mendsSorter: Sorter<MendsMove> = (how, { sp, rules, views }) => {
+  if (views === null) throw new Error(`position: ${how.astray} counted, and no views`);
+  const { search } = mender(how, sp, views, rules);
+  return (position) => search(position).outcome.kind === "found";
+};

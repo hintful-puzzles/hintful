@@ -16,6 +16,7 @@ import {
   pathsLeft,
   WAY_STEPS,
 } from "./paths.ts";
+import type { StartKind } from "./start.ts";
 
 /** The start a deal lays. */
 export interface Lay<P extends Layers, B> {
@@ -167,3 +168,12 @@ export function laidStart<P extends Layers, M extends { readonly move: string },
     throw new Error("position: the paths laid cannot all leave");
   return position;
 }
+
+export const layKind: StartKind<Lay<Layers, object>> = {
+  deal: (start, { sp, dealt, rng, rulesWith }) => ({
+    position: laidStart(start, rulesWith(), sp, dealt, rng),
+  }),
+  room: null,
+  tiers: null,
+  finish: null,
+};

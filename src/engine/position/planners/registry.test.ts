@@ -4,8 +4,9 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { describedSpace } from "../../solve/describe-runtime.ts";
 import { PLANNER_FACTS } from "../planners.ts";
-import { plannerKey } from "./registry.ts";
+import { plannerKey, sorterBy } from "./registry.ts";
 
 const modules = import.meta.glob<object>("../../../generated/**/*.compiled.ts", {
   eager: true,
@@ -27,5 +28,14 @@ describe("the planner a description names", () => {
   it("is refused where a move is named by no key, or by two", () => {
     expect(() => plannerKey({})).toThrow(/named by one key/);
     expect(() => plannerKey({ tours: "a", folds: "b" })).toThrow(/named by one key/);
+  });
+});
+
+describe("whether a start can be sorted", () => {
+  it("is refused by a planner that cannot say, and not taken for yes", () => {
+    const cx = { sp: describedSpace([], 2, 2), rules: {} as never, views: null };
+    expect(() => sorterBy({ toggles: "press" } as never, cx)).toThrow(
+      /toggles cannot say what can be sorted/,
+    );
   });
 });

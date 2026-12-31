@@ -7,8 +7,10 @@
 import { shuffle } from "../board/shuffle.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
-import type { GridSpace } from "../solve/describe-runtime.ts";
+import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers } from "../solve/position-runtime.ts";
+import { tileClasses } from "./rolls.ts";
+import type { StartKind } from "./start.ts";
 
 /** The start a deal sprinkles. `counts` says how many cells of `layer` hold
  * each of its values, the rest holding 0, shuffled over the board, or where
@@ -214,3 +216,24 @@ export function sprinkled<P extends Layers, B>(
     return p;
   }
 }
+
+export const sprinkleKind: StartKind<Sprinkle<Layers, object>> = {
+  deal: (start, { module, p, sp, dealt, rng }) => ({
+    position: sprinkled(start, sp, dealt, rng, tileClasses(module.play, p)),
+  }),
+  room: (start, { play, units }) =>
+    start.room === null
+      ? null
+      : {
+          doc: start.room.doc,
+          refusal: (p) =>
+            sprinkleRoom(
+              start,
+              describedSpace(units, p.w, p.h),
+              { ...p.sizes },
+              tileClasses(play, p),
+            ),
+        },
+  tiers: null,
+  finish: null,
+};

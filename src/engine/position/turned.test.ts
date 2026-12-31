@@ -14,9 +14,9 @@ import { hintGesture } from "../input/target-verb.ts";
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import type { PositionMove } from "./board.ts";
-import { shuffled } from "./deal.ts";
 import { encodePosition } from "./desc.ts";
 import { positionGame } from "./game.ts";
+import { shuffled } from "./shuffle-deal.ts";
 
 const game = positionGame("whirling", whirling);
 

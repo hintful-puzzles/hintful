@@ -12,12 +12,12 @@ import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import { moveEffect } from "../solve/position-runtime.ts";
 import { positionPlay } from "./board.ts";
-import { shuffledTree } from "./deal.ts";
 import { grownFinish } from "./finished.ts";
 import { positionGame } from "./game.ts";
 import { wiredKind } from "./network-draw.ts";
 import { networkTree, parityAllows, reachOfMoves } from "./network-finish.ts";
 import { plannedSlides } from "./planners/slides.ts";
+import { shuffledTree } from "./shuffle-deal.ts";
 
 const { tree } = wiring.start;
 const { gesture } = wiring.play;

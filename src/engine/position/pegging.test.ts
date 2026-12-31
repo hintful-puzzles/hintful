@@ -8,8 +8,9 @@ import { describe, expect, it } from "vitest";
 import * as pegging from "../../generated/engine/testing/fixtures/pegging/pegging.compiled.ts";
 import { paramsError } from "../game-id/params.ts";
 import { randomNew } from "../random/index.ts";
+import { positionDeal } from "./deal.ts";
 import { encodePosition } from "./desc.ts";
-import { positionDeal, positionParts } from "./game.ts";
+import { positionParts } from "./game.ts";
 
 const game = positionParts("pegging", pegging);
 const deal = positionDeal(pegging);

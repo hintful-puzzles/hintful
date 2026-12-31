@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 import * as tubing from "../../generated/engine/testing/fixtures/tubing/tubing.compiled.ts";
 import { paramsError } from "../game-id/params.ts";
 import { randomNew } from "../random/index.ts";
-import { positionDeal, positionParts } from "./game.ts";
+import { positionDeal } from "./deal.ts";
+import { positionParts } from "./game.ts";
 import { tubesStart } from "./tubes-deal.ts";
 
 const game = positionParts("tubing", tubing);

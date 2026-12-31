@@ -12,6 +12,7 @@
 
 import { shuffle } from "../board/shuffle.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
+import { writeLayout } from "../points/layout.ts";
 import {
   circleOf,
   crossingPairs,
@@ -21,6 +22,7 @@ import {
   segmentsMeet,
 } from "../points/points.ts";
 import type { RandomState } from "../random/index.ts";
+import type { StartKind } from "./start.ts";
 
 /** The start a deal makes of relation `graph`: no point of it on more than
  * `degree` lines, on the square `density` says, as the board is drawn. */
@@ -119,3 +121,18 @@ export function dealtGraph(
     solved[at[i]] = { x: 2 * p.x + 1, y: 2 * p.y + 1, d: 2 };
   return { joined: sets.map((set) => [...set].sort((a, b) => a - b)), solved };
 }
+
+/** The ID lays the start, so the graph is all that is dealt. */
+export const graphKind: StartKind<Graph> = {
+  deal(start, { p, rng }) {
+    const { joined, solved } = dealtGraph(start, p.w * p.h, rng);
+    return {
+      position: {},
+      dealt: { [start.graph]: joined },
+      aux: writeLayout(solved),
+    };
+  },
+  room: null,
+  tiers: null,
+  finish: null,
+};

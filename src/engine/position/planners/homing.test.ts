@@ -15,7 +15,7 @@ import { describedSpace } from "../../solve/describe-runtime.ts";
 import type { PositionRules } from "../../solve/position-runtime.ts";
 import { seeded } from "../../testing/dealt.ts";
 import { bindingDefects } from "../../testing/hint-binding.ts";
-import { arranged } from "../deal.ts";
+import { arranged } from "../arrange-deal.ts";
 import { positionGame } from "../game.ts";
 import { pieceKind } from "../tiles.ts";
 import { homingLine, homingStep } from "./homing.ts";

@@ -3,9 +3,12 @@
  * (`plugs-deal.ts`). */
 
 import { shuffle } from "../../board/shuffle.ts";
+import { settingOf } from "../../game-id/settings/settings.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
+import { describedSpace } from "../../solve/describe-runtime.ts";
 import type { Layers } from "../../solve/position-runtime.ts";
-import { type HookedDeal, hookedStart } from "./deal.ts";
+import { boundsOf, type StartKind } from "../start.ts";
+import { HOLES_A_ROPE, type HookedDeal, hookedStart } from "./deal.ts";
 import { hookedLayers, type RopeLayers, taskLayers } from "./layers.ts";
 import { pluggedStart } from "./plugs-deal.ts";
 import type { RopeTask } from "./task.ts";
@@ -52,3 +55,30 @@ export function ropesStart(start: Ropes, asked: RopesAsked, rng: RandomState): L
     ...taskLayers(start, board, task),
   };
 }
+
+export const ropesKind: StartKind<Ropes> = {
+  deal(start, d) {
+    const { module, p, rng } = d;
+    const { homes, fixes } = start;
+    const [, pegs] = boundsOf(d, start.ropes, "dealt as ropes");
+    const asked = {
+      w: p.w,
+      h: p.h,
+      ropes: pegs / 2,
+      homes: homes !== undefined && boundsOf(d, homes, "dealt as sockets")[1] > 0,
+      fixed:
+        fixes === undefined ? 0 : fixes.shares[settingOf(module.play, p, fixes.by)],
+    };
+    return { position: ropesStart(start, asked, rng) };
+  },
+  room: ({ ropes }, module) => ({
+    doc: `Each rope needs ${HOLES_A_ROPE} holes of the grid.`,
+    refusal(p) {
+      const sp = describedSpace(module.units, p.w, p.h);
+      const most = module.valueBounds?.(sp, { ...p.sizes })[ropes]?.[1] ?? 0;
+      return p.w * p.h < (HOLES_A_ROPE * most) / 2 ? `${most / 2} ropes` : null;
+    },
+  }),
+  tiers: null,
+  finish: null,
+};

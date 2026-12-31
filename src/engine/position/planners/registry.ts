@@ -12,11 +12,17 @@ import { type GathersMove, gathersPlanner } from "./gathers.ts";
 import { type HomingMove, homingPlanner } from "./homing.ts";
 import { type JourneysMove, journeysPlanner } from "./journeys.ts";
 import { type LooksMove, looksPlanner } from "./looks.ts";
-import { type MendsMove, mendsPlanner } from "./mends.ts";
+import { type MendsMove, mendsPlanner, mendsSorter } from "./mends.ts";
 import { type MergesMove, mergesPlanner } from "./merges.ts";
-import type { Builder, Planner, PlannerContext } from "./planner.ts";
+import type {
+  Builder,
+  Planner,
+  PlannerContext,
+  Sorter,
+  SorterContext,
+} from "./planner.ts";
 import { type PushesMove, pushesPlanner } from "./pushes.ts";
-import { type ReachesMove, reachesPlanner } from "./reaches.ts";
+import { type ReachesMove, reachesPlanner, reachesSorter } from "./reaches.ts";
 import { type SlidesMove, slidesPlanner } from "./slides.ts";
 import { type StagesMove, stagesPlanner } from "./stages.ts";
 import { type TogglesMove, togglesPlanner } from "./toggles.ts";
@@ -92,4 +98,29 @@ export function buildPlanner<
   // does not narrow.
   const build = PLANNERS[plannerKey(how)] as Builder<never>;
   return build(cx, how as never);
+}
+
+/** The planners that offer a deal the word on whether a start can be
+ * sorted. */
+const SORTERS: { readonly [K in PlannerName]?: Sorter<PlannerMoves[K]> } = {
+  reaches: reachesSorter,
+  mends: mendsSorter,
+};
+
+/** Whether a position can be sorted, by the planner `how` names. Throws where
+ * it cannot say, since a deal that took that for yes would deal boards nothing
+ * finishes. */
+export function sorterBy<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(
+  how: PlannerMoves[PlannerName],
+  cx: SorterContext<P, M, D>,
+): (position: P) => boolean {
+  const key = plannerKey(how);
+  const sorter = SORTERS[key] as Sorter<never> | undefined;
+  if (sorter === undefined)
+    throw new Error(`position: the planner ${key} cannot say what can be sorted`);
+  return sorter(how as never, cx);
 }

@@ -1405,7 +1405,9 @@ planning game has a position**: the player's moves change it until it is
 finished, and a planner finds the moves. A kind of fill board with its own
 input and picture is a mode, a record in its directory listed in `modes.ts`;
 a way of planning is a record in `position/planners/`, listed in its
-`registry.ts`.
+`registry.ts`. A way to deal a planning game's start is a `StartKind`
+(`position/start.ts`) in a file of its own, listed in `starts.ts`: every
+field of it is required, so a new one says of each whether it has any.
 
 The whole of a fill game is born from its description, which writes no TypeScript.
 The board (`board.ts`) holds the description's own
@@ -1636,9 +1638,10 @@ crossed ones found by its own pass (`points/`), moved by `points-input.ts`,
 `sprinkle.ts` deals counts of squares shuffled over a board, a token and a value on the squares the rules allow,
 `unplay.ts` deals a board for `pushes` by playing its pushes backward through rock,
 `text.ts` writes it, `params.ts` makes its params of its size and settings,
-`deal.ts` deals its relations, and its start by a scramble or a shuffle of the
-finished board or a random arrangement, `graph-deal.ts` deals a planar graph
-of points, their scattered places its answer, `network.ts` reads and writes wires
+`deal.ts` deals its relations and asks its start's kind for the start
+(`shuffle-deal.ts`, `scramble-deal.ts` and `arrange-deal.ts` make one of the
+finished board, `graph-deal.ts` a planar graph of points, their scattered
+places its answer), `network.ts` reads and writes wires
 and their barriers and grows the tree a shuffle starts from,
 `network-finish.ts` finds such a tree from the pieces alone, `finished.ts` is
 the one source of the finished board, which Solve and the planner read,

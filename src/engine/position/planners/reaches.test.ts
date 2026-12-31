@@ -9,7 +9,8 @@ import * as reaching from "../../../generated/engine/testing/fixtures/reaching/r
 import { randomNew, randomUpto } from "../../random/index.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
 import type { PositionState } from "../board.ts";
-import { positionDeal, positionGame } from "../game.ts";
+import { positionDeal } from "../deal.ts";
+import { positionGame } from "../game.ts";
 import { reacher, type Table } from "./reaches.ts";
 
 const game = positionGame("reaching", reaching);

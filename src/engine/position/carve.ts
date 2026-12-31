@@ -13,6 +13,7 @@ import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import { journeySearch } from "./journey-search.ts";
 import { type CellsOf, type LaidLayers, limitOf, piecesOn } from "./laid.ts";
 import type { JourneysMove } from "./planners/journeys.ts";
+import type { StartKind } from "./start.ts";
 
 /** The start a deal carves: the main piece stands on `main`, each of
  * `singles` starts under a piece of one cell, and each other layer is 1 on the
@@ -134,3 +135,12 @@ export function carved(
   }
   return { pieces, fewest: best };
 }
+
+export const carveKind: StartKind<Carve> = {
+  deal: (start, { module, p, sp, rng, rulesWith }) => ({
+    position: carvedStart(start, module.play, p, rulesWith(), sp, rng),
+  }),
+  room: null,
+  tiers: null,
+  finish: null,
+};

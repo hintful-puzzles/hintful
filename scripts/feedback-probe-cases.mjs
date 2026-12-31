@@ -3656,7 +3656,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/deal.ts",
+    module: "src/engine/position/random-deal.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [
       {
@@ -3675,7 +3675,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/deal.ts",
+    module: "src/engine/position/shuffle-deal.ts",
     cases: [
       {
         within: "shuffler",
@@ -3786,6 +3786,12 @@ export const MODULES = [
         find: "times === 0 && unshuffled !== null",
         replace: "times < 0 && unshuffled !== null",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/position/arrange-deal.ts",
+    cases: [
       {
         within: "arranged",
         why: "an arrangement of values from 1 is dealt from 0",

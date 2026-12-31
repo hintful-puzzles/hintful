@@ -4,8 +4,10 @@
 
 import { SortedMultiset } from "../board/sorted-multiset.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
+import { settingOf } from "../game-id/settings/settings.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
+import type { StartKind } from "./start.ts";
 
 /** A shape the deal fills: every square holds a piece but one, which is one
  * of the `holes` of a class, the class picked first and then the hole. */
@@ -198,3 +200,13 @@ function undoJumps(
       update(grid, w, h, (m.y + i * m.dy) * w + m.x + i * m.dx, values, moves);
   }
 }
+
+export const shapesKind: StartKind<Shapes> = {
+  deal(start, { module, p, sp, rng }) {
+    const choice = settingOf(module.play, p, start.by);
+    return { position: { [start.shaped]: shapesStart(start, choice, sp, rng) } };
+  },
+  room: null,
+  tiers: null,
+  finish: null,
+};

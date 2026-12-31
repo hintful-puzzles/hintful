@@ -22,6 +22,7 @@
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import { finishesWithin, type PushesMove } from "./planners/pushes.ts";
+import type { StartKind } from "./start.ts";
 
 /** The start a deal unplays: the pushes of the planner's move `unplay` played
  * backward, kept where its search finishes the level within `budget`
@@ -295,3 +296,14 @@ export function unplayed<P extends Layers>(
   }
   return p;
 }
+
+export const unplayKind: StartKind<Unplay> = {
+  deal(start, { module: { planner }, p, rng }) {
+    if (planner === undefined || !("pushes" in planner))
+      throw new Error("position: a start unplayed, and no planner pushes");
+    return { position: unplayed(start, planner, p.w, p.h, rng) };
+  },
+  room: null,
+  tiers: null,
+  finish: null,
+};

@@ -7,9 +7,9 @@ import { describe, expect, it } from "vitest";
 import * as wiring from "../../generated/engine/testing/fixtures/wiring/wiring.compiled.ts";
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
-import { shuffledTree } from "./deal.ts";
 import { decodePosition, encodePosition } from "./desc.ts";
 import { type Across, grownTree } from "./network.ts";
+import { shuffledTree } from "./shuffle-deal.ts";
 
 const id = [{ network: "wire", across: "beside", wraps: "round" }] as const;
 

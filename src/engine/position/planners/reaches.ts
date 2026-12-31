@@ -34,7 +34,7 @@ import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
-import type { Builder, Planner, PlannerContext } from "./planner.ts";
+import type { Builder, Planner, PlannerContext, Sorter } from "./planner.ts";
 
 /** The move `reaches` plans, the game's one; the binders that are the cell a
  * move takes from and the cell it lands on; the layer, whose columns are the
@@ -505,3 +505,8 @@ function build<
 }
 
 export const reachesPlanner: Builder<ReachesMove> = build;
+
+export const reachesSorter: Sorter<ReachesMove> =
+  (how, { sp, rules }) =>
+  (position) =>
+    reacher(how, sp, position, rules).sorts();

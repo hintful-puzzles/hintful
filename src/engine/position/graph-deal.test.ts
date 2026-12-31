@@ -13,7 +13,8 @@ import {
   segmentsMeet,
 } from "../points/points.ts";
 import { randomNew } from "../random/index.ts";
-import { positionDeal, positionParts } from "./game.ts";
+import { positionDeal } from "./deal.ts";
+import { positionParts } from "./game.ts";
 import { dealtGraph } from "./graph-deal.ts";
 
 const GRAPH = { graph: "joined", degree: 4, density: 3 };

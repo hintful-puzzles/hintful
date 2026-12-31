@@ -5,6 +5,9 @@ import { shuffle } from "../board/shuffle.ts";
 import { drawRejected } from "../contract/deal-census.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import type { RandomState } from "../random/index.ts";
+import type { Layers } from "../solve/position-runtime.ts";
+import { sorterBy } from "./planners/registry.ts";
+import { boundsOf, type Dealing, type StartKind } from "./start.ts";
 
 /** The start a deal shuffles: layer `tubes` holds balls, a column a tube
  * whose bottom row is the grid's last. */
@@ -40,3 +43,34 @@ export function tubesStart(
     drawRejected("position: a tube dealt already sorted");
   }
 }
+
+/** Balls shuffled into tubes, kept only where some line of moves sorts them by
+ * the hint's own planner, so the hint never refuses a board as dealt. */
+function sortedTubes(d: Dealing, layer: string, most: number): Layers {
+  const { module, p, sp, dealt, variations, rng } = d;
+  const { planner } = module;
+  if (planner === undefined)
+    throw new Error("position: balls to be sorted, and no planner");
+  const sorts = sorterBy(planner, {
+    sp,
+    rules: d.rulesWith(),
+    views: module.views?.(sp, dealt, variations) ?? null,
+  });
+  const attempt = retryLimit("position: balls shuffled that its planner sorts");
+  for (;;) {
+    attempt();
+    const position = { [layer]: tubesStart(p.w, p.h, most, rng) };
+    if (sorts(position)) return position;
+    drawRejected("position: balls shuffled that nothing sorts");
+  }
+}
+
+export const tubesKind: StartKind<Tubes> = {
+  deal(start, d) {
+    const [, most] = boundsOf(d, start.tubes, "dealt in tubes");
+    return { position: sortedTubes(d, start.tubes, most) };
+  },
+  room: null,
+  tiers: null,
+  finish: null,
+};

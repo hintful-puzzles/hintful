@@ -6,9 +6,10 @@ in at any point.
 
 ## The records (a sketch from what each branch did, 2026-12-31)
 
-- **A start**: makes the position, and where it makes them the board's dealt
-  part and the solution; the room it needs, or none; its tiers, or none. A tree
-  dealt by `times` also chooses the finish (`grownFinish`), which needs a hook.
+- **A start** (done, `start.ts`): makes the position, what it adds to the
+  board's dealt part, and what Solve reads; the room it needs, its tiers and
+  the finish it makes, each or none. It is written on positions of any layers,
+  so the type of a game's own is lost once.
 - **A drawing**: its look, text, size, preferred tile, callout cell, where the
   middle of a cell is, where its targets lie, how a hint speaks of it.
 - **A gesture**: its input, how a hint's step is played, the board's inset,
@@ -27,8 +28,6 @@ A record is handed the facts it needs, never the other axis's union.
 - Accidental, and to go: `borderOf(gesture)` deciding the inset, input reading
   `draw.cells.mover`, input reading `ropes`, `sticks` and `cards` for geometry,
   and `hint.ts` refusing a slide by asking for `network`.
-- `sorterOf` names two planners and calls a board sortable under any other.
-  Make "can it be sorted" a planner's to offer, and throw where it is missing.
 
 ## Casts
 

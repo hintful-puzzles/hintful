@@ -1,12 +1,12 @@
 ## Next
 
-Task 1.1, once `compiled-play-is-checked` is archived. No open questions.
+Task 2.1. No open questions.
 
 ## 1. Starts
 
-- [ ] 1.1 Re-measure the table in proposal.md, and settle the start's record.
-- [ ] 1.2 Move each start's code into its `*-deal.ts`, behind the registry.
-- [ ] 1.3 `sorterOf` asks the planner, and throws where it cannot say.
+- [x] 1.1 Re-measure the table in proposal.md, and settle the start's record.
+- [x] 1.2 Move each start's code into its `*-deal.ts`, behind the registry.
+- [x] 1.3 `sorterOf` asks the planner, and throws where it cannot say.
 
 ## 2. Drawings
 

@@ -17,6 +17,8 @@ import { retryLimit } from "../contract/retry-limit.ts";
 import { extentOf } from "../points/points.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { Layers } from "../solve/position-runtime.ts";
+import { ropedStart } from "./rope-deal.ts";
+import type { StartKind } from "./start.ts";
 import {
   crossingOf,
   STICKS_SIDE,
@@ -129,3 +131,13 @@ export function piledStart(start: Pile, n: number, rng: RandomState): Layers {
     [y2]: Float64Array.from(sticks, (s) => s.b.y),
   };
 }
+
+export const pileKind: StartKind<Pile> = {
+  deal(start, { p, rng }) {
+    const made = start.dots === true ? ropedStart : piledStart;
+    return { position: made(start, p.w * p.h, rng) };
+  },
+  room: null,
+  tiers: null,
+  finish: null,
+};

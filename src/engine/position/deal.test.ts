@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import * as rolling from "../../generated/engine/testing/fixtures/rolling/rolling.compiled.ts";
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
-import { shuffled } from "./deal.ts";
+import { shuffled } from "./shuffle-deal.ts";
 
 /** The board `w` by `h`: its rules, its finish, and its deals. */
 function board(w: number, h: number) {

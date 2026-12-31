@@ -8,6 +8,8 @@ import type { BoardParams, SettingDeal } from "../game-id/settings/setting.ts";
 import { settingOf } from "../game-id/settings/settings.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { Layers } from "../solve/position-runtime.ts";
+import { folder } from "./planners/folds.ts";
+import type { StartKind, StartModule } from "./start.ts";
 
 /** A deck: `count` cards, a number setting's id, or the places the other
  * decks leave where it is `null`, drawn without replacement from `values`,
@@ -40,7 +42,7 @@ export interface Cards {
 /** The cards `start` deals onto a board of `size` places: each deck's in
  * turn. The compiler holds the decks to fill every board the settings
  * allow, so a count past them is a defect. */
-export function dealtCards(
+function dealtCards(
   start: Cards,
   settings: SettingDeal,
   p: BoardParams,
@@ -83,7 +85,7 @@ export function cardsPosition<P extends Layers>(start: Cards, cards: Int32Array)
  * and not on the order a search found them in. Cards that make none are
  * dealt again.
  */
-export function aimedCards(
+function aimedCards(
   aim: Aim,
   tier: number,
   deal: () => Int32Array,
@@ -105,3 +107,40 @@ export function aimedCards(
     return { cards, size: sizes[randomUpto(rng, sizes.length)] };
   }
 }
+
+/** The planner `folds`, which says what the cards make. */
+function foldsOf({ planner }: StartModule) {
+  if (planner === undefined || !("folds" in planner))
+    throw new Error("position: cards dealt to aim at a size, and no planner folds");
+  return planner;
+}
+
+export const cardsKind: StartKind<Cards> = {
+  deal(start, { module, p, rng, rulesWith }) {
+    const deal = () => dealtCards(start, module.play, p, p.w * p.h, rng);
+    const { aim } = start;
+    if (aim === null) return { position: cardsPosition(start, deal()) };
+    const planner = foldsOf(module);
+    // While the size is found, it is none.
+    const rules = rulesWith({ [aim.size]: 0 });
+    const made = (cards: Int32Array) =>
+      folder(planner, cardsPosition(start, cards), rules, 0).values();
+    const { cards, size } = aimedCards(aim, p.diff, deal, made, rng);
+    return { position: cardsPosition(start, cards), dealt: { [aim.size]: size } };
+  },
+  room: null,
+  /** A board is of a tier where its size is made within the tier's moves. */
+  tiers({ aim }, module) {
+    if (aim === null) return null;
+    const planner = foldsOf(module);
+    return ({ position, rules, sp, dealt }, cap) => {
+      const goal = planner.goal(sp, dealt as never);
+      const fewest = folder(planner, position, rules, goal).fewest();
+      const most = aim.fewest[cap];
+      if (most === undefined) throw new Error(`position: no tier ${cap}`);
+      if (fewest === null) return "impossible";
+      return fewest <= most ? "solved" : "unsolved";
+    };
+  },
+  finish: null,
+};

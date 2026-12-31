@@ -14,6 +14,7 @@
 import { shuffle } from "../board/shuffle.ts";
 import { drawRejected } from "../contract/deal-census.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
+import { settingOf } from "../game-id/settings/settings.ts";
 import type { RandomState } from "../random/index.ts";
 import { randomUpto } from "../random/index.ts";
 import {
@@ -25,8 +26,10 @@ import {
   slideTo,
   WAYS,
   walksOf,
+  wallsOf,
 } from "./movers.ts";
 import { everyLine, slidesToEach } from "./movers-search.ts";
+import { boundsOf, type StartKind } from "./start.ts";
 
 /** What a deal of movers asks for. */
 export interface MoversAsked {
@@ -141,3 +144,42 @@ export function dealtMovers(asked: MoversAsked, rng: RandomState): DealtMovers {
     drawRejected("position: movers with no goal as far as asked");
   }
 }
+
+/** The start a deal puts movers down for: their layers; the number setting that
+ * says how many slides the goal takes; how many squares there are to a corner
+ * of wall; and the most slides a mover makes to one purpose. */
+export interface Movers {
+  readonly movers: string;
+  readonly walls: string;
+  readonly goal: string;
+  readonly slides: string;
+  readonly corner: number;
+  readonly walk: number;
+}
+
+export const moversKind: StartKind<Movers> = {
+  deal(start, d) {
+    const { module, p, rng } = d;
+    const { w, h } = p;
+    const slides = settingOf(module.play, p, start.slides);
+    const [, movers] = boundsOf(d, start.movers, "dealt as movers");
+    const corners = Math.round((w * h) / start.corner);
+    const asked = { w, h, movers, slides, corners, walk: start.walk };
+    const { floor, at, goal } = dealtMovers(asked, rng);
+    const on = (cells: readonly number[]): Int32Array => {
+      const layer = new Int32Array(w * h);
+      for (const [i, c] of cells.entries()) layer[c] = i + 1;
+      return layer;
+    };
+    return {
+      position: {
+        [start.movers]: on(at),
+        [start.walls]: wallsOf(floor),
+        [start.goal]: on([goal]),
+      },
+    };
+  },
+  room: null,
+  tiers: null,
+  finish: null,
+};

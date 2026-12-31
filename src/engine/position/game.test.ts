@@ -37,8 +37,9 @@ import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { statusAt } from "../testing/status-at.ts";
 import type { PositionState } from "./board.ts";
+import { positionDeal } from "./deal.ts";
 import { decodePosition, encodePosition } from "./desc.ts";
-import { positionDeal, positionGame, positionParts } from "./game.ts";
+import { positionGame, positionParts } from "./game.ts";
 import { rollTables, solidTiles } from "./rolls.ts";
 import { SOLIDS, SolidType } from "./solids.ts";
 

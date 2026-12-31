@@ -31,6 +31,9 @@ export interface PositionModule<P extends Layers, M, B, D extends string> {
   finishedLayers?(sp: GridSpace, dealt: B, variations: readonly string[]): Layers;
 }
 
+/** A move of a planning game's module, which names what it does. */
+export type NamedMove = { readonly move: string };
+
 /** What stays the same through a game: one object, which every state of the
  * game shares. */
 export interface PositionBoard<B> {

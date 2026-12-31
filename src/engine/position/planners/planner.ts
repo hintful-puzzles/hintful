@@ -136,6 +136,27 @@ export type Builder<H> = <
   how: H,
 ) => Planner<PositionState<P, B>, M>;
 
+/** What a planner reads of a board to say whether it can be sorted. */
+export interface SorterContext<P extends Layers, M, D extends string> {
+  readonly sp: GridSpace;
+  readonly rules: PositionRules<P, M, D>;
+  /** The definitions the module reads beside its rules, where it has any. */
+  readonly views: Readonly<
+    Record<string, (p: P, ...a: number[]) => readonly number[]>
+  > | null;
+}
+
+/** Whether some line of moves finishes a position, by planner `K`'s search,
+ * told `H` of its move. */
+export type Sorter<H> = <
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(
+  how: H,
+  cx: SorterContext<P, M, D>,
+) => (position: P) => boolean;
+
 /** Binder `name` of `m`, a cell. */
 export const cellOf = (m: object, name: string): number =>
   (m as Readonly<Record<string, unknown>>)[name] as number;

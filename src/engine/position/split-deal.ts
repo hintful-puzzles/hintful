@@ -5,6 +5,10 @@
 import { drawRejected } from "../contract/deal-census.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
+import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { NamedMove } from "./board.ts";
+import { merger } from "./planners/merges.ts";
+import type { StartKind, StartModule } from "./start.ts";
 
 /** The start a deal splits: the layer `split`, no number of it past `most`.
  * A tier is how many merges have to be looked ahead for, and how far: `ahead`
@@ -97,3 +101,34 @@ export function splitStart(
     drawRejected("position: a split board of another tier");
   }
 }
+
+/** What the planner `merges` finds of a board, under the rules `rules`. */
+function mergerOf({ planner }: StartModule, rules: PositionRules<Layers, NamedMove>) {
+  if (planner === undefined || !("merges" in planner))
+    throw new Error("position: a split board, and no planner merges");
+  return merger(planner, rules);
+}
+
+export const splitKind: StartKind<Split> = {
+  /** A board of one way to finish and of its tier. */
+  deal(start, { module, p, rng, rulesWith }) {
+    const planner = mergerOf(module, rulesWith());
+    const of = (values: Float64Array): Layers => ({ [start.split]: values });
+    const judge = {
+      oneWay: (values: Float64Array) => planner.ways(of(values), 2) === 1,
+      lookedAhead: (values: Float64Array) => planner.lookedAhead(of(values)),
+    };
+    return { position: of(splitStart(start, p.w, p.h, p.diff, judge, rng)) };
+  },
+  room: null,
+  tiers: (start, module) =>
+    start.ahead.length === 0
+      ? null
+      : ({ position, rules }, cap) => {
+          const merges = mergerOf(module, rules);
+          if (merges.find(position).kind === "lost") return "impossible";
+          const n = merges.lookedAhead(position);
+          return n !== null && splitTier(start, n) <= cap ? "solved" : "unsolved";
+        },
+  finish: null,
+};
