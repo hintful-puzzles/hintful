@@ -9,7 +9,7 @@ and builds moves by those names. Each place does it for itself. In
 - A binder is read by `(m as Readonly<Record<string, unknown>>)[name] as number`,
   written thirteen times in eleven files. `planners/planner.ts` exports it as `cellOf`, and
   `input.ts` and `pick-input.ts` have a `cellOf` of their own.
-- Seven more sites read a move as `Record<string, number>` through `unknown`.
+- Nine more sites read a move as `Record<string, number>` through `unknown`.
 - Twelve sites in ten files build one as
   `{ move: name, [binder]: value } as unknown as M`.
 - Seventeen casts to the position's type `P`, in sixteen files, are mostly a
