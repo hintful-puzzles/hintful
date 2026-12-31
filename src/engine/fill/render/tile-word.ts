@@ -104,10 +104,10 @@ export const RAISED = 1 << 19;
 export const BALL = 1 << 20;
 export const BALL_GIVEN = 1 << 21;
 export const BALL_BARE = 1 << 22;
-/** The sides of the cell a player's divider runs along (`play.dividers`), in
- * `regionWalls`' side bits: drawn as walls. */
-export const DIVIDER_SHIFT = 23;
-export const DIVIDER_SIDES = 0xf << DIVIDER_SHIFT;
+/** The sides of the cell an extra draws a wall along (`DrawnExtra.walls`), in
+ * `regionWalls`' side bits. */
+export const RULED_SHIFT = 23;
+export const RULED_SIDES = 0xf << RULED_SHIFT;
 /** On a board of numbers drawn as pictures (`play.numbers.pictures`), the
  * player's preference draws them so: the cell's value and notes are its
  * painters', not its glyphs. */
@@ -184,7 +184,7 @@ export const SQUARE_NONE = 1 << 31;
 export const NUMBER_INK_SHIFT = 29;
 export const NUMBER_INK_BITS = 0b11;
 
-/** Where the selection is gathered apart from the cursor (`select: any`),
+/** Where what is selected stands apart from the cursor (`DrawnExtra.apart`),
  * the keyboard's cursor is on the cell: its corners are drawn over the
  * selection's wash. */
 export const KEY_CURSOR = 1 << 20;

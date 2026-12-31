@@ -10,7 +10,7 @@ import { orderPart, type ReorderMove } from "./order.ts";
 import { type SequenceEdit, sequenceState } from "./sequence/state.ts";
 import { type ShapingEdit, shapingState } from "./shaping/state.ts";
 import { type SpansEdit, spansState } from "./spans/state.ts";
-import type { BoardPart, BoardState, ExtraPart } from "./state.ts";
+import { type BoardPart, type BoardState, boardSlot, type ExtraPart } from "./state.ts";
 import { type TilingEdit, tilingState } from "./tiling/state.ts";
 import { type TurningEdit, turningState } from "./turning/state.ts";
 
@@ -65,6 +65,27 @@ export function applyExtraMove(board: FillBoard, move: ExtraMove): FillBoard {
   const mover = moverOf(move);
   if (mover === null) throw new Error(`fill: no extra makes ${JSON.stringify(move)}`);
   return mover.apply(board, move);
+}
+
+/** An extra's move with each line it names taken to where `line` says it is
+ * (`OwnMove.across`). */
+export function extraMoveAcross(
+  move: ExtraMove,
+  line: (l: number) => number,
+): ExtraMove {
+  return (moverOf(move)?.across?.(move, line) ?? move) as ExtraMove;
+}
+
+/** `board` with what each extra keeps on it as the view drawn in the order
+ * `lines` holds it (`ExtraPart.viewed`). */
+export function withPartsViewed(board: FillBoard, lines: Int32Array): FillBoard {
+  return EXTRA_PARTS.reduce((b, { name, viewed }) => {
+    const slot = boardSlot(name);
+    const state = slot.peek(b);
+    if (state === null || viewed === undefined) return b;
+    const seen = viewed(state, lines);
+    return seen === null ? slot.drop(b) : slot.put(b, seen);
+  }, board);
 }
 
 /** Everything kept on a board of `module`'s beside every board's fields: the

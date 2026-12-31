@@ -1,8 +1,8 @@
 /** Each line's fixed label (`labels:`) before its start: the label of the
- * line drawn at its place, which a display order moves (`order.ts`). */
+ * line drawn at its place, which a display order moves (`view.ts`). */
 
 import { COL_BACKGROUND } from "../../../color/roles.ts";
-import { shownLine } from "../../order.ts";
+import { shownLine } from "../../lines.ts";
 import { COL_LABEL } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 

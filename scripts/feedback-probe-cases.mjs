@@ -5425,16 +5425,16 @@ export const MODULES = [
     testedVia: "src/engine/fill/numbers/numbers.ts",
     cases: [
       {
-        within: "gathered",
+        within: "gather",
         why: "a given joins the selection",
-        find: "if (b.fixed[c] === 0 && !list.includes(c)) fillUi.selected = [...list, c];",
-        replace: "if (!list.includes(c)) fillUi.selected = [...list, c];",
+        find: "if (b.fixed[c] === 0 && !kept.cells.includes(c))",
+        replace: "if (!kept.cells.includes(c))",
       },
       {
-        within: "gathered",
+        within: "gatheredBy",
         why: "a drag leaves out the cell the press selected",
-        find: "if ((fillUi.selected?.length ?? 0) === 0 && ui.cursor.visible)",
-        replace: "if ((fillUi.selected?.length ?? 0) < 0 && ui.cursor.visible)",
+        find: "if (selectUi.of(ui).cells.length === 0 && ui.cursor.visible)",
+        replace: "if (selectUi.of(ui).cells.length < 0 && ui.cursor.visible)",
       },
     ],
   },

@@ -1,17 +1,31 @@
 /** The extras of a fill board, registered. */
 
 import { band } from "./band/extra.ts";
+import type { FillBoard } from "./board.ts";
 import { carry } from "./carry.ts";
 import { counts } from "./counts/extra.ts";
+import { dividers } from "./dividers.ts";
 import type { ExtraColors, ExtraLook, ExtraOn, FillExtra } from "./extra.ts";
 import { highlights } from "./highlights.ts";
 import { picks } from "./number-picks.ts";
 import { reorder } from "./order.ts";
-import type { FillPlay } from "./play.ts";
+import type { FillPlay, FillUi } from "./play.ts";
+import type { Carried } from "./render/carried.ts";
+import { select } from "./select-input.ts";
 
 /** In the order a press is offered to them, their preferences to the player,
- * and their washes laid, a later one's over an earlier's. */
-const EXTRAS: readonly FillExtra[] = [highlights, band, counts, picks, reorder, carry];
+ * and their washes laid, a later one's over an earlier's. A header's drag is
+ * offered a press before the dividers, whose press is one that never moved. */
+const EXTRAS: readonly FillExtra[] = [
+  highlights,
+  band,
+  counts,
+  picks,
+  carry,
+  reorder,
+  select,
+  dividers,
+];
 
 /** The extras a board of `play` has. */
 export const extrasOf = (play: FillPlay): readonly FillExtra[] =>
@@ -26,6 +40,22 @@ export function drawExtras(look: ExtraLook): readonly ExtraOn[] {
     const drawn = extra.drawn?.(look);
     return drawn === undefined ? [] : [{ extra, drawn, firstWash }];
   });
+}
+
+/** The order an extra of a board of `play` has its lines drawn in, `null` where
+ * none does. */
+export function linesDrawn(
+  play: FillPlay,
+): (b: FillBoard, ui: FillUi) => Int32Array | null {
+  const by = extrasOf(play).find((extra) => extra.lines !== undefined);
+  return (b, ui) => by?.lines?.(b, ui) ?? null;
+}
+
+/** What an extra of a board of `play` has the pointer hold, `null` while none
+ * does. */
+export function pointerHolds(play: FillPlay): (ui: FillUi) => Carried | null {
+  const by = extrasOf(play).find((extra) => extra.held !== undefined);
+  return (ui) => by?.held?.(ui) ?? null;
 }
 
 /** What the extras of a board of `play` color between them. */

@@ -476,7 +476,7 @@ function hintMarkStyle(
     regionOf.get(a.y * w + a.x) !== undefined &&
     regionOf.get(a.y * w + a.x) === regionOf.get(b.y * w + b.x);
   const cellBand = (x: number, y: number) =>
-    lay.markBand(ds.tileSize, [x, y, h], wallsAt(ds, state, x, y));
+    lay.markBand(ds.tileSize, [x, y, h], wallsAt(cx, ds, state, x, y));
   return {
     band: (x, y) => {
       const band = cellBand(x, y);

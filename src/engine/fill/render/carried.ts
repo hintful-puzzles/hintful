@@ -1,5 +1,5 @@
 /**
- * What a carry holds (`carry.ts`), drawn under the pointer: a disc in its
+ * What the pointer holds (`FillExtra.held`), drawn under it: a disc in its
  * value's surface with the value's piece on it, or where it holds no value
  * its notes dotted over it, upstream map.c's drag blob. It crosses squares as
  * it moves, so the pixels under it are saved before it is drawn and put back
@@ -10,8 +10,15 @@
 import type { GameDrawing } from "../../contract/game.ts";
 import type { Point, Rect } from "../../contract/types.ts";
 import { glyphFont } from "../../render/draw.ts";
-import type { Carried } from "../carry.ts";
 import { COL_CELL, COL_INK, type FillPalette } from "./palette.ts";
+
+/** What the pointer holds: a value, 0 for none, and where it is none the
+ * notes; and the pointer, in pixels. */
+export interface Carried {
+  readonly value: number;
+  readonly notes: number;
+  at: Point;
+}
 
 /** The draw state's sprite: its saved pixels, and where they were saved
  * from, `null` while nothing is drawn. */

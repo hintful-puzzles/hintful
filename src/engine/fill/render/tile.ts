@@ -158,9 +158,9 @@ function drawTile(pass: TilePass, cell: TileCell): void {
 
   for (const s of spill) paintRaised(cx, lay.f.top, dr, s.tile, s, glyph);
   dr.unclip();
-  // A wall, a part's or a divider's, lies over the grid line the tile owns.
+  // A wall, a part's or an extra's, lies over the grid line the tile owns.
   dr.drawUpdate(
-    part === null && play.dividers !== true && !lattice
+    part === null && !cx.ruled && !lattice
       ? { x: tx + 1, y: ty + 1, w: ts - 1, h: ts - 1 }
       : tile,
   );

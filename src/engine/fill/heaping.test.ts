@@ -34,6 +34,7 @@ import type { FillUi } from "./play.ts";
 import { finishedOf } from "./render/layers/finished.ts";
 import { readWallsOf } from "./render/layers/read-walls.ts";
 import { searchBoard } from "./search.ts";
+import { selectUi } from "./select-input.ts";
 import { solveBoard } from "./solving.ts";
 
 type Board = FillBoard;
@@ -162,10 +163,10 @@ describe("a selection the player gathers", () => {
   it("takes every open square a drag passes over, and fills them as one move", () => {
     const b = board();
     const ui = drag(b, [0, 1, 2, 6, 10]);
-    expect(ui.selected).toEqual([0, 2, 6, 10]);
+    expect(selectUi.of(ui).cells).toEqual([0, 2, 6, 10]);
     const after = typed(b, ui, THREE);
     expect([0, 1, 2, 6, 10].map((c) => after.values[c])).toEqual([3, 2, 3, 3, 3]);
-    expect(ui.selected).toEqual([]);
+    expect(selectUi.of(ui).cells).toEqual([]);
     // Backspace empties them the same way.
     const emptied = typed(after, drag(after, [0, 2, 6]), BACKSPACE);
     expect([0, 2, 6, 10].map((c) => emptied.values[c])).toEqual([0, 0, 0, 3]);
@@ -173,28 +174,28 @@ describe("a selection the player gathers", () => {
 
   it("starts from the square a press selected, or from none on a given", () => {
     const b = board();
-    expect(drag(b, [1, 2, 3]).selected).toEqual([2, 3]);
+    expect(selectUi.of(drag(b, [1, 2, 3])).cells).toEqual([2, 3]);
     const ui = drag(b, [0, 4]);
     press(b, ui, LEFT_BUTTON, 8);
-    expect(ui.selected).toEqual([]);
+    expect(selectUi.of(ui).cells).toEqual([]);
   });
 
   it("is gathered from the keyboard by Enter's drag and by Space", () => {
     const b = board();
     const ui = game.newUi(b);
     press(b, ui, CURSOR_SELECT);
-    expect(ui.selected).toEqual([]);
+    expect(selectUi.of(ui).cells).toEqual([]);
     press(b, ui, CURSOR_SELECT);
     press(b, ui, CURSOR_RIGHT);
     press(b, ui, CURSOR_RIGHT);
     press(b, ui, CURSOR_SELECT);
     press(b, ui, CURSOR_DOWN);
     // The given is passed over, and a move after the second Enter adds none.
-    expect(ui.selected).toEqual([0, 2]);
+    expect(selectUi.of(ui).cells).toEqual([0, 2]);
     press(b, ui, CURSOR_SELECT2);
-    expect(ui.selected).toEqual([0, 2, 6]);
+    expect(selectUi.of(ui).cells).toEqual([0, 2, 6]);
     press(b, ui, CURSOR_SELECT2);
-    expect(ui.selected).toEqual([0, 2]);
+    expect(selectUi.of(ui).cells).toEqual([0, 2]);
     // The value goes to the selection, wherever the cursor is.
     const after = typed(b, ui, THREE);
     expect([0, 2, 6].map((c) => after.values[c])).toEqual([3, 3, 0]);
@@ -204,10 +205,10 @@ describe("a selection the player gathers", () => {
     const b = board();
     const ui = drag(b, [0, 4, 8]);
     expect(press(b, ui, ESCAPE)).toBe(UI_UPDATE);
-    expect(ui.selected).toEqual([]);
+    expect(selectUi.of(ui).cells).toEqual([]);
     const gathered = drag(b, [0, 4]);
     game.changedState?.(gathered, b, b);
-    expect(gathered.selected).toEqual([]);
+    expect(selectUi.of(gathered).cells).toEqual([]);
   });
 
   it("keeps a held press from becoming the other button, which has no action", () => {
@@ -216,7 +217,7 @@ describe("a selection the player gathers", () => {
     const ui = drag(b, [0, 4]);
     for (const button of [RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE])
       expect(press(b, ui, button, 8)).toBeNull();
-    expect(ui.selected).toEqual([0, 4]);
+    expect(selectUi.of(ui).cells).toEqual([0, 4]);
     expect(ui.cursor).toMatchObject({ x: 0, y: 1 });
   });
 });

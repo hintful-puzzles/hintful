@@ -38,8 +38,8 @@ import { sweepRanks, WIN_LEAD, WIN_NONE } from "../../render/win-wave.ts";
 import type { Squares } from "../../solve/describe-runtime.ts";
 import { rulesOf } from "../answer.ts";
 import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
-import { carryUi } from "../carry.ts";
 import { encodeDesc } from "../desc.ts";
+import { pointerHolds } from "../extras.ts";
 import type { FillParams } from "../game-id.ts";
 import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import {
@@ -342,6 +342,8 @@ interface PartsSquare {
 interface PartsContext {
   readonly look: PartsLook;
   readonly rules: ReturnType<typeof rulesOf>;
+  /** What the pointer holds. */
+  readonly heldBy: ReturnType<typeof pointerHolds>;
   readonly geometryOf: (b: FillBoard) => PartsGeometry;
   /** Per draw state, the rings each square was last drawn with, which no
    * tile word holds: a ring reaches squares outside its part. */
@@ -363,6 +365,7 @@ export function partsRender(
       }),
     },
     rules: rulesOf(module),
+    heldBy: pointerHolds(play),
     geometryOf,
     drawnRings: new WeakMap(),
   };
@@ -447,7 +450,7 @@ function redrawParts(
     pencilIndicatorBox(partsCanvas(g, ts), ts),
     c.look.pal.PENCIL_STYLE,
   );
-  drawCarried(dr, ds.carried, ts, carryUi.peek(ui).held ?? null, c.look.pictured);
+  drawCarried(dr, ds.carried, ts, c.heldBy(ui), c.look.pictured);
 }
 
 function drawSquare(

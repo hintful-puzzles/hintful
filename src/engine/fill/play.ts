@@ -555,13 +555,6 @@ export interface FillUi {
    * mode, waiting for its partner, or on a tiling with pair notes the edge
    * Space pinned; `null` where none is. */
   pin?: number | null;
-  /** On a board of numbers that selects (`FillPlay.select`), the cells
-   * selected, a drawn shape's the cursor's first; empty where the selection is
-   * the cursor's cell alone. */
-  selected?: number[];
-  /** Under `select: any`, whether each cell the cursor moves onto joins the
-   * selection (Enter's keyboard drag). */
-  keySweep?: boolean;
   /** On a board that keeps notes, how its hint reads a cell with none (the
    * `hint-notes` preference). */
   candidateReading?: CandidateReading;

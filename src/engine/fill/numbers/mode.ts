@@ -6,6 +6,7 @@ import { newCursor } from "../../input/pointer.ts";
 import { band } from "../band/extra.ts";
 import { notesDealtFull } from "../board.ts";
 import { drawnOf } from "../extra.ts";
+import { linesDrawn } from "../extras.ts";
 import {
   type FillMode,
   type ModeBoard,
@@ -13,17 +14,18 @@ import {
   type ModeInputs,
   withoutDrag,
 } from "../mode.ts";
-import { interpretOnView, orderOf, toView, viewOf } from "../order.ts";
 import type { PartsAim } from "../parts/aim.ts";
 import { newFillUi } from "../play.ts";
 import { type FillDrawState, type FillRender, fillRender } from "../render.ts";
+import { interpretOnView, toView, viewOf } from "../view.ts";
 import { type NumberInput, numberInput, typedUi } from "./numbers.ts";
 
 function typedInputs(cx: ModeContext, typed: NumberInput<FillDrawState>): ModeInputs {
+  const linesOf = linesDrawn(cx.module.play);
   return {
     ...(typed.targetVerbs === null ? {} : { targetVerbs: typed.targetVerbs }),
     interpretMove: (b, ui, ds, p: Point, button: number) =>
-      interpretOnView(b, ui, (v) =>
+      interpretOnView(b, linesOf(b, ui), (v) =>
         typed.interpretMove(v, ui, ds as FillDrawState, p, button),
       ),
     // A board of features types nothing: its notes are its slots'.
@@ -81,6 +83,7 @@ export function typedBoard(
     render.gap,
     sitesOf(cx, render, aimed),
   );
+  const linesOf = linesDrawn(play);
   const keysActAt = aimed?.keysActAt ?? typed.keysActAt ?? null;
   return {
     render,
@@ -93,7 +96,7 @@ export function typedBoard(
     },
     gesture(b, ui, ds, move) {
       // On a board in an order, the step is shown where its view draws it.
-      const lines = orderOf(b, ui);
+      const lines = linesOf(b, ui);
       return lines === null
         ? typed.gesture(b, ui, ds, move)
         : typed.gesture(viewOf(b, lines), ui, ds, toView(b, lines, move));

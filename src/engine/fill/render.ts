@@ -23,13 +23,11 @@ import { perPlace } from "../solve/describe-runtime.ts";
 import type { FillMistake } from "./answer.ts";
 import type { ClueKind } from "./board.ts";
 import { type Clues, type FillBoard, paramSpaceOf, spaceOf } from "./board.ts";
-import { carryUi } from "./carry.ts";
 import { perValuesOf, topValue } from "./domain.ts";
 import type { DrawnExtra, ExtraOn } from "./extra.ts";
 import { type FillParams, givenOf } from "./game-id.ts";
 import type { FillMove } from "./notes.ts";
 import { offSquares } from "./off-squares.ts";
-import { orderOf, viewedErrors, viewedMistakes, viewedStep, viewOf } from "./order.ts";
 import { tallyIn, tallyOf } from "./params/tally.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import {
@@ -87,6 +85,7 @@ import { paintTiles } from "./render/tile.ts";
 import { MISTAKE } from "./render/tile-word.ts";
 import { tileWordsOf } from "./render/tile-words.ts";
 import { traceUi } from "./trace/ui.ts";
+import { viewedErrors, viewedMistakes, viewedStep, viewOf } from "./view.ts";
 
 /** What a fill game is drawn from, beside its board: the compiled module's
  * `play`, `lineClues` and `labels`. */
@@ -192,8 +191,7 @@ export interface FillDrawState {
   /** Whether the pencil-mode indicator shows, on a board that keeps notes:
    * `null` before it is drawn. */
   pencilModeShown: boolean | null;
-  /** What a carry holds, drawn under the pointer, where values are
-   * carried. */
+  /** What the pointer holds, drawn under it. */
   readonly carried: CarriedSprite;
 }
 
@@ -433,7 +431,7 @@ function redraw(
   const previewedStored = dragging ? previewed(stored.state, ui) : stored.state;
   const live = liveErrors(cx.rules, previewedStored);
   // A board in an order is drawn as its view, each cell at its place.
-  const lines = cx.ordered ? orderOf(stored.state, ui) : null;
+  const lines = cx.linesOf(stored.state, ui);
   const viewed0 = lines === null ? stored : viewedFrame(stored, lines);
   const frame = { ...viewed0, flash };
   const { state, mistakes } = frame;
@@ -483,7 +481,7 @@ function redraw(
   const f = { dr, ds, cx, lay, state, shown, ui, errors, hint, tiles, raisedInto };
   for (const site of sites) site.paint(f);
   const look = carriedLook(cx.pal, cx.glyphOf(state));
-  drawCarried(dr, ds.carried, ts, carryUi.peek(ui).held ?? null, look);
+  drawCarried(dr, ds.carried, ts, cx.heldBy(ui), look);
 }
 
 function canvasSize(cx: FillSetup, p: FillParams, size: number): Size {

@@ -320,12 +320,12 @@ function paletteContext(play: FillPlay, shape: PaletteShape): PaletteContext {
   );
   const COL_NUMBER_LIGHT_DONE = COL_GIVEN + 2;
   const COL_NUMBER_DONE = COL_GIVEN + 3;
-  /** A part's walls and the player's dividers (`play.dividers`), and the
+  /** A part's walls and an extra's (`ExtraColors.walls`), and the
    * first of the fills a part's cells take: after the numbers' slots, where
    * the board fills them, so a palette has no hole. */
   const COL_WALL = numbered ? COL_GIVEN + 4 : COL_GIVEN + 1;
   const COL_REGION = COL_WALL + 1;
-  const divided = play.dividers === true || play.walls === true;
+  const divided = extras.walls === true || play.walls === true;
   /** A dealt cell's dot (`play.dotted`): dark on a light piece, light on a
    * dark one, after the walls and the regions' fills where the board has
    * them, so a palette has no hole; and a clue at a center's disc, white or

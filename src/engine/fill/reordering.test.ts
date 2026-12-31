@@ -28,8 +28,9 @@ import { asDealt, type FillBoard } from "./board.ts";
 import { dividersSlot } from "./dividers.ts";
 import { fillGame } from "./game.ts";
 import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
-import { orderSlot, viewedStep, viewOf } from "./order.ts";
+import { orderSlot } from "./order.ts";
 import type { FillUi } from "./play.ts";
+import { viewedStep, viewOf } from "./view.ts";
 
 type Board = FillBoard;
 

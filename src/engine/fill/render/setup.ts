@@ -13,7 +13,7 @@ import { type FillBoard, listOf, spaceOf, writesRows } from "../board.ts";
 import { discKindsOf, discPlaceOf } from "../discs.ts";
 import { endsOf } from "../exits.ts";
 import type { ExtraOn } from "../extra.ts";
-import { drawExtras, extraColors } from "../extras.ts";
+import { drawExtras, extraColors, linesDrawn, pointerHolds } from "../extras.ts";
 import {
   aimedKind,
   type ClueMax,
@@ -157,7 +157,7 @@ export function fillSetup(
   });
   const beneath = beneathSetup(module, { play, kinds, pal, extras });
   return {
-    extras,
+    ...extraFields(play, extras),
     ...kindFields(kinds),
     ...markFields(marks),
     ...beneath,
@@ -166,9 +166,6 @@ export function fillSetup(
     play,
     previewed,
     labelStart: glyphs.labelStart,
-    /** The board is drawn in the order the player gives its lines
-     * (`order.ts`). */
-    ordered: play.order === true,
     glyphOf,
     glyphClues: glyphs.glyphClues,
     /** Whether a hint's step rings notes: one suggesting a row does. */
@@ -182,6 +179,17 @@ export function fillSetup(
     labelSizes: new Map<string, number>(),
   };
 }
+
+/** What a setup says of its board's extras. */
+const extraFields = (play: FillPlay, extras: readonly ExtraOn[]) => ({
+  extras,
+  /** The order the board's lines are drawn in, and what the pointer holds,
+   * each `null` where no extra gives one. */
+  linesOf: linesDrawn(play),
+  heldBy: pointerHolds(play),
+  /** Whether an extra draws walls (`DrawnExtra.walls`). */
+  ruled: extras.some(({ drawn }) => drawn.walls !== undefined),
+});
 
 /** What a setup passes on of its board's marks. */
 function markFields(marks: ReturnType<typeof marksOf>) {

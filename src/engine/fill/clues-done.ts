@@ -7,23 +7,35 @@
  * one a value at a line).
  */
 
+import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point, Rect } from "../contract/types.ts";
 import {
   CURSOR_DOWN,
   CURSOR_LEFT,
   CURSOR_RIGHT,
   CURSOR_UP,
+  isMouseDrag,
+  isMouseRelease,
+  LEFT_BUTTON,
   MOD_CTRL,
   MOD_SHFT,
+  RIGHT_BUTTON,
   stripModifiers,
 } from "../input/pointer.ts";
-import { dragMarkVerbs, type TargetVerbs } from "../input/target-verb.ts";
+import {
+  beginSweep,
+  dragMarkVerbs,
+  endSweep,
+  sweepTo,
+  type TargetVerbs,
+} from "../input/target-verb.ts";
 import { type GridSpace, perPlace } from "../solve/describe-runtime.ts";
 import type { ClueKind } from "./board.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import { gapClueAt, gapKindsOf } from "./gaps.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import { slotAt, slotClueAt } from "./slots.ts";
+import { PASS, showsCursor } from "./typed-extra.ts";
 import {
   type MarginSides,
   marginClueAt,
@@ -323,4 +335,34 @@ function marginValue(
   const there = back ? sides.start : sides.end;
   const v = there.length === 1 ? there[0] : b.values[y * b.w + x];
   return v === 0 || !there.includes(v) ? null : v;
+}
+
+/** The done mark's input: a press on a clue marks it done, and a drag on
+ * marks those that looked the same; a Shift or Ctrl arrow is the mark's
+ * alone, and moves no cursor. */
+export function markingDone<D>(
+  marks: DoneInput<D>,
+  b: FillBoard,
+  fillUi: FillUi,
+  ds: D,
+  p: Point,
+  raw: number,
+): DoneMove | UiUpdate | null | typeof PASS {
+  const button = stripModifiers(raw);
+  if (isMouseDrag(button)) return sweepTo(marks.verbs, b, fillUi, ds, p);
+  if (isMouseRelease(button)) {
+    endSweep(fillUi);
+    return null;
+  }
+  if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
+    const clue = marks.verbs.geometry.pointerTarget(b, ds, p, fillUi);
+    if (clue !== null) {
+      beginSweep(marks.verbs, b, fillUi, clue, { button, at: p, applied: true });
+      return clue;
+    }
+  }
+  if (!marks.isKey(raw)) return PASS;
+  // A hidden cursor is shown first, so the clue it marks is seen.
+  if (showsCursor(fillUi)) return UI_UPDATE;
+  return marks.keyed(b, fillUi, raw);
 }

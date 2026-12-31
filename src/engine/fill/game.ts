@@ -27,6 +27,7 @@ import { type FillBoard, notesDealtFull, writesRows } from "./board.ts";
 import { type CandidateFillModule, candidateFill } from "./candidates.ts";
 import type { DealtFillModule } from "./deal/context.ts";
 import { digHint } from "./dig-hint.ts";
+import { extrasOf } from "./extras.ts";
 import {
   calloutsOf,
   newUiOf,
@@ -182,7 +183,8 @@ function changeAndInput(
   // row scored by place holds nothing over, so there is no second action.
   const oneAction =
     module.play.notes !== true &&
-    (module.play.select === "any" || rows?.places !== undefined);
+    (extrasOf(module.play).some((extra) => extra.dragsHeld?.(module.play)) ||
+      rows?.places !== undefined);
   return {
     ...changed,
     ...rowHooks,

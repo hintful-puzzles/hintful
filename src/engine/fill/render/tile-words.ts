@@ -10,10 +10,7 @@ import type { ClueList } from "../../solve/describe-runtime.ts";
 import { type FillBoard, listOf } from "../board.ts";
 import { isDone } from "../clues-done.ts";
 import { partOf, strikesShown } from "../cycles.ts";
-import { dividerSides } from "../dividers.ts";
-import { draggedCells } from "../order.ts";
 import type { FillDrawState, FillFrame } from "../render.ts";
-import { typedCells } from "../select.ts";
 import { packShaped } from "../shaping/letters.ts";
 import type { CellLayout } from "./cell-text.ts";
 import { type AlongWords, alongOf } from "./layers/along.ts";
@@ -29,6 +26,7 @@ import { numberStates, type ShownClue, shownClue } from "./layers/numbers.ts";
 import { labelsOf } from "./layers/part-clues.ts";
 import { joinsOf } from "./layers/piece.ts";
 import { readWallsOf } from "./layers/read-walls.ts";
+import { ruledSides } from "./layers/surface.ts";
 import { packTies } from "./layers/ties.ts";
 import { tintsOf } from "./layers/tints.ts";
 import { highlightsOf, washesOf } from "./layers/wash.ts";
@@ -38,7 +36,6 @@ import {
   BALL_BARE,
   CURSOR,
   DIRS,
-  DIVIDER_SHIFT,
   EDGE_VALUE_BITS,
   FEATURE_CURSOR_SHIFT,
   FINISHED,
@@ -53,6 +50,7 @@ import {
   PREVIEWED,
   RAISED,
   READ_WALLS_SHIFT,
+  RULED_SHIFT,
   SHAPE_OPEN,
   SQUARE_HELD,
   SQUARE_NONE,
@@ -137,7 +135,9 @@ interface TileWordsFrame {
   /** The cursor's place, `-1` each way where it does not show. */
   readonly cx0: number;
   readonly cy0: number;
-  readonly shape: FillSetup["play"]["select"] | null;
+  /** Whether what an extra chose stands apart from the cursor
+   * (`DrawnExtra.apart`). */
+  readonly apart: boolean;
   /** The cells highlighted as the cursor's. */
   readonly selected: ReadonlySet<number>;
   /** Whether the cursor walks the half grid (`edge-target.ts`). */
@@ -188,22 +188,23 @@ export function tileWordsOf(
 }
 
 /** Where the cursor is and which cells are highlighted as its. */
-function cursorWords(cx: FillSetup, ui: FillFrame["ui"], w: number) {
+function cursorWords(cx: FillSetup, b: FillBoard, ui: FillFrame["ui"]) {
   const cx0 = ui.cursor.visible ? ui.cursor.x : -1;
   const cy0 = ui.cursor.visible ? ui.cursor.y : -1;
-  const shape = cx.play.select ?? null;
-  // A selection's every cell is highlighted as the cursor's, and so is the
-  // line a header drag carries (`order.ts`).
-  const selected = new Set([
-    // A gathered selection shows whether or not the cursor does.
-    ...(ui.cursor.visible
-      ? typedCells(shape, cy0 * w + cx0, ui.selected)
-      : shape === "any"
-        ? (ui.selected ?? [])
-        : []),
-    ...draggedCells(ui, w),
-  ]);
-  return { cx0, cy0, shape, selected };
+  const each = cx.extras.map(({ drawn }) => ({
+    apart: drawn.apart === true,
+    cells: drawn.chosen?.(b, ui) ?? [],
+  }));
+  const own =
+    ui.cursor.visible && !each.some((e) => e.apart && e.cells.length > 0)
+      ? [cy0 * b.w + cx0]
+      : [];
+  return {
+    cx0,
+    cy0,
+    apart: each.some((e) => e.apart),
+    selected: new Set([...own, ...each.flatMap((e) => e.cells)]),
+  };
 }
 
 /** Packs into the draw state what a frame's tiles read across cells: its
@@ -252,7 +253,7 @@ function tileWordsFrame(
 ): TileWordsFrame {
   const { state, prev, animTime, ui, flash, hint } = frame;
   const { w, h } = state;
-  const { cx0, cy0, shape, selected } = cursorWords(cx, ui, w);
+  const { cx0, cy0, apart, selected } = cursorWords(cx, state, ui);
   // Where the lines are drawn the cursor walks the squares, on any other
   // answer on the edges the half grid (`edge-target.ts`).
   const halfGrid = cx.onEdges && cx.play.trace === undefined;
@@ -303,7 +304,7 @@ function tileWordsFrame(
     words,
     cx0,
     cy0,
-    shape,
+    apart,
     selected,
     halfGrid,
     trapped,
@@ -390,7 +391,7 @@ function lineWordAt(
     balls[i] |
     pictured |
     (label !== null && isDone(state, label.kind, label.k) ? LABEL_DONE : 0) |
-    (dividerSides(state, x, y) << DIVIDER_SHIFT);
+    (ruledSides(cx, state, x, y) << RULED_SHIFT);
   if (n >= 0 && v === cx.play.covers?.value) lk |= NUMBER_UNDER;
   if (lay.f.threeD) lk |= THREE_D | (v !== 0 ? RAISED : 0);
   return lk;
@@ -407,16 +408,14 @@ function noteWordAt(f: TileWordsFrame, i: number, k: number, lk: number): number
 /** The word of cell `i`'s tint, square mark, read walls, number's ink and key
  * cursor. */
 function tintWordAt(f: TileWordsFrame, x: number, y: number, i: number): number {
-  const { cx, shown, words, tints, readWalls, shape, cx0, cy0 } = f;
+  const { cx, shown, words, tints, readWalls, apart, cx0, cy0 } = f;
   const { state, ui } = f.frame;
   return (
     (tints?.[i] ?? 0) |
     squareBits(cx, shown, i, words.edgeWord[i]) |
     ((readWalls?.[i] ?? 0) << READ_WALLS_SHIFT) |
     (numberInkOf(cx, state, ui, i) << NUMBER_INK_SHIFT) |
-    (shape === "any" && ui.cursorFromKeyboard === true && cx0 === x && cy0 === y
-      ? KEY_CURSOR
-      : 0)
+    (apart && ui.cursorFromKeyboard === true && cx0 === x && cy0 === y ? KEY_CURSOR : 0)
   );
 }
 

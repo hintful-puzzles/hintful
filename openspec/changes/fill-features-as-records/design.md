@@ -44,7 +44,16 @@ What the rest settled, in the order they moved:
   which reads the board. The two share `BoardPart` (`state.ts`), and
   `partsOf` runs them as one list. What a save calls each layer is unchanged.
 - **An extra may name another it acts on**: a line moved in the order takes
-  away the dividers it parts (`order.ts`). Only a shared module may name none.
+  away the dividers it parts and ends a selection, and a header drag that
+  never moved is a divider's press (`order.ts`). Only a shared module may name
+  none.
+- **An extra's input on a board of numbers is a third part** (`TypedExtra`),
+  because such a board's own input is offered a press after them and takes a
+  value typed. It is given the press with where it landed worked out, so it
+  needs neither the renderer nor the draw state.
+- **The view is the engine's, the order an extra's.** The renderer and the
+  input read a board drawn in whatever order an extra gives (`lines`), and an
+  extra that keeps something on the board says how a view holds it.
 
 ## What stays central
 

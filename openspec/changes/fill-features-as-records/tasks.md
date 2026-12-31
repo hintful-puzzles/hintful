@@ -20,18 +20,14 @@ design.md § "The record".
         It throws on a board that is not probed, and `probe-input.ts`,
         `probe-hint.ts`, `probe-game.ts` and `sites/slots.ts` read it, so weigh
         it as part of probing (design.md § "The flat directory") first.
-  - [ ] `carry` and `select`: part of the numbers' input, so they answer inside
-        `numbers/numbers.ts` and not before it. What a carry holds is in its
-        slot (`carry.ts`); left are its input and its drawing, which the
-        parts' board (`parts/draw.ts`) does too, and that has no extras yet.
+  - [x] `carry` and `select`: an extra's input on a board of numbers is a
+        `TypedExtra` (`typed-extra.ts`). What the pointer holds is the extra's
+        `held`, which both renderers draw.
   - [x] `dividers` and `order`, their side of the board: an `ExtraPart`
         (`state.ts`) each, sharing `BoardPart` with a mode's state.
-  - [ ] `dividers` and `order`, their input and drawing. The header drag, then
-        the divider's press and keys, sit inside `numbers/numbers.ts` and
-        `number-lines.ts`, after the clicks its `linesOf` view gives them; a
-        release that never moved a line is the divider's press. The walls are
-        drawn with a part's (`tile-words.ts`, `layers/surface.ts`, `tile.ts`,
-        `palette.ts`).
+  - [x] `dividers` and `order`, their input and drawing: a `TypedExtra` each,
+        the walls an extra draws (`DrawnExtra.walls`), and the view of a board
+        in an order (`view.ts`) apart from the order that gives it.
   - [ ] `claims`: a drag in place of the verbs, tints, and the values the
         answer check reads (`claimedValues`).
   - [ ] `tie`, then `squares`: a `MarkRecord` each, beside the above.

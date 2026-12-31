@@ -7,8 +7,8 @@
 import { type AnswerReading, status } from "./answer.ts";
 import type { FillBoard, FillModule } from "./board.ts";
 import type { FillExtra } from "./extra.ts";
-import { extrasOf } from "./extras.ts";
-import { followOrder, shownCell } from "./order.ts";
+import { extrasOf, linesDrawn } from "./extras.ts";
+import { Seen } from "./lines.ts";
 import { type FillPlay, type FillUi, panelLights } from "./play.ts";
 
 /** Ends what `helped` keep, and a lit item: they helped find the answer, which
@@ -29,12 +29,13 @@ export function fillChanged(
 ): {
   changedState?: (ui: FillUi, old: FillBoard | null, b: FillBoard) => void;
 } {
-  const gathers = play.select === "any";
-  const helped = extrasOf(play).filter((extra) => extra.won !== undefined);
+  const extras = extrasOf(play);
+  const helped = extras.filter((extra) => extra.won !== undefined);
+  const follows = extras.filter((extra) => extra.changed !== undefined);
+  const linesOf = linesDrawn(play);
   if (
     play.notes !== true &&
-    play.order !== true &&
-    !gathers &&
+    follows.length === 0 &&
     ended === null &&
     helped.length === 0 &&
     !panelLights(play)
@@ -50,17 +51,17 @@ export function fillChanged(
       ended?.(ui, won);
       if ((helped.length > 0 || ui.spotItem !== undefined) && won())
         endHelp(helped, ui);
-      // A move ends a gathered selection, an undo's or a hint's too.
-      if (gathers) Object.assign(ui, { selected: [], keySweep: false });
-      followOrder(ui, old, b);
+      for (const extra of follows) extra.changed?.(ui, play, old, b);
       // A cell selected for notes takes none once a value is on it, unless
       // the keyboard holds the highlight there.
       const at = cursor.y * b.w + cursor.x;
+      const lines = linesOf(b, ui);
+      const cell = lines === null ? at : new Seen(lines, b.w).boardCell(at);
       if (
         cursor.visible &&
         ui.pencilMode === true &&
         ui.cursorFromKeyboard !== true &&
-        b.values[shownCell(b, at)] !== 0
+        b.values[cell] !== 0
       )
         cursor.visible = false;
     },

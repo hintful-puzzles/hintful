@@ -9,10 +9,14 @@
  * one after the cursor's column or row.
  */
 
+import { UI_UPDATE } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
+import { LEFT_BUTTON, RIGHT_BUTTON } from "../input/pointer.ts";
 import { BOTTOM, LEFT, RIGHT, TOP } from "../render/region-walls.ts";
 import type { FillBoard } from "./board.ts";
+import type { FillExtra } from "./extra.ts";
 import { boardSlot, type ExtraPart, layerPlayed } from "./state.ts";
+import { PASS, showsCursor, type TypedAnswer, type TypedPress } from "./typed-extra.ts";
 
 /** Toggles the divider after line `a`, which waits for line `b`. */
 export interface DividerMove {
@@ -53,11 +57,20 @@ export const dividersPart: ExtraPart<Int32Array, DividerMove> = {
   fresh: (_module, _sp, board) => new Int32Array(board.w).fill(-1),
   played: layerPlayed("dividers"),
   asDealt: (dividers) => dividers.slice().fill(-1),
-  move: { shaped: isDividerShaped, apply: applyDivider },
+  // Each between the two places whose lines it waits for.
+  viewed: (dividers, lines) =>
+    lines.map((l, i) =>
+      i + 1 < lines.length && dividers[l] === lines[i + 1] ? i + 1 : -1,
+    ),
+  move: {
+    shaped: isDividerShaped,
+    apply: applyDivider,
+    across: (move, line) => ({ ...move, a: line(move.a), b: line(move.b) }),
+  },
 };
 
 /** The line drawn after line `a`: the next, since a board in an order is
- * drawn and pressed as its view, each line at its place (`order.ts`). */
+ * drawn and pressed as its view, each line at its place (`view.ts`). */
 const following = (a: number): number => a + 1;
 
 /** Whether `dividers` has one drawn after line `a`. */
@@ -70,7 +83,7 @@ const gapAfter = (a: number, n: number): DividerMove | null =>
 
 /** The sides of cell `(x, y)` a divider runs along, as `regionWalls` numbers
  * a wall's. */
-export function dividerSides(board: FillBoard, x: number, y: number): number {
+function dividerSides(board: FillBoard, x: number, y: number): number {
   const dividers = dividersSlot.peek(board);
   if (dividers === null) return 0;
   return (
@@ -84,13 +97,15 @@ export function dividerSides(board: FillBoard, x: number, y: number): number {
 /** The divider move a press at `p` makes on a board whose first cell lies
  * `origin` in from the canvas's top and left, a cell every `pitch`: in the
  * margin of labels before the columns' or the rows' start, the gap between
- * two labels nearest the press, as upstream Group's; `null` elsewhere. */
+ * two labels nearest the press, as upstream Group's; `null` elsewhere, and on
+ * a board with none. */
 export function dividerAt(
   board: FillBoard,
   origin: number,
   pitch: number,
   p: Point,
 ): DividerMove | null {
+  if (dividersSlot.peek(board) === null) return null;
   const across = (v: number, n: number) => v >= origin && v < origin + n * pitch;
   const nearest = (v: number) => Math.round((v - origin) / pitch) - 1;
   if (p.y < origin && across(p.x, board.w)) return gapAfter(nearest(p.x), board.w);
@@ -98,15 +113,19 @@ export function dividerAt(
   return null;
 }
 
-/** The divider move key `button` makes from the cursor at `cursor`: `|` the
- * one after its column, `-` after its row; `null` for any other key, or past
- * the last line. */
-export function dividerKeyed(
-  board: FillBoard,
-  cursor: Point,
-  button: number,
-): DividerMove | null {
-  if (button === KEY_BAR) return gapAfter(cursor.x, board.w);
-  if (button === KEY_MINUS) return gapAfter(cursor.y, board.h);
-  return null;
+/** A press of either button between two labels, and `|` and `-`, the one after
+ * the cursor's column and after its row. */
+function interpret({ b, ui, p, button, origin, pitch }: TypedPress): TypedAnswer {
+  if (button === LEFT_BUTTON || button === RIGHT_BUTTON)
+    return dividerAt(b, origin, pitch, p) ?? PASS;
+  if (button !== KEY_BAR && button !== KEY_MINUS) return PASS;
+  if (showsCursor(ui)) return UI_UPDATE;
+  return button === KEY_BAR ? gapAfter(ui.cursor.x, b.w) : gapAfter(ui.cursor.y, b.h);
 }
+
+export const dividers: FillExtra = {
+  has: (play) => play.dividers === true,
+  colors: () => ({ walls: true }),
+  typed: () => ({ interpret }),
+  drawn: () => ({ walls: dividerSides }),
+};

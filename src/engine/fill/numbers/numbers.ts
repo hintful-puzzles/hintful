@@ -7,8 +7,9 @@
  * the Marks key switches typing to notes, and a value typed may strike
  * itself from the notes it rules out (auto-pencil). A typed entry and a note
  * are the note-taking cell's moves (`notes.ts`). Where every piece points,
- * a drag or an armed arrow key chooses a value by its way (`pointing.ts`);
- * where values are carried, a drag carries one to another cell (`carry.ts`).
+ * a drag or an armed arrow key chooses a value by its way (`pointing.ts`).
+ * What the board has beside its cells takes a press before they do
+ * (`typed-extra.ts`).
  * Where the values are features, a square's slots are pressed instead, and
  * nothing is typed (`features.ts`).
  */
@@ -55,36 +56,31 @@ import {
   spaceOf,
   writesRows,
 } from "../board.ts";
-import { carryInput } from "../carry.ts";
 import {
   type ClueSites,
   type DoneInput,
-  type DoneMove,
   doneInput,
+  markingDone,
 } from "../clues-done.ts";
 import { cycleDrag } from "../cycle-drag.ts";
 import { cyclesInput } from "../cycles.ts";
-import { type DividerMove, dividerKeyed, KEY_BAR, KEY_MINUS } from "../dividers.ts";
 import { keypadTop, topValue } from "../domain.ts";
-import type { Edit } from "../edit.ts";
+import { extrasOf } from "../extras.ts";
 import { type FeatureInput, type FeatureSites, featureInput } from "../features.ts";
 import type { FillParams } from "../game-id.ts";
 import { BALL_GLYPH, boardGlyphs, emptyOf, glyphsOf, waysOf } from "../glyphs.ts";
 import { type AlongInput, alongInput, arrowWay, NONE_HELD } from "../list-typing.ts";
-import { type FillMove, markAll, type SetCellsMove } from "../notes.ts";
-import {
-  dividerPress,
-  markingDone,
-  noteTaking,
-  PASS,
-  reordering,
-} from "../number-lines.ts";
-import type { ReorderMove } from "../order.ts";
+import { type FillMove, markAll } from "../notes.ts";
 import type { PartsAim } from "../parts/aim.ts";
 import type { FillPlay, FillUi } from "../play.ts";
 import { pointingInput } from "../pointing.ts";
-import { selectionMove, typedCells } from "../select.ts";
-import { selectionInput } from "../select-input.ts";
+import {
+  noteTaking,
+  PASS,
+  type TypedAnswer,
+  type TypedExtra,
+  type TypedPress,
+} from "../typed-extra.ts";
 
 /** `ui` as a board of numbers keeps it, which `newUi` gives it: the
  * note-taking cell's fields, and where the board keeps notes its mode and
@@ -92,7 +88,7 @@ import { selectionInput } from "../select-input.ts";
  * none: it types nothing), the hint's reading the one `play` declares, and
  * a board of features its cursor's slot; and no drag of buttons, but where
  * every piece points the drag that chooses one by its way, and what a key
- * armed; where values are carried, what the pointer holds. */
+ * armed. */
 export function typedUi(
   { drag, ...rest }: FillUi,
   play: FillPlay,
@@ -121,8 +117,6 @@ export function typedUi(
   }
   if (play.numbers?.raised === true) ui.raised ??= true;
   if (play.numbers?.pictures !== undefined) ui.pictures ??= true;
-  if (play.select !== undefined) ui.selected ??= [];
-  if (play.select === "any") ui.keySweep ??= false;
   if (play.along !== undefined) {
     ui.way ??= "row";
     ui.held ??= NONE_HELD;
@@ -153,15 +147,7 @@ export interface NumberInput<D> {
     ds: D,
     p: Point,
     button: number,
-  ):
-    | CandidateMove
-    | SetCellsMove
-    | Edit
-    | DoneMove
-    | DividerMove
-    | ReorderMove
-    | UiUpdate
-    | null;
+  ): FillMove | UiUpdate | null;
   /** Where typing goes along the list's sites (`play.along`), what a press
    * on a record of the list does; `null` on any other board. */
   readonly along: AlongInput | null;
@@ -199,7 +185,7 @@ export interface NumberSites<D> {
 /** What a board of numbers' input reads as it takes a press or a key: the
  * module, where the board is drawn, and the input of each layer above its
  * cells, each where the board has it. */
-export interface NumbersCx<D extends { readonly tileSize: number }> {
+interface NumbersCx<D extends { readonly tileSize: number }> {
   readonly module: LadderedFillModule;
   readonly origin: (tileSize: number, board: FillBoard) => number;
   readonly gap: (tileSize: number) => number;
@@ -213,14 +199,12 @@ export interface NumbersCx<D extends { readonly tileSize: number }> {
   readonly switched: boolean;
   readonly labeled: boolean;
   readonly pointing: ReturnType<typeof pointingInput<D>>;
-  readonly carry: ReturnType<typeof carryInput<D>>;
   /** A board whose presses go round its cycles outside notes. */
   readonly cycles: ReturnType<typeof cyclesInput>;
   readonly cycleDragging: ReturnType<typeof cycleDrag<D>> | null;
-  readonly select: FillPlay["select"];
-  readonly selection: ReturnType<typeof selectionInput<D>>;
-  readonly dividers: boolean;
-  readonly ordered: boolean;
+  /** The inputs of the board's extras, in the order each is offered a
+   * press. */
+  readonly extras: readonly TypedExtra[];
   readonly done: DoneInput<D> | null;
 }
 
@@ -284,15 +268,12 @@ function numbersCx<D extends { readonly tileSize: number }>(
     switched: module.play?.numbers?.pictures?.pref !== undefined,
     labeled: module.play?.numbers?.pictures?.labeled === true,
     pointing: pointingInput<D>(module, targetOf, noteTaking, origin, gap),
-    carry: carryInput<D>(module, targetOf, noteTaking, (b, ds, p, ui) =>
-      parts?.pressed(b, ds, p, ui),
-    ),
     cycles,
     cycleDragging: cycles === null ? null : cycleDrag<D>(cycles, geometry, noteTaking),
-    select: module.play?.select,
-    selection: selectionInput<D>(module, targetOf, noteTaking),
-    dividers: module.play?.dividers === true,
-    ordered: module.play?.order === true,
+    extras:
+      module.play === undefined
+        ? []
+        : extrasOf(module.play).flatMap((extra) => extra.typed?.(module) ?? []),
     done:
       module.play === undefined
         ? null
@@ -445,20 +426,20 @@ function pressCell<D extends { readonly tileSize: number }>(
   return UI_UPDATE;
 }
 
-/** A key that is no press: a cursor move, a mode or look switch, a divider,
- * or a value typed at the cursor. */
+/** A key that is no press: a cursor move, a mode or look switch, or a value
+ * typed at the cursor. */
 function keyed<D extends { readonly tileSize: number }>(
   cx: NumbersCx<D>,
   b: FillBoard,
   fillUi: FillUi,
   button: number,
 ): Made<D> {
-  const { along, dividers } = cx;
+  const { along } = cx;
   const ui = noteTaking(fillUi);
   if (isCursorMove(button)) {
     ui.cursorFromKeyboard = true;
     const moved = cx.geometry.moveCursor(b, fillUi, button);
-    cx.selection?.cursorMoved(b, fillUi, moved);
+    for (const extra of cx.extras) extra.cursorMoved?.(b, fillUi, moved);
     if (along === null) return moved ? UI_UPDATE : null;
     // The arrow says the way the player works along.
     along.snap(b, fillUi, ui.cursor.y * b.w + ui.cursor.x, arrowWay(button));
@@ -469,15 +450,6 @@ function keyed<D extends { readonly tileSize: number }>(
     if (toggled !== null) return toggled;
   }
   if (lookKey(cx, fillUi, button)) return UI_UPDATE;
-  if (dividers && (button === KEY_BAR || button === KEY_MINUS)) {
-    // A hidden cursor is shown first, so the line it divides after is seen.
-    if (!ui.cursor.visible) {
-      ui.cursor.visible = true;
-      ui.cursorFromKeyboard = true;
-      return UI_UPDATE;
-    }
-    return dividerKeyed(b, ui.cursor, button);
-  }
   if (!ui.cursor.visible) return null;
   return typedAtCursor(cx, b, fillUi, button);
 }
@@ -501,15 +473,14 @@ function typedValue(
   return n === null || (n === empty && !emptyKey) ? null : n;
 }
 
-/** A value, a clear or a ball typed at the visible cursor, into the cell or
- * the selection it is in. */
+/** A value, a clear or a ball typed at the visible cursor. */
 function typedAtCursor<D extends { readonly tileSize: number }>(
   cx: NumbersCx<D>,
   b: FillBoard,
   fillUi: FillUi,
   button: number,
 ): Made<D> {
-  const { module, along, select } = cx;
+  const { module, along } = cx;
   const ui = noteTaking(fillUi);
   const { x, y } = ui.cursor;
   const c = y * b.w + x;
@@ -526,37 +497,55 @@ function typedAtCursor<D extends { readonly tileSize: number }>(
   // A value or a clear typed puts a held record down.
   if (along !== null) fillUi.held = NONE_HELD;
   const holds = (cell: number) => (module.domainOf(sp, b.dealt, cell) & (1 << n)) !== 0;
-  const cells = typedCells(select ?? null, c, fillUi.selected);
-  // A gathered selection is typed into whole, one cell of it or many, and the
-  // value ends it.
-  const gathered = select === "any" && (fillUi.selected?.length ?? 0) > 0;
-  if (cells.length > 1 || gathered) {
-    const made = selectionMove(
-      b,
-      cells,
-      n,
-      ui.pencilMode,
-      fillUi.autoPencil ?? false,
-      holds,
-    );
-    if (made === null) return null;
-    if (gathered) {
-      fillUi.selected = [];
-      fillUi.keySweep = false;
-    }
-    if (made === "same") return noOpEntryResult(ui);
-    releaseHighlightAfterEntry(ui);
-    return made;
-  }
+  const entry = { b, ui: fillUi, c, n, holds };
+  const taken = firstTaken(cx.extras, (extra) =>
+    extra.typed === undefined ? PASS : extra.typed(entry),
+  );
+  if (taken !== PASS) return taken;
   // A number the cell cannot hold is not typed (Seismic's past its area).
   if (n > 0 && !holds(c)) return null;
   return typeInto(cx, b, fillUi, c, n);
 }
 
+/** What the first of `extras` to take an input makes of it, by `ask`. */
+function firstTaken(
+  extras: readonly TypedExtra[],
+  ask: (extra: TypedExtra) => TypedAnswer,
+): TypedAnswer {
+  for (const extra of extras) {
+    const made = ask(extra);
+    if (made !== PASS) return made;
+  }
+  return PASS;
+}
+
+/** A press or a key as an extra is given it. */
+function typedPress<D extends { readonly tileSize: number }>(
+  { geometry, gap, origin, parts }: NumbersCx<D>,
+  b: FillBoard,
+  ui: FillUi,
+  ds: D,
+  p: Point,
+  raw: number,
+): TypedPress {
+  const ts = ds.tileSize;
+  return {
+    b,
+    ui,
+    p,
+    raw,
+    button: stripModifiers(raw),
+    origin: origin(ts, b),
+    pitch: ts + gap(ts),
+    at: () => geometry.pointerTarget(b, ds, p, noteTaking(ui)),
+    selected: () => parts?.pressed(b, ds, p, ui),
+  };
+}
+
 /**
  * What the board's layers above its cells make of an input, or `PASS` where
- * none takes it: a pointer's, a carried piece's, a feature's slot, a header's
- * drag, a selection, a divider or a cycle's sweep, and a clue marked done.
+ * none takes it: a pointer's, a feature's slot, an extra's, a cycle's sweep,
+ * and a clue marked done.
  * `onRaised` says the press is on a raised value's top, which marks no clue
  * done.
  */
@@ -571,34 +560,24 @@ function takenFirst<D extends { readonly tileSize: number }>(
     onRaised,
   }: { readonly p: Point; readonly raw: number; readonly onRaised: boolean },
 ): Made<D> | typeof PASS {
-  const { pointing, carry, features, done, selection } = cx;
+  const { pointing, features, done } = cx;
   const button = stripModifiers(raw);
   const pointed =
     pointing === null ? PASS : pointing.interpret(b, fillUi, ds, p, button);
   if (pointed !== PASS) return pointed;
-  const carried = carry === null ? PASS : carry.interpret(b, fillUi, ds, p, button);
-  if (carried !== PASS) return carried;
   // A board of features is played on its slots; a key that marks a clue done
   // is the mark's.
   if (features !== null && !(done?.isKey(raw) ?? false)) {
     const made = features.interpret(b, fillUi, ds, p, raw);
     if (made !== PASS) return made;
   }
-  // A press on a label is a header drag's, and so is the drag after it; Shift
-  // and an arrow moves a line.
-  if (cx.ordered) {
-    const headed = reordering(cx, b, fillUi, ds, p, raw);
-    if (headed !== PASS) return headed;
-  }
-  if (selection !== null) {
-    const selected = selection.interpret(b, fillUi, ds, p, button);
-    if (selected !== PASS) return selected;
-  }
-  const ruledOrSwept =
-    dividerPress(cx, b, ds, p, button) ??
-    cx.cycleDragging?.drag(b, fillUi, ds, p, button) ??
-    null;
-  if (ruledOrSwept !== null) return ruledOrSwept;
+  const press = typedPress(cx, b, fillUi, ds, p, raw);
+  const taken = firstTaken(cx.extras, (extra) =>
+    extra.interpret === undefined ? PASS : extra.interpret(press),
+  );
+  if (taken !== PASS) return taken;
+  const swept = cx.cycleDragging?.drag(b, fillUi, ds, p, button) ?? null;
+  if (swept !== null) return swept;
   if (done !== null && !onRaised) return markingDone(done, b, fillUi, ds, p, raw);
   return PASS;
 }

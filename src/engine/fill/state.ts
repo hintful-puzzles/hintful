@@ -118,12 +118,19 @@ export interface OwnMove<M extends object = object> {
   shaped(move: unknown): move is M;
   /** The board after it. One the engine did not build throws. */
   apply(board: FillBoard, move: M): FillBoard;
+  /** The move with each line it names taken to where `line` says it is, between
+   * the board and a view of it; without this it names the board's lines
+   * wherever it is made (`view.ts`). */
+  across?(move: M, line: (l: number) => number): M;
 }
 
 /** What an extra keeps on a board. */
 export interface ExtraPart<S extends object = object, M extends object = object>
   extends BoardPart<S> {
   readonly move: OwnMove<M>;
+  /** The field as a view of the board drawn in the order `lines` holds it,
+   * `null` where a view has none. Without this a view has the board's. */
+  viewed?(state: S, lines: Int32Array): S | null;
 }
 
 export interface BoardState<S extends object = object> extends BoardPart<S> {

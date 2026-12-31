@@ -353,7 +353,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor cursorFromKeyboard dragOk hiddenShown keySweep last linkArmed path pressed selected washedMarks",
+    "ui": "cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pressed select washedMarks",
   },
   {
     "drawState": "tileSize tiles",
@@ -459,7 +459,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "search.revealOne",
       "textFormat",
     ],
-    "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed reorder selected washedMarks",
+    "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed reorder select washedMarks",
   },
   {
     "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit indicator joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes rows shaped slots struck tied tileSize tiles",

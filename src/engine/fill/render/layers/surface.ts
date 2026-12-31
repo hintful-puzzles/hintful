@@ -1,6 +1,6 @@
 /**
  * The bottom of a tile: the grid line or the walls, its part's and the
- * player's dividers', and the surface
+ * extras', and the surface
  * inside them, the piece's own, the win flash's, a dealt cell's, a washed
  * cell's, the part's fill or an undecided cell's; under it the selection's
  * wash and a striped line's hatch, and the diagonals the board has as units.
@@ -25,7 +25,6 @@ import {
 import { type WinTone, winSlot } from "../../../render/win-wave.ts";
 import type { Partition } from "../../../solve/describe-runtime.ts";
 import { type FillBoard, listOf, spaceOf } from "../../board.ts";
-import { dividerSides } from "../../dividers.ts";
 import type { FillDrawState } from "../../render.ts";
 import { walledParts, walledPlayedWhole } from "../../walled.ts";
 import { COL_CELL, COL_GRID, type FillPalette } from "../palette.ts";
@@ -35,8 +34,6 @@ import {
   ALONG_COLUMN,
   ALONG_ROW,
   CURSOR,
-  DIVIDER_SHIFT,
-  DIVIDER_SIDES,
   ERR_AT,
   FINISHED,
   FIXED,
@@ -45,6 +42,8 @@ import {
   NUMBER_BROKEN,
   READ_WALL_BITS,
   READ_WALLS_SHIFT,
+  RULED_SHIFT,
+  RULED_SIDES,
   SQUARE_HELD,
   TINT_DARK,
   TINT_FILL,
@@ -98,15 +97,25 @@ export function partsOf(
   };
 }
 
-/** Cell `(x, y)`'s walls, its part's and the player's dividers', `null`
- * where it has neither. */
+/** The sides of cell `(x, y)` the board's extras draw a wall along. */
+export const ruledSides = (
+  { extras }: FillSetup,
+  b: FillBoard,
+  x: number,
+  y: number,
+): number =>
+  extras.reduce((sides, { drawn }) => sides | (drawn.walls?.(b, x, y) ?? 0), 0);
+
+/** Cell `(x, y)`'s walls, its part's and the extras', `null` where it has
+ * neither. */
 export function wallsAt(
+  cx: FillSetup,
   ds: FillDrawState,
   b: FillBoard,
   x: number,
   y: number,
 ): number | null {
-  const ruled = dividerSides(b, x, y);
+  const ruled = ruledSides(cx, b, x, y);
   const part = ds.parts?.walls[y * b.w + x];
   return part === undefined ? (ruled === 0 ? null : ruled) : part | ruled;
 }
@@ -238,10 +247,10 @@ export function paintSurface(
     if (hintWord & HINT_LINE) dr.drawHatch(surface, hatchPeriod(ts));
   };
 
-  // A player's divider is drawn as a wall, a part's or none beside it, and
-  // so is a wall read off the values.
+  // An extra's wall is drawn as a part's, with one beside it or none, and so
+  // is a wall read off the values.
   const ruled =
-    ((lineWord & DIVIDER_SIDES) >> DIVIDER_SHIFT) |
+    ((lineWord & RULED_SIDES) >> RULED_SHIFT) |
     ((frame.tint >> READ_WALLS_SHIFT) & READ_WALL_BITS);
   if (frame.lattice) lay(tile);
   else if (part === null && ruled === 0) {

@@ -1067,12 +1067,12 @@ arrow key that says a way, so Enter switches no notes there.
 
 A board whose values are carried (`play.carry`, `carry.ts`, upstream
 map.c's drag) is the select-or-drag gesture's too: a press holds the
-cell's value, or its notes where it has none, in `ui.carry`, and the
+cell's value, or its notes where it has none, and the
 release puts it on the cell under it through the same moves a key makes
 (a typed value, a note toggled, an `Edit` writing an empty cell's notes),
 or is the tap's where it changes nothing. What is held is no cell of the
-board, so it is drawn as a sprite under the pointer behind a blitter
-(`render/carried.ts`), by either renderer.
+board, so the extra says it (`FillExtra.held`) and either renderer draws it
+as a sprite under the pointer behind a blitter (`render/carried.ts`).
 
 ### `raised.ts` — a value drawn as a block that leans into its neighbors
 
@@ -1434,16 +1434,17 @@ the ladder reads it with no adapter. `edit.ts` is the one move, and
 engine's `FillUi`; `buttons.ts` is a board of buttons' input built from
 them, and `numbers.ts` a board of numbers'. On a board of numbers, `glyphs.ts` is how a board's values are
 drawn, typed, said and written in its ID, by its ruleset. A control
-`play:` turns on beside the one cell's entry is a module of its own:
-`select.ts` a selection a drag makes in a shape, or of whichever squares it
-passes over, with its input in `select-input.ts` (`play.select`),
-`dividers.ts` a player's divider between two lines (`play.dividers`) and
-`order.ts` a square board's lines in the order the player gives them
-(`play.order`), which the board is drawn and played in. The renderer and
+`play:` turns on beside the one cell's entry is an extra (below) with an
+input of its own (`typed-extra.ts`), which is offered a press, a key and a
+value typed before the cells are. `null` from it is an answer, and `PASS`
+leaves the input to the next.
+An extra may give the board's lines another order (`FillExtra.lines`), which
+the board is drawn and played in. The renderer and
 the input see the board already in that order, so a layer or site needs
 nothing for it; a new thing the board says of its cells (as live errors,
-mistakes and hint marks do) is taken to the view in `order.ts`, or it lands
-on the wrong squares once a line is moved.
+mistakes and hint marks do) is taken to the view in `view.ts`, or it lands
+on the wrong squares once a line is moved. What an extra keeps on the board
+says how a view holds it (`ExtraPart.viewed`).
 `render.ts` draws the board from the painters `play:` names: a
 cell layer is a module of `render/layers/`, which `render/tile.ts`'s
 `drawTile` calls in its paint order, and what is drawn after the tiles is a

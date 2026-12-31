@@ -10,12 +10,14 @@ import type { GamePref, UiUpdate } from "../contract/game.ts";
 import type { Color, Point } from "../contract/types.ts";
 import { type SlotOf, uiSlot } from "../input/ui-slot.ts";
 import type { TileCache } from "../render/tile-cache.ts";
-import type { FillBoard } from "./board.ts";
+import type { FillBoard, FillModule } from "./board.ts";
 import type { FillMove } from "./notes.ts";
 import type { FillPlay, FillUi } from "./play.ts";
+import type { Carried } from "./render/carried.ts";
 import type { Beneath, FillMetrics } from "./render/geometry.ts";
 import type { FillRenderModule, FillSetup } from "./render/setup.ts";
 import type { SiteFrame } from "./render/sites/site.ts";
+import type { TypedExtra } from "./typed-extra.ts";
 
 /** An extra's part of the `Ui` (`input/ui-slot.ts`), under its own key. */
 export const extraSlot = <T extends object>(key: string): SlotOf<FillUi, T> =>
@@ -46,6 +48,8 @@ export interface ExtraColors {
   readonly graysPlaced?: true;
   /** The washes {@link DrawnExtra.lit} lays. */
   readonly washes?: readonly CellWash[];
+  /** Whether it draws {@link DrawnExtra.walls}, in the color of a part's. */
+  readonly walls?: true;
 }
 
 /** What an extra is drawn on: one game's look. */
@@ -99,6 +103,15 @@ export interface DrawnExtra {
   lit?(b: FillBoard, ui: FillUi, lay: (c: number, k: number) => void): void;
   /** Which of its inks the number on square `c` takes, from 1, or 0. */
   inkOf?(b: FillBoard, ui: FillUi, c: number): number;
+  /** The sides of square `(x, y)` it draws a wall along, as `regionWalls`
+   * numbers a wall's. */
+  walls?(b: FillBoard, x: number, y: number): number;
+  /** The squares highlighted as the cursor's is, beside it. */
+  chosen?(b: FillBoard, ui: FillUi): readonly number[];
+  /** Whether what it chose stands apart from the cursor: the cursor's square
+   * is highlighted only while it chose none, and one the keyboard moved
+   * shows its corners. */
+  readonly apart?: true;
 }
 
 /** An extra. */
@@ -110,11 +123,25 @@ export interface FillExtra<D extends DrawnExtra = DrawnExtra> {
   /** Ends what helped find the answer, which a finished board shows without
    * it. */
   won?(ui: FillUi): void;
+  /** What a change of board from `old` to `b` does to what it keeps: a move,
+   * an undo's or a hint's step. */
+  changed?(ui: FillUi, play: FillPlay, old: FillBoard | null, b: FillBoard): void;
   prefs?(play: FillPlay): readonly GamePref<FillUi>[];
   /** The records the text copy prints beneath the grid. */
   records?(play: FillPlay): (b: FillBoard) => readonly BoardRecord[];
   colors?(play: FillPlay): ExtraColors;
   drawn?(look: ExtraLook): D;
+  /** Its input, where the board is one of numbers. */
+  typed?(module: FillModule): TypedExtra;
+  /** The order it gives the board's lines, rows and columns alike: the line
+   * drawn at each place. The board is drawn and pressed as its view
+   * (`view.ts`). */
+  lines?(b: FillBoard, ui: FillUi): Int32Array;
+  /** What it has the pointer hold, `null` while it holds nothing. */
+  held?(ui: FillUi): Carried | null;
+  /** Whether it has a drag a held press must not turn into the right
+   * button's, on a board with no use for that one. */
+  dragsHeld?(play: FillPlay): boolean;
 }
 
 /** An extra a board has, as its grid draws it. */

@@ -27,6 +27,7 @@ import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
 import { numberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
+import { selectUi } from "./select-input.ts";
 
 type Board = FillBoard;
 
@@ -66,10 +67,10 @@ function dragged(b: Board, from: number, to: number): FillUi {
 describe("a selection a drag makes", () => {
   it("selects the squares of a diagonal from the selected one, and nothing off it", () => {
     const b = boardWith();
-    expect(dragged(b, 0, 15).selected).toEqual([0, 5, 10, 15]);
-    expect(dragged(b, 13, 7).selected).toEqual([13, 10, 7]);
+    expect(selectUi.of(dragged(b, 0, 15)).cells).toEqual([0, 5, 10, 15]);
+    expect(selectUi.of(dragged(b, 13, 7)).cells).toEqual([13, 10, 7]);
     // Off a diagonal the selection is the pressed square alone.
-    expect(dragged(b, 0, 14).selected).toEqual([]);
+    expect(selectUi.of(dragged(b, 0, 14)).cells).toEqual([]);
   });
 
   it("types a number into every square as one move, passing a given that holds it", () => {
@@ -137,10 +138,10 @@ describe("a selection a drag makes", () => {
     const b = boardWith();
     const ui = dragged(b, 0, 10);
     input.interpretMove(b, ui, ds, at(2), LEFT_BUTTON);
-    expect(ui.selected).toEqual([]);
+    expect(selectUi.of(ui).cells).toEqual([]);
     const keyed = dragged(b, 0, 10);
     input.interpretMove(b, keyed, ds, at(0), CURSOR_RIGHT);
-    expect(keyed.selected).toEqual([]);
+    expect(selectUi.of(keyed).cells).toEqual([]);
   });
 
   it("is a move a save holds, read back as it was written", () => {
