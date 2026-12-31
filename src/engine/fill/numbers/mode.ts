@@ -34,10 +34,9 @@ function typedInputs(cx: ModeContext, typed: NumberInput<FillDrawState>): ModeIn
         typed.interpretMove(v, ui, ds as FillDrawState, p, button),
       ),
     // A board of features types nothing: its notes are its slots'.
-    input:
-      cx.module.play.numbers?.features === undefined
-        ? { requestKeys: (p, board) => typed.requestKeys(p, board) }
-        : { notesWithoutMode: true },
+    ...(cx.module.play.numbers?.features === undefined
+      ? { input: { requestKeys: (p, board) => typed.requestKeys(p, board) } }
+      : {}),
   };
 }
 

@@ -8,6 +8,7 @@
  * literal `"Clear"`, which the `puzzle-keys` icon map renders as the clear icon.
  */
 
+import type { AtHand } from "../contract/game.ts";
 import type { ValueFace } from "../contract/target-verbs.ts";
 import type { KeyLabel } from "../contract/types.ts";
 import { digitOf, isEraseKey, PENCIL_MODE_BUTTON, stripModifiers } from "./pointer.ts";
@@ -25,43 +26,16 @@ export const clearKey: KeyLabel = { button: CLEAR_BUTTON, label: "Clear" };
 export const pencilModeKey: KeyLabel = { button: PENCIL_MODE_BUTTON, label: "Marks" };
 
 /**
- * Does a game take notes? The one definition, read off what a game **is** — a
- * `pencil` array on its board, or the collection's `pencilMode` flag on its
- * `Ui` — so the engine that offers the Marks key and the guard that checks it
- * cannot disagree about who is in the population.
+ * Whether a game takes notes, and so is given the Marks key: it has a mode to
+ * write them in. The one definition, for the engine that offers the key and
+ * the guards that check it.
  *
- * Two arms because neither alone is the shape. `pencil` is the spelling every
- * note-taking *board* uses; Loopy and Slant take notes with no such array
- * (their marks are edge and line states) and are known by the flag. Every game
- * either arm catches wants the key, so the union is exact rather than a
- * convenient over-reach, save a game whose notes are pressed with no mode
- * (`Game.notesWithoutMode`).
- *
- * **Deliberately not a game-declared boolean.** A declaration can be forgotten
- * by a new game and left behind by a changed one with nothing noticing, which
- * is exactly what happened while this was keyed on the *name* `pencilMode`:
- * Rome and Map carried notes with no key for their whole lives (docs/doctrine.md
- * § "One source of truth").
+ * Read from `Game.atHand`, which each family's builder answers for all its
+ * games from the `Ui` it made, so no game declares it and none can forget to.
+ * A board with notes and no mode has no key; `pencil-mode-key.test.ts` names
+ * each with its reason.
  */
-export function takesNotes(
-  state: unknown,
-  ui: unknown,
-  game: { readonly input?: { readonly notesWithoutMode?: true } },
-): boolean {
-  if (game.input?.notesWithoutMode === true) return false;
-  if (hasPencilArray(state)) return true;
-  return typeof (ui as { pencilMode?: unknown } | undefined)?.pencilMode === "boolean";
-}
-
-/**
- * The board arm of {@link takesNotes}: a `pencil` array, one set of symbols per
- * cell. A note there is written by typing a symbol, so on touch it needs the
- * keypad, where the flag arm's notes (Loopy's edges, Slant's lines) do not.
- */
-export function hasPencilArray(state: unknown): boolean {
-  const pencil = (state as { pencil?: ArrayLike<number> } | undefined)?.pencil;
-  return !!pencil && typeof pencil.length === "number";
-}
+export const takesNotes = ({ notesMode }: AtHand): boolean => notesMode !== null;
 
 /** The key that types value `v` (1-based): `'1'..'9'`, then `'a','b',…`. */
 export function digitKeyCode(v: number): number {

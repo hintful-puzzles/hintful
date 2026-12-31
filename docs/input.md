@@ -971,8 +971,8 @@ label where its values are drawn as pictures (Undead's).
   the keys from the params. The label `"Clear"` is what the panel turns into the clear icon, so
   do not reword it.
 - **Do not list the Marks key.** `Midend.requestKeys` appends `pencilModeKey`
-  for any game `takesNotes` recognizes, by a `pencil` array on the state or
-  `ui.pencilMode`, whether or not the notes are candidate marks
+  for any game with a notes mode (`takesNotes`, from the `Game.atHand` the
+  game's builder supplies), whether or not the notes are candidate marks
   (`engine-notes`, "The engine gives every note-taking game its Marks
   key"). The game owes that the key acts: it sends `PENCIL_MODE_BUTTON`, as
   the app's bare `P` shortcut does, and a note-taking cell game routes it,
@@ -980,9 +980,9 @@ label where its values are drawn as pictures (Undead's).
   from `ui.pencilMode`, which the midend reports after every transition, so
   a mode kept under another name never lights it. `pencil-mode-key.test.ts`
   holds the key to being there, to acting, and to showing the mode.
-- **A board with a `pencil` array offers a keypad, and so does a game with
+- **A board whose notes are typed offers a keypad, and so does a game with
   a working row (`engine/fill/probe/working-row.ts`); no other game does without a ledger
-  entry.** `input-parity.test.ts` holds the biconditional (`hasPencilArray`,
+  entry.** `input-parity.test.ts` holds the biconditional (`Game.atHand`,
   `workingRowGames`); any other keypad is named in `KEYPAD_WITHOUT_PENCIL`
   with the reason touch play needs it.
 - **Test `isEraseKey`, never the panel's code.** The panel's Clear sends

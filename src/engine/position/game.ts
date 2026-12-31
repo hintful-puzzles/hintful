@@ -249,6 +249,11 @@ function inputHooks<P extends Layers, M extends NamedMove, B, D extends string>(
   const { keysActAt, ...hooks } = read;
   return {
     ...hooks,
+    atHand: (_s: PositionState<P, B>, ui: PositionUi) => ({
+      notes: null,
+      notesMode: null,
+      cursor: ui.cursor ?? null,
+    }),
     input: {
       ...(keysActAt === undefined ? {} : { keysActAt }),
       // A press has one meaning, so a finger held still must not become the

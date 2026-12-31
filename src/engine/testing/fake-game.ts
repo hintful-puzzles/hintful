@@ -14,7 +14,7 @@
  */
 
 import { DESC_MALFORMED, descValue } from "../contract/desc-error.ts";
-import type { Game } from "../contract/game.ts";
+import type { AtHand, Game } from "../contract/game.ts";
 import { DEDUCTION_EXHAUSTED } from "../contract/hint-refusal.ts";
 import { playedOf, readPlayed } from "../contract/played.ts";
 import { click } from "../input/hint-gesture.ts";
@@ -49,6 +49,9 @@ export const NOTHING_PLAYED = {
   write: () => ({}),
   read: <State>(dealt: State): State => dealt,
 };
+
+/** What a double with no notes and no cursor holds. */
+export const NOTHING_AT_HAND: AtHand = { notes: null, notesMode: null, cursor: null };
 
 let nextInstance = 0;
 
@@ -92,6 +95,7 @@ export const fakeGame: Game<FakeParams, FakeState, FakeMove, null, FakeDrawState
       readPlayed(played, (layer) => ({ ...dealt, count: layer("count")[0] ?? 0 })),
   },
   newUi: () => null,
+  atHand: () => NOTHING_AT_HAND,
 
   interpretMove: (_s, _ui, _ds, _p, button) =>
     button === LEFT_BUTTON ? "inc" : button === RIGHT_BUTTON ? "dec" : null,

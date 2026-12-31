@@ -61,7 +61,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { CLEAR_BUTTON, hasPencilArray } from "../engine/input/key-labels.ts";
+import { CLEAR_BUTTON } from "../engine/input/key-labels.ts";
 import {
   CURSOR_DOWN,
   CURSOR_LEFT,
@@ -131,9 +131,9 @@ const INERT_PANEL_KEYS: Record<string, string[]> = {
 const CLAIMS_UNACTIONABLE: Record<string, string> = {};
 
 /**
- * Games that offer a keypad although their board has no `pencil` array, each
- * with the reason. A `pencil` array is derived as needing one
- * ({@link hasPencilArray}), and so are a working row ({@link TYPED_ROW}) and
+ * Games that offer a keypad although the player types no notes, each with the
+ * reason. Typed notes are derived as needing one (`Game.atHand`: a board with
+ * notes and a mode to write them in), and so are a working row ({@link TYPED_ROW}) and
  * targets that take values (`TargetVerbs.values`);
  * these are the games whose need cannot be read off the game, so it is
  * written down — and asserted exact, so a game here that loses its keypad
@@ -373,8 +373,9 @@ describe("every on-screen key a game offers reaches that game", () => {
     it(`${id}: offers a keypad exactly when its entry needs one`, () => {
       const params = game.defaultParams();
       const state = seeded(game, params, `keypad-${id}`).state;
+      const { notes, notesMode } = game.atHand(state, game.newUi(state));
       const needs =
-        (hasPencilArray(state) && game.input?.notesWithoutMode !== true) ||
+        (notes !== null && notesMode !== null) ||
         TYPED_ROW.has(id) ||
         game.targetVerbs?.values !== undefined ||
         id in KEYPAD_WITHOUT_PENCIL;
@@ -388,9 +389,9 @@ describe("every on-screen key a game offers reaches that game", () => {
                   ? "its guess is a working row (engine/fill/probe/working-row.ts), typed a value at a time"
                   : game.targetVerbs?.values !== undefined
                     ? "a selected target takes its value from a key (TargetVerbs.values)"
-                    : "its notes are a pencil array, written by typing a symbol"
+                    : "its notes are written by typing a symbol"
             } — and on touch the keypad is the only way to type.`
-          : `${id} offers a keypad without a pencil array. Add it to ` +
+          : `${id} offers a keypad, and types no notes. Add it to ` +
               "KEYPAD_WITHOUT_PENCIL with the reason touch play needs one.",
       ).toBe(needs);
     });

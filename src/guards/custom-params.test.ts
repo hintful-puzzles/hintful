@@ -13,7 +13,7 @@ import {
   REGISTERED_GAME_COUNT,
   REGISTERED_GAMES,
 } from "../engine/testing/enrollment.ts";
-import { NOTHING_PLAYED } from "../engine/testing/fake-game.ts";
+import { NOTHING_AT_HAND, NOTHING_PLAYED } from "../engine/testing/fake-game.ts";
 
 // A tiny game exercising all three `paramConfig` types (string / boolean
 // / choices) over a params object, so the midend round-trip can be
@@ -83,6 +83,7 @@ function makeGame(
     newState: () => ({ done: false }),
     played: NOTHING_PLAYED,
     newUi: () => null,
+    atHand: () => NOTHING_AT_HAND,
     interpretMove: () => null,
     executeMove: (s) => s,
     status: () => "ongoing",

@@ -697,9 +697,10 @@ gesture committed SHALL stay the game's, as a question about the puzzle.
 
 ### Requirement: A game offers a keypad exactly when touch play needs one to type
 
-A game whose board carries a `pencil` array (`hasPencilArray`) SHALL offer a
-non-empty `requestKeys`: on touch the keypad is the only way to type. A game whose targets take values (`TargetVerbs.values`) SHALL offer one too.
-Any other game that offers a keypad without such an array SHALL be named, with
+A game whose notes are typed, which has both notes and a mode to write them in
+(`Game.atHand`), SHALL offer a non-empty `requestKeys`: on touch the keypad is
+the only way to type. A game whose targets take values (`TargetVerbs.values`)
+SHALL offer one too. Any other game that offers a keypad SHALL be named, with
 the reason, in the input-parity guard's ledger. The guard SHALL check this per
 game, as a biconditional, and SHALL NOT rely on a floor under the number of
 keypad games.
@@ -713,10 +714,9 @@ keypad games.
 
 #### Scenario: A note-taking game that loses its keypad fails its own case
 
-- **WHEN** a game whose board has a `pencil` array stops implementing
-  `requestKeys`
-- **THEN** that game's input-parity case fails, naming the pencil array as the
-  reason it needs a keypad
+- **WHEN** a game whose notes are typed stops implementing `requestKeys`
+- **THEN** that game's input-parity case fails, naming the notes as the reason
+  it needs a keypad
 
 ### Requirement: Backspace clears wherever the panel's Clear does
 

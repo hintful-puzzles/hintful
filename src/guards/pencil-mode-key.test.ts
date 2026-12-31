@@ -15,9 +15,9 @@
  * it?" is not a question that can be answered wrongly any more. What is left is
  * the pair of questions that can:
  *
- * 1. **Does the derivation see every game that takes notes?** A game whose
- *    notes neither arm of {@link takesNotes} can see would get no key and
- *    nothing would notice — which is exactly what used to happen.
+ * 1. **Does every game with notes have a mode to write them in?** One with
+ *    notes and no mode gets no key, so each is named in {@link NO_NOTES_MODE}
+ *    with its reason.
  * 2. **Does the key do anything when pressed?** The engine can put a key on the
  *    panel; only the game can make it act. A key that is offered and inert is a
  *    worse failure than no key, because it looks like the feature is there.
@@ -69,8 +69,23 @@ const NO_MODE: Record<string, string> = {};
 /** The games in which an input other than the Marks key flipped the mode. */
 let flippedByOtherInput = 0;
 
-/** Every note-taking game, derived from what each game *is*. */
-const noteTaking = builtGames().filter((g) => takesNotes(g.state, g.ui, g.game));
+/**
+ * Games whose board has notes the player changes with no mode to write them in,
+ * and so no Marks key, each with the reason. Asserted exact: a game that gains
+ * notes and forgets the mode is the failure described above.
+ */
+const NO_NOTES_MODE: Record<string, string> = {
+  subsets:
+    "Its notes are the letters drawn in each square, and a press on a letter " +
+    "changes it, so nothing is typed and there is no mode to switch.",
+};
+
+/** What the engine reads of a game's notes on a fresh board. */
+const atHand = ({ game, state, ui }: ReturnType<typeof builtGames>[number]) =>
+  game.atHand(state, ui);
+
+/** Every note-taking game, by the engine's own reading. */
+const noteTaking = builtGames().filter((g) => takesNotes(atHand(g)));
 
 /** The keypad the app renders — through the `Midend`, not off the game. */
 function renderedKeys(id: string): { button: number; label: string }[] {
@@ -88,6 +103,16 @@ describe("every game that takes notes offers the Marks key", () => {
     // built nothing, would make every case below pass over an empty set.
     expect(builtGames().length).toBeGreaterThanOrEqual(50);
     expect(noteTaking.length).toBeGreaterThanOrEqual(14);
+  });
+
+  it("names every game with notes and no mode, each with its reason", () => {
+    const modeless = builtGames().filter((g) => {
+      const { notes, notesMode } = atHand(g);
+      return notes !== null && notesMode === null;
+    });
+    expect(modeless.map((g) => g.id).sort()).toEqual(Object.keys(NO_NOTES_MODE).sort());
+    for (const why of Object.values(NO_NOTES_MODE))
+      expect(why.length).toBeGreaterThan(40);
   });
 
   it("ledgers only note-taking games, each with its reason", () => {
@@ -115,7 +140,8 @@ describe("every game that takes notes offers the Marks key", () => {
     it(`${id}: pressing it is consumed${id in NO_MODE ? "" : " and toggles the mode"}`, () => {
       // A fresh Ui, not the shared one `builtGames` memoizes: the mode is
       // mutated here, and the other cross-game guards read that same object.
-      const ui = game.newUi(state) as { pencilMode?: boolean };
+      const ui = game.newUi(state);
+      const mode = () => game.atHand(state, ui).notesMode;
       const ds = preferredDrawState(game, state);
       const press = () =>
         game.interpretMove(state, ui, ds, { x: 0, y: 0 }, PENCIL_MODE_BUTTON);
@@ -124,11 +150,9 @@ describe("every game that takes notes offers the Marks key", () => {
       expect(press(), `${id} offers the Marks key but ignores it`).toBe(UI_UPDATE);
       if (id in NO_MODE) return;
 
-      expect(ui.pencilMode, `${id} consumed the key without arming the mode`).toBe(
-        true,
-      );
+      expect(mode(), `${id} consumed the key without arming the mode`).toBe(true);
       expect(press()).toBe(UI_UPDATE);
-      expect(ui.pencilMode).toBe(false);
+      expect(mode()).toBe(false);
     });
   }
 

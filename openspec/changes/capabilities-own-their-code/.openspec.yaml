@@ -1,4 +1,0 @@
-# A route, not a feature: each change it orders says what it moves.
-schema: spec-driven
-created: 2026-12-31
-skip_specs: true

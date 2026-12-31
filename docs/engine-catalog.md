@@ -734,7 +734,7 @@ The `digit-restatements` rule allows one statement of them in the tree, and it i
   game that types words.
 - **`pencilModeKey`** is the Marks key the midend appends
   ([`input.md`](./input.md) § "The on-screen keypad"); `takesNotes` is the
-  one definition of the games it goes to.
+  one definition of the games it goes to, read from `Game.atHand`.
 
 ## `game-id/` — descs and params
 
@@ -1061,8 +1061,7 @@ press or Enter cycles a slot through present, absent and undecided, the
 right button or Space the other way, by striking or giving back the half
 of the notes that lack or hold the feature; the arrows walk the slots of
 every square as one grid. Nothing is typed, so the board has no keypad, no
-pencil mode, no Marks key (the game's `input.notesWithoutMode`, which
-`takesNotes` reads) and no note preferences, and a slot's move that both
+pencil mode, no Marks key (its `atHand` reads notes and no mode) and no note preferences, and a slot's move that both
 strikes and gives back writes the square's notes whole (an edit's `notes`).
 A square's letters sit in the part of their slots a hint's ring round the
 square keeps clear (`featureTexts`), so the ring goes round all four, and

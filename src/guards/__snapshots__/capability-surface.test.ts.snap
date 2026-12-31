@@ -1410,7 +1410,6 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "hint.judgeMove",
       "hint.play.gesture",
       "hint.refreshStep",
-      "input.notesWithoutMode",
       "mistakes.clear",
       "mistakes.find",
       "rules",

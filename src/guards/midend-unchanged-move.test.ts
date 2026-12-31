@@ -33,6 +33,7 @@ import {
   type FakeMove,
   type FakeState,
   fakeGame,
+  NOTHING_AT_HAND,
 } from "../engine/testing/fake-game.ts";
 
 /** The fake's moves, and one that builds a new state holding the same count. */
@@ -64,6 +65,7 @@ function game() {
       lastUi = { cursor: newCursor(), held: false, settled: 0 };
       return lastUi;
     },
+    atHand: (_s: FakeState, { cursor }: Ui) => ({ ...NOTHING_AT_HAND, cursor }),
     changedState: (ui: Ui) => {
       ui.held = false;
       ui.settled++;

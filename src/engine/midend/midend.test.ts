@@ -25,6 +25,7 @@ import {
   CURSOR_RIGHT,
   CURSOR_SELECT,
   CURSOR_UP,
+  type GridCursor,
   LEFT_BUTTON,
   LEFT_DRAG,
   LEFT_RELEASE,
@@ -51,6 +52,7 @@ import {
   type FakeMove,
   type FakeState,
   fakeGame,
+  NOTHING_AT_HAND,
 } from "../testing/fake-game.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
@@ -400,6 +402,10 @@ describe("Midend completion: the status is the position's, the history is the en
       const h = harness({
         ...fakeGame,
         newUi: () => ({ cursor: newCursor(0, 0, true) }) as unknown as null,
+        atHand: (_s, ui) => ({
+          ...NOTHING_AT_HAND,
+          cursor: (ui as unknown as { cursor: GridCursor }).cursor,
+        }),
         redraw: (_dr, ds, { ui, flash }) => {
           const { cursor } = ui as unknown as { cursor: { visible: boolean } };
           const lit = [0, 1, 2, 3, 4].map((p) => flash.win(p) !== WIN_NONE);
@@ -449,6 +455,10 @@ describe("Midend completion: the status is the position's, the history is the en
     const h = harness({
       ...fakeGame,
       newUi: () => ({ cursor: newCursor(0, 0, true) }) as unknown as null,
+      atHand: (_s, ui) => ({
+        ...NOTHING_AT_HAND,
+        cursor: (ui as unknown as { cursor: GridCursor }).cursor,
+      }),
       interpretMove: (s, ui, ds, p, button) => {
         const { cursor } = ui as unknown as { cursor: { visible: boolean } };
         if (button === CURSOR_SELECT) cursor.visible = false;
@@ -717,6 +727,7 @@ describe("Midend moves / undo / redo", () => {
     const game = {
       ...fakeGame,
       newUi: (): SweepUi => ({ cursor: newCursor() }),
+      atHand: (_s: FakeState, { cursor }: SweepUi) => ({ ...NOTHING_AT_HAND, cursor }),
       interpretMove: (
         s: FakeState,
         ui: SweepUi,

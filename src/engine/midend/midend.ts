@@ -27,6 +27,7 @@ import {
   withTier,
 } from "../contract/difficulty.ts";
 import {
+  type AtHand,
   type Game,
   type GameDrawing,
   type HintStep,
@@ -74,7 +75,7 @@ import { freshSeed, generate } from "./deal.ts";
 import { findingTarget, hasTarget } from "./hint-target.ts";
 import { type AnimationFrame, MoveAnimation } from "./midend-animation.ts";
 import { type HintHost, HintSession } from "./midend-hints.ts";
-import { cursorOf, type InputHost, InputSession } from "./midend-input.ts";
+import { type InputHost, InputSession } from "./midend-input.ts";
 import { ChosenParams, largestTile } from "./midend-params.ts";
 import { Preferences } from "./midend-prefs.ts";
 import { Restart, type RunRecord, readSave, writeSave } from "./midend-save.ts";
@@ -1701,27 +1702,14 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    */
   requestKeys(): KeyLabel[] {
     const keys = this.gameKeys();
-    if (!this.takesNotes()) return keys;
-    return [...keys, pencilModeKey];
+    const atHand = this.atHand();
+    return atHand !== null && takesNotes(atHand) ? [...keys, pencilModeKey] : keys;
   }
 
-  /**
-   * Does this game take notes? Read off what the game **is**, never declared:
-   * a `pencil` array on its state, or the collection's `pencilMode` flag on its
-   * `Ui`.
-   *
-   * Both arms are needed and neither is redundant. The `pencil` array is the
-   * spelling every note-taking *board* uses and is what `hasPencilMarks` reads;
-   * but Loopy and Slant take notes without one (their marks are edge and line
-   * states), and they are known by the mode flag instead. A union is the right
-   * answer here rather than a narrowing — every game either arm catches does
-   * want the key, so the superset is exact (docs/method.md § "A scan that keys on a
-   * name", on keying the shape and accepting the superset).
-   */
-  private takesNotes(): boolean {
-    // Before a game is loaded there is no board to read, and the keypad is
-    // requested then (the app asks as it builds the panel). No board, no notes.
-    return takesNotes(this.state, this.ui, this.game);
+  /** The notes and the cursor of the board in play, or `null` before there is
+   * one: the app asks for the keypad as it builds the panel. */
+  private atHand(): AtHand | null {
+    return this.history.length === 0 ? null : this.game.atHand(this.state, this.ui);
   }
 
   getParams(): string {
@@ -2252,7 +2240,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
         ? { ...step, words: step.words.withoutMarksOf(hidden) }
         : step;
     const ui = this.input.uiTheKeysActIn();
-    const cursor = hidden === "cursor" ? cursorOf(ui) : null;
+    const cursor = hidden === "cursor" ? this.game.atHand(this.state, ui).cursor : null;
     if (cursor) cursor.visible = false;
     const { w, h } = this.drawnSize();
     dr.startDraw();
@@ -2363,7 +2351,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       const at = game.input.keysActAt(state, ui, ds);
       return at && about(at);
     }
-    if (cursorOf(ui)?.visible !== true) return null;
+    if (game.atHand(state, ui).cursor?.visible !== true) return null;
     // Before what it draws, which may also light its row's and column's clues.
     const geometry = game.targetVerbs?.geometry;
     const target = geometry?.cursorTarget(state, ui) ?? null;
@@ -2422,9 +2410,9 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       boardBefore: other(first > 0, this.before.length > 0),
       boardAfter: other(last < this.moveLog.length, this.after.length > 0),
       hasPencilMarks: this.hasPencilMarks(),
-      // Read off the flag {@link takesNotes} keys the Marks key on, so the key
-      // and its state cannot disagree about which games have the mode.
-      pencilMode: (this.ui as { pencilMode?: unknown } | null)?.pencilMode === true,
+      // The mode {@link takesNotes} offers the Marks key for, so the key and
+      // its state cannot disagree about which games have it.
+      pencilMode: this.atHand()?.notesMode === true,
       ...(this.game.reference
         ? { referenceWatch: this.game.reference.watches(this.ui) }
         : {}),
@@ -2435,11 +2423,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   }
 
   /**
-   * Does any cell carry a pencil mark? Read **generically, off the state's
-   * `pencil` field**, the one spelling every note-taking game uses, rather than
-   * having each game re-answer a question none could answer differently.
-   * `mark-all.test.ts` holds every game with `markAll` to exposing a readable
-   * `pencil`, so this cannot quietly answer `false` for a game that drifted.
+   * Does any cell carry a pencil mark? Asked for the Mark-all control alone;
+   * `mark-all.test.ts` holds every game with `markAll` to having notes to read.
    *
    * The predicate is "any marks at all", not "the next press will narrow rather
    * than fill". Those differ only on a board where the player has marked some
@@ -2448,12 +2433,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    */
   private hasPencilMarks(): boolean {
     if (!this.game.markAll) return false;
-    const pencil = (this.state as { pencil?: ArrayLike<number> }).pencil;
-    if (!pencil) return false;
-    for (let i = 0; i < pencil.length; i++) {
-      if (pencil[i] !== 0) return true;
-    }
-    return false;
+    return this.atHand()?.notes?.some((held) => held !== 0) ?? false;
   }
 
   private get wantsStatusbar(): boolean {

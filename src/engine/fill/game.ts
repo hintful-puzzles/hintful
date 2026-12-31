@@ -348,6 +348,11 @@ export function fillGame(id: string, module: BornModule): FillGame {
     newState: answer.newState,
     played: fillPlayed(module),
     newUi: parts.newUi,
+    atHand: (b, ui) => ({
+      notes: b.pencil,
+      notesMode: ui.pencilMode ?? null,
+      cursor: ui.cursor,
+    }),
     ...board.inputs,
     interpretMove: probing.interpretMove,
     ...(board.done == null ? {} : { doneClues: board.done.verbs }),

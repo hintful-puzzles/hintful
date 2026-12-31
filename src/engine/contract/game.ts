@@ -490,6 +490,21 @@ export type HintPlay<State, Move, Ui, DrawState, Highlights> =
   | GesturePlay<State, Move, Ui, DrawState, Highlights>
   | TargetPlay<State, Move, Ui, DrawState, Highlights>;
 
+/** What the engine reads of the notes and the cursor of a board in play
+ * ({@link Game.atHand}). */
+export interface AtHand {
+  /** The notes on the board, a set of values a cell, zero for none, or
+   * `null` on a board with none. Notes of another kind (Loopy's edges) are
+   * not here. */
+  readonly notes: Int32Array | null;
+  /** Whether what the player enters goes to the notes, or `null` in a game
+   * with no such mode. A game with one is given the Marks key. */
+  readonly notesMode: boolean | null;
+  /** The keyboard cursor, the `Ui`'s own object and not a copy, or `null` in
+   * a game with none. */
+  readonly cursor: { visible: boolean } | null;
+}
+
 /** What the app is told about a game's input, beside how the game reads it
  * ({@link Game.interpretMove}). */
 export interface GameInput<Params, State, Ui, DrawState> {
@@ -525,12 +540,6 @@ export interface GameInput<Params, State, Ui, DrawState> {
    * from elsewhere); the app's key panel reloads with each board. It takes
    * no ui, and a caller with no board yet passes none. Absent ⇒ no keypad. */
   requestKeys?(p: Params, state?: State): KeyLabel[];
-  /** The game's notes are pressed where they are drawn, with no mode to
-   * write them in: a board of features, whose slots narrow its notes. Its
-   * `pencil` array then asks for no Marks key and no keypad
-   * (`takesNotes`). Left off by mistake, the Marks key it gains is inert,
-   * which `input-parity.test.ts` refuses. */
-  readonly notesWithoutMode?: true;
   /** What the board has shown of the value each key types, for a game whose
    * scores say it of a value as a whole (Wordguess: a letter in the word, in
    * its place, or not in it). Sent with every move, so the keypad keeps up
@@ -890,6 +899,8 @@ export interface Game<
   /** How a save holds what was played on a board, beside the moves. */
   readonly played: PlayedCodec<State>;
   newUi(state: State): Ui;
+  /** The notes and the cursor as `state` and `ui` hold them. */
+  atHand(state: State, ui: Ui): AtHand;
 
   /** How this game's boards are held to its solver, and what else its deal
    * says of them. */

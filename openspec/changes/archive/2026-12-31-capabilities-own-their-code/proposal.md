@@ -38,7 +38,9 @@ Measured 2026-12-31:
 
 ### Modified Capabilities
 
-(none)
+- `engine-notes`: whether a game takes notes is read from a required member of
+  `Game` that its builder supplies.
+- `engine-input`: a keypad is owed where notes are typed.
 
 ## Impact
 

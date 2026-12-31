@@ -12,8 +12,8 @@
  *
  * The properties pinned here are deliberately representation-agnostic, and a new
  * game with a Mark-all press joins by **shipping the press** — the roster is
- * derived from `markAll` and the notes are read through the one field name
- * every note-taking game uses.
+ * derived from `markAll` and the notes are read as the engine reads them
+ * (`Game.atHand`).
  */
 import { describe, expect, it } from "vitest";
 import { CURSOR_RIGHT, MARK_ALL_BUTTON } from "../engine/input/pointer.ts";
@@ -32,7 +32,7 @@ interface Row {
 /**
  * Every game with a `markAll` — **derived, not written down**, so a game
  * shipping the press is guarded here the day it ships, and no row can be
- * forgotten. Every note-taking game keeps its notes in the one `pencil` field.
+ * forgotten.
  *
  * The roster *is* the flag, so comparing the two would assert nothing; the
  * real question — does the flag match what the game *does* — is the
@@ -42,12 +42,13 @@ const MARK_ALL_GAMES: Row[] = REGISTERED_GAMES.filter(
   ([, game]) => game.markAll !== undefined,
 ).map(([id, game]) => ({ name: id, game }));
 
-/** Every note-taking game keeps its candidates in `pencil`, one bitmask per
- * cell (Abcd's letters included), so the probe reads one field rather than
- * being told where to look, per game. The narrowing test below depends on that
- * layout: it looks for a cell word holding two candidates. */
-// biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
-const notesOf = (state: any): Int32Array | Uint8Array | Uint16Array => state.pencil;
+/** The notes on `state`, one bitmask per cell. The narrowing test below depends
+ * on that layout: it looks for a cell word holding two candidates. */
+function notesOf({ name, game }: Row, state: unknown): Int32Array {
+  const { notes } = game.atHand(state, game.newUi(state));
+  if (notes === null) throw new Error(`${name} offers Mark-all but has no notes`);
+  return notes;
+}
 
 it("drew a populated roster", () => {
   // Vacuity: an empty registry yields an empty roster, and every `it()` built
@@ -55,17 +56,13 @@ it("drew a populated roster", () => {
   expect(MARK_ALL_GAMES.length).toBeGreaterThan(5);
 });
 
-// Every enrolled game really does keep its notes under the shared noun — on
-// every board the gate slice offers.
+// On every board the gate slice offers.
 for (const row of MARK_ALL_GAMES) {
-  it(`${row.name}: keeps its notes in \`pencil\``, () => {
+  it(`${row.name}: has notes the engine can read`, () => {
     for (const { title, params } of gatePresets(row.game)) {
       const { desc } = dealt(row.game, params);
-      const notes = notesOf(row.game.newState(params, desc));
-      expect(
-        ArrayBuffer.isView(notes),
-        `${row.name}/${title} offers Mark-all but has no \`pencil\` notes array`,
-      ).toBe(true);
+      const notes = notesOf(row, row.game.newState(params, desc));
+      expect(notes.length, `${row.name}/${title}`).toBeGreaterThan(0);
     }
   });
 }
@@ -167,11 +164,10 @@ function board(row: Row, params: any, seed: string): { state: any } {
 describe("the chrome can tell a bare board from a marked one", () => {
   /**
    * `Midend` reports `hasPencilMarks` on every state change, and the Mark-all
-   * control reads it to say `Fill` or `Update`. It is computed **generically**,
-   * off the shared `pencil` field, rather than asked of each game — so what has
-   * to be true is that the generic read tracks the press in every game that
-   * offers it. A game keeping its notes somewhere else would report a
-   * permanently bare board and the label would silently freeze on `Fill`.
+   * control reads it to say `Fill` or `Update`. What has to be true is that the
+   * notes `Game.atHand` gives are the ones the press writes, in every game that
+   * offers it: otherwise the board would be reported bare for good and the label
+   * would silently freeze on `Fill`.
    */
   for (const row of MARK_ALL_GAMES) {
     it(`${row.name}: reports no marks on a fresh board, and marks after a press`, () => {
@@ -247,7 +243,7 @@ describe("the Mark-all press never resets a note the player narrowed", () => {
         };
         let { cur } = filledBoard(0);
         for (let deal = 1; deal < 8; deal++) {
-          if (Array.from(notesOf(cur)).some(twoCandidates)) break;
+          if (Array.from(notesOf(row, cur)).some(twoCandidates)) break;
           ({ cur } = filledBoard(deal));
         }
 
@@ -262,7 +258,7 @@ describe("the Mark-all press never resets a note the player narrowed", () => {
         // bug hides (which it did in the first cut of this test — Towers has no
         // givens, so its clean press strikes nothing and every cell keeps its full
         // candidate set).
-        const notes = notesOf(cur);
+        const notes = notesOf(row, cur);
         const narrowed = notes.findIndex(twoCandidates);
         expect(
           narrowed,
@@ -277,7 +273,7 @@ describe("the Mark-all press never resets a note the player narrowed", () => {
 
         const after = press(row, cur);
         expect(after, `${at}: the press did not refill the blank cell`).not.toBeNull();
-        const filled = Array.from(notesOf(after));
+        const filled = Array.from(notesOf(row, after));
 
         // The blank cell is filled again…
         expect(filled[blank], `${at}: the note-less cell was not refilled`).not.toBe(0);

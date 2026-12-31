@@ -1,4 +1,5 @@
 import {
+  type AtHand,
   type Game,
   type HintStep,
   UI_UPDATE,
@@ -60,13 +61,6 @@ const BUTTONS_OF = new Map<number, PointerButtons>([
 interface Outcome<State, Ui> {
   readonly state: State;
   readonly ui: Ui;
-}
-
-/** The keyboard cursor `ui` holds, or `null` in a game with none
- * (`cursor-vocabulary.test.ts` keeps every game's under this name). */
-export function cursorOf(ui: unknown): { visible: boolean } | null {
-  const cursor = (ui as { cursor?: { visible?: unknown } } | null)?.cursor;
-  return typeof cursor?.visible === "boolean" ? (cursor as { visible: boolean }) : null;
 }
 
 /** What an {@link InputSession} reads of the board in play, and has the midend
@@ -231,7 +225,7 @@ export class InputSession<Params, State, Move, Ui, DrawState, Kept> {
       if (isMouseRelease(pointer) || isMouseDrag(pointer)) return false;
     }
     const press = this.press;
-    const cursorShown = cursorOf(this.host.ui())?.visible === true;
+    const cursorShown = this.cursorIn(this.host.ui())?.visible === true;
     this.inInput = true;
     let consumed: boolean;
     try {
@@ -241,7 +235,7 @@ export class InputSession<Params, State, Move, Ui, DrawState, Kept> {
     }
     if (consumed) {
       const ui = this.host.ui();
-      const hid = cursorShown && cursorOf(ui)?.visible === false;
+      const hid = cursorShown && this.cursorIn(ui)?.visible === false;
       this.cursorHiddenIn = hid ? ui : null;
     }
     // A move replaces the state, which drops the open press. The gesture's
@@ -565,12 +559,17 @@ export class InputSession<Params, State, Move, Ui, DrawState, Kept> {
     return true;
   }
 
+  /** The keyboard cursor `ui` holds, a `Ui` of the board in play. */
+  private cursorIn(ui: Ui): AtHand["cursor"] {
+    return this.game.atHand(this.host.state(), ui).cursor;
+  }
+
   /** A copy of the Ui, with the cursor shown if the last input taken hid it:
    * a digit placed at the cursor acted there, though it put the cursor away. */
   uiTheKeysActIn(): Ui {
     const live = this.host.ui();
     const ui = copyUi(live);
-    const cursor = this.cursorHiddenIn === live ? cursorOf(ui) : null;
+    const cursor = this.cursorHiddenIn === live ? this.cursorIn(ui) : null;
     if (cursor) cursor.visible = true;
     return ui;
   }

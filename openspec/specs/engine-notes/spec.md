@@ -506,18 +506,24 @@ no two statements of the rule to drift apart.
 
 ### Requirement: Whether a game takes notes is derived from what the game is
 
-Whether a game takes notes SHALL be derived from what the game is, a `pencil`
-array on its board or the collection's pencil-mode flag on its `Ui`, and never
-from a boolean the game declares, which a new game can forget and a changed one
-can leave behind with nothing noticing. The derivation SHALL have one
-definition, read by both the engine that offers the key and the guard that
-checks it, so the two cannot disagree about who is in the population.
+Whether a game takes notes SHALL be read from its board in play: it does where
+it has a mode to write them in. The reading SHALL be a required member of
+`Game` (`atHand`), which each family's builder answers for all its games, so
+that no game declares it and none can forget to. It SHALL have one definition,
+read by the engine that offers the key and the guard that checks it. A game
+with notes and no mode SHALL be named in that guard, with its reason.
 
 #### Scenario: A game whose notes are not a pencil array
 
 - **WHEN** a game's notes are edge or line states with no `pencil` array, and
   its `Ui` carries the pencil-mode flag
 - **THEN** it takes notes, by the same definition for the engine and the guard
+
+#### Scenario: A game with notes and no mode
+
+- **WHEN** a game's board keeps notes, its `Ui` has no notes mode, and the
+  guard does not name it
+- **THEN** the guard fails and names the game
 
 ### Requirement: An offered Marks key is never inert
 

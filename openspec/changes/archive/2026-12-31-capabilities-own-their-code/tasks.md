@@ -1,7 +1,3 @@
-## Next
-
-Task 6.1, whose measured design is under it, then archive this. No open questions.
-
 ## 1. The compiler's output is checked
 
 - [x] 1.1 `compiled-play-is-checked` archived
@@ -24,7 +20,7 @@ Task 6.1, whose measured design is under it, then archive this. No open question
 
 ## 6. In passing (read from code 2026-12-31; re-check first)
 
-- [ ] 6.1 The midend reads `state.pencil`, `ui.pencilMode` and `ui.cursor`
+- [x] 6.1 The midend reads `state.pencil`, `ui.pencilMode` and `ui.cursor`
       through casts (`midend.ts`, `midend-input.ts`, `key-labels.ts`). Have
       both builders supply a reading of the notes and of the cursor on `Game`,
       and remove the casts and `input.notesWithoutMode`. `takesNotes`'s

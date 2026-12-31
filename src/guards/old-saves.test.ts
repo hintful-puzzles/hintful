@@ -281,7 +281,7 @@ function writeFixture(game: AnyGame): Fixture {
   m.solve();
   m.restartGame();
   broadPlay(m, game, params, id);
-  if (takesNotes(m["state"], m["ui"], game)) {
+  if (takesNotes(game.atHand(m["state"], m["ui"]))) {
     m.restartGame();
     m.processInput(0, 0, PENCIL_MODE_BUTTON);
     for (const key of game.input?.requestKeys?.(params) ?? []) {

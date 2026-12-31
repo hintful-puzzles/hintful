@@ -16,6 +16,7 @@ import { playedOf, readPlayed } from "../contract/played.ts";
 import { SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
+import { NOTHING_AT_HAND } from "../testing/fake-game.ts";
 import { decodeSave, encodeSave } from "./save.ts";
 
 interface MinesishParams {
@@ -67,6 +68,7 @@ const minesish: Game<MinesishParams, MinesishState, MinesishMove, null, null> = 
     };
   },
   newUi: () => null,
+  atHand: () => NOTHING_AT_HAND,
   interpretMove: () => null,
   executeMove: (s, m) => {
     if (m.click < 0) return { ...s, opened: [...s.opened] };
