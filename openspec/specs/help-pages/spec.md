@@ -77,10 +77,10 @@ once the issue is addressed.
 - **WHEN** a game's implementation has an open issue or unfinished work
 - **THEN** its help page says nothing of it
 
-### Requirement: The site-level help documents the features this fork adds
+### Requirement: The site-level help documents the features every puzzle shares
 
-The help pages the app serves SHALL describe the features this fork adds beyond
-upstream that a player can invoke from the app's own controls: at minimum the
+The help pages the app serves SHALL describe the features every puzzle
+shares that a player can invoke from the app's own controls: at minimum the
 explained hint, including its stepper and continuous modes, mistake checking,
 the one-slot save the mistake check gates, and the controls that have no
 keyboard equivalent a touch player can reach. A feature the app ships a control
@@ -112,7 +112,7 @@ fails on its first step.
 
 ### Requirement: The help says why the hint differs, and when it refuses
 
-The hint's description SHALL say what distinguishes it from upstream's: that it
+The hint's description SHALL say what distinguishes it from a move-reveal: that it
 explains why a move is forced rather than only revealing the move. It SHALL
 state that a hint requested on a board that contradicts its own clues refuses
 and surfaces the offending squares instead of deducing onward from a wrong

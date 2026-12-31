@@ -14,8 +14,8 @@ The top-level `LICENSE.md` file SHALL credit, in chronological order, the layers
 of contribution to this codebase: Simon Tatham and the upstream Portable Puzzle
 Collection contributors; Lennard Sprong (x-sheep), for the `puzzles-unreleased`
 puzzles that games here are ported from; Mike Edmunds, for the puzzles-web PWA
-shell this project forks from; and Yoni Lavi, for the TypeScript port work in
-this project, with the open-ended year range `2025-`.
+shell this project forks from; and Yoni Lavi, for
+this project's engine, games and hints, with the open-ended year range `2025-`.
 
 #### Scenario: Every lineage layer credited
 

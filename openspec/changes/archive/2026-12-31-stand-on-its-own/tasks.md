@@ -13,4 +13,4 @@
 ## 2. Accepted
 
 - [x] 2.1 The owner has read it
-- [ ] 2.2 At archiving, `openspec/specs/ts-migration/` is deleted if it is left empty
+- [x] 2.2 At archiving, `openspec/specs/ts-migration/` is deleted if it is left empty

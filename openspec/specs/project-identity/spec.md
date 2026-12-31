@@ -72,8 +72,7 @@ description, are excluded on purpose and keep upstream's wording.
 The header and the page titles SHALL describe the product and SHALL name no
 other project. The front page's header and title SHALL show the product name
 with the tagline from `src/project-identity.ts`. The lineage SHALL be credited
-in the About dialog and in the help pages that explain the collection's
-origin: a header that names a predecessor presents the app as that
+in the About dialog's credits: a header that names a predecessor presents the app as that
 predecessor's.
 
 #### Scenario: The header speaks for the product
@@ -172,17 +171,18 @@ in the same change.
 
 ### Requirement: The app presents its own authorship and its lineage in order
 
-The player-facing surfaces SHALL present this project as its own work,
-**maintained by** Yoni Lavi, and never "by", which would claim the puzzles
-themselves, and those are other people's designs. They SHALL name the lineage
-it stands on in chronological order: Simon Tatham's Portable Puzzle Collection,
-Lennard Sprong's `puzzles-unreleased` additions, Mike Edmunds' `puzzles-web`
-PWA shell, then this project.
+The player-facing surfaces SHALL present this project as **maintained by** Yoni
+Lavi, and never "by": the puzzles are other people's designs. They SHALL say
+that the code is written by AI agents under the maintainer's direction. The
+About dialog's credits SHALL name the lineage in order: Simon Tatham's Portable
+Puzzle Collection, Lennard Sprong's `puzzles-unreleased` additions, Mike
+Edmunds' `puzzles-web` PWA shell.
 
 #### Scenario: The About dialog names the author and the lineage
 
 - **WHEN** a player opens the About dialog
 - **THEN** the project is presented as maintained by Yoni Lavi
+- **AND** its code is said to be written by AI agents
 - **AND** Simon Tatham, Lennard Sprong and Mike Edmunds are each credited, in
   that order
 
@@ -200,19 +200,6 @@ the middle of it.
 - **WHEN** a player opens the About dialog
 - **THEN** Mike Edmunds is identified as the author of `puzzles-web`
 - **AND** the credit says this project forked from it
-
-### Requirement: The description says this version is a native TypeScript implementation
-
-The description SHALL say what this version is: a **native TypeScript
-implementation** of the collection on this project's own engine. It SHALL NOT
-describe the app as a web adaptation of a C engine compiled to WebAssembly,
-which describes `puzzles-web` and is not true of this project.
-
-#### Scenario: The description matches what the app actually is
-
-- **WHEN** the About dialog describes this version
-- **THEN** it describes a native TypeScript implementation
-- **AND** it does not describe the app as a WebAssembly adaptation
 
 ### Requirement: No player-facing first person lacks an owner
 
@@ -266,3 +253,16 @@ places to play the same puzzles, are outward links of this kind.
 - **THEN** its link to try again leads back to this app
 - **AND** its other links lead to Simon Tatham's collection and Mike Edmunds'
   web version, as other places to play
+
+### Requirement: The description speaks of this app
+
+The About dialog's opening and the help's front page SHALL describe the app by
+what it does, SHALL NOT describe it as a version of another project, and SHALL
+point to the credits for whose work it is built on.
+
+#### Scenario: A player reads what the app is
+
+- **WHEN** a player opens the About dialog
+- **THEN** its opening names no other puzzle project, and no person but the
+  maintainer
+- **AND** it says the makers of the earlier collections are thanked in the credits
