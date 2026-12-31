@@ -7,7 +7,7 @@ import type { FillBoard } from "../board.ts";
 import { buttons } from "../buttons/mode.ts";
 import type { FillMode, ModeBoard, ModeContext } from "../mode.ts";
 import { hasModeKey } from "../mode-keys.ts";
-import { finishedShapes } from "../render/layers/tints.ts";
+import { finishedShapes, shapesDrawing } from "./draw.ts";
 import { BACK_KEY, shapeKey, shapeKeys, shapeStatus, shapingInput } from "./input.ts";
 import { layingOf } from "./layings.ts";
 import { newShapingUi, shapingUi } from "./ui.ts";
@@ -32,7 +32,8 @@ const laidBy = (name: "shaping" | "pieces"): FillMode => ({
   name,
   claims: (module) => hasModeKey(name, module),
   build(cx: ModeContext): ModeBoard {
-    const board = buttons.build(cx);
+    const own = shapesDrawing(cx.module);
+    const board = buttons.build({ ...cx, look: { ...cx.look, own } });
     const laying = layingOf(cx.module);
     const { render, inputs } = board;
     const { tintSwatch } = render;

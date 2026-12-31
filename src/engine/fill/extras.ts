@@ -7,7 +7,13 @@ import { carry } from "./carry.ts";
 import { claims } from "./claims/extra.ts";
 import { counts } from "./counts/extra.ts";
 import { dividers } from "./dividers.ts";
-import type { ExtraColors, ExtraLook, ExtraOn, FillExtra } from "./extra.ts";
+import type {
+  ExtraColors,
+  ExtraLook,
+  ExtraOn,
+  FillExtra,
+  OwnDrawing,
+} from "./extra.ts";
 import { highlights } from "./highlights.ts";
 import { picks } from "./number-picks.ts";
 import { reorder } from "./order.ts";
@@ -39,15 +45,18 @@ const EXTRAS: readonly FillExtra[] = [
 export const extrasOf = (play: FillPlay): readonly FillExtra[] =>
   EXTRAS.filter((extra) => extra.has(play));
 
-/** Those of them drawn on the grid of `look`. */
-export function drawExtras(look: ExtraLook): readonly ExtraOn[] {
+/** Those of them drawn on the grid of `look`, then what the board's mode draws
+ * there, `own`. */
+export function drawExtras(look: ExtraLook, own?: OwnDrawing): readonly ExtraOn[] {
   let washes = 0;
-  return extrasOf(look.play).flatMap((extra) => {
+  const on = extrasOf(look.play).flatMap((extra) => {
     const firstWash = washes;
     washes += extra.colors?.(look.play).washes?.length ?? 0;
     const drawn = extra.drawn?.(look);
     return drawn === undefined ? [] : [{ extra, drawn, firstWash }];
   });
+  const owned = own?.drawn ?? [];
+  return [...on, ...owned.map((drawn) => ({ extra: null, drawn, firstWash: washes }))];
 }
 
 /** The order an extra of a board of `play` has its lines drawn in, `null` where
@@ -92,9 +101,10 @@ export function pointerHolds(play: FillPlay): (ui: FillUi) => Carried | null {
   return (ui) => by?.held?.(ui) ?? null;
 }
 
-/** What the extras of a board of `play` color between them. */
-export function extraColors(play: FillPlay): ExtraColors {
-  const each = extrasOf(play).map((extra) => extra.colors?.(play) ?? {});
+/** What the extras of a board of `play` color between them, and then what its
+ * mode does, `own`. */
+export function extraColors(play: FillPlay, own: ExtraColors = {}): ExtraColors {
+  const each = [...extrasOf(play).map((extra) => extra.colors?.(play) ?? {}), own];
   return {
     ...Object.assign({}, ...each),
     washes: each.flatMap(({ washes }) => washes ?? []),

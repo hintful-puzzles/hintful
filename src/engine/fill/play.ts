@@ -593,11 +593,6 @@ export function newFillUi(): FillUi {
 export const panelLights = (play: FillPlay): boolean =>
   play.sets !== undefined || play.dictionary !== undefined;
 
-/** Whether the board lights the squares of what is picked: in a reference
- * aid, or as the shape in hand. */
-export const lights = (play: FillPlay): boolean =>
-  panelLights(play) || play.shapes !== undefined;
-
 /** A press on the board puts a lit item (`FillUi.spotItem`) out: whether
  * this one did. */
 export function putOutSpot(ui: FillUi, raw: number): boolean {

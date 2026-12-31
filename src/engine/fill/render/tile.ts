@@ -17,7 +17,6 @@ import { wallHalf } from "../../render/region-walls.ts";
 import { type FillBoard, notesDealtFull, spaceOf } from "../board.ts";
 import { topValue } from "../domain.ts";
 import type { FillDrawState } from "../render.ts";
-import { paintHeld, paintLetter } from "../shaping/letters.ts";
 import type { CellLayout } from "./cell-text.ts";
 import { paintAim } from "./layers/aims.ts";
 import { paintBreach } from "./layers/breaches.ts";
@@ -88,21 +87,20 @@ interface TileCell {
   /** The notes the hint's step strikes from it. */
   readonly struck: number;
   readonly ringed: number;
-  readonly shaped: number;
   readonly joints: number;
   readonly chain: number;
   readonly spill: readonly RaisedAt[];
 }
 
-/** What the extras draw in tile `i`, `under` a mistake's outline or over it. */
+/** What the extras draw in tile `i` at `place` (`DrawnExtra.inTiles`). */
 function paintExtras(
   { cx, inTiles }: TilePass,
   i: number,
   frame: TileFrame,
-  under: boolean,
+  place?: "piece" | "mark",
 ): void {
   for (const [{ inTiles: own }, lane] of inTiles)
-    if ((own?.under === true) === under) own?.paint(lane.packed[i], cx.pal, frame);
+    if (own?.place === place) own?.paint(lane.packed[i], cx.pal, frame);
 }
 
 /** The color an extra gives tile `i`'s surface, `null` where none does. */
@@ -117,7 +115,7 @@ function bedOf({ cx, inTiles }: TilePass, i: number): number | null {
 /** One cell's tile, its spill painted over it in turn. */
 function drawTile(pass: TilePass, cell: TileCell): void {
   const { cx, lay, dr, ts, crossed, empty, glyph, lattice, places, labeled } = pass;
-  const { at, i, t, struck, ringed, shaped, joints, chain, spill } = cell;
+  const { at, i, t, struck, ringed, joints, chain, spill } = cell;
   const { pal, typed, play } = cx;
   const { k: word, hk: hintWord, lk: lineWord, nk: noteWord, part } = t;
   const [x, y] = at;
@@ -148,7 +146,7 @@ function drawTile(pass: TilePass, cell: TileCell): void {
   if (play.leadingDiagonal === true && x === y) paintLeadingDiagonal(frame);
   paintPiece(cx, frame, t.anim);
   paintJoints(cx, joints, frame);
-  paintHeld(shaped, pal.COL_TINT, pal.COL_PENCIL, frame);
+  paintExtras(pass, i, frame, "piece");
   if (labeled) paintPieceLabel(frame, () => glyph(v));
   paintPartClue(pal.COL_DONE, frame);
   const raised = (lineWord & RAISED) !== 0;
@@ -166,10 +164,10 @@ function drawTile(pass: TilePass, cell: TileCell): void {
   paintAim(pal.COL_DRAG, frame);
   paintEdgeValues(pal, frame, play);
   paintDiamonds(frame);
-  paintNumberLayer(cx, frame, shaped);
-  paintExtras(pass, i, frame, true);
+  paintNumberLayer(cx, frame);
+  paintExtras(pass, i, frame, "mark");
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
-  paintExtras(pass, i, frame, false);
+  paintExtras(pass, i, frame);
   paintCursors(cx, frame, framed);
 
   for (const s of spill) paintRaised(cx, lay.f.top, dr, s.tile, s, glyph);
@@ -247,14 +245,13 @@ function tileFrameOf(
   };
 }
 
-/** A cell's number, or the letter penciled where it has none. */
-function paintNumberLayer(cx: FillSetup, frame: TileFrame, shaped: number): void {
+/** A cell's number, and what a hint says of it. */
+function paintNumberLayer(cx: FillSetup, frame: TileFrame): void {
   const { pal, play } = cx;
   // Lines run in to an island, and none to a number a domino covers.
   const island = cx.onEdges && cx.rimWall === 0 && play.alone === undefined;
   paintNumber(pal, frame, island, cx.numbered !== null && frame.clue !== null);
   paintNumberHint(pal, frame);
-  paintLetter(shaped, pal.COL_PENCIL, frame);
 }
 
 /** `text` over the middle of a tile's piece, where its painter writes one. */
@@ -432,7 +429,6 @@ export function paintTiles(
         t,
         struck: ds.struck.struck[i],
         ringed: ds.ringedNotes.struck[i],
-        shaped: ds.shaped.packed[i],
         joints: ds.joints.packed[i],
         chain: ds.chained.packed[i],
         spill: raisedInto(x, y),

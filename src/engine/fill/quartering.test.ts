@@ -37,7 +37,7 @@ import { newBoard, paramSpaceOf } from "./board.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
-import { PIECE_FILLS } from "./render/palette-slots.ts";
+import { PIECE_FILLS } from "./shaping/draw.ts";
 import { BACK_KEY } from "./shaping/input.ts";
 import { finishedPieces } from "./shaping/shade.ts";
 import { solveBoard } from "./solving.ts";

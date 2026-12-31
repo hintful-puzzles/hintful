@@ -498,7 +498,7 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
   if (struck) out[COL_STRIKE] = BLUE_BOLD;
   if (notes) out[COL_HINT_STRIKE] = HINT_STRIKE;
   if (play.closed === true || play.finished === true) out[COL_FINISHED] = REGION_DONE;
-  tintFills(play).forEach((fill, k) => {
+  tintFills(play, extras).forEach((fill, k) => {
     out[COL_TINT + k] = fill;
   });
   (extras.tintLines ?? []).forEach((line, k) => {

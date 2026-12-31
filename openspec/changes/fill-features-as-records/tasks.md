@@ -1,6 +1,7 @@
 ## Next
 
-Task 2.2, whose decision is in design.md § "The modes on the shared grid". No open questions. The record and what the pilot settled are in
+Task 2.3: `NO_MARGINS` in `render/bare.ts` is the list of hooks a mode's own
+picture has none of. No open questions. The record and what the pilot settled are in
 design.md § "The record".
 
 ## 1. The pilot
@@ -33,9 +34,8 @@ design.md § "The record".
         `DrawnExtra.inTiles` and `rings`.
   - [x] `squares`: its marks are read as `ExtraPart.allows`, and its input is
         `ButtonExtra.targets` and `FillExtra.traced`.
-- [ ] 2.2 `trace`, `shaping` and `pieces` stay modes, and what they draw on the
-      shared grid moves out of it: first `shaping`'s letters and held shape onto
-      `inTiles`, then its lit squares and finished pieces, then `traceUi`.
+- [x] 2.2 `trace`, `shaping` and `pieces` stay modes, and hand the shared grid
+      what they draw there as an `OwnDrawing`.
 - [ ] 2.3 Split `FillRender`, and delete the stubs of `render/bare.ts`.
 
 ## 3. Hold it

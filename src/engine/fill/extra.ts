@@ -58,6 +58,10 @@ export interface ExtraColors {
   /** Whether the board has a notes mode for it, what is marked in which is
    * drawn in pencil. */
   readonly penciled?: true;
+  /** Whether it draws in pencil on a board with no notes mode for it. */
+  readonly pencils?: true;
+  /** The colors of the shapes of {@link DrawnExtra.whole}. */
+  readonly tints?: readonly Color[];
   /** The line colors of the sides {@link DrawnExtra.tints} tints, one a fill
    * of a colored clue's. */
   readonly tintLines?: readonly Color[];
@@ -108,6 +112,19 @@ export interface TilesSeen {
   readonly errors: LiveErrors;
 }
 
+/** A finished piece: its shape, by its color's place, and its squares. */
+export interface WholePiece {
+  readonly shape: number;
+  readonly cells: readonly number[];
+}
+
+/** What a mode draws on the shared grid of its own, through the hooks an extra
+ * has. */
+export interface OwnDrawing {
+  readonly colors?: ExtraColors;
+  readonly drawn: readonly DrawnExtra[];
+}
+
 /** An extra on one game's grid. */
 export interface DrawnExtra {
   /** What it draws beneath the board, where a board has at most one thing. */
@@ -131,13 +148,15 @@ export interface DrawnExtra {
   /** Lays its washes: `lay(c, k)` puts its wash `k` on square `c`, over any
    * laid there before, an earlier extra's too. */
   lit?(b: FillBoard, ui: FillUi, lay: (c: number, k: number) => void): void;
-  /** What it draws in each square's tile, over all but the cursor, or `under` a
-   * mistake's outline too. */
+  /** What it draws in each square's tile, under the cursor. */
   readonly inTiles?: {
     /** The kind of the player's mark drawn there, a mistaken one's drawing
      * its own and not its square's. */
     readonly kind?: string;
-    readonly under?: true;
+    /** Where it lies in the tile: on the square's `piece`, under what is
+     * written there, or over its number as a `mark`, under a mistake's outline.
+     * Without this, over both. */
+    readonly place?: "piece" | "mark";
     /** Packs into the empty `into` a word a square, which its tile is painted
      * again by. */
     pack(into: OverlaySidecar, seen: TilesSeen): void;
@@ -164,6 +183,15 @@ export interface DrawnExtra {
    * (`tile-word.ts`), from `clue`, the fill of the clue each holds, -1 for
    * none. */
   tints?(b: FillBoard, clue: Int32Array, out: Uint32Array): void;
+  /** The finished pieces, each its shape and its squares, that wear their
+   * shape's color (`ExtraColors.tints`) and no clue's: on their surface, or as
+   * the color of the piece drawn there. */
+  readonly whole?: {
+    readonly wears: "surface" | "piece";
+    of(b: FillBoard): readonly WholePiece[];
+  };
+  /** Whether the squares are drawn as the dots of a lattice now. */
+  latticed?(ui: FillUi): boolean;
   /** The squares highlighted as the cursor's is, beside it. */
   chosen?(b: FillBoard, ui: FillUi): readonly number[];
   /** Whether what it chose stands apart from the cursor: the cursor's square
@@ -214,9 +242,10 @@ export interface FillExtra<D extends DrawnExtra = DrawnExtra> {
   dragsHeld?(play: FillPlay): boolean;
 }
 
-/** An extra a board has, as its grid draws it. */
+/** An extra a board has, as its grid draws it, or what its mode draws there. */
 export interface ExtraOn {
-  readonly extra: FillExtra;
+  /** `null` for the mode's. */
+  readonly extra: FillExtra | null;
   readonly drawn: DrawnExtra;
   /** Where its washes begin among those of all the board's extras. */
   readonly firstWash: number;

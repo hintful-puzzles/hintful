@@ -12,7 +12,6 @@ import { type FillBoard, listOf } from "../board.ts";
 import { isDone } from "../clues-done.ts";
 import { partOf, strikesShown } from "../cycles.ts";
 import type { FillDrawState, FillFrame } from "../render.ts";
-import { packShaped } from "../shaping/letters.ts";
 import type { CellLayout } from "./cell-text.ts";
 import { type AlongWords, alongOf } from "./layers/along.ts";
 import { type Breach, breachKey } from "./layers/breaches.ts";
@@ -218,8 +217,6 @@ function packFrame(
     lane.clear();
     drawn.inTiles?.pack(lane, seen);
   }
-  if (cx.play.shapes !== undefined || cx.play.pieces !== undefined)
-    packShaped(cx.module, ds.shaped, shown, ui);
   packJoints(
     cx,
     ds.joints,

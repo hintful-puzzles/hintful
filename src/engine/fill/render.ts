@@ -24,7 +24,7 @@ import { type FillMistake, kindsOnSquares } from "./answer.ts";
 import type { ClueKind } from "./board.ts";
 import { type Clues, type FillBoard, paramSpaceOf, spaceOf } from "./board.ts";
 import { perValuesOf, topValue } from "./domain.ts";
-import type { DrawnExtra, ExtraOn } from "./extra.ts";
+import type { DrawnExtra, ExtraOn, OwnDrawing } from "./extra.ts";
 import { type FillParams, givenOf } from "./game-id.ts";
 import type { FillMove } from "./notes.ts";
 import { offSquares } from "./off-squares.ts";
@@ -84,7 +84,6 @@ import { raisedIntoOf, repaintMargins } from "./render/three-d.ts";
 import { paintTiles } from "./render/tile.ts";
 import { MISTAKE } from "./render/tile-word.ts";
 import { tileWordsOf } from "./render/tile-words.ts";
-import { traceUi } from "./trace/ui.ts";
 import { viewedErrors, viewedMistakes, viewedStep, viewOf } from "./view.ts";
 
 /** What a fill game is drawn from, beside its board: the compiled module's
@@ -105,6 +104,8 @@ export interface FillLook {
    * its glyph. */
   readonly glyphClues?: readonly ClueKind[];
   readonly labels?: FillLabels;
+  /** What the board's mode draws on the grid beside every board's. */
+  readonly own?: OwnDrawing;
 }
 
 /** The fixed label before each line's start, by the line's index along its
@@ -151,9 +152,6 @@ export interface FillDrawState {
   /** Per cell, by the extra, its word of what it draws there
    * (`DrawnExtra.inTiles`), a lane the tiles' key has no room for. */
   readonly inTiles: ReadonlyMap<DrawnExtra, OverlaySidecar>;
-  /** Per cell, on a board of shapes, its penciled letter and the shape held
-   * over it (`shaping/letters.ts`), a lane the tiles' key has no room for. */
-  readonly shaped: OverlaySidecar;
   /** The corners other cells' pieces spill into (`layers/joints.ts`). */
   readonly joints: OverlaySidecar;
   /** Per cell, what its numbered lines show (`layers/chains.ts`), a lane
@@ -417,7 +415,7 @@ function redraw(
   ds: FillDrawState,
   stored: FillFrame,
 ): void {
-  const { module, play, previewed } = cx;
+  const { module, previewed } = cx;
   const { ui } = stored;
   // A death's flash of the game's own is the collection's blink of a loss.
   const flash = lossBlink(stored.flash);
@@ -447,7 +445,7 @@ function redraw(
   const shown = lines === null ? previewedStored : viewOf(previewedStored, lines);
 
   eraseCarried(dr, ds.carried, ts);
-  const lattice = play.trace?.lattice !== undefined && traceUi.of(ui).lattice;
+  const lattice = cx.latticed(ui);
   if (ds.tiles.firstFrame())
     drawFrame(cx, lay, dr, ds, state, { pictured: cx.pictured(ui), lattice });
 
@@ -509,7 +507,6 @@ function lanesOf(cx: FillSetup, cells: number) {
     struck: lane(),
     ringedNotes: lane(),
     highlit: lane(),
-    shaped: lane(),
     joints: lane(),
     chained: lane(),
     inTiles: new Map(

@@ -28,7 +28,7 @@ export const squares: FillExtra = {
   traced: squareMarks,
   drawn: ({ module, play, play: { squares: own = {} } }) => ({
     inTiles: {
-      under: true,
+      place: "mark",
       pack: (into, seen) => packSquares(module, play, into, seen),
       bed: bedOf,
       paint: (word, pal, frame) => paintSquare(own, word, pal, frame),

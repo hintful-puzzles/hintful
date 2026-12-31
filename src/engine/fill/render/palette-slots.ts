@@ -7,20 +7,18 @@
 import {
   BLUE,
   BLUE_BOLD,
-  FREE,
   GRAY,
   GREEN,
   RED,
   RED_BOLD,
   REGION_FILLS,
-  SHAPE_FILLS,
   TEAL,
 } from "../../color/colors.ts";
 import { GOAL_WASH, INK } from "../../color/palette.ts";
 import type { Color } from "../../contract/types.ts";
 import { CHAIN_COLORS } from "../../mechanics/line-chains.ts";
 import type { CellWash, ExtraColors } from "../extra.ts";
-import { type FillPlay, lights } from "../play.ts";
+import { type FillPlay, panelLights } from "../play.ts";
 
 /** The fills a dealt partition's parts take: the region palette's first four,
  * as Star Battle's. */
@@ -40,21 +38,15 @@ export const COUNT_INKS: readonly Color[] = [
   GRAY,
 ];
 
-/** What a whole piece wears in place of the shaded color, by its shape's place in
- * the letters of `play.pieces`: strong enough to read as shaded, and none near
- * that color, a mistake's red or the hint's blues. */
-export const PIECE_FILLS: readonly Color[] = [0, 2, 4, 8, 6].map((k) => FREE[k]);
-
-/** Whether the board draws in pencil what is no value's note: an extra's mark,
- * or the outline of a shape held over it. */
-const pencils = (play: FillPlay, extras: ExtraColors): boolean =>
-  extras.penciled === true || play.shapes !== undefined || play.pieces !== undefined;
+/** Whether the board draws in pencil what is no value's note. */
+const pencils = (extras: ExtraColors): boolean =>
+  extras.penciled === true || extras.pencils === true;
 
 /** What is laid over whole squares: each of the extras' washes, then a lit
- * item's (`lights`), where it could go. */
+ * item's (`panelLights`), where it could go. */
 const washesOver = (play: FillPlay, extras: ExtraColors): readonly CellWash[] => [
   ...(extras.washes ?? []),
-  ...(lights(play) ? [{ color: () => GOAL_WASH }] : []),
+  ...(panelLights(play) ? [{ color: () => GOAL_WASH }] : []),
 ];
 
 /** The slots of what the player puts on the board, from `COL_WASH`: the
@@ -79,7 +71,7 @@ export function markSlots(
   /** On a board that keeps notes (`play.notes`), or draws anything else in
    * pencil ({@link pencils}), the pencil and the pencil-mode indicator's body. */
   const notes = play.notes === true;
-  const penciled = pencils(play, extras);
+  const penciled = pencils(extras);
   // A board of no numbers fills neither slot before these, so its pencil
   // takes the first of them that is free.
   const COL_PENCIL = typed ? COL_ENTRY + 1 : washesCursor ? COL_ENTRY : COL_HIGHLIGHT;
@@ -149,16 +141,10 @@ export function markSlots(
   };
 }
 
-/** The fills a board's regions take their colors from: a colored clue's
- * (`play.colored`), a shape's (`play.shapes`, `play.pieces`), or none. */
-export const tintFills = (play: FillPlay): readonly Color[] =>
-  play.pieces !== undefined
-    ? PIECE_FILLS
-    : play.shapes !== undefined
-      ? SHAPE_FILLS
-      : play.colored !== undefined
-        ? REGION_SURFACES
-        : [];
+/** The fills a board's regions take their colors from: a shape's
+ * (`ExtraColors.tints`), a colored clue's (`play.colored`), or none. */
+export const tintFills = (play: FillPlay, extras: ExtraColors): readonly Color[] =>
+  extras.tints ?? (play.colored !== undefined ? REGION_SURFACES : []);
 
 /** The slots of the pieces and the scores, from `COL_FINISHED`: the tints,
  * the drag, the extras' number inks, strokes, stones, chains,
@@ -172,12 +158,11 @@ export function pieceSlots(
   trap: string | null,
   extras: ExtraColors,
 ) {
-  /** The colored clues' fills (`play.colored`), or the shapes'
-   * (`play.shapes`), past the finished shade. */
+  /** The fills of {@link tintFills}, past the finished shade. */
   const COL_TINT =
     COL_FINISHED + (play.closed === true || play.finished === true ? 1 : 0);
   /** The line colors an extra tints walls in, past the fills. */
-  const COL_TINT_LINE = COL_TINT + tintFills(play).length;
+  const COL_TINT_LINE = COL_TINT + tintFills(play, extras).length;
   /** The aim drag's color, on a board whose arrows aim at clues at centers,
    * past the slots above it uses. */
   const aiming = centered && play.links !== undefined;

@@ -3,7 +3,6 @@
  * beside what an extra tints (`DrawnExtra.tints`), whose walls may take a line
  * color. `surface.ts` paints the fills, and `edge-values.ts` the walls. */
 
-import { pentominoOf } from "../../../board/pentominoes.ts";
 import { regionFills } from "../../../generate/region-fill.ts";
 import { wallGroups } from "../../../solve/described-rules.ts";
 import type { ClueKind } from "../../board.ts";
@@ -14,9 +13,8 @@ import {
   ruledValues,
   spaceOf,
 } from "../../board.ts";
-import type { ExtraOn } from "../../extra.ts";
+import type { ExtraOn, WholePiece } from "../../extra.ts";
 import type { FillPlay } from "../../play.ts";
-import { finishedPieces } from "../../shaping/shade.ts";
 import { TINT_DARK, TINT_PIECE, TINT_SHAPE_SHIFT, TINT_SHAPED } from "../tile-word.ts";
 import { darkOf, finishedOf } from "./finished.ts";
 
@@ -73,33 +71,11 @@ function darkTints(module: FillModule, b: FillBoard): Uint32Array | null {
   return dark === null ? null : Uint32Array.from(dark, (d) => (d ? TINT_DARK : 0));
 }
 
-/** The finished regions of board `b`, each its shape and its squares; `null`
- * on a board that finishes none. */
-export function finishedShapes(
-  module: FillModule,
-  b: FillBoard,
-): { shape: number; cells: readonly number[] }[] | null {
-  const finished = finishedOf(module, b);
-  const wall = module.play?.primary;
-  if (finished === null || wall === undefined) return null;
-  const groups = wallGroups(ruledValues(module, b), spaceOf(module, b), wall);
-  return [...groups.cells.values()]
-    .filter((G) => finished[G[0]] === 1)
-    .map((cells) => ({ shape: pentominoOf(b.w, cells), cells }));
-}
-
-/** Per square of board `b`, the tint word of its shape where it lies in a
- * finished region, else 0. */
-function shapesOf(module: FillModule, b: FillBoard): Uint32Array | null {
-  const shapes = finishedShapes(module, b);
-  return shapes === null ? null : shapeWords(b, shapes, TINT_SHAPED);
-}
-
 /** Per square of board `b`, `tint` with its shape where one of `shapes` lies on
  * it, else 0. */
 function shapeWords(
   { w, h }: FillBoard,
-  shapes: readonly { shape: number; cells: readonly number[] }[],
+  shapes: readonly WholePiece[],
   tint: number,
 ): Uint32Array {
   const out = new Uint32Array(w * h);
@@ -109,19 +85,23 @@ function shapeWords(
 }
 
 /** Per square of board `b`, its tint word (`tile-word.ts`), `null` where the board
- * tints none: its whole piece's shape's; on a board with no colored kind and
- * no extra that tints, its finished region's shape's, or the dark fill where
- * that holds a dark clue at a center; and else its clue's ({@link clueWords}). */
+ * tints none: its finished piece's shape's, where one wears it
+ * (`DrawnExtra.whole`); else its clue's ({@link clueWords}), with a colored kind
+ * or an extra that tints; else the dark fill, where its finished region holds a
+ * dark clue at a center. */
 export function tintsOf(look: TintLook, b: FillBoard): Uint32Array | null {
   const { module, play, extras } = look;
-  if (play.pieces !== undefined && play.primary !== undefined)
-    return shapeWords(b, finishedPieces(b, play.pieces, play.primary), TINT_PIECE);
+  for (const { drawn } of extras)
+    if (drawn.whole !== undefined) {
+      const { wears, of } = drawn.whole;
+      return shapeWords(b, of(b), wears === "piece" ? TINT_PIECE : TINT_SHAPED);
+    }
   if (
     play.colored !== undefined ||
     extras.some(({ drawn }) => drawn.tints !== undefined)
   )
     return clueWords(look, b);
-  return play.shapes === undefined ? darkTints(module, b) : shapesOf(module, b);
+  return darkTints(module, b);
 }
 
 /**

@@ -12,7 +12,7 @@ import type { ClueKind } from "../board.ts";
 import { type FillBoard, listOf, spaceOf, writesRows } from "../board.ts";
 import { discKindsOf, discPlaceOf } from "../discs.ts";
 import { endsOf } from "../exits.ts";
-import type { ExtraOn } from "../extra.ts";
+import type { ExtraColors, ExtraOn } from "../extra.ts";
 import {
   drawExtras,
   extraColors,
@@ -109,6 +109,7 @@ function paletteOf(
   module: FillRenderModule,
   play: FillPlay,
   kinds: ClueKinds,
+  own?: ExtraColors,
 ): FillPalette {
   const { walled, numbers, centered, disced, discPlace, spelledLetters, opening } =
     kinds;
@@ -123,7 +124,7 @@ function paletteOf(
     probed: module.probed !== undefined,
     trap: opening?.trap ?? null,
     placed: module.probed?.places !== undefined,
-    extras: extraColors(play),
+    extras: extraColors(play, own),
   });
 }
 
@@ -136,7 +137,7 @@ export function fillSetup(
   const kinds = clueKindsOf(module, look);
   const glyphs = glyphsOf(module, look, play);
   const marks = marksOf(module, play);
-  const pal = paletteOf(module, play, kinds);
+  const pal = paletteOf(module, play, kinds, look.own?.colors);
   const metrics: FillMetrics = fillMetrics({
     penciled: marks.penciled,
     covers: play.covers !== undefined,
@@ -153,14 +154,11 @@ export function fillSetup(
   });
   const readers = boardReaders(module, kinds);
   const { glyphOf, features } = glyphs;
-  const extras = drawExtras({
-    module,
-    play,
-    metrics,
-    glyphOf,
-    features,
-    marginValues: readers.marginValues,
-  });
+  const { marginValues } = readers;
+  const extras = drawExtras(
+    { module, play, metrics, glyphOf, features, marginValues },
+    look.own,
+  );
   const beneath = beneathSetup(module, { play, kinds, pal, extras });
   return {
     ...extraFields(play, extras),
@@ -197,6 +195,9 @@ const extraFields = (play: FillPlay, extras: readonly ExtraOn[]) => ({
   extraDragging: extraDragging(play),
   /** Whether an extra draws walls (`DrawnExtra.walls`). */
   ruled: extras.some(({ drawn }) => drawn.walls !== undefined),
+  /** Whether the squares are drawn as a lattice's dots (`layers/lattice.ts`). */
+  latticed: (ui: FillUi): boolean =>
+    extras.some(({ drawn }) => drawn.latticed?.(ui) === true),
 });
 
 /** What a setup passes on of its board's marks. */

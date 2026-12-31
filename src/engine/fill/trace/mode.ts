@@ -5,17 +5,18 @@ import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import { hasModeKey } from "../mode-keys.ts";
 import { type FillDrawState, type FillRender, fillRender } from "../render.ts";
 import { type TraceInput, traceInput } from "./input.ts";
-import { tracePrefs, traceUi } from "./ui.ts";
+import { traceDrawing, tracePrefs, traceUi } from "./ui.ts";
 
 export const trace: FillMode = {
   name: "trace",
   claims: (module) => hasModeKey("trace", module),
   build(cx: ModeContext): ModeBoard {
     const { id, module } = cx;
+    const look = { ...cx.look, own: traceDrawing(module.play) };
     // The renderer previews the input's stroke, and the input reads the board
     // where the renderer puts it: each is read only once both are built.
     const render: FillRender = cx.decorate(
-      fillRender(module, cx.look, (b, ui) => input.previewed(b, ui)),
+      fillRender(module, look, (b, ui) => input.previewed(b, ui)),
     );
     const input: TraceInput<FillDrawState> = traceInput(
       module,

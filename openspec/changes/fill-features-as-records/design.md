@@ -94,18 +94,14 @@ What the rest settled, in the order they moved:
 
 ## The modes on the shared grid
 
-`trace`, `shaping` and `pieces` are modes already (`modes.ts`): each is a
-board's one input, so none is an extra. What is left of them in the shared
-modules is drawing, since all three draw on the buttons' grid. As of 2026-12-31
-that is `traceUi` in `render.ts`, and for the shapes `packShaped`, `paintLetter`,
-`paintHeld`, `squaresOfShape` and `finishedPieces` in the tiles and the layers.
-
-Each is a hook an extra has: `inTiles`, `lit` and `tints`. So a mode that draws
-on the shared grid hands the setup a `DrawnExtra` of its own, beside the
-extras', and the grid does not ask whose one is. Two things to settle there:
-the letter and the held shape are painted at two places in the tile's order, so
-one lane is not enough; and `tintsOf` gives the whole pieces a word of their own
-in place of the clues', where `tints` writes over them.
+`trace`, `shaping` and `pieces` stay modes: each is its board's one input, so
+none is an extra. All three draw on the buttons' grid, and what each draws there
+of its own goes through the hooks an extra has: the mode hands its colors and
+its `DrawnExtra`s to the grid as an `OwnDrawing` (`FillLook.own`), and the grid
+does not ask whose one is. A thing painted at another place in the tile's order
+is a second `DrawnExtra`, as a held shape and a penciled letter are
+(`inTiles.place`). The play data of a mode may still be read where it is a fact
+of the board (`play.trace` where a press is asked what it means).
 
 ## The flat directory
 

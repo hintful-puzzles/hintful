@@ -5,7 +5,6 @@
 import { type FillBoard, spaceOf } from "../../board.ts";
 import type { FillUi } from "../../play.ts";
 import { squaresOfSet } from "../../set-panel.ts";
-import { squaresOfShape } from "../../shaping/letters.ts";
 import { squaresOfWord } from "../../word-panel.ts";
 import type { FillSetup } from "../setup.ts";
 import { WASH_HIDES, WASHED } from "../tile-word.ts";
@@ -31,9 +30,9 @@ export function washesOf(
 }
 
 /** Each cell's place among the board's washes (`FillPalette.cellWashes`), from
- * 1, or 0 where none is laid: the extras' (`extra.ts`), then a lit set's
- * squares (`set-panel.ts`), the picked shape's (`shaping/letters.ts`) or a lit
- * word's (`word-panel.ts`), whose wash is the last. */
+ * 1, or 0 where none is laid: the extras' and the mode's
+ * (`extra.ts`), then a lit set's squares (`set-panel.ts`) or a lit word's
+ * (`word-panel.ts`), whose wash is the last. */
 export function highlightsOf(
   { module, play, extras, pal }: FillSetup,
   b: FillBoard,
@@ -48,8 +47,6 @@ export function highlightsOf(
   const item = ui.spotItem ?? null;
   if (item !== null && play.sets !== undefined)
     for (const c of squaresOfSet(module, b, play.sets.of, item)) out[c] = spot;
-  if (play.shapes !== undefined)
-    for (const c of squaresOfShape(b, play.shapes, ui)) out[c] = spot;
   if (item !== null && play.dictionary !== undefined)
     for (const c of squaresOfWord(module, b, play.dictionary.of, item)) out[c] = spot;
   return out;
