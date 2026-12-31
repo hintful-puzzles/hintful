@@ -12,7 +12,6 @@ import type { Voice } from "../hint/step-voice.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { Speech } from "./drawings/drawing.ts";
-import type { PositionGesture } from "./input.ts";
 import { BUTTON } from "./pick-input.ts";
 import type { Planner } from "./planners/planner.ts";
 
@@ -46,13 +45,13 @@ export interface SpokenModule<R extends string> {
 function sortKinds(
   squareSorts: readonly string[],
   { pairs, places = {}, links }: Speech,
-  gesture: PositionGesture,
+  buttons: readonly string[] | null,
 ): Readonly<Record<string, MarkKind<never>>> {
   return {
     ...Object.fromEntries(squareSorts.map((sort) => [sort, SQUARE])),
     ...(pairs === undefined ? {} : { [pairs]: JOURNEY }),
     // A pick's button is marked by its move.
-    ...("picks" in gesture ? { [BUTTON.name]: BUTTON } : {}),
+    ...(buttons !== null ? { [BUTTON.name]: BUTTON } : {}),
     ...places,
     ...(links === undefined ? {} : { [links.kind.name]: links.kind }),
   };
@@ -67,7 +66,8 @@ type Speak<S, R> = (s: S, step: R, said: Said) => Sentence;
 interface Spoken<S, R extends string> {
   readonly module: SpokenModule<R>;
   readonly speech: Speech;
-  readonly gesture: PositionGesture;
+  /** The move each button chooses, `null` where the gesture has none. */
+  readonly buttons: readonly string[] | null;
   readonly marked: Planner<S, never>["marked"];
 }
 
@@ -75,7 +75,7 @@ interface Spoken<S, R extends string> {
 function sorting<P extends Layers, B, R extends string>({
   module,
   speech,
-  gesture,
+  buttons,
   marked,
 }: Spoken<PositionState<P, B>, R>) {
   type State = PositionState<P, B>;
@@ -93,8 +93,7 @@ function sorting<P extends Layers, B, R extends string>({
     // A square is drawn by its index, a button by its move, which `say` gives
     // as its index in the row, and a spot and a crossing are places.
     if (squareSorts.includes(sort) || sort in places) return cells;
-    if (sort === BUTTON.name && "picks" in gesture)
-      return cells.map((k) => gesture.buttons[k].move);
+    if (sort === BUTTON.name && buttons !== null) return cells.map((k) => buttons[k]);
     return at(s, cells);
   };
   const markOfSort = (
@@ -166,11 +165,11 @@ function placing<P extends Layers, B, R extends string>(
 export function speakerOf<P extends Layers, B, R extends string>(
   on: Spoken<PositionState<P, B>, R>,
 ): Speak<PositionState<P, B>, R> {
-  const { module, speech, gesture, marked } = on;
+  const { module, speech, buttons, marked } = on;
   // The compiler has a step mark a planner's own sort only where that planner
   // plans.
   const kinds = {
-    ...sortKinds(module.squareSorts ?? [], speech, gesture),
+    ...sortKinds(module.squareSorts ?? [], speech, buttons),
     ...(marked === undefined ? {} : { [marked.kind.name]: marked.kind }),
   };
   const voice = module.voice<unknown>({

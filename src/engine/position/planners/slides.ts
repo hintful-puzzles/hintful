@@ -214,9 +214,10 @@ export function slideLeft(made: LineSlide, step: LineSlide, n: number): number |
 export const slidesPlanner: Builder<SlidesMove> = (cx, how) => {
   type State = Parameters<typeof cx.rulesOf>[0];
   const slidingOf = (): SlidingMove => {
-    if (!("slides" in cx.gesture))
+    const { sliding } = cx.gesture.moves;
+    if (sliding === null)
       throw new Error("position: a hint's slide, and no line slides");
-    return cx.gesture;
+    return sliding;
   };
   /** The finished board of `s`'s layer, or `null` where none is found. */
   const goalOf = (s: State, aux?: string) => {

@@ -16,7 +16,7 @@ import type { PlayedMove, PositionMove, PositionState } from "../board.ts";
 import type { PositionSegment } from "../desc.ts";
 import type { Drawing } from "../drawings/drawing.ts";
 import type { Finished } from "../finished.ts";
-import type { PositionGesture } from "../input.ts";
+import type { Gesture } from "../gestures/gesture.ts";
 import type { Planned, PlannerName } from "../planners.ts";
 import type { SolidTiled } from "../rolls.ts";
 import type { WaitPieces } from "../waits.ts";
@@ -37,7 +37,8 @@ export interface PlannerContext<P extends Layers, M, B, D extends string> {
   /** The tiles a tiled board lies on and the solid that rolls over them, or
    * `null` in a game of no tiling. */
   readonly tiledOf: ((s: PositionState<P, B>) => SolidTiled) | null;
-  readonly gesture: PositionGesture;
+  /** How the player makes a move. */
+  readonly gesture: Gesture<P, M, B>;
   /** How the board is drawn. */
   readonly drawing: Drawing;
   readonly waiting: Waiting<PositionState<P, B>> | null;

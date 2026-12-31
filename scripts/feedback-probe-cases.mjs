@@ -1238,8 +1238,8 @@ export const MODULES = [
       {
         within: "leavingOf",
         why: "Solve takes off the pieces of the board as dealt, not those left",
-        find: "leavingLine(gesture.move, left, rulesOf(s), s.position)",
-        replace: "leavingLine(gesture.move, left, rulesOf(s), s.start)",
+        find: "leavingLine(takes.move, left, rulesOf(s), s.position)",
+        replace: "leavingLine(takes.move, left, rulesOf(s), s.start)",
       },
       {
         within: "positionGame",
@@ -1256,8 +1256,8 @@ export const MODULES = [
       {
         within: "selectedText",
         why: "what the selected cells would score goes unsaid",
-        find: "return `Selected: ${selected.cells.length} (${gain})`;",
-        replace: "return `Selected: ${selected.cells.length}`;",
+        find: "return `Selected: ${count} (${after[score][0] - s.position[score][0]})`;",
+        replace: "return `Selected: ${count}`;",
       },
       {
         within: "positionParts",
@@ -2911,7 +2911,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/hint-play.ts",
+    module: "src/engine/position/gestures/tap.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [
       {
@@ -2921,7 +2921,7 @@ export const MODULES = [
         replace: "const pressed = cells[0];",
       },
       {
-        within: "otherGesture",
+        within: "selectStep",
         why: "the hint presses once where its move's cells are not yet selected",
         find: "return ui.selected?.cells.includes(cell) === true",
         replace: "return true",

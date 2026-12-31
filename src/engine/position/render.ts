@@ -31,7 +31,7 @@ import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
-import type { PositionGesture, PositionUi } from "./input.ts";
+import type { PositionUi } from "./input.ts";
 
 /** What a board of the pair draws. */
 export interface PairDraw {
@@ -70,10 +70,6 @@ export const border = (tileSize: number): number => tileSize >> 1;
 
 /** The inset of a board whose lines slide: a tile, which an arrow fills. */
 export const arrowBorder = (tileSize: number): number => tileSize;
-
-/** The inset of the board played by `gesture`. */
-export const borderOf = (gesture: PositionGesture): typeof border =>
-  "slides" in gesture ? arrowBorder : border;
 
 /** The cells in cell `c`'s set of the dealt relation named `relation`, which
  * the compiler holds to be one. */

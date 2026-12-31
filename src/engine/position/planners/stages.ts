@@ -255,14 +255,14 @@ function plannedStages<P extends Layers, M extends { readonly move: string }>(
 
 export const stagesPlanner: Builder<StagesMove> = (cx, how) => ({
   plan(s) {
-    const { gesture } = cx;
-    if (!("block" in gesture))
+    const { blocks } = cx.gesture.moves;
+    if (blocks === null)
       throw new Error("position: a hint's staged plan, and no block moves");
     const turned = turnedOf(cx.id, how.layer, s.board.variations);
     return (
       plannedStages(
         how,
-        gesture,
+        blocks,
         cx.rulesOf(s),
         cx.finishedOf(s, how.layer),
         turned === null ? null : { layer: turned.layer, ways: turned.letters.length },

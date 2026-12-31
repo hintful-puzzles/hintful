@@ -30,9 +30,14 @@ import {
   type Rational,
 } from "../points/points.ts";
 import type { Layers } from "../solve/position-runtime.ts";
-import type { PositionMove, PositionState } from "./board.ts";
+import type { NamedMove, PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
-import { type PointsDraw, type PointsDrawState, pixelOf } from "./points-draw.ts";
+import {
+  type PointsDraw,
+  type PointsDrawState,
+  type PointsStep,
+  pixelOf,
+} from "./points-draw.ts";
 
 /** The move `puts`, which takes the point on its binder `point` to the place
  * its binders `at` give, as `x`, `y` and the denominator they share. `does` is
@@ -45,6 +50,23 @@ export interface PointGesture {
   readonly does: string;
   readonly snap?: { readonly kw: string; readonly name: string };
 }
+
+/** The move that puts a point: made of the point and its place, and read back
+ * from a move, `null` where the move is another. */
+export interface PointMove {
+  make(point: number, to: Rational): NamedMove;
+  read(m: object): PointsStep | null;
+}
+
+export const pointMove = ({ puts, point, at: [x, y, d] }: PointGesture): PointMove => ({
+  make: (i, to) => ({ move: puts, [point]: i, [x]: to.x, [y]: to.y, [d]: to.d }),
+  read(m) {
+    const made = m as Readonly<Record<string, unknown>>;
+    if (made["move"] !== puts) return null;
+    const of = (name: string) => made[name] as number;
+    return { point: of(point), to: { x: of(x), y: of(y), d: of(d) } };
+  },
+});
 
 /** What the player has in hand on a board of points. */
 export interface PointsUi {
@@ -142,18 +164,11 @@ export function pointsInput<
   Ds extends { readonly tileSize: number },
 >(gesture: PointGesture, { points: draw }: PointsDraw) {
   type State = PositionState<P, B>;
-  const { puts, point, at } = gesture;
+  const { make } = pointMove(gesture);
 
   const pointsIn = (s: State): Rational[] => pointsOf(s.position, draw.at);
   /** The move that puts point `i` at `to`. */
-  const put = (i: number, to: Rational): M =>
-    ({
-      move: puts,
-      [point]: i,
-      [at[0]]: to.x,
-      [at[1]]: to.y,
-      [at[2]]: to.d,
-    }) as unknown as M;
+  const put = (i: number, to: Rational) => make(i, to) as M;
 
   /** Puts the held point down, the cursor staying on it where `stay`. */
   const putDown = (ui: PositionUi, ds: Ds, to: Rational, stay: boolean): M => {

@@ -1410,7 +1410,11 @@ a way of planning is a record in `position/planners/`, listed in its
 field of it is required, so a new one says of each whether it has any. A way to
 draw its board is a `DrawingKind` in `position/drawings/`, listed in its
 `registry.ts`: it is handed what it reads of the game as facts
-(`DrawnGame`), and says how the board looks, is laid out and is spoken of.
+(`DrawnGame`), and says how the board looks, is laid out and is spoken of. A
+way to play it is a `GestureKind` in `position/gestures/`, listed in its
+`registry.ts`: its input, how a hint plays a step by it, and what it shows on
+the board. A module that is handed one of these asks the record, and
+`module-layering.ts` refuses one that asks which kind it is.
 
 The whole of a fill game is born from its description, which writes no TypeScript.
 The board (`board.ts`) holds the description's own

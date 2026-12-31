@@ -5,19 +5,16 @@
  */
 
 import { NO_MOVE_WORTH_MAKING } from "../../contract/hint-refusal.ts";
-import { extentOf, linesOf, pointsOf, type Rational } from "../../points/points.ts";
+import { extentOf, linesOf, pointsOf } from "../../points/points.ts";
 import { followsSpot, type Untangling, untanglePlan } from "../../points/untangle.ts";
 import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
-import type { PositionGesture } from "../input.ts";
 import type { PointsDraw } from "../points-draw.ts";
 import type { Builder, PlannerContext } from "./planner.ts";
 
 export interface UntanglesMove {
   readonly untangles: string;
 }
-
-type Puts = Extract<PositionGesture, { puts: unknown }>;
 
 function boardOf<P extends Layers, B>(
   { at, lines, density }: PointsDraw["points"],
@@ -33,44 +30,28 @@ function boardOf<P extends Layers, B>(
   };
 }
 
-/** The point `m` puts and where, or `null` of another move. */
-function putBy(gesture: Puts, m: object): { point: number; to: Rational } | null {
-  const made = m as Readonly<Record<string, unknown>>;
-  if (made["move"] !== gesture.puts) return null;
-  const [x, y, d] = gesture.at.map((b) => made[b] as number);
-  return { point: made[gesture.point] as number, to: { x, y, d } };
-}
-
 export const untanglesPlanner: Builder<UntanglesMove> = <
   P extends Layers,
   M extends { readonly move: string },
   B,
   D extends string,
 >({
-  gesture,
+  gesture: { puts },
   drawing: { points },
 }: PlannerContext<P, M, B, D>) => {
-  if (!("puts" in gesture) || points === undefined)
+  if (puts === undefined || points === undefined)
     throw new Error("position: untangles, and no point is put");
-  const [bx, by, bd] = gesture.at;
   return {
     plan(s: PositionState<P, B>, aux?: string, snap?: boolean) {
       const plan = untanglePlan(boardOf(points, s), aux, snap);
       if (plan === null) return { ok: false, error: NO_MOVE_WORTH_MAKING } as const;
-      return plan.map((facts) => {
-        const [{ x, y, d }] = facts.spot;
-        const move = {
-          move: gesture.puts,
-          [gesture.point]: facts.point,
-          [bx]: x,
-          [by]: y,
-          [bd]: d,
-        } as unknown as M;
-        return { move, facts };
-      });
+      return plan.map((facts) => ({
+        move: puts.make(facts.point, facts.spot[0]) as M,
+        facts,
+      }));
     },
     keepTrack(made, asked, s: PositionState<P, B>) {
-      const [got, want] = [putBy(gesture, made), putBy(gesture, asked)];
+      const [got, want] = [puts.read(made), puts.read(asked)];
       if (got === null || want === null || got.point !== want.point) return "off";
       return followsSpot(boardOf(points, s), want.point, got.to, want.to)
         ? "completed"

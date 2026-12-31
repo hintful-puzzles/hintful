@@ -177,7 +177,63 @@ function cyclesIn(tree: Tree): string[] {
   return cycles;
 }
 
+const POSITION = "src/engine/position/";
+/** Where the kinds of a planning game's board are listed, each in an interface
+ * whose name ends in `Kinds`, a key a kind. */
+const KINDS_LISTED = ["starts.ts", "drawings/registry.ts", "gestures/registry.ts"].map(
+  (p) => `${POSITION}${p}`,
+);
+
+/** The keys that tell a kind, but `move`, which names every compiled move. */
+function kindKeys({ sources }: Tree): ReadonlySet<string> {
+  const keys = KINDS_LISTED.flatMap((p) =>
+    [...nodesOf(parsed(p, sources.get(p) ?? ""))].flatMap((n) =>
+      ts.isInterfaceDeclaration(n) && n.name.text.endsWith("Kinds")
+        ? n.members.flatMap((m) => (m.name === undefined ? [] : [m.name.getText()]))
+        : [],
+    ),
+  );
+  return new Set(keys.filter((key) => key !== "move"));
+}
+
+/** Each `"key" in x` that asks for a kind, in a module that is handed one: a
+ * module of `position/`, but the registries, that imports from one, or from
+ * what a record is. */
+function kindsAsked(tree: Tree): string[] {
+  const keys = kindKeys(tree);
+  if (keys.size === 0) return ["no kind is listed"];
+  const handed = new Set(
+    tree.edges
+      .filter(({ to }) =>
+        [
+          ...KINDS_LISTED,
+          `${POSITION}drawings/drawing.ts`,
+          `${POSITION}gestures/gesture.ts`,
+        ].includes(to ?? ""),
+      )
+      .map(({ from }) => from),
+  );
+  return [...handed]
+    .filter((p) => ships(p) && p.startsWith(POSITION) && !KINDS_LISTED.includes(p))
+    .flatMap((p) =>
+      [...nodesOf(parsed(p, tree.sources.get(p) ?? ""))].flatMap((n) =>
+        ts.isBinaryExpression(n) &&
+        n.operatorToken.kind === ts.SyntaxKind.InKeyword &&
+        ts.isStringLiteral(n.left) &&
+        keys.has(n.left.text)
+          ? [`${p}: ${n.getText()}`]
+          : [],
+      ),
+    );
+}
+
 type Files = Readonly<Record<string, string>>;
+
+const LISTED_KINDS: Files = {
+  [`${POSITION}drawings/registry.ts`]:
+    "interface DrawingKinds { readonly tiles: T; readonly pair: P }",
+  [`${POSITION}starts.ts`]: "interface StartKinds { readonly move: S }",
+};
 
 interface Rule {
   readonly name: string;
@@ -442,6 +498,28 @@ const RULES: readonly Rule[] = [
       "const dev = import.meta.env.DEV;",
       "// await import('./b.ts'); import.meta.url",
     ].map((text) => ({ [PREFLIGHT]: text })),
+  },
+  {
+    // The type of what a kind is told is a union, which only the key narrows,
+    // so asking for a key is the one way to name a kind.
+    name: "a module of position/ that is handed a drawing, a gesture or a start asks its record, never which kind it is",
+    offenders: kindsAsked,
+    refuses: [
+      {},
+      {
+        ...LISTED_KINDS,
+        [`${POSITION}game.ts`]:
+          'import { drawingBy } from "./drawings/registry.ts"; if ("tiles" in d) f();',
+      },
+    ],
+    passes: [
+      {
+        ...LISTED_KINDS,
+        [`${POSITION}game.ts`]:
+          'import { drawingBy } from "./drawings/registry.ts"; if ("move" in m) f();',
+      },
+      { ...LISTED_KINDS, [`${POSITION}desc.ts`]: 'if ("tiles" in segment) f();' },
+    ],
   },
   {
     name: "no cycle of runtime imports (an `import type` breaks one)",

@@ -1,6 +1,6 @@
 ## Next
 
-Task 3.1. No open questions.
+Task 3.2. No open questions.
 
 ## 1. Starts
 
@@ -16,7 +16,7 @@ Task 3.1. No open questions.
 
 ## 3. Gestures
 
-- [ ] 3.1 One record a kind; the accidental reads in design.md go.
+- [x] 3.1 One record a kind; the accidental reads in design.md go.
 - [ ] 3.2 Each gesture's part of the `Ui` is in its slot.
 
 ## 4. The compiler
@@ -25,7 +25,7 @@ Task 3.1. No open questions.
 
 ## 5. Close
 
-- [ ] 5.1 `game.ts` names no kind, held by a check that is seen to fail.
+- [x] 5.1 `game.ts` names no kind, held by a check that is seen to fail.
 - [ ] 5.2 The deals, hint walks and snapshots are unchanged; run the app on a
       game of each drawing and each gesture.
 - [ ] 5.3 `docs/engine-catalog.md` says how a kind is added.

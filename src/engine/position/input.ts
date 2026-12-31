@@ -12,13 +12,11 @@ import {
   type TargetVerbs,
 } from "../input/target-verb.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
-import type { AimingMove, KeyedMove } from "./aim-input.ts";
-import type { BlockGesture } from "./block-input.ts";
+import type { KeyedMove } from "./aim-input.ts";
 import type { PositionMove, PositionState } from "./board.ts";
-import type { CarryingMove, HeldPiece } from "./journey.ts";
-import type { SlidingMove } from "./line-slide.ts";
-import type { Picked, PickingMove } from "./pick-input.ts";
-import type { PointGesture, PointsUi } from "./points-input.ts";
+import type { HeldPiece } from "./journey.ts";
+import type { Picked } from "./pick-input.ts";
+import type { PointsUi } from "./points-input.ts";
 import { border } from "./render.ts";
 import type { Run, RunningMove } from "./run-input.ts";
 import type { LineDrag } from "./slide-input.ts";
@@ -82,20 +80,6 @@ export interface LiftingMove {
    * of picking the piece up, and so do Enter and Space at the cursor. */
   readonly takes?: { readonly move: string; readonly does: string };
 }
-
-/** How a planning game is played: by taps, by holding a piece, by lifting a
- * piece to a cell, by sliding a line, by a move of a block and its move
- * back, by picking two cells and a move's button, or by putting points
- * anywhere. */
-export type PositionGesture =
-  | TapGesture
-  | BlockGesture
-  | CarryingMove
-  | AimingMove
-  | LiftingMove
-  | SlidingMove
-  | PickingMove
-  | PointGesture;
 
 export interface PositionUi {
   /** The cursor, in a game whose arrow keys move one. */

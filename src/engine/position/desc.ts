@@ -54,6 +54,11 @@ const codec = segmentCodec<Encoding, Decoding>()(SEGMENT_KINDS);
 /** A segment of the desc: an entry of the description's `id:`. */
 export type PositionSegment = EntryIn<typeof SEGMENT_KINDS>;
 
+/** The layers of the board's paths, where it has any: the compiler refuses a
+ * second segment of them. */
+export const pathsOf = ({ id }: { readonly id: readonly PositionSegment[] }) =>
+  id.flatMap((s) => ("paths" in s ? [s] : []))[0] ?? null;
+
 /** How the pieces of layer `layer` are turned on a board with these
  * variations, as the ID that lists them says, or `null` where they are not. */
 export const turnedOf = (

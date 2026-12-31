@@ -22,9 +22,10 @@ import type { PositionMove, PositionState } from "./board.ts";
 import type { PositionSegment } from "./desc.ts";
 import type { Drawing } from "./drawings/drawing.ts";
 import type { Finished } from "./finished.ts";
+import type { Gesture } from "./gestures/gesture.ts";
 import { playOf } from "./hint-play.ts";
 import { type Said, type SpokenModule, speakerOf } from "./hint-speaker.ts";
-import type { PositionGesture, PositionUi } from "./input.ts";
+import type { PositionUi } from "./input.ts";
 import type { Journey } from "./journey.ts";
 import { asLineSlide, type LineSlide } from "./line-slide.ts";
 import {
@@ -109,8 +110,8 @@ interface Runtime<P extends Layers, M, B, D extends string> {
 }
 
 /** What the hint reads of what the game's description says of its board. */
-interface Described<P extends Layers, B> {
-  readonly gesture: PositionGesture;
+interface Described<P extends Layers, M, B> {
+  readonly gesture: Gesture<P, M, B>;
   readonly drawing: Drawing;
   readonly roles: HintMarkLegend["roles"];
   readonly waiting: Waiting<PositionState<P, B>> | null;
@@ -121,7 +122,7 @@ interface Described<P extends Layers, B> {
 function contextOf<P extends Layers, M, B, D extends string, R extends string>(
   module: PlannedModule<P, M, B, R>,
   runtime: Runtime<P, M, B, D>,
-  { gesture, drawing, waiting, finished, id }: Described<P, B>,
+  { gesture, drawing, waiting, finished, id }: Described<P, M, B>,
 ): PlannerContext<P, M, B, D> {
   const finish = (): Finished<PositionState<P, B>> => {
     if (finished === null)
@@ -229,9 +230,9 @@ function planBy<P extends Layers, M, B, D extends string, R extends string>(
   cx: PlannerContext<P, M, B, D>,
   planner: Planner<PositionState<P, B>, M>,
 ): Hint<P, M, B, R>["plan"] {
-  const { gesture } = cx;
   const { speech } = cx.drawing;
-  const speak = speakerOf<P, B, R>({ module, speech, gesture, marked: planner.marked });
+  const { buttons = null } = cx.gesture;
+  const speak = speakerOf<P, B, R>({ module, speech, buttons, marked: planner.marked });
   const told = (s: PositionState<P, B>, move: PositionMove<M>, facts: object) => {
     const sayOf = (by: object): { step: R; words: Sentence } => {
       // `PlannedBy` pairs the planner with the `say` that takes its moves and
@@ -310,7 +311,7 @@ export function positionHint<
 >(
   module: PlannedModule<P, M, B, R>,
   runtime: Runtime<P, M, B, D>,
-  described: Described<P, B>,
+  described: Described<P, M, B>,
 ) {
   const cx = contextOf(module, runtime, described);
   const planner = buildPlanner(cx, module.planner);

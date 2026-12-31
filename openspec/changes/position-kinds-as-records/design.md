@@ -14,7 +14,7 @@ in at any point.
   tile, callout cell, where the middle of a cell is, where its targets lie, how
   a hint speaks of it. It is made once for a game, of `DrawnGame`, whose
   `ShownGesture` half is what the gesture records are to give.
-- **A gesture**: its input, how a hint's step is played, the board's inset,
+- **A gesture** (done, `gestures/gesture.ts`): its input, how a hint's step is played, the board's inset,
   whether the second button is kept, and what the drawing shows of it.
 
 `TapGesture` and `BlockGesture` both have `move`, so a registry selects by `tap`
@@ -27,7 +27,7 @@ A record is handed the facts it needs, never the other axis's union.
 
 - Kept, as facts: what a drag, a pick or a put shows on the board; tiles with
   turning blocks; a deal judged by a planner.
-- Accidental, and to go: `borderOf(gesture)` deciding the inset.
+- None is left that is accidental. `kindsAsked` in `module-layering.ts` keeps it so.
 
 ## Casts
 
