@@ -86,7 +86,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "aim mover",
+    "ui": "aim",
   },
   {
     "drawState": "flying tileSize tiles tubes",
@@ -106,7 +106,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "statusParts",
       "textFormat",
     ],
-    "ui": "cursor lifted refused returned traced",
+    "ui": "cursor lift refused returned",
   },
   {
     "drawState": "flying tileSize tiles tubes",
@@ -126,7 +126,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "statusParts",
       "textFormat",
     ],
-    "ui": "cursor lifted refused returned traced",
+    "ui": "cursor lift refused returned",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
@@ -564,7 +564,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "transposeParams",
       "uiAnimLength",
     ],
-    "ui": "cursor lifted refused returned traced",
+    "ui": "cursor lift refused returned",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
@@ -720,7 +720,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "uiCodec",
     ],
-    "ui": "cursor deaths",
+    "ui": "cursor deaths waits",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
@@ -802,7 +802,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor dragged lock settled",
+    "ui": "cursor settled slide",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
@@ -863,7 +863,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor lifted refused returned traced",
+    "ui": "cursor lift refused returned",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
@@ -963,7 +963,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor lifted refused returned traced",
+    "ui": "cursor lift refused returned",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
@@ -1111,7 +1111,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "uiCodec",
     ],
-    "ui": "cursor deaths selected",
+    "ui": "cursor deaths select",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
@@ -1232,7 +1232,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor dragged lock settled",
+    "ui": "cursor settled slide",
   },
   {
     "drawState": "tileSize tiles",
@@ -1253,7 +1253,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "uiCodec",
     ],
-    "ui": "cursor deaths",
+    "ui": "cursor deaths waits",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
@@ -1293,7 +1293,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "statusParts",
       "textFormat",
     ],
-    "ui": "cursor held",
+    "ui": "cursor hold",
   },
   {
     "drawState": "tileSize tiles",
@@ -1313,7 +1313,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "run",
+    "ui": "aim run",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
@@ -1461,7 +1461,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "transposeParams",
       "uiCodec",
     ],
-    "ui": "cursor deaths",
+    "ui": "cursor deaths waits",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
@@ -1525,7 +1525,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor hovered",
+    "ui": "cursor hover",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes shaped slots struck tally tied tileSize tiles",
@@ -1612,7 +1612,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "statusParts",
       "textFormat",
     ],
-    "ui": "crossed numbers points snap",
+    "ui": "points",
   },
   {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit indicator joints labeled labels lists margins marks off parts pencilModeShown recordList ringedNotes rows shaped slots struck tally tied tileSize tiles",
