@@ -4195,9 +4195,8 @@ export function worldsOf(
   );
 }
 
-/** `board`'s answer held to `s`'s, and its clues and regions dealt as `s`'s
- * constants. */
-function pinBoard(board: Board, s: Sample): Bx[] {
+/** `board`'s clues and regions dealt as `s`'s constants, its answer left open. */
+function pinDealt(board: Board, s: Sample): Bx[] {
   for (const [kind, list] of board.clues) {
     const dealt = s.clues.get(kind);
     if (dealt === undefined) continue;
@@ -4219,7 +4218,76 @@ function pinBoard(board: Board, s: Sample): Bx[] {
     });
     board.regions.set(name, { ...part, present });
   }
-  return [...held, ...board.ans.map((x, c) => cmp("=", x, s.ans[c]))];
+  return held;
+}
+
+/** `board`'s answer held to `s`'s, and its clues and regions dealt as `s`'s
+ * constants. */
+const pinBoard = (board: Board, s: Sample): Bx[] => [
+  ...pinDealt(board, s),
+  ...board.ans.map((x, c) => cmp("=", x, s.ans[c])),
+];
+
+/** The board and what `d`'s rules say of it, with the clues and regions of
+ * `dealt` where one is given. */
+function ruledBoard(d: Description, size: BoardSize, dealt?: Sample) {
+  const board = makeBoard(size.order, d, size.sizes, size.cells);
+  dealPartitions(d, board);
+  dealSymbolically(d, board);
+  const held = dealt === undefined ? [] : pinDealt(board, dealt);
+  const solver = new Z3.Solver();
+  for (const w of [...worldOf(d, board), ...held]) solver.add(asZ3(w));
+  return { board, solver };
+}
+
+/**
+ * A board `d`'s rules allow, its answer drawn a cell at a time in a random
+ * order, each a value of `random`'s wherever one is still possible, and every
+ * clue shown that all the others leave room for. `null` where the rules allow
+ * no board, or none was found by `deadline`.
+ */
+export async function drawBoard(
+  d: Description,
+  size: BoardSize,
+  random: () => number,
+  deadline: number,
+): Promise<Sample | null> {
+  const { board, solver } = ruledBoard(d, size);
+  const holds = async (): Promise<boolean> => {
+    solver.set("timeout", Math.max(1, timeLeft(NO_LIMIT, deadline)));
+    return (await solver.check()) === "sat";
+  };
+  if (!(await holds())) return null;
+  let found = sampleOf(board, solver.model());
+  const keep = async (wish: Bx): Promise<void> => {
+    solver.push();
+    solver.add(asZ3(wish));
+    if (await holds()) found = sampleOf(board, solver.model());
+    else solver.pop();
+  };
+  const order = board.ans.map((x) => ({ x, at: random() }));
+  for (const { x } of order.sort((a, b) => a.at - b.at)) {
+    const top = Math.max(1, ...found.ans);
+    await keep(cmp("=", x, Math.floor(random() * (top + 1))));
+  }
+  for (const list of board.clues.values())
+    for (const c of list) if (c.present !== true) await keep(c.present);
+  return performance.now() < deadline ? found : null;
+}
+
+/** Whether the clues and regions of `s` leave its answer the only one; `null`
+ * where that was not settled by `deadline`. */
+export async function onlyAnswer(
+  d: Description,
+  size: BoardSize,
+  s: Sample,
+  deadline: number,
+): Promise<boolean | null> {
+  const { board, solver } = ruledBoard(d, size, s);
+  solver.add(Z3.Or(...board.ans.map((x, c) => x.neq(s.ans[c]))));
+  solver.set("timeout", Math.max(1, timeLeft(NO_LIMIT, deadline)));
+  const r = await solver.check();
+  return r === "unknown" ? null : r === "unsat";
 }
 
 /** Check one technique sound against `d`'s rules on an `order` board. */
