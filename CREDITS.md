@@ -133,7 +133,9 @@ code that uses it and listed here.
 
 ## This project
 
-Hintful Puzzles is maintained by Yoni Lavi, who wrote the TypeScript engine
-and game implementations and the hints, mistake checking and play aids built
-on them. The puzzles themselves are the designs of the people credited above.
+Hintful Puzzles is maintained by Yoni Lavi, who does its product management and
+technical direction. The code this project adds to the work credited above (the
+engine, the games' descriptions, the hints, mistake checking and play aids) and
+its documentation are written by AI coding agents, chiefly Anthropic's Claude,
+under that direction. The puzzles themselves are the designs of the people credited above.
 See `git log` for the contribution history.

@@ -244,8 +244,12 @@ export function aboutBlurb() {
   return html`
     <p>
       <strong translate="no">${APP_NAME}</strong> is a collection of logic
-      puzzles with hints that explain the next move,
-      maintained&nbsp;by&nbsp;<span translate="no">Yoni&nbsp;Lavi</span>.
+      puzzles with hints that explain the next move.
+    </p>
+    <p>
+      It is maintained&nbsp;by&nbsp;<span translate="no">Yoni&nbsp;Lavi</span>,
+      who directs the product and its engineering. The code is written by AI
+      agents, chiefly Anthropic’s <span translate="no">Claude</span>.
     </p>
     <p>
       Every puzzle runs on this project’s own engine. Many began in earlier

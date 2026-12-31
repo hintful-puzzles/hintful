@@ -60,6 +60,7 @@ describe("the About dialog presents this project's authorship and lineage", () =
     expect(panelText).toContain(APP_NAME);
     // "maintained by", not "by": the puzzles themselves are not his (owner).
     expect(panelText).toMatch(/maintained by Yoni Lavi/);
+    expect(panelText).toMatch(/code is written by AI agents/);
   });
 
   it("describes the app on its own terms, and points to the credits", () => {

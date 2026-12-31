@@ -22,17 +22,18 @@ predecessor's.
 
 ### Requirement: The app presents its own authorship and its lineage in order
 
-The player-facing surfaces SHALL present this project as its own work,
-**maintained by** Yoni Lavi, and never "by", which would claim the puzzles
-themselves, and those are other people's designs. The About dialog's
-credits SHALL name the lineage it stands on in chronological order: Simon Tatham's Portable Puzzle Collection,
-Lennard Sprong's `puzzles-unreleased` additions, Mike Edmunds' `puzzles-web`
-PWA shell, then this project.
+The player-facing surfaces SHALL present this project as **maintained by** Yoni
+Lavi, and never "by": the puzzles are other people's designs. They SHALL say
+that the code is written by AI agents under the maintainer's direction. The
+About dialog's credits SHALL name the lineage in order: Simon Tatham's Portable
+Puzzle Collection, Lennard Sprong's `puzzles-unreleased` additions, Mike
+Edmunds' `puzzles-web` PWA shell.
 
 #### Scenario: The About dialog names the author and the lineage
 
 - **WHEN** a player opens the About dialog
 - **THEN** the project is presented as maintained by Yoni Lavi
+- **AND** its code is said to be written by AI agents
 - **AND** Simon Tatham, Lennard Sprong and Mike Edmunds are each credited, in
   that order
 
@@ -55,5 +56,6 @@ point to the credits for whose work it is built on.
 #### Scenario: A player reads what the app is
 
 - **WHEN** a player opens the About dialog
-- **THEN** its opening names no other project or person but the maintainer
+- **THEN** its opening names no other puzzle project, and no person but the
+  maintainer
 - **AND** it says the makers of the earlier collections are thanked in the credits
