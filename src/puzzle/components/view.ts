@@ -526,18 +526,21 @@ export class PuzzleView extends SignalWatcher(LitElement) {
    * the words under it set, the canvas lands on fractions of a pixel (a long
    * hint put it at y=188.625), and the compositor then resamples it: every
    * line of the board shows a fringe. The shift is under a pixel, and the
-   * pointer reads the canvas's own box, so a tap lands where it did.
+   * pointer reads the canvas's own box, so a tap lands where it did. It is made
+   * in the layout: a transform moves what the browser has rounded onto a pixel
+   * already, and the board then lies a pixel off its clip, its last line cut.
    */
   private snapToPixels = (): void => {
     const part = this.puzzlePart;
     const canvas = this.canvas;
     if (!part || !canvas) return;
-    part.style.translate = "";
+    Object.assign(part.style, { left: "", top: "" });
     const dpr = window.devicePixelRatio || 1;
     const { left, top } = canvas.getBoundingClientRect();
     const dx = Math.round(left * dpr) / dpr - left;
     const dy = Math.round(top * dpr) / dpr - top;
-    if (dx !== 0 || dy !== 0) part.style.translate = `${dx}px ${dy}px`;
+    if (dx !== 0 || dy !== 0)
+      Object.assign(part.style, { left: `${dx}px`, top: `${dy}px` });
   };
 
   //
