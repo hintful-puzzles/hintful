@@ -35,7 +35,7 @@ import { drawRectCorners, glyphFont } from "../render/draw.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
 import { textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
-import { sweepRanks, type WinTone, winSlot } from "../render/win-wave.ts";
+import { type Flash, sweepRanks, type WinTone, winSlot } from "../render/win-wave.ts";
 import { type PositionState, sizeOf } from "./board.ts";
 import {
   type CardsLayout,
@@ -376,6 +376,21 @@ function drawTarget(dr: GameDrawing, ds: CardsDrawState, value: number, tone: Wi
   dr.drawUpdate(box);
 }
 
+/** The target's own card, after the places and the buttons. */
+function redrawTarget(
+  dr: GameDrawing,
+  ds: CardsDrawState,
+  value: number,
+  flash: Flash,
+): void {
+  const t = ds.layout.places.length + ds.layout.buttons.length;
+  const tone = flash.win(ds.sweep[t]);
+  const key = `${value}|${tone}`;
+  if (key === ds.shown[t]) return;
+  ds.shown[t] = key;
+  drawTarget(dr, ds, value, tone);
+}
+
 /** Paint the board `draw` describes, with the buttons of `picking` where its
  * gesture is a pick. */
 export function redrawCards<P extends Layers, B, M>(
@@ -446,16 +461,7 @@ export function redrawCards<P extends Layers, B, M>(
     ds.shown[firstButton + k] = key;
     drawButton(dr, ds, k, sign, look);
   });
-  if (target !== null) {
-    const t = firstButton + ds.layout.buttons.length;
-    const value = sizeOf(board.board.dealt, target);
-    const tone = flash.win(ds.sweep[t]);
-    const key = `${value}|${tone}`;
-    if (key !== ds.shown[t]) {
-      ds.shown[t] = key;
-      drawTarget(dr, ds, value, tone);
-    }
-  }
+  if (target !== null) redrawTarget(dr, ds, sizeOf(board.board.dealt, target), flash);
 
   if (moving !== null && prev !== null)
     drawMerging(dr, ds, draw, prev.position, moving, animTime);

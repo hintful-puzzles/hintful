@@ -419,6 +419,59 @@ function positionsOf(
   return out;
 }
 
+/**
+ * What is said of each roll of `line`, which goes through the positions `at`,
+ * told against the tile its leg picks up. Every fact states only what it has
+ * checked:
+ *
+ * - `lands`: `up` where the tile the roll lands on was painted and is plain
+ *   after, `down` where it was plain and is painted after;
+ * - `forced`, of a roll that puts paint down: no tile can be picked up from
+ *   here without doing so (exhaustive);
+ * - `again`, of one that puts paint down: whether the line picks that tile up
+ *   again, with another face or the same one;
+ * - `goal`: the leg's painted tile, where it is not the one the roll lands
+ *   on;
+ * - `comesRound`: a roll from here reaches the goal, and every one that does
+ *   lands a painted face on it.
+ */
+function rollFacts(
+  packer: Packer,
+  line: readonly Roll[],
+  at: readonly Int32Array[],
+): GathersFacts[] {
+  const dest = (i: number): number => tileOf(at[i + 1]);
+  const collects = (i: number): boolean => collectsAt(at, i);
+  const againOf = pickedUpAgain(packer.rolls, line, at);
+  const facts: GathersFacts[] = [];
+  let legStart = 0;
+  for (let i = 0; i < line.length; i++) {
+    // The leg's goal is the tile its last roll picks up, carried across
+    // every roll of the leg rather than re-derived from where the solid is.
+    let end = i;
+    while (end < line.length - 1 && !collects(end)) end++;
+    const goal = dest(end);
+    // A leg that puts paint on the tile it then picks up works toward a
+    // tile still plain, which no outline can call the painted one; and a
+    // roll onto the goal itself would ring and outline one tile.
+    const aim = paintedAt(at[i], goal) && dest(i) !== goal ? goal : null;
+    const was = paintedAt(at[i], dest(i));
+    const now = paintedAt(at[i + 1], dest(i));
+    const lands = was && !now ? "up" : !was && now ? "down" : "none";
+    facts.push({
+      left: paintedOf(at[i + 1]),
+      lands,
+      goal: aim === null ? [] : [aim],
+      comesRound: lands === "none" && aim !== null && landsPainted(packer, at[i], aim),
+      forced: lands === "down" && !canCollectWithoutDropping(packer, at[i]),
+      again: lands === "down" ? againOf(i) : "none",
+      continues: i > legStart,
+    });
+    if (collects(i)) legStart = i + 1;
+  }
+  return facts;
+}
+
 /** The planner of board `base`, whose solid and tiles `tiled` gives. */
 export function gatherer<
   P extends Layers,
@@ -467,19 +520,7 @@ export function gatherer<
 
   /**
    * The plan from the board, each roll told against the tile its leg picks
-   * up; out of reach where it stops before its first roll. Every fact states
-   * only what it has checked:
-   *
-   * - `lands`: `up` where the tile the roll lands on was painted and is plain
-   *   after, `down` where it was plain and is painted after;
-   * - `forced`, of a roll that puts paint down: no tile can be picked up from
-   *   here without doing so (exhaustive);
-   * - `again`, of one that puts paint down: whether the line picks that tile up
-   *   again, with another face or the same one;
-   * - `goal`: the leg's painted tile, where it is not the one the roll lands
-   *   on;
-   * - `comesRound`: a roll from here reaches the goal, and every one that does
-   *   lands a painted face on it.
+   * up ({@link rollFacts}); out of reach where it stops before its first roll.
    */
   const plan = ():
     | { kind: "planned"; line: M[]; facts: GathersFacts[] }
@@ -487,36 +528,7 @@ export function gatherer<
     const { line, finished } = planned();
     if (line.length === 0 && !finished) return { kind: "out-of-reach" };
     const at = positionsOf(packer, here, line);
-    const dest = (i: number): number => tileOf(at[i + 1]);
-    const collects = (i: number): boolean => collectsAt(at, i);
-    const againOf = pickedUpAgain(packer.rolls, line, at);
-    const facts: GathersFacts[] = [];
-    let legStart = 0;
-    for (let i = 0; i < line.length; i++) {
-      // The leg's goal is the tile its last roll picks up, carried across
-      // every roll of the leg rather than re-derived from where the solid is.
-      let end = i;
-      while (end < line.length - 1 && !collects(end)) end++;
-      const goal = dest(end);
-      // A leg that puts paint on the tile it then picks up works toward a
-      // tile still plain, which no outline can call the painted one; and a
-      // roll onto the goal itself would ring and outline one tile.
-      const aim = paintedAt(at[i], goal) && dest(i) !== goal ? goal : null;
-      const was = paintedAt(at[i], dest(i));
-      const now = paintedAt(at[i + 1], dest(i));
-      const lands = was && !now ? "up" : !was && now ? "down" : "none";
-      facts.push({
-        left: paintedOf(at[i + 1]),
-        lands,
-        goal: aim === null ? [] : [aim],
-        comesRound:
-          lands === "none" && aim !== null && landsPainted(packer, at[i], aim),
-        forced: lands === "down" && !canCollectWithoutDropping(packer, at[i]),
-        again: lands === "down" ? againOf(i) : "none",
-        continues: i > legStart,
-      });
-      if (collects(i)) legStart = i + 1;
-    }
+    const facts = rollFacts(packer, line, at);
     return {
       kind: "planned",
       line: line.map((r, i) => moveOf(tileOf(at[i]), r)),

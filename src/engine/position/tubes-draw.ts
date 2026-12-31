@@ -24,7 +24,7 @@ import { CELL, stepMarks } from "../contract/hint-words.ts";
 import type { Point, Rect } from "../contract/types.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { TileCache } from "../render/tile-cache.ts";
-import { sweepStep, WIN_NONE, winSlot } from "../render/win-wave.ts";
+import { sweepStep, WIN_NONE, type WinTone, winSlot } from "../render/win-wave.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import { LIFT } from "./carry-input.ts";
 import type { PositionUi } from "./input.ts";
@@ -105,21 +105,11 @@ export const newTubesDrawState = (
 const keyOf = (l: TubeLook): string =>
   `${l.balls.join("")}|${l.lifted === null ? "" : `${l.lifted.from}+${l.lifted.count}`}|${l.cursor ? 1 : 0}|${l.tone}|${l.ringed.join(",")}|${l.striped.join(",")}|${l.own}|${l.at}|${l.takenUp}`;
 
-function drawTube(
-  dr: GameDrawing,
-  b: TubeBoard,
-  ts: number,
-  t: number,
-  l: TubeLook,
-): void {
-  const { region, inside } = tubeAt(b, ts, t);
-  dr.clip(region);
-  dr.drawRect(region, COL_BACKGROUND);
-
-  // The glass: the inside's box with a round bottom, a line wide all round.
-  // A circle is drawn about a pixel's center and stroked half a pixel past
-  // its radius, so one of radius (ts - 1) / 2 covers exactly the ts pixels
-  // the walls stand either side of.
+/** A tube's glass: its box with a round bottom, a line wide all round. A
+ * circle is drawn about a pixel's center and stroked half a pixel past its
+ * radius, so one of radius (ts - 1) / 2 covers exactly the ts pixels the walls
+ * stand either side of. */
+function drawGlass(dr: GameDrawing, inside: Rect, ts: number, tone: WinTone): void {
   const r = (ts - 1) / 2;
   const wall = Math.max(1, Math.floor(ts / 18));
   const glass = (d: number, color: number) => {
@@ -140,12 +130,26 @@ function drawTube(
     );
   };
   glass(wall, COL_WALL);
-  glass(0, l.tone === WIN_NONE ? COL_INSIDE : winSlot(l.tone));
+  glass(0, tone === WIN_NONE ? COL_INSIDE : winSlot(tone));
   // The mouth is open: the glass's top edge is not drawn.
   dr.drawRect(
     { x: inside.x, y: inside.y - wall, w: inside.w, h: wall },
     COL_BACKGROUND,
   );
+}
+
+function drawTube(
+  dr: GameDrawing,
+  b: TubeBoard,
+  ts: number,
+  t: number,
+  l: TubeLook,
+): void {
+  const { region, inside } = tubeAt(b, ts, t);
+  dr.clip(region);
+  dr.drawRect(region, COL_BACKGROUND);
+
+  drawGlass(dr, inside, ts, l.tone);
 
   const lift = Math.floor(ts * 0.6);
   const held = (y: number) =>

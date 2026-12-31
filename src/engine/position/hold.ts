@@ -101,38 +101,58 @@ const HELD_UI = {
   },
 };
 
-/** The input of a game whose pieces are held and taken by `carrying`. */
-export function holdInput<
+/** What a hold asks of the rules on a state's board. */
+interface HoldOn<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+> {
+  rulesOf(s: PositionState<P, B>): PositionRules<P, M, D>;
+  spaceOf(s: PositionState<P, B>): GridSpace;
+}
+
+/** The piece on cell `at`, held by that cell; `null` where none stands
+ * there. */
+function pieceAt<
   P extends Layers,
   M extends { readonly move: string },
   B,
   D extends string,
 >(
   carrying: CarryingMove,
-  on: {
-    rulesOf(s: PositionState<P, B>): PositionRules<P, M, D>;
-    spaceOf(s: PositionState<P, B>): GridSpace;
-  },
-) {
+  on: HoldOn<P, M, B, D>,
+  s: PositionState<P, B>,
+  at: Point,
+): HeldPiece | null {
+  const { w, h } = s.board;
+  if (at.x < 0 || at.y < 0 || at.x >= w || at.y >= h) return null;
+  const pieces = s.position[carrying.pieces];
+  const piece = pieces[at.y * w + at.x];
+  if (piece === 0) return null;
+  const from = pieces.indexOf(piece);
+  const first = squareAt(from, s.board);
+  return {
+    from,
+    at: from,
+    grip: { x: at.x - first.x, y: at.y - first.y },
+    reach: reachOf(carrying, on.rulesOf(s), on.spaceOf(s), s.position, from),
+  };
+}
+
+/** The input of a game whose pieces are held and taken by `carrying`. */
+export function holdInput<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(carrying: CarryingMove, on: HoldOn<P, M, B, D>) {
   type State = PositionState<P, B>;
 
-  /** Picks up the piece on cell `at`, held by that cell; `false` where none
-   * stands there. */
   const pickUp = (s: State, ui: PositionUi, at: Point): boolean => {
-    const { w, h } = s.board;
-    if (at.x < 0 || at.y < 0 || at.x >= w || at.y >= h) return false;
-    const pieces = s.position[carrying.pieces];
-    const piece = pieces[at.y * w + at.x];
-    if (piece === 0) return false;
-    const from = pieces.indexOf(piece);
-    const first = squareAt(from, s.board);
-    HOLD.of(ui).held = {
-      from,
-      at: from,
-      grip: { x: at.x - first.x, y: at.y - first.y },
-      reach: reachOf(carrying, on.rulesOf(s), on.spaceOf(s), s.position, from),
-    };
-    return true;
+    const held = pieceAt(carrying, on, s, at);
+    if (held !== null) HOLD.of(ui).held = held;
+    return held !== null;
   };
 
   /** The left button at square `pointed`: a press picks up the piece there,

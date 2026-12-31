@@ -303,6 +303,14 @@ class Journeys<P extends Layers, M extends { readonly move: string }>
     );
   }
 
+  private hashOf(codes: Uint16Array): number {
+    let hash = 0;
+    codes.forEach((code, c) => {
+      if (code !== 0) hash ^= this.shapes[code - 1].hash[c];
+    });
+    return hash;
+  }
+
   /** Keeps the positions journeys reach from `starts`, the nearest first,
    * until they run out or a bound stops it, or, where it is `finishing`, at
    * the first journey that finishes the board. */
@@ -321,11 +329,7 @@ class Journeys<P extends Layers, M extends { readonly move: string }>
 
     for (const start of starts) {
       scratch.set(start);
-      let startHash = 0;
-      start.forEach((code, c) => {
-        if (code !== 0) startHash ^= this.shapes[code - 1].hash[c];
-      });
-      kept.keep(startHash, -1, -1, -1);
+      kept.keep(this.hashOf(start), -1, -1, -1);
     }
 
     // One more than the first cell of the piece on each cell, or 0.

@@ -204,6 +204,37 @@ function drawLines(
   }
 }
 
+/** Every point, the held one and the cursor's on top. */
+function drawPoints(
+  dr: GameDrawing,
+  middles: readonly Point[],
+  lit: PointsDrawState["lit"],
+  {
+    held,
+    cursor,
+    joined,
+    numbered,
+  }: {
+    readonly held: number;
+    readonly cursor: number;
+    readonly joined: ReturnType<typeof relationOf>;
+    readonly numbered: boolean;
+  },
+): void {
+  const colorOf = (i: number): number =>
+    held === i
+      ? COL_HELD
+      : cursor === i
+        ? COL_CURSOR
+        : held >= 0 && joined[held].includes(i)
+          ? COL_NEIGHBOR
+          : COL_POINT;
+  for (const layer of [COL_POINT, COL_NEIGHBOR, COL_CURSOR, COL_HELD])
+    for (let i = 0; i < middles.length; i++)
+      if (colorOf(i) === layer)
+        drawPoint(dr, middles[i], i, layer, litSlot(lit[i]), numbered);
+}
+
 export function redrawPoints<P extends Layers, B, M>(
   { points: draw }: PointsDraw,
   stepOf: PointsStepOf,
@@ -263,20 +294,8 @@ export function redrawPoints<P extends Layers, B, M>(
   const showCrossed = draw.crossed !== undefined && inHand.crossed === true;
   drawLines(dr, ds, lines, middles, rank, showCrossed ? red : null);
 
-  // The held point and the cursor's go on top.
-  const colorOf = (i: number): number =>
-    held === i
-      ? COL_HELD
-      : cursor === i
-        ? COL_CURSOR
-        : held >= 0 && joined[held].includes(i)
-          ? COL_NEIGHBOR
-          : COL_POINT;
   const numbered = inHand.numbers === true;
-  for (const layer of [COL_POINT, COL_NEIGHBOR, COL_CURSOR, COL_HELD])
-    for (let i = 0; i < n; i++)
-      if (colorOf(i) === layer)
-        drawPoint(dr, middles[i], i, layer, litSlot(ds.lit[i]), numbered);
+  drawPoints(dr, middles, ds.lit, { held, cursor, joined, numbered });
 
   drawMarks(
     dr,

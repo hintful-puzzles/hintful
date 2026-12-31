@@ -7,7 +7,7 @@
 
 import { fromCoord } from "../board/geometry.ts";
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
-import type { Point } from "../contract/types.ts";
+import type { Point, Size } from "../contract/types.ts";
 import {
   digitOf,
   MOD_NUM_KEYPAD,
@@ -45,6 +45,32 @@ export const HOVER = gestureSlot<{ hovered: Point | null }>("hover");
 /** The keys of the corner blocks, in reading order. A capital is the move
  * back. */
 const CORNERS = "abcd";
+
+/** The block a key has of its own, wherever the cursor is, of `w` by `h`: a
+ * letter a corner's, its capital turning it back, and a digit of the keypad
+ * the one that stands on the board as the digit does on the keypad, where a
+ * block is exactly there. */
+function fixedBlock(
+  { w, h }: Size,
+  rawButton: number,
+): { readonly at: Point; readonly turnsBack: boolean } | null {
+  const last = { x: w - 1, y: h - 1 };
+  if ((rawButton & MOD_NUM_KEYPAD) !== 0) {
+    const digit = digitOf(rawButton);
+    if (digit === null || digit === 0) return null;
+    // The pad's rows read 7 8 9, 4 5 6, 1 2 3 from the top.
+    const x = (last.x * ((digit - 1) % 3)) / 2;
+    const y = (last.y * (2 - Math.floor((digit - 1) / 3))) / 2;
+    return Number.isInteger(x) && Number.isInteger(y)
+      ? { at: { x, y }, turnsBack: false }
+      : null;
+  }
+  const letter = String.fromCharCode(stripModifiers(rawButton));
+  const corner = CORNERS.indexOf(letter.toLowerCase());
+  if (corner < 0) return null;
+  const at = { x: last.x * (corner % 2), y: last.y * Math.floor(corner / 2) };
+  return { at, turnsBack: letter !== CORNERS[corner] };
+}
 
 /** The input of a game whose blocks `gesture` moves. */
 export function blockInput<
@@ -99,27 +125,9 @@ export function blockInput<
     secondary: { does: back.does, apply: (s, at) => made(s, back.move, at) },
   };
 
-  /** What a key does that has a block of its own, wherever the cursor is: a
-   * letter a corner's, and a digit of the keypad the one that stands on the
-   * board as the digit does on the keypad, where a block is exactly there. */
   const fixedKey = (s: State, rawButton: number): M | null => {
-    const { w, h } = blocksOf(s);
-    const last = { x: w - 1, y: h - 1 };
-    if ((rawButton & MOD_NUM_KEYPAD) !== 0) {
-      const digit = digitOf(rawButton);
-      if (digit === null || digit === 0) return null;
-      // The pad's rows read 7 8 9, 4 5 6, 1 2 3 from the top.
-      const x = (last.x * ((digit - 1) % 3)) / 2;
-      const y = (last.y * (2 - Math.floor((digit - 1) / 3))) / 2;
-      return Number.isInteger(x) && Number.isInteger(y)
-        ? made(s, move, { x, y })
-        : null;
-    }
-    const letter = String.fromCharCode(stripModifiers(rawButton));
-    const corner = CORNERS.indexOf(letter.toLowerCase());
-    if (corner < 0) return null;
-    const at = { x: last.x * (corner % 2), y: last.y * Math.floor(corner / 2) };
-    return made(s, letter === CORNERS[corner] ? move : back.move, at);
+    const fixed = fixedBlock(blocksOf(s), rawButton);
+    return fixed && made(s, fixed.turnsBack ? back.move : move, fixed.at);
   };
 
   return {

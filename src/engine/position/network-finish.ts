@@ -95,6 +95,22 @@ function fullestOf(placed: Uint8Array, w: number, h: number): () => number {
   };
 }
 
+/** Makes `joined` the cells the pieces `placed` in `tree` join. */
+function joinPlaced(
+  joined: Dsf,
+  across: Across,
+  placed: Uint8Array,
+  tree: Int32Array,
+): void {
+  joined.reinit();
+  for (let c = 0; c < placed.length; c++)
+    for (const d of [R, D]) {
+      const to = across[c][d];
+      if (placed[c] === 1 && tree[c] & d && to >= 0 && placed[to] === 1)
+        joined.merge(c, to);
+    }
+}
+
 /**
  * The first spanning tree of the pieces of `wires` that `accept` takes, or
  * `null` where there is none. The cells that do not `move` keep theirs.
@@ -129,15 +145,7 @@ export function networkTree(
 
   const fullest = fullestOf(placed, w, h);
   const joined = new Dsf(n);
-  const rejoin = (): void => {
-    joined.reinit();
-    for (let c = 0; c < n; c++)
-      for (const d of [R, D]) {
-        const to = across[c][d];
-        if (placed[c] === 1 && tree[c] & d && to >= 0 && placed[to] === 1)
-          joined.merge(c, to);
-      }
-  };
+  const rejoin = (): void => joinPlaced(joined, across, placed, tree);
   rejoin();
 
   /** Joins `piece` on `c` to the pieces placed beside it, and says how many

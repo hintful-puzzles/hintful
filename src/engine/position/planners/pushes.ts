@@ -854,6 +854,35 @@ interface Side {
 
 type Finish = SearchOutcome<Push>;
 
+/** The side that pushes, from the board on toward the finish. */
+function forwardSide(
+  board: PushBoard,
+  { ranked, whole }: { readonly ranked: boolean; readonly whole: boolean },
+): Side {
+  return {
+    seen: new Map(),
+    frontier: new Frontier(),
+    moves: (p) =>
+      board
+        .searchPushes(p, ranked)
+        .map((push) => ({ push, next: board.apply(p, push) })),
+    estimate: board.forwardEstimate(),
+    home: board.target,
+    lost: (next, push) => board.stuck(next, board.step(push.barrel, push.dir)) >= 0,
+    doomed: (p, push) => whole && board.fenced(p, board.step(push.barrel, push.dir)),
+  };
+}
+
+/** The pushes from the start to forward node `f`, then on from back node
+ * `b`'s position to the finish. */
+function stitched(f: Node, b: Node | null): Finish {
+  const pushes: Push[] = [];
+  for (let m: Node | null = f; m?.push; m = m.parent) pushes.push(m.push);
+  pushes.reverse();
+  for (let m: Node | null = b; m?.push; m = m.parent) pushes.push(m.push);
+  return { kind: "found", line: pushes };
+}
+
 /** A line of pushes from `start` on `board` that finishes, a proof that none
  * does, or neither once `budget` positions, or the `allowance`, run out. */
 function searchFrom(
@@ -869,33 +898,12 @@ function searchFrom(
   // its pieces: what the back side and the ranking by distance both need.
   const ranked = whole && board.exact;
 
-  const forward: Side = {
-    seen: new Map(),
-    frontier: new Frontier(),
-    moves: (p) =>
-      board
-        .searchPushes(p, ranked)
-        .map((push) => ({ push, next: board.apply(p, push) })),
-    estimate: board.forwardEstimate(),
-    home: board.target,
-    lost: (next, push) => board.stuck(next, board.step(push.barrel, push.dir)) >= 0,
-    doomed: (p, push) => whole && board.fenced(p, board.step(push.barrel, push.dir)),
-  };
+  const forward = forwardSide(board, { ranked, whole });
   const root: Node = { p: start, parent: null, push: null };
   forward.seen.set(board.key(start), root);
   forward.frontier.push(0, root);
   const sides = [forward];
   if (ranked) sides.push(backSide(board, start));
-
-  /** The pushes from the start to forward node `f`, then on from back node
-   * `b`'s position to the finish. */
-  const stitch = (f: Node, b: Node | null): Finish => {
-    const pushes: Push[] = [];
-    for (let m: Node | null = f; m?.push; m = m.parent) pushes.push(m.push);
-    pushes.reverse();
-    for (let m: Node | null = b; m?.push; m = m.parent) pushes.push(m.push);
-    return { kind: "found", line: pushes };
-  };
 
   /** Where child `child` of `side`, at `next`, ends the search: on the
    * finished board, or meeting the other side. */
@@ -907,11 +915,11 @@ function searchFrom(
   ): Finish | null => {
     if (side !== forward) {
       const meet = forward.seen.get(key);
-      return meet ? stitch(meet, child) : null;
+      return meet ? stitched(meet, child) : null;
     }
-    if (board.solved(next)) return stitch(child, null);
+    if (board.solved(next)) return stitched(child, null);
     const meet = sides[1]?.seen.get(key);
-    return meet ? stitch(child, meet) : null;
+    return meet ? stitched(child, meet) : null;
   };
 
   let work = 0;

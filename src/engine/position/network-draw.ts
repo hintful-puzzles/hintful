@@ -22,7 +22,7 @@ import { cellSurface, GRID_DARK, INK, surfaceGrid } from "../color/palette.ts";
 import { COL_HINT_OUTLINE, FIRST_GAME_SLOT, rolePalette } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { type MarkKind, stepMarks } from "../contract/hint-words.ts";
-import type { Color, Point, Rect } from "../contract/types.ts";
+import type { Color, Point, Rect, Size } from "../contract/types.ts";
 import { wireDistance } from "../mechanics/wires.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
 import { NOTHING_TO_CLEAR } from "../render/ring.ts";
@@ -192,6 +192,17 @@ function ridingWith(
       : c;
 }
 
+/** The sides of square `c` whose neighbor there has an arm toward it. */
+function armsMet(wires: ArrayLike<number>, c: number, { w, h }: Size): number {
+  const x = c % w;
+  const y = Math.floor(c / w);
+  return DIRECTIONS.filter((d) => {
+    const [nx, ny] = [x + dirX(d), y + dirY(d)];
+    const there = nx >= 0 && nx < w && ny >= 0 && ny < h;
+    return there && wires[ny * w + nx] & opposite(d);
+  }).reduce((all, d) => all | d, 0);
+}
+
 /** Paint the board `draw` describes, which is `network`'s, and whose lines
  * `sliding` says slide. */
 export function redrawNetwork<P extends Layers, B, M>(
@@ -235,16 +246,9 @@ export function redrawNetwork<P extends Layers, B, M>(
   const outlined = new Set(marks.of("outline", kind));
   const ringed = new Set(marks.of("ring", kind).map(ridingWith(hint ?? null, motion)));
   const wiredAt = (c: number): Wired => {
-    const x = c % w;
-    const y = Math.floor(c / w);
-    const met = DIRECTIONS.filter((d) => {
-      const [nx, ny] = [x + dirX(d), y + dirY(d)];
-      const there = nx >= 0 && nx < w && ny >= 0 && ny < h;
-      return !onLine.has(c) && there && joined[ny * w + nx] & opposite(d);
-    });
     return {
       arms: wires[c],
-      met: met.reduce((all, d) => all | d, 0),
+      met: onLine.has(c) ? 0 : armsMet(joined, c, { w, h }),
       lit: lit.has(c) && !onLine.has(c),
       source: c === source,
       // A flash that is no win, a loss's blink, tones every square alike.

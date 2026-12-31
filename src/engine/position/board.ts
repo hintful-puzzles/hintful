@@ -265,6 +265,19 @@ function blockMovedBy(
   return { at: binderOf(m, blocks.block), back };
 }
 
+/** `s` before any move was made. */
+const startedAgain = <P extends Layers, B>(
+  s: PositionState<P, B>,
+): PositionState<P, B> => ({
+  ...s,
+  position: s.start,
+  count: 0,
+  carried: null,
+  slid: null,
+  block: null,
+  waits: [],
+});
+
 /** The engine's half of a planning game on `module`'s rules. */
 export function positionPlay<
   P extends Layers,
@@ -347,18 +360,7 @@ export function positionPlay<
       if ("place" in m) return { ...playPlacing(cx, s, m), via: [] };
       if (!("line" in m)) return { ...playOne(s, m), via: [] };
       if (!Array.isArray(m.line)) rejectMove(m, `${game}: executeMove`);
-      const from =
-        m.restart === true
-          ? {
-              ...s,
-              position: s.start,
-              count: 0,
-              carried: null,
-              slid: null,
-              block: null,
-              waits: [],
-            }
-          : s;
+      const from = m.restart === true ? startedAgain(s) : s;
       const states = [from];
       for (const one of m.line) states.push(playOne(states[states.length - 1], one));
       return {

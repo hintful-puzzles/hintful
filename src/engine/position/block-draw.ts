@@ -11,12 +11,7 @@ import { COL_CURSOR, FIRST_GAME_SLOT } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { type MarkKind, stepMarks } from "../contract/hint-words.ts";
 import type { Color, Point, Rect } from "../contract/types.ts";
-import {
-  drawRaisedTile,
-  drawRecessedBorder,
-  glyphFont,
-  raisedBevelWidth,
-} from "../render/draw.ts";
+import { drawRaisedTile, glyphFont, raisedBevelWidth } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, outlineSides } from "../render/hint-mark.ts";
 import { outlineTileFace } from "../render/numbered-tile.ts";
@@ -36,6 +31,7 @@ import {
   COL_TEXT,
   COL_TILE,
   COL_WELL,
+  drawWell,
   TILE_BEVEL,
   type TilesDraw,
   tilesColors,
@@ -320,6 +316,24 @@ function drawTurnRing(
   drawPivotRing(dr, center, ts, { enclose, avoid }, room, clockwise);
 }
 
+/** Whether a square is under the ring of the block of side `n` at `ringed`.
+ * The ring lies on the tiles round the pivot: the four at an even block's
+ * middle corner, and an odd block's middle tile with the eight round it. */
+function squaresRinged(
+  ringed: Point | null,
+  n: number,
+): (x: number, y: number) => boolean {
+  const half = Math.floor(n / 2);
+  const ringLo = half - 1;
+  const ringHi = n % 2 === 1 ? half + 1 : half;
+  return (x, y) =>
+    ringed !== null &&
+    x >= ringed.x + ringLo &&
+    x <= ringed.x + ringHi &&
+    y >= ringed.y + ringLo &&
+    y <= ringed.y + ringHi;
+}
+
 /** Paint the board of tiles `draw` describes, whose blocks `blocks` turn. */
 export function redrawBlocks<P extends Layers, B, M>(
   draw: TilesDraw,
@@ -331,15 +345,10 @@ export function redrawBlocks<P extends Layers, B, M>(
   const { state, ui, flash, hint } = frame;
   const { w, h } = state.board;
   const ts = ds.tileSize;
-  const hw = raisedBevelWidth(ts);
   const b = border(ts);
   const n = sideOf(blocks, state.board);
   const cornerOf = (x: number, y: number): Point => ({ x: b + x * ts, y: b + y * ts });
-  if (ds.tiles.firstFrame()) {
-    const edge = { left: b - hw, top: b - hw };
-    const far = { right: b + w * ts + hw - 1, bottom: b + h * ts + hw - 1 };
-    drawRecessedBorder(dr, { ...edge, ...far }, ts, COL_HIGHLIGHT, COL_LOWLIGHT);
-  }
+  if (ds.tiles.firstFrame()) drawWell(dr, { w, h }, b, ts);
 
   const kind = blockKind(draw);
   const marks = stepMarks(hint ?? frame.deadEnd);
@@ -347,17 +356,7 @@ export function redrawBlocks<P extends Layers, B, M>(
   const ringed = ring === undefined ? null : { x: ring % w, y: Math.floor(ring / w) };
   const outlined = new Set(marks.of("outline", kind));
   const striped = new Set(marks.of("stripes", kind));
-  // The ring lies on the tiles round the pivot: the four at an even block's
-  // middle corner, and an odd block's middle tile with the eight round it.
-  const half = Math.floor(n / 2);
-  const ringLo = half - 1;
-  const ringHi = n % 2 === 1 ? half + 1 : half;
-  const underRing = (x: number, y: number): boolean =>
-    ringed !== null &&
-    x >= ringed.x + ringLo &&
-    x <= ringed.x + ringHi &&
-    y >= ringed.y + ringLo &&
-    y <= ringed.y + ringHi;
+  const underRing = squaresRinged(ringed, n);
 
   const sidesAt = outlinedSides(ui, n);
   const rot = rotationOf(blocks, draw, frame, ts);

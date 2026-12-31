@@ -442,6 +442,87 @@ function redundantIn({
   };
 }
 
+/** The cheapest meet a level turns up, `null` where none, or `"out"` where the
+ * states ran out. */
+type LevelMeet = { fwd: number; bwd: number } | null | "out";
+
+/** Expands {@link bidirectionalPlan}'s two sides, a level at a time. */
+class LevelExpander {
+  private readonly redundant: (prevMove: number, mi: number) => boolean;
+  private readonly packed: Int32Array;
+  private readonly node: Int32Array;
+  private readonly scratch: Int32Array;
+
+  constructor(
+    private readonly p: SlidePuzzle,
+    private readonly packer: ReturnType<typeof packerFor>,
+    private readonly sides: {
+      readonly fwd: PositionStore;
+      readonly bwd: PositionStore;
+    },
+    private readonly maxStates: number,
+  ) {
+    this.redundant = redundantIn(p);
+    this.packed = new Int32Array(packer.words);
+    this.node = new Int32Array(p.start.length);
+    this.scratch = new Int32Array(p.start.length);
+  }
+
+  /** Expand node `ni` of `side`, telling `meets` of each new node the other
+   * side holds too. */
+  private expandNode(
+    side: PositionStore,
+    other: PositionStore,
+    ni: number,
+    depth: number,
+    meets: (added: number, met: number) => void,
+  ): void {
+    const { packer, packed, node, scratch, redundant } = this;
+    const { w, h, moves } = this.p;
+    side.read(ni, packed);
+    packer.unpack(packed, 0, node);
+    const prevMove = side.move[ni];
+    for (let mi = 0; mi < moves.length; mi++) {
+      if (redundant(prevMove, mi)) continue;
+      slidePieces(node, scratch, w, h, moves[mi]);
+      const hash = packer.pack(scratch);
+      if (side.find(packer.buf, hash) >= 0) continue;
+      const added = side.add(packer.buf, hash, ni, mi, depth);
+      const met = other.find(packer.buf, hash);
+      if (met >= 0) meets(added, met);
+    }
+  }
+
+  /** Expand one level of a side, the frontier `[from, until)`, to `depth`. */
+  level(forward: boolean, from: number, until: number, depth: number): LevelMeet {
+    const { fwd, bwd } = this.sides;
+    const side = forward ? fwd : bwd;
+    const other = forward ? bwd : fwd;
+    // Every meet this level turns up is weighed, and the cheapest taken once the
+    // level is done: this is what makes the answer shortest.
+    let best: { fwd: number; bwd: number } | null = null;
+    let bestTotal = Number.POSITIVE_INFINITY;
+    const meets = (added: number, met: number): void => {
+      const total = depth + other.depth[met];
+      if (total >= bestTotal) return;
+      bestTotal = total;
+      best = forward ? { fwd: added, bwd: met } : { fwd: met, bwd: added };
+    };
+    for (let ni = from; ni < until; ni++) {
+      // The budget is enforced *inside* the level, not merely between levels. One
+      // level expands to many times the frontier, so a frontier already near the
+      // cap balloons far past it before anyone looks again — a single hint was
+      // measured taking 13.7 s against a nominal cap it had long since passed.
+      // Abandoning mid-level means giving up rather than answering, because a meet
+      // found before the level is finished is not guaranteed to be the cheapest,
+      // and a path one move too long is worse than no path at all.
+      if (fwd.count + bwd.count >= this.maxStates) return "out";
+      this.expandNode(side, other, ni, depth, meets);
+    }
+    return best;
+  }
+}
+
 /**
  * Exact bidirectional BFS from the board to the finished one: expand level by
  * level from both ends, always growing the smaller frontier, until the two
@@ -461,73 +542,17 @@ function bidirectionalPlan(
   p: SlidePuzzle,
   caps: { maxDepth: number; maxStates: number },
 ): SlideMove[] | null {
-  const { w, h, start, goal, moves } = p;
-  const n = start.length;
-
-  const redundant = redundantIn(p);
-
+  const { start, goal, moves } = p;
   const packer = packerFor(start, goal);
   const fwd = new PositionStore(packer.words);
   fwd.add(packer.buf, packer.pack(start), -1, -1, 0);
   const bwd = new PositionStore(packer.words);
   bwd.add(packer.buf, packer.pack(goal), -1, -1, 0);
 
-  const packed = new Int32Array(packer.words);
-  const node = new Int32Array(n);
-  const scratch = new Int32Array(n);
   // Where each side's frontier starts in its store, and how deep it is.
   const fwdAt = { from: 0, depth: 0 };
   const bwdAt = { from: 0, depth: 0 };
-
-  /** Expand one level of a side, the frontier `[from, until)`, to `depth`:
-   * the cheapest meet it turns up, `null` where none, or `"out"` where the
-   * states ran out. */
-  const expandLevel = (
-    forward: boolean,
-    from: number,
-    until: number,
-    depth: number,
-  ): { fwd: number; bwd: number } | null | "out" => {
-    const side = forward ? fwd : bwd;
-    const other = forward ? bwd : fwd;
-    // Collect every meet this level turns up, so the cheapest can be taken once
-    // the level is done (see the note above — this is what makes it shortest).
-    let bestFwd = -1;
-    let bestBwd = -1;
-    let bestTotal = Number.POSITIVE_INFINITY;
-
-    for (let ni = from; ni < until; ni++) {
-      // The budget is enforced *inside* the level, not merely between levels. One
-      // level expands to many times the frontier, so a frontier already near the
-      // cap balloons far past it before anyone looks again — a single hint was
-      // measured taking 13.7 s against a nominal cap it had long since passed.
-      // Abandoning mid-level means giving up rather than answering, because a meet
-      // found before the level is finished is not guaranteed to be the cheapest,
-      // and a path one move too long is worse than no path at all (see above).
-      if (fwd.count + bwd.count >= caps.maxStates) return "out";
-
-      side.read(ni, packed);
-      packer.unpack(packed, 0, node);
-      const prevMove = side.move[ni];
-      for (let mi = 0; mi < moves.length; mi++) {
-        if (redundant(prevMove, mi)) continue;
-
-        slidePieces(node, scratch, w, h, moves[mi]);
-        const hash = packer.pack(scratch);
-        if (side.find(packer.buf, hash) >= 0) continue;
-        const added = side.add(packer.buf, hash, ni, mi, depth);
-
-        const met = other.find(packer.buf, hash);
-        if (met >= 0 && depth + other.depth[met] < bestTotal) {
-          bestTotal = depth + other.depth[met];
-          bestFwd = forward ? added : met;
-          bestBwd = forward ? met : added;
-        }
-      }
-    }
-
-    return bestFwd >= 0 ? { fwd: bestFwd, bwd: bestBwd } : null;
-  };
+  const expander = new LevelExpander(p, packer, { fwd, bwd }, caps.maxStates);
 
   while (fwdAt.depth + bwdAt.depth < caps.maxDepth) {
     const fwdSize = fwd.count - fwdAt.from;
@@ -539,7 +564,7 @@ function bidirectionalPlan(
     // The frontier is the level just appended, so it is the contiguous index
     // range [from, count) — read once, before this level starts appending to it.
     const until = (forward ? fwd : bwd).count;
-    const met = expandLevel(forward, at.from, until, at.depth + 1);
+    const met = expander.level(forward, at.from, until, at.depth + 1);
     if (met === "out") return null;
     if (met !== null) return joinPaths(moves, fwd, bwd, met);
     at.from = until;
@@ -855,36 +880,15 @@ function databaseFor(p: SlidePuzzle, depth: number, room: number): SlideEndgame 
   return endgameFor(p, depth, paths, room);
 }
 
-/**
- * The deep search: walk forward depth-first, and stop as soon as the board is
- * one the database can finish.
- *
- * Returns a shortest path of at most `forwardDepth + databaseDepth` moves, or
- * null. It holds one board and one path, whatever the depth — the walk slides a
- * line in place and slides it back on the way out, so nothing is allocated per
- * node and nothing accumulates.
- */
-function deepPlan(
-  p: SlidePuzzle,
-  caps: NonNullable<SlidePuzzle["deepSearch"]>,
-): SlideMove[] | null {
-  const { w, h, start, moves } = p;
-
-  const db = databaseFor(p, caps.databaseDepth, caps.databaseBoards ?? 4_000_000);
-  if (db === null) return null;
-  const strict = sameLineMovesCompose(moves, w, h);
-  const M = moves.length;
-  const columns = moveColumns(p);
-  if (columns === null) return null;
-  const { isRow, lineIndex, delta, inverseOf } = columns;
-
-  const board = Int32Array.from(start);
+/** Slides one line of `board` in place, giving the hash as it is then. */
+function lineSlider(
+  board: Int32Array,
+  { w, h }: { readonly w: number; readonly h: number },
+  { isRow, lineIndex, delta }: NonNullable<ReturnType<typeof moveColumns>>,
+  { zobrist, stride }: SlideEndgame,
+): (mi: number, hash: number) => number {
   const line = new Int32Array(Math.max(w, h));
-  const zobrist = db.zobrist;
-  const stride = db.stride;
-
-  /** Slide one line of `board` in place, returning the updated hash. */
-  const slideInPlace = (mi: number, hash: number): number => {
+  return (mi, hash) => {
     const d = delta[mi];
     if (isRow[mi] === 1) {
       const off = lineIndex[mi] * w;
@@ -914,6 +918,34 @@ function deepPlan(
     // Signed, to match what the database stores — see `SlideEndgame.hash`.
     return hash | 0;
   };
+}
+
+/**
+ * The deep search: walk forward depth-first, and stop as soon as the board is
+ * one the database can finish.
+ *
+ * Returns a shortest path of at most `forwardDepth + databaseDepth` moves, or
+ * null. It holds one board and one path, whatever the depth — the walk slides a
+ * line in place and slides it back on the way out, so nothing is allocated per
+ * node and nothing accumulates.
+ */
+function deepPlan(
+  p: SlidePuzzle,
+  caps: NonNullable<SlidePuzzle["deepSearch"]>,
+): SlideMove[] | null {
+  const { w, h, start, moves } = p;
+
+  const db = databaseFor(p, caps.databaseDepth, caps.databaseBoards ?? 4_000_000);
+  if (db === null) return null;
+  const strict = sameLineMovesCompose(moves, w, h);
+  const M = moves.length;
+  const columns = moveColumns(p);
+  if (columns === null) return null;
+  const { isRow, lineIndex, delta, inverseOf } = columns;
+
+  const board = Int32Array.from(start);
+
+  const slideInPlace = lineSlider(board, { w, h }, columns, db);
 
   const redundant = (prevMove: number, mi: number): boolean => {
     if (prevMove < 0) return false;

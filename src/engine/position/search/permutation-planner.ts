@@ -339,6 +339,21 @@ function shortestByPermutation(words: readonly Word[]): Map<string, Word> {
   return shortest;
 }
 
+/** Factors by permutation, the shortest placing first: which pieces a product
+ * moves depends only on its factors' permutations, and only a product that
+ * moves few is worth trying every way of turning. */
+function byPermutation(closure: readonly Word[]): Word[][] {
+  const variants = new Map<string, Word[]>();
+  for (const c of closure) {
+    if (movedOf(c.effect).length === 0) continue;
+    const k = permutationKey(c.effect);
+    variants.set(k, [...(variants.get(k) ?? []), c]);
+  }
+  for (const vs of variants.values())
+    vs.sort((a, b) => a.moves.length - b.moves.length);
+  return [...variants.values()];
+}
+
 /**
  * Each move times one or two small sequences inside it, which is how a
  * parity no commutator keeps is changed: the shortest of each effect that
@@ -384,25 +399,15 @@ function parityProducts(
     const had = rough.get(k);
     if (!had || had.length > length) rough.set(k, { effect: e, length, factors });
   };
-  // Factors by permutation, the shortest placing first: which pieces a
-  // product moves depends only on its factors' permutations, and only a
-  // product that moves few is worth trying every way of turning.
-  const variants = new Map<string, Word[]>();
-  for (const c of closure) {
-    if (movedOf(c.effect).length === 0) continue;
-    const k = permutationKey(c.effect);
-    variants.set(k, [...(variants.get(k) ?? []), c]);
-  }
-  for (const vs of variants.values())
-    vs.sort((a, b) => a.moves.length - b.moves.length);
-  const movesFew = (e: Effect) => {
+  const variants = byPermutation(closure);
+  const movesFew = ({ src }: Effect) => {
     let moved = 0;
-    for (let c = 0; c < size && moved <= SMALL; c++) if (e.src[c] !== c) moved++;
+    for (let c = 0; c < size && moved <= SMALL; c++) if (src[c] !== c) moved++;
     return moved <= SMALL;
   };
   for (const g of single) {
     const inG = new Set(supportOf(g.effect));
-    const inside = [...variants.values()]
+    const inside = variants
       .filter(([c]) => supportOf(c.effect).every((cell) => inG.has(cell)))
       .sort(([a], [b]) => a.moves.length - b.moves.length)
       .slice(0, ODD_FACTORS);

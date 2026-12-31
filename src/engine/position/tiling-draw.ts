@@ -141,25 +141,16 @@ function rollPose(tiled: SolidTiled, from: number, to: number, t: number): Pose 
   return restPose(tiled, to);
 }
 
-/** Draws a board of `draw`'s tiles, each tile's place on the canvas read off
- * the tiling `tiledOf` gives a state's board. */
-export function redrawTiling<P extends Layers, B, M>(
+/** The two positions of the roll being drawn, `was` `null` where none is, and
+ * how long it has gone on. */
+function rollShown<P extends Layers, B>(
   draw: TilingDraw,
-  tiledOf: (s: PositionState<Layers, unknown>) => SolidTiled,
-  dr: GameDrawing,
-  ds: PositionDrawState,
-  frame: Frame<PositionState<P, B>, PositionUi, M>,
-): void {
-  const { prev, state, dir, animTime, flash, hint } = frame;
-  const { layer, solid: drawn } = draw.tiling;
-  const gs = ds.tileSize;
-  const tiled = tiledOf(state as PositionState<Layers, unknown>);
-  const { tiles } = tiled;
-  const layout = tilingLayout(tiled, gs);
-  const { size } = layout;
-
-  dr.drawRect({ x: 0, y: 0, w: size.w, h: size.h }, COL_BACKGROUND);
-
+  prev: PositionState<P, B> | null,
+  state: PositionState<P, B>,
+  dir: number,
+  animTime: number,
+): { readonly was: Layers | null; readonly now: Layers; readonly at: number } {
+  const { solid: drawn } = draw.tiling;
   // An undo runs the move backwards: the earlier position first, and time
   // reversed. The positions a line passed through are the later state's.
   let was: Layers | null = prev === null ? null : prev.position;
@@ -182,6 +173,29 @@ export function redrawTiling<P extends Layers, B, M>(
     now = positions[k + 1];
     at = ((at - k * each) * ROLL_TIME) / each;
   }
+  return { was, now, at };
+}
+
+/** Draws a board of `draw`'s tiles, each tile's place on the canvas read off
+ * the tiling `tiledOf` gives a state's board. */
+export function redrawTiling<P extends Layers, B, M>(
+  draw: TilingDraw,
+  tiledOf: (s: PositionState<Layers, unknown>) => SolidTiled,
+  dr: GameDrawing,
+  ds: PositionDrawState,
+  frame: Frame<PositionState<P, B>, PositionUi, M>,
+): void {
+  const { prev, state, dir, animTime, flash, hint } = frame;
+  const { layer, solid: drawn } = draw.tiling;
+  const gs = ds.tileSize;
+  const tiled = tiledOf(state as PositionState<Layers, unknown>);
+  const { tiles } = tiled;
+  const layout = tilingLayout(tiled, gs);
+  const { size } = layout;
+
+  dr.drawRect({ x: 0, y: 0, w: size.w, h: size.h }, COL_BACKGROUND);
+
+  const { was, now, at } = rollShown(draw, prev, state, dir, animTime);
   // The tiles and faces are drawn as they were until the solid lands.
   const shown = was ?? now;
 

@@ -177,6 +177,36 @@ function tilesChanged(
   return { tones, ringedSquares, painted };
 }
 
+/** Rings the squares `cells`. A square's ring stays where it is, and a tile on
+ * its way goes under it. */
+function ringSquares(
+  dr: GameDrawing,
+  ts: number,
+  cells: readonly number[],
+  cornerOf: (c: number) => Point,
+  valueAt: (c: number) => number | null,
+): void {
+  for (const c of cells) {
+    const at = cornerOf(c);
+    ringTileFace(dr, ts, at, valueAt(c));
+    dr.drawUpdate({ ...at, w: ts, h: ts });
+  }
+}
+
+/** The bevel sunk round the well, whose top left corner is `b` in. */
+export function drawWell(dr: GameDrawing, { w, h }: Size, b: number, ts: number): void {
+  const hw = raisedBevelWidth(ts);
+  const edge = { left: b - hw, top: b - hw };
+  const far = { right: b + w * ts + hw - 1, bottom: b + h * ts + hw - 1 };
+  drawRecessedBorder(dr, { ...edge, ...far }, ts, COL_HIGHLIGHT, COL_LOWLIGHT);
+}
+
+/** Where a tile on its way from `from` to `to` is. */
+const between = (from: Point, to: Point, progress: number): Point => ({
+  x: from.x + Math.floor(progress * (to.x - from.x)),
+  y: from.y + Math.floor(progress * (to.y - from.y)),
+});
+
 /** Paint the board of tiles `draw` describes, whose lines `sliding` says
  * slide, where they do. */
 export function redrawTiles<P extends Layers, B, M>(
@@ -191,12 +221,7 @@ export function redrawTiles<P extends Layers, B, M>(
   const { w, h } = state.board;
   const ts = ds.tileSize;
   const b = (sliding === null ? border : arrowBorder)(ts);
-  if (ds.tiles.firstFrame()) {
-    const hw = raisedBevelWidth(ts);
-    const edge = { left: b - hw, top: b - hw };
-    const far = { right: b + w * ts + hw - 1, bottom: b + h * ts + hw - 1 };
-    drawRecessedBorder(dr, { ...edge, ...far }, ts, COL_HIGHLIGHT, COL_LOWLIGHT);
-  }
+  if (ds.tiles.firstFrame()) drawWell(dr, { w, h }, b, ts);
 
   const values = state.position[layer];
   // A line on its way is all that moves: a drag shows no move before it.
@@ -249,14 +274,10 @@ export function redrawTiles<P extends Layers, B, M>(
   const progress = progressOf(animTime);
   for (const { c, value, moving, under } of painted) {
     const to = cornerOf(c);
-    let at = to;
-    if (moving && value !== hole) {
-      const from = cornerOf(was.indexOf(value));
-      at = {
-        x: from.x + Math.floor(progress * (to.x - from.x)),
-        y: from.y + Math.floor(progress * (to.y - from.y)),
-      };
-    }
+    const at =
+      moving && value !== hole
+        ? between(cornerOf(was.indexOf(value)), to, progress)
+        : to;
     drawTile(at, value, tones[c], under && !moving);
     dr.drawUpdate({ ...at, w: ts, h: ts });
     if (moving) dr.drawUpdate({ ...to, w: ts, h: ts });
@@ -266,11 +287,8 @@ export function redrawTiles<P extends Layers, B, M>(
     drawMovingLine(dr, motion, ts, { ground: COL_WELL }, cornerOf, (at, c) =>
       drawTile(at, values[c], tones[c], false),
     );
-  // A square's ring stays where it is, and a tile on its way goes under it.
-  for (const c of ringedSquares) {
-    const at = cornerOf(c);
-    ringTileFace(dr, ts, at, values[c] === hole ? null : values[c]);
-    dr.drawUpdate({ ...at, w: ts, h: ts });
-  }
+  ringSquares(dr, ts, ringedSquares, cornerOf, (c) =>
+    values[c] === hole ? null : values[c],
+  );
   if (sliding !== null) drawArrows(sliding, dr, ds, frame, ringed.size > 0, ARROW_INKS);
 }

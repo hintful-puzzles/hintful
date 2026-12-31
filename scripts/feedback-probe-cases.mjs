@@ -169,25 +169,25 @@ export const MODULES = [
         replace: "made(s, move, at) },",
       },
       {
-        within: "blockInput",
+        within: "fixedBlock",
         why: "the letters of the top right and bottom left corners are each other's",
         find: "{ x: last.x * (corner % 2), y: last.y * Math.floor(corner / 2) }",
         replace: "{ x: last.x * Math.floor(corner / 2), y: last.y * (corner % 2) }",
       },
       {
-        within: "blockInput",
+        within: "fixedBlock",
         why: "a capital moves its block the way its letter does",
-        find: "letter === CORNERS[corner] ? move : back.move",
-        replace: "move",
+        find: "turnsBack: letter !== CORNERS[corner]",
+        replace: "turnsBack: false",
       },
       {
-        within: "blockInput",
+        within: "fixedBlock",
         why: "a digit of the keypad takes a block that is not exactly where it stands",
         find: "const x = (last.x * ((digit - 1) % 3)) / 2;",
         replace: "const x = Math.floor((last.x * ((digit - 1) % 3)) / 2);",
       },
       {
-        within: "blockInput",
+        within: "fixedBlock",
         why: "a digit typed off the keypad moves a block",
         find: "(rawButton & MOD_NUM_KEYPAD) !== 0",
         replace: "digitOf(rawButton) !== null",
@@ -400,8 +400,8 @@ export const MODULES = [
       {
         within: "redrawNetwork",
         why: "a square on its way meets the squares it passes",
-        find: "!onLine.has(c) && there &&",
-        replace: "there &&",
+        find: "onLine.has(c) ? 0 : armsMet(",
+        replace: "armsMet(",
       },
       {
         within: "ridingWith",
@@ -972,9 +972,9 @@ export const MODULES = [
         replace: "carried: { from: m.hold, at: m.to }",
       },
       {
-        within: "positionPlay",
+        within: "startedAgain",
         why: "a line from the start goes on with the piece the player last took",
-        find: "count: 0,\n              carried: null,",
+        find: "count: 0,\n  carried: null,",
         replace: "count: 0,",
       },
       {
@@ -1741,7 +1741,7 @@ export const MODULES = [
         replace: "return rolls * ROLL_TIME;",
       },
       {
-        within: "redrawTiling",
+        within: "rollShown",
         why: "an undo plays the roll forward from its end",
         find: "at = drawn === null ? 0 : tilingMoveTime(draw, was, now, via) - at;",
         replace: "",
@@ -1884,13 +1884,13 @@ export const MODULES = [
         replace: "if (tile || face) {",
       },
       {
-        within: "gatherer",
+        within: "rollFacts",
         why: "a leg goes on past the roll that picks its tile up",
         find: "if (collects(i)) legStart = i + 1;",
         replace: "if (collects(i)) legStart = i;",
       },
       {
-        within: "gatherer",
+        within: "rollFacts",
         why: "every roll that puts paint down is said to be forced",
         find: 'forced: lands === "down" && !canCollectWithoutDropping(packer, at[i]),',
         replace: 'forced: lands === "down",',
@@ -6830,14 +6830,10 @@ export const MODULES = [
         // exact plans against an independent BFS over 352 boards was green as
         // well, at 13.7 s. A guard for it would have to reach a board where a
         // level's meets straddle the state cap.
-        within: "bidirectionalPlan",
+        within: "level",
         why: "the first meet in a level is taken rather than the cheapest, so the search answers before its budget check and can return a path where it should refuse",
-        find:
-          "        const met = other.find(packer.buf, hash);\n" +
-          "        if (met >= 0 && depth + other.depth[met] < bestTotal) {",
-        replace:
-          "        const met = other.find(packer.buf, hash);\n" +
-          "        if (met >= 0 && bestFwd < 0) {",
+        find: "if (total >= bestTotal) return;",
+        replace: "if (best !== null) return;",
       },
       {
         within: "planSlides",

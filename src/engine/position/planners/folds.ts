@@ -321,6 +321,17 @@ function rivalStarts<
   return [...starts.values()];
 }
 
+/** How many of the other `rivals` finish as soon, by what was claimed. */
+function waysBeside(
+  claim: ReturnType<typeof judgeRivals>["claim"],
+  rivals: number,
+): number {
+  if (claim.kind === "every") return rivals;
+  return claim.kind === "onlyThese" || claim.kind === "alsoThese"
+    ? claim.goods.length
+    : 0;
+}
+
 export function folder<
   P extends Layers,
   M extends { readonly move: string },
@@ -392,13 +403,7 @@ export function folder<
       move: m,
       facts: {
         ...facts,
-        ways:
-          1 +
-          (claim.kind === "every"
-            ? rivals.length
-            : claim.kind === "onlyThese" || claim.kind === "alsoThese"
-              ? claim.goods.length
-              : 0),
+        ways: 1 + waysBeside(claim, rivals.length),
         verdict: claim.kind,
         relation: claimRelation(claim),
       },
