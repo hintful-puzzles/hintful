@@ -456,6 +456,8 @@ function pressAlong<P extends Layers, M, B>(
   { ds, p }: Pointer,
 ): Made<M> {
   const { s, ui, lifted } = held;
+  // A press whose release never came would take this one's.
+  LIFT.of(ui).traced = null;
   const made = press(cx, held, pointedAt(cx, s, ds, p), { ds, p });
   if (lifted !== null || LIFT.of(ui).lifted !== null || cx.along === null) return made;
   const at = cx.along(s, ds, p);

@@ -615,6 +615,18 @@ describe("a rope's end, carried", () => {
     expect(board.key(CURSOR_SELECT)).toEqual(takeOut);
   });
 
+  it("moves an end after a press along a rope whose release never came", () => {
+    const board = openedIn(game, "4x4r2", "0-15;3-12/0", TS);
+    const along = {
+      x: (hole(2, 1).x * 3 + hole(1, 2).x) / 4,
+      y: (hole(2, 1).y * 3 + hole(1, 2).y) / 4,
+    };
+    board.press(along, LEFT_BUTTON);
+    expect(LIFT.of(board.ui).traced).toBe(3);
+    board.press(hole(3, 3), LEFT_BUTTON);
+    expect(board.press(hole(1, 2), LEFT_RELEASE)).toEqual(carry(15, 9));
+  });
+
   it("does not take out a rope that is not free: a tap on its end lifts it", () => {
     const board = openedIn(game, "4x4r2", "0-15;3-12/0", TS);
     board.press(hole(0, 0), LEFT_BUTTON);
