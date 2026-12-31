@@ -56,6 +56,10 @@ export type Sample =
   | WordsSample
   | WallsSample;
 
+/** A sample whose answer is drawn first and its board made of it; the others
+ * are dealt with their whole board. */
+export type DrawnSample = Exclude<Sample, BandsSample | LampsSample>;
+
 /** Rubber bands laid one on another (`deal/bands.ts`), as many as the size
  * `count`, on a board of them (`play.bands`). */
 export interface BandsSample {

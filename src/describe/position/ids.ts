@@ -8,6 +8,7 @@
  * alone.
  */
 
+import { kindsByFirstKey } from "../../engine/contract/kinds.ts";
 import type { PositionSegmentKey } from "../../engine/position/desc.ts";
 import { CompileError } from "../compile-sorts.ts";
 import {
@@ -334,8 +335,10 @@ const onceEach = ({ table }: SegmentOf<"table">, { position }: PlanningJson) =>
     }),
   );
 
+type Segments = { readonly [K in PositionSegmentKey]: SegmentOf<K> };
+
 const SEGMENTS: {
-  readonly [K in PositionSegmentKey]: SegmentRead<SegmentOf<K>>;
+  readonly [K in PositionSegmentKey]: SegmentRead<Segments[K]>;
 } = {
   blank: {
     names: (seg) => [seg.blank],
@@ -472,16 +475,10 @@ const SEGMENTS: {
   },
 };
 
-const KEYS = Object.keys(SEGMENTS) as PositionSegmentKey[];
-
-/** What the compiler reads of the kind `seg` is. */
-function readOf(seg: PositionSegmentJson): SegmentRead<PositionSegmentJson> {
-  const key = KEYS.find((k) => k in seg);
-  if (key === undefined)
-    throw new CompileError(`id: no segment kind for ${JSON.stringify(seg)}`);
-  // `key` is in `seg`, so `seg` is the kind's own entry.
-  return SEGMENTS[key];
-}
+const kinds = kindsByFirstKey<Segments>(
+  SEGMENTS,
+  (seg) => new CompileError(`id: no segment kind for ${JSON.stringify(seg)}`),
+);
 
 /** The game ID's segments, refused unless they write each layer once, and
  * nothing the board deals is left unwritten. */
@@ -491,16 +488,22 @@ export function segmentsOf(
   turning: Turning | null,
 ) {
   const id = json.id ?? [];
-  const each = id.map((seg, i) => ({
-    seg,
-    kind: readOf(seg),
-    cx: { id, i, applied, turning },
-  }));
-  const written = each.flatMap(({ seg, kind, cx }) => kind.names(seg, cx));
+  const each = id.map((entry, i) =>
+    kinds.read(entry, (key, seg) => {
+      const kind: SegmentRead<Segments[typeof key]> = SEGMENTS[key];
+      const cx = { id, i, applied, turning };
+      return {
+        names: () => kind.names(seg, cx),
+        check: () => kind.check(seg, cx),
+        read: () => kind.read(seg, cx),
+      };
+    }),
+  );
+  const written = each.flatMap((seg) => seg.names());
   for (const name of written)
     if (written.indexOf(name) !== written.lastIndexOf(name))
       throw new CompileError(`id: ${name} is written twice`);
-  for (const { seg, kind, cx } of each) kind.check(seg, cx);
+  for (const seg of each) seg.check();
   // The tables a solid's rolls fill are read off the board's params.
   const rolled = Object.values(rollsOf(applied) ?? {});
   const dealt = [
@@ -511,5 +514,5 @@ export function segmentsOf(
   for (const name of dealt)
     if (!written.includes(name))
       throw new CompileError(`id: no segment writes ${name}`);
-  return each.map(({ seg, kind, cx }) => kind.read(seg, cx));
+  return each.map((seg) => seg.read());
 }

@@ -41,14 +41,8 @@ export interface DealingModule<P extends Layers, M, B, D extends string>
   ): Readonly<Record<string, readonly [number, number]>>;
 }
 
-/** The same of a game of any layers and moves, as a start reads it. */
+/** The same of a game of any layers and moves, as a start reads it (`startOf`). */
 export type StartModule = DealingModule<Layers, NamedMove, object, string>;
-
-/** `module` as a start reads it: this is where the type of the game's own layers
- * and moves is lost, once for every start. */
-export const startModule = <P extends Layers, M, B, D extends string>(
-  module: DealingModule<P, M, B, D>,
-): StartModule => module as unknown as StartModule;
 
 /** One board being dealt: the module dealing it, and what is dealt so far. */
 export interface Dealing {

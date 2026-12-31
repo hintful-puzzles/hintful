@@ -6,6 +6,7 @@
  */
 
 import { drawRejected } from "../../contract/deal-census.ts";
+import { kindsByFirstKey } from "../../contract/kinds.ts";
 import { isOn, settingOf } from "../../game-id/settings/settings.ts";
 import { isUnder } from "../../game-id/settings/under.ts";
 import { growIslands } from "../../generate/islands.ts";
@@ -28,10 +29,10 @@ import { piecesOf } from "../params/tally.ts";
 import { probedAnswer } from "../probe/answer.ts";
 import {
   type AreasSample,
+  type DrawnSample,
   type LatinSample,
   type OnceSample,
   type PinnedSample,
-  type Sample,
   type SpansSample,
   sampleAnswer,
   sampleDominoes,
@@ -147,9 +148,11 @@ function pinnedAnswer(sample: PinnedSample, cx: DealContext): Int16Array | null 
   return g;
 }
 
-const SAMPLERS: {
-  readonly [K in SampleKey]: Sampler<Extract<Sample, Readonly<Record<K, unknown>>>>;
-} = {
+type SampleKinds = {
+  readonly [K in SampleKey]: Extract<DrawnSample, Readonly<Record<K, unknown>>>;
+};
+
+const SAMPLERS: { readonly [K in SampleKey]: Sampler<SampleKinds[K]> } = {
   areas(_: AreasSample, cx: DealContext) {
     if (cx.sp.cells.length !== cx.sp.w * cx.sp.h)
       throw new Error("deal sample areas: a board with holes");
@@ -443,7 +446,7 @@ function firstClues(
  * time, which keeps no cell.
  */
 function outsideKept(
-  sample: Extract<Sample, { scatter: unknown }>,
+  sample: Extract<DrawnSample, { scatter: unknown }>,
   cx: DealContext,
   kept: Int16Array | null,
 ): Int16Array | null {
@@ -462,9 +465,11 @@ function offCells(cx: DealContext): readonly number[] | null {
   return offOutline(outlineOn(outline, cx.sizes, cx.variations), cx.sp.w, cx.sp.h);
 }
 
+const kinds = kindsByFirstKey<SampleKinds>(
+  SAMPLERS,
+  () => new Error("deal: a sample of no kind"),
+);
+
 /** A draw of `sample`'s answer by its kind's sampler. */
-export function drawSample(sample: Sample, cx: DealContext): Drawn | null {
-  const key = (Object.keys(SAMPLERS) as SampleKey[]).find((k) => k in sample);
-  if (key === undefined) throw new Error("deal: a sample of no kind");
-  return (SAMPLERS[key] as Sampler<Sample>)(sample, cx);
-}
+export const drawSample = (sample: DrawnSample, cx: DealContext): Drawn | null =>
+  kinds.read(sample, (key, told) => SAMPLERS[key](told, cx));

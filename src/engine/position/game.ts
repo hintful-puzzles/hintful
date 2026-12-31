@@ -63,8 +63,8 @@ import type { Layers, PositionRules, RelationDeal } from "./position-runtime.ts"
 import type { PositionDrawState } from "./render.ts";
 import { boardTiling, rolledTables, type SolidTiled } from "./rolls.ts";
 import { shufflesOf } from "./shuffle-deal.ts";
-import { type DealingModule, type StartKind, startModule } from "./start.ts";
-import { type DealtStart, startKind } from "./starts.ts";
+import type { DealingModule } from "./start.ts";
+import { type DealtStart, type Start, startOf } from "./starts.ts";
 import { falseWaits, pathPieces, placePieces, type Wait } from "./waits.ts";
 
 /** What a planning game's compiled module holds of how it is played. */
@@ -117,8 +117,7 @@ function roomOf<P extends Layers, M, B, D extends string>(
   module: PlayedPosition<P, M, B, D>,
 ): DealRoom | null {
   const { start } = module;
-  if (start === undefined) return null;
-  return startKind(start).room?.(start, startModule(module)) ?? null;
+  return start === undefined ? null : startOf({ ...module, start }).room();
 }
 
 /** The board `module` is played on, its held pieces' journeys included. */
@@ -623,12 +622,11 @@ function newStateOf<P extends Layers, M extends NamedMove, B, D extends string>(
 
 /** What `module`'s tiers are, or `null` where its deal aims at none. */
 function tiersBy<P extends Layers, M extends NamedMove, B, D extends string>(
-  module: PlayedPosition<P, M, B, D>,
-  start: object,
+  start: Start,
   { rulesOf, spaceOf }: ReturnType<typeof playOf<P, M, B, D>>,
   newState: (p: BoardParams, desc: string) => PositionState<P, B>,
 ): DifficultyContract<BoardParams> | null {
-  const judge = startKind(start).tiers?.(start, startModule(module)) ?? null;
+  const judge = start.tiers();
   if (judge === null) return null;
   return {
     solveAtCap(p, desc, cap) {
@@ -648,13 +646,12 @@ function tiersBy<P extends Layers, M extends NamedMove, B, D extends string>(
 /** The finished board, by the deal where that makes it. */
 function finishBy<P extends Layers, M extends NamedMove, B, D extends string>(
   module: PlayedPosition<P, M, B, D>,
-  start: object,
+  start: Start,
   { rulesOf, spaceOf }: ReturnType<typeof playOf<P, M, B, D>>,
 ): Finished<PositionState<P, B>> | null {
-  const made = startKind(start).finish?.(
-    start,
+  const made = start.finish(
     // The start's kind is type-erased, as the registry holds it.
-    rulesOf as unknown as Parameters<NonNullable<StartKind<object>["finish"]>>[1],
+    rulesOf as unknown as Parameters<Start["finish"]>[0],
   );
   return (
     (made as Finished<PositionState<P, B>> | null) ?? statedFinish(module, spaceOf)
@@ -681,7 +678,8 @@ export function positionGame<
   unknown,
   R
 > {
-  const { play, start } = module;
+  const { play } = module;
+  const start = startOf(module);
   const on = playOf(id, module);
   const finished = finishBy(module, start, on);
   const parts = positionParts(id, module, on, finished);
@@ -708,14 +706,10 @@ export function positionGame<
   const { noSolution: planProof, targetOf, ...hinted } = planned;
   const solve = parts.solve ?? hinted.solve;
   if (solve === undefined) throw new Error(`${id}: nothing solves it`);
-  const difficulty = tiersBy(module, start, on, parts.newState);
+  const difficulty = tiersBy(start, on, parts.newState);
   return {
     ...parts,
-    newDesc: positionDeal({
-      ...startModule(module),
-      relations: module.relations,
-      start,
-    }),
+    newDesc: positionDeal(module),
     ...hinted,
     solve,
     ...targetsOf(play, targetOf),

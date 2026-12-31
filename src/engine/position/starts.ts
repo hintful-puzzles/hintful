@@ -1,7 +1,9 @@
 /** The starts of a planning game's deal, registered. */
 
+import { kindsByOneKey } from "../contract/kinds.ts";
 import { type Arrange, arrangeKind } from "./arrange-deal.ts";
 import { type Backward, backwardKind } from "./backward-deal.ts";
+import type { PositionState } from "./board.ts";
 import { type Cards, cardsKind } from "./cards-deal.ts";
 import { type Carve, carveKind } from "./carve.ts";
 import { type Graph, graphKind } from "./graph-deal.ts";
@@ -10,7 +12,7 @@ import { type Movers, moversKind } from "./movers-deal.ts";
 import type { NamedMove } from "./named-move.ts";
 import { type Lay, layKind } from "./path-deal.ts";
 import { type Pile, pileKind } from "./pile-deal.ts";
-import type { Layers } from "./position-runtime.ts";
+import type { Layers, PositionRules } from "./position-runtime.ts";
 import { type RandomStart, randomKind } from "./random-deal.ts";
 import { type RulesetStarts, rulesetKind } from "./ruleset-deal.ts";
 import { type Scramble, scrambleKind } from "./scramble-deal.ts";
@@ -18,7 +20,7 @@ import { type Shapes, shapesKind } from "./shapes-deal.ts";
 import { type Shuffle, shuffleKind } from "./shuffle-deal.ts";
 import { type Split, splitKind } from "./split-deal.ts";
 import { type Sprinkle, sprinkleKind } from "./sprinkle.ts";
-import type { StartKind } from "./start.ts";
+import type { Dealing, DealingModule, Started, StartKind } from "./start.ts";
 import { type Tubes, tubesKind } from "./tubes-deal.ts";
 import { type Unplay, unplayKind } from "./unplay.ts";
 
@@ -74,20 +76,35 @@ const STARTS: { readonly [K in keyof Kinds]: StartKind<Kinds[K]> } = {
   starts: rulesetKind,
 };
 
-/** The keys the kinds are told by. */
-export const START_KEYS = Object.keys(STARTS) as readonly (keyof Kinds)[];
+/** The kinds of start, each asked for by the key it is told by. */
+export const startKinds = kindsByOneKey<Kinds>(STARTS, "position: a start is told");
 
-/** The key `start` is told by. A compiled start has exactly one, so the
- * registry's order decides nothing. */
-export function startKey(start: object): keyof Kinds {
-  const keys = START_KEYS.filter((k) => k in start);
-  if (keys.length !== 1)
-    throw new Error(`position: a start is told by one key, and this by [${keys}]`);
-  return keys[0];
+/** A module that says how its deal makes the starting position. */
+export interface StartingModule<P extends Layers, M, B, D extends string>
+  extends DealingModule<P, M, B, D> {
+  readonly start: DealtStart<P, M, B>;
 }
 
-/** The kind of `start`, to be asked of `start` itself. */
-export const startKind = (start: object): StartKind<object> =>
-  // The key pairs the record with what it is told, which the union of them
-  // does not narrow.
-  STARTS[startKey(start)] as unknown as StartKind<object>;
+/** What `module`'s start says of its game, asked of the start's kind. */
+export function startOf<P extends Layers, M, B, D extends string>(
+  module: StartingModule<P, M, B, D>,
+) {
+  // A start is written on positions of any layers, so this is where the type of
+  // the game's own layers and moves is lost, once for every start.
+  const any = module as unknown as StartingModule<Layers, NamedMove, object, string>;
+  return startKinds.read(any.start, (key, start) => {
+    const kind: StartKind<Kinds[typeof key]> = STARTS[key];
+    return {
+      module: any,
+      deal: (d: Dealing): Started => kind.deal(start, d),
+      room: () => kind.room?.(start, any) ?? null,
+      tiers: () => kind.tiers?.(start, any) ?? null,
+      finish: (
+        rulesOf: (s: PositionState<Layers, object>) => PositionRules<Layers, NamedMove>,
+      ) => kind.finish?.(start, rulesOf) ?? null,
+    };
+  });
+}
+
+/** What a game asks of its start. */
+export type Start = ReturnType<typeof startOf>;

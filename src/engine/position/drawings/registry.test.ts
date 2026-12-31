@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { DRAWING_KEYS, drawingKey } from "./registry.ts";
+import { drawingKinds } from "./registry.ts";
 
 const modules = import.meta.glob<{ readonly gesture?: object; readonly draw?: object }>(
   "../../../generated/**/*.compiled.ts",
@@ -21,16 +21,18 @@ const drawings = Object.entries(modules).flatMap(([path, play]) =>
 describe("the drawing a description names", () => {
   it("is one, in every compiled module, so the registry's order decides nothing", () => {
     for (const [path, draw] of drawings)
-      expect(() => drawingKey(draw), path).not.toThrow();
+      expect(() => drawingKinds.keyOf(draw), path).not.toThrow();
   });
 
   it("reaches every registered drawing from some compiled module", () => {
-    const reached = new Set(drawings.map(([, draw]) => drawingKey(draw)));
-    expect([...reached].sort()).toEqual([...DRAWING_KEYS].sort());
+    const reached = new Set(drawings.map(([, draw]) => drawingKinds.keyOf(draw)));
+    expect([...reached].sort()).toEqual([...drawingKinds.keys].sort());
   });
 
   it("is refused where a drawing is named by no key, or by two", () => {
-    expect(() => drawingKey({})).toThrow(/named by one key/);
-    expect(() => drawingKey({ tubes: {}, cards: {} })).toThrow(/named by one key/);
+    expect(() => drawingKinds.keyOf({})).toThrow(/named by one key/);
+    expect(() => drawingKinds.keyOf({ tubes: {}, cards: {} })).toThrow(
+      /named by one key/,
+    );
   });
 });

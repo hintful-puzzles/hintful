@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { GESTURE_KEYS, gestureKey } from "./registry.ts";
+import { gestureKinds } from "./registry.ts";
 
 const modules = import.meta.glob<{ readonly gesture?: object }>(
   "../../../generated/**/*.compiled.ts",
@@ -18,16 +18,18 @@ const gestures = Object.entries(modules).flatMap(([path, play]) =>
 describe("the gesture a description states", () => {
   it("is one, in every compiled module, so the registry's order decides nothing", () => {
     for (const [path, gesture] of gestures)
-      expect(() => gestureKey(gesture), path).not.toThrow();
+      expect(() => gestureKinds.keyOf(gesture), path).not.toThrow();
   });
 
   it("reaches every registered gesture from some compiled module", () => {
-    const reached = new Set(gestures.map(([, gesture]) => gestureKey(gesture)));
-    expect([...reached].sort()).toEqual([...GESTURE_KEYS].sort());
+    const reached = new Set(gestures.map(([, gesture]) => gestureKinds.keyOf(gesture)));
+    expect([...reached].sort()).toEqual([...gestureKinds.keys].sort());
   });
 
   it("is refused where a gesture is told by no key, or by two", () => {
-    expect(() => gestureKey({ move: "a" })).toThrow(/told by one key/);
-    expect(() => gestureKey({ tap: "a", block: "b" })).toThrow(/told by one key/);
+    expect(() => gestureKinds.keyOf({ move: "a" })).toThrow(/told by one key/);
+    expect(() => gestureKinds.keyOf({ tap: "a", block: "b" })).toThrow(
+      /told by one key/,
+    );
   });
 });

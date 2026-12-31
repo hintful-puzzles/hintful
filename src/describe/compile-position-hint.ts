@@ -5,6 +5,7 @@
  * planner gives.
  */
 
+import { kindsByFirstKey } from "../engine/contract/kinds.ts";
 import { need, needAt } from "../engine/contract/need.ts";
 import { adjectiveDefect, unboundDefect } from "../engine/contract/wording-rules.ts";
 import { calloutPieces } from "../engine/hint/stated-clauses.ts";
@@ -1328,11 +1329,16 @@ export function positionHintBlock(
   ];
 }
 
+/** Each planner as a description writes it, by the key that names its move. */
+type Planners = {
+  readonly [K in PlannerName]: Extract<PlannerJson, Readonly<Record<K, string>>>;
+};
+
 /** What a planner's entry in `PLANNERS` reads: the description, and the move
  * the planner names, with its binders and type as `plannerTold` gives them. */
 interface Planning<K extends PlannerName> {
   readonly applied: PlanningApplied;
-  readonly planner: Extract<PlannerJson, Record<K, string>>;
+  readonly planner: Planners[K];
   readonly moves: readonly MoveBinders[];
   readonly env: Env;
   readonly move: MoveBinders;
@@ -1457,6 +1463,11 @@ const PLANNERS: {
 const movesType = (names: readonly string[]): string =>
   `Extract<Move, { move: ${names.map((m) => JSON.stringify(m)).join(" | ")} }>`;
 
+const planners = kindsByFirstKey<Planners>(
+  PLANNERS,
+  () => new CompileError("hint planner: no planner named"),
+);
+
 /** The planner the hint names, checked against the description, with what
  * the module tells the engine of it. */
 function plannerTold(
@@ -1465,31 +1476,28 @@ function plannerTold(
   moves: readonly MoveBinders[],
   env: Env,
 ): PlannerTold {
-  // Each planner is the key that names its move.
-  const kind = (Object.keys(PLANNER_FACTS) as PlannerName[]).find((k) => k in planner);
-  if (kind === undefined) throw new CompileError("hint planner: no planner named");
-  const named = (planner as Readonly<Record<string, unknown>>)[kind] as string;
-  // A pick plans the moves of its buttons, which bind its places alike.
-  const pick = applied.json.play?.gestures[named] ?? null;
-  const buttons = pick !== null && "pick" in pick ? Object.keys(pick.buttons) : null;
-  const move = plannedMove(moves, buttons?.[0] ?? named);
-  const binds = [...move.sorts].map(([name, sort]) => ({ name, field: name, sort }));
-  const type = movesType([move.name]);
-  // The key pairs the entry with what it reads, which the union of them does
-  // not narrow.
-  const read = PLANNERS[kind] as (c: Planning<never>) => Partial<PlannerTold>;
-  return {
-    kind,
-    buttons: null,
-    waiting: false,
-    words: {},
-    move,
-    told: planner,
-    ofTheGrid: [],
-    binds,
-    type,
-    ...read({ applied, planner: planner as never, moves, env, move, binds, type }),
-  };
+  return planners.read(planner, (kind, how) => {
+    // Each planner is the key that names its move.
+    const named: string = how[kind];
+    // A pick plans the moves of its buttons, which bind its places alike.
+    const pick = applied.json.play?.gestures[named] ?? null;
+    const buttons = pick !== null && "pick" in pick ? Object.keys(pick.buttons) : null;
+    const move = plannedMove(moves, buttons?.[0] ?? named);
+    const binds = [...move.sorts].map(([name, sort]) => ({ name, field: name, sort }));
+    const type = movesType([move.name]);
+    return {
+      kind,
+      buttons: null,
+      waiting: false,
+      words: {},
+      move,
+      told: how,
+      ofTheGrid: [],
+      binds,
+      type,
+      ...PLANNERS[kind]({ applied, planner: how, moves, env, move, binds, type }),
+    };
+  });
 }
 
 /** What the planner says of each move, by name, with the words or sort of

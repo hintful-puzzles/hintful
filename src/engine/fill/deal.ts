@@ -46,6 +46,7 @@ import { dealThinned } from "./deal/thinned.ts";
 import { encodeDesc, holdsAnswer } from "./desc.ts";
 import { elementCount, type FillDeal, type FillParams } from "./game-id.ts";
 import { dealLamps } from "./lamps/deal.ts";
+import type { DrawnSample } from "./sample.ts";
 import { searches } from "./search.ts";
 import { placeCount } from "./segments/segment.ts";
 import { stateOf } from "./states.ts";
@@ -58,6 +59,13 @@ const noneOff = (deal: FillDeal, sp: GridSpace, on: readonly string[]) =>
       .filter(([, by]) => !on.includes(by))
       .map(([k]) => [k, clueList([], [], placeCount(deal, sp, k))]),
   );
+
+/** The sample of a deal that draws its answer first. */
+function drawnSample({ sample }: FillDeal): DrawnSample {
+  if (sample === null || "bands" in sample || "lamps" in sample)
+    throw new Error("deal: the description samples no answer by itself");
+  return sample;
+}
 
 /**
  * A deal's draws: each a board with its answer and every clue it shows,
@@ -72,8 +80,7 @@ export function fillDraws(
   rs: RandomState,
   tiling?: Grid,
 ) {
-  const { sample } = deal;
-  if (sample === null) throw new Error("deal: the description samples no answer");
+  const sample = drawnSample(deal);
   const cx = dealContext(module, deal, p, rs, tiling);
   const { sp, sizes, variations, given } = cx;
   const { kind } = cx.hide;

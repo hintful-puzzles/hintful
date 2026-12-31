@@ -37,10 +37,10 @@ import ts from "typescript";
 type Kind = "needless" | "absence" | "unknown" | "narrowing";
 
 const CEILINGS: Readonly<Record<Kind, number>> = {
-  needless: 17,
+  needless: 16,
   absence: 12,
-  unknown: 26,
-  narrowing: 356,
+  unknown: 24,
+  narrowing: 342,
 };
 /** Far below what the tree holds: under these, the scan is broken. */
 const FLOORS = { files: 500, casts: 200 };

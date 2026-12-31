@@ -1,5 +1,6 @@
 /** The drawings of a planning game's board, registered. */
 
+import { kindsByOneKey } from "../../contract/kinds.ts";
 import { lossBlink } from "../../render/win-wave.ts";
 import type { CardsDraw } from "../cards-draw.ts";
 import type { CellsDraw } from "../cells-draw.ts";
@@ -73,25 +74,16 @@ const DRAWINGS: { readonly [K in keyof DrawingKinds]: DrawingKind<DrawingKinds[K
   ropes: ropesDrawing,
 };
 
-/** The keys the drawings are named by. */
-export const DRAWING_KEYS = Object.keys(DRAWINGS) as readonly (keyof DrawingKinds)[];
-
-/** The key `draw` names its drawing by. A compiled drawing has exactly one, so
- * the registry's order decides nothing. */
-export function drawingKey(draw: object): keyof DrawingKinds {
-  const keys = DRAWING_KEYS.filter((k) => k in draw);
-  if (keys.length !== 1)
-    throw new Error(`position: a drawing is named by one key, and this by [${keys}]`);
-  return keys[0];
-}
+/** The drawings, each asked for by the key it is told by. */
+export const drawingKinds = kindsByOneKey<DrawingKinds>(
+  DRAWINGS,
+  "position: a drawing is named",
+);
 
 /** The drawing `draw` names, made for one game. The board's one flash of its own
  * is the blink of the move that loses it. */
 export function drawingBy(draw: PositionDraw, game: DrawnGame): Drawing {
-  // The key pairs the record with what it is told, which the union of them
-  // does not narrow.
-  const make = DRAWINGS[drawingKey(draw)] as DrawingKind<never>;
-  const drawing = make(draw as never, game);
+  const drawing = drawingKinds.read(draw, (key, told) => DRAWINGS[key](told, game));
   return {
     ...drawing,
     redraw: (dr, ds, frame) =>

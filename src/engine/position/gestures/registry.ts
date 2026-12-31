@@ -1,5 +1,6 @@
 /** The gestures of a planning game's player, registered. */
 
+import { kindsByOneKey } from "../../contract/kinds.ts";
 import type { AimingMove } from "../aim-input.ts";
 import type { BlockGesture } from "../block-input.ts";
 import type { LiftingMove, TapGesture } from "../input.ts";
@@ -46,32 +47,21 @@ const GESTURES: { readonly [K in keyof GestureKinds]: GestureKind<GestureKinds[K
   puts: putsGesture,
 };
 
-/** The keys the gestures are told by. */
-export const GESTURE_KEYS = Object.keys(GESTURES) as readonly (keyof GestureKinds)[];
-
-/** The key `gesture` is told by. A compiled gesture has exactly one, so the
- * registry's order decides nothing. */
-export function gestureKey(gesture: object): keyof GestureKinds {
-  const keys = GESTURE_KEYS.filter((k) => k in gesture);
-  if (keys.length !== 1)
-    throw new Error(`position: a gesture is told by one key, and this by [${keys}]`);
-  return keys[0];
-}
-
-/** The record of `gesture`'s kind. The key pairs it with what it is told, which
- * the union of them does not narrow. */
-const kindOf = (gesture: PositionGesture) =>
-  GESTURES[gestureKey(gesture)] as unknown as GestureKind<PositionGesture>;
+/** The gestures, each asked for by the key it is told by. */
+export const gestureKinds = kindsByOneKey<GestureKinds>(
+  GESTURES,
+  "position: a gesture is told",
+);
 
 /** The moves `gesture` makes that are not one compiled move by its name. */
 export const boardMovesOf = (gesture: PositionGesture): BoardMoves =>
-  kindOf(gesture).moves(gesture);
+  gestureKinds.read(gesture, (key, told) => GESTURES[key].moves(told));
 
 /** The gesture `gesture` states, made for one game. */
 export const gestureBy = <P extends Layers, M extends NamedMove, B, D extends string>(
   gesture: PositionGesture,
   game: GestureGame<P, M, B, D>,
 ): Gesture<P, M, B> => ({
-  ...kindOf(gesture).make(gesture, game),
+  ...gestureKinds.read(gesture, (key, told) => GESTURES[key].make(told, game)),
   moves: boardMovesOf(gesture),
 });

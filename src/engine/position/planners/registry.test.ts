@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { describedSpace } from "../../solve/describe-runtime.ts";
 import { PLANNER_FACTS } from "../planners.ts";
-import { plannerKey, sorterBy } from "./registry.ts";
+import { plannerKinds, sorterBy } from "./registry.ts";
 
 const modules = import.meta.glob<object>("../../../generated/**/*.compiled.ts", {
   eager: true,
@@ -17,17 +17,19 @@ const planners = Object.entries(modules).filter(([, how]) => how !== undefined);
 describe("the planner a description names", () => {
   it("is one, in every compiled module, so the registry's order decides nothing", () => {
     for (const [path, how] of planners)
-      expect(() => plannerKey(how), path).not.toThrow();
+      expect(() => plannerKinds.keyOf(how), path).not.toThrow();
   });
 
   it("reaches every registered planner from some compiled module", () => {
-    const reached = new Set(planners.map(([, how]) => plannerKey(how)));
+    const reached = new Set(planners.map(([, how]) => plannerKinds.keyOf(how)));
     expect([...reached].sort()).toEqual(Object.keys(PLANNER_FACTS).sort());
   });
 
   it("is refused where a move is named by no key, or by two", () => {
-    expect(() => plannerKey({})).toThrow(/named by one key/);
-    expect(() => plannerKey({ tours: "a", folds: "b" })).toThrow(/named by one key/);
+    expect(() => plannerKinds.keyOf({})).toThrow(/named by one key/);
+    expect(() => plannerKinds.keyOf({ tours: "a", folds: "b" })).toThrow(
+      /named by one key/,
+    );
   });
 });
 

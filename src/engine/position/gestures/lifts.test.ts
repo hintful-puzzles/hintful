@@ -10,7 +10,7 @@ import { Midend } from "../../midend/midend.ts";
 import { randomNew } from "../../random/index.ts";
 import { leafPresets } from "../../testing/presets.ts";
 import { positionGame } from "../game.ts";
-import { gestureKey } from "./registry.ts";
+import { gestureKinds } from "./registry.ts";
 
 type Module = Parameters<typeof positionGame>[1];
 
@@ -20,7 +20,9 @@ const fixtures = Object.entries(
     { eager: true },
   ),
 ).flatMap(([path, m]) =>
-  m.play?.gesture !== undefined && m.planner && gestureKey(m.play.gesture) === "lifts"
+  m.play?.gesture !== undefined &&
+  m.planner &&
+  gestureKinds.keyOf(m.play.gesture) === "lifts"
     ? [[path.split("/").at(-2) as string, m as Module] as const]
     : [],
 );

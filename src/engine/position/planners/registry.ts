@@ -1,5 +1,6 @@
 /** The planners of a planning game's hint, registered. */
 
+import { kindsByOneKey } from "../../contract/kinds.ts";
 import type { PositionState } from "../board.ts";
 import type { PlannerName } from "../planners.ts";
 import type { Layers } from "../position-runtime.ts";
@@ -75,14 +76,11 @@ const PLANNERS: { readonly [K in PlannerName]: Builder<PlannerMoves[K]> } = {
   unhooks: unhooksPlanner,
 };
 
-/** The key `how` names its planner by. A compiled planner has exactly one, so
- * the registry's order decides nothing. */
-export function plannerKey(how: object): PlannerName {
-  const keys = (Object.keys(PLANNERS) as PlannerName[]).filter((k) => k in how);
-  if (keys.length !== 1)
-    throw new Error(`position: a planner is named by one key, and this by [${keys}]`);
-  return keys[0];
-}
+/** The planners, each asked for by the key it is told by. */
+export const plannerKinds = kindsByOneKey<PlannerMoves>(
+  PLANNERS,
+  "position: a planner is named",
+);
 
 /** The planner `how` names, built for one game. */
 export function buildPlanner<
@@ -94,10 +92,7 @@ export function buildPlanner<
   cx: PlannerContext<P, M, B, D>,
   how: PlannerMoves[PlannerName],
 ): Planner<PositionState<P, B>, M> {
-  // The key pairs the builder with what it is told, which the union of them
-  // does not narrow.
-  const build = PLANNERS[plannerKey(how)] as Builder<never>;
-  return build(cx, how as never);
+  return plannerKinds.read(how, (key, told) => PLANNERS[key](cx, told));
 }
 
 /** The planners that offer a deal the word on whether a start can be
@@ -118,9 +113,10 @@ export function sorterBy<
   how: PlannerMoves[PlannerName],
   cx: SorterContext<P, M, D>,
 ): (position: P) => boolean {
-  const key = plannerKey(how);
-  const sorter = SORTERS[key] as Sorter<never> | undefined;
-  if (sorter === undefined)
-    throw new Error(`position: the planner ${key} cannot say what can be sorted`);
-  return sorter(how as never, cx);
+  return plannerKinds.read(how, (key, told) => {
+    const sorter = SORTERS[key];
+    if (sorter === undefined)
+      throw new Error(`position: the planner ${key} cannot say what can be sorted`);
+    return sorter(told, cx);
+  });
 }

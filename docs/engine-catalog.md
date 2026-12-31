@@ -11,8 +11,8 @@ the `engine-helpers` spec and the engine specs an entry names.
 A game is its description and calls none of these: they are what the engine's
 boards and compiler are built from.
 
-1. **Before writing a helper, scan the table below**. An entry's first
-   line says when to reach for it. Read it, then the module's header.
+1. **Before writing a helper, scan the table below**. An entry
+   opens with when to reach for it.
 2. **Import a shared thing from the module it lives in.** Do not re-export
    it or restate it beside the call.
 3. **Keep a helper only one module uses beside that module.**
@@ -45,6 +45,7 @@ boards and compiler are built from.
 | – `desc-error.ts` — why a game ID will not load |
 | – `assert-never.ts` — refusing a move the dispatch has no arm for |
 | – `need.ts` — a value that must be there |
+| – `kinds.ts` — kinds by key |
 | `board/` — a board's structure |
 | – `dsf.ts` — union-find |
 | – `square-edges.ts` — square-grid edges |
@@ -463,6 +464,15 @@ on to fail in another file. First ask whether the type can say it, as a mode's
 `claims` says its key is there (`fill/mode-keys.ts`), or whether the loop can
 be written so that the question does not come up:
 `for (let x = stack.pop(); x !== undefined; x = stack.pop())`.
+
+### `kinds.ts` — kinds by key
+
+Reach for it where a description's entry is told by the key it holds and a
+table has a record for each. `read` hands the key and the entry on as a pair, so
+a record called with another kind's entry does not compile and the lookup needs
+no cast. `kindsByOneKey` is for entries that hold one key of the table each;
+`kindsByFirstKey` for those that may hold another kind's too, which makes the
+table's order part of what it says. Exemplar: `position/drawings/registry.ts`.
 
 ## `board/` — a board's structure
 

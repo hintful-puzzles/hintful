@@ -10,8 +10,7 @@ import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { encodePosition } from "./desc.ts";
 import type { Layers, RelationDeal, RelationSource } from "./position-runtime.ts";
 import { rolledTables } from "./rolls.ts";
-import { type DealingModule, startModule } from "./start.ts";
-import { startKind } from "./starts.ts";
+import { type StartingModule, startOf } from "./starts.ts";
 
 /** Each relation `relations` says how to make, on a board of `size` cells. */
 function dealRelations(
@@ -92,18 +91,17 @@ function grown(
 /** What a deal reads of a module beside what its start does: the relations the
  * board deals, and the start. */
 interface DealtModule<P extends Layers, M, B, D extends string>
-  extends DealingModule<P, M, B, D> {
+  extends StartingModule<P, M, B, D> {
   relations(sp: GridSpace): Readonly<Record<string, RelationDeal>>;
-  readonly start: object;
 }
 
 /** How `module` deals a board: its desc, and what Solve reads of the deal. */
 export function positionDeal<P extends Layers, M, B, D extends string>(
   module: DealtModule<P, M, B, D>,
 ): (p: BoardParams, rng: RandomState) => { desc: string; aux?: string } {
-  const { play, start } = module;
-  const of = startModule(module);
-  const kind = startKind(start);
+  const { play } = module;
+  const start = startOf(module);
+  const of = start.module;
   return (p, rng) => {
     const { w, h } = p;
     const variations = variationsOf(p);
@@ -113,7 +111,7 @@ export function positionDeal<P extends Layers, M, B, D extends string>(
     const rulesWith = (more: object = {}) =>
       of.rules(sp, { ...dealt, ...more }, variations);
     const d = { module: of, p, sp, dealt, variations, rng, rulesWith };
-    const { position, dealt: own, aux } = kind.deal(start, d);
+    const { position, dealt: own, aux } = start.deal(d);
     const board = { position, dealt: { ...dealt, ...own }, variations };
     const desc = encodePosition(play.id, w, board);
     return aux === undefined ? { desc } : { desc, aux };

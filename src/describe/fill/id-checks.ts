@@ -8,6 +8,7 @@
  * engine's segment modules, so it reads their types alone.
  */
 
+import { kindsByFirstKey } from "../../engine/contract/kinds.ts";
 import type { IdSegment, SegmentKey, SegmentOf } from "../../engine/fill/desc.ts";
 import { codeSaid, isNumberCode } from "../../engine/fill/segments/code-said.ts";
 import { c2n } from "../../engine/game-id/desc-alphabet.ts";
@@ -484,7 +485,9 @@ function checkDealtAtProbe(seg: SegmentOf<"held">, json: DescriptionJson): void 
     refuse(`and the deal's sample draws no ${count} of them`);
 }
 
-const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
+type Segments = { readonly [K in SegmentKey]: SegmentOf<K> };
+
+const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<Segments[K]> } = {
   blocks: partition("blocks", (seg) => seg.blocks),
   walls: partition("walls", (seg) => seg.walls),
   // A square's letter is its value's place among them, and a number's at most
@@ -731,20 +734,14 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
   capitals: STREAM,
 };
 
-const KEYS = Object.keys(SEGMENTS) as SegmentKey[];
-
-/** What the compiler reads of the kind `seg` is. */
-function readOf(seg: IdSegment): SegmentRead<IdSegment> {
-  const key = KEYS.find((k) => k in seg);
-  if (key === undefined)
-    throw new CompileError(`id: no segment kind for ${JSON.stringify(seg)}`);
-  // `key` is in `seg`, so `seg` is the kind's own entry.
-  return SEGMENTS[key];
-}
+const kinds = kindsByFirstKey<Segments>(
+  SEGMENTS,
+  (seg) => new CompileError(`id: no segment kind for ${JSON.stringify(seg)}`),
+);
 
 /** The clue kinds, or the dealt partition, `seg` writes. */
 export const segmentNames = (seg: IdSegment): readonly string[] =>
-  readOf(seg).names(seg);
+  kinds.read(seg, (key, told) => SEGMENTS[key].names(told));
 
 /** Refuses an `id:` segment that cannot write the kind it names. */
 export function checkSegments(
@@ -754,11 +751,11 @@ export function checkSegments(
   json: DescriptionJson,
 ): void {
   for (const [i, seg] of id.entries()) {
-    readOf(seg).check(seg, { id, i, d, env, json });
+    kinds.read(seg, (key, told) => SEGMENTS[key].check(told, { id, i, d, env, json }));
     // Only `numbers` writes a clue one a value, each element's values in
     // turn.
     if (!("numbers" in seg))
-      for (const kind of readOf(seg).names(seg))
+      for (const kind of segmentNames(seg))
         if (env.clues.get(kind)?.per === true)
           throw new CompileError(`id: ${kind} is one a value, which numbers writes`);
   }
@@ -817,7 +814,7 @@ export function checkNamed(
   kinds: readonly string[],
   outside: string | null,
 ): void {
-  const named = id.flatMap((seg) => readOf(seg).names(seg));
+  const named = id.flatMap(segmentNames);
   for (const kind of kinds) {
     const n = named.filter((k) => k === kind).length;
     if (n !== 1 && !(n === 0 && kind === outside))

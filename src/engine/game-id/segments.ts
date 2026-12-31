@@ -7,6 +7,8 @@
  * The idea is cspuz's serializer combinators.
  */
 
+import { kindsByFirstKey } from "../contract/kinds.ts";
+
 /** A kind of desc segment, `S` its entry in the description's `id:`. */
 export interface SegmentKind<S, E, D> {
   /** What `seg` writes. */
@@ -22,31 +24,26 @@ type EntryOf<K> = K extends { encode(seg: infer S, cx: never): string } ? S : ne
 /** The entry of any kind of the registered `K`. */
 export type EntryIn<K> = { [key in keyof K]: EntryOf<K[key]> }[keyof K];
 
-/**
- * What `table` holds for an entry's kind: the value under the first of its
- * keys the entry holds, so a key an entry of another kind may also hold comes
- * after that kind's.
- */
-function byKind<V>(table: Readonly<Record<string, V>>): (seg: object) => V {
-  const keys = Object.keys(table);
-  return (seg) => {
-    const key = keys.find((k) => k in seg);
-    if (key === undefined)
-      throw new Error(`id: no segment kind for ${JSON.stringify(seg)}`);
-    return table[key];
-  };
-}
-
-/** A desc's writer and reader, by the kinds of `kinds`. */
+/** A desc's writer and reader, by the kinds of `kinds`. An entry's kind is the
+ * first whose key it holds. */
 export function segmentCodec<E, D>() {
-  return <K extends Readonly<Record<string, SegmentKind<never, E, D>>>>(kinds: K) => {
-    // An entry holds its kind's key, so the kind found for it is its own.
-    const kindOf = byKind(kinds) as (seg: object) => SegmentKind<object, E, D>;
+  return <M extends { readonly [K in keyof M]: object }>(
+    table: {
+      readonly [K in keyof M]: SegmentKind<M[K], E, D>;
+    },
+  ) => {
+    const kinds = kindsByFirstKey<M>(
+      table,
+      (seg) => new Error(`id: no segment kind for ${JSON.stringify(seg)}`),
+    );
     return {
-      encode: (id: readonly (EntryIn<K> & object)[], cx: E): string =>
-        id.map((seg) => kindOf(seg).encode(seg, cx)).join(""),
-      decode: (id: readonly (EntryIn<K> & object)[], cx: D): void => {
-        for (const seg of id) kindOf(seg).decode(seg, cx);
+      encode: (id: readonly M[keyof M][], cx: E): string =>
+        id
+          .map((entry) => kinds.read(entry, (key, seg) => table[key].encode(seg, cx)))
+          .join(""),
+      decode: (id: readonly M[keyof M][], cx: D): void => {
+        for (const entry of id)
+          kinds.read(entry, (key, seg) => table[key].decode(seg, cx));
       },
     };
   };
