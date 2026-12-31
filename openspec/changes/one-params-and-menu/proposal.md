@@ -17,7 +17,7 @@ dialog's fields, the codec's order, the order of refusals and the menu's tiers.
 - The two have drifted. `boardSkips`, `variants` and `more` were found only on
   fill's side, and naming a board is written two ways.
 - The compiler's half already serves both, from fill's directory:
-  `compile-position-play.ts` imports `settings.ts`, `menu.ts`, `letters.ts` and
+  `describe/position/sizes.ts` imports `settings.ts`, `menu.ts`, `letters.ts` and
   `number-setting.ts` from `src/describe/fill/`.
 
 ## What Changes

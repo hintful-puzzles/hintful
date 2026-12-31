@@ -1,7 +1,3 @@
-## Next
-
-Section 5. No open questions.
-
 ## 1. Starts
 
 - [x] 1.1 Re-measure the table in proposal.md, and settle the start's record.
@@ -26,6 +22,6 @@ Section 5. No open questions.
 ## 5. Close
 
 - [x] 5.1 `game.ts` names no kind, held by a check that is seen to fail.
-- [ ] 5.2 The deals, hint walks and snapshots are unchanged; run the app on a
+- [x] 5.2 The deals, hint walks and snapshots are unchanged; run the app on a
       game of each drawing and each gesture.
-- [ ] 5.3 `docs/engine-catalog.md` says how a kind is added.
+- [x] 5.3 `docs/engine-catalog.md` says how a kind is added.

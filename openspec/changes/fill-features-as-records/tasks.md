@@ -1,6 +1,6 @@
 ## Next
 
-Task 1.1, once `position-kinds-as-records` is archived. No open questions.
+Task 1.1. No open questions.
 
 ## 1. The pilot
 

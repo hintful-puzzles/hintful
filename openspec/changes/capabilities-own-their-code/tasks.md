@@ -1,6 +1,6 @@
 ## Next
 
-Task 2: take on `position-kinds-as-records`. No open questions.
+Task 3: take on `fill-features-as-records`. No open questions.
 
 ## 1. The compiler's output is checked
 
@@ -8,7 +8,7 @@ Task 2: take on `position-kinds-as-records`. No open questions.
 
 ## 2. The position family
 
-- [ ] 2.1 `position-kinds-as-records` archived
+- [x] 2.1 `position-kinds-as-records` archived
 
 ## 3. The fill family
 
