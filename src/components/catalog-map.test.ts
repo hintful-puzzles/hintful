@@ -3,7 +3,7 @@
  * it out or a pressed cell does. */
 import { beforeEach, describe, expect, it } from "vitest";
 import { catalogMap } from "../generated/catalog-map.ts";
-import { cardIds, puzzlesInFamily } from "../puzzle/main/catalog.ts";
+import { cardIds, familyLabel, puzzlesInFamily } from "../puzzle/main/catalog.ts";
 import { CatalogMapView } from "./catalog-map.ts";
 
 let map: CatalogMapView;
@@ -16,6 +16,7 @@ const lit = (): (string | null)[] =>
     .sort();
 
 beforeEach(async () => {
+  window.history.replaceState(null, "");
   document.body.replaceChildren();
   map = new CatalogMapView();
   map.listed = cardIds;
@@ -52,10 +53,51 @@ describe("the map of the puzzles", () => {
     expect(lit().length).toBe(cardIds.length);
   });
 
-  it("asks for a family where its country's title is pressed", () => {
-    const asked: string[] = [];
-    map.addEventListener("family-press", (e) => asked.push(e.detail));
-    all(".title")[0].dispatchEvent(new MouseEvent("click"));
-    expect(asked).toEqual([catalogMap.countries[0].family]);
+  it("names each country, and none of the names is a button", () => {
+    expect(all(".title").length).toBe(catalogMap.countries.length);
+    expect(all(".title[role=button]")).toEqual([]);
+  });
+});
+
+describe("the map where it is too narrow to be read whole", () => {
+  const narrow = async () => {
+    (map as unknown as { narrow: boolean }).narrow = true;
+    await map.updateComplete;
+  };
+  const back = async () => {
+    window.history.replaceState(null, "");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await map.updateComplete;
+  };
+
+  it("opens as the countries alone", async () => {
+    await narrow();
+    expect(all(".whole").map((g) => g.getAttribute("aria-label"))).toEqual(
+      catalogMap.countries.map((c) => familyLabel(c.family)),
+    );
+    expect(all("a.card")).toEqual([]);
+  });
+
+  it("shows the puzzles where one is pressed, and the whole again on Back", async () => {
+    await narrow();
+    all(".whole")[1].dispatchEvent(new MouseEvent("click"));
+    await map.updateComplete;
+    expect(all("a.card").length).toBe(cardIds.length);
+    expect(all("[part=back]").length).toBe(1);
+    expect(window.history.state).toEqual({
+      mapCountry: catalogMap.countries[1].family,
+    });
+    await back();
+    expect(all(".whole").length).toBe(catalogMap.countries.length);
+  });
+
+  it("says how many puzzles a search leaves in each country", async () => {
+    await narrow();
+    const [{ family, cards }] = catalogMap.countries;
+    map.listed = [cards[0].id];
+    await map.updateComplete;
+    expect(all(".whole:not(.dimmed)").map((g) => g.getAttribute("aria-label"))).toEqual(
+      [`${familyLabel(family)}, 1`],
+    );
   });
 });

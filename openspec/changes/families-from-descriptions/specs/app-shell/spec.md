@@ -5,13 +5,13 @@
 The compiler SHALL give each card exactly one family from the catalog's list,
 read off its description's `freedom` and `produces`; a description SHALL NOT
 name one, and one whose answer has no family SHALL NOT compile. The home screen
-SHALL offer one chip per family that narrows the catalog to its puzzles. Work
+SHALL offer, beside the list, one chip per family that narrows it to its puzzles. Work
 that takes a family as its population SHALL read it through `puzzlesInFamily`
 and SHALL NOT type a list.
 
 #### Scenario: A family chip narrows the list, and pressing it again releases it
 
-- **WHEN** a player presses the "Marking squares" chip on the home screen
+- **WHEN** a player presses the "Marking squares" chip beside the list
 - **THEN** the list shows exactly the puzzles of that family, still subject to
   the search box and the All / Favorites / In progress filter
 - **AND** pressing the same chip again shows every family
@@ -38,8 +38,8 @@ and SHALL NOT type a list.
 
 ### Requirement: The family chips give way to a search
 
-While the home screen's search box holds text, the home screen SHALL show no
-family chip other than the pressed one, and SHALL show every family chip again
+While the home screen's search box holds text, the list SHALL have no
+family chip other than the pressed one, and SHALL have every family chip again
 once the box is empty. A family's label is in what the search matches, so
 nothing is out of reach while the chips are away. The pressed chip stays
 because it is still narrowing the list, and a narrowing with no control on
@@ -71,7 +71,8 @@ screen cannot be undone.
 ### Requirement: The home screen shows the catalog as a map or as a list
 
 The home screen SHALL offer the catalog as a map and as a list, both under the
-same search, filters and chips, and SHALL keep the view a player chooses. Until
+same search and filters, and SHALL keep the view a player chooses. The map SHALL
+have no family chips, since its countries show the families. Until
 they choose, a wide window SHALL open on the map and a narrower one on the list.
 On the map each puzzle SHALL be a link in its family's country, and one the
 controls leave out SHALL be dimmed in its place.
@@ -81,15 +82,33 @@ controls leave out SHALL be dimmed in its place.
 - **WHEN** a player types "sudoku" with the map shown
 - **THEN** Solo keeps its color and every other puzzle is dimmed, none moved
 
-#### Scenario: A country's title is pressed
+#### Scenario: A chip was pressed on the list
 
-- **WHEN** a player presses the title "Regions" on the map
-- **THEN** the "Regions" chip is pressed, as if the player had pressed it
+- **WHEN** a player presses "Regions" beside the list and changes to the map
+- **THEN** the map shows every family's puzzles, and the list is still narrowed
+  when they change back
 
-#### Scenario: A narrow window
+### Requirement: A window too narrow for the map opens it on the families alone
 
-- **WHEN** a player chooses the map on a phone
-- **THEN** the map scrolls sideways within the page, and the page does not
+Where the map would be too small to read, it SHALL open as the countries and
+their names. Pressing one SHALL show the map with that country as wide as the
+window, its neighbors reached by scrolling the map sideways. Back, and a control
+that stays in reach, SHALL show the countries again.
+
+#### Scenario: A family is opened on a phone
+
+- **WHEN** a player presses "Regions" and then the browser's Back
+- **THEN** its puzzles are shown as wide as the window, and then the countries
+
+#### Scenario: Back from a puzzle
+
+- **WHEN** a player opens a puzzle from a country and goes back
+- **THEN** the map shows that country
+
+#### Scenario: A search over the countries
+
+- **WHEN** a search leaves some of a family's puzzles and none of another's
+- **THEN** the first country says how many, and the second is dimmed
 
 ### Requirement: The map shows what puzzles share
 

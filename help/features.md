@@ -8,10 +8,11 @@ checkpoints, and playing by touch, mouse or keyboard on any size of screen.
 
 The home screen shows every puzzle as a **Map** or as a **List**; the buttons
 beside the search box choose, and your choice is kept. On the map each color is
-a kind of puzzle, and its name can be pressed to show only that kind. The pale
-cells are what puzzles have in common: press one to see which puzzles have it,
-wherever they are, and press it again to let go. On a narrow screen the map is
-wider than the window, so move it sideways.
+a kind of puzzle. The pale cells are what puzzles have in common: press one to
+see which puzzles have it, wherever they are, and press it again to let go. On a
+narrow screen the map opens with the kinds alone: press one to see its puzzles
+up close, move sideways to its neighbors, and press *Whole map*, or go back, to
+see all the kinds again.
 
 The search box finds a puzzle by its name, by other names it goes by, by its
 kind, or by what you do in it.

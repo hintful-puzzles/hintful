@@ -78,24 +78,38 @@ function widthAt(shape: Polygon, at: Point): number {
   return 2 * Math.min(at.x - left, right - at.x);
 }
 
-/** Half the height of what a cell says, which is to fit across it. */
-const SAID = 20;
+/** Half the height of what a cell says, and of a whole country's name where the
+ * map is drawn small: what is said is to fit across at both. */
+const SAID = { cell: 20, country: 60 };
 
-const roomAt = (shape: Polygon, { x, y }: Point): number =>
-  Math.min(...[-SAID, 0, SAID].map((dy) => widthAt(shape, { x, y: y + dy })));
+const roomAt = (shape: Polygon, { x, y }: Point, said: number): number =>
+  Math.min(...[-said, 0, said].map((dy) => widthAt(shape, { x, y: y + dy })));
 
 const pathOf = (shape: Polygon): string =>
   `M${shape.map((p) => `${Math.round(p.x)} ${Math.round(p.y)}`).join("L")}Z`;
 
-const spotOf = (shape: Polygon): MapSpot => {
+const spotOf = (shape: Polygon, said: number): MapSpot => {
   const at = centerOf(shape);
   return {
     x: Math.round(at.x),
     y: Math.round(at.y),
-    room: Math.round(roomAt(shape, at)),
+    room: Math.round(roomAt(shape, at, said)),
     path: pathOf(shape),
   };
 };
+
+function boxOf(shape: Polygon) {
+  const xs = shape.map((p) => p.x);
+  const ys = shape.map((p) => p.y);
+  const x = Math.floor(Math.min(...xs));
+  const y = Math.floor(Math.min(...ys));
+  return {
+    x,
+    y,
+    width: Math.ceil(Math.max(...xs)) - x,
+    height: Math.ceil(Math.max(...ys)) - y,
+  };
+}
 
 /** A labeled capability more than one card has, and the cards. */
 interface Shared {
@@ -145,10 +159,11 @@ function layCountry(
     sites.map((s) => startOf(s.start, area)),
     (at) =>
       joined.reduce((sum, [i, j]) => sum + far(at[i], at[j]), 3 * far(at[0], top)),
-  ).map(spotOf);
+  ).map((cell) => spotOf(cell, SAID.cell));
   return {
     family,
-    path: pathOf(area),
+    ...spotOf(area, SAID.country),
+    box: boxOf(area),
     title: cells[0],
     cards: cards.map(({ id }, i) => ({ id, ...cells[1 + i] })),
     shared: shared.map(({ label, users }, i) => ({

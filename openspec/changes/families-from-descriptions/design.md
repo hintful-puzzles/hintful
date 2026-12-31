@@ -18,8 +18,11 @@ player would name.
   places their ids give, so a new game moves its neighbors a little.
 - **Dimmed, never moved.** A search or a filter dims the puzzles it leaves out,
   so a player learns where things are.
-- **The list stays**, and is what a narrow window opens on: at a phone's width
-  the whole map cannot be read, so there it is scrolled sideways.
+- **No chips on the map** (owner, on seeing it): the countries say the same.
+- **A narrow window opens the map on the families' names**, and pressing one
+  shows it close up (owner, on a phone). The country shown is in the history
+  entry, so Back undoes it and coming back from a puzzle restores it.
+- **The list stays**, and is what a phone opens on until the map is chosen.
 - **A capability is drawn once two cards have it and it has a player's word**
   (`labels.ts`). Those that tell a player nothing are listed there as left out,
   so a new one is always decided on.

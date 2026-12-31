@@ -1,8 +1,8 @@
 /**
  * The front page: an intro, then the whole catalog, as a map or as a dense list
  * of `catalog-card` rows, narrowed by a search box, an `All / Favorites /
- * In progress` filter and a row of family chips. Which of the two is kept as
- * the player's; until they choose, a wide window has the map, and one too
+ * In progress` filter and, for the list, a row of family chips, which the map's
+ * countries say already. Which of the two is kept as the player's; until they choose, a wide window has the map, and one too
  * narrow to show it whole has the list.
  *
  * **One content axis.** The intro and the list share one column and one left
@@ -20,7 +20,6 @@ import { css, html, unsafeCSS } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { FavoriteChangeEvent } from "../components/catalog-card.ts";
-import type { FamilyPressEvent } from "../components/catalog-map.ts";
 import rawHomeScreenCSS from "../css/home-screen.css?inline";
 import { APP_NAME, APP_TAGLINE } from "../project-identity.ts";
 import {
@@ -86,7 +85,7 @@ export class HomeScreen extends SignalWatcher(Screen) {
   @state()
   private filter: CatalogFilter = "all";
 
-  /** The family chip that is pressed, if any. Independent of `filter`, so
+  /** The list's family chip that is pressed, if any. Independent of `filter`, so
    * "my favorites among the shading puzzles" is two taps. */
   @state()
   private family: PuzzleFamily | null = null;
@@ -201,8 +200,15 @@ export class HomeScreen extends SignalWatcher(Screen) {
     return cardIds;
   }
 
-  /** The rows the list is showing, after the filter and the search box. */
+  /** The family that narrows what is shown: the map shows every one. */
+  private get narrowedTo(): PuzzleFamily | null {
+    return this.view === "map" ? null : this.family;
+  }
+
+  /** The puzzles left in by the filter and the search box, and on the list by
+   * the family. */
   private get listedIds(): readonly string[] {
+    const family = this.narrowedTo;
     const filtered = this.visibleIds.filter((puzzleId) => {
       switch (this.filter) {
         case "favorites":
@@ -214,7 +220,7 @@ export class HomeScreen extends SignalWatcher(Screen) {
         case "all":
           break;
       }
-      return this.family === null || cardData(puzzleId)?.family === this.family;
+      return family === null || cardData(puzzleId)?.family === family;
     });
     return searchResults(filtered, this.search);
   }
@@ -244,7 +250,8 @@ export class HomeScreen extends SignalWatcher(Screen) {
 
   private renderCatalog() {
     const listed = this.listedIds;
-    const families = familiesOffered(this.search, this.family);
+    const map = this.view === "map";
+    const families = map ? [] : familiesOffered(this.search, this.family);
     return html`
       <section part="section">
         <div part="catalog-controls">
@@ -291,40 +298,32 @@ export class HomeScreen extends SignalWatcher(Screen) {
           }
         </div>
 
+        ${listed.length === 0 ? html`<p part="empty">${this.emptyMessage}</p>` : null}
         ${
-          listed.length === 0
-            ? html`<p part="empty">${this.emptyMessage}</p>`
-            : this.view === "map"
-              ? this.renderMap(listed)
-              : html`<div part="list">
-                  ${repeat(
-                    listed,
-                    (id) => id,
-                    (id) => this.renderCatalogRow(id),
-                  )}
-                </div>`
+          map
+            ? html`<catalog-map .listed=${listed}></catalog-map>`
+            : html`<div part="list">
+                ${repeat(
+                  listed,
+                  (id) => id,
+                  (id) => this.renderCatalogRow(id),
+                )}
+              </div>`
         }
       </section>
     `;
-  }
-
-  private renderMap(listed: readonly string[]) {
-    return html`<catalog-map
-        .listed=${listed}
-        .family=${this.family}
-        @family-press=${(e: FamilyPressEvent) => this.toggleFamily(e.detail)}
-      ></catalog-map>`;
   }
 
   /** Why the list is empty, in the words of whichever narrowing emptied it —
    * "no results" would leave a player who pressed Favorites by accident with
    * nothing to undo. */
   private get emptyMessage(): string {
-    const within = this.family === null ? "" : ` in ${familyLabel(this.family)}`;
+    const family = this.narrowedTo;
+    const within = family === null ? "" : ` in ${familyLabel(family)}`;
     if (this.search.trim()) {
       return `No puzzle${within} matches “${this.search.trim()}”.`;
     }
-    if (this.family !== null) {
+    if (family !== null) {
       return this.filter === "favorites"
         ? `No favorites${within} yet.`
         : `No games in progress${within}.`;
@@ -386,6 +385,17 @@ export class HomeScreen extends SignalWatcher(Screen) {
    * opens, so a player learns it once. */
   private openPuzzleSwitcher() {
     this.shadowRoot?.querySelector("puzzle-switcher")?.open();
+  }
+
+  /** The header's height as it shrinks, for what sticks under it. */
+  private readonly headerResized = new ResizeObserver(([{ target }]) => {
+    const { height } = target.getBoundingClientRect();
+    this.style.setProperty("--app-header-height", `${height}px`);
+  });
+
+  protected override firstUpdated() {
+    const header = this.shadowRoot?.querySelector("header");
+    if (header) this.headerResized.observe(header, { box: "border-box" });
   }
 
   override connectedCallback() {

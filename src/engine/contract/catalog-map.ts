@@ -23,9 +23,17 @@ export interface MapShared extends MapSpot {
   readonly users: readonly string[];
 }
 
-export interface MapCountry {
+/** The middle and outline are the whole country's. */
+export interface MapCountry extends MapSpot {
   readonly family: PuzzleFamily;
-  readonly path: string;
+  /** The rectangle it fills. */
+  readonly box: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
+  /** The cell that holds its name among the others. */
   readonly title: MapSpot;
   readonly cards: readonly (MapSpot & { readonly id: string })[];
   readonly shared: readonly MapShared[];

@@ -13,6 +13,7 @@
 - [x] 2.1 Laid out by `npm run describe`, and what it has no word for named
 - [x] 2.2 On the home screen, under the same search, filters and chips
 - [x] 2.3 The guide says what a new game does for it
+- [x] 2.4 No chips on the map; a narrow window opens on the families' names
 
 ## 3. Seen in the app
 

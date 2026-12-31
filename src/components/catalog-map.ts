@@ -3,15 +3,19 @@
  * and among them, paler, what the puzzles share. `npm run describe` lays it out
  * (`src/describe/catalog/map.ts`), so nothing here knows a game.
  *
- * It is another view of the home screen's list and obeys the same controls: a
+ * It is another view of the home screen's list and obeys its search and filters: a
  * puzzle they leave out is dimmed in its place, never moved, so a player learns
- * where things are. A puzzle's cell is a link to it, a country's title presses
- * its family's chip, and a pale cell shows which puzzles have what it names.
+ * where things are. A puzzle's cell is a link to it, and a pale cell shows which
+ * puzzles have what it names.
+ *
+ * Where there is no room to read it whole, it opens as the countries and their
+ * names alone, and pressing one shows the map with that country as wide as the
+ * window. Which one is kept in the history entry, so Back shows the whole again
+ * and coming back from a puzzle shows the country it was opened from.
  */
 import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing, svg } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
-import type { PuzzleFamily } from "../engine/contract/catalog.ts";
+import { customElement, property, query, state } from "lit/decorators.js";
 import type { MapCountry, MapShared, MapSpot } from "../engine/contract/catalog-map.ts";
 import { catalogMap } from "../generated/catalog-map.ts";
 import { cardData, familyLabel } from "../puzzle/main/catalog.ts";
@@ -19,9 +23,22 @@ import { puzzlePageUrl } from "../routing.ts";
 import { isCardInProgress, isFavoriteCard, openedFrom } from "../store/cards.ts";
 import { puzzleIconUrl } from "./puzzle-icon-url.ts";
 
-export type FamilyPressEvent = CustomEvent<PuzzleFamily>;
-
 const ICON = 62;
+
+/** The narrowest the whole map can be read at, in pixels. */
+const READABLE = 1024;
+
+/** The room left at each side of a country shown as wide as the window, as a
+ * share of its width. */
+const MARGIN = 0.03;
+
+/** The history entry's key for the country shown. */
+const SHOWN = "mapCountry";
+
+const entryState = (): Record<string, unknown> => ({ ...window.history.state });
+
+const shownInHistory = (): MapCountry | null =>
+  catalogMap.countries.find((c) => c.family === entryState()[SHOWN]) ?? null;
 
 /** `text` in lines of at most `most` letters, a longer word on its own. */
 function wrapped(text: string, most: number): string[] {
@@ -54,9 +71,86 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
   @property({ attribute: false })
   listed: readonly string[] = [];
 
-  /** The family whose chip is pressed, if any. */
-  @property({ attribute: false })
-  family: PuzzleFamily | null = null;
+  /** Too narrow for the whole map to be read. */
+  @state()
+  private narrow = false;
+
+  /** The country a narrow window shows close up; none is all of them. */
+  @state()
+  private shown: MapCountry | null = null;
+
+  @query("[part=scroller]")
+  private scroller!: HTMLElement;
+
+  private readonly resized = new ResizeObserver(() => {
+    this.measure();
+  });
+
+  private measure() {
+    this.narrow = this.clientWidth > 0 && this.clientWidth < READABLE;
+  }
+
+  override connectedCallback() {
+    super.connectedCallback();
+    this.shown = shownInHistory();
+    this.measure();
+    this.resized.observe(this);
+    window.addEventListener("popstate", this.followHistory);
+  }
+
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    this.resized.disconnect();
+    window.removeEventListener("popstate", this.followHistory);
+    // The list is shown instead, where Back has nothing to undo.
+    if (shownInHistory() !== null) window.history.back();
+  }
+
+  private readonly followHistory = () => {
+    const shown = shownInHistory();
+    if (shown === this.shown) return;
+    this.shown = shown;
+    this.shared = null;
+  };
+
+  private show(country: MapCountry) {
+    window.history.pushState({ ...entryState(), [SHOWN]: country.family }, "");
+    this.shown = country;
+  }
+
+  /** Scrolls to the country just shown, and grows it from where it was. */
+  protected override updated(changed: Map<PropertyKey, unknown>) {
+    if (!changed.has("shown") && !changed.has("narrow")) return;
+    if (!this.narrow || this.shown === null) return;
+    const { x, y, width } = this.shown.box;
+    const { clientWidth } = this.scroller;
+    const scale = this.closeUpWidth(this.shown) / catalogMap.width;
+    this.scroller.style.setProperty("--shown-top", `${y * scale}px`);
+    this.renderRoot.querySelector("[part=top]")?.scrollIntoView({ block: "start" });
+    this.scroller.scrollLeft = (x - width * MARGIN) * scale;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const before = clientWidth / catalogMap.width / scale;
+    this.scroller.querySelector("svg")?.animate(
+      [
+        {
+          transformOrigin: `${(x + width / 2) * scale}px ${y * scale}px`,
+          transform: `scale(${before})`,
+          opacity: 0.4,
+        },
+        {
+          transformOrigin: `${(x + width / 2) * scale}px ${y * scale}px`,
+          transform: "none",
+          opacity: 1,
+        },
+      ],
+      { duration: 260, easing: "ease-out" },
+    );
+  }
+
+  /** How wide the map is where `country` is as wide as the window. */
+  private closeUpWidth({ box }: MapCountry): number {
+    return (this.clientWidth * catalogMap.width) / (box.width * (1 + 2 * MARGIN));
+  }
 
   /** The pale cell that is pressed, if any. */
   @state()
@@ -71,19 +165,35 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
 
   protected override render() {
     const { width, height, countries } = catalogMap;
+    const whole = this.narrow && this.shown === null;
+    const closeUp = this.narrow ? this.shown : null;
     return html`
-      <p part="caption" aria-live="polite">${this.caption}</p>
+      <div part=${closeUp ? "bar close-up" : "bar"}>
+        ${
+          closeUp &&
+          html`<button part="back" type="button" @click=${() => window.history.back()}>
+            Whole map
+          </button>`
+        }
+        <p part="caption" aria-live="polite">${this.caption}</p>
+      </div>
       <div part="scroller">
-        <svg viewBox="0 0 ${width} ${height}" role="group" aria-label="Map of the puzzles">
-          ${countries.map((c) => this.renderCountry(c))}
+        <div part="top"></div>
+        <svg
+            viewBox="0 0 ${width} ${height}" role="group" aria-label="Map of the puzzles"
+            style=${closeUp ? `width: ${this.closeUpWidth(closeUp)}px` : ""}
+        >
+          ${countries.map((c) => (whole ? this.renderWhole(c) : this.renderCountry(c)))}
           ${countries.map((c) => svg`<path class="border" d=${c.path}></path>`)}
-          ${this.shared && svg`<path class="pressed" d=${this.shared.path}></path>`}
+          ${!whole && this.shared && svg`<path class="pressed" d=${this.shared.path}></path>`}
         </svg>
       </div>
     `;
   }
 
   private get caption(): string {
+    if (this.narrow && this.shown === null)
+      return "Press a kind of puzzle to see its puzzles.";
     if (this.shared === null)
       return "Each color is a kind of puzzle. The pale cells are what puzzles have in common: press one to see which.";
     const names = this.shared.users.map((id) => cardData(id)?.name ?? id);
@@ -98,20 +208,35 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     </g>`;
   }
 
-  private renderTitle({ family, title }: MapCountry) {
+  /** A country as its name alone, with how many of its puzzles the home
+   * screen's controls leave in where they leave some out. */
+  private renderWhole(country: MapCountry) {
+    const { family, cards } = country;
     const label = familyLabel(family);
-    const press = () => {
-      this.dispatchEvent(
-        new CustomEvent<PuzzleFamily>("family-press", { detail: family }),
-      );
-    };
+    const left = cards.filter(({ id }) => this.listed.includes(id)).length;
+    const some = left < cards.length;
+    const name = label.replace("& ", "&\u00a0").split(" ");
+    const lines = [...name, ...(some && left > 0 ? [String(left)] : [])];
+    // As large as the longest word leaves room for, at a letter's usual width.
+    const longest = Math.max(...name.map((word) => word.length));
+    const size = Math.min(72, Math.floor(country.room / (longest * 0.58)));
     return svg`<g
-        class="cell title" role="button" tabindex="0" aria-label=${label}
-        aria-pressed=${String(this.family === family)}
-        @click=${press} @keydown=${pressing(press)}
+        class="cell whole ${left > 0 ? "" : "dimmed"}"
+        style="--family: var(--app-family-${family}); font-size: ${size}px"
+        role="button" tabindex="0"
+        aria-label=${some ? `${label}, ${left}` : label}
+        @click=${() => this.show(country)} @keydown=${pressing(() => this.show(country))}
       >
+      <path d=${country.path}></path>
+      ${centered(lines, country, size * 1.1)}
+    </g>`;
+  }
+
+  private renderTitle({ family, title }: MapCountry) {
+    const most = Math.max(8, Math.floor(title.room / 16));
+    return svg`<g class="title">
       <path d=${title.path}></path>
-      ${centered(wrapped(label, Math.max(8, Math.floor(title.room / 16))), title, 30)}
+      ${centered(wrapped(familyLabel(family), most), title, 30)}
     </g>`;
   }
 
@@ -170,27 +295,61 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
       display: block;
     }
 
+    [part~="bar"] {
+      display: flex;
+      align-items: center;
+      gap: var(--wa-space-s);
+      margin-block-end: var(--wa-space-s);
+      /* What the caption says changes, and the map below it must not move. */
+      min-height: 2lh;
+    }
+
+    /* Stays in reach under the page's own header, since it holds the way out. */
+    [part~="close-up"] {
+      position: sticky;
+      top: var(--app-header-height, 0);
+      z-index: 1;
+      padding-block: var(--wa-space-2xs);
+      background: var(--app-color-ground);
+    }
+
     [part="caption"] {
-      margin: 0 0 var(--wa-space-s);
-      /* What it says changes, and the map below it must not move. */
-      min-height: 1lh;
-      @media (max-width: 64rem) {
-        min-height: 3lh;
-      }
+      margin: 0;
       color: var(--app-color-text-quiet);
       font-size: var(--app-font-size-support);
     }
 
-    /* A phone is too narrow for the whole of it to be read, so there it is
-     * moved under the finger, within the page's column. */
+    [part="back"] {
+      flex: none;
+      min-height: 2.75rem;
+      padding-inline: var(--wa-space-m);
+      border: 1px solid var(--app-color-link);
+      border-radius: var(--wa-border-radius-m);
+      background: none;
+      color: var(--app-color-link);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    /* A country shown close up has its neighbors beside it, to be moved to
+     * within the page's column. */
     [part="scroller"] {
+      position: relative;
       overflow-x: auto;
+    }
+
+    /* Where the country shown begins, for the page to be scrolled to. */
+    [part="top"] {
+      position: absolute;
+      inset-block-start: var(--shown-top, 0);
+      width: 1px;
+      height: 1px;
+      scroll-margin-block-start: calc(var(--app-header-height, 0px) + 5.5rem);
     }
 
     svg {
       display: block;
       width: 100%;
-      min-width: 64rem;
       height: auto;
     }
 
@@ -211,6 +370,10 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
       stroke-width: 9;
       stroke-linejoin: round;
       pointer-events: none;
+    }
+
+    .whole text {
+      font-weight: var(--wa-font-weight-bold);
     }
 
     .cell {
@@ -264,7 +427,6 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
       pointer-events: none;
     }
 
-    .title[aria-pressed="true"] > path:first-child,
     .cell:focus-visible > path:first-of-type {
       stroke: var(--app-color-link);
       stroke-width: 6;
@@ -281,8 +443,5 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
 declare global {
   interface HTMLElementTagNameMap {
     "catalog-map": CatalogMapView;
-  }
-  interface HTMLElementEventMap {
-    "family-press": FamilyPressEvent;
   }
 }
