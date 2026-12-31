@@ -10,11 +10,6 @@ export interface Point {
 }
 export type Polygon = readonly Point[];
 
-export interface Cell {
-  at: Point;
-  shape: Polygon;
-}
-
 /** Twice the signed area and the centroid of `p`. */
 function measure(p: Polygon): { area: number; center: Point } {
   let twice = 0;
@@ -31,6 +26,7 @@ function measure(p: Polygon): { area: number; center: Point } {
   return { area: Math.abs(twice) / 2, center: { x: x / 3 / twice, y: y / 3 / twice } };
 }
 
+/** `p`'s area. */
 export const areaOf = (p: Polygon): number => measure(p).area;
 export const centerOf = (p: Polygon): Point => measure(p).center;
 
@@ -80,32 +76,28 @@ function swapSites(at: Point[], pull: (at: readonly Point[]) => number): void {
   }
 }
 
+/** How often the cells are cut again, each time nearer the size asked. */
+const ROUNDS = 240;
+
 /**
  * `area` divided among as many sites as `sizes`, each cell's share of it in
- * proportion to its size. `pull` is what the places of the sites cost, and the
- * sites trade places to lower it while the cells settle.
+ * proportion to its size, from the places `starts` gives. `pull` is what the
+ * places of the sites cost, and the sites trade places to lower it while the
+ * cells settle; with none, each keeps to its own side.
  */
 export function divide(
   area: Polygon,
   sizes: readonly number[],
-  random: () => number,
-  pull: (at: readonly Point[]) => number,
-): Cell[] {
+  starts: readonly Point[],
+  pull: ((at: readonly Point[]) => number) | null,
+): Polygon[] {
   const total = sizes.reduce((a, b) => a + b, 0);
   const whole = areaOf(area);
-  const middle = centerOf(area);
-  let at: Point[] = sizes.map(() => {
-    const corner = area[Math.floor(random() * area.length)];
-    const t = Math.sqrt(random()) * 0.9;
-    return {
-      x: middle.x + (corner.x - middle.x) * t,
-      y: middle.y + (corner.y - middle.y) * t,
-    };
-  });
+  let at: Point[] = [...starts];
   let w = sizes.map(() => 0);
   let cells = shapes(area, at, w);
-  for (let round = 0; round < 400; round++) {
-    if (round % 50 === 25 && round < 250) {
+  for (let round = 0; round < ROUNDS; round++) {
+    if (pull !== null && round % 40 === 20 && round < ROUNDS - 80) {
       swapSites(at, pull);
       w = sizes.map(() => 0);
       cells = shapes(area, at, w);
@@ -115,5 +107,5 @@ export function divide(
     at = at.map((p, i) => (now[i].length > 2 ? centerOf(now[i]) : p));
     cells = shapes(area, at, w);
   }
-  return cells.map((shape) => ({ at: centerOf(shape), shape }));
+  return cells;
 }

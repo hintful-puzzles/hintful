@@ -28,9 +28,17 @@ export const {
   aliasesOf,
 } = appCatalog;
 
-/** A family's player-facing name. */
-export function familyLabel(family: PuzzleFamily): string {
+function familyEntry(family: PuzzleFamily): (typeof puzzleFamilies)[number] {
   const entry = puzzleFamilies.find(({ id }) => id === family);
   if (!entry) throw new Error(`Unknown puzzle family ${family}`);
-  return entry.label;
+  return entry;
 }
+
+/** A family's player-facing name. */
+export const familyLabel = (family: PuzzleFamily): string => familyEntry(family).label;
+
+/** Every word a search finds a family's puzzles by. */
+export const familyWords = (family: PuzzleFamily): readonly string[] => {
+  const { label, also } = familyEntry(family);
+  return [label, also];
+};

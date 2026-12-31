@@ -164,10 +164,17 @@ A game's directory holds three files, and no other:
 **It is registered by being there.** `npm run describe` writes the game's
 registration and catalog entry from `catalog:`, and a dev server does it on
 save. A registered game is visible to every player at once, and every
-cross-game guard reads it. Its family is one of `puzzleFamilies`, which a
-player browses by: choose the one whose other members a player of the new
-game would most want to try next. A new family needs a second member
+cross-game guard reads it. The family a
+player browses it under is read off `freedom` and `produces`
+([`family.ts`](../src/describe/catalog/family.ts)), so say in `produces` what
+the player makes. A new family needs a second member
 (`catalog-families.test.ts`).
+
+**It is on the home screen's map by being there too**
+([`map.ts`](../src/describe/catalog/map.ts)). Where it gives a capability its
+second game, `npm run describe` names the capability: give it a player's word
+in [`labels.ts`](../src/describe/catalog/labels.ts), or list it there as one
+the map leaves out. A test holds this. Then look at the map in the app.
 
 A board is one of two kinds: a **fill board** (`engine/fill/`), whose player
 sets cells, edges or links toward one answer, and a **planning board**

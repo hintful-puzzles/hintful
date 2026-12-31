@@ -7,7 +7,6 @@ catalog:
   description: Number-merging puzzle
   objective: Merge equal numbers side by side until only one is left.
   collection: own
-  family: moves
   similar: Sumbreak, 2048
 help:
   rules: |-

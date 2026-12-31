@@ -7,7 +7,6 @@ catalog:
   description: Symmetric polyomino puzzle
   objective: Divide the grid into rotationally symmetric regions around dots.
   collection: original
-  family: regions
   similar: Tentai Show, Spiral
 help:
   rules: |-

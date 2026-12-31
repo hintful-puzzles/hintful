@@ -4,6 +4,18 @@ The puzzles differ; the app around them is the same. This page covers what
 every puzzle gets from it: hints that explain, checking your work, saving and
 checkpoints, and playing by touch, mouse or keyboard on any size of screen.
 
+## Finding a puzzle {#finding}
+
+The home screen shows every puzzle as a **Map** or as a **List**; the buttons
+beside the search box choose, and your choice is kept. On the map each color is
+a kind of puzzle, and its name can be pressed to show only that kind. The pale
+cells are what puzzles have in common: press one to see which puzzles have it,
+wherever they are, and press it again to let go. On a narrow screen the map is
+wider than the window, so move it sideways.
+
+The search box finds a puzzle by its name, by other names it goes by, by its
+kind, or by what you do in it.
+
 ## The first time you open a puzzle {#first-open}
 
 The first time you open a puzzle, its rules appear in a card over the board.

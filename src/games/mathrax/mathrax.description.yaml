@@ -6,7 +6,6 @@ catalog:
   description: Latin square puzzle
   objective: Place each number according to the arithmetic clues.
   collection: unreleased
-  family: latin
 help:
   rules: |-
     Fill a square grid with digits from 1 to its size, so that no digit appears twice in a row or column and every clue is satisfied.

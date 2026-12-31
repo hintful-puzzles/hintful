@@ -7,7 +7,6 @@ catalog:
   description: Line-drawing puzzle
   objective: Fill in the grid with horizontal and vertical line segments.
   collection: unreleased
-  family: lines
   similar: Tatebo-Yokobo (タテボーヨコボー)
 help:
   rules: |-

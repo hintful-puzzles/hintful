@@ -7,7 +7,6 @@ catalog:
   description: Thread pulling puzzle
   objective: Pull every thread out of the cloth without a snag.
   collection: own
-  family: moves
 help:
   rules: |-
     Threads are stitched into a cloth, each with a needle at one end. Pull

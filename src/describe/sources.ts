@@ -5,6 +5,9 @@
  */
 
 import type { CatalogRuleset } from "../engine/contract/catalog.ts";
+import { capabilities } from "./capabilities.ts";
+import { familyOf } from "./catalog/family.ts";
+import { layMap, type MappedCard } from "./catalog/map.ts";
 import { compileGame, compileLibrary } from "./compile.ts";
 import { compilePlanning } from "./compile-position.ts";
 import {
@@ -138,6 +141,8 @@ export function checkListing(
       throw new CompileError("catalog: a ruleset, and has rulesets of its own");
     return;
   }
+  // Refused here, where the fault is the file's, if it has no family.
+  familyOf(file);
   const listed = [...all.values()].some((f) => listedUnder(f) === game);
   if (entry.ruleset !== undefined && own.length > 0)
     throw new CompileError("catalog: names its ruleset, and its settings name theirs");
@@ -155,6 +160,8 @@ export function checkListing(
  * every game's entry by id, in id order. It imports nothing but a type, so
  * the config may load it, and none of a game's engine. */
 export const CATALOG = `${GENERATED}/catalog.ts`;
+/** The home screen's map of the cards (`catalog/map.ts`). */
+export const CATALOG_MAP = `${GENERATED}/catalog-map.ts`;
 /** The module that registers every game as it loads. */
 export const GAMES = `${GENERATED}/games.ts`;
 /** Each game's module by id, loaded on demand: the game worker parses only
@@ -173,15 +180,42 @@ function bornOf(games: ReadonlyMap<string, DescriptionFile>) {
       const of = listedUnder(file);
       if (of !== null && !ids.has(of)) return [];
       const rulesets = ownRulesets(file);
-      const stated = rulesets.length === 0 ? entry : { ...entry, rulesets };
+      const stated = {
+        ...entry,
+        ...(of === null ? { family: familyOf(file) } : {}),
+        ...(rulesets.length === 0 ? {} : { rulesets }),
+      };
       return [{ source, id: file.game, entry: stated }];
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
+/** Every card of `games`, with what the games under it name for the engine to
+ * run. */
+export function mappedCards(
+  games: ReadonlyMap<string, DescriptionFile>,
+): readonly MappedCard[] {
+  const born = bornOf(games).map(({ source, id }) => {
+    const file = games.get(source);
+    if (file === undefined) throw new Error(`${source} is not among the games`);
+    return { id, file, card: listedUnder(file) ?? id };
+  });
+  return born
+    .filter(({ id, card }) => id === card)
+    .map(({ id, file }) => ({
+      id,
+      family: familyOf(file),
+      capabilities: new Set(
+        born
+          .filter(({ card }) => card === id)
+          .flatMap((g) => [...capabilities({ ...g.file })]),
+      ),
+    }));
+}
+
 /** The indexes of the collection, by path, from every description under
- * `src/games/` that is a game's (`gameModule`): its catalog, the module that
- * loads every game's, and the loader of each. All are written from one list,
+ * `src/games/` that is a game's (`gameModule`): its catalog and its map, the
+ * module that loads every game's, and the loader of each. All are written from one list,
  * so a game is in all or none. */
 export function indexFiles(
   games: ReadonlyMap<string, DescriptionFile>,
@@ -201,6 +235,10 @@ export function indexFiles(
     [
       CATALOG,
       `${header}import type { Catalog } from "${importPath(CATALOG, "src/engine/contract/catalog.ts")}";\n\nexport const catalog: Catalog = ${JSON.stringify(entries, null, 2)};\n`,
+    ],
+    [
+      CATALOG_MAP,
+      `${header}import type { CatalogMap } from "${importPath(CATALOG_MAP, "src/engine/contract/catalog-map.ts")}";\n\nexport const catalogMap: CatalogMap = ${JSON.stringify(layMap(mappedCards(games)), null, 1)};\n`,
     ],
     [
       GAMES,

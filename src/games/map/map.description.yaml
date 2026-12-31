@@ -6,7 +6,6 @@ catalog:
   description: Map-coloring puzzle
   objective: Color the map so that adjacent regions are never the same color.
   collection: original
-  family: regions
 help:
   rules: |-
     Color the map with four colors, so that no two adjacent regions

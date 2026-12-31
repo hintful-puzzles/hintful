@@ -9,7 +9,6 @@ catalog:
     Draw one line through the numbers in order, or join each pair of like
     numbers, so that the lines fill the grid and never cross.
   collection: own
-  family: lines
   similar: Zip, Numberlink, Arukone, Flow Free®
 help:
   rules: |-

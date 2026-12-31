@@ -190,6 +190,18 @@ footer > * {
   font-size: var(--app-font-size-detail);
   cursor: pointer;
 
+  /* The color of its country on the map. */
+  &::before {
+    content: "";
+    display: inline-block;
+    width: 0.75em;
+    height: 0.75em;
+    margin-inline-end: 0.5em;
+    border-radius: 50%;
+    background-color: var(--family);
+    vertical-align: -0.05em;
+  }
+
   &[aria-pressed="true"] {
     border-color: var(--app-color-link);
     background-color: var(--app-color-link);

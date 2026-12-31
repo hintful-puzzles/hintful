@@ -55,6 +55,17 @@
   /** Links, and the active state of a control. */
   --app-color-link: #1f4e8c;
 
+  /** Each family's, on the home screen's map and beside its chip: a field
+   * that text and icons are read on. */
+  --app-family-latin: #a9cbf6;
+  --app-family-numbers: #98dcd3;
+  --app-family-marking: #f5b9cf;
+  --app-family-lines: #bbdf9f;
+  --app-family-regions: #fbcb98;
+  --app-family-moves: #d3bff5;
+  --app-family-order: #f5b0a3;
+  --app-family-hidden: #c8d0df;
+
   /** The hint's amber, and it is the hint's alone.
    *
    * There is no saturated accent fill for the Hint control: a filled hint
@@ -131,6 +142,15 @@
   /* The one color that cannot survive the scheme flip as-is: the navy has to
    * brighten to stay a legible link (design.md §3). */
   --app-color-link: #6eb3ff;
+
+  --app-family-latin: #24456e;
+  --app-family-numbers: #1d544e;
+  --app-family-marking: #6b2f48;
+  --app-family-lines: #3b5a24;
+  --app-family-regions: #6b4419;
+  --app-family-moves: #4c3777;
+  --app-family-order: #6f3429;
+  --app-family-hidden: #3f4858;
 
   --app-color-hint-surface: #2f2718;
   --app-color-hint-border: #5b4a22;

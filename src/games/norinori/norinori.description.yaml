@@ -9,7 +9,6 @@ catalog:
     Shade two squares in every region so that the shaded squares form dominoes
     that never touch along a side.
   collection: own
-  family: shading
 help:
   rules: |-
     You have a grid of squares divided into regions by heavy lines. Shade squares so that every region holds exactly two shaded squares, and every shaded square touches exactly one other along a side. The shaded squares therefore come in dominoes, pairs side by side, and no two dominoes touch along a side, though they may touch at a corner. A domino may cross from one region into another.

@@ -1,8 +1,8 @@
 /**
- * The capabilities the map writes on itself, each in a player's words. Not
- * every one: what nearly every game has says nothing of any, and one game's
- * own is listed when that game is chosen. A capability with no label here is
- * still counted and still listed, by its key.
+ * What the home screen's map calls each capability that games share, in a
+ * player's words. One that a single card has yet is not drawn, and needs no
+ * label until a second game takes it up: `npm run describe` then names it, and
+ * it is given a label here or listed in {@link UNLABELED}.
  */
 export const LABELS: Readonly<Record<string, string>> = {
   "deal.divide": "A board cut into parts",
@@ -50,3 +50,82 @@ export const LABELS: Readonly<Record<string, string>> = {
   "space.slots": "Clues seen from the edge",
   "space.tiling": "Any tiling",
 };
+
+/**
+ * The shared capabilities the map leaves out: what most games have, which tells
+ * none apart; what a country already says; and what only whoever writes a
+ * description would know by name.
+ */
+export const UNLABELED: ReadonlySet<string> = new Set([
+  "deal.arrange",
+  "deal.hide",
+  "deal.keep",
+  "deal.never",
+  "deal.oneIn",
+  "deal.oneKind",
+  "deal.sample",
+  "deal.sample.build",
+  "deal.sample.first",
+  "deal.sample.mend",
+  "deal.sample.pinned",
+  "deal.sample.rest",
+  "deal.sample.search",
+  "deal.sample.uniform",
+  "deal.shuffle",
+  "deal.sprinkle",
+  "deal.stripFrom",
+  "deal.unreached",
+  "freedom: fill",
+  "freedom: query",
+  "freedom: transition",
+  "paint: block",
+  "paint: clear",
+  "paint: cross",
+  "paint: line",
+  "paint: wall",
+  "play.blank",
+  "play.boardNames",
+  "play.boardSkips",
+  "play.boardTiers",
+  "play.boards",
+  "play.bounds",
+  "play.click",
+  "play.dealt",
+  "play.default",
+  "play.defaultTier",
+  "play.draw",
+  "play.draw: mover",
+  "play.draw: tubes",
+  "play.erase",
+  "play.gestures",
+  "play.hintMarks",
+  "play.labels",
+  "play.left",
+  "play.noMistakes",
+  "play.noTranspose",
+  "play.numbers",
+  "play.plain",
+  "play.primary",
+  "play.secondary",
+  "play.status",
+  "play.uncounted",
+  "play.values",
+  "play.variants",
+  "play.walls",
+  "play.weighs",
+  "play.wrap",
+  "produces: code",
+  "produces: latin",
+  "produces: lines",
+  "produces: numbers",
+  "produces: position",
+  "produces: regions",
+  "produces: shading",
+  "produces: tiles in order",
+  "space.edges",
+  "space.grid",
+  "space.grid.h",
+  "space.grid.w",
+  "space.tables",
+  "space.units",
+]);

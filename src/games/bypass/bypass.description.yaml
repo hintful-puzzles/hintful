@@ -7,7 +7,6 @@ catalog:
   description: Loop and shading puzzle
   objective: Shade some squares, as the arrows count, and draw one loop through the rest.
   collection: own
-  family: lines
   similar: Yajilin (ヤジリン), Arrow Ring
 help:
   rules: |-

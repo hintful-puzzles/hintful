@@ -1,7 +1,9 @@
 /**
- * The front page: an intro, then the whole catalog as a dense list of
- * `catalog-card` rows, narrowed by a search box, an `All / Favorites /
- * In progress` filter and a row of family chips.
+ * The front page: an intro, then the whole catalog, as a map or as a dense list
+ * of `catalog-card` rows, narrowed by a search box, an `All / Favorites /
+ * In progress` filter and a row of family chips. Which of the two is kept as
+ * the player's; until they choose, a wide window has the map, and one too
+ * narrow to show it whole has the list.
  *
  * **One content axis.** The intro and the list share one column and one left
  * edge; the intro keeps a reading measure by *capping* its width, never by
@@ -18,6 +20,7 @@ import { css, html, unsafeCSS } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { FavoriteChangeEvent } from "../components/catalog-card.ts";
+import type { FamilyPressEvent } from "../components/catalog-map.ts";
 import rawHomeScreenCSS from "../css/home-screen.css?inline";
 import { APP_NAME, APP_TAGLINE } from "../project-identity.ts";
 import {
@@ -34,6 +37,8 @@ import {
   openedFrom,
   setFavoriteCard,
 } from "../store/cards.ts";
+import type { CatalogView } from "../store/db.ts";
+import { settings } from "../store/settings.ts";
 import { cssNative, cssWATweaks } from "../utils/css.ts";
 import { ScrollAnimationController } from "../utils/scroll-animation-controller.ts";
 import { Screen } from "./screen.ts";
@@ -45,6 +50,7 @@ import "@awesome.me/webawesome/dist/components/dropdown/dropdown.js";
 import "@awesome.me/webawesome/dist/components/dropdown-item/dropdown-item.js";
 import "@awesome.me/webawesome/dist/components/icon/icon.js";
 import "../components/catalog-card.ts";
+import "../components/catalog-map.ts";
 import "../components/command-link";
 import "../components/dynamic-content.ts";
 import "../components/puzzle-switcher.ts";
@@ -56,6 +62,11 @@ const FILTERS: { id: CatalogFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "favorites", label: "Favorites" },
   { id: "in-progress", label: "In progress" },
+];
+
+const VIEWS: { id: CatalogView; label: string }[] = [
+  { id: "map", label: "Map" },
+  { id: "list", label: "List" },
 ];
 
 @customElement("home-screen")
@@ -208,6 +219,29 @@ export class HomeScreen extends SignalWatcher(Screen) {
     return searchResults(filtered, this.search);
   }
 
+  private get view(): CatalogView {
+    return settings.catalogView ?? (this.size === "large" ? "map" : "list");
+  }
+
+  private renderViews() {
+    return html`
+      <div part="filters" role="group" aria-label="View">
+        ${VIEWS.map(
+          ({ id, label }) => html`
+            <button
+                part="filter"
+                type="button"
+                aria-pressed=${String(this.view === id)}
+                @click=${() => {
+                  settings.catalogView = id;
+                }}
+            >${label}</button>
+          `,
+        )}
+      </div>
+    `;
+  }
+
   private renderCatalog() {
     const listed = this.listedIds;
     const families = familiesOffered(this.search, this.family);
@@ -237,6 +271,7 @@ export class HomeScreen extends SignalWatcher(Screen) {
               `,
             )}
           </div>
+          ${this.renderViews()}
           ${
             families.length > 0
               ? html`<div part="families" role="group" aria-label="Family">
@@ -245,6 +280,7 @@ export class HomeScreen extends SignalWatcher(Screen) {
                       <button
                           part="family"
                           type="button"
+                          style="--family: var(--app-family-${id})"
                           aria-pressed=${String(this.family === id)}
                           @click=${() => this.toggleFamily(id)}
                       >${label}</button>
@@ -256,18 +292,28 @@ export class HomeScreen extends SignalWatcher(Screen) {
         </div>
 
         ${
-          listed.length > 0
-            ? html`<div part="list">
-                ${repeat(
-                  listed,
-                  (id) => id,
-                  (id) => this.renderCatalogRow(id),
-                )}
-              </div>`
-            : html`<p part="empty">${this.emptyMessage}</p>`
+          listed.length === 0
+            ? html`<p part="empty">${this.emptyMessage}</p>`
+            : this.view === "map"
+              ? this.renderMap(listed)
+              : html`<div part="list">
+                  ${repeat(
+                    listed,
+                    (id) => id,
+                    (id) => this.renderCatalogRow(id),
+                  )}
+                </div>`
         }
       </section>
     `;
+  }
+
+  private renderMap(listed: readonly string[]) {
+    return html`<catalog-map
+        .listed=${listed}
+        .family=${this.family}
+        @family-press=${(e: FamilyPressEvent) => this.toggleFamily(e.detail)}
+      ></catalog-map>`;
   }
 
   /** Why the list is empty, in the words of whichever narrowing emptied it —

@@ -9,6 +9,8 @@ import type {
 import type { ControlsSide, ShapeLayout } from "../puzzle/main/layout.ts";
 
 // Settings shared by all puzzles
+export type CatalogView = "map" | "list";
+
 export interface CommonSettings {
   // App level settings
   allowOfflineUse?: boolean;
@@ -17,6 +19,8 @@ export interface CommonSettings {
 
   // Catalog-level settings
   favoritePuzzles?: PuzzleId[];
+  /** How the home screen shows the catalog, once the player has said. */
+  catalogView?: CatalogView;
 
   // Preferences shared between all puzzles
   puzzlePreferences?: ConfigValues;

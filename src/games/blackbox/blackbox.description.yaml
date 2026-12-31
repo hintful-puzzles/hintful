@@ -6,7 +6,6 @@ catalog:
   description: Ball-finding puzzle
   objective: Find the hidden balls in the box by bouncing laser beams off them.
   collection: original
-  family: hidden
 help:
   rules: |-
     Balls are hidden in the box. Fire lasers in from its edge, and find the

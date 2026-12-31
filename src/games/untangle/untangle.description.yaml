@@ -7,7 +7,6 @@ catalog:
   description: Planar graph layout puzzle
   objective: Reposition the points so that the lines do not cross.
   collection: original
-  family: rearranging
   similar: Planarity
 help:
   rules: |-

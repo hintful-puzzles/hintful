@@ -7,7 +7,6 @@ catalog:
   description: Tangled-bands puzzle
   objective: Work out which lines are the same rubber band, and paint each band in a color of its own.
   collection: own
-  family: lines
 help:
   rules: |-
     Several rubber bands are stretched round pegs, one on top of another, and
@@ -79,7 +78,7 @@ help:
     - for: "c in cells, d in above(c) where |through(d, joined)| = max(e in above(c) of |through(e, joined)|)"
       marks: { outline: { cell: "through(d, joined)" } }
       says: "{outline cell: a band} lies on top of another, and so on top of it everywhere they cross"
-produces: regions
+produces: lines
 sizes:
   # Pegs across and down.
   w: { min: 3, max: 8 }

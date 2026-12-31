@@ -6,7 +6,6 @@ catalog:
   description: Consecutive-number Latin square puzzle
   objective: Complete the latin square so that a bar joins exactly the neighbors one apart.
   collection: original
-  family: latin
 help:
   rules: |-
     Fill in the grid with numbers from 1 to the grid size, so that every

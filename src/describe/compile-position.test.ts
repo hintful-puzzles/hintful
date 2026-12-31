@@ -23,6 +23,7 @@ import { markedOn } from "./position/draw.ts";
 import { rollsOf } from "./position/ids.ts";
 import {
   CATALOG,
+  CATALOG_MAP,
   checkListing,
   compileSource,
   GAME_LOADERS,
@@ -5000,7 +5001,6 @@ describe("the position compiler refuses an ill-formed move", () => {
       description: "A toy",
       objective: "Play.",
       collection: "own",
-      family: "moves",
     });
     const plain = { name: "Plain", rule: "As it is." };
     const listing = { collection: "own", ruleset: { of: "top", ...plain } };
@@ -5014,7 +5014,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       };
     };
 
-    it("differs from one with a card in the catalog's entries and nothing else", () => {
+    it("differs from one with a card in the catalog and its map and nothing else", () => {
       const own = written(born("toy", card("Toy")), born("top", card("Top")));
       const under = written(
         born("toy", listing),
@@ -5023,7 +5023,8 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(under.code).toBe(own.code);
       expect(under.module).toEqual(own.module);
       for (const [path, text] of own.indexes)
-        if (path === CATALOG) expect(under.indexes.get(path)).not.toBe(text);
+        if (path === CATALOG || path === CATALOG_MAP)
+          expect(under.indexes.get(path)).not.toBe(text);
         else expect(under.indexes.get(path)).toBe(text);
       expect(under.indexes.get(CATALOG)).toContain('"of": "top"');
     });
@@ -5072,7 +5073,6 @@ describe("the position compiler refuses an ill-formed move", () => {
         description: "A toy",
         objective: "Play.",
         collection: "toy",
-        family: "toy",
       },
       play: {
         gestures: { flip: { tap: "c", does: "flip it" } },

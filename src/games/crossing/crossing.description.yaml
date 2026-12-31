@@ -7,7 +7,6 @@ catalog:
   description: Number crossword puzzle
   objective: Place each number from the list into the crossword.
   collection: unreleased
-  family: numbers
   similar: Nansuke, Number Skeleton
 help:
   rules: |-

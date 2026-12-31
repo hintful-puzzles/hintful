@@ -25,6 +25,7 @@ import {
 import { basename, dirname } from "node:path";
 import { globSync } from "tinyglobby";
 import { stringify } from "yaml";
+import { unspoken } from "../src/describe/catalog/map.ts";
 import { WARN_GROWTH } from "../src/describe/compile-growth.ts";
 import type { DescriptionFile } from "../src/describe/description.ts";
 import { SourceError, SourceErrors } from "../src/describe/errors.ts";
@@ -40,6 +41,7 @@ import {
   GENERATED,
   gameModule,
   indexFiles,
+  mappedCards,
 } from "../src/describe/sources.ts";
 
 const quiet = process.argv.includes("--quiet");
@@ -145,6 +147,16 @@ for (const [f, file] of sources) {
 // A game whose description has an error is left out of both, as its modules
 // are, so the others still load.
 for (const [to, text] of indexFiles(games)) write("every game", to, text);
+// A game just added has given a capability its second card.
+const unnamed = unspoken(mappedCards(games));
+if (unnamed.length > 0)
+  console.warn(
+    [
+      `${unnamed.length} capabilities are shared by more than one game now, and the home screen's map has no word for them:`,
+      ...unnamed.map((c) => `  ${c}`),
+      "Give each a label in src/describe/catalog/labels.ts, or list it there in UNLABELED.",
+    ].join("\n"),
+  );
 const removed = globSync(`${GENERATED}/**/*.ts`, { cwd: root }).filter(
   (f) => !wanted.has(f),
 );

@@ -12,7 +12,7 @@ import {
   SCANNED_SOURCE_FILES,
 } from "../../engine/testing/enrollment.ts";
 import { cardIds, puzzleFamilies, puzzlesInFamily } from "./catalog.ts";
-import { familiesOffered } from "./catalog-search.ts";
+import { familiesOffered, searchResults } from "./catalog-search.ts";
 
 describe("the family taxonomy", () => {
   it("puts every card in exactly one family, with no family of fewer than two", () => {
@@ -30,6 +30,14 @@ describe("the family taxonomy", () => {
       .map(({ id }) => ({ id, size: puzzlesInFamily(id).length }))
       .filter(({ size }) => size < 2);
     expect(small).toEqual([]);
+  });
+
+  it("finds a family's puzzles by its label, and by what they were called before", () => {
+    const marking = puzzlesInFamily("marking");
+    for (const words of ["marking squares", "shading", "placing objects"])
+      expect(searchResults(cardIds, words)).toEqual(
+        expect.arrayContaining([...marking]),
+      );
   });
 
   it("gives every family a distinct label", () => {

@@ -10,6 +10,7 @@ import {
 } from "../puzzle/main/layout.ts";
 import { liveQuerySignal } from "../utils/signals.ts";
 import {
+  type CatalogView,
   COMMON_SETTINGS_ID,
   type CommonSettings,
   db,
@@ -264,6 +265,9 @@ class Settings {
       this[setCommonSetting]("favoritePuzzles", newFavorites);
     }
   }
+
+  @commonSetting<CatalogView>({ default: null })
+  declare catalogView: CatalogView | null;
 
   @commonSetting({ default: true })
   declare showMouseButtonToggle: boolean;

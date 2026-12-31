@@ -7,7 +7,6 @@ catalog:
   description: Number-removing puzzle
   objective: Shade the right set of duplicate numbers.
   collection: original
-  family: shading
   similar: Hitori (一人)
 help:
   rules: |-

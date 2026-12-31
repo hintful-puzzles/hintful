@@ -6,7 +6,6 @@ catalog:
   description: Toroidal sliding block puzzle
   objective: Slide a row at a time to arrange the tiles into order.
   collection: original
-  family: rearranging
 help:
   rules: |-
     Slide the grid squares around so that the numbers end up in

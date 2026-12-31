@@ -7,7 +7,6 @@ catalog:
   description: Bead-sorting puzzle
   objective: Move runs of beads between strings until every color is finished.
   collection: own
-  family: moves
   similar: Ball Sort, Yukon solitaire
 help:
   rules: |-

@@ -9,7 +9,6 @@ catalog:
     Place stars so that every row, column and region holds the same number and
     no two touch.
   collection: own
-  family: objects
   similar: Queens, Two Not Touch
 help:
   rules: |-

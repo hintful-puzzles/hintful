@@ -7,7 +7,6 @@ catalog:
   description: Mine-finding puzzle
   objective: Find all the mines without treading on any of them.
   collection: original
-  family: hidden
   similar: Minesweeper
 help:
   rules: |-

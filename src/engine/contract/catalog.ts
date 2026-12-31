@@ -11,24 +11,23 @@
  */
 
 /**
- * The families, in the order the home screen offers them: every game is in
- * exactly one (owner, 2026-09-19). The order runs from pure pencil-and-paper
+ * The families, in the order the home screen offers them: every card is in
+ * exactly one, which the compiler reads off the game's description
+ * (`src/describe/catalog/family.ts`). The order runs from pure pencil-and-paper
  * logic toward games of moving pieces and hidden information.
  *
- * A family's `label` is the player's word for it, so it is also a search term:
- * typing "shading" finds the shading puzzles whether or not their objectives
- * say so.
+ * A family's `label` is the player's word for it, so it is also a search term,
+ * and `also` holds other words a player may type for the same games.
  */
 export const puzzleFamilies = [
-  { id: "latin", label: "Latin squares" },
-  { id: "numbers", label: "Numbers & letters" },
-  { id: "objects", label: "Placing objects" },
-  { id: "shading", label: "Shading" },
-  { id: "lines", label: "Lines & paths" },
-  { id: "regions", label: "Regions" },
-  { id: "rearranging", label: "Rearranging" },
-  { id: "moves", label: "Moves & planning" },
-  { id: "hidden", label: "Hidden information" },
+  { id: "latin", label: "Latin squares", also: "" },
+  { id: "numbers", label: "Numbers & letters", also: "" },
+  { id: "marking", label: "Marking squares", also: "shading placing objects" },
+  { id: "lines", label: "Lines & loops", also: "paths" },
+  { id: "regions", label: "Regions", also: "areas" },
+  { id: "moves", label: "Moves & plans", also: "planning" },
+  { id: "order", label: "Sliding into order", also: "rearranging" },
+  { id: "hidden", label: "Hidden answers", also: "hidden information" },
 ] as const;
 
 export type PuzzleFamily = (typeof puzzleFamilies)[number]["id"];
@@ -82,15 +81,10 @@ export interface PuzzleData extends AnyEntry {
   objective: string;
   /**
    * The one family this puzzle belongs to — what a player browses the
-   * collection by ("what else is like this one?"), and what maintenance work
-   * names a corpus by ("the Latin squares").
-   *
-   * **A declaration a mechanism consumes, not a manifest**: the home screen's
-   * family chips, the search box and the quick-switch all read it, and nothing
-   * enrolls a game in a guard from it. Where code can vouch for a family,
-   * `catalog-families.test.ts` holds the tag to the code, so the two cannot
-   * disagree. `description` looks like this field and is not one: it is a
-   * per-game subtitle, nearly unique per game.
+   * collection by ("what else is like this one?"). The compiler writes it, and
+   * no description states it. The home screen's map and chips, the search box
+   * and the quick-switch read it. `description` looks like this field and is
+   * not one: it is a per-game subtitle, nearly unique per game.
    */
   family: PuzzleFamily;
   /** What its own puzzle is called beside the games listed as its rulesets,

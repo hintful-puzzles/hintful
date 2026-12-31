@@ -12,7 +12,7 @@
  */
 import {
   cardData,
-  familyLabel,
+  familyWords,
   otherNames,
   type PuzzleFamily,
   puzzleFamilies,
@@ -24,7 +24,7 @@ function searchHaystack(puzzleId: string): string {
   const data = cardData(puzzleId);
   if (!data) return "";
   const { name, description, objective, family } = data;
-  return [name, ...otherNames(puzzleId), description, familyLabel(family), objective]
+  return [name, ...otherNames(puzzleId), description, ...familyWords(family), objective]
     .join(" ")
     .toLowerCase();
 }

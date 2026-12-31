@@ -7,7 +7,6 @@ catalog:
   description: Shape-dividing puzzle
   objective: Divide the grid into five-square shapes, no two alike side by side.
   collection: own
-  family: regions
 help:
   rules: |-
     Draw walls to divide the board into regions of five squares, joined side

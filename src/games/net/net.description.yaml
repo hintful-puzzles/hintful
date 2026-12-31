@@ -7,7 +7,6 @@ catalog:
   description: Network jigsaw puzzle
   objective: Rotate each tile to reassemble the network.
   collection: original
-  family: rearranging
   similar: FreeNet, NetWalk
 help:
   rules: |-
@@ -96,7 +95,7 @@ help:
     - for: "c in cells, J = set(other(e, c) over e in edges(c) where value(e) = 1) where |J| > 1 and |J| = arms(c)"
       marks: { outline: { square: "{c}" }, stripes: { joined: "J" } }
       says: "the wires of {outline square: a square} meet the wires of {stripes joined: the squares they lead to}"
-produces: regions
+produces: lines
 sizes:
   w: { min: 1, max: 1000 }
   h: { min: 1, max: 1000 }

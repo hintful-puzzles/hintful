@@ -7,7 +7,6 @@ catalog:
   description: Pile picking puzzle
   objective: Pick up every stick or rope from the pile without a snag.
   collection: own
-  family: moves
   ruleset:
     name: Sticks
     rule: The pieces are straight, and you see which lies on top where they cross.

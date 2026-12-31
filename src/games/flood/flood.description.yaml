@@ -7,7 +7,6 @@ catalog:
   description: Flood-filling puzzle
   objective: Turn the grid the same color in as few flood fills as possible.
   collection: original
-  family: moves
 help:
   rules: |-
     Try to get the whole grid to be the same color in as few moves as you

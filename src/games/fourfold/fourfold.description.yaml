@@ -9,7 +9,6 @@ catalog:
     Shade a piece of four squares in every region, all the pieces joined, no
     two of one shape side by side.
   collection: own
-  family: shading
 help:
   rules: |-
     You have a grid of squares divided into regions by heavy lines. In every region, shade four squares joined side by side: the region's piece. A piece has one of four shapes, turned or mirrored any way:

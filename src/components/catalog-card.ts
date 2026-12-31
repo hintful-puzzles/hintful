@@ -11,8 +11,8 @@
 import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { currentColorScheme } from "../color-scheme.ts";
 import { cssWATweaks } from "../utils/css.ts";
+import { puzzleIconUrl } from "./puzzle-icon-url.ts";
 
 // Register components
 import "@awesome.me/webawesome/dist/components/button/button.js";
@@ -61,11 +61,7 @@ export class CatalogCard extends SignalWatcher(LitElement) {
   }
 
   private renderIcon() {
-    // Presence of these PNGs is asserted by src/asset-integrity.test.ts.
-    const icon =
-      currentColorScheme.get() === "dark" ? `${this.puzzleId}-dark` : this.puzzleId;
-    const file = (size: 64 | 128): string =>
-      new URL(`../assets/icons/${icon}-${size}d8.png?no-inline`, import.meta.url).href;
+    const file = (size: 64 | 128): string => puzzleIconUrl(this.puzzleId, size);
     return html`
       <img
           part="icon"

@@ -7,7 +7,6 @@ catalog:
   description: Pattern puzzle
   objective: Fill in the pattern in the grid, given only the lengths of runs of black squares.
   collection: original
-  family: shading
   similar: Nonograms, Picross®
 help:
   rules: |-

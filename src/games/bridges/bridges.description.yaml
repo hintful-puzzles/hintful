@@ -7,7 +7,6 @@ catalog:
   description: Bridge-placing puzzle
   objective: Connect all the islands with a network of bridges.
   collection: original
-  family: lines
   similar: "Hashiwokakero (橋をかけろ)"
 help:
   rules: |-

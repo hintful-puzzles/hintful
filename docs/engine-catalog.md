@@ -287,6 +287,8 @@ returns or refuses. What every game imports from here:
 - `game.ts`: the `Game` contract ([`mechanics.md`](./mechanics.md)).
 - `types.ts`: the shared vocabulary (`Color`, `Point`, `Rect`, config
   descriptions, change notifications).
+- `catalog-map.ts`: the home screen's map as the compiler lays it out
+  (`src/describe/catalog/map.ts`), which the app draws as it is.
 - `catalog.ts`: the shapes of a description's `catalog:` entry, a game's
   own or one that lists it as another's ruleset, and the families.
 - `color-word.ts`: the word a hint says for a color, in each scheme.
