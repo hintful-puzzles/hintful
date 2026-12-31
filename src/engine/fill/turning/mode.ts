@@ -4,6 +4,7 @@ import { newCursor } from "../../input/pointer.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import { hasModeKey } from "../mode-keys.ts";
+import { newNotesMode } from "../note-taking-cell.ts";
 import type { FillDrawState } from "../render.ts";
 import { turnAnimLength, turningRender } from "./draw.ts";
 import { turningHint } from "./hint.ts";
@@ -29,7 +30,7 @@ export const turning: FillMode = {
       prefs: turningPrefs(module.play),
       start(ui, b) {
         withoutDrag(ui);
-        Object.assign(ui, { pencilMode: false, pin: null });
+        ui.notes = newNotesMode(null);
         const view = startView(b.w, b.h);
         turningUi.put(ui, { view, placingSource: false, scroll: null });
         const { source } = view;

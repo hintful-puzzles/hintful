@@ -24,7 +24,7 @@ import type { Edit } from "../edit.ts";
 import { extraSlot, type FillExtra } from "../extra.ts";
 import { dragEnteredNoteTakingCell, tapNoteTakingCell } from "../note-taking-cell.ts";
 import type { Carried } from "../render/carried.ts";
-import { noteTaking, PASS, type TypedAnswer, type TypedPress } from "../typed-extra.ts";
+import { PASS, type TypedAnswer, type TypedPress } from "../typed-extra.ts";
 
 /** What the carry keeps in the `Ui`: what the pointer holds, a cell's value or
  * where it holds none its notes; `null` where it holds nothing. */
@@ -65,20 +65,19 @@ function dropped(
       ...at,
       n: value,
       pencil: false,
-      autoElim: ui.autoPencil ?? false,
+      autoElim: ui.notes?.typing?.autoPencil ?? false,
     };
   return { ...(b.values[c] === 0 ? {} : { set: [c, 0] }), notes: [c, carried] };
 }
 
 /** What a release of `held` makes: its drop, or the tap it was. */
 function released(module: FillModule, press: TypedPress, held: Carried): TypedAnswer {
-  const { b, ui: fillUi, button } = press;
-  const ui = noteTaking(fillUi);
+  const { b, ui, button } = press;
   const notes = module.play?.notes === true;
   const at = press.at();
   if (at === null) return UI_UPDATE;
   const c = at.y * b.w + at.x;
-  const note = notes && (button === RIGHT_RELEASE || ui.pencilMode);
+  const note = notes && (button === RIGHT_RELEASE || ui.notes?.on === true);
   const made = dropped(module, press, held, c, note);
   if (made !== UI_UPDATE) {
     dragEnteredNoteTakingCell(ui, at.x, at.y);

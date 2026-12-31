@@ -24,7 +24,7 @@ import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
 import { applyMove, type FillMove } from "./notes.ts";
 import { numberInput } from "./numbers/numbers.ts";
-import { newFillUi } from "./play.ts";
+import { newFillUi, notesModeOf } from "./play.ts";
 import { fillRender } from "./render.ts";
 import { sampleLatin } from "./sample.ts";
 import { solveBoard } from "./solving.ts";
@@ -131,7 +131,7 @@ describe("the empty square", () => {
   const press = (b: FillBoard, c: number, key: string, notes = false) => {
     const ui = game.newUi(b);
     Object.assign(ui.cursor, { x: c % 5, y: Math.floor(c / 5), visible: true });
-    ui.pencilMode = notes;
+    notesModeOf(ui).on = notes;
     return input.interpretMove(b, ui, ds, pt, key.charCodeAt(0));
   };
   const notesOf = (b: FillBoard, c: number) =>

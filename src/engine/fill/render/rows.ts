@@ -33,7 +33,6 @@ import { ABSENT, ELSEWHERE, IN_PLACE } from "../../solve/describe-runtime/placed
 import { type FillBoard, spaceOf } from "../board.ts";
 import { numbersIn, rowsIn, sizesIn } from "../clues.ts";
 import { boardGlyphs } from "../glyphs.ts";
-import type { FillUi } from "../play.ts";
 import {
   type RowProbe,
   rowLimit,
@@ -41,6 +40,7 @@ import {
   rowRecords,
   writtenRows,
 } from "../probe/row-probe.ts";
+import { rowUi, type WorkingRow } from "../probe/working-row.ts";
 import { recordAt } from "../record-list.ts";
 import type { FillDrawState, FillLook, GridDrawState, GridRender } from "../render.ts";
 import { COL_CELL, COL_GRID, COL_INK } from "./palette.ts";
@@ -165,7 +165,7 @@ interface Shown {
   /** The marks of each written row, where rows are scored by place. */
   readonly marks: readonly (readonly number[])[] | null;
   readonly winRow: number;
-  readonly ui: FillUi;
+  readonly row: WorkingRow;
   readonly flash: Flash;
 }
 
@@ -477,7 +477,7 @@ function redrawGrid(
   const { state: b, ui, flash } = frame;
   const ts = ds.tileSize;
   const limit = rowLimit(rows, b);
-  const inNotes = ui.pencilMode === true;
+  const inNotes = ui.notes?.on ?? false;
   const below: Flash = {
     time: flash.time,
     winning: flash.winning,
@@ -545,13 +545,13 @@ function squareShown(
     kind,
     tone: waves ? s.flash.win(sweepStep(x, placed === undefined ? r : 0)) : 0,
     striped: s.read.has(r),
-    v: kind === WRITTEN ? s.written[r][x] : writing ? (s.ui.entries?.[x] ?? 0) : 0,
+    v: kind === WRITTEN ? s.written[r][x] : writing ? s.row.entries[x] : 0,
     hinted,
     ring: hinted !== 0 && s.ringed.has(x),
-    held: writing && s.ui.holds?.[x] === true,
+    held: writing && s.row.holds[x],
     here: writing && s.cursor === x,
     mark: kind === WRITTEN && s.marks !== null ? s.marks[r][x] : null,
-    refused: writing && s.ui.refused === true,
+    refused: writing && s.row.refused,
   };
 }
 
@@ -673,7 +673,7 @@ function redrawRows(
       paintRowEnd(rx, pen, row, {
         exact: kind === WRITTEN ? numbersIn(records, pegs.exact)[r] : 0,
         total: kind === WRITTEN ? numbersIn(records, pegs.total)[r] : 0,
-        ready: kind === WRITING && ui.ready === true,
+        ready: kind === WRITING && shown.row.ready,
         here: kind === WRITING && shown.cursor === b.w,
         striped: shown.read.has(r),
       });
@@ -691,7 +691,7 @@ function shownOf(
   const written = writtenRows(rows, b);
   // The grid is the row below the last, for the win flash's sweep. The cursor
   // is on it in notes mode alone.
-  const inNotes = ui.pencilMode === true;
+  const inNotes = ui.notes?.on ?? false;
   const records = rowRecords(rows, b);
   return {
     written,
@@ -714,7 +714,7 @@ function shownOf(
     ),
     marks: placed === undefined ? null : rowsIn(records, placed),
     winRow: rowOutcome(rows, b) === "solved" ? written.length - 1 : -1,
-    ui,
+    row: rowUi.of(ui),
     flash,
   };
 }

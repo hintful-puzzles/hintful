@@ -72,7 +72,6 @@ import {
   CURSOR_SELECT,
   CURSOR_SELECT2,
   cursorDelta,
-  type GridCursor,
   hideCursor,
   isCancelKey,
   isCursorMove,
@@ -95,6 +94,8 @@ import {
   sweepTo,
   type TargetVerbs,
 } from "../../input/target-verb.ts";
+import type { FillUi } from "../play.ts";
+import { traceUi } from "./ui.ts";
 
 // --- what an edge holds -----------------------------------------------------
 
@@ -159,15 +160,6 @@ export interface LineDrag {
   /** The lines it replaces, from {@link LineRules.restarts} on its first
    * square, or `null` before its first step. */
   replaces: readonly number[] | null;
-}
-
-/** The `Ui` a line-drawing game holds. */
-export interface LineDrawingUi {
-  cursor: GridCursor;
-  stroke: LineDrag | null;
-  /** Where squares are marked: the square the right button was pressed on and
-   * where, until a drag or its release; `null` or absent where none is. */
-  marking?: { readonly square: number; readonly at: Point } | null;
 }
 
 /** The marks of every edge of `state`. */
@@ -427,11 +419,17 @@ export interface MarkedSquares<S, M> {
 }
 
 /** A line-drawing game's input, as {@link lineDrawing} builds it. */
-export interface LineDrawing<S, U, D, M> {
-  interpretMove(state: S, ui: U, ds: D, p: Point, button: number): M | null | UiUpdate;
+export interface LineDrawing<S, D, M> {
+  interpretMove(
+    state: S,
+    ui: FillUi,
+    ds: D,
+    p: Point,
+    button: number,
+  ): M | null | UiUpdate;
   /** The right button's drag, which crosses every edge it passes. Not a
    * `Game` member, so the game exports it for its test to play. */
-  crossDrag: TargetVerbs<S, U, D, number, M>;
+  crossDrag: TargetVerbs<S, FillUi, D, number, M>;
   /** The clicks that make `changes`, a hint step's edges: the left button
    * on each line, the right on each cross. */
   hintGesture(
@@ -449,15 +447,15 @@ export interface LineDrawing<S, U, D, M> {
 
 /** The input of a game whose player draws lines along the edges of squares:
  * all of it, as the module's header says. */
-export function lineDrawing<S extends Board, U extends LineDrawingUi, D, M>(
+export function lineDrawing<S extends Board, D, M>(
   rules: LineRules<S>,
   input: LineInput<S, D, M>,
-): LineDrawing<S, U, D, M> {
+): LineDrawing<S, D, M> {
   const base: LineBase<S, D, M> = { rules, input };
-  const cx: LineCx<S, U, D, M> = {
+  const cx: LineCx<S, D, M> = {
     ...base,
-    crossDrag: crossDragOf<S, U, D, M>(base),
-    squareDrag: squareDragOf<S, U, D, M>(base),
+    crossDrag: crossDragOf<S, D, M>(base),
+    squareDrag: squareDragOf<S, D, M>(base),
   };
   return {
     interpretMove: (state, ui, ds, p, raw) => interpretMove(cx, state, ui, ds, p, raw),
@@ -477,9 +475,9 @@ interface LineBase<S extends Board, D, M> {
 
 /** {@link LineBase} with the right button's drags built from it: over the
  * edges, and in its place over the squares where they are marked. */
-interface LineCx<S extends Board, U, D, M> extends LineBase<S, D, M> {
-  readonly crossDrag: TargetVerbs<S, U, D, number, M>;
-  readonly squareDrag: TargetVerbs<S, U, D, number, M> | null;
+interface LineCx<S extends Board, D, M> extends LineBase<S, D, M> {
+  readonly crossDrag: TargetVerbs<S, FillUi, D, number, M>;
+  readonly squareDrag: TargetVerbs<S, FillUi, D, number, M> | null;
 }
 
 const edgesOf = (state: Board) => squareEdges(state.w, state.h);
@@ -609,12 +607,12 @@ function nearMiddle<S extends Board, D, M>(
 }
 
 /** The right button's drag over the squares, where they are marked. */
-function squareDragOf<S extends Board, U extends LineDrawingUi, D, M>(
+function squareDragOf<S extends Board, D, M>(
   cx: LineBase<S, D, M>,
-): TargetVerbs<S, U, D, number, M> | null {
+): TargetVerbs<S, FillUi, D, number, M> | null {
   const { squares, layout } = cx.input;
   if (squares === undefined) return null;
-  return dragMarkVerbs<S, U, D, number, M>({
+  return dragMarkVerbs<S, FillUi, D, number, M>({
     noun: "square",
     button: "secondary",
     target: (state, ds, p) => {
@@ -631,11 +629,11 @@ function squareDragOf<S extends Board, U extends LineDrawingUi, D, M>(
 }
 
 /** The right button's drag, which crosses every edge it passes. */
-function crossDragOf<S extends Board, U extends LineDrawingUi, D, M>(
+function crossDragOf<S extends Board, D, M>(
   cx: LineBase<S, D, M>,
-): TargetVerbs<S, U, D, number, M> {
+): TargetVerbs<S, FillUi, D, number, M> {
   const { rules, input } = cx;
-  return dragMarkVerbs<S, U, D, number, M>({
+  return dragMarkVerbs<S, FillUi, D, number, M>({
     noun: "edge",
     button: "secondary",
     target: (state, ds, p) => aimedEdge(cx, state, ds, p),
@@ -651,9 +649,9 @@ function crossDragOf<S extends Board, U extends LineDrawingUi, D, M>(
 
 /** The edge beside the cursor's square in the direction an arrow points,
  * or `null` past the board's side. */
-function edgeFromCursor<S extends Board, U extends LineDrawingUi>(
+function edgeFromCursor<S extends Board>(
   state: S,
-  ui: U,
+  ui: FillUi,
   button: number,
 ): number | null {
   const d = cursorDelta(button);
@@ -665,22 +663,23 @@ function edgeFromCursor<S extends Board, U extends LineDrawingUi>(
 
 /** A press, drag or release of either button: a left drag draws a line
  * through the squares it crosses, a right one sweeps crosses. */
-function pointerMove<S extends Board, U extends LineDrawingUi, D, M>(
-  cx: LineCx<S, U, D, M>,
+function pointerMove<S extends Board, D, M>(
+  cx: LineCx<S, D, M>,
   state: S,
-  ui: U,
+  ui: FillUi,
   ds: D,
   p: Point,
   button: number,
 ): M | null | UiUpdate {
+  const kept = traceUi.of(ui);
   if (button === LEFT_BUTTON || button === LEFT_DRAG || button === LEFT_RELEASE)
     return leftMove(cx, state, ui, ds, p, button);
   if (button === RIGHT_BUTTON) {
     hideCursor(ui.cursor);
-    ui.stroke = null;
+    kept.stroke = null;
     if (cx.squareDrag !== null) {
       const square = squareAt(edgesOf(state), cx.input.layout(ds, state), p);
-      ui.marking = square < 0 ? null : { square, at: p };
+      kept.marking = square < 0 ? null : { square, at: p };
       return UI_UPDATE;
     }
     const e = aimedEdge(cx, state, ds, p);
@@ -702,15 +701,16 @@ function pointerMove<S extends Board, U extends LineDrawingUi, D, M>(
 
 /** The right button let go where squares are marked: a click, of the square or
  * of the edge it was pressed close to, unless it was dragged. */
-function markClick<S extends Board, U extends LineDrawingUi, D, M>(
+function markClick<S extends Board, D, M>(
   cx: LineBase<S, D, M>,
   state: S,
-  ui: U,
+  ui: FillUi,
   ds: D,
 ): M | UiUpdate {
+  const kept = traceUi.of(ui);
   endSweep(ui);
-  const marking = ui.marking ?? null;
-  ui.marking = null;
+  const marking = kept.marking;
+  kept.marking = null;
   if (marking === null) return UI_UPDATE;
   const { square, at } = marking;
   if (nearMiddle(cx, state, ds, at, square))
@@ -721,15 +721,16 @@ function markClick<S extends Board, U extends LineDrawingUi, D, M>(
 
 /** The right button dragged to `p` where squares are marked. It is a drag once
  * it is well into another square than the one pressed. */
-function markTo<S extends Board, U extends LineDrawingUi, D, M>(
+function markTo<S extends Board, D, M>(
   cx: LineBase<S, D, M>,
-  squareDrag: TargetVerbs<S, U, D, number, M>,
+  squareDrag: TargetVerbs<S, FillUi, D, number, M>,
   state: S,
-  ui: U,
+  ui: FillUi,
   ds: D,
   p: Point,
 ): M | null | UiUpdate {
-  const marking = ui.marking ?? null;
+  const kept = traceUi.of(ui);
+  const marking = kept.marking;
   if (marking !== null) {
     const g = edgesOf(state);
     const layout = cx.input.layout(ds, state);
@@ -737,7 +738,7 @@ function markTo<S extends Board, U extends LineDrawingUi, D, M>(
     if (to < 0 || to === marking.square) return null;
     if (distance(p, squareCenter(g, layout, to)) > layout.tile * DRAG_REACH)
       return null;
-    ui.marking = null;
+    kept.marking = null;
     // A square the drag passes by has nothing to do first.
     const applied = cx.input.squares?.drag(state, marking.square) == null;
     const press = { button: RIGHT_BUTTON, at: marking.at, applied };
@@ -747,31 +748,32 @@ function markTo<S extends Board, U extends LineDrawingUi, D, M>(
 }
 
 /** A press, drag or release of the left button, which draws a line. */
-function leftMove<S extends Board, U extends LineDrawingUi, D, M>(
+function leftMove<S extends Board, D, M>(
   cx: LineBase<S, D, M>,
   state: S,
-  ui: U,
+  ui: FillUi,
   ds: D,
   p: Point,
   button: number,
 ): M | null | UiUpdate {
+  const kept = traceUi.of(ui);
   const { rules } = cx;
   const squareAtP = () => squareAt(edgesOf(state), cx.input.layout(ds, state), p);
   if (button === LEFT_BUTTON) {
     hideCursor(ui.cursor);
     const i = squareAtP();
-    ui.stroke = i < 0 ? null : { cells: [i], keyboard: false, at: p, replaces: null };
+    kept.stroke = i < 0 ? null : { cells: [i], keyboard: false, at: p, replaces: null };
     return UI_UPDATE;
   }
   if (button === LEFT_DRAG) {
-    if (!ui.stroke || ui.stroke.keyboard) return null;
+    if (!kept.stroke || kept.stroke.keyboard) return null;
     const i = squareAtP();
-    if (i >= 0) extendDrag(rules, state, ui.stroke, i);
+    if (i >= 0) extendDrag(rules, state, kept.stroke, i);
     return UI_UPDATE;
   }
-  const drag = ui.stroke;
+  const drag = kept.stroke;
   if (!drag || drag.keyboard) return null;
-  ui.stroke = null;
+  kept.stroke = null;
   if (drag.cells.length > 1)
     return moveOf(cx, state, dragPreview(rules, state, drag)) ?? UI_UPDATE;
   if (cx.input.squares !== undefined)
@@ -784,13 +786,14 @@ function leftMove<S extends Board, U extends LineDrawingUi, D, M>(
 
 /** An arrow key: a plain one moves the cursor, extending a keyboard line
  * that is being drawn, and a modified one marks the edge it points at. */
-function arrowMove<S extends Board, U extends LineDrawingUi, D, M>(
+function arrowMove<S extends Board, D, M>(
   cx: LineBase<S, D, M>,
   state: S,
-  ui: U,
+  ui: FillUi,
   button: number,
   rawButton: number,
 ): M | null | UiUpdate {
+  const kept = traceUi.of(ui);
   // A modified arrow marks an edge, which is too much to do to a player
   // who cannot yet see where the cursor is, so that one only reveals.
   if (rawButton & (MOD_SHFT | MOD_CTRL)) {
@@ -804,37 +807,39 @@ function arrowMove<S extends Board, U extends LineDrawingUi, D, M>(
     return move;
   }
   if (!moveCursor(ui.cursor, button, state.w, state.h)) return null;
-  if (ui.stroke?.keyboard)
-    extendDrag(cx.rules, state, ui.stroke, ui.cursor.y * state.w + ui.cursor.x);
+  if (kept.stroke?.keyboard)
+    extendDrag(cx.rules, state, kept.stroke, ui.cursor.y * state.w + ui.cursor.x);
   return UI_UPDATE;
 }
 
 /** The select key starts a keyboard line at the cursor, or lays the one
  * being drawn. */
-function selectMove<S extends Board, U extends LineDrawingUi, D, M>(
+function selectMove<S extends Board, D, M>(
   cx: LineBase<S, D, M>,
   state: S,
-  ui: U,
+  ui: FillUi,
 ): M | null | UiUpdate {
+  const kept = traceUi.of(ui);
   if (showCursor(ui.cursor)) return UI_UPDATE;
-  if (ui.stroke?.keyboard) {
-    const drag = ui.stroke;
-    ui.stroke = null;
+  if (kept.stroke?.keyboard) {
+    const drag = kept.stroke;
+    kept.stroke = null;
     return moveOf(cx, state, dragPreview(cx.rules, state, drag)) ?? UI_UPDATE;
   }
   const i = ui.cursor.y * state.w + ui.cursor.x;
-  ui.stroke = { cells: [i], keyboard: true, at: null, replaces: null };
+  kept.stroke = { cells: [i], keyboard: true, at: null, replaces: null };
   return UI_UPDATE;
 }
 
-function interpretMove<S extends Board, U extends LineDrawingUi, D, M>(
-  cx: LineCx<S, U, D, M>,
+function interpretMove<S extends Board, D, M>(
+  cx: LineCx<S, D, M>,
   state: S,
-  ui: U,
+  ui: FillUi,
   ds: D,
   p: Point,
   rawButton: number,
 ): M | null | UiUpdate {
+  const kept = traceUi.of(ui);
   const button = stripModifiers(rawButton);
   if (
     button === LEFT_BUTTON ||
@@ -848,14 +853,14 @@ function interpretMove<S extends Board, U extends LineDrawingUi, D, M>(
   if (isCursorMove(button)) return arrowMove(cx, state, ui, button, rawButton);
   if (button === CURSOR_SELECT) return selectMove(cx, state, ui);
   if (button === CURSOR_SELECT2 || isCancelKey(button)) {
-    if (!ui.stroke) {
+    if (!kept.stroke) {
       if (button !== CURSOR_SELECT2 || cx.input.squares === undefined) return null;
       if (showCursor(ui.cursor)) return UI_UPDATE;
       const secondary = (rawButton & (MOD_SHFT | MOD_CTRL)) !== 0;
       const i = ui.cursor.y * state.w + ui.cursor.x;
       return cx.input.squares.click(state, i, secondary);
     }
-    ui.stroke = null;
+    kept.stroke = null;
     return UI_UPDATE;
   }
   return null;

@@ -418,7 +418,7 @@ function drawHalos(
   for (const e of lineRun(g, tilingUi.of(ui).hoverEdge, lined))
     dr.drawLine(...ends(e), COL_CURSOR, halo);
   if (cursorEdge >= 0) dr.drawLine(...ends(cursorEdge), COL_CURSOR, halo);
-  const pin = ui.pencilMode === true ? (ui.pin ?? null) : null;
+  const pin = ui.notes?.on ? ui.notes.pin : null;
   if (pin !== null) dr.drawLine(...ends(pin), COL_PENCIL, halo);
 }
 
@@ -658,7 +658,7 @@ function drawOverNotes(
   });
   drawDots(dr, scene.g, ts, cursor, scene.dot);
   // Drawn each frame: the frame has just painted over it.
-  if (ui.pencilMode === true) {
+  if (ui.notes?.on) {
     const box = pencilIndicatorBox(canvas, ts);
     drawPencilGlyph(dr, box.x, box.y, box.size, COL_PENCIL_BODY, COL_LINE);
   }
@@ -790,7 +790,7 @@ function drawNotePreviews(
   ui: FillUi,
   cursor: DotCursor | null,
 ): void {
-  if (ui.pencilMode === true && cursor !== null) {
+  if (ui.notes?.on && cursor !== null) {
     const angle = cursorCorner(on.sp, cursor);
     if (angle !== null) drawCorner(dr, on, angle, 0, COL_CURSOR);
   }

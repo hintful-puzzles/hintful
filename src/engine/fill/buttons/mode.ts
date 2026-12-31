@@ -1,6 +1,7 @@
 /** A board of buttons, clicked and dragged: the board no other mode claims. */
 
 import { newCursor } from "../../input/pointer.ts";
+import { aimUi } from "../aim-drag.ts";
 import { aimedKind } from "../game-id.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
@@ -36,7 +37,7 @@ export const buttons: FillMode = {
         const { x, y } = firstMiddle(module, b);
         ui.cursor = newCursor(x, y);
         withoutDrag(ui);
-        if (aimedKind(module) !== null) ui.aim = null;
+        if (aimedKind(module) !== null) aimUi.put(ui, { drag: null, rings: true });
       },
       gesture: (b, ui, ds, move, step) =>
         buttonGesture(

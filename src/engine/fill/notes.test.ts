@@ -20,6 +20,7 @@ import { answerOf } from "./answer.ts";
 import type { FillBoard } from "./board.ts";
 import type { CandidateMove } from "./candidates/candidate-hint.ts";
 import { fillGame } from "./game.ts";
+import { newNotesMode } from "./note-taking-cell.ts";
 import { type FillMove, fillMoveOf } from "./notes.ts";
 import { numberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
@@ -77,13 +78,13 @@ describe("a board's notes", () => {
   it("are kept where the description declares them, and nowhere else", () => {
     const b = dealt();
     expect(b.pencil).toEqual(new Int32Array(16));
-    expect(game.newUi(b).pencilMode).toBe(false);
+    expect(game.newUi(b).notes?.on).toBe(false);
     expect(game.markAll).toBeDefined();
     const buttons = fillGame("playing", playing);
     const p = buttons.defaultParams();
     const board = seeded(buttons, p, "playing").state;
     expect(board.pencil).toBeNull();
-    expect("pencilMode" in buttons.newUi(board)).toBe(false);
+    expect(buttons.newUi(board).notes).toBeNull();
     expect(buttons.markAll).toBeUndefined();
   });
 
@@ -138,7 +139,7 @@ describe("a board's notes as the player takes them", () => {
   it("select a cell for notes with a right press, and type a note into it", () => {
     const ui = game.newUi(board);
     expect(input.interpretMove(board, ui, ds, at(a), RIGHT_BUTTON)).toBe(UI_UPDATE);
-    expect([ui.pencilMode, ui.cursor.visible]).toEqual([true, true]);
+    expect([ui.notes?.on, ui.cursor.visible]).toEqual([true, true]);
     expect(input.interpretMove(board, ui, ds, at(a), KEY(2))).toEqual(note(a, 2));
     // A note keeps the highlight, for the next.
     expect(ui.cursor.visible).toBe(true);
@@ -150,7 +151,7 @@ describe("a board's notes as the player takes them", () => {
     expect(input.interpretMove(board, ui, ds, at(a), PENCIL_MODE_BUTTON)).toBe(
       UI_UPDATE,
     );
-    expect(ui.pencilMode).toBe(true);
+    expect(ui.notes?.on).toBe(true);
     expect(input.interpretMove(board, ui, ds, at(a), KEY(4))).toEqual(note(a, 4));
   });
 
@@ -167,7 +168,7 @@ describe("a board's notes as the player takes them", () => {
 
   it("type a value carrying the auto-pencil preference", () => {
     const ui = game.newUi(board);
-    ui.autoPencil = true;
+    ui.notes = newNotesMode({ sticky: true, keepHighlight: true, autoPencil: true });
     input.interpretMove(board, ui, ds, at(a), LEFT_BUTTON);
     expect(input.interpretMove(board, ui, ds, at(a), KEY(3))).toEqual(
       place(a, 3, true),

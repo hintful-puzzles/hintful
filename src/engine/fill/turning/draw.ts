@@ -293,7 +293,7 @@ function tileNotes(tf: TurnFrame, i: number): number {
   if (tf.ringTiles.has(i)) notes |= HINT_RING_TILE;
   if (tf.outlineTiles.has(i)) notes |= HINT_OUTLINE_TILE;
   if (tf.stripedTiles.has(i)) notes |= HINT_STRIPES;
-  if (ui.pencilMode && ui.pin === i) notes |= NOTE_PIN;
+  if (ui.notes?.on && ui.notes.pin === i) notes |= NOTE_PIN;
   return notes;
 }
 
@@ -378,7 +378,7 @@ export function turningRender(module: FillModule): FillRender {
     repaintPencilIndicator(
       dr,
       ds,
-      ui.pencilMode ?? false,
+      ui.notes?.on ?? false,
       pencilIndicatorBox(canvas, ds.tileSize),
       INDICATOR,
     );

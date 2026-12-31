@@ -31,7 +31,6 @@ import type { CandidateMove } from "../candidates/candidate-hint.ts";
 import { glyphsOf, waysOf } from "../glyphs.ts";
 import {
   dragEnteredNoteTakingCell,
-  type NoteTakingUi,
   releaseHighlightAfterEntry,
   tapNoteTakingCell,
 } from "../note-taking-cell.ts";
@@ -65,8 +64,7 @@ export interface PointingInput<D> {
 interface Pointing<D> {
   readonly module: FillModule;
   readonly ways: NonNullable<ReturnType<typeof waysOf>>;
-  readonly cellAt: (b: FillBoard, ds: D, p: Point, ui: NoteTakingUi) => Point | null;
-  readonly noteTaking: (ui: FillUi) => NoteTakingUi;
+  readonly cellAt: (b: FillBoard, ds: D, p: Point, ui: FillUi) => Point | null;
   readonly origin: (tileSize: number, board: FillBoard) => number;
   readonly gap: (tileSize: number) => number;
 }
@@ -102,7 +100,7 @@ function draggedWay<D>(
   const d = ui.drag;
   if (d === undefined || !d.live) return null;
   const c = d.sy * b.w + d.sx;
-  const note = d.secondary || ui.pencilMode === true;
+  const note = d.secondary || ui.notes?.on === true;
   const v =
     note && b.values[c] !== 0 ? 0 : wayValue(at, b, c, [d.ex - d.sx, d.ey - d.sy]);
   return { c, v, note };
@@ -128,7 +126,7 @@ function pointedMove<D>(
     ...at,
     n: v,
     pencil: false,
-    autoElim: ui.autoPencil ?? false,
+    autoElim: ui.notes?.typing?.autoPencil ?? false,
   };
 }
 
@@ -136,14 +134,13 @@ function pointedMove<D>(
 function pointer<D extends { readonly tileSize: number }>(
   ctx: Pointing<D>,
   b: FillBoard,
-  fillUi: FillUi,
+  ui: FillUi,
   { ds, p, button }: { ds: D; p: Point; button: number },
 ): CandidateMove | UiUpdate | null | typeof PASS {
-  const ui = ctx.noteTaking(fillUi);
-  const drag = fillUi.drag;
+  const drag = ui.drag;
   if (drag === undefined) throw new Error("pointing: a Ui with no drag");
   if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
-    fillUi.armed = null;
+    ui.armed = null;
     const at = ctx.cellAt(b, ds, p, ui);
     if (at === null) return PASS;
     // The selection is left alone until the gesture resolves
@@ -158,9 +155,9 @@ function pointer<D extends { readonly tileSize: number }>(
   const pitch = ts + ctx.gap(ts);
   // The square under the pointer, off the board too: its side of the
   // pressed one is all a way reads.
-  const before = draggedWay(ctx, b, fillUi);
+  const before = draggedWay(ctx, b, ui);
   moveDrag(drag, fromCoord(p.x, pitch, o), fromCoord(p.y, pitch, o));
-  const now = draggedWay(ctx, b, fillUi);
+  const now = draggedWay(ctx, b, ui);
   if (now === null || before === null) return null;
   if (isMouseDrag(button)) return now.v === before.v ? null : UI_UPDATE;
   endDrag(drag);
@@ -177,7 +174,7 @@ function pointer<D extends { readonly tileSize: number }>(
     return UI_UPDATE;
   }
   dragEnteredNoteTakingCell(ui, x, y);
-  return pointedMove(ctx, b, fillUi, now);
+  return pointedMove(ctx, b, ui, now);
 }
 
 /** A key typed at cell `c` while a note is armed there: its value as a
@@ -185,75 +182,71 @@ function pointer<D extends { readonly tileSize: number }>(
 function typedNote<D>(
   ctx: Pointing<D>,
   b: FillBoard,
-  fillUi: FillUi,
+  ui: FillUi,
   { c, button }: { c: number; button: number },
 ): CandidateMove | UiUpdate | typeof PASS {
-  const ui = ctx.noteTaking(fillUi);
-  if (ui.pencilMode) return PASS;
+  if (ui.notes?.on) return PASS;
   const v = glyphsOf(ctx.module, b.dealt as Readonly<Record<string, unknown>>).typed(
     button,
   );
   if (v === null || v === 0) return PASS;
   releaseHighlightAfterEntry(ui);
-  return pointedMove(ctx, b, fillUi, { c, v, note: true });
+  return pointedMove(ctx, b, ui, { c, v, note: true });
 }
 
 /** A key, at the cursor's cell. */
 function keyed<D>(
   ctx: Pointing<D>,
   b: FillBoard,
-  fillUi: FillUi,
+  ui: FillUi,
   button: number,
 ): CandidateMove | UiUpdate | null | typeof PASS {
-  const ui = ctx.noteTaking(fillUi);
   const c = ui.cursor.y * b.w + ui.cursor.x;
   const open = b.fixed[c] === 0;
-  const armed = fillUi.armed ?? null;
+  const armed = ui.armed ?? null;
   if (button === CURSOR_SELECT) {
     if (!open) return null;
     ui.cursor.visible = true;
     ui.cursorFromKeyboard = true;
-    fillUi.armed = armed === "value" ? null : "value";
+    ui.armed = armed === "value" ? null : "value";
     return UI_UPDATE;
   }
   if (button === CURSOR_SELECT2) {
     if (armed === "value") {
-      fillUi.armed = null;
-      return open ? pointedMove(ctx, b, fillUi, { c, v: 0, note: false }) : UI_UPDATE;
+      ui.armed = null;
+      return open ? pointedMove(ctx, b, ui, { c, v: 0, note: false }) : UI_UPDATE;
     }
     if (!open || b.values[c] !== 0) return null;
     ui.cursor.visible = true;
     ui.cursorFromKeyboard = true;
-    fillUi.armed = armed === "note" ? null : "note";
+    ui.armed = armed === "note" ? null : "note";
     return UI_UPDATE;
   }
   if (armed === null) return PASS;
   // An armed selection takes the next arrow key as it was armed; a value's
   // key is typed as ever, a note where a note was armed.
   const way = ARROW_WAYS.get(button);
-  fillUi.armed = null;
+  ui.armed = null;
   if (way === undefined)
-    return armed === "note" ? typedNote(ctx, b, fillUi, { c, button }) : PASS;
+    return armed === "note" ? typedNote(ctx, b, ui, { c, button }) : PASS;
   const v = open ? wayValue(ctx, b, c, way) : 0;
   return v === 0
     ? UI_UPDATE
-    : pointedMove(ctx, b, fillUi, { c, v, note: armed === "note" });
+    : pointedMove(ctx, b, ui, { c, v, note: armed === "note" });
 }
 
 /** The input of `module`'s board where every piece points, `null` on any
- * other: `cellAt` the cell a press lands on, `noteTaking` the note-taking
- * cell's view of the Ui, the board drawn `origin` in, `gap` between
+ * other: `cellAt` the cell a press lands on, the board drawn `origin` in, `gap` between
  * squares. */
 export function pointingInput<D extends { readonly tileSize: number }>(
   module: FillModule,
-  cellAt: (b: FillBoard, ds: D, p: Point, ui: NoteTakingUi) => Point | null,
-  noteTaking: (ui: FillUi) => NoteTakingUi,
+  cellAt: (b: FillBoard, ds: D, p: Point, ui: FillUi) => Point | null,
   origin: (tileSize: number, board: FillBoard) => number,
   gap: (tileSize: number) => number,
 ): PointingInput<D> | null {
   const ways = waysOf(module);
   if (ways === null) return null;
-  const ctx: Pointing<D> = { module, ways, cellAt, noteTaking, origin, gap };
+  const ctx: Pointing<D> = { module, ways, cellAt, origin, gap };
   return {
     interpret(b, ui, ds, p, button) {
       const pointed =

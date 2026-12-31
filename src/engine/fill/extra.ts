@@ -190,6 +190,9 @@ export interface DrawnExtra {
     readonly wears: "surface" | "piece";
     of(b: FillBoard): readonly WholePiece[];
   };
+  /** Whether the player is drawing a line now, which the board is then drawn
+   * with, as the release would leave it. */
+  stroking?(ui: FillUi): boolean;
   /** Whether the squares are drawn as the dots of a lattice now. */
   latticed?(ui: FillUi): boolean;
   /** The squares highlighted as the cursor's is, beside it. */

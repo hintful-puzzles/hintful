@@ -911,12 +911,14 @@ facts the player cannot record teaches nothing the player can reuse
 - **Decide the notation when the game's deductions first need it**, not when
   its hint is found drawing around the gap.
 - **Give a new notation the collection's mode, not a mode of its own**:
-  `ui.pencilMode` and the Marks key ("Pencil marks: the full note-taking
-  UX"), whatever the marks look like.
+  `ui.notes` and the Marks key ("Pencil marks: the full note-taking
+  UX"), whatever the marks look like. The mode and what goes with it are one
+  part of the `Ui`, `null` on a board that has none (`NotesMode`): code that
+  only a board with a mode runs asks for it by `notesModeOf`, which throws.
 
 Exemplar: Loopy's corner and pair notes, which are state and moves beside
 the lines (a board's `corners` and `pairs`), entered through
-`ui.pencilMode` by tap, drag and keyboard
+`ui.notes` by tap, drag and keyboard
 ([`fill/tiling/notes.ts`](../src/engine/fill/tiling/notes.ts)); its hint places them
 before it cites them.
 
@@ -1002,7 +1004,7 @@ does".
   a game that layers something on the selection hangs it off the result.
   `releaseHighlightAfterEntry` and `noOpEntryResult` are the rules for what
   a symbol entry does to the highlight; decoding the keystroke and the no-op
-  predicate stay the game's. A game with `ui.pencilMode` and
+  predicate stay the game's. A game with `ui.notes` and
   `ui.cursorFromKeyboard` that calls neither `pressNoteTakingCell` nor
   `tapNoteTakingCell` fails `note-taking-cell.test.ts`.
 - **Where a press starts a drag, the press changes nothing about the
@@ -1021,7 +1023,7 @@ does".
   member that does not fails `note-taking-cell-render.test.ts`.
 - **Do not list the Marks key**; the midend appends it
   ([`input.md`](./input.md) § "The on-screen keypad").
-- **Sticky pencil mode is a `pencilSticky` boolean on the `Ui`, default
+- **Sticky pencil mode is `sticky` in how the notes are typed (`NoteTyping`), default
   true, offered through `prefs`.** The shared arm does the rest
   (`engine-notes`, "The sticky pencil toggle is a mode switch, not a
   selection").

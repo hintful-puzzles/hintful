@@ -28,7 +28,7 @@ import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";
 import type { Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
-import { NONE_HELD, sitesOf } from "./list-typing.ts";
+import { alongUi, NONE_HELD, sitesOf } from "./list-typing.ts";
 import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 
@@ -221,10 +221,10 @@ describe("a number of the list written whole", () => {
   it("is picked up, and dropped into a run it fits, the square left selected", () => {
     const g = playing();
     expect(g.take(N847)).toBe(UI_UPDATE);
-    expect(g.ui.held).toBe(N847);
+    expect(alongUi.of(g.ui).held).toBe(N847);
     g.tap(8);
     expect(g.moves).toEqual([{ set: [7, 8, 8, 4, 9, 7] }]);
-    expect(g.ui.held).toBe(NONE_HELD);
+    expect(alongUi.of(g.ui).held).toBe(NONE_HELD);
     expect(g.at()).toBe(8);
   });
 
@@ -239,7 +239,7 @@ describe("a number of the list written whole", () => {
     // Square 12's 1 is 813's second digit, down from square 7.
     const g = playing(holding(12, 1));
     g.tap(7);
-    expect(g.ui.way).toBe("row");
+    expect(alongUi.of(g.ui).way).toBe("row");
     g.take(N813);
     expect(g.moves).toEqual([{ set: [7, 8, 17, 3] }]);
   });
@@ -249,22 +249,22 @@ describe("a number of the list written whole", () => {
     g.tap(3);
     g.take(N21);
     expect(g.moves).toEqual([]);
-    expect(g.ui.held).toBe(N21);
+    expect(alongUi.of(g.ui).held).toBe(N21);
   });
 
   it("is put down by a press on it, a value typed, or a press where it cannot go", () => {
     const g = playing();
     g.take(N2591);
     g.take(N2591);
-    expect(g.ui.held).toBe(NONE_HELD);
+    expect(alongUi.of(g.ui).held).toBe(NONE_HELD);
     g.take(N2591);
     g.tap(7);
-    expect(g.ui.held).toBe(NONE_HELD);
+    expect(alongUi.of(g.ui).held).toBe(NONE_HELD);
     expect(g.moves).toEqual([]);
     expect(g.at()).toBe(7);
     g.take(N2591);
     g.type(8);
-    expect(g.ui.held).toBe(NONE_HELD);
+    expect(alongUi.of(g.ui).held).toBe(NONE_HELD);
   });
 
   it("stays held through a press on a wall, a right press and an arrow, and in notes is only held", () => {
@@ -273,13 +273,13 @@ describe("a number of the list written whole", () => {
     g.tap(2);
     g.tap(8, RIGHT_BUTTON);
     g.key(CURSOR_DOWN);
-    expect(g.ui.held).toBe(N2591);
+    expect(alongUi.of(g.ui).held).toBe(N2591);
     const n = playing();
     n.tap(0);
     n.key(PENCIL_MODE_BUTTON);
     n.take(N2591);
     expect(n.moves).toEqual([]);
-    expect(n.ui.held).toBe(N2591);
+    expect(alongUi.of(n.ui).held).toBe(N2591);
   });
 });
 
@@ -425,7 +425,7 @@ describe("a hint's gesture", () => {
       const actions = gesture(empty, ui, ds(), move, step);
       const after = replay(empty, ui, actions);
       expect(Array.from([17, 18, 19], (c) => after.values[c])).toEqual([3, 6, 6]);
-      expect(ui.held).toBe(NONE_HELD);
+      expect(alongUi.of(ui).held).toBe(NONE_HELD);
     }
   });
 });
@@ -518,7 +518,7 @@ describe("the list as a reference aid", () => {
     expect(aid.model(h.board(), h.ui).selected).toBe(String(N813));
     expect(aid.watches(h.ui)).toContain(`|${N813}`);
     expect(aid.select(h.board(), h.ui, null)).toBe(UI_UPDATE);
-    expect(h.ui.held).toBe(NONE_HELD);
+    expect(alongUi.of(h.ui).held).toBe(NONE_HELD);
     expect(aid.select(h.board(), h.ui, null)).toBeNull();
     expect(aid.select(h.board(), h.ui, "99")).toBeNull();
   });

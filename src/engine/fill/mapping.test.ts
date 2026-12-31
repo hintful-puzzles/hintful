@@ -52,7 +52,7 @@ import { encodeDesc } from "./desc.ts";
 import { carryUi } from "./extras/carry.ts";
 import { fillGame } from "./game.ts";
 import { type PartsUi, partsUi } from "./parts/ui.ts";
-import { newFillUi } from "./play.ts";
+import { newFillUi, notesModeOf } from "./play.ts";
 import { BOTTOM, LEFT, partsGeometry, RIGHT, TOP } from "./render/parts-geometry.ts";
 import { solveBoard } from "./solving.ts";
 
@@ -748,7 +748,10 @@ describe("a board of parts drawn over its squares", () => {
     const first = 12;
     const x0 = origin + (first % 5) * TS;
     const y0 = origin + Math.floor(first / 5) * TS;
-    const corner = draw(b, [], { ...ui, pencilMode: true })[first].filter(
+    const corner = draw(b, [], {
+      ...ui,
+      notes: { ...notesModeOf(ui), on: true },
+    })[first].filter(
       (op) =>
         op.op === "polygon" &&
         op.fillRgb === cursor &&
@@ -833,7 +836,7 @@ describe("a board of parts drawn over its squares", () => {
     const v = b.values[5];
     const note = { type: "set", x: 0, y: 0, n: v, pencil: true };
     expect(drag(b, ui, ds, inRegion(b, 5), inRegion(b, 0), "right")).toEqual(note);
-    ui.pencilMode = true;
+    notesModeOf(ui).on = true;
     expect(drag(b, ui, ds, inRegion(b, 5), inRegion(b, 0))).toEqual(note);
     // A colored region takes no note.
     expect(drag(colored(b, 0, 1), ui, ds, inRegion(b, 5), inRegion(b, 0))).toBe(

@@ -16,15 +16,13 @@ import {
   stripModifiers,
 } from "../input/pointer.ts";
 import type { EdgePainterName } from "../render/pieces/edge.ts";
-import type { AimDrag } from "./aim-drag.ts";
 import type { CandidateReading } from "./candidates/candidate-hint.ts";
 import type { LampsSays } from "./lamps/hint.ts";
-import type { Way } from "./list-typing.ts";
+import type { NotesMode } from "./note-taking-cell.ts";
 import type { SelectShape } from "./select.ts";
 import type { SequencePlay } from "./sequence/hint.ts";
 import type { ClickCycles } from "./square-click.ts";
 import type { TilingReasoning } from "./tiling/reasons.ts";
-import type { LineDrag } from "./trace/line-drawing.ts";
 
 /** A value the player places: what its verb does, as the Controls paragraph
  * completes "Click a square to …", the key or keys that place it, a letter
@@ -480,15 +478,6 @@ export interface FillPlay {
  * alone keeps is in the mode's slot (`slot.ts`). */
 export interface FillUi {
   cursor: GridCursor;
-  /** On a board whose lines are drawn (`FillPlay.trace`), the line being
-   * drawn, `null` where none is. */
-  stroke?: LineDrag | null;
-  /** On a board whose arrows aim at clues at centers (`aim-drag.ts`), the
-   * drag under way, `null` where none is. */
-  aim?: AimDrag | null;
-  /** On such a board, whether the player has the rings shown
-   * (`FillPlay.links.rings`): unset is on. */
-  aimRings?: boolean;
   /** On a board with a reference aid that lights squares ({@link panelLights}),
    * the item picked, by its key in the panel; `null`
    * where none is. */
@@ -496,14 +485,6 @@ export interface FillUi {
   /** On a board with a probed clue kind (`probe.ts`), the slot the pointer
    * holds, whose clue is lit until its release. */
   lit?: number;
-  /** On a board probed by rows, the row being written, a value a square and
-   * 0 for none, the squares it holds over, and whether it may be submitted
-   * (`row-input.ts`); `refused`, that it was sent full and refused, until it
-   * is edited. */
-  entries?: number[];
-  holds?: boolean[];
-  ready?: boolean;
-  refused?: boolean;
   /** On a board with a check, how many have been wrong, which Undo does not
    * take back (`input/loss-count.ts`). */
   deaths?: number;
@@ -536,16 +517,10 @@ export interface FillUi {
   /** On a board of numbers (`numbers.ts`, `typedUi`), whether the keyboard
    * moved the note-taking cell's highlight. */
   cursorFromKeyboard?: boolean;
-  /** On a board of numbers that keeps notes alone, the note-taking cell's
-   * mode and preferences, and auto-pencil. Any other board has none, since
-   * the app reads a `Ui` with a pencil mode as one that takes notes. */
-  pencilMode?: boolean;
-  pencilSticky?: boolean;
-  pencilKeepHighlight?: boolean;
-  autoPencil?: boolean;
-  /** On a board whose notes each join two places, the one the keyboard pinned
-   * in notes mode, waiting for its partner; `null` where none is. */
-  pin?: number | null;
+  /** The notes mode, `null` on a board that has none: one that takes no notes,
+   * or takes them with no mode to switch (`features.ts`). The app offers the
+   * Marks key by it (`Game.atHand`). */
+  notes: NotesMode | null;
   /** On a board that keeps notes, how its hint reads a cell with none (the
    * `hint-notes` preference). */
   candidateReading?: CandidateReading;
@@ -565,14 +540,6 @@ export interface FillUi {
    * or Space armed the selection to take from the next arrow key: a value,
    * or a note; `null` where nothing is armed. */
   armed?: "value" | "note" | null;
-  /** On a board typed along its list's sites (`FillPlay.along`): the way a
-   * typed value moves the selection; the record of the list picked up,
-   * `-1` where none is; and the two preferences, moving the selection and
-   * washing the sites through it. */
-  way?: Way;
-  held?: number;
-  advance?: boolean;
-  runWash?: boolean;
 }
 
 export function newFillUi(): FillUi {
@@ -586,7 +553,14 @@ export function newFillUi(): FillUi {
     linkArmed: false,
     washedMarks: true,
     hiddenShown: false,
+    notes: null,
   };
+}
+
+/** The notes mode of a board that has one, for what only such a board runs. */
+export function notesModeOf({ notes }: FillUi): NotesMode {
+  if (notes === null) throw new Error("fill: a Ui with no notes mode");
+  return notes;
 }
 
 /** Whether the board has a reference aid a pick in which lights squares. */

@@ -34,7 +34,7 @@ export const noteKey = (
   ui: FillUi,
 ): number =>
   (b.pencil?.[i] ?? 0) |
-  (selected && (ui.pencilMode === true || ui.armed === "note") ? NOTES_MODE : 0);
+  (selected && (ui.notes?.on || ui.armed === "note") ? NOTES_MODE : 0);
 
 /** The steps across to the side each join names. */
 const ACROSS: ReadonlyMap<number, readonly [number, number]> = new Map([

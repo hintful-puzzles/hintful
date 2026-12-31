@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GamePref } from "../../contract/game.ts";
 import { dealt } from "../../testing/dealt.ts";
 import { REGISTERED_GAMES } from "../../testing/enrollment.ts";
+import { newNotesMode } from "../note-taking-cell.ts";
 import {
   autoPencilPref,
   offersStickyPencil,
@@ -11,34 +12,34 @@ import {
 } from "./pencil-prefs.ts";
 
 describe("the shared pencil preferences", () => {
-  it("drives ui.pencilSticky under upstream's keyword", () => {
-    const pref = stickyPencilPref<{ pencilSticky: boolean }>();
-    expect([pref.kw, pref.type]).toEqual(["sticky-pencil-mode", "boolean"]);
-    const ui = { pencilSticky: false };
-    expect(pref.get(ui)).toBe(false);
-    if (pref.type !== "boolean") throw new Error("boolean pref");
-    pref.set(ui, true);
-    expect(ui.pencilSticky).toBe(true);
-  });
+  const label = "When you place a number, remove it from pencil marks in its block";
+  const cases = [
+    ["sticky-pencil-mode", "sticky", stickyPencilPref()],
+    ["pencil-keep-highlight", "keepHighlight", pencilKeepHighlightPref()],
+    ["auto-pencil", "autoPencil", autoPencilPref(label)],
+  ] as const;
 
-  it("drives ui.pencilKeepHighlight under upstream's keyword", () => {
-    const pref = pencilKeepHighlightPref<{ pencilKeepHighlight: boolean }>();
-    expect([pref.kw, pref.type]).toEqual(["pencil-keep-highlight", "boolean"]);
-    const ui = { pencilKeepHighlight: false };
-    if (pref.type !== "boolean") throw new Error("boolean pref");
-    pref.set(ui, true);
-    expect(ui.pencilKeepHighlight).toBe(true);
-    expect(pref.get(ui)).toBe(true);
+  it.each(cases)(
+    "%s drives its own field alone, under upstream's keyword",
+    (kw, field, pref) => {
+      expect([pref.kw, pref.type]).toEqual([kw, "boolean"]);
+      if (pref.type !== "boolean") throw new Error("boolean pref");
+      const off = { sticky: false, keepHighlight: false, autoPencil: false };
+      const ui = { notes: newNotesMode({ ...off }) };
+      expect(pref.get(ui)).toBe(false);
+      pref.set(ui, true);
+      expect(ui.notes.typing).toEqual({ ...off, [field]: true });
+      expect(pref.get(ui)).toBe(true);
+    },
+  );
+
+  it.each(cases)("%s throws on a board that types no notes", (_kw, _field, pref) => {
+    for (const notes of [null, newNotesMode(null)])
+      expect(() => pref.get({ notes })).toThrow("types no notes");
   });
 
   it("takes auto-pencil's label from the game, since it names that game's regions", () => {
-    const label = "When you place a number, remove it from pencil marks in its block";
-    const pref = autoPencilPref<{ autoPencil: boolean }>(label);
-    expect([pref.kw, pref.name]).toEqual(["auto-pencil", label]);
-    const ui = { autoPencil: false };
-    if (pref.type !== "boolean") throw new Error("boolean pref");
-    pref.set(ui, true);
-    expect(ui.autoPencil).toBe(true);
+    expect(autoPencilPref(label).name).toBe(label);
   });
 });
 
@@ -50,9 +51,8 @@ describe("the shared pencil preferences", () => {
  * divergence would be too. `auto-pencil` is deliberately absent: its sentence
  * names the regions a placement clears, which genuinely differs per game. */
 const SHARED_LABELS: Record<string, string> = {
-  "sticky-pencil-mode": stickyPencilPref<{ pencilSticky: boolean }>().name,
-  "pencil-keep-highlight": pencilKeepHighlightPref<{ pencilKeepHighlight: boolean }>()
-    .name,
+  "sticky-pencil-mode": stickyPencilPref().name,
+  "pencil-keep-highlight": pencilKeepHighlightPref().name,
 };
 
 describe("Every game offering a shared pencil preference uses the shared wording", () => {

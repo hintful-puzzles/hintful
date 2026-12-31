@@ -14,6 +14,7 @@ import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { statusAt } from "../testing/status-at.ts";
 import { fillGame } from "./game.ts";
+import { rowUi } from "./probe/working-row.ts";
 
 const game = fillGame("wording", wording);
 const params = game.decodeParams("4g6");
@@ -120,11 +121,11 @@ describe("typing a row scored by place", () => {
   it("takes letters in turn, and keeps a key the row has no room for", () => {
     const g = play();
     g.press("bolt");
-    expect(g.ui.entries).toEqual([2, 15, 12, 20]);
+    expect(rowUi.of(g.ui).entries).toEqual([2, 15, 12, 20]);
     // A full row takes no more, and the key is still the board's: declined,
     // it would reach the app's shortcuts.
     expect(g.input("n".charCodeAt(0))).not.toBeNull();
-    expect(g.ui.entries).toEqual([2, 15, 12, 20]);
+    expect(rowUi.of(g.ui).entries).toEqual([2, 15, 12, 20]);
   });
 
   it("sends the row on Enter wherever the frame is", () => {
@@ -142,7 +143,7 @@ describe("typing a row scored by place", () => {
     const margin = (game.computeSize(game.decodeParams("4g2"), 32).w - 4 * 36 + 4) / 2;
     g.input(LEFT_BUTTON, { x: margin + 2 * 36 + 16, y: 24 });
     g.press("a");
-    expect(g.ui.entries).toEqual([2, 15, 1, 20]);
+    expect(rowUi.of(g.ui).entries).toEqual([2, 15, 1, 20]);
     g.input(SUBMIT);
     expect((g.board().dealt as wording.Dealt).score.n).toBe(1);
   });

@@ -192,6 +192,25 @@ export function pressTrack(
     : "off";
 }
 
+/** The gesture `marks` makes in notes, the mode switched on before it and off
+ * after where it is off; mark-all needs no mode. */
+function inNotes(
+  ui: NoteTakingUi,
+  marks: (ui: NoteTakingUi) => PointerAction[],
+): PointerAction[] {
+  const { notes } = ui;
+  if (notes === null) throw new Error("cycles: a note on a board that takes none");
+  if (notes.on) return marks(ui);
+  const made = marks({
+    ...ui,
+    cursor: { ...ui.cursor },
+    notes: { ...notes, on: true },
+  });
+  return made.length === 1 && made[0] === markAllPress
+    ? made
+    : [key(PENCIL_MODE_BUTTON), ...made, key(PENCIL_MODE_BUTTON)];
+}
+
 /** The cycles of `module`'s board, `null` where its presses select. */
 export function cyclesInput(module: LadderedFillModule): CyclesInput | null {
   const cycles = module.play?.click;
@@ -199,7 +218,7 @@ export function cyclesInput(module: LadderedFillModule): CyclesInput | null {
   return {
     selectsWith: LEFT_BUTTON,
     press(b, ui, at, button) {
-      if (at === null || ui.pencilMode) return null;
+      if (at === null || ui.notes?.on) return null;
       if (button !== LEFT_BUTTON && button !== RIGHT_BUTTON) return null;
       // The cursor follows the press, hidden, as a board of buttons' click
       // leaves it.
@@ -238,17 +257,13 @@ export function cyclesInput(module: LadderedFillModule): CyclesInput | null {
       const set: number[] = [];
       if (isCandidateMove(move)) {
         if (move.type !== "set" || move.pencil) {
-          if (ui.pencilMode) return marks(ui);
-          const made = marks({ ...ui, cursor: { ...ui.cursor }, pencilMode: true });
-          return made.length === 1 && made[0] === markAllPress
-            ? made
-            : [key(PENCIL_MODE_BUTTON), ...made, key(PENCIL_MODE_BUTTON)];
+          return inNotes(ui, marks);
         }
         set.push(move.y * b.w + move.x, move.n);
       } else if ("type" in move) {
         throw new Error(`no gesture for ${JSON.stringify(move)}`);
       } else set.push(...(move.set ?? []));
-      const out: PointerAction[] = ui.pencilMode ? [key(PENCIL_MODE_BUTTON)] : [];
+      const out: PointerAction[] = ui.notes?.on ? [key(PENCIL_MODE_BUTTON)] : [];
       let now = b;
       for (let i = 0; i < set.length; i += 2) {
         const [at, presses] = fewestPresses(module, cycles, now, set[i], set[i + 1]);
@@ -259,7 +274,7 @@ export function cyclesInput(module: LadderedFillModule): CyclesInput | null {
           });
         }
       }
-      if (ui.pencilMode) out.push(key(PENCIL_MODE_BUTTON));
+      if (ui.notes?.on) out.push(key(PENCIL_MODE_BUTTON));
       return out;
     },
   };

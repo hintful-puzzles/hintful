@@ -10,6 +10,7 @@ import {
   withoutDrag,
 } from "../mode.ts";
 import { hasModeKey } from "../mode-keys.ts";
+import { notesModeOf } from "../play.ts";
 import type { FillDrawState } from "../render.ts";
 import { tilingRender, tilingText } from "./draw.ts";
 import { tilingHint } from "./hint.ts";
@@ -51,7 +52,7 @@ export const tiling: FillMode = {
       changed(ui) {
         // A note's press or pin was aimed on the board that was replaced.
         if (play.tiling?.noted === undefined) return;
-        ui.pin = null;
+        notesModeOf(ui).pin = null;
         tilingUi.of(ui).noteDrag = null;
       },
       gesture: (b, ui, ds, move, step) =>

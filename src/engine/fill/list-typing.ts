@@ -18,6 +18,7 @@ import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import type { Edit } from "./edit.ts";
 import type { FillUi } from "./play.ts";
 import { listRecords } from "./record-list.ts";
+import { modeSlot } from "./slot.ts";
 
 /** The way a site runs, and the selection goes along one. */
 export type Way = "row" | "column";
@@ -37,8 +38,29 @@ export interface Sites {
   readonly column: Int32Array;
 }
 
-/** No record held (`FillUi.held`). */
+/** No record held ({@link alongUi}). */
 export const NONE_HELD = -1;
+
+/** What a board typed along its list's sites (`FillPlay.along`) keeps in the
+ * `Ui`. */
+export const alongUi = modeSlot<{
+  /** The way a typed value moves the selection. */
+  way: Way;
+  /** The record of the list picked up, or {@link NONE_HELD}. */
+  held: number;
+  /** The player's preference that a typed value moves the selection. */
+  advance: boolean;
+  /** The one that washes the sites through the selection. */
+  runWash: boolean;
+}>("along");
+
+/** What it keeps on a board as dealt. */
+export const newAlongUi = () => ({
+  way: "row" as const,
+  held: NONE_HELD,
+  advance: true,
+  runWash: true,
+});
 
 // A board's sites are its clues', and one board is played move after move.
 const sitesBy = new WeakMap<object, Sites>();
@@ -150,7 +172,7 @@ function siteFor(
   read: Int32Array,
   { c, k, ui }: { readonly c: number; readonly k: number; readonly ui: FillUi },
 ): number {
-  const way: Way = ui.way ?? "row";
+  const { way } = alongUi.of(ui);
   const near = siteThrough(s, c, way);
   const far = siteThrough(s, c, way === "row" ? "column" : "row");
   const takes = (at: number) => at >= 0 && fitsAlong(b, s, records, read, at, k);
@@ -195,12 +217,13 @@ export interface AlongInput {
   fits(b: FillBoard, ui: FillUi, k: number): boolean;
 }
 
+/** Whether the cursor is on a cell selected for typing. */
+export const typing = (ui: FillUi): boolean => ui.cursor.visible && !ui.notes?.on;
+
 export function alongInput(module: FillModule, kind: string): AlongInput {
   const recordsOf = (b: FillBoard) => listRecords(b, kind);
   /** The edit dropping record `k` into the site through cell `c` that takes
    * it, `null` where none does or the site holds it already. */
-  /** Whether the cursor is on a cell selected for typing. */
-  const typing = (ui: FillUi): boolean => ui.cursor.visible && ui.pencilMode !== true;
   const drop = (b: FillBoard, ui: FillUi, c: number, k: number): Edit | null => {
     const s = sitesOf(module, b);
     const records = recordsOf(b);
@@ -209,9 +232,10 @@ export function alongInput(module: FillModule, kind: string): AlongInput {
   };
   return {
     press(b, ui, c, repeat) {
-      const held = ui.held ?? NONE_HELD;
+      const kept = alongUi.of(ui);
+      const { held } = kept;
       if (held !== NONE_HELD) {
-        ui.held = NONE_HELD;
+        kept.held = NONE_HELD;
         const edit = drop(b, ui, c, held);
         if (edit !== null) {
           // Typing carries on from where the record landed.
@@ -222,30 +246,31 @@ export function alongInput(module: FillModule, kind: string): AlongInput {
           return edit;
         }
       }
-      if (repeat && ui.pencilMode !== true && crossesAt(sitesOf(module, b), c)) {
-        ui.way = ui.way === "column" ? "row" : "column";
+      if (repeat && !ui.notes?.on && crossesAt(sitesOf(module, b), c)) {
+        kept.way = kept.way === "column" ? "row" : "column";
         ui.cursorFromKeyboard = false;
         return UI_UPDATE;
       }
       return null;
     },
-    snap(b, ui, c, way = ui.way ?? "row") {
-      ui.way = snapWay(sitesOf(module, b), c, way);
+    snap(b, ui, c, way = alongUi.of(ui).way) {
+      alongUi.of(ui).way = snapWay(sitesOf(module, b), c, way);
     },
     next(b, ui, c) {
-      if (ui.advance === false || ui.pencilMode === true) return null;
-      return nextAlong(sitesOf(module, b), c, ui.way ?? "row");
+      const { advance, way } = alongUi.of(ui);
+      if (!advance || ui.notes?.on) return null;
+      return nextAlong(sitesOf(module, b), c, way);
     },
     take(b, ui, k) {
-      const { cursor } = ui;
+      const kept = alongUi.of(ui);
       if (typing(ui)) {
-        const edit = drop(b, ui, cursor.y * b.w + cursor.x, k);
+        const edit = drop(b, ui, ui.cursor.y * b.w + ui.cursor.x, k);
         if (edit !== null) {
-          ui.held = NONE_HELD;
+          kept.held = NONE_HELD;
           return edit;
         }
       }
-      ui.held = ui.held === k ? NONE_HELD : k;
+      kept.held = kept.held === k ? NONE_HELD : k;
       return UI_UPDATE;
     },
     fits(b, ui, k) {

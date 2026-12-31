@@ -21,7 +21,7 @@ import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import type { CandidateFillModule } from "./candidates.ts";
 import type { Edit } from "./edit.ts";
 import { boardGlyphs } from "./glyphs.ts";
-import { type AlongInput, NONE_HELD } from "./list-typing.ts";
+import { type AlongInput, alongUi, NONE_HELD, typing } from "./list-typing.ts";
 import type { FillUi } from "./play.ts";
 import { listRecords, recordTexts } from "./record-list.ts";
 
@@ -33,6 +33,13 @@ export interface PanelWords {
 }
 
 const capitalized = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** What the panel reads of `ui`. */
+function watched(ui: FillUi): string {
+  const { way, held } = alongUi.of(ui);
+  const at = ui.cursor.visible ? `${ui.cursor.x},${ui.cursor.y}` : "";
+  return `${at}|${way}|${ui.notes?.on}|${held}`;
+}
 
 /** The reference aid of the list `kind` of boards of `module`, played by
  * `along`. */
@@ -50,7 +57,6 @@ export function recordPanel(
     })();
   const cell = module.WORDS?.cell ?? "square";
   const { record, site } = words;
-  const typing = (ui: FillUi): boolean => ui.cursor.visible && ui.pencilMode !== true;
 
   function model(b: FillBoard, ui: FillUi): ReferenceModel {
     const sp = spaceOf(module, b);
@@ -77,7 +83,7 @@ export function recordPanel(
       }
       section.items.push({ key: String(k), label: texts[k], status: status(k) });
     });
-    const held = ui.held ?? NONE_HELD;
+    const { held } = alongUi.of(ui);
     return {
       instructions: typing(ui)
         ? `The ${record}s that fit a ${site} through the selected ${cell}. Tap one that fits to write it in.`
@@ -96,12 +102,12 @@ export function recordPanel(
   return {
     title: capitalized(`${record}s`),
     model,
-    watches: (ui) =>
-      `${ui.cursor.visible ? `${ui.cursor.x},${ui.cursor.y}` : ""}|${ui.way}|${ui.pencilMode}|${ui.held}`,
+    watches: watched,
     select(b, ui, key): Edit | UiUpdate | null {
       if (key === null) {
-        if ((ui.held ?? NONE_HELD) === NONE_HELD) return null;
-        ui.held = NONE_HELD;
+        const kept = alongUi.of(ui);
+        if (kept.held === NONE_HELD) return null;
+        kept.held = NONE_HELD;
         return UI_UPDATE;
       }
       const k = Number(key);

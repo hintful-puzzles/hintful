@@ -44,7 +44,7 @@ import { computeActive, offset } from "../../mechanics/wires.ts";
 import { randomNew, randomUpto } from "../../random/index.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
-import type { FillUi } from "../play.ts";
+import { type FillUi, notesModeOf } from "../play.ts";
 import type { FillDrawState } from "../render.ts";
 import { boardMargin, lineThick } from "./tile.ts";
 import {
@@ -375,12 +375,13 @@ function noteInput<Draw extends FillDrawState>(
   p: Point,
   button: number,
 ): Edit | UiUpdate | null {
+  const notes = notesModeOf(ui);
   if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
     const spot = noteSpotAt(b, ds, p, ui);
     if (spot === null) return null;
     const hid = ui.cursor.visible;
     ui.cursor.visible = false;
-    ui.pin = null;
+    notes.pin = null;
     const verb = button === LEFT_BUTTON ? noteVerbs.primary : noteVerbs.secondary;
     const made = verb?.apply(b, spot, ui) ?? null;
     // A drag on over more sides, or more middles, repeats the press.
@@ -394,13 +395,13 @@ function noteInput<Draw extends FillDrawState>(
     return UI_UPDATE;
   }
   const here = index(b, ui.cursor);
-  const pin = ui.pin ?? null;
+  const { pin } = notes;
   const side = pin === null ? -1 : sideBetween(module, b, pin, here);
   if (pin === null || side < 0) {
-    ui.pin = pin === here ? null : here;
+    notes.pin = pin === here ? null : here;
     return UI_UPDATE;
   }
-  ui.pin = null;
+  notes.pin = null;
   return toggled(b, side, button === CURSOR_SELECT ? WIRE : NO_WIRE) ?? UI_UPDATE;
 }
 
@@ -518,15 +519,16 @@ function interpreted<Draw extends FillDrawState>(
   const wraps = scrolls(cx.module, b);
   const selecting = button === CURSOR_SELECT || button === CURSOR_SELECT2;
   const slot = turningUi.of(ui);
+  const notes = notesModeOf(ui);
 
   if (button === PENCIL_MODE_BUTTON) {
-    ui.pencilMode = !ui.pencilMode;
-    ui.pin = null;
+    notes.on = !notes.on;
+    notes.pin = null;
     return UI_UPDATE;
   }
   if (isKey(button, KEY_SOURCE)) {
     slot.placingSource = !slot.placingSource;
-    ui.pin = null;
+    notes.pin = null;
     return UI_UPDATE;
   }
   if (slot.placingSource) {
@@ -539,12 +541,12 @@ function interpreted<Draw extends FillDrawState>(
     slot.scroll = { at: p, origin: slot.view.origin };
     return UI_UPDATE;
   }
-  if (ui.pencilMode && (button === LEFT_BUTTON || button === RIGHT_BUTTON || selecting))
+  if (notes.on && (button === LEFT_BUTTON || button === RIGHT_BUTTON || selecting))
     return noteInput(cx, b, ui, ds, p, button);
-  if (ui.pencilMode && isMouseDrag(button)) return sweepTo(cx.noteVerbs, b, ui, ds, p);
+  if (notes.on && isMouseDrag(button)) return sweepTo(cx.noteVerbs, b, ui, ds, p);
   // Escape lets go of a picked square; the erase keys are not a cancel here.
-  if (isCancelKey(button) && !isEraseKey(button) && (ui.pin ?? null) !== null) {
-    ui.pin = null;
+  if (isCancelKey(button) && !isEraseKey(button) && notes.pin !== null) {
+    notes.pin = null;
     return UI_UPDATE;
   }
 
@@ -593,7 +595,7 @@ function gestureOf<Draw extends FillDrawState>(
   const [halfTurn, lock] = targetVerbs.keyOnly ?? [];
   const at = (i: number) => ({ x: i % b.w, y: Math.floor(i / b.w) });
   const inNotes = (out: PointerAction[]) =>
-    ui.pencilMode ? out : [key(PENCIL_MODE_BUTTON), ...out, key(PENCIL_MODE_BUTTON)];
+    ui.notes?.on ? out : [key(PENCIL_MODE_BUTTON), ...out, key(PENCIL_MODE_BUTTON)];
   let out: PointerAction[];
   if (move.turn !== undefined) {
     const [i, by] = move.turn;
@@ -606,10 +608,10 @@ function gestureOf<Draw extends FillDrawState>(
             [at(i)],
             by === 1 ? "primary" : "secondary",
           );
-    if (ui.pencilMode) out = [key(PENCIL_MODE_BUTTON), ...out, key(PENCIL_MODE_BUTTON)];
+    if (ui.notes?.on) out = [key(PENCIL_MODE_BUTTON), ...out, key(PENCIL_MODE_BUTTON)];
   } else if (move.lock !== undefined) {
     out = routeGesture(targetVerbs, lock, { state: b, ds, ui }, [at(move.lock[0])], {
-      notesOn: ui.pencilMode ?? false,
+      notesOn: ui.notes?.on ?? false,
     });
   } else if (move.set !== undefined) {
     const [e, value] = move.set;

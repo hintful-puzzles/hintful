@@ -17,7 +17,6 @@ import {
 import type { FillBoard } from "../board.ts";
 import type { CyclesInput } from "../cycles.ts";
 import type { Edit } from "../edit.ts";
-import type { NoteTakingUi } from "../note-taking-cell.ts";
 import type { FillMove } from "../notes.ts";
 import type { FillUi } from "../play.ts";
 
@@ -45,7 +44,6 @@ export interface CycleDrag<D> {
 export function cycleDrag<D>(
   cycles: CyclesInput,
   geometry: TargetGeometry<FillBoard, { cursor: GridCursor }, D, Point>,
-  noteTaking: (ui: FillUi) => NoteTakingUi,
 ): CycleDrag<D> {
   const verbs: TargetVerbs<FillBoard, FillUi, D, Point, FillMove> = {
     geometry,
@@ -57,16 +55,16 @@ export function cycleDrag<D>(
     },
     primary: {
       does: "go round its cycle",
-      apply: (b, t, ui) => cycles.press(b, noteTaking(ui), t, LEFT_BUTTON),
+      apply: (b, t, ui) => cycles.press(b, ui, t, LEFT_BUTTON),
     },
     secondary: {
       does: "go round its cycle",
-      apply: (b, t, ui) => cycles.press(b, noteTaking(ui), t, RIGHT_BUTTON),
+      apply: (b, t, ui) => cycles.press(b, ui, t, RIGHT_BUTTON),
     },
   };
   return {
     press(b, ui, at, p, button) {
-      const made = cycles.press(b, noteTaking(ui), at, button);
+      const made = cycles.press(b, ui, at, button);
       if (made !== null && made !== UI_UPDATE && at !== null)
         beginSweep(verbs, b, ui, at, { button, at: p, applied: true });
       return made;

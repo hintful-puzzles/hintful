@@ -33,7 +33,7 @@ import { elementsOf } from "../domain.ts";
 import type { FillParams } from "../game-id.ts";
 import { boardGlyphs, glyphsOf } from "../glyphs.ts";
 import type { FillMove } from "../notes.ts";
-import type { FillUi } from "../play.ts";
+import { type FillUi, notesModeOf } from "../play.ts";
 import type { RowRender } from "../render/rows.ts";
 import type { FillDrawState } from "../render.ts";
 import {
@@ -45,12 +45,10 @@ import {
   writtenRows,
 } from "./row-probe.ts";
 import { rowDictionary } from "./row-words.ts";
-import { enterValue, restCursor, rubOut, type WorkingRow } from "./working-row.ts";
+import { enterValue, restCursor, rowUi, rubOut } from "./working-row.ts";
 
 /** The Submit key's code, which this frontend sends for no physical key. */
 const SUBMIT_BUTTON = 13;
-
-type RowUi = FillUi & WorkingRow & { entries: number[]; holds: boolean[] };
 
 type Reads = (
   b: FillBoard,
@@ -119,11 +117,11 @@ export function rowPlay(
     keyboard: module.play?.numbers?.keyboard === true,
   };
   const listsWords = module.play?.dictionary !== undefined;
-  const changedState = (fillUi: FillUi, old: FillBoard | null, b: FillBoard) =>
-    rowsChanged(cx, fillUi, old, b);
+  const changedState = (ui: FillUi, old: FillBoard | null, b: FillBoard) =>
+    rowsChanged(cx, ui, old, b);
   const uiCodec = rowCodec(cx);
-  const interpretMove: Reads = (b, fillUi, ds, p, raw) =>
-    interpreted(cx, b, fillUi as RowUi, ds, p, raw);
+  const interpretMove: Reads = (b, ui, ds, p, raw) =>
+    interpreted(cx, b, ui, ds, p, raw);
 
   /** The hooks of the game such a board changes, over the typed board's own
    * keypad and `changedState`. */
@@ -134,10 +132,10 @@ export function rowPlay(
     uiCodec,
     ...(listsWords
       ? {
-          reference: rowDictionary(module, rows, (b, fillUi) => {
-            const ui = fillUi as RowUi;
-            ui.ready = readyOn(cx, b)(ui.entries);
-            ui.refused = false;
+          reference: rowDictionary(module, rows, (b, ui) => {
+            const row = rowUi.of(ui);
+            row.ready = readyOn(cx, b)(row.entries);
+            row.refused = false;
             restCursor(ui);
           }),
         }
@@ -152,15 +150,15 @@ export function rowPlay(
   return {
     interpretMove,
     newUi,
-    status: (b: FillBoard, fillUi: FillUi): string => rowStatus(cx, b, fillUi),
+    status: (b: FillBoard, ui: FillUi): string => rowStatus(cx, b, ui),
     hooks,
     gesture: (
       b: FillBoard,
-      fillUi: FillUi,
+      ui: FillUi,
       ds: FillDrawState,
       move: FillMove,
       below: (tapped: FillUi) => readonly PointerAction[],
-    ): readonly PointerAction[] => rowGesture(cx, { b, fillUi, ds }, move, below),
+    ): readonly PointerAction[] => rowGesture(cx, { b, ui, ds }, move, below),
   };
 }
 
@@ -213,39 +211,47 @@ function readyOn(cx: RowCx, b: FillBoard) {
     filledEnough(cx.rows, b, entries) && broken(cx, b, entries).length === 0;
 }
 
-function submit({ rows }: RowCx, b: FillBoard, ui: RowUi): FillMove | null {
-  return ui.ready && rowOutcome(rows, b) === "ongoing"
+function submit({ rows }: RowCx, b: FillBoard, ui: FillUi): FillMove | null {
+  const { ready, entries, holds } = rowUi.of(ui);
+  return ready && rowOutcome(rows, b) === "ongoing"
     ? {
-        row: ui.entries.slice(),
-        kept: ui.holds.flatMap((h, c) => (h ? [c] : [])),
+        row: entries.slice(),
+        kept: holds.flatMap((h, c) => (h ? [c] : [])),
       }
     : null;
 }
 
 /** Whether column `c` is the one the player already chose, in the mode a tap
  * on it would set: tapping it again puts the highlight away. */
-function chosen(ui: RowUi, c: number, notes: boolean): boolean {
+function chosen(ui: FillUi, c: number, notes: boolean): boolean {
   return (
     ui.cursor.visible &&
     !ui.cursorFromKeyboard &&
     ui.cursor.x === c &&
-    (ui.pencilMode === true) === notes
+    (ui.notes?.on ?? false) === notes
   );
 }
 
 /** Submit, from the key or Enter: a full row that may not go is refused where
  * the player is looking, framed until it is edited, while the status line says
  * why, since a key that seemed to do nothing would read as broken. */
-function send(cx: RowCx, b: FillBoard, ui: RowUi): FillMove | null | UiUpdate {
+function send(cx: RowCx, b: FillBoard, ui: FillUi): FillMove | null | UiUpdate {
   const move = submit(cx, b, ui);
-  if (move !== null || ui.refused === true) return move;
-  if (!filledEnough(cx.rows, b, ui.entries)) return null;
-  ui.refused = true;
+  const row = rowUi.of(ui);
+  if (move !== null || row.refused) return move;
+  if (!filledEnough(cx.rows, b, row.entries)) return null;
+  row.refused = true;
   return UI_UPDATE;
 }
 
-function hold(ui: RowUi, c: number): UiUpdate {
-  ui.holds[c] = !ui.holds[c];
+/** Out of notes, on a board that takes any: what is pressed is the row's. */
+function leaveNotes({ notes }: FillUi): void {
+  if (notes !== null) notes.on = false;
+}
+
+function hold(ui: FillUi, c: number): UiUpdate {
+  const { holds } = rowUi.of(ui);
+  holds[c] = !holds[c];
   return UI_UPDATE;
 }
 
@@ -255,7 +261,7 @@ function hold(ui: RowUi, c: number): UiUpdate {
 function pressAt(
   cx: RowCx,
   b: FillBoard,
-  ui: RowUi,
+  ui: FillUi,
   ds: FillDrawState,
   p: Point,
   raw: number,
@@ -274,15 +280,15 @@ function pressAt(
     const away = chosen(ui, x, true);
     Object.assign(ui.cursor, { x, y: 0, visible: !away });
     ui.cursorFromKeyboard = false;
-    ui.pencilMode = true;
+    notesModeOf(ui).on = true;
     return UI_UPDATE;
   }
   if (button === RIGHT_BUTTON && !cx.placed) {
-    ui.pencilMode = false;
+    leaveNotes(ui);
     return hold(ui, press.slot);
   }
   const away = chosen(ui, press.slot, false);
-  ui.pencilMode = false;
+  leaveNotes(ui);
   Object.assign(ui.cursor, { x: press.slot, y: 0, visible: !away });
   ui.cursorFromKeyboard = false;
   return UI_UPDATE;
@@ -293,18 +299,19 @@ function pressAt(
 function selectKey(
   cx: RowCx,
   b: FillBoard,
-  ui: RowUi,
+  ui: FillUi,
   button: number,
 ): FillMove | null | UiUpdate {
   const w = b.w;
+  const { notes } = ui;
   if (button === CURSOR_SELECT) {
     // With no notes to switch, Enter sends wherever the frame is: a player
     // types a word and presses Enter.
-    if (!cx.noted) return send(cx, b, ui);
+    if (notes === null) return send(cx, b, ui);
     // On the button Enter submits; on a square it switches notes.
     if (!ui.cursor.visible) return null;
     if (ui.cursor.x >= w) return send(cx, b, ui);
-    ui.pencilMode = !ui.pencilMode;
+    notes.on = !notes.on;
     return UI_UPDATE;
   }
   // The second select key holds the square framed.
@@ -318,7 +325,7 @@ function selectKey(
 function typeKey(
   cx: RowCx,
   b: FillBoard,
-  ui: RowUi,
+  ui: FillUi,
   ds: FillDrawState,
   p: Point,
   raw: number,
@@ -326,11 +333,12 @@ function typeKey(
   const { module } = cx;
   const button = stripModifiers(raw);
   const w = b.w;
+  const row = rowUi.of(ui);
   if (erases(cx, button)) {
     // A held value was carried over rather than typed, so Backspace walks
     // past it.
-    if (!rubOut(ui, readyOn(cx, b), (c) => !ui.holds[c])) return null;
-    ui.refused = false;
+    if (!rubOut(ui, readyOn(cx, b), (c) => !row.holds[c])) return null;
+    row.refused = false;
     return UI_UPDATE;
   }
   const v = glyphsOf(module, b.dealt as Readonly<Record<string, unknown>>).typed(
@@ -338,12 +346,12 @@ function typeKey(
   );
   if (v === null) return cx.reads(b, ui, ds, p, raw);
   const sp = spaceOf(module, b);
-  const c = ui.cursor.visible && ui.cursor.x < w ? ui.cursor.x : ui.entries.indexOf(0);
+  const c = ui.cursor.visible && ui.cursor.x < w ? ui.cursor.x : row.entries.indexOf(0);
   if (c >= 0 && !mayHold(module, b, sp, elementsOf(module, sp)[c], v)) return null;
   // A full row of tiles takes no more: a value typed past its end is
   // declined rather than written over the last.
   if (c >= 0 && enterValue(ui, v, readyOn(cx, b), cx.placed ? "close" : "stay")) {
-    ui.refused = false;
+    row.refused = false;
     return UI_UPDATE;
   }
   // A keyboard's letter is the board's even where the row has no room for
@@ -355,12 +363,13 @@ function typeKey(
 function interpreted(
   cx: RowCx,
   b: FillBoard,
-  ui: RowUi,
+  ui: FillUi,
   ds: FillDrawState,
   p: Point,
   raw: number,
 ): FillMove | null | UiUpdate {
   const { noted, placed } = cx;
+  const { notes } = ui;
   const button = stripModifiers(raw);
   if (rowOutcome(cx.rows, b) !== "ongoing") {
     // A finished board still takes the keys that only change how it looks.
@@ -373,26 +382,26 @@ function interpreted(
   if (button === LEFT_BUTTON || button === RIGHT_BUTTON)
     return pressAt(cx, b, ui, ds, p, raw);
   if (button === PENCIL_MODE_BUTTON) {
-    if (!noted) return null;
-    ui.pencilMode = !ui.pencilMode;
+    if (notes === null) return null;
+    notes.on = !notes.on;
     // Notes go in a square, and the submit button is not one.
-    if (ui.pencilMode && ui.cursor.x >= w) ui.cursor.x = w - 1;
+    if (notes.on && ui.cursor.x >= w) ui.cursor.x = w - 1;
     return UI_UPDATE;
   }
   if (isCursorMove(button)) {
     ui.cursorFromKeyboard = true;
-    const max = w + (ui.ready && !ui.pencilMode && !placed ? 1 : 0);
+    const max = w + (rowUi.of(ui).ready && !notes?.on && !placed ? 1 : 0);
     return moveCursor(ui.cursor, button, max, 1) ? UI_UPDATE : null;
   }
   if (button === SUBMIT_BUTTON) return send(cx, b, ui);
   if (button === CURSOR_SELECT || button === CURSOR_SELECT2)
     return selectKey(cx, b, ui, button);
-  if (ui.pencilMode) return cx.reads(b, ui, ds, p, raw);
+  if (notes?.on) return cx.reads(b, ui, ds, p, raw);
   return typeKey(cx, b, ui, ds, p, raw);
 }
 
 function newUi(b: FillBoard, ui: FillUi): FillUi {
-  return Object.assign(ui, {
+  return rowUi.start(ui, {
     entries: new Array<number>(b.w).fill(0),
     holds: new Array<boolean>(b.w).fill(false),
     ready: false,
@@ -403,24 +412,19 @@ function newUi(b: FillBoard, ui: FillUi): FillUi {
 /** The row rebuilt from the values held over, whenever the rows written
  * change: a submit, or an undo or redo of one. Only then, so that noting a
  * value leaves the half-written row alone. */
-function rowsChanged(
-  cx: RowCx,
-  fillUi: FillUi,
-  old: FillBoard | null,
-  b: FillBoard,
-): void {
+function rowsChanged(cx: RowCx, ui: FillUi, old: FillBoard | null, b: FillBoard): void {
   const { rows } = cx;
   const written = writtenRows(rows, b);
   if (old !== null && writtenRows(rows, old).length === written.length) return;
-  const ui = fillUi as RowUi;
   const over = rowOutcome(rows, b) !== "ongoing";
   const last = written.at(-1);
+  const row = rowUi.of(ui);
   for (let c = 0; c < b.w; c++) {
-    ui.holds[c] = !over && b.kept.includes(c);
-    ui.entries[c] = ui.holds[c] && last !== undefined ? last[c] : 0;
+    row.holds[c] = !over && b.kept.includes(c);
+    row.entries[c] = row.holds[c] && last !== undefined ? last[c] : 0;
   }
-  ui.ready = readyOn(cx, b)(ui.entries);
-  ui.refused = false;
+  row.ready = readyOn(cx, b)(row.entries);
+  row.refused = false;
   if (over) ui.cursor.visible = false;
   restCursor(ui);
 }
@@ -432,12 +436,12 @@ function rowCodec(
 ): NonNullable<Game<FillParams, FillBoard, FillMove, FillUi>["uiCodec"]> {
   const { module } = cx;
   return {
-    encode: (ui) =>
-      (ui as RowUi).entries
-        .map((v, c) => `${v}${(ui as RowUi).holds[c] ? "_" : ""}`)
-        .join(","),
-    decode(fillUi, encoded, b) {
-      const ui = fillUi as RowUi;
+    encode(ui) {
+      const { entries, holds } = rowUi.of(ui);
+      return entries.map((v, c) => `${v}${holds[c] ? "_" : ""}`).join(",");
+    },
+    decode(ui, encoded, b) {
+      const row = rowUi.of(ui);
       const sp = spaceOf(module, b);
       const fields = encoded.split(",");
       const cells = elementsOf(module, sp);
@@ -445,10 +449,10 @@ function rowCodec(
         const field = fields[c] ?? "";
         const { value } = parseLeadingInt(field, 0);
         // A save is not a trusted input.
-        ui.entries[c] = mayHold(module, b, sp, cells[c], value) ? value : 0;
-        ui.holds[c] = field.endsWith("_");
+        row.entries[c] = mayHold(module, b, sp, cells[c], value) ? value : 0;
+        row.holds[c] = field.endsWith("_");
       }
-      ui.ready = readyOn(cx, b)(ui.entries);
+      row.ready = readyOn(cx, b)(row.entries);
       restCursor(ui);
     },
   };
@@ -456,7 +460,7 @@ function rowCodec(
 
 /** Where the row stands: how the board ended, or which row is being written
  * and why it cannot be submitted. */
-function rowStatus(cx: RowCx, b: FillBoard, fillUi: FillUi): string {
+function rowStatus(cx: RowCx, b: FillBoard, ui: FillUi): string {
   const { module, rows } = cx;
   const [one, many] = rows.called;
   const written = writtenRows(rows, b).length;
@@ -470,11 +474,11 @@ function rowStatus(cx: RowCx, b: FillBoard, fillUi: FillUi): string {
     const answer = Array.from(b.held ?? [], glyphs.draw).join("");
     return `Out of ${many}: the answer was ${answer}.`;
   }
-  const ui = fillUi as RowUi;
   const where = `${one[0].toUpperCase()}${one.slice(1)} ${written + 1} of ${rowLimit(rows, b)}`;
-  if (ui.ready) return `${where}: ready to submit.`;
-  const why = broken(cx, b, ui.entries)
-    .map((v) => refusal(cx, b, ui.entries, v))
+  const { ready, entries } = rowUi.of(ui);
+  if (ready) return `${where}: ready to submit.`;
+  const why = broken(cx, b, entries)
+    .map((v) => refusal(cx, b, entries, v))
     .find((words) => words !== null);
   return why === undefined ? where : `${where}: ${why}`;
 }
@@ -488,9 +492,9 @@ function rowGesture(
   cx: RowCx,
   {
     b,
-    fillUi,
+    ui,
     ds,
-  }: { readonly b: FillBoard; readonly fillUi: FillUi; readonly ds: FillDrawState },
+  }: { readonly b: FillBoard; readonly ui: FillUi; readonly ds: FillDrawState },
   move: FillMove,
   below: (tapped: FillUi) => readonly PointerAction[],
 ): readonly PointerAction[] {
@@ -498,45 +502,46 @@ function rowGesture(
   if (!("row" in move) || move.row === undefined) {
     const down = render.rowBand(b, ds);
     const moved = (p: Point): Point => ({ x: p.x, y: p.y + down });
-    const tapped: FillUi =
-      fillUi.pencilMode === true
-        ? fillUi
-        : {
-            ...fillUi,
-            pencilMode: true,
-            cursor: { ...fillUi.cursor, visible: false },
-          };
+    const notes = notesModeOf(ui);
+    const tapped: FillUi = notes.on
+      ? ui
+      : {
+          ...ui,
+          notes: { ...notes, on: true },
+          cursor: { ...ui.cursor, visible: false },
+        };
     return below(tapped).map((a) => {
       if (a.kind === "key") return a;
       if (a.kind !== "click") throw new Error("row gesture: a drag on the grid");
       return { ...a, at: moved(a.at) };
     });
   }
-  const ui = fillUi as RowUi;
   const { keyCode } = glyphsOf(module, b.dealt as Readonly<Record<string, unknown>>);
   const at = (c: number): Point => render.rowPoint(b, ds, c);
   const out: PointerAction[] = [];
   // Where each press leaves the row, since a tap on the square already
   // chosen would put the highlight away.
-  const row: RowUi = {
+  const { entries, holds } = rowUi.of(ui);
+  const played: FillUi = {
     ...ui,
     cursor: { ...ui.cursor },
-    entries: ui.entries.slice(),
+    notes: ui.notes === null ? null : { ...ui.notes },
   };
+  const row = rowUi.put(played, { ...rowUi.of(ui), entries: entries.slice() });
   for (let c = 0; c < b.w; c++) {
-    if (ui.holds[c] !== (move.kept?.includes(c) === true)) {
+    if (holds[c] !== (move.kept?.includes(c) === true)) {
       out.push(click(at(c), "secondary"));
-      row.pencilMode = false;
+      leaveNotes(played);
     }
     if (row.entries[c] === move.row[c]) continue;
-    if (!chosen(row, c, false)) {
+    if (!chosen(played, c, false)) {
       out.push(click(at(c)));
-      row.pencilMode = false;
-      row.cursorFromKeyboard = false;
-      Object.assign(row.cursor, { x: c, visible: true });
+      leaveNotes(played);
+      played.cursorFromKeyboard = false;
+      Object.assign(played.cursor, { x: c, visible: true });
     }
     out.push(key(keyCode(move.row[c])));
-    enterValue(row, move.row[c], readyOn(cx, b));
+    enterValue(played, move.row[c], readyOn(cx, b));
   }
   out.push(key(SUBMIT_BUTTON));
   return out;

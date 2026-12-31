@@ -3,12 +3,8 @@
  * player reads has **one** source: a preference whose label is copied is a
  * preference whose label drifts.
  *
- * Each is its own factory rather than one options-bag helper, so each carries
- * the precise `Ui` constraint for the field it drives — a game that offers
- * keep-highlight without a `pencilKeepHighlight` field fails to compile rather
- * than silently reading `undefined`. Separate items also drop into any position
- * in a game's `prefs` array (Crossing lists sticky-pencil fourth, after three
- * of its own).
+ * Each is its own factory rather than one options-bag helper, so each drops into
+ * any position in a game's `prefs` array.
  *
  * `auto-pencil`'s label is deliberately **not** shared: it names what the
  * placement clears ("its row and column" in Keen and Unequal, and Towers
@@ -23,26 +19,44 @@
  */
 
 import type { GamePref } from "../../contract/game.ts";
+import type { NotesMode, NoteTyping } from "../note-taking-cell.ts";
 import { type CandidateReading, DEFAULT_CANDIDATE_READING } from "./candidate-hint.ts";
+
+/** The part of a `Ui` that holds the typing of notes. */
+interface Noted {
+  readonly notes: NotesMode | null;
+}
+
+/** The preference for `field` of how notes are typed. Offering one on a board
+ * whose notes are not typed throws, on its first read. */
+function typingPref<Ui extends Noted>(
+  kw: string,
+  name: string,
+  field: keyof NoteTyping,
+): GamePref<Ui> {
+  const typing = ({ notes }: Ui): NoteTyping => {
+    if (notes === null || notes.typing === null)
+      throw new Error(`preference ${kw}: a board that types no notes`);
+    return notes.typing;
+  };
+  return {
+    kw,
+    name,
+    type: "boolean",
+    get: (ui) => typing(ui)[field],
+    set: (ui, v) => {
+      typing(ui)[field] = v;
+    },
+  };
+}
 
 /**
  * Upstream's `auto-pencil`: placing a value clears it from the pencil marks it
  * can no longer be in. `name` is the game's own sentence, because the regions
  * it names differ per game.
  */
-export function autoPencilPref<Ui extends { autoPencil: boolean }>(
-  name: string,
-): GamePref<Ui> {
-  return {
-    kw: "auto-pencil",
-    name,
-    type: "boolean",
-    get: (ui) => ui.autoPencil,
-    set: (ui, v) => {
-      ui.autoPencil = v;
-    },
-  };
-}
+export const autoPencilPref = <Ui extends Noted>(name: string): GamePref<Ui> =>
+  typingPref("auto-pencil", name, "autoPencil");
 
 /** The readings in the order the preference lists them. */
 const READINGS: readonly CandidateReading[] = ["implicit", "populate"];
@@ -53,14 +67,14 @@ const READINGS: readonly CandidateReading[] = ["implicit", "populate"];
  * candidate game shows, since the choice is about the hint and not the game.
  */
 export function candidateReadingPref<
-  Ui extends { candidateReading: CandidateReading },
+  Ui extends { candidateReading?: CandidateReading },
 >(): GamePref<Ui> {
   return {
     kw: "hint-notes",
     name: "Hints pencil in",
     type: "choices",
     choices: ["Only as needed", "Every candidate first"],
-    get: (ui) => READINGS.indexOf(ui.candidateReading),
+    get: (ui) => READINGS.indexOf(ui.candidateReading ?? DEFAULT_CANDIDATE_READING),
     set: (ui, v) => {
       ui.candidateReading = READINGS[v] ?? DEFAULT_CANDIDATE_READING;
     },
@@ -72,17 +86,8 @@ const STICKY_PENCIL_NAME =
   "Right-click toggles a sticky pencil mode (stays on until right-clicked again)";
 
 /** Right-click latches pencil mode instead of applying to one cell. */
-export function stickyPencilPref<Ui extends { pencilSticky: boolean }>(): GamePref<Ui> {
-  return {
-    kw: STICKY_PENCIL_KW,
-    name: STICKY_PENCIL_NAME,
-    type: "boolean",
-    get: (ui) => ui.pencilSticky,
-    set: (ui, v) => {
-      ui.pencilSticky = v;
-    },
-  };
-}
+export const stickyPencilPref = <Ui extends Noted>(): GamePref<Ui> =>
+  typingPref(STICKY_PENCIL_KW, STICKY_PENCIL_NAME, "sticky");
 
 /** Whether `game` offers the sticky pencil preference. */
 export function offersStickyPencil(game: {
@@ -111,16 +116,9 @@ export const STICKY_PENCIL_HELP =
   `your next click, turn off **${STICKY_PENCIL_NAME}** in the preferences.`;
 
 /** Keep the mouse highlight on the cell after a pencil mark changes. */
-export function pencilKeepHighlightPref<
-  Ui extends { pencilKeepHighlight: boolean },
->(): GamePref<Ui> {
-  return {
-    kw: "pencil-keep-highlight",
-    name: "Keep mouse highlight after changing a pencil mark",
-    type: "boolean",
-    get: (ui) => ui.pencilKeepHighlight,
-    set: (ui, v) => {
-      ui.pencilKeepHighlight = v;
-    },
-  };
-}
+export const pencilKeepHighlightPref = <Ui extends Noted>(): GamePref<Ui> =>
+  typingPref(
+    "pencil-keep-highlight",
+    "Keep mouse highlight after changing a pencil mark",
+    "keepHighlight",
+  );

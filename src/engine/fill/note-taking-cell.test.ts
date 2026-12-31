@@ -35,9 +35,11 @@ import "../../generated/games.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import type { Rect } from "../contract/types.ts";
 import {
+  CURSOR_SELECT,
   LEFT_BUTTON,
   LEFT_RELEASE,
   newCursor,
+  PENCIL_MODE_BUTTON,
   RIGHT_BUTTON,
 } from "../input/pointer.ts";
 import {
@@ -57,21 +59,37 @@ import {
   HIGHLIGHT_WIN,
   HIGHLIGHT_WIN_LEAD,
   highlightFill,
+  type NotesMode,
   type NoteTakingUi,
+  type NoteTyping,
+  newNotesMode,
   noOpEntryResult,
   pressNoteTakingCell,
   releaseHighlightAfterEntry,
+  toggleNoteTakingMode,
 } from "./note-taking-cell.ts";
 
 const OPEN: CellEntry = { canEnter: true, canMark: true };
 const GIVEN: CellEntry = { canEnter: false, canMark: false };
 const FILLED: CellEntry = { canEnter: true, canMark: false };
 
-function ui(over: Partial<NoteTakingUi> = {}): NoteTakingUi {
+/** The preferences with every one off but those `on`. */
+const typing = (...on: (keyof NoteTyping)[]): NoteTyping => ({
+  sticky: on.includes("sticky"),
+  keepHighlight: on.includes("keepHighlight"),
+  autoPencil: on.includes("autoPencil"),
+});
+
+const notes = (on: boolean, how: NoteTyping | null = null): NotesMode => ({
+  ...newNotesMode(how),
+  on,
+});
+
+function ui(over: Partial<NoteTakingUi> = {}) {
   return {
     cursor: newCursor(),
-    pencilMode: false,
     cursorFromKeyboard: true,
+    notes: notes(false),
     ...over,
   };
 }
@@ -93,21 +111,20 @@ describe("the left press selects, re-selects for ink, and deselects", () => {
   it("without sticky, pressing a pencil-selected cell re-selects it for ink", () => {
     // Not a deselect: the left button's other job is dropping back to real
     // entry, and there is nothing else to press to get there.
-    const u = ui({ cursor: newCursor(2, 3, true), pencilMode: true });
+    const u = ui({ cursor: newCursor(2, 3, true), notes: notes(true) });
     pressNoteTakingCell(u, LEFT_BUTTON, 2, 3, OPEN);
-    expect(u).toMatchObject({ pencilMode: false });
+    expect(u.notes?.on).toBe(false);
     expect(u.cursor.visible).toBe(true);
   });
 
   it("with sticky, the same press deselects and keeps the mode", () => {
     const u = ui({
       cursor: newCursor(2, 3, true),
-      pencilMode: true,
-      pencilSticky: true,
+      notes: notes(true, typing("sticky")),
     });
     pressNoteTakingCell(u, LEFT_BUTTON, 2, 3, OPEN);
     expect(u.cursor.visible).toBe(false);
-    expect(u.pencilMode).toBe(true);
+    expect(u.notes?.on).toBe(true);
   });
 
   it("moves the highlight onto a given and hides it there", () => {
@@ -124,16 +141,16 @@ describe("the right press is a pencil select, or the sticky mode toggle", () => 
     const u = ui();
     expect(pressNoteTakingCell(u, RIGHT_BUTTON, 4, 4, OPEN)).toBe("moved");
     expect(u.cursor).toMatchObject({ x: 4, y: 4, visible: true });
-    expect(u.pencilMode).toBe(true);
+    expect(u.notes?.on).toBe(true);
     expect(u.cursorFromKeyboard).toBe(false);
   });
 
   it("deselects a repeat press, and leaves pencil mode alone doing it", () => {
     // Standardization 2.
-    const u = ui({ cursor: newCursor(4, 4, true), pencilMode: true });
+    const u = ui({ cursor: newCursor(4, 4, true), notes: notes(true) });
     pressNoteTakingCell(u, RIGHT_BUTTON, 4, 4, OPEN);
     expect(u.cursor.visible).toBe(false);
-    expect(u.pencilMode).toBe(true);
+    expect(u.notes?.on).toBe(true);
   });
 
   it("moves onto a filled cell and hides, since it can take no mark", () => {
@@ -143,31 +160,31 @@ describe("the right press is a pencil select, or the sticky mode toggle", () => 
   });
 
   it("sticky: toggles the mode and follows onto a markable cell", () => {
-    const u = ui({ pencilSticky: true });
+    const u = ui({ notes: notes(false, typing("sticky")) });
     pressNoteTakingCell(u, RIGHT_BUTTON, 1, 1, OPEN);
-    expect(u.pencilMode).toBe(true);
+    expect(u.notes?.on).toBe(true);
     expect(u.cursor).toMatchObject({ x: 1, y: 1, visible: true });
     pressNoteTakingCell(u, RIGHT_BUTTON, 1, 1, OPEN);
-    expect(u.pencilMode).toBe(false);
+    expect(u.notes?.on).toBe(false);
   });
 
   it("sticky: a press on a filled cell toggles the mode and moves nothing", () => {
     // The one arm that deliberately leaves the highlight alone: the sticky
     // button is a mode switch, and making it double as a selection key is the
     // confusion sticky mode exists to remove.
-    const u = ui({ cursor: newCursor(3, 3, true), pencilSticky: true });
+    const u = ui({
+      cursor: newCursor(3, 3, true),
+      notes: notes(false, typing("sticky")),
+    });
     pressNoteTakingCell(u, RIGHT_BUTTON, 6, 2, FILLED);
-    expect(u.pencilMode).toBe(true);
+    expect(u.notes?.on).toBe(true);
     expect(u.cursor).toMatchObject({ x: 3, y: 3, visible: true });
   });
 
-  it("a game that offers no sticky preference behaves as non-sticky", () => {
-    // Group carries no `pencilSticky` at all. Derived from the game's own
-    // declaration, never from an exemption list here.
+  it("a mode with no typing behaves as non-sticky", () => {
     const u = ui();
-    expect(u.pencilSticky).toBeUndefined();
     pressNoteTakingCell(u, RIGHT_BUTTON, 2, 2, OPEN);
-    expect(u.pencilMode).toBe(true);
+    expect(u.notes?.on).toBe(true);
     expect(u.cursor).toMatchObject({ x: 2, y: 2, visible: true });
   });
 });
@@ -180,16 +197,36 @@ describe("a button the mechanic does not own is left alone", () => {
   });
 });
 
+describe("a board that takes no notes", () => {
+  const noNotes = () => ui({ cursor: newCursor(1, 2, true), notes: null });
+
+  it("leaves the right press and both mode keys to the game", () => {
+    const u = noNotes();
+    expect(pressNoteTakingCell(u, RIGHT_BUTTON, 2, 2, OPEN)).toBeNull();
+    for (const button of [CURSOR_SELECT, PENCIL_MODE_BUTTON])
+      expect(toggleNoteTakingMode(u, button)).toBeNull();
+    expect(u).toEqual(noNotes());
+  });
+
+  it("still selects, and puts a mouse highlight away after an entry", () => {
+    const u = noNotes();
+    expect(pressNoteTakingCell(u, LEFT_BUTTON, 4, 4, OPEN)).toBe("moved");
+    expect(u.cursor).toMatchObject({ x: 4, y: 4, visible: true });
+    releaseHighlightAfterEntry(u);
+    expect(u.cursor.visible).toBe(false);
+  });
+});
+
 describe("the highlight is shown only where the current mode could write", () => {
   it("hides on a filled cell when a sticky left press lands in pencil mode", () => {
     // Standardization 3: no highlight on a cell no keystroke could mark.
-    const u = ui({ pencilMode: true, pencilSticky: true });
+    const u = ui({ notes: notes(true, typing("sticky")) });
     expect(pressNoteTakingCell(u, LEFT_BUTTON, 4, 0, FILLED)).toBe("moved");
     expect(u.cursor).toMatchObject({ x: 4, y: 0, visible: false });
   });
 
   it("shows on that same cell when the mode is ink", () => {
-    const u = ui({ pencilMode: false, pencilSticky: true });
+    const u = ui({ notes: notes(false, typing("sticky")) });
     pressNoteTakingCell(u, LEFT_BUTTON, 4, 0, FILLED);
     expect(u.cursor).toMatchObject({ x: 4, y: 0, visible: true });
   });
@@ -230,14 +267,12 @@ describe("what a symbol entry does to the highlight", () => {
     expect(u.cursor.visible).toBe(false);
   });
 
-  it("a missing keep-highlight preference reads as 'keep'", () => {
-    // The convention a game gets without declaring anything.
+  it("a mode with no typing keeps the highlight", () => {
     const u = ui({
       cursor: newCursor(1, 1, true),
       cursorFromKeyboard: false,
-      pencilMode: true,
+      notes: notes(true),
     });
-    expect(u.pencilKeepHighlight).toBeUndefined();
     releaseHighlightAfterEntry(u);
     expect(u.cursor.visible).toBe(true);
   });
@@ -247,8 +282,7 @@ describe("what a symbol entry does to the highlight", () => {
     const u = ui({
       cursor: newCursor(1, 1, true),
       cursorFromKeyboard: false,
-      pencilMode: true,
-      pencilKeepHighlight: false,
+      notes: notes(true, typing()),
     });
     releaseHighlightAfterEntry(u);
     expect(u.cursor.visible).toBe(false);
@@ -260,11 +294,10 @@ describe("what a symbol entry does to the highlight", () => {
     const u = ui({
       cursor: newCursor(1, 1, true),
       cursorFromKeyboard: false,
-      pencilMode: true,
-      pencilKeepHighlight: false,
+      notes: notes(true, typing()),
     });
     releaseHighlightAfterEntry(u);
-    expect(u.pencilMode).toBe(true);
+    expect(u.notes?.on).toBe(true);
   });
 });
 
@@ -371,7 +404,9 @@ describe("the enrolled population is derived, not listed", () => {
   // player's.
   it("every member offers keep-highlight, defaulted on", () => {
     const members = builtGames().filter((g) => noteTaking.ids.includes(g.id));
-    const off = members.filter((g) => g.ui["pencilKeepHighlight"] !== true);
+    const off = members.filter(
+      (g) => (g.ui as unknown as NoteTakingUi).notes?.typing?.keepHighlight !== true,
+    );
     const unoffered = members.filter(
       (g) => !g.game.prefs?.some((p) => p.kw === "pencil-keep-highlight"),
     );

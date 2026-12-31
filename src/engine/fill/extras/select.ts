@@ -28,7 +28,6 @@ import {
   typedCells,
 } from "../select.ts";
 import {
-  noteTaking,
   PASS,
   type TypedAnswer,
   type TypedEntry,
@@ -53,15 +52,14 @@ const cursorCell = (b: FillBoard, { cursor }: FillUi): number =>
  * which the value ends. */
 function typedInto(
   shape: SelectShape,
-  { b, ui: fillUi, c, n, holds }: TypedEntry,
+  { b, ui, c, n, holds }: TypedEntry,
 ): TypedAnswer {
-  const kept = selectUi.of(fillUi);
-  const ui = noteTaking(fillUi);
+  const kept = selectUi.of(ui);
   const cells = typedCells(shape, c, kept.cells);
   const whole = shape === "any" && kept.cells.length > 0;
   if (cells.length === 1 && !whole) return PASS;
-  const auto = fillUi.autoPencil ?? false;
-  const made = selectionMove(b, cells, n, ui.pencilMode, auto, holds);
+  const auto = ui.notes?.typing?.autoPencil ?? false;
+  const made = selectionMove(b, cells, n, ui.notes?.on ?? false, auto, holds);
   if (made === null) return null;
   if (whole) Object.assign(kept, { cells: [], sweep: false });
   if (made === "same") return noOpEntryResult(ui);
@@ -73,17 +71,16 @@ function typedInto(
  * cell it selected for typing selects the shape to where the pointer is, and
  * an arrow ends it. */
 const drawn = (shape: Exclude<SelectShape, "any">): TypedExtra => ({
-  interpret({ b, ui: fillUi, button, at }) {
-    const ui = noteTaking(fillUi);
-    const kept = selectUi.of(fillUi);
+  interpret({ b, ui, button, at }) {
+    const kept = selectUi.of(ui);
     if (button === LEFT_BUTTON || button === RIGHT_BUTTON) kept.cells = [];
-    if (!isMouseDrag(button) || sweepOpen(fillUi)) return PASS;
-    if (!ui.cursor.visible || ui.pencilMode) return null;
+    if (!isMouseDrag(button) || sweepOpen(ui)) return PASS;
+    if (!ui.cursor.visible || ui.notes?.on) return null;
     const to = at();
     kept.cells = selectedCells(
       shape,
       b.w,
-      cursorCell(b, fillUi),
+      cursorCell(b, ui),
       to === null ? null : to.y * b.w + to.x,
     );
     return UI_UPDATE;

@@ -58,9 +58,17 @@ import { extrasOf } from "../extras.ts";
 import { type FeatureInput, type FeatureSites, featureInput } from "../features.ts";
 import type { FillParams } from "../game-id.ts";
 import { BALL_GLYPH, boardGlyphs, emptyOf, glyphsOf, waysOf } from "../glyphs.ts";
-import { type AlongInput, alongInput, arrowWay, NONE_HELD } from "../list-typing.ts";
+import {
+  type AlongInput,
+  alongInput,
+  alongUi,
+  arrowWay,
+  NONE_HELD,
+  newAlongUi,
+} from "../list-typing.ts";
 import {
   highlightIsOn,
+  newNotesMode,
   noOpEntryResult,
   noteEntryGesture,
   pressNoteTakingCell,
@@ -71,7 +79,6 @@ import { type FillMove, markAll } from "../notes.ts";
 import type { PartsAim } from "../parts/aim.ts";
 import type { FillPlay, FillUi } from "../play.ts";
 import {
-  noteTaking,
   PASS,
   type TypedAnswer,
   type TypedExtra,
@@ -104,10 +111,7 @@ export function typedUi(
   const features = play.numbers?.features !== undefined;
   if (features) ui.slot ??= 0;
   if (play.notes === true && !features) {
-    ui.pencilMode ??= false;
-    ui.pencilSticky ??= true;
-    ui.pencilKeepHighlight ??= true;
-    ui.autoPencil ??= false;
+    ui.notes ??= newNotesMode({ sticky: true, keepHighlight: true, autoPencil: false });
   }
   // Notes dealt full leave no square unnoted, so how the hint reads one is no
   // choice (the preference is not offered).
@@ -116,12 +120,7 @@ export function typedUi(
   }
   if (play.numbers?.raised === true) ui.raised ??= true;
   if (play.numbers?.pictures !== undefined) ui.pictures ??= true;
-  if (play.along !== undefined) {
-    ui.way ??= "row";
-    ui.held ??= NONE_HELD;
-    ui.advance ??= true;
-    ui.runWash ??= true;
-  }
+  if (play.along !== undefined) alongUi.put(ui, newAlongUi());
   return ui;
 }
 
@@ -228,9 +227,9 @@ export function numberInput<D extends { readonly tileSize: number }>(
             ui.cursor.visible ? geometry.pointAt(b, ds, ui.cursor, ui) : null,
     targetVerbs: features?.verbs ?? null,
     previewed: (b, ui) => pointing?.previewed(b, ui) ?? b,
-    interpretMove: (b, fillUi, ds, p, raw) => interpreted(cx, b, fillUi, ds, p, raw),
+    interpretMove: (b, ui, ds, p, raw) => interpreted(cx, b, ui, ds, p, raw),
     requestKeys: (p, board) => requestedKeys(cx, p, board),
-    gesture: (b, fillUi, ds, move) => gestureOf(cx, input, { b, fillUi, ds }, move),
+    gesture: (b, ui, ds, move) => gestureOf(cx, input, { b, fillUi: ui, ds }, move),
   };
   return input;
 }
@@ -266,9 +265,9 @@ function numbersCx<D extends { readonly tileSize: number }>(
         : alongInput(module, listed),
     switched: module.play?.numbers?.pictures?.pref !== undefined,
     labeled: module.play?.numbers?.pictures?.labeled === true,
-    pointing: pointingInput<D>(module, targetOf, noteTaking, origin, gap),
+    pointing: pointingInput<D>(module, targetOf, origin, gap),
     cycles,
-    cycleDragging: cycles === null ? null : cycleDrag<D>(cycles, geometry, noteTaking),
+    cycleDragging: cycles === null ? null : cycleDrag<D>(cycles, geometry),
     extras:
       module.play === undefined
         ? []
@@ -284,30 +283,29 @@ function numbersCx<D extends { readonly tileSize: number }>(
 function interpreted<D extends { readonly tileSize: number }>(
   cx: NumbersCx<D>,
   b: FillBoard,
-  fillUi: FillUi,
+  ui: FillUi,
   ds: D,
   p: Point,
   raw: number,
 ): Made<D> {
   const { features, geometry, cycleDragging, notes } = cx;
-  const ui = noteTaking(fillUi);
   const button = stripModifiers(raw);
   // A press on a raised value's top is its cell's, wherever it is drawn: over
   // a neighbor's square or a clue beside the grid.
   const raisedAt =
-    fillUi.raised === true && (button === LEFT_BUTTON || button === RIGHT_BUTTON)
+    ui.raised === true && (button === LEFT_BUTTON || button === RIGHT_BUTTON)
       ? raisedPressed(cx, b, ds, p)
       : null;
-  const taken = takenFirst(cx, b, fillUi, ds, { p, raw, onRaised: raisedAt !== null });
+  const taken = takenFirst(cx, b, ui, ds, { p, raw, onRaised: raisedAt !== null });
   if (taken !== PASS) return taken;
   // Nothing on a board of features is selected or typed into.
   if (features !== null) return null;
   const at = raisedAt ?? geometry.pointerTarget(b, ds, p, ui);
-  const cycled = cycleDragging?.press(b, fillUi, at, p, button);
+  const cycled = cycleDragging?.press(b, ui, at, p, button);
   if (cycled) return cycled;
   if (at !== null && (button === LEFT_BUTTON || (notes && button === RIGHT_BUTTON)))
-    return pressCell(cx, b, fillUi, ds, { p, at, button });
-  return keyed(cx, b, fillUi, button);
+    return pressCell(cx, b, ui, ds, { p, at, button });
+  return keyed(cx, b, ui, button);
 }
 
 /** The cell whose raised value a press at `p` lands on, drawn up and right of
@@ -354,32 +352,32 @@ function lookKey<D extends { readonly tileSize: number }>(
 function typeInto<D extends { readonly tileSize: number }>(
   { module, along }: NumbersCx<D>,
   b: FillBoard,
-  fillUi: FillUi,
+  ui: FillUi,
   c: number,
   n: number,
 ): CandidateMove | UiUpdate | null {
-  const ui = noteTaking(fillUi);
   const { x, y } = ui.cursor;
   if (b.fixed[c]) return null;
   // A note goes on an empty cell alone.
-  if (ui.pencilMode && b.values[c] !== 0) return null;
+  const notesOn = ui.notes?.on ?? false;
+  if (notesOn && b.values[c] !== 0) return null;
   const noted = b.pencil?.[c] ?? 0;
   // A value typed along a site moves the selection on, the highlight kept so
   // the next lands where it shows; also over a value the cell holds already,
   // or a number typed over it would put its next value here.
-  const next = along !== null && n > 0 ? along.next(b, fillUi, c) : null;
+  const next = along !== null && n > 0 ? along.next(b, ui, c) : null;
   const moveOn = (): void => {
     if (next === null) return;
     ui.cursor.x = next % b.w;
     ui.cursor.y = Math.floor(next / b.w);
     ui.cursor.visible = true;
   };
-  if ((!ui.pencilMode || n === 0) && b.values[c] === n && noted === 0) {
+  if ((!notesOn || n === 0) && b.values[c] === n && noted === 0) {
     if (next === null) return noOpEntryResult(ui);
     moveOn();
     return UI_UPDATE;
   }
-  const pencil = ui.pencilMode && n > 0;
+  const pencil = notesOn && n > 0;
   // A board of rows places nothing; a value outside notes is the working
   // row's, which it does not have yet. Emptying a square puts its notes back.
   if (
@@ -392,7 +390,7 @@ function typeInto<D extends { readonly tileSize: number }>(
   else moveOn();
   return pencil
     ? { type: "set", x, y, n, pencil }
-    : { type: "set", x, y, n, pencil, autoElim: fillUi.autoPencil ?? false };
+    : { type: "set", x, y, n, pencil, autoElim: ui.notes?.typing?.autoPencil ?? false };
 }
 
 /** A press at `p`, on cell `at` with `button`, selects a cell the player may
@@ -401,18 +399,17 @@ function typeInto<D extends { readonly tileSize: number }>(
 function pressCell<D extends { readonly tileSize: number }>(
   cx: NumbersCx<D>,
   b: FillBoard,
-  fillUi: FillUi,
+  ui: FillUi,
   ds: D,
   { p, at, button }: { readonly p: Point; readonly at: Point; readonly button: number },
 ): Made<D> {
   const { along, cycles, notes, parts } = cx;
-  const ui = noteTaking(fillUi);
   const c = at.y * b.w + at.x;
   const open = b.fixed[c] === 0;
   // A left press drops a held record, or turns the way; a press on a fixed
   // cell leaves the record held.
   if (along !== null && open && button === LEFT_BUTTON) {
-    const made = along.press(b, fillUi, c, highlightIsOn(ui, at.x, at.y));
+    const made = along.press(b, ui, c, highlightIsOn(ui, at.x, at.y));
     if (made !== null) return made;
   }
   const selectsWith = cycles === null ? button : cycles.selectsWith;
@@ -420,8 +417,8 @@ function pressCell<D extends { readonly tileSize: number }>(
     canEnter: open,
     canMark: notes && open && b.values[c] === 0,
   });
-  if (pressed === "moved") parts?.pressed(b, ds, p, fillUi);
-  if (along !== null && pressed === "moved") along.snap(b, fillUi, c);
+  if (pressed === "moved") parts?.pressed(b, ds, p, ui);
+  if (along !== null && pressed === "moved") along.snap(b, ui, c);
   return UI_UPDATE;
 }
 
@@ -430,27 +427,24 @@ function pressCell<D extends { readonly tileSize: number }>(
 function keyed<D extends { readonly tileSize: number }>(
   cx: NumbersCx<D>,
   b: FillBoard,
-  fillUi: FillUi,
+  ui: FillUi,
   button: number,
 ): Made<D> {
   const { along } = cx;
-  const ui = noteTaking(fillUi);
   if (isCursorMove(button)) {
     ui.cursorFromKeyboard = true;
-    const moved = cx.geometry.moveCursor(b, fillUi, button);
-    for (const extra of cx.extras) extra.cursorMoved?.(b, fillUi, moved);
+    const moved = cx.geometry.moveCursor(b, ui, button);
+    for (const extra of cx.extras) extra.cursorMoved?.(b, ui, moved);
     if (along === null) return moved ? UI_UPDATE : null;
     // The arrow says the way the player works along.
-    along.snap(b, fillUi, ui.cursor.y * b.w + ui.cursor.x, arrowWay(button));
+    along.snap(b, ui, ui.cursor.y * b.w + ui.cursor.x, arrowWay(button));
     return UI_UPDATE;
   }
-  if (cx.notes) {
-    const toggled = toggleNoteTakingMode(ui, button);
-    if (toggled !== null) return toggled;
-  }
-  if (lookKey(cx, fillUi, button)) return UI_UPDATE;
+  const toggled = toggleNoteTakingMode(ui, button);
+  if (toggled !== null) return toggled;
+  if (lookKey(cx, ui, button)) return UI_UPDATE;
   if (!ui.cursor.visible) return null;
-  return typedAtCursor(cx, b, fillUi, button);
+  return typedAtCursor(cx, b, ui, button);
 }
 
 /** The value key `button` types on board `b`, 0 a clear, or `null` where it
@@ -476,11 +470,10 @@ function typedValue(
 function typedAtCursor<D extends { readonly tileSize: number }>(
   cx: NumbersCx<D>,
   b: FillBoard,
-  fillUi: FillUi,
+  ui: FillUi,
   button: number,
 ): Made<D> {
   const { module, along } = cx;
-  const ui = noteTaking(fillUi);
   const { x, y } = ui.cursor;
   const c = y * b.w + x;
   const sp = spaceOf(module, b);
@@ -494,16 +487,16 @@ function typedAtCursor<D extends { readonly tileSize: number }>(
   const n = typedValue(module, b, button, empty);
   if (n === null) return null;
   // A value or a clear typed puts a held record down.
-  if (along !== null) fillUi.held = NONE_HELD;
+  if (along !== null) alongUi.of(ui).held = NONE_HELD;
   const holds = (cell: number) => (module.domainOf(sp, b.dealt, cell) & (1 << n)) !== 0;
-  const entry = { b, ui: fillUi, c, n, holds };
+  const entry = { b, ui, c, n, holds };
   const taken = firstTaken(cx.extras, (extra) =>
     extra.typed === undefined ? PASS : extra.typed(entry),
   );
   if (taken !== PASS) return taken;
   // A number the cell cannot hold is not typed (Seismic's past its area).
   if (n > 0 && !holds(c)) return null;
-  return typeInto(cx, b, fillUi, c, n);
+  return typeInto(cx, b, ui, c, n);
 }
 
 /** What the first of `extras` to take an input makes of it, by `ask`. */
@@ -536,7 +529,7 @@ function typedPress<D extends { readonly tileSize: number }>(
     button: stripModifiers(raw),
     origin: origin(ts, b),
     pitch: ts + gap(ts),
-    at: () => geometry.pointerTarget(b, ds, p, noteTaking(ui)),
+    at: () => geometry.pointerTarget(b, ds, p, ui),
     selected: () => parts?.pressed(b, ds, p, ui),
   };
 }
@@ -551,7 +544,7 @@ function typedPress<D extends { readonly tileSize: number }>(
 function takenFirst<D extends { readonly tileSize: number }>(
   cx: NumbersCx<D>,
   b: FillBoard,
-  fillUi: FillUi,
+  ui: FillUi,
   ds: D,
   {
     p,
@@ -561,23 +554,22 @@ function takenFirst<D extends { readonly tileSize: number }>(
 ): Made<D> | typeof PASS {
   const { pointing, features, done } = cx;
   const button = stripModifiers(raw);
-  const pointed =
-    pointing === null ? PASS : pointing.interpret(b, fillUi, ds, p, button);
+  const pointed = pointing === null ? PASS : pointing.interpret(b, ui, ds, p, button);
   if (pointed !== PASS) return pointed;
   // A board of features is played on its slots; a key that marks a clue done
   // is the mark's.
   if (features !== null && !(done?.isKey(raw) ?? false)) {
-    const made = features.interpret(b, fillUi, ds, p, raw);
+    const made = features.interpret(b, ui, ds, p, raw);
     if (made !== PASS) return made;
   }
-  const press = typedPress(cx, b, fillUi, ds, p, raw);
+  const press = typedPress(cx, b, ui, ds, p, raw);
   const taken = firstTaken(cx.extras, (extra) =>
     extra.interpret === undefined ? PASS : extra.interpret(press),
   );
   if (taken !== PASS) return taken;
-  const swept = cx.cycleDragging?.drag(b, fillUi, ds, p, button) ?? null;
+  const swept = cx.cycleDragging?.drag(b, ui, ds, p, button) ?? null;
   if (swept !== null) return swept;
-  if (done !== null && !onRaised) return markingDone(done, b, fillUi, ds, p, raw);
+  if (done !== null && !onRaised) return markingDone(done, b, ui, ds, p, raw);
   return PASS;
 }
 
@@ -635,7 +627,7 @@ function gestureOf<D extends { readonly tileSize: number }>(
   if (cycles !== null)
     return cycles.gesture(
       b,
-      noteTaking(fillUi),
+      fillUi,
       (c) => geometry.pointAt(b, ds, { x: c % b.w, y: Math.floor(c / b.w) }, fillUi),
       move,
     );
@@ -643,9 +635,8 @@ function gestureOf<D extends { readonly tileSize: number }>(
   const { keyCode } = boardGlyphs(module, spaceOf(module, b), b.dealt);
   // Along a board's sites the gesture starts with any record held put down,
   // which a press on the board would drop.
-  const { lead, ui: from } =
+  const { lead, ui } =
     along === null ? { lead: [], ui: fillUi } : putDown(cx, input, { b, fillUi, ds });
-  const ui = noteTaking(from);
   if (isCandidateMove(move))
     return [
       ...lead,
@@ -674,7 +665,7 @@ function gestureOf<D extends { readonly tileSize: number }>(
     for (const button of buttons)
       input.interpretMove(
         b,
-        from,
+        ui,
         ds,
         "at" in action ? action.at : { x: 0, y: 0 },
         button,
@@ -684,10 +675,10 @@ function gestureOf<D extends { readonly tileSize: number }>(
   for (const e of entries) {
     if (!highlightIsOn(ui, e.x, e.y))
       play(click(pointAt(e.x, e.y)), LEFT_BUTTON, LEFT_RELEASE);
-    if (ui.pencilMode) pressKey(PENCIL_MODE_BUTTON);
+    if (ui.notes?.on) pressKey(PENCIL_MODE_BUTTON);
     pressKey(e.code);
   }
-  if (ui.pencilMode !== (fillUi.pencilMode ?? false)) pressKey(PENCIL_MODE_BUTTON);
+  if (ui.notes?.on !== fillUi.notes?.on) pressKey(PENCIL_MODE_BUTTON);
   return out;
 }
 
@@ -702,12 +693,13 @@ function putDown<D extends { readonly tileSize: number }>(
 ): { lead: PointerAction[]; ui: FillUi } {
   const recordPoint = sites.recordPoint ?? null;
   const ui = structuredClone(fillUi);
-  const held = ui.held ?? NONE_HELD;
-  if (held === NONE_HELD || along === null) return { lead: [], ui };
+  if (along === null) return { lead: [], ui };
+  const { held } = alongUi.of(ui);
+  if (held === NONE_HELD) return { lead: [], ui };
   if (recordPoint === null)
     throw new Error("play along: no point a record is pressed at");
   const lead: PointerAction[] = [];
-  if (ui.cursor.visible && ui.pencilMode !== true) {
+  if (ui.cursor.visible && !ui.notes?.on) {
     if (!notes)
       throw new Error("play along: a held record over a selection, and no notes");
     lead.push(key(PENCIL_MODE_BUTTON));

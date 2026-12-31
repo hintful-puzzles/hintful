@@ -19,18 +19,18 @@ import {
   LEFT_RELEASE,
   MOD_CTRL,
   MOD_SHFT,
-  newCursor,
 } from "../../input/pointer.ts";
+import { type FillUi, newFillUi } from "../play.ts";
 import {
   CROSS,
   type EdgeChange,
   type EdgeMark,
   LINE,
-  type LineDrawingUi,
   type LineRules,
   lineDrawing,
   OPEN,
 } from "./line-drawing.ts";
+import { newTraceUi, traceUi } from "./ui.ts";
 
 interface Board {
   w: number;
@@ -61,13 +61,13 @@ function setup(takes: (i: number) => number = () => 2, loops = false) {
     takes: (_s, i) => takes(i),
     loops,
   };
-  return lineDrawing<Board, LineDrawingUi, null, readonly EdgeChange[]>(rules, {
+  return lineDrawing<Board, null, readonly EdgeChange[]>(rules, {
     layout: () => ({ tile: TILE, border: 0 }),
     move: (_s, changes) => changes,
   });
 }
 
-const newUi = (): LineDrawingUi => ({ cursor: newCursor(), stroke: null });
+const newUi = (): FillUi => traceUi.start(newFillUi(), newTraceUi());
 
 /** The move a left-button drag through the centers of `cells` makes. */
 function drag(
@@ -185,7 +185,7 @@ describe("a drag that replaces lines", () => {
       loops: false,
       restarts: (_s, i) => (i === 0 ? [edge(0, 1), edge(1, 2)] : []),
     };
-    return lineDrawing<Board, LineDrawingUi, null, readonly EdgeChange[]>(rules, {
+    return lineDrawing<Board, null, readonly EdgeChange[]>(rules, {
       layout: () => ({ tile: TILE, border: 0 }),
       move: (_s, changes) => changes,
     });
@@ -334,7 +334,7 @@ describe("directed lines", () => {
     return s;
   }
 
-  const input = lineDrawing<Directed, LineDrawingUi, null, readonly EdgeChange[]>(
+  const input = lineDrawing<Directed, null, readonly EdgeChange[]>(
     {
       mark: (s, e) => s.edges[e],
       takes: () => 2,

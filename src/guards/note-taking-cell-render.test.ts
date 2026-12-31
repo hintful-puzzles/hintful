@@ -59,7 +59,7 @@ interface Frames {
 
 interface NoteTakingFields {
   cursor: { x: number; y: number; visible: boolean };
-  pencilMode: boolean;
+  notes: { on: boolean };
   cursorFromKeyboard: boolean;
 }
 
@@ -92,10 +92,10 @@ function framesAt(g: BuiltGame, at: { x: number; y: number }): Frames {
   ui.cursorFromKeyboard = true;
   const keyboard = paint();
   ui.cursorFromKeyboard = false;
-  ui.pencilMode = true;
+  ui.notes.on = true;
   const notes = paint();
   ui.cursor.visible = false;
-  ui.pencilMode = false;
+  ui.notes.on = false;
   const away = paint();
   return { entry, keyboard, notes, away };
 }

@@ -40,6 +40,7 @@
 import { describe, expect, it } from "vitest";
 import "../generated/games.ts";
 import type { Point } from "../engine/contract/types.ts";
+import type { NoteTakingUi } from "../engine/fill/note-taking-cell.ts";
 import {
   LEFT_BUTTON,
   LEFT_RELEASE,
@@ -85,7 +86,7 @@ function member(game: AnyGame, id: string) {
     return {
       ...cursor,
       notesMode: game.atHand(board.live().state, ui).notesMode === true,
-      sticky: ui["pencilSticky"] === true,
+      sticky: (ui as unknown as NoteTakingUi).notes?.typing?.sticky === true,
       all: JSON.stringify(ui),
     };
   };

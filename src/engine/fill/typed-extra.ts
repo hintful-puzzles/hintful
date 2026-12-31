@@ -9,7 +9,6 @@
 import type { UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import type { FillBoard } from "./board.ts";
-import type { NoteTakingUi } from "./note-taking-cell.ts";
 import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 
@@ -55,26 +54,6 @@ export interface TypedExtra {
   cursorMoved?(b: FillBoard, ui: FillUi, moved: boolean): void;
   /** What it makes of a value typed, before the cursor's cell takes it. */
   typed?(entry: TypedEntry): TypedAnswer;
-}
-
-/** The note-taking cell's view of `ui`. A board without notes is never in
- * pencil mode and keeps no such field (`FillUi.pencilMode`), so its view
- * reads the mode as off and drops a write to it. */
-export function noteTaking(ui: FillUi): NoteTakingUi {
-  if (ui.pencilMode !== undefined) return ui as FillUi & NoteTakingUi;
-  return {
-    cursor: ui.cursor,
-    get pencilMode() {
-      return false;
-    },
-    set pencilMode(_on) {},
-    get cursorFromKeyboard() {
-      return ui.cursorFromKeyboard ?? false;
-    },
-    set cursorFromKeyboard(on) {
-      ui.cursorFromKeyboard = on;
-    },
-  };
 }
 
 /** Shows a cursor hidden until now, so that what a key does from it is seen:

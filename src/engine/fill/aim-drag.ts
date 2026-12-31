@@ -42,10 +42,19 @@ import { elementAtPoint } from "./edge-target.ts";
 import type { Edit } from "./edit.ts";
 import type { FillUi } from "./play.ts";
 import { finishedOf } from "./render/layers/finished.ts";
+import { modeSlot } from "./slot.ts";
 
 /** An aim drag under way, in pixels: a click acts where it was pressed. One
  * a key began is dragged from the start, and the arrows move its free end. */
-export type AimDrag = GridDrag<Aimed>;
+type AimDrag = GridDrag<Aimed>;
+
+/** What a board whose arrows aim at clues at centers keeps in the `Ui`. */
+export const aimUi = modeSlot<{
+  /** The drag under way, `null` where none is. */
+  drag: AimDrag | null;
+  /** Whether the player has the rings shown (`FillPlay.links.rings`). */
+  rings: boolean;
+}>("aim");
 
 interface Aimed {
   /** Whether the drag holds its square and seeks its clue: begun on a
@@ -190,8 +199,8 @@ export function aimRules(
   }
 
   function ringsOf(b: FillBoard, ui: FillUi): ReadonlyMap<number, number> | null {
-    const ad = liveDrag(ui.aim);
-    if (ad === null || !ad.of.reverse || ui.aimRings === false) return null;
+    const ad = liveDrag(aimUi.of(ui).drag);
+    if (ad === null || !ad.of.reverse || !aimUi.of(ui).rings) return null;
     if (!ad.dragged) return null;
     const out = new Map<number, number>();
     for (let q = 0; q < centersOf(b).length; q++)
@@ -237,7 +246,7 @@ export function aimInput<D extends Tiled>(
   const cx: AimCx<D> = { module, rules, mirrored, verbs, origin };
   return {
     interpret: (b, ui, ds, p, raw) => interpret(cx, b, ui, ds, p, raw),
-    pending: (b, ui) => pending(cx, b, ui),
+    pending: (b, ui) => pending(cx, b, liveDrag(aimUi.of(ui).drag)),
     gesture: (b, ds, marks) => gesture(cx, b, ds, marks),
   };
 }
@@ -372,8 +381,11 @@ function marksAfter<D extends Tiled>(
   return mark;
 }
 
-function pending<D extends Tiled>(cx: AimCx<D>, b: FillBoard, ui: FillUi): Edit | null {
-  const ad = liveDrag(ui.aim);
+function pending<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
+  ad: AimDrag | null,
+): Edit | null {
   if (ad === null || !ad.dragged) return null;
   const { from, q } = ad.of;
   if (from >= 0 && ad.of.to === from) return null;
@@ -457,12 +469,12 @@ function keyedDrag<D extends Tiled>(
   button: number,
 ): Edit | UiUpdate | null | "pass" {
   if (isCancelKey(button)) {
-    ui.aim = null;
+    aimUi.of(ui).drag = null;
     return UI_UPDATE;
   }
   if (button === CURSOR_SELECT || button === CURSOR_SELECT2) {
-    ui.aim = null;
-    return pending(cx, b, { ...ui, aim: ad }) ?? UI_UPDATE;
+    aimUi.of(ui).drag = null;
+    return pending(cx, b, ad) ?? UI_UPDATE;
   }
   if (!isCursorMove(button)) return "pass";
   if (!cx.verbs.geometry.moveCursor(b, ui, button)) return null;
@@ -482,7 +494,7 @@ function keyed<D extends Tiled>(
   ui: FillUi,
   button: number,
 ): Edit | UiUpdate | null | "pass" {
-  const ad = liveDrag(ui.aim);
+  const ad = liveDrag(aimUi.of(ui).drag);
   if (ad?.keyboard === true) return keyedDrag(cx, b, ui, ad, button);
   const select = button === CURSOR_SELECT || button === CURSOR_SELECT2;
   if (!select || !ui.cursor.visible) return "pass";
@@ -491,7 +503,7 @@ function keyed<D extends Tiled>(
   const c = squareAtPoint(b, x, y);
   // On an edge with no clue on it, the key is the verbs'.
   if (q < 0 && c < 0) return "pass";
-  ui.aim = begin(b, { x: -1, y: -1 }, button, q, c);
+  aimUi.of(ui).drag = begin(b, { x: -1, y: -1 }, button, q, c);
   return UI_UPDATE;
 }
 
@@ -522,10 +534,10 @@ function release<D extends Tiled>(
   ds: D,
   ad: AimDrag,
 ): Edit | UiUpdate | null {
-  ui.aim = null;
+  aimUi.of(ui).drag = null;
   // The release makes what the drag last showed, not what its own pixel
   // would: a finger lifting may jump.
-  if (ad.dragged) return pending(cx, b, { ...ui, aim: ad }) ?? UI_UPDATE;
+  if (ad.dragged) return pending(cx, b, ad) ?? UI_UPDATE;
   const target = cx.verbs.geometry.pointerTarget(b, ds, { x: ad.sx, y: ad.sy }, ui);
   const verb = buttonVerb(cx.verbs, ad.button);
   if (target === null || verb === null) return UI_UPDATE;
@@ -542,18 +554,19 @@ function interpret<D extends Tiled>(
   raw: number,
 ): Edit | UiUpdate | null | "pass" {
   const button = stripModifiers(raw);
+  const kept = aimUi.of(ui);
   if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
     const q = clueUnder(cx, b, ds, p);
     const c = squareAt(cx, b, ds, p);
     if (q < 0 && (c < 0 || onLine(cx, b, ds, ui, p))) return "pass";
-    ui.aim = begin(b, p, button, q, c);
+    kept.drag = begin(b, p, button, q, c);
     ui.cursor.visible = false;
     return UI_UPDATE;
   }
-  const ad = liveDrag(ui.aim);
-  if (ad === null && ui.aim?.keyboard === false) {
+  const ad = liveDrag(kept.drag);
+  if (ad === null && kept.drag?.keyboard === false) {
     // One the engine ended does nothing more, its click included.
-    if (isMouseRelease(button)) ui.aim = null;
+    if (isMouseRelease(button)) kept.drag = null;
     if (isMouseDrag(button) || isMouseRelease(button)) return UI_UPDATE;
   }
   if (ad === null || ad.keyboard) return keyed(cx, b, ui, button);

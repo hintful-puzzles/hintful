@@ -9,6 +9,7 @@
 
 import type { FillBoard } from "../../board.ts";
 import {
+  alongUi,
   fitsAlong,
   NONE_HELD,
   readSites,
@@ -46,12 +47,12 @@ export function alongOf(
         line[c] = site.way === "row" ? ALONG_ROW : ALONG_COLUMN;
   };
   const { cursor } = ui;
-  if (ui.runWash !== false && cursor.visible) {
+  const { held, runWash } = alongUi.of(ui);
+  if (runWash && cursor.visible) {
     const c = cursor.y * b.w + cursor.x;
     for (const at of [siteThrough(s, c, "row"), siteThrough(s, c, "column")])
       if (at >= 0) wash(s.all[at]);
   }
-  const held = ui.held ?? NONE_HELD;
   if (held === NONE_HELD) return { line, preview };
   const records = listRecords(b, kind);
   const read = readSites(b, s, records);

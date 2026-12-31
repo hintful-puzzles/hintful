@@ -201,6 +201,9 @@ const extraFields = (play: FillPlay, extras: readonly ExtraOn[]) => ({
   extraDragging: extraDragging(play),
   /** Whether an extra draws walls (`DrawnExtra.walls`). */
   ruled: extras.some(({ drawn }) => drawn.walls !== undefined),
+  /** Whether a line is being drawn (`DrawnExtra.stroking`). */
+  stroking: (ui: FillUi): boolean =>
+    extras.some(({ drawn }) => drawn.stroking?.(ui) === true),
   /** Whether the squares are drawn as a lattice's dots (`layers/lattice.ts`). */
   latticed: (ui: FillUi): boolean =>
     extras.some(({ drawn }) => drawn.latticed?.(ui) === true),

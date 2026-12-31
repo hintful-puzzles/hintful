@@ -23,7 +23,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
+    "ui": "candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pressed washedMarks",
   },
   {
     "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
@@ -46,7 +46,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "search.revealOne",
       "textFormat",
     ],
-    "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
+    "ui": "candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pressed washedMarks",
   },
   {
     "drawState": "drawnKeys sequence tileSize",
@@ -226,7 +226,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor dragOk hiddenShown last linkArmed path pressed stroke trace washedMarks",
+    "ui": "cursor dragOk hiddenShown last linkArmed path pressed trace washedMarks",
   },
   {
     "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
@@ -269,7 +269,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "advance autoPencil candidateReading cursor cursorFromKeyboard dragOk held hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed runWash washedMarks way",
+    "ui": "along candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pressed washedMarks",
   },
   {
     "drawState": "tileSize tiles",
@@ -459,7 +459,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "search.revealOne",
       "textFormat",
     ],
-    "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed reorder select washedMarks",
+    "ui": "candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pressed reorder select washedMarks",
   },
   {
     "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles indicator joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes rows slots struck tileSize tiles",
@@ -481,7 +481,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "uiCodec",
     ],
-    "ui": "autoPencil cursor cursorFromKeyboard dragOk entries hiddenShown holds last linkArmed path pencilKeepHighlight pencilMode pencilSticky pictures pressed ready refused washedMarks",
+    "ui": "cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pictures pressed row washedMarks",
   },
   {
     "drawState": "tileSize tiles",
@@ -544,7 +544,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "search.revealOne",
       "textFormat",
     ],
-    "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
+    "ui": "candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pressed washedMarks",
   },
   {
     "drawState": "motion resting tileSize tiles",
@@ -630,7 +630,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor dragOk hiddenShown last linkArmed path pencilMode pin pressed tiling washedMarks",
+    "ui": "cursor dragOk hiddenShown last linkArmed notes path pressed tiling washedMarks",
   },
   {
     "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
@@ -654,7 +654,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pictures pressed washedMarks",
+    "ui": "candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pictures pressed washedMarks",
   },
   {
     "drawState": "carried pencilModeShown ringKeys tileSize tiles",
@@ -677,7 +677,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "autoPencil candidateReading carry cursor cursorFromKeyboard dragOk hiddenShown last linkArmed parts path pencilKeepHighlight pencilMode pencilSticky pictures pressed washedMarks",
+    "ui": "candidateReading carry cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing parts path pictures pressed washedMarks",
   },
   {
     "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
@@ -699,7 +699,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "search.revealOne",
       "textFormat",
     ],
-    "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
+    "ui": "candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pressed washedMarks",
   },
   {
     "drawState": "tileSize tiles",
@@ -784,7 +784,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "transposeParams",
       "uiCodec",
     ],
-    "ui": "cursor dragOk hiddenShown last linkArmed path pencilMode pin pressed turning washedMarks",
+    "ui": "cursor dragOk hiddenShown last linkArmed notes path pressed turning washedMarks",
   },
   {
     "drawState": "tileSize tiles",
@@ -902,7 +902,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor dragOk hiddenShown last linkArmed path pressed stroke trace washedMarks",
+    "ui": "cursor dragOk hiddenShown last linkArmed path pressed trace washedMarks",
   },
   {
     "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
@@ -943,7 +943,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor dragOk hiddenShown last linkArmed path pressed stroke trace washedMarks",
+    "ui": "cursor dragOk hiddenShown last linkArmed path pressed trace washedMarks",
   },
   {
     "drawState": "drag jumps tileSize tiles",
@@ -1048,7 +1048,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "armed autoPencil candidateReading cursor cursorFromKeyboard drag dragOk hiddenShown highlights last linkArmed path pencilKeepHighlight pencilMode pencilSticky pictures pressed washedMarks",
+    "ui": "armed candidateReading cursor cursorFromKeyboard drag dragOk hiddenShown highlights last linkArmed notes notes.typing path pictures pressed washedMarks",
   },
   {
     "drawState": "tileSize",
@@ -1091,7 +1091,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "search.revealOne",
       "textFormat",
     ],
-    "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
+    "ui": "candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pressed washedMarks",
   },
   {
     "drawState": "hint marks tileSize tiles",
@@ -1133,7 +1133,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
+    "ui": "candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pressed washedMarks",
   },
   {
     "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
@@ -1274,7 +1274,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor drag dragOk hiddenShown highlights last linkArmed path pencilMode pin pressed washedMarks",
+    "ui": "cursor drag dragOk hiddenShown highlights last linkArmed notes path pressed washedMarks",
   },
   {
     "drawState": "tileSize tiles",
@@ -1335,7 +1335,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "search.revealOne",
       "textFormat",
     ],
-    "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
+    "ui": "candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pressed washedMarks",
   },
   {
     "drawState": "blitter corners hint saved tileSize tiles wrong",
@@ -1484,7 +1484,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "statusParts",
       "textFormat",
     ],
-    "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed raised washedMarks",
+    "ui": "candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pressed raised washedMarks",
   },
   {
     "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
@@ -1548,7 +1548,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "autoPencil candidateReading counts cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pictures pressed washedMarks",
+    "ui": "candidateReading counts cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pictures pressed washedMarks",
   },
   {
     "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
@@ -1571,7 +1571,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "search.revealOne",
       "textFormat",
     ],
-    "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
+    "ui": "candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed notes notes.typing path pressed washedMarks",
   },
   {
     "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
@@ -1632,7 +1632,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "uiCodec",
     ],
-    "ui": "cursor cursorFromKeyboard dragOk entries hiddenShown holds last linkArmed path pressed ready refused spotItem washedMarks",
+    "ui": "cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pressed row spotItem washedMarks",
   },
   {
     "drawState": "beneath breaches carried centers chained check clues dark discs gaps highlit inTiles joints labeled labels lists margins marks off overGaps parts pencilModeShown ringedNotes slots struck tileSize tiles",
@@ -1653,7 +1653,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor dragOk hiddenShown last linkArmed path pressed spotItem stroke trace washedMarks",
+    "ui": "cursor dragOk hiddenShown last linkArmed path pressed spotItem trace washedMarks",
   },
 ]
 `;

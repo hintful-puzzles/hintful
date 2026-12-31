@@ -32,7 +32,7 @@ A mode's part of the `Ui` is already kept in a slot of its own type (`slot.ts`,
 
 ### Modified Capabilities
 
-(none)
+- `loopy`: its notes requirement no longer names the field the mode was kept in.
 
 ## Impact
 

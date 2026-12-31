@@ -317,7 +317,7 @@ describe("a part played whole", () => {
     ]) {
       expect(clicked(board(), c, button, ui)).toBeNull();
       expect(ui.cursor).toMatchObject({ x: c, y: 0, visible: true });
-      expect(ui.pencilMode).toBe(true);
+      expect(ui.notes?.on).toBe(true);
     }
     const noted = game.executeMove(
       board(),
@@ -421,6 +421,6 @@ describe("the hint's gesture on a board of cycles", () => {
     const after = replay(b, ui, actions);
     expect(Array.from(after.values)).toEqual(Array.from(b.values));
     expect(after.pencil?.[2]).toBe(1 << 3);
-    expect(ui.pencilMode).toBe(false);
+    expect(ui.notes?.on).toBe(false);
   });
 });

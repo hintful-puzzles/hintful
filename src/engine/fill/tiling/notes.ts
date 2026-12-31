@@ -43,7 +43,7 @@ import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import { listOf } from "../clues.ts";
 import type { Edit } from "../edit.ts";
-import type { FillUi } from "../play.ts";
+import { type FillUi, notesModeOf } from "../play.ts";
 import { boardSlot } from "../state.ts";
 import { tilingGridPoint } from "./geometry.ts";
 import { tilingUi } from "./ui.ts";
@@ -275,13 +275,15 @@ function movedTo(held: NoteDrag, p: Point, ts: number): NoteDrag | null {
   return drag;
 }
 
+/** The edge nearest `p` on a board of tile size `ts`, or `null`. */
+function edgeUnder(g: Grid, ts: number, p: Point): number | null {
+  const at = tilingGridPoint(g, ts, p);
+  return gridNearestEdge(g, at.x, at.y)?.index ?? null;
+}
+
 export function notesInput<D extends { readonly tileSize: number }>(
   spaceOfBoard: (b: FillBoard) => GridSpace,
 ): NotesInput<D> {
-  const edgeUnder = (g: Grid, ts: number, p: Point): number | null => {
-    const at = tilingGridPoint(g, ts, p);
-    return gridNearestEdge(g, at.x, at.y)?.index ?? null;
-  };
   const released = (b: FillBoard, ds: D, drag: NoteDrag | null): Edit | null => {
     if (drag === null) return null; // one the engine ended notes nothing
     const g = b.tiling as Grid;
@@ -304,12 +306,13 @@ export function notesInput<D extends { readonly tileSize: number }>(
     // Nothing chosen yet.
     if (cursor.edge < 0) return shown;
     if (button === CURSOR_SELECT2) {
-      const pinned = ui.pin ?? null;
+      const notes = notesModeOf(ui);
+      const pinned = notes.pin;
       if (pinned === null || pinned === cursor.edge) {
-        ui.pin = pinned === null ? cursor.edge : null;
+        notes.pin = pinned === null ? cursor.edge : null;
         return UI_UPDATE;
       }
-      ui.pin = null;
+      notes.pin = null;
       return pair(b, pinned, cursor.edge, LEFT_BUTTON) ?? UI_UPDATE;
     }
     const a = cursorCorner(spaceOfBoard(b), cursor);
@@ -320,9 +323,10 @@ export function notesInput<D extends { readonly tileSize: number }>(
   return {
     interpret(b, ui, ds, p, raw) {
       const button = stripModifiers(raw);
+      const notes = notesModeOf(ui);
       if (button === PENCIL_MODE_BUTTON) {
-        ui.pencilMode = ui.pencilMode !== true;
-        ui.pin = null;
+        notes.on = !notes.on;
+        notes.pin = null;
         tilingUi.of(ui).noteDrag = null;
         return UI_UPDATE;
       }
@@ -335,10 +339,10 @@ export function notesInput<D extends { readonly tileSize: number }>(
         tilingUi.of(ui).noteDrag = null;
         return released(b, ds, drag) ?? UI_UPDATE;
       }
-      if (ui.pencilMode !== true) return "pass";
+      if (!notes.on) return "pass";
       if (isMouseDown(button)) {
         hideCursor(ui.cursor);
-        ui.pin = null;
+        notes.pin = null;
         const from = edgeUnder(b.tiling as Grid, ds.tileSize, p);
         tilingUi.of(ui).noteDrag = beginDrag({ from }, p, button);
         return UI_UPDATE;
@@ -346,8 +350,8 @@ export function notesInput<D extends { readonly tileSize: number }>(
       if (button === CURSOR_SELECT || button === CURSOR_SELECT2 || isEraseKey(button))
         return keyed(b, ui, button);
       // Escape lets a pinned edge go.
-      if (isCancelKey(button) && (ui.pin ?? null) !== null) {
-        ui.pin = null;
+      if (isCancelKey(button) && notes.pin !== null) {
+        notes.pin = null;
         return UI_UPDATE;
       }
       return "pass";

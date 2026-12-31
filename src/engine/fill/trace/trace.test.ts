@@ -46,6 +46,7 @@ import { CHAIN_COLORS } from "../line-chains.ts";
 import { lineContinuity } from "../numbered.ts";
 import { capsOf, marksOf } from "../solving.ts";
 import { traceInput } from "./input.ts";
+import { traceUi } from "./ui.ts";
 
 const LINE = 1;
 const CROSS = 2;
@@ -170,14 +171,14 @@ describe("a fill board whose lines are drawn", () => {
       [CURSOR_SELECT2, middle(0)],
     ]);
     expect(edits).toEqual([]);
-    expect(s.ui.stroke).toBeNull();
+    expect(traceUi.of(s.ui).stroke).toBeNull();
   });
 
   it("is ended when the board is replaced under it", () => {
     const s = fresh();
     input.interpretMove(s.board, s.ui, ds, middle(0), LEFT_BUTTON);
     game.changedState?.(s.ui, s.board, s.board);
-    expect(s.ui.stroke).toBeNull();
+    expect(traceUi.of(s.ui).stroke).toBeNull();
   });
 
   it("takes a cross by the right button's drag, as by its press", () => {

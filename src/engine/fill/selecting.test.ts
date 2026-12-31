@@ -24,6 +24,7 @@ import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";
 import { selectUi } from "./extras/select.ts";
 import { fillGame } from "./game.ts";
+import { newNotesMode } from "./note-taking-cell.ts";
 import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
 import { numberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
@@ -103,7 +104,7 @@ describe("a selection a drag makes", () => {
     const b = boardWith();
     b.pencil?.fill(0b11110);
     const ui = dragged(b, 0, 5);
-    ui.autoPencil = true;
+    ui.notes = newNotesMode({ sticky: true, keepHighlight: true, autoPencil: true });
     const after = applyMove(
       selecting,
       b,

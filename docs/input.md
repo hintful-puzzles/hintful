@@ -97,7 +97,7 @@ values, keys of its own, pixel coordinates in its state.
 | – A key whose precondition is a board state | a panel key is valid only in some positions |
 | – A keypad that changes past the default params | the keys differ at a size no preset reaches, or upstream's keypad has a quirk |
 | – Size the panel to the boards you generate | the format admits values the generator never makes |
-| – A notes mode added to a game | your game gains `ui.pencilMode`, or a note on the side two squares share |
+| – A notes mode added to a game | your game gains the notes mode (`ui.notes`), or a note on the side two squares share |
 
 ## Button codes and a key held with Shift
 
@@ -977,7 +977,7 @@ label where its values are drawn as pictures (Undead's).
   key"). The game owes that the key acts: it sends `PENCIL_MODE_BUTTON`, as
   the app's bare `P` shortcut does, and a note-taking cell game routes it,
   and Enter on the highlight, through `toggleNoteTakingMode`. The key is lit
-  from `ui.pencilMode`, which the midend reports after every transition, so
+  from `ui.notes`, which the midend reports after every transition, so
   a mode kept under another name never lights it. `pencil-mode-key.test.ts`
   holds the key to being there, to acting, and to showing the mode.
 - **A board whose notes are typed offers a keypad, and so does a game with
@@ -1101,7 +1101,7 @@ Exemplar: `keypadTop` and `requestKeys` in
 ### A notes mode added to a game
 
 **A sticky mode is visible, and that can cost geometry.** A game that gains
-`ui.pencilMode` gains the pencil-mode indicator's corner
+`ui.notes` gains the pencil-mode indicator's corner
 (`pencil-indicator-placement.test.ts`), found in the order
 [`engine-catalog.md`](./engine-catalog.md) § "`pencil-indicator.ts` — the
 pencil-mode indicator" gives. Growing the canvas moves every drawing site

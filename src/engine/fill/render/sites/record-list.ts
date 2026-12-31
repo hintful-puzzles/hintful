@@ -9,7 +9,7 @@ import { drawRectOutline } from "../../../render/draw.ts";
 import { drawMarkSides, MARK_ALL } from "../../../render/hint-mark.ts";
 import { textBox } from "../../../render/ring.ts";
 import { spaceOf } from "../../board.ts";
-import { NONE_HELD } from "../../list-typing.ts";
+import { alongUi, NONE_HELD } from "../../list-typing.ts";
 import {
   LIST_HEIGHT,
   listPixels,
@@ -36,7 +36,7 @@ export const recordList: FillSite = {
     if (holds === undefined)
       throw new Error("play list: the module has no recordHolds");
     const records = listRecords(b, kind);
-    const held = ui.held ?? NONE_HELD;
+    const held = alongUi.peek(ui).held ?? NONE_HELD;
     const sp = spaceOf(cx.module, b);
     const marked = (role: "outline" | "ring"): ReadonlySet<number> =>
       new Set(hint.marks.of(role, CELL).map((p) => recordAt(b.h, p)));

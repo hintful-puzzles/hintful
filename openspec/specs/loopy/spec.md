@@ -569,7 +569,7 @@ keyboard, the two kinds of fact its deductions from Normal up rest on: a corner
 (two edges adjacent around a dot) carrying at least one line, at most one, or
 exactly one; and a pair of any two edges that match (both lines or neither) or
 are opposites (exactly one is a line). Notes mode SHALL be the collection's
-pencil mode, `ui.pencilMode`, off on a new game.
+pencil mode, off on a new game.
 
 #### Scenario: A corner takes each of its three notes on any tiling
 

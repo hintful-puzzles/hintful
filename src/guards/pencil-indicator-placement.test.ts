@@ -81,10 +81,10 @@ function frameWith(
   ts = game.preferredTileSize,
 ): DrawOp[] {
   const ui = game.newUi(state) as {
-    pencilMode: boolean;
+    notes: { on: boolean };
     cursor?: { visible: boolean };
   };
-  ui.pencilMode = on;
+  ui.notes.on = on;
   if (ui.cursor) ui.cursor.visible = false;
   const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
   game.redraw(dr, game.newDrawState(state, ts), {

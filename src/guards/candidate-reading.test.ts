@@ -283,13 +283,13 @@ describe("a hint asked for with no Ui", () => {
   it("differs from the game's own where a hint drops the Ui it was not given", () => {
     // The defect the cases below exist for, on a game made to have it.
     const dropsIt: Pick<AnyGame, "hint" | "newUi"> = {
-      newUi: () => ({ candidateReading: "implicit" }),
+      newUi: () => ({ notes: null, candidateReading: "implicit" }),
       hint: {
         ...DRAFT_HINT,
         plan: (
           state: unknown,
           _aux?: string,
-          ui?: { candidateReading: CandidateReading },
+          ui?: { notes: null; candidateReading: CandidateReading },
         ) =>
           candidateHint(state, ui ?? null, (_state, prefs) => [
             { move: { type: "pencilAll" }, rung: "only", explanation: prefs.reading },

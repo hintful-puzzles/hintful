@@ -14,7 +14,7 @@ export const pencil: FillSite = {
     repaintPencilIndicator(
       dr,
       ds,
-      ui.pencilMode === true,
+      ui.notes?.on ?? false,
       pencilIndicatorBox(
         cx.metrics.canvasOf(b, cx.marginValues(b), cx.beneathOf(b), ts),
         ts,

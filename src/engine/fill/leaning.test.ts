@@ -400,7 +400,7 @@ describe("a tie across a side", () => {
 
   it("marks the side nearest a press, with either button, and lets it go", () => {
     const s = session();
-    expect(s.ui.pencilMode).toBe(true);
+    expect(s.ui.notes?.on).toBe(true);
     for (const button of [LEFT_BUTTON, RIGHT_BUTTON]) {
       s.send(button, near(1, 1, 1, 0));
       s.send(button + 6, near(1, 1, 1, 0));
@@ -432,11 +432,11 @@ describe("a tie across a side", () => {
     const s = session();
     s.send(CURSOR_SELECT);
     s.send(CURSOR_SELECT);
-    expect(s.ui.pin).toBe(0);
+    expect(s.ui.notes?.pin).toBe(0);
     s.send(CURSOR_DOWN);
     s.send(CURSOR_SELECT);
     expect(s.tied()).toEqual([[0, 5]]);
-    expect(s.ui.pin).toBeNull();
+    expect(s.ui.notes?.pin).toBeNull();
     // Out of notes mode Enter draws a line again.
     s.send(PENCIL_MODE_BUTTON);
     expect(s.send(CURSOR_SELECT)).toEqual({ set: [5, 1] });

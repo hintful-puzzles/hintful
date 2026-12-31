@@ -24,7 +24,9 @@
 import ts from "typescript";
 import "../../generated/games.ts";
 import { type Game, hasHint } from "../contract/game.ts";
-import type { WorkingRow } from "../fill/probe/working-row.ts";
+import type { NotesMode } from "../fill/note-taking-cell.ts";
+import type { FillUi } from "../fill/play.ts";
+import { rowUi } from "../fill/probe/working-row.ts";
 import { takesNotes } from "../input/key-labels.ts";
 import { getTsGame, registeredGameIds } from "../midend/registry.ts";
 import { linesMatching } from "./code-lines.ts";
@@ -214,12 +216,22 @@ export function carriesCapability(game: object, path: string): boolean {
   return at !== undefined;
 }
 
+/** The fields of `ui`, sorted. Every fill game's holds `notes`, so there it is
+ * what the notes are that tells: nothing where it is `null`, and the mode, with
+ * how notes are typed where they are. */
+function uiParts(ui: Readonly<Record<string, unknown>>): string[] {
+  const { notes, ...rest } = ui as { notes?: NotesMode | null };
+  const mode =
+    notes == null ? [] : ["notes", ...(notes.typing ? ["notes.typing"] : [])];
+  return [...Object.keys(rest), ...mode].sort();
+}
+
 /** Everything one game is observably able to do. */
 export interface CapabilitySet {
   readonly id: string;
   /** Which of {@link OPTIONAL_GAME_MEMBERS} this game carries, sorted. */
   readonly members: string[];
-  /** The fields its `newUi` actually returned, sorted. */
+  /** What its `newUi` actually returned ({@link uiParts}). */
   readonly ui: string[];
   /** The fields its `newDrawState` actually returned, sorted.
    *
@@ -251,21 +263,10 @@ export function capabilitySets(): CapabilitySet[] {
     members: OPTIONAL_GAME_MEMBERS.filter((m) =>
       m === "hint" ? hasHint(g.game) : carriesCapability(g.game as object, m),
     ).sort(),
-    ui: Object.keys(g.ui).sort(),
+    ui: uiParts(g.ui),
     drawState: Object.keys(g.drawState).sort(),
   }));
 }
-
-/** Each field of the working row, and what a `Ui` holds there. Keyed by the
- * type, so a field renamed in `working-row.ts` fails to compile here. */
-const WORKING_ROW_FIELDS: {
-  readonly [K in keyof Required<WorkingRow>]: (v: unknown) => boolean;
-} = {
-  entries: Array.isArray,
-  cursor: (v) => typeof v === "object" && v !== null,
-  pencilMode: (v) => v === undefined || typeof v === "boolean",
-  ready: (v) => typeof v === "boolean",
-};
 
 /**
  * The code-breaking games, by the working row (`fill/working-row.ts`) on their
@@ -274,8 +275,8 @@ const WORKING_ROW_FIELDS: {
  * derivation that stopped seeing the row cannot excuse nothing in silence.
  */
 export function workingRowGames(): string[] {
-  const { ids } = enrolledIn((g) =>
-    Object.entries(WORKING_ROW_FIELDS).every(([field, holds]) => holds(g.ui[field])),
+  const { ids } = enrolledIn(
+    (g) => rowUi.peek(g.ui as unknown as FillUi).entries !== undefined,
   );
   if (ids.length === 0) throw new Error("enrollment: no game has a working row");
   return ids;

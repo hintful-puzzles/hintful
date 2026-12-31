@@ -714,14 +714,14 @@ describe("the notes of a board on a tiling", () => {
     b = h.press(b, 8 /* Backspace */);
     expect(tilingNoteSlot.of(b).corners?.[corner]).toBe(0);
     b = h.press(b, CURSOR_SELECT2);
-    expect(h.ui.pin).toBe(first);
+    expect(h.ui.notes?.pin).toBe(first);
     h.press(b, CURSOR_DOWN);
     const second = tilingUi.of(h.ui).dotCursor.edge;
     b = h.press(b, CURSOR_SELECT2);
     expect(
       tilingNoteSlot.of(b).pairs?.get(pairKey(b.values.length, first, second)),
     ).toBe(ALIKE);
-    expect(h.ui.pin).toBeNull();
+    expect(h.ui.notes?.pin).toBeNull();
   });
 
   it("leaves lines alone in notes mode, and draws them again out of it", () => {

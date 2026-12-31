@@ -2160,8 +2160,9 @@ dark.
 
 ### `note-taking-cell.ts` — the shared highlight-and-type mechanic
 
-Reach for it in every game that carries `ui.pencilMode` and
-`ui.cursorFromKeyboard`: the player types values and pencils candidates. The
+Reach for it in every game whose player types values
+into cells. It works on the part of the `Ui` that is `NoteTakingUi`, whose
+`notes` is `null` on a board that takes none. The
 game keeps its coordinates, its symbols and its
 own `Move`. Exemplar: `fill/numbers/numbers.ts`, for every born game.
 

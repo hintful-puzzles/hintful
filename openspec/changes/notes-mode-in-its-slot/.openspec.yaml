@@ -1,4 +1,0 @@
-# An internal refactor: preferences and saves read as before.
-schema: spec-driven
-created: 2026-12-31
-skip_specs: true

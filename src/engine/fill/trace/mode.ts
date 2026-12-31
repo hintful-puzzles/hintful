@@ -5,7 +5,7 @@ import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import { hasModeKey } from "../mode-keys.ts";
 import { type FillDrawState, fillRender, type GridRender } from "../render.ts";
 import { type TraceInput, traceInput } from "./input.ts";
-import { traceDrawing, tracePrefs, traceUi } from "./ui.ts";
+import { newTraceUi, traceDrawing, tracePrefs, traceUi } from "./ui.ts";
 
 export const trace: FillMode = {
   name: "trace",
@@ -29,13 +29,12 @@ export const trace: FillMode = {
       inputs: { interpretMove: input.interpretMove },
       prefs: tracePrefs(module.play),
       start(ui) {
-        ui.stroke = null;
-        traceUi.put(ui, { lattice: false });
+        traceUi.put(ui, newTraceUi());
         withoutDrag(ui);
       },
       changed(ui) {
         // The line being drawn ran over the board that was replaced.
-        ui.stroke = null;
+        traceUi.of(ui).stroke = null;
       },
       gesture: (b, _ui, ds, move) => input.gesture(b, ds, editOf(id, move)),
     };

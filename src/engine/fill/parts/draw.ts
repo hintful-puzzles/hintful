@@ -247,8 +247,7 @@ function squareKeys(
   // The selected part, hidden while the win flash plays, and while notes are
   // typed the square that takes the note-taking corner.
   const selected = ui.cursor.visible && !flash.winning ? ui.cursor.x : -1;
-  const notesSquare =
-    selected >= 0 && ui.pencilMode === true ? notesSquareOf(g, selected) : -1;
+  const notesSquare = selected >= 0 && ui.notes?.on ? notesSquareOf(g, selected) : -1;
   const wrong = new Set((mistakes ?? []).map((m) => m.cell));
   const notesOf = (p: number): number =>
     b.values[p] !== 0 || b.pencil === null ? 0 : (b.pencil[p] >> 1) & 15;
@@ -451,7 +450,7 @@ function redrawParts(
   repaintPencilIndicator(
     dr,
     ds,
-    ui.pencilMode === true,
+    ui.notes?.on ?? false,
     pencilIndicatorBox(partsCanvas(g, ts), ts),
     c.look.pal.PENCIL_STYLE,
   );

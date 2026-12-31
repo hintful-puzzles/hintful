@@ -6,6 +6,7 @@
  */
 
 import type { GamePref } from "../contract/game.ts";
+import { aimUi } from "./aim-drag.ts";
 import { notesDealtFull, writesRows } from "./board.ts";
 import {
   autoPencilPref,
@@ -14,6 +15,7 @@ import {
   stickyPencilPref,
 } from "./candidates/pencil-prefs.ts";
 import { extrasOf } from "./extras.ts";
+import { alongUi } from "./list-typing.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 
 /** A boolean preference on the Ui, by its field. */
@@ -29,10 +31,6 @@ const flag = (
     ui[field] = v;
   },
 });
-
-// A board that keeps notes has these fields on its Ui (`typedUi`).
-const noted = <U>(pref: GamePref<U>): GamePref<FillUi> =>
-  pref as unknown as GamePref<FillUi>;
 
 /** The module fields the preferences read. */
 interface PrefsModule {
@@ -62,9 +60,9 @@ function markPrefs(play: FillPlay): GamePref<FillUi>[] {
           {
             ...play.links.rings,
             type: "boolean",
-            get: (ui: FillUi) => ui.aimRings !== false,
+            get: (ui: FillUi) => aimUi.of(ui).rings,
             set: (ui: FillUi, v: boolean) => {
-              ui.aimRings = v;
+              aimUi.of(ui).rings = v;
             },
           } satisfies GamePref<FillUi>,
         ]),
@@ -101,19 +99,17 @@ function notesPrefs(module: PrefsModule, play: FillPlay): GamePref<FillUi>[] {
           ...(module.units.length === 0 && module.placing.length === 0
             ? []
             : [
-                noted(
-                  autoPencilPref(
-                    "When you place a number, remove it from pencil marks in its row and column",
-                  ),
+                autoPencilPref<FillUi>(
+                  "When you place a number, remove it from pencil marks in its row and column",
                 ),
               ]),
           // A board of rows has no right click to latch: there it holds.
-          ...(writesRows(module) ? [] : [noted(stickyPencilPref())]),
-          noted(pencilKeepHighlightPref()),
+          ...(writesRows(module) ? [] : [stickyPencilPref<FillUi>()]),
+          pencilKeepHighlightPref<FillUi>(),
           // Full notes leave no square unnoted for the hint to read.
           ...(notesDealtFull({ ...module, play })
             ? []
-            : [noted(candidateReadingPref())]),
+            : [candidateReadingPref<FillUi>()]),
         ]),
   ];
 }
@@ -148,9 +144,9 @@ function glyphPrefs(play: FillPlay): GamePref<FillUi>[] {
           ([pref, field]): GamePref<FillUi> => ({
             ...pref,
             type: "boolean",
-            get: (ui) => ui[field] !== false,
+            get: (ui) => alongUi.of(ui)[field],
             set: (ui, v) => {
-              ui[field] = v;
+              alongUi.of(ui)[field] = v;
             },
           }),
         )),

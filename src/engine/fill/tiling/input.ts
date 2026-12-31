@@ -47,6 +47,7 @@ import type { Edit } from "../edit.ts";
 import type { BornModule } from "../game.ts";
 import type { FiringFillHint } from "../hint/described-firing-hint.ts";
 import type { FillHint, fillHint } from "../hint.ts";
+import { newNotesMode } from "../note-taking-cell.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import { type FillUi, isLineValue } from "../play.ts";
 import { type Button, clickOf } from "../square-click.ts";
@@ -254,7 +255,7 @@ function stepGesture<D extends Tiled>(
   // A step on a note is played in notes mode, and one on lines out of it,
   // the mode put back as it was.
   const moded = (noting: boolean, made: PointerAction[]): PointerAction[] =>
-    (ui.pencilMode === true) === noting
+    (ui.notes?.on ?? false) === noting
       ? made
       : [key(PENCIL_MODE_BUTTON), ...made, key(PENCIL_MODE_BUTTON)];
   if (notes !== null && (move.corner !== undefined || move.pair !== undefined))
@@ -431,8 +432,7 @@ export function tilingInput<D extends Tiled>(module: BornModule): TilingInput<D>
     },
     start(ui, b) {
       startTiling(ui, gridOf(b));
-      // The app reads a `Ui` with a pencil mode as one that takes notes.
-      if (notes !== null) Object.assign(ui, { pencilMode: false, pin: null });
+      if (notes !== null) ui.notes = newNotesMode(null);
       delete ui.drag;
     },
   };

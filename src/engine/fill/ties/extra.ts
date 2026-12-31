@@ -2,14 +2,14 @@
  * `input.ts` takes the presses that make it, and `draw.ts` draws it. */
 
 import type { FillExtra } from "../extra.ts";
+import { newNotesMode } from "../note-taking-cell.ts";
 import { packTies, paintTies, ringTies } from "./draw.ts";
 import { tieInput } from "./input.ts";
 
 export const ties: FillExtra = {
   has: (play) => play.tie !== undefined,
-  // The app reads a `Ui` with a pencil mode as one that takes notes.
   start: (ui) => {
-    Object.assign(ui, { pencilMode: false, pin: null });
+    ui.notes = newNotesMode(null);
   },
   colors: () => ({ penciled: true }),
   pressed: { input: tieInput },

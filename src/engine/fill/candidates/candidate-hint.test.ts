@@ -15,6 +15,7 @@ import {
 import { click, markAllPress, key as press } from "../../input/hint-gesture.ts";
 import { PENCIL_MODE_BUTTON } from "../../input/pointer.ts";
 import { regionReach, rowColRegions } from "../../testing/row-col-regions.ts";
+import { newNotesMode } from "../note-taking-cell.ts";
 import type { FillMove } from "../notes.ts";
 import {
   adaptiveMarkAll,
@@ -83,7 +84,10 @@ describe("candidateHint (shared hint entry)", () => {
     candidateHint<St>({ completed: false }, null, build);
     candidateHint<St>(
       { completed: false },
-      { autoPencil: true, candidateReading: "populate" },
+      {
+        notes: newNotesMode({ sticky: true, keepHighlight: true, autoPencil: true }),
+        candidateReading: "populate",
+      },
       build,
     );
     expect(seen).toEqual([
@@ -798,9 +802,8 @@ describe("emitObviousCleanStep", () => {
 describe("candidateGesture", () => {
   const ui = {
     cursor: { x: 0, y: 0, visible: false },
-    pencilMode: false,
     cursorFromKeyboard: false,
-    pencilSticky: true,
+    notes: newNotesMode({ sticky: true, keepHighlight: true, autoPencil: false }),
   };
   const at = (x: number, y: number) => ({ x: x * 10 + 5, y: y * 10 + 5 });
   const code = (n: number) => 48 + n;

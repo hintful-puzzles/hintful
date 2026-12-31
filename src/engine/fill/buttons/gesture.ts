@@ -81,7 +81,7 @@ export function buttonGesture(
     ...drags,
   ];
   // In notes mode a press is an extra's, so the step is played out of it.
-  return ui.pencilMode === true
+  return ui.notes?.on
     ? [key(PENCIL_MODE_BUTTON), ...actions, key(PENCIL_MODE_BUTTON)]
     : actions;
 }

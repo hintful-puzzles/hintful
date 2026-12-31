@@ -6,37 +6,37 @@
  * `row-input.ts` routes keys and taps onto these.
  */
 
-import type { GridCursor } from "../../input/pointer.ts";
+import type { FillUi } from "../play.ts";
+import { modeSlot } from "../slot.ts";
 
-/** The fields of the board's `Ui` the working row is edited through. */
 export interface WorkingRow {
-  /** The row being composed, a value a slot, `0` empty. */
-  readonly entries: number[];
-  /**
-   * `x` is the slot the next value goes in, `0..n`, where `n` is the submit
-   * position. One-dimensional (`y` stays `0`), because a value is named by its
-   * own key rather than picked out of a list.
-   */
-  cursor: GridCursor;
-  /** Notes mode: a value key notes the value in the square under the cursor
-   * instead of entering it in the row. Absent where the board takes no notes,
-   * whose `Ui` then reads to the engine as taking none. */
-  pencilMode?: boolean;
+  /** The row being composed, a value a slot, `0` empty. The cursor's `x` is the
+   * slot the next value goes in, `0..n`, where `n` is the submit position; its
+   * `y` stays `0`, because a value is named by its own key rather than picked
+   * out of a list. */
+  entries: number[];
+  /** The slots held over from the last row. */
+  holds: boolean[];
   /** Whether the row as it stands may be submitted. */
   ready: boolean;
+  /** That it was sent full and refused, until it is edited. */
+  refused: boolean;
 }
+
+/** The row being written. */
+export const rowUi = modeSlot<WorkingRow>("row");
 
 /** Whether a row's entries may be submitted: each member's own rule. */
 export type IsReady = (entries: readonly number[]) => boolean;
 
 /** The first slot of the working row with nothing in it, or `-1`. */
-function firstOpen(row: WorkingRow): number {
-  return row.entries.indexOf(0);
+function firstOpen({ entries }: WorkingRow): number {
+  return entries.indexOf(0);
 }
 
 /** The slot the player has selected, when the cursor is shown on one, or `-1`. */
-function selectedSlot(row: WorkingRow): number {
-  return row.cursor.visible && row.cursor.x < row.entries.length ? row.cursor.x : -1;
+function selectedSlot({ cursor }: FillUi, { entries }: WorkingRow): number {
+  return cursor.visible && cursor.x < entries.length ? cursor.x : -1;
 }
 
 /**
@@ -54,12 +54,13 @@ function selectedSlot(row: WorkingRow): number {
  * names an answer slot, and the submit position is not one, so a full row
  * rests on its last slot.
  */
-export function restCursor(row: WorkingRow, kept = 0): void {
+export function restCursor(ui: FillUi, kept = 0): void {
+  const row = rowUi.of(ui);
   const n = row.entries.length;
   const open = firstOpen(row);
-  const full = row.pencilMode === true ? n - 1 : row.ready ? n : kept;
-  if (open < 0 && full < 0) row.cursor.visible = false;
-  else row.cursor.x = open >= 0 ? open : full;
+  const full = ui.notes?.on ? n - 1 : row.ready ? n : kept;
+  if (open < 0 && full < 0) ui.cursor.visible = false;
+  else ui.cursor.x = open >= 0 ? open : full;
 }
 
 /** Write `value` (or `0`, empty) into `slot` and re-judge the row. */
@@ -94,24 +95,25 @@ export type FullRow = "stay" | "close";
  * player did not name would be a guess about which.
  */
 export function enterValue(
-  row: WorkingRow,
+  ui: FillUi,
   value: number,
   isReady: IsReady,
   fullRow: FullRow = "stay",
 ): boolean {
-  const chosen = selectedSlot(row);
+  const row = rowUi.of(ui);
+  const chosen = selectedSlot(ui, row);
   const open = firstOpen(row);
   const slot = chosen >= 0 ? chosen : open;
   if (slot < 0) return false;
   setEntry(row, slot, value, isReady);
   // The ring is the "where does the next one land" marker, so it is shown
   // whether or not the player has ever moved a cursor.
-  row.cursor.visible = true;
+  ui.cursor.visible = true;
   // A cursor on the first open slot is where it rests after each value, so
   // only a cursor elsewhere is a slot the player chose to change.
   const named = chosen >= 0 && chosen !== open;
   const kept = fullRow === "stay" || named ? slot : -1;
-  restCursor(row, kept);
+  restCursor(ui, kept);
   return true;
 }
 
@@ -124,18 +126,19 @@ export function enterValue(
  * most likely. Declines, returning `false`, when there is nothing to rub out.
  */
 export function rubOut(
-  row: WorkingRow,
+  ui: FillUi,
   isReady: IsReady,
   typed: (slot: number) => boolean = () => true,
 ): boolean {
-  const at = selectedSlot(row);
+  const row = rowUi.of(ui);
+  const at = selectedSlot(ui, row);
   let slot = at >= 0 && row.entries[at] !== 0 ? at : -1;
   for (let i = row.entries.length - 1; slot < 0 && i >= 0; i--) {
     if (row.entries[i] !== 0 && typed(i)) slot = i;
   }
   if (slot < 0) return false;
   setEntry(row, slot, 0, isReady);
-  row.cursor.x = slot;
-  row.cursor.visible = true;
+  ui.cursor.x = slot;
+  ui.cursor.visible = true;
   return true;
 }

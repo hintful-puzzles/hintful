@@ -26,11 +26,11 @@ import {
   type EdgeMark,
   LINE,
   type LineDrawing,
-  type LineDrawingUi,
   type LineRules,
   lineDrawing,
   OPEN,
 } from "./line-drawing.ts";
+import { traceUi } from "./ui.ts";
 
 /** What the input reads of its draw state. */
 interface Tiled {
@@ -50,7 +50,7 @@ export interface TraceInput<D> {
   /** The clicks that make a hint step's edges. */
   gesture(board: FillBoard, ds: D, move: Edit): readonly PointerAction[];
   /** The right button's drag, which crosses every edge it passes. */
-  readonly crossDrag: LineDrawing<FillBoard, FillUi, D, Edit>["crossDrag"];
+  readonly crossDrag: LineDrawing<FillBoard, D, Edit>["crossDrag"];
 }
 
 /** What the values of a board's edges say of its lines: what each holds, the
@@ -125,7 +125,7 @@ export function traceInput<D extends Tiled>(
     border: origin(ds.tileSize, b),
   });
   const marks = tracedMarks(module, play);
-  const drawing = lineDrawing<FillBoard, FillUi & LineDrawingUi, D, Edit>(rules, {
+  const drawing = lineDrawing<FillBoard, D, Edit>(rules, {
     layout,
     move: moveOf,
     ...(marks === null ? {} : { squares: marks }),
@@ -137,11 +137,11 @@ export function traceInput<D extends Tiled>(
       // A press on the board puts a lit word out, and repaints where it does
       // nothing else.
       const lit = putOutSpot(ui, button);
-      const got = drawing.interpretMove(b, ui as FillUi & LineDrawingUi, ds, p, button);
+      const got = drawing.interpretMove(b, ui, ds, p, button);
       return lit ? (got ?? UI_UPDATE) : got;
     },
     previewed(b, ui) {
-      const changes = dragPreview(rules, b, ui.stroke ?? null);
+      const changes = dragPreview(rules, b, traceUi.of(ui).stroke);
       return changes.length === 0 ? b : applyEdit(module, b, moveOf(b, changes));
     },
     gesture(b, ds, move) {

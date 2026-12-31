@@ -36,6 +36,7 @@ import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import { solveBoard } from "./solving.ts";
 import { squareSlot } from "./squares/state.ts";
+import { traceUi } from "./trace/ui.ts";
 
 const TS = 32;
 const LINE = 1;
@@ -246,7 +247,7 @@ describe("squares marked beside lines drawn square to square", () => {
     expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
     expect(key(CURSOR_RIGHT)).toBe(UI_UPDATE);
     expect(key(CURSOR_SELECT2)).toBe(UI_UPDATE);
-    expect(ui.stroke).toBeNull();
+    expect(traceUi.of(ui).stroke).toBeNull();
   });
 
   it("is hinted by gestures that make each step", () => {

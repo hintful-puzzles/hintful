@@ -8,12 +8,14 @@ import { describe, expect, it } from "vitest";
 import * as wording from "../../generated/engine/testing/fixtures/wording/wording.compiled.ts";
 import { bin2hex, obfuscateBitmap } from "../game-id/obfuscate.ts";
 import { answerWords } from "../generate/word-list/index.ts";
+import { LEFT_BUTTON } from "../input/pointer.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { seeded } from "../testing/dealt.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { statusAt } from "../testing/status-at.ts";
 import { fillGame } from "./game.ts";
+import { rowUi } from "./probe/working-row.ts";
 
 const game = fillGame("wording", wording);
 
@@ -89,6 +91,14 @@ describe("a board whose rows spell words", () => {
     expect(g.say()).toBe("Guess 1 of 6: XQZJ is not in the word list");
   });
 
+  it("has no notes mode, and a tap on the row gives it none", () => {
+    const g = play("BALD", "4g6");
+    expect(game.atHand?.(g.board(), g.ui)?.notesMode).toBeNull();
+    g.input(LEFT_BUTTON, { x: 40, y: 20 });
+    expect(g.ui.cursor.visible).toBe(true);
+    expect(game.atHand?.(g.board(), g.ui)?.notesMode).toBeNull();
+  });
+
   it("says nothing of the list until every square is written", () => {
     const g = play("BALD", "4g6");
     g.press("xqz");
@@ -123,7 +133,7 @@ describe("a board whose rows spell words", () => {
   it("writes a picked word into the row, ready to send", () => {
     const g = play("BALD", "4g6");
     expect(game.reference?.select(g.board(), g.ui, "bald")).not.toBeNull();
-    expect(g.ui.entries).toEqual([2, 1, 12, 4]);
+    expect(rowUi.of(g.ui).entries).toEqual([2, 1, 12, 4]);
     expect(g.say()).toBe("Guess 1 of 6: ready to submit.");
     expect(game.reference?.select(g.board(), g.ui, "bald")).toBeNull();
     expect(game.reference?.select(g.board(), g.ui, "xqzj")).toBeNull();
@@ -142,8 +152,7 @@ describe("the hint of a board of words", () => {
       rungs.push(step.rung ?? "");
       const { move } = step;
       if (!("row" in move) || move.row === undefined) throw new Error("no row");
-      g.ui.entries = [...move.row];
-      g.ui.ready = true;
+      Object.assign(rowUi.of(g.ui), { entries: [...move.row], ready: true });
       g.input(13);
     }
     return { rungs, status: game.status(g.board()) };

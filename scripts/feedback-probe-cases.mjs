@@ -6174,7 +6174,7 @@ export const MODULES = [
       {
         within: "redraw",
         why: "an arrow drag under way draws the board as it was, not as the drag would leave it",
-        find: "liveDrag(ui.aim)?.dragged === true ||",
+        find: "liveDrag(aimUi.peek(ui).drag)?.dragged === true ||",
         replace: "false ||",
       },
     ],
@@ -6266,7 +6266,7 @@ export const MODULES = [
       {
         within: "aimRules",
         why: "the rings show with the player's preference off",
-        find: "if (ad === null || !ad.of.reverse || ui.aimRings === false)",
+        find: "if (ad === null || !ad.of.reverse || !aimUi.of(ui).rings)",
         replace: "if (ad === null || !ad.of.reverse)",
       },
       {
@@ -6591,8 +6591,8 @@ export const MODULES = [
       {
         within: "planPrefs",
         why: "with no ui the plan folds the trivial eliminations away instead of teaching them",
-        find: "    autoClean: ui?.autoPencil ?? false,",
-        replace: "    autoClean: ui?.autoPencil ?? true,",
+        find: "    autoClean: ui?.notes?.typing?.autoPencil ?? false,",
+        replace: "    autoClean: ui?.notes?.typing?.autoPencil ?? true,",
       },
       {
         within: "nakedSingles",
@@ -8313,7 +8313,7 @@ export const MODULES = [
       {
         within: "gestureOf",
         why: "a hint's lock is gestured as if notes mode were off",
-        find: "notesOn: ui.pencilMode ?? false,",
+        find: "notesOn: ui.notes?.on ?? false,",
         replace: "notesOn: false,",
       },
     ],
@@ -9329,6 +9329,12 @@ export const MODULES = [
         find: 'return rowOf(m)?.every((v, c) => v === asked[c]) === true ? "completed" : "off";',
         replace: 'return "completed";',
       },
+      {
+        within: "suggestionStep",
+        why: "a hinted row lets go of the squares the player holds",
+        find: "ui === undefined ? [] : rowUi.of(ui).holds;",
+        replace: "[] as boolean[];",
+      },
     ],
   },
   {
@@ -9413,7 +9419,7 @@ export const MODULES = [
       {
         within: "rowsChanged",
         why: "a held square comes back empty in the next row",
-        find: "ui.holds[c] = !over && b.kept.includes(c);",
+        find: "row.holds[c] = !over && b.kept.includes(c);",
         replace: "ui.holds[c] = false;",
       },
       {
@@ -9425,14 +9431,14 @@ export const MODULES = [
       {
         within: "submit",
         why: "the row move forgets which squares are held",
-        find: "kept: ui.holds.flatMap((h, c) => (h ? [c] : [])),",
+        find: "kept: holds.flatMap((h, c) => (h ? [c] : [])),",
         replace: "kept: [],",
       },
       {
         within: "pressAt",
         why: "a tap on a square below leaves typing on the row",
-        find: "ui.pencilMode = true;\n    return UI_UPDATE;",
-        replace: "ui.pencilMode = false;\n    return UI_UPDATE;",
+        find: "notesModeOf(ui).on = true;\n    return UI_UPDATE;",
+        replace: "notesModeOf(ui).on = false;\n    return UI_UPDATE;",
       },
     ],
   },

@@ -33,7 +33,7 @@ import {
 import { type FillBoard, spaceOf } from "../board.ts";
 import type { ButtonInput, ButtonsOn, Tiled } from "../button-extra.ts";
 import type { Edit } from "../edit.ts";
-import type { FillUi } from "../play.ts";
+import { type FillUi, notesModeOf } from "../play.ts";
 import { tieSlot } from "./state.ts";
 
 const toggle = (b: FillBoard, e: number): Edit => ({
@@ -49,17 +49,18 @@ function pinned(
 ): Edit | UiUpdate {
   if (showCursor(ui.cursor)) return UI_UPDATE;
   const at = ui.cursor.y * b.w + ui.cursor.x;
-  const pin = ui.pin ?? null;
+  const notes = notesModeOf(ui);
+  const { pin } = notes;
   const beside =
     pin !== null &&
     Math.abs((pin % b.w) - ui.cursor.x) +
       Math.abs(Math.floor(pin / b.w) - ui.cursor.y) ===
       1;
   if (beside) {
-    ui.pin = null;
+    notes.pin = null;
     return toggle(b, between(b, Math.min(pin, at), Math.max(pin, at)));
   }
-  ui.pin = pin === at ? null : at;
+  notes.pin = pin === at ? null : at;
   return UI_UPDATE;
 }
 
@@ -139,18 +140,19 @@ export function tieInput<D extends Tiled>(on: ButtonsOn<D>): ButtonInput<D> {
       const made = tie.flatMap((e, i) =>
         i % 2 === 0 ? [click(pointAt(b, ds, e))] : [],
       );
-      return ui.pencilMode === true
+      return ui.notes?.on
         ? made
         : [key(PENCIL_MODE_BUTTON), ...made, key(PENCIL_MODE_BUTTON)];
     },
     interpret(b, ui, ds, p, raw) {
       const button = stripModifiers(raw);
+      const notes = notesModeOf(ui);
       if (button === PENCIL_MODE_BUTTON) {
-        ui.pencilMode = ui.pencilMode !== true;
-        ui.pin = null;
+        notes.on = !notes.on;
+        notes.pin = null;
         return UI_UPDATE;
       }
-      if (ui.pencilMode !== true) return "pass";
+      if (!notes.on) return "pass";
       if (isMouseDown(button)) {
         const e = aimed(b, ds, p);
         if (e === null) return null;
@@ -166,8 +168,8 @@ export function tieInput<D extends Tiled>(on: ButtonsOn<D>): ButtonInput<D> {
       if (button === CURSOR_SELECT || button === CURSOR_SELECT2)
         return pinned(b, ui, between);
       // Escape lets the pin go; an erase key empties the square as ever.
-      if (isCancelKey(button) && !isEraseKey(button) && (ui.pin ?? null) !== null) {
-        ui.pin = null;
+      if (isCancelKey(button) && !isEraseKey(button) && notes.pin !== null) {
+        notes.pin = null;
         return UI_UPDATE;
       }
       return "pass";

@@ -11,6 +11,7 @@ import type { FillBoard, FillModule } from "../board.ts";
 import { rowsIn } from "../clues.ts";
 import type { FillUi } from "../play.ts";
 import { type RowProbe, rowOutcome, rowRecords, writtenRows } from "./row-probe.ts";
+import { rowUi } from "./working-row.ts";
 
 /** A word's letters as a row holds them, a = 1. */
 export const letterValues = (word: string): number[] =>
@@ -127,8 +128,9 @@ export function rowDictionary(
       if (key === null || rowOutcome(rows, b) !== "ongoing") return null;
       if (!listed(b).words.includes(key)) return null;
       const letters = letterValues(key);
-      if (letters.every((v, c) => ui.entries?.[c] === v)) return null;
-      ui.entries = letters;
+      const row = rowUi.of(ui);
+      if (letters.every((v, c) => row.entries[c] === v)) return null;
+      row.entries = letters;
       written(b, ui);
       return UI_UPDATE;
     },

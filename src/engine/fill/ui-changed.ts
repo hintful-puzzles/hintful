@@ -59,7 +59,7 @@ export function fillChanged(
       const cell = lines === null ? at : new Seen(lines, b.w).boardCell(at);
       if (
         cursor.visible &&
-        ui.pencilMode === true &&
+        ui.notes?.on &&
         ui.cursorFromKeyboard !== true &&
         b.values[cell] !== 0
       )

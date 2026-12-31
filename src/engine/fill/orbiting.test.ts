@@ -46,6 +46,7 @@ import { type GridSpace, opp } from "../solve/describe-runtime.ts";
 import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
+import { aimUi } from "./aim-drag.ts";
 import { aimBranch } from "./aim-search.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
@@ -618,7 +619,7 @@ describe("an arrow dragged from a dot", () => {
       if (got !== null && got !== UI_UPDATE) made.push(got);
     }
     expect(made[0]).toEqual({ set: [sp.edgeOf(0, 1), 1] });
-    expect(ui.aim).toBeNull();
+    expect(aimUi.of(ui).drag).toBeNull();
   });
 
   it("is ended by a board change where a key began it, as a pointer's is", () => {
@@ -626,17 +627,17 @@ describe("an arrow dragged from a dot", () => {
     const ui = game.newUi(TWO);
     ui.cursor.visible = true;
     game.interpretMove(TWO, ui, ds, { x: 0, y: 0 }, CURSOR_SELECT);
-    expect(ui.aim?.live).toBe(true);
+    expect(aimUi.of(ui).drag?.live).toBe(true);
     // What the midend does when Undo or a move replaces the board.
     expect(cancelDrags(ui)).toBe(1);
-    expect(ui.aim?.live).toBe(false);
+    expect(aimUi.of(ui).drag?.live).toBe(false);
     // Enter now begins another, and does not finish the old one.
-    const old = ui.aim;
+    const old = aimUi.of(ui).drag;
     expect(game.interpretMove(TWO, ui, ds, { x: 0, y: 0 }, CURSOR_SELECT)).toBe(
       UI_UPDATE,
     );
-    expect(ui.aim).not.toBe(old);
-    expect(ui.aim?.live).toBe(true);
+    expect(aimUi.of(ui).drag).not.toBe(old);
+    expect(aimUi.of(ui).drag?.live).toBe(true);
   });
 
   it("is the hint's gesture, one drag a pair of squares opposite about the dot", () => {
@@ -703,7 +704,7 @@ describe("an arrow dragged from a dot", () => {
     const o = px(TWO, 0, 0).x;
     // Three circles round the first dot, one round the second.
     expect(ringed(ui).map((x) => (x - o) / TS)).toEqual([1.5, 1.5, 1.5, 2.5]);
-    ui.aimRings = false;
+    aimUi.of(ui).rings = false;
     expect(ringed(ui)).toEqual([]);
     const pref = game.prefs?.find((p) => p.kw === "orbiting-rings");
     expect(pref?.get(game.newUi(TWO))).toBe(true);
@@ -730,6 +731,6 @@ describe("an arrow dragged from a dot", () => {
     dropped.cursor = { x: 3, y: 3, visible: true };
     key(dropped, CURSOR_SELECT, CURSOR_UP, CURSOR_UP);
     expect(key(dropped, ESCAPE)).toBe(UI_UPDATE);
-    expect(dropped.aim).toBeNull();
+    expect(aimUi.of(dropped).drag).toBeNull();
   });
 });

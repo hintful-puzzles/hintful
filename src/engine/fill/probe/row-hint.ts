@@ -28,6 +28,7 @@ import { type ChosenRow, chooseRow } from "./row-choose.ts";
 import { rowOutcome, rowsOf, writtenRows } from "./row-probe.ts";
 import { letterValues } from "./row-words.ts";
 import { type ChosenWord, chooseWord } from "./word-choose.ts";
+import { rowUi } from "./working-row.ts";
 
 /** What a kind probed by rows says in suggesting the next one. */
 export interface RowSays {
@@ -148,7 +149,7 @@ function suggestionStep<Ui extends FillUi>(
   sentence: Sentence,
   ui?: Ui,
 ): Step {
-  const held = (ui as { holds?: boolean[] } | undefined)?.holds ?? [];
+  const held = ui === undefined ? [] : rowUi.of(ui).holds;
   return narratedStep({
     move: {
       row: Array.from(chosen.row),

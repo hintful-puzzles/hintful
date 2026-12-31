@@ -641,7 +641,7 @@ describe("notes full from the deal", () => {
     // No hint-notes preference, nor a pencil mode's or auto-pencil's: no
     // value or note is typed.
     expect(game.prefs).toBeUndefined();
-    expect(game.newUi(open([0])).pencilMode).toBeUndefined();
+    expect(game.newUi(open([0])).notes).toBeNull();
   });
 
   it("are finished by the walk's strike alone where it leaves one set", () => {

@@ -349,7 +349,7 @@ export function fillGame(id: string, module: BornModule): FillGame {
     newUi: parts.newUi,
     atHand: (b, ui) => ({
       notes: b.pencil,
-      notesMode: ui.pencilMode ?? null,
+      notesMode: ui.notes?.on ?? null,
       cursor: ui.cursor,
     }),
     ...board.inputs,

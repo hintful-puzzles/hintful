@@ -43,7 +43,7 @@ export function packTies(
     into.add(a, code << (SIDE_BITS * dirTo(b.w, a, z)));
     into.add(z, code << (SIDE_BITS * dirTo(b.w, z, a)));
   });
-  const pin = ui.pencilMode === true ? (ui.pin ?? null) : null;
+  const pin = ui.notes?.on ? ui.notes.pin : null;
   if (pin !== null) into.add(pin, PIN);
 }
 

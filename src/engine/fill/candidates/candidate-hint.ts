@@ -26,7 +26,11 @@ import type { Judging } from "../../hint/move-judge.ts";
 import { markAllPress, type PointerAction } from "../../input/hint-gesture.ts";
 import type { CellMarks } from "../../solve/cell-marks.ts";
 import { valuesOf as valuesIn } from "../../solve/describe-runtime.ts";
-import { type NoteTakingUi, noteEntryGesture } from "../note-taking-cell.ts";
+import {
+  type NotesMode,
+  type NoteTakingUi,
+  noteEntryGesture,
+} from "../note-taking-cell.ts";
 import type { FillMove } from "../notes.ts";
 
 /** A board cell. */
@@ -232,14 +236,14 @@ export interface PlanJudging {
  * ({@link candidateHint} says why each defaults as it does). */
 export function planPrefs(ui: CandidatePrefsUi | null): CandidatePlanPrefs {
   return {
-    autoClean: ui?.autoPencil ?? false,
+    autoClean: ui?.notes?.typing?.autoPencil ?? false,
     reading: ui?.candidateReading ?? DEFAULT_CANDIDATE_READING,
   };
 }
 
 /** The part of a `Ui` that holds a candidate plan's preferences. */
 export interface CandidatePrefsUi {
-  autoPencil?: boolean;
+  readonly notes: NotesMode | null;
   candidateReading?: CandidateReading;
 }
 

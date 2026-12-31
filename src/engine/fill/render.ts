@@ -20,6 +20,7 @@ import { OverlaySidecar } from "../render/overlay-sidecar.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { lossBlink } from "../render/win-wave.ts";
 import { perPlace } from "../solve/describe-runtime.ts";
+import { aimUi } from "./aim-drag.ts";
 import { type FillMistake, kindsOnSquares } from "./answer.ts";
 import { type FillBoard, paramSpaceOf, spaceOf } from "./board.ts";
 import type { ClueKind } from "./clues.ts";
@@ -414,7 +415,7 @@ function wordsOf(
     shown,
     edgeErrors,
     mistakes,
-    (ui.stroke ?? null) !== null ? state : null,
+    cx.stroking(ui) ? state : null,
   );
   // On the edges a value's index is an edge's, and some marks' a square's.
   if (!cx.onEdges) addMistakes(word, edgeWord, mistakes, cx.extras);
@@ -443,8 +444,8 @@ function redraw(
   const dragging =
     ui.drag?.live === true ||
     cx.extraDragging(ui) ||
-    liveDrag(ui.aim)?.dragged === true ||
-    (ui.stroke ?? null) !== null;
+    liveDrag(aimUi.peek(ui).drag)?.dragged === true ||
+    cx.stroking(ui);
   const previewedStored = dragging ? previewed(stored.state, ui) : stored.state;
   const live = liveErrors(cx.rules, previewedStored);
   // A board in an order is drawn as its view, each cell at its place.

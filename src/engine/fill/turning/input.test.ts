@@ -32,6 +32,7 @@ import { spaceOf } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import { fillGame } from "../game.ts";
 import type { FillMove } from "../notes.ts";
+import { notesModeOf } from "../play.ts";
 import { turningInput } from "./input.ts";
 import { NO_WIRE, turnedOf, WIRE } from "./turning.ts";
 import { turnedView, turningUi } from "./ui.ts";
@@ -113,10 +114,10 @@ describe("a board of turned pieces, played", () => {
     const ui = inNotes();
     press(b, ui, CURSOR_SELECT);
     expect(press(b, ui, CURSOR_SELECT)).toBe(UI_UPDATE);
-    expect(ui.pin).toBe(4);
+    expect(ui.notes?.pin).toBe(4);
     press(b, ui, CURSOR_DOWN);
     expect(press(b, ui, CURSOR_SELECT2)).toEqual({ set: [side(4, 7), NO_WIRE] });
-    expect(ui.pin).toBeNull();
+    expect(ui.notes?.pin).toBeNull();
   });
 
   it("drags a note across like sides", () => {
@@ -225,14 +226,14 @@ describe("a board of turned pieces, played", () => {
         for (const source of [false, true]) {
           const b = fresh();
           const ui = game.newUi(b);
-          ui.pencilMode = notes;
+          notesModeOf(ui).on = notes;
           turningUi.of(ui).placingSource = source;
           const actions = game.hint.play.gesture?.(b, ui, ds, move, {} as never) ?? [];
           const after = perform(b, ui, actions);
           const want = game.executeMove(b, move);
           expect(turnedOf(after).tiles).toEqual(turnedOf(want).tiles);
           expect(after.values).toEqual(want.values);
-          expect(ui.pencilMode).toBe(notes);
+          expect(ui.notes?.on).toBe(notes);
           expect(turningUi.of(ui).placingSource).toBe(source);
         }
   });

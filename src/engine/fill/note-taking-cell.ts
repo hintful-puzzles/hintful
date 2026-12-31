@@ -52,27 +52,45 @@ import {
 import { glyphFont } from "../render/draw.ts";
 import { textBox } from "../render/ring.ts";
 
-/**
- * The three `Ui` fields the mechanic owns. A game's `Ui` structurally satisfies
- * this by carrying them; there is no base class and no wrapper object, so a
- * game's own fields sit beside these untouched.
- *
- * `pencilSticky` is optional because Group does not offer the preference; a
- * game without the field reads as non-sticky, so nothing here keeps an
- * exemption roster.
- */
+/** The player's preferences for notes typed into a cell. */
+export interface NoteTyping {
+  /** The fork's CapsLock-style toggle: a right press switches the mode, which
+   * then stays as it is wherever the player presses. */
+  sticky: boolean;
+  /** Keep the mouse highlight through a pencil change. See
+   * {@link releaseHighlightAfterEntry}. */
+  keepHighlight: boolean;
+  /** A value placed strikes itself from the notes it rules out. */
+  autoPencil: boolean;
+}
+
+/** The notes mode, and what goes with it. */
+export interface NotesMode {
+  /** Whether what the player does makes a note rather than a value. */
+  on: boolean;
+  /** How notes are typed; `null` where none is typed, each being pressed on a
+   * side, a corner or an edge. */
+  readonly typing: NoteTyping | null;
+  /** Where a note joins two places, the one the keyboard pinned, waiting for
+   * its partner; `null` where none is. */
+  pin: number | null;
+}
+
+/** The notes mode of a board as dealt, off. */
+export const newNotesMode = (typing: NoteTyping | null): NotesMode => ({
+  on: false,
+  typing,
+  pin: null,
+});
+
+/** The part of a `Ui` the mechanic works on, which a game's own fields sit
+ * beside untouched. */
 export interface NoteTakingUi {
   cursor: GridCursor;
-  /** Typing enters a pencil mark rather than a value. */
-  pencilMode: boolean;
   /** The keyboard revealed or moved the highlight, so an entry keeps it. */
-  cursorFromKeyboard: boolean;
-  /** The fork's CapsLock-style pencil toggle, where the game offers it. */
-  pencilSticky?: boolean;
-  /** Keep the mouse highlight through a pencil change, where the game offers
-   * the preference. See {@link releaseHighlightAfterEntry} for why its absence
-   * reads as `true`. */
-  pencilKeepHighlight?: boolean;
+  cursorFromKeyboard?: boolean;
+  /** `null` on a board that takes no notes, where every entry is a value. */
+  readonly notes: NotesMode | null;
 }
 
 /** What the game says about the cell under the press. */
@@ -93,7 +111,8 @@ export interface CellEntry {
  * those share, and all a caller cares about, is that the highlight is not on
  * the pressed cell.
  *
- * A button the mechanic does not own comes back as **`null`**, not as a third
+ * A button the mechanic does not own, the right one on a board that takes no
+ * notes among them, comes back as **`null`**, not as a third
  * word, so the common caller — *"did you take this press?"* — is a plain truth
  * test that cannot misfire. A string sentinel there would be truthy, and every
  * caller would report a repaint for every button on the keyboard.
@@ -162,34 +181,34 @@ function applyPress(
   onHighlight: boolean,
 ): NoteTakingPress | null {
   const primary = button === LEFT_BUTTON;
-  if (!primary && button !== RIGHT_BUTTON) return null;
+  const { notes } = ui;
+  if (!primary && (button !== RIGHT_BUTTON || notes === null)) return null;
 
-  const sticky = ui.pencilSticky ?? false;
+  const sticky = notes?.typing?.sticky ?? false;
   ui.cursorFromKeyboard = false;
 
-  if (!primary && sticky) {
+  if (notes !== null && !primary && sticky) {
     // The CapsLock-style toggle is a *mode switch*, not a selection, so a press
     // on a cell that could take no mark leaves the highlight exactly where it
     // was. Moving or hiding it would make the mode key double as a selection
     // key, which is the confusion sticky mode exists to remove.
-    ui.pencilMode = !ui.pencilMode;
+    notes.on = !notes.on;
     if (!cell.canMark) return "unmoved";
-  } else if (onHighlight && (primary ? sticky || !ui.pencilMode : ui.pencilMode)) {
+  } else if (onHighlight && (primary ? sticky || !notes?.on : notes?.on)) {
     // A repeat press puts the highlight away. The left button's exception is
     // that its *other* job is dropping back to real entry, and there is nothing
     // else to press for that — so without sticky mode, pressing a
     // pencil-selected cell re-selects it for ink instead of deselecting it.
     ui.cursor.visible = false;
     return "unmoved";
-  } else if (primary) {
-    if (!sticky) ui.pencilMode = false;
-  } else {
-    ui.pencilMode = true; // upstream's per-cell pencil select
+  } else if (notes !== null && !(primary && sticky)) {
+    // A right press is upstream's per-cell pencil select.
+    notes.on = !primary;
   }
 
   ui.cursor.x = x;
   ui.cursor.y = y;
-  ui.cursor.visible = ui.pencilMode ? cell.canMark : cell.canEnter;
+  ui.cursor.visible = notes?.on ? cell.canMark : cell.canEnter;
   return "moved";
 }
 
@@ -309,14 +328,18 @@ export function dragEnteredNoteTakingCell(
  * Only Enter counts as the keyboard taking the highlight over; the Marks key
  * leaves its provenance alone, so an entry after a tap still puts a mouse
  * highlight away as {@link releaseHighlightAfterEntry} says.
+ *
+ * On a board that takes no notes neither key is the mechanic's.
  */
 export function toggleNoteTakingMode(
   ui: NoteTakingUi,
   button: number,
 ): UiUpdate | null {
+  const { notes } = ui;
+  if (notes === null) return null;
   if (button === CURSOR_SELECT && ui.cursor.visible) ui.cursorFromKeyboard = true;
   else if (button !== PENCIL_MODE_BUTTON) return null;
-  ui.pencilMode = !ui.pencilMode;
+  notes.on = !notes.on;
   return UI_UPDATE;
 }
 
@@ -346,15 +369,13 @@ export function noOpEntryResult(ui: NoteTakingUi): UiUpdate | null {
  * it, or this was a pencil change the player asked to keep the highlight
  * through.
  *
- * **A missing `pencilKeepHighlight` reads as `true`**, so a game that does not
- * declare the preference still inherits the right behavior. Keeping it is the
- * better default: entering two or three candidates in a row is the ordinary
- * case with a mouse, and re-clicking between each is the annoyance the
+ * Keeping it is the default: entering two or three candidates in a row is the
+ * ordinary case with a mouse, and re-clicking between each is the annoyance the
  * preference exists to remove.
  */
 export function releaseHighlightAfterEntry(ui: NoteTakingUi): void {
   if (ui.cursorFromKeyboard) return;
-  if (ui.pencilMode && (ui.pencilKeepHighlight ?? true)) return;
+  if (ui.notes?.on && (ui.notes.typing?.keepHighlight ?? true)) return;
   ui.cursor.visible = false;
 }
 
@@ -383,10 +404,11 @@ export function noteEntryGesture(
   at: (x: number, y: number) => Point,
   entries: readonly NoteEntry[],
 ): PointerAction[] {
-  const sticky = ui.pencilSticky ?? false;
-  const keep = ui.pencilKeepHighlight ?? true;
-  let mode = ui.pencilMode;
-  let fromKeyboard = ui.cursorFromKeyboard;
+  const sticky = ui.notes?.typing?.sticky ?? false;
+  const keep = ui.notes?.typing?.keepHighlight ?? true;
+  const notesOn = ui.notes?.on ?? false;
+  let mode = notesOn;
+  let fromKeyboard = ui.cursorFromKeyboard ?? false;
   let on: { x: number; y: number } | null = ui.cursor.visible
     ? { x: ui.cursor.x, y: ui.cursor.y }
     : null;
@@ -405,7 +427,7 @@ export function noteEntryGesture(
     out.push(key(e.code));
     if (!fromKeyboard && !(mode && keep)) on = null;
   }
-  if (mode !== ui.pencilMode) out.push(key(PENCIL_MODE_BUTTON));
+  if (mode !== notesOn) out.push(key(PENCIL_MODE_BUTTON));
   return out;
 }
 

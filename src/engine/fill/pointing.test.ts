@@ -37,6 +37,7 @@ import { type FillBoard, newBoard } from "./board.ts";
 import { highlightsUi } from "./extras/highlights.ts";
 import { fillGame } from "./game.ts";
 import type { FillUi } from "./play.ts";
+import { notesModeOf } from "./play.ts";
 
 type Board = FillBoard;
 type Line = Extract<DrawOp, { op: "line" }>;
@@ -390,7 +391,7 @@ describe("a board whose every piece points, played by its way", () => {
       pencil: true,
     });
     const ui = game.newUi(b);
-    ui.pencilMode = true;
+    notesModeOf(ui).on = true;
     expect(dragFrom(b, ui, open, [0, 1]).released).toMatchObject({
       n: 2,
       pencil: true,
@@ -403,7 +404,7 @@ describe("a board whose every piece points, played by its way", () => {
     expect(press("\r", ui, CURSOR_SELECT)).toBe(UI_UPDATE);
     expect(ui.armed).toBe("value");
     // Enter arms; it does not switch notes.
-    expect(ui.pencilMode).toBe(false);
+    expect(ui.notes?.on).toBe(false);
     const shown = draw(b, ui).filter((op) => op.op === "text" && op.text === "?");
     expect(shown).toHaveLength(1);
     expect(press("", ui, CURSOR_LEFT)).toMatchObject({

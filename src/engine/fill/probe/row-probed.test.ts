@@ -30,6 +30,8 @@ import { RecordingDrawing, rgbLabel } from "../../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../../testing/render-scenario.ts";
 import { statusAt } from "../../testing/status-at.ts";
 import { fillGame } from "../game.ts";
+import { notesModeOf } from "../play.ts";
+import { rowUi } from "./working-row.ts";
 
 const game = fillGame("guessing", guessing);
 const SUBMIT = 13;
@@ -232,7 +234,7 @@ describe("a probed clue kind at the board", () => {
     expect(press("\b")).toBe("nothing");
     // The press that did nothing may have put the selection away.
     ui.cursor.visible = true;
-    ui.pencilMode = true;
+    notesModeOf(ui).on = true;
     expect(press("2")).toMatchObject({ type: "set", n: 2, pencil: true });
   });
 
@@ -302,13 +304,13 @@ describe("the row being written", () => {
     const { ui, press, board, say } = play();
     expect(say()).toBe("Guess 1 of 3");
     press("4", "4", "4");
-    expect(ui.entries).toEqual([4, 4, 4, 0]);
+    expect(rowUi.of(ui).entries).toEqual([4, 4, 4, 0]);
     press("4");
     expect(say()).toBe("Guess 1 of 3: ready to submit.");
     expect(score(board())).toEqual([]);
     press(CURSOR_SELECT);
     expect(score(board())).toEqual([[[4, 4, 4, 4], 0, 0]]);
-    expect(ui.entries).toEqual([0, 0, 0, 0]);
+    expect(rowUi.of(ui).entries).toEqual([0, 0, 0, 0]);
     expect(say()).toBe("Guess 2 of 3");
   });
 
@@ -317,7 +319,7 @@ describe("the row being written", () => {
     won.press("1", "2", "2", "3", SUBMIT);
     expect(won.say()).toBe("Solved in 1 guess.");
     won.press("1");
-    expect(won.ui.entries).toEqual([0, 0, 0, 0]);
+    expect(rowUi.of(won.ui).entries).toEqual([0, 0, 0, 0]);
     const lost = play();
     for (let k = 0; k < 3; k++) lost.press("4", "4", "4", "4", SUBMIT);
     expect(lost.say()).toBe("Out of guesses: the answer is revealed.");
@@ -337,25 +339,34 @@ describe("the row being written", () => {
     const { ui, press } = play();
     press("4", "1", "2");
     press("d");
-    expect(ui.entries).toEqual([4, 1, 0, 0]);
+    expect(rowUi.of(ui).entries).toEqual([4, 1, 0, 0]);
     press("D");
-    expect(ui.entries).toEqual([4, 0, 0, 0]);
+    expect(rowUi.of(ui).entries).toEqual([4, 0, 0, 0]);
+  });
+
+  it("hints a row with the squares the player holds still held", () => {
+    const { ui, press, board } = play();
+    press("4", CURSOR_LEFT, CURSOR_SELECT2);
+    expect(rowUi.of(ui).holds).toEqual([true, false, false, false]);
+    const plan = game.hint.plan(board(), undefined, ui);
+    if (plan.ok !== true) throw new Error("no hint");
+    expect(plan.steps[0].move).toMatchObject({ kept: [0] });
   });
 
   it("carries a held square into the next row, past which Backspace rubs", () => {
     const { ui, press, board, moved } = play();
     press("4", "1", "1", "1", CURSOR_LEFT, CURSOR_LEFT, CURSOR_LEFT, CURSOR_LEFT);
     press(CURSOR_SELECT2);
-    expect(ui.holds).toEqual([true, false, false, false]);
+    expect(rowUi.of(ui).holds).toEqual([true, false, false, false]);
     const before = board();
     press(SUBMIT);
-    expect(ui.entries).toEqual([4, 0, 0, 0]);
+    expect(rowUi.of(ui).entries).toEqual([4, 0, 0, 0]);
     press("2", BACKSPACE, BACKSPACE);
-    expect(ui.entries).toEqual([4, 0, 0, 0]);
+    expect(rowUi.of(ui).entries).toEqual([4, 0, 0, 0]);
     // Undone, the row is the holds that board had: none.
     moved(before);
-    expect(ui.holds).toEqual([false, false, false, false]);
-    expect(ui.entries).toEqual([0, 0, 0, 0]);
+    expect(rowUi.of(ui).holds).toEqual([false, false, false, false]);
+    expect(rowUi.of(ui).entries).toEqual([0, 0, 0, 0]);
   });
 
   it("keeps the row in a save, held squares marked", () => {
@@ -365,25 +376,25 @@ describe("the row being written", () => {
     expect(saved).toBe("3_,1,0,0");
     const fresh = game.newUi(board());
     game.uiCodec?.decode(fresh, saved, board());
-    expect(fresh.entries).toEqual([3, 1, 0, 0]);
-    expect(fresh.holds).toEqual([true, false, false, false]);
+    expect(rowUi.of(fresh).entries).toEqual([3, 1, 0, 0]);
+    expect(rowUi.of(fresh).holds).toEqual([true, false, false, false]);
     game.uiCodec?.decode(fresh, "9,1", board());
-    expect(fresh.entries).toEqual([0, 1, 0, 0]);
+    expect(rowUi.of(fresh).entries).toEqual([0, 1, 0, 0]);
   });
 
   it("leaves the row alone while a value is noted below it", () => {
     const { ui, press, tap, board } = play();
     press("3");
     tap(1, LEFT, "grid");
-    expect(ui.pencilMode).toBe(true);
+    expect(ui.notes?.on).toBe(true);
     press("2");
     expect(board().pencil?.[1]).toBe(30 & ~(1 << 2));
-    expect(ui.entries).toEqual([3, 0, 0, 0]);
+    expect(rowUi.of(ui).entries).toEqual([3, 0, 0, 0]);
     // A tap on the row writes into it again.
     tap(2, LEFT, "written");
-    expect(ui.pencilMode).toBe(false);
+    expect(ui.notes?.on).toBe(false);
     press("4");
-    expect(ui.entries).toEqual([3, 0, 4, 0]);
+    expect(rowUi.of(ui).entries).toEqual([3, 0, 4, 0]);
   });
 
   it("sends the row by a tap on the button past it, once it can go", () => {
@@ -402,7 +413,7 @@ describe("the row being written", () => {
     press("1", "1");
     expect(say()).toBe("Guess 1 of 3: no number may repeat");
     press("2", "3", CURSOR_SELECT, SUBMIT);
-    expect(ui.ready).toBe(false);
+    expect(rowUi.of(ui).ready).toBe(false);
     expect(score(board())).toEqual([]);
   });
 
@@ -415,7 +426,7 @@ describe("the row being written", () => {
     expect(say()).toBe("Guess 1 of 3: ready to submit.");
     press(SUBMIT);
     expect(score(board())).toEqual([[[1, 0, 0, 0], 1, 1]]);
-    expect(ui.entries).toEqual([0, 0, 0, 0]);
+    expect(rowUi.of(ui).entries).toEqual([0, 0, 0, 0]);
     expect(() => write([0, 0, 0, 0], board())).toThrow("no row");
   });
 
