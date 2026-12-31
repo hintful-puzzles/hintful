@@ -19,6 +19,5 @@ export function addMistakes(
   const own = new Set<string>(extras.flatMap(({ drawn }) => drawn.inTiles?.kind ?? []));
   for (const m of mistakes)
     if (m.slots !== undefined) edgeWord[m.cell] |= m.slots << FEATURE_WRONG_SHIFT;
-    else if (m.kind !== "mark" && m.kind !== "square" && !own.has(m.kind))
-      word[m.cell] |= MISTAKE;
+    else if (m.kind !== "mark" && !own.has(m.kind)) word[m.cell] |= MISTAKE;
 }

@@ -8,10 +8,10 @@
  * landed. Upstream tracks.c's two drags.
  */
 
-import { fromCoord } from "../board/geometry.ts";
-import { distance, passed } from "../board/plane.ts";
-import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
-import type { Point } from "../contract/types.ts";
+import { fromCoord } from "../../board/geometry.ts";
+import { distance, passed } from "../../board/plane.ts";
+import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
+import type { Point } from "../../contract/types.ts";
 import {
   endDrag,
   isMouseDown,
@@ -23,7 +23,7 @@ import {
   RIGHT_BUTTON,
   startDrag,
   stripModifiers,
-} from "../input/pointer.ts";
+} from "../../input/pointer.ts";
 import {
   beginSweep,
   buttonVerb,
@@ -32,15 +32,19 @@ import {
   sweepOpen,
   sweepTo,
   type TargetVerbs,
-} from "../input/target-verb.ts";
-import type { FillBoard, FillModule } from "./board.ts";
-import { squareAtPoint } from "./edge-target.ts";
-import type { Edit } from "./edit.ts";
-import { holdsLine } from "./line-room.ts";
-import type { FillPlay, FillUi } from "./play.ts";
+} from "../../input/target-verb.ts";
+import type { FillBoard, FillModule } from "../board.ts";
+import type { ButtonInput, ButtonsOn, Tiled } from "../button-extra.ts";
+import { squareAtPoint } from "../edge-target.ts";
+import type { Edit } from "../edit.ts";
+import { extraSlot } from "../extra.ts";
+import { holdsLine } from "../line-at.ts";
+import type { FillUi } from "../play.ts";
+import { squareSlot } from "./state.ts";
+import { squaresAndEdges } from "./targets.ts";
 
 /** A press on the board, until its release. */
-export interface SquarePress {
+interface SquarePress {
   /** Where it was pressed, in pixels, and the square it fell in. */
   readonly at: Point;
   readonly square: number;
@@ -50,45 +54,26 @@ export interface SquarePress {
   readonly draws: boolean;
 }
 
-export interface SquareDragInput<D> {
-  /** What the pointer does, or `"pass"` where the event is not its. */
-  interpret(
-    b: FillBoard,
-    ui: FillUi,
-    ds: D,
-    p: Point,
-    raw: number,
-  ): Edit | UiUpdate | null | "pass";
-  /** The squares releasing the drag where it is now would mark, `null` where
-   * none. */
-  pending(b: FillBoard, ui: FillUi): Edit | null;
-}
+/** What the drags keep in the `Ui`: the press on the board, `null` where none
+ * is under way. */
+export const squaresUi = extraSlot<{ press: SquarePress | null }>("squares");
 
-/** The Controls paragraph's sentences about the two drags. */
-export const SQUARE_DRAG_SAYS =
-  "Drag from a square that already holds a line, through the squares beside " +
-  "it, to draw a line across every edge you cross, or, when the first edge " +
-  "has one, to take them away. Any other drag, and every right-drag, marks " +
-  "the squares along a row or column as its button marks the first.";
-
-export function squareDrag<D extends { readonly tileSize: number }>(
-  module: FillModule,
-  play: FillPlay,
-  verbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>,
-  /** What the right button aims at, from the pointer's pixel. */
-  secondaryAim: (b: FillBoard, ds: D, p: Point) => Point,
-  origin: (tileSize: number, board: FillBoard) => number,
-): SquareDragInput<D> {
+export function squareInput<D extends Tiled>({
+  module,
+  play,
+  verbs,
+  origin,
+}: ButtonsOn<D>): ButtonInput<D> {
   const cx: SquareCx<D> = {
     module,
     line: play.primary as number,
     verbs,
-    secondaryAim,
+    secondaryAim: squaresAndEdges<FillBoard, D>(origin).secondaryAim,
     origin,
   };
   return {
     interpret: (b, ui, ds, p, raw) => interpret(cx, { b, ui, ds }, p, raw),
-    pending: (b, ui) => pending(cx, b, ui),
+    pending: (b, ui) => pending(cx, b, ui, squaresUi.of(ui).press),
   };
 }
 
@@ -123,7 +108,7 @@ const target = (b: FillBoard, s: number): Point => ({
 });
 
 /** The square pixel `p` is in, `-1` off the board. */
-function squareOf<D extends { readonly tileSize: number }>(
+function squareOf<D extends Tiled>(
   cx: SquareCx<D>,
   { b, ds }: Scene<D>,
   p: Point,
@@ -168,27 +153,34 @@ function crossed<D>(
   return null;
 }
 
-function pending<D>({ verbs }: SquareCx<D>, b: FillBoard, ui: FillUi): Edit | null {
-  const press = ui.squarePress ?? null;
+/** The squares releasing the drag of `press` where it is now would mark,
+ * `null` where none. */
+function pending<D>(
+  { verbs }: SquareCx<D>,
+  b: FillBoard,
+  ui: FillUi,
+  press: SquarePress | null,
+): Edit | null {
   const drag = ui.drag;
   if (press === null || press.draws || drag === undefined || !drag.live) return null;
   const { sx, sy, ex, ey } = drag;
   if (sx === ex && sy === ey) return null;
   const verb = buttonVerb(verbs, drag.button);
   if (verb === null) return null;
-  const held = b.squares?.[sy * b.w + sx];
+  const marks = squareSlot.of(b);
+  const held = marks[sy * b.w + sx];
   const square: number[] = [];
   for (let y = Math.min(sy, ey); y <= Math.max(sy, ey); y++)
     for (let x = Math.min(sx, ex); x <= Math.max(sx, ex); x++) {
       const s = y * b.w + x;
-      if (b.squares?.[s] !== held) continue;
+      if (marks[s] !== held) continue;
       const made = verb.apply(b, target(b, s), ui);
       if (made !== null && made !== UI_UPDATE) square.push(...(made.square ?? []));
     }
   return square.length === 0 ? null : { square };
 }
 
-function interpret<D extends { readonly tileSize: number }>(
+function interpret<D extends Tiled>(
   cx: SquareCx<D>,
   scene: Scene<D>,
   p: Point,
@@ -198,10 +190,11 @@ function interpret<D extends { readonly tileSize: number }>(
   const button = stripModifiers(raw);
   if (isMouseDown(button)) return pressed(cx, scene, p, button);
   if (!(isMouseDrag(button) || isMouseRelease(button))) return "pass";
-  const press = ui.squarePress ?? null;
+  const kept = squaresUi.of(ui);
+  const { press } = kept;
   if (press === null) return "pass";
   const released = isMouseRelease(button);
-  if (released) ui.squarePress = null;
+  if (released) kept.press = null;
   return press.draws
     ? drawing(cx, scene, { p, press, released })
     : spanning(cx, scene, { p, press, released });
@@ -209,7 +202,7 @@ function interpret<D extends { readonly tileSize: number }>(
 
 /** A press on a square: one holding a line draws from it, and any other
  * starts a span of like squares along its row or column. */
-function pressed<D extends { readonly tileSize: number }>(
+function pressed<D extends Tiled>(
   cx: SquareCx<D>,
   scene: Scene<D>,
   p: Point,
@@ -222,8 +215,8 @@ function pressed<D extends { readonly tileSize: number }>(
   if (s < 0) return "pass";
   const draws =
     button === LEFT_BUTTON &&
-    (b.squares?.[s] === cx.line || holdsLine(cx.module, b, s));
-  ui.squarePress = { at: p, square: s, button, draws };
+    (squareSlot.of(b)[s] === cx.line || holdsLine(cx.module, b, s));
+  squaresUi.of(ui).press = { at: p, square: s, button, draws };
   ui.drag ??= newDrag();
   if (draws) endDrag(ui.drag);
   else startDrag(ui.drag, s % b.w, Math.floor(s / b.w), button);
@@ -240,7 +233,7 @@ function pressed<D extends { readonly tileSize: number }>(
 
 /** A drag from a square holding a line: it draws the line along the edges it
  * crosses, and released where it began, it is a click. */
-function drawing<D extends { readonly tileSize: number }>(
+function drawing<D extends Tiled>(
   cx: SquareCx<D>,
   scene: Scene<D>,
   { p, press, released }: Dragged,
@@ -264,7 +257,7 @@ function drawing<D extends { readonly tileSize: number }>(
 /** A drag from any other square: it spans the like squares along the start's
  * row or column, and the release marks them all; released where it began, it
  * is a click. */
-function spanning<D extends { readonly tileSize: number }>(
+function spanning<D extends Tiled>(
   cx: SquareCx<D>,
   scene: Scene<D>,
   { p, press, released }: Dragged,
@@ -282,7 +275,7 @@ function spanning<D extends { readonly tileSize: number }>(
   else if (x === drag.sx) moveDrag(drag, x, Math.max(0, Math.min(b.h - 1, y)));
   if (!released) return UI_UPDATE;
   const moved = drag.sx !== drag.ex || drag.sy !== drag.ey;
-  const made = moved ? pending(cx, b, { ...ui, squarePress: press }) : null;
+  const made = moved ? pending(cx, b, ui, press) : null;
   endDrag(drag);
   if (moved) return made ?? UI_UPDATE;
   return squareOf(cx, scene, p) === press.square

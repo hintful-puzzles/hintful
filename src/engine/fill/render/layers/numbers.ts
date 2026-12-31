@@ -14,7 +14,8 @@ import { discRadius } from "../../../render/pieces/edge-value.ts";
 import { GLYPH_WIDTH, textBox } from "../../../render/ring.ts";
 import { arrowNumber, arrowSees, arrowStep } from "../../arrow-clue.ts";
 import { type FillBoard, listOf, spaceOf } from "../../board.ts";
-import { holdsArrow, holdsLine } from "../../line-room.ts";
+import { holdsArrow, holdsLine } from "../../line-at.ts";
+import { allowsOf } from "../../states.ts";
 import type { CellLayout } from "../cell-text.ts";
 import { numberText } from "../geometry.ts";
 import type { FillPalette } from "../palette.ts";
@@ -105,12 +106,14 @@ function numberStatesOf(cx: FillSetup, b: FillBoard): Map<number, number> {
 /** Whether every square the arrow `v` at `c` points at is known, shaded or
  * not, with as many shaded as its number. */
 function arrowCounted({ module }: FillSetup, b: FillBoard, c: number, v: number) {
-  const { secondary } = module.play ?? {};
+  // With no such marks every square may still be either.
+  const none = 1 << (module.play?.secondary ?? 0);
+  const allows = allowsOf(module, b);
   let shaded = 0;
   for (const x of arrowSees(spaceOf(module, b), c, v)) {
-    const mark = b.squares?.[x] ?? 0;
-    if (mark === secondary) shaded++;
-    else if (mark === 0 && !holdsLine(module, b, x) && !holdsArrow(module, b, x))
+    const left = allows?.(x) ?? -1;
+    if (left === none) shaded++;
+    else if (left & none && !holdsLine(module, b, x) && !holdsArrow(module, b, x))
       return false;
   }
   return shaded === arrowNumber(v);

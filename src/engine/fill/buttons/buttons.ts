@@ -39,7 +39,6 @@ import {
   letterKey,
   pressTarget,
   rulingOut,
-  type Sweep,
   squareGrid,
   symbolKey,
   type TargetGeometry,
@@ -55,25 +54,17 @@ import {
 } from "../../solve/describe-runtime.ts";
 import { type AimInput, aimDragSays, aimInput, aimRules } from "../aim-drag.ts";
 import type { FillBoard, FillModule } from "../board.ts";
-import type { ButtonInput, Tiled } from "../button-extra.ts";
-import {
-  edgeGeometry,
-  edgeReach,
-  squareAtPoint,
-  squaresAndEdges,
-  squaresOfEdge,
-} from "../edge-target.ts";
+import type { ButtonInput, ButtonTargets, Tiled } from "../button-extra.ts";
+import { edgeGeometry, edgeReach } from "../edge-target.ts";
 import { applyEdit, type Edit } from "../edit.ts";
 import { pressedExtras } from "../extras.ts";
 import { aimedKind } from "../game-id.ts";
-import { holdsLine } from "../line-room.ts";
 import { overGround } from "../off-squares.ts";
-import { type FillPlay, type FillUi, newFillUi, putOutSpot } from "../play.ts";
+import { type FillPlay, type FillUi, putOutSpot } from "../play.ts";
 import { CHECK_SAYS, probeInput } from "../probe-input.ts";
 import { type Click, clickOf } from "../square-click.ts";
-import { SQUARE_DRAG_SAYS, type SquareDragInput, squareDrag } from "../square-drag.ts";
 import { cluesOf, dragLink, joining, linkable, linkEdit } from "./links.ts";
-import { clicking, elementAt, markedAt, setting, taken } from "./verbs.ts";
+import { clicking, elementAt, setting, taken } from "./verbs.ts";
 
 /** Whether the painter named `paint` draws one of a pair of alike pieces. */
 const paired = (paint: string): boolean =>
@@ -95,22 +86,6 @@ export function buttonsOf(play: FillPlay): ButtonPlay {
   if (values === undefined || primary === undefined || secondary === undefined)
     throw new Error("play: a board of numbers has no buttons");
   return { ...play, values, primary, secondary };
-}
-
-/** An edge sweep's reach (`edges`) on a board whose squares are targets too:
- * a square taken near its middle, where `geometry` aims a press at it. */
-function squareSweepReach<D extends Tiled>(
-  edges: Required<Pick<Sweep<FillBoard, D, Point>, "within" | "middle">>,
-  geometry: TargetGeometry<FillBoard, FillUi, D, Point>,
-): Required<Pick<Sweep<FillBoard, D, Point>, "within" | "middle">> {
-  return {
-    within: (ds, b, t) =>
-      squareAtPoint(b.w, t) < 0 ? edges.within(ds, b, t) : ds.tileSize * 0.3,
-    middle: (ds, b, t) =>
-      squareAtPoint(b.w, t) < 0
-        ? edges.middle(ds, b, t)
-        : geometry.pointAt(b, ds, t, newFillUi()),
-  };
 }
 
 /** The values that are lines through their cell, by the line they run
@@ -243,9 +218,8 @@ export interface VerbBase<D extends Tiled> {
   /** On an answer on the edges, a target is an edge's half-grid point
    * (`edge-target.ts`), and a drag is the engine's sweep along the edges. */
   readonly onEdges: boolean;
-  /** Where the player marks squares beside the edges, a square is a target
-   * too. */
-  readonly squares: ButtonPlay["squares"];
+  /** The targets an extra adds to the edges, `null` where none does. */
+  readonly targets: ButtonTargets | null;
   readonly opens?: number;
 }
 
@@ -257,7 +231,6 @@ interface ButtonsCx<D extends Tiled> extends VerbBase<D> {
   readonly extras: readonly ButtonInput<D>[];
   readonly aim: AimInput<D> | null;
   readonly probing: ReturnType<typeof probeInput<D>>;
-  readonly marking: SquareDragInput<D> | null;
 }
 
 /**
@@ -303,17 +276,19 @@ function buttonsCx<D extends Tiled>(
   // A mark naming a clue at a center is an arrow, which a drag aims.
   const aimed = onEdges ? aimedKind(module) : null;
   const mirrored = play.links?.mirrored === true;
-  const squares = onEdges ? play.squares : undefined;
-  const squared = squares === undefined ? null : squaresAndEdges<FillBoard, D>(origin);
+  const targets = onEdges
+    ? (pressedExtras(play).find((extra) => extra.targets !== undefined)?.targets ??
+      null)
+    : null;
   const sheared = module.deal?.outline?.shape === "sheared";
   const base: VerbBase<D> = {
     module,
     play,
     origin,
-    geometry: boardGeometry<D>(module, play, { onEdges, squared }, origin, gap),
+    geometry: boardGeometry<D>(module, play, { onEdges, targets }, origin, gap),
     axes,
     onEdges,
-    squares,
+    targets,
     opens: module.probed?.opens,
   };
   const targetVerbs = buttonTargetVerbs(base, aimed, mirrored);
@@ -335,28 +310,27 @@ function buttonsCx<D extends Tiled>(
             origin,
           ),
     probing: probeInput<D>(module, origin, gap),
-    marking:
-      squared === null
-        ? null
-        : squareDrag<D>(module, play, targetVerbs, squared.secondaryAim, origin),
   };
 }
 
-/** Where a board of buttons is pressed: on the edges, its edges (and its
- * squares where they are marked); else its squares, or a sheared board's
+/** Where a board of buttons is pressed: on the edges, its edges (and what an
+ * extra adds to them); else its squares, or a sheared board's
  * hexagon. */
 function boardGeometry<D extends Tiled>(
   module: FillModule,
   play: ButtonPlay,
   shape: {
     readonly onEdges: boolean;
-    readonly squared: ReturnType<typeof squaresAndEdges<FillBoard, D>> | null;
+    readonly targets: ButtonTargets | null;
   },
   origin: (tileSize: number, board: FillBoard) => number,
   gap: (tileSize: number) => number,
 ): Geometry<D> {
   if (shape.onEdges)
-    return shape.squared ?? overGround(module, edgeGeometry<FillBoard, D>(origin));
+    return (
+      shape.targets?.geometry<D>(origin) ??
+      overGround(module, edgeGeometry<FillBoard, D>(origin))
+    );
   return module.deal?.outline?.shape !== "sheared"
     ? squareGrid<FillBoard, D>({
         size: (b) => b,
@@ -410,7 +384,7 @@ function dragVerbs<D extends Tiled>(
   aimed: ReturnType<typeof aimedKind>,
   mirrored: boolean,
 ): Pick<TargetVerbs<FillBoard, FillUi, D, Point, Edit>, "drags" | "sweep"> {
-  const { module, play, onEdges, squares, origin, geometry } = base;
+  const { module, play, onEdges, targets, origin, geometry } = base;
   // An extra's own drag is beside the verbs' clicks; it is no sweep.
   const own = pressedExtras(play).find((extra) => extra.drags !== undefined);
   if (own !== undefined) return { drags: own.drags };
@@ -421,36 +395,20 @@ function dragVerbs<D extends Tiled>(
         ...(play.check !== undefined ? [CHECK_SAYS] : []),
       ].join(" "),
     };
+  const reach = edgeReach<FillBoard, D>(origin);
   return {
     sweep: {
-      // Where squares are marked, the sweep draws lines, edge to edge; the
-      // squares' drag is `square-drag.ts`'s.
-      ...(squares === undefined
-        ? {}
-        : {
-            buttons: ["primary"] as const,
-            // From an edge beside a square holding a line, as the drag that
-            // opens there, to edges.
-            reaches: (b: FillBoard, first: Point, next: Point) =>
-              markedAt(squares, b, next) < 0 &&
-              squaresOfEdge(first).some(({ x, y }) => {
-                const c = y * b.w + x;
-                return b.squares?.[c] === play.primary || holdsLine(module, b, c);
-              }),
-            says: SQUARE_DRAG_SAYS,
-          }),
+      ...reach,
+      ...targets?.sweep<D>(module, origin, reach),
       // A sweep from an edge beside no value held alone takes none that is
       // beside one, which would empty it.
       holds: (b: FillBoard, t: Point) => {
-        const s = markedAt(squares, b, t);
-        if (s >= 0) return `square ${b.squares?.[s]}`;
+        const own = targets?.held(b, t) ?? null;
+        if (own !== null) return `own ${own}`;
         const e = elementAt(base, b, t);
         return `${b.values[e]}${taken(base, b, e) ? "taken" : ""}`;
       },
       ...(play.sweepWith === undefined ? {} : { buttons: [play.sweepWith] }),
-      ...(squares === undefined
-        ? edgeReach<FillBoard, D>(origin)
-        : squareSweepReach(edgeReach<FillBoard, D>(origin), geometry)),
     },
     ...(aimed === null ? {} : { drags: aimDragSays(aimed, mirrored) }),
   };
@@ -462,11 +420,10 @@ function pendingEdit<D extends Tiled>(
   b: FillBoard,
   ui: FillUi,
 ): Edit | null {
-  const { extras, aim, marking, opens, axes } = cx;
+  const { extras, aim, opens, axes } = cx;
   const dragged = extras.find((extra) => extra.pending !== undefined);
   if (dragged !== undefined) return dragged.pending?.(b, ui) ?? null;
   if (aim !== null) return aim.pending(b, ui);
-  if (marking !== null) return marking.pending(b, ui);
   const drag = ui.drag;
   if (drag === undefined || !drag.live || !ui.dragOk) return null;
   const link = dragLink(cx.play, b, drag);
@@ -717,8 +674,6 @@ function onEdge<D extends Tiled>(
   if (own !== PASS) return own;
   const aimed = cx.aim?.interpret(b, ui, ds, p, raw) ?? "pass";
   if (aimed !== "pass") return aimed;
-  const marked = cx.marking?.interpret(b, ui, ds, p, raw) ?? "pass";
-  if (marked !== "pass") return marked;
   return interpretTargetVerbs(cx.targetVerbs, b, ui, ds, p, raw);
 }
 

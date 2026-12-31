@@ -4,19 +4,11 @@
 import type { GameDrawing } from "../../../contract/game.ts";
 import type { Rect } from "../../../contract/types.ts";
 import type { MarkCell } from "../../../render/hint-mark.ts";
-import {
-  drawPiece,
-  drawRuledOutCross,
-  JOINED_OPEN,
-  SHADED_SHAPE,
-} from "../../../render/piece.ts";
+import { JOINED_OPEN } from "../../../render/piece.ts";
 import type { HintPass } from "../hint.ts";
 import type { FillSetup } from "../setup.ts";
 import type { FillSite } from "./site.ts";
 
-/** How large a shaded square is drawn inside its ring, of the piece it asks
- * for. */
-const SHADE_IN_RING = 0.5;
 /** How large a piece is drawn inside its ring, of the one in its cell. */
 const PIECE_IN_RING = 0.75;
 
@@ -25,23 +17,16 @@ interface Held extends MarkCell {
   draw(dr: GameDrawing, tile: Rect, ink: number): void;
 }
 
-/** What the step's rings hold: on a square asked to hold no line, what it
- * would wear, the cross or the shaded square; and where a step asks both of
- * the answer's values, each square's piece. */
+/** What the step's rings hold: on a square asked for an extra's mark, what it
+ * would wear; and where a step asks both of the answer's values, each square's
+ * piece. */
 function heldBy(cx: FillSetup, hint: HintPass): Held[] {
-  const shades = cx.play.squares?.paint === "shade";
-  const none = hint.askedSquares
-    .filter((q) => q.value === cx.play.secondary)
-    .map(
-      ({ x, y }): Held => ({
-        x,
-        y,
-        draw: (dr, tile, ink) =>
-          shades
-            ? drawPiece(dr, tile, SHADED_SHAPE, ink, SHADE_IN_RING)
-            : drawRuledOutCross(dr, tile, ink),
-      }),
-    );
+  const marked = hint.askedSquares.flatMap(({ x, y, value }): Held[] =>
+    cx.extras.flatMap(({ drawn }) => {
+      const draw = drawn.inRing?.(value) ?? null;
+      return draw === null ? [] : [{ x, y, draw }];
+    }),
+  );
   const pieces = hint.askedPieces.flatMap(({ x, y, value }): Held[] => {
     const placed = cx.pal.byValue.get(value);
     if (placed === undefined) return [];
@@ -69,7 +54,7 @@ function heldBy(cx: FillSetup, hint: HintPass): Held[] {
       },
     ];
   });
-  return [...none, ...pieces];
+  return [...marked, ...pieces];
 }
 
 export const hintRings: FillSite = {

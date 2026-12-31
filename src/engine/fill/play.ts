@@ -24,7 +24,6 @@ import type { Way } from "./list-typing.ts";
 import type { SelectShape } from "./select.ts";
 import type { SequencePlay } from "./sequence/hint.ts";
 import type { ClickCycles } from "./square-click.ts";
-import type { SquarePress } from "./square-drag.ts";
 import type { TilingReasoning } from "./tiling/reasons.ts";
 
 /** A value the player places: what its verb does, as the Controls paragraph
@@ -481,9 +480,6 @@ export interface FillPlay {
  * alone keeps is in the mode's slot (`slot.ts`). */
 export interface FillUi {
   cursor: GridCursor;
-  /** On a board whose squares are marked (`play.squares`), the press on it
-   * until its release. */
-  squarePress?: SquarePress | null;
   /** On a board whose lines are drawn (`FillPlay.trace`), the line being
    * drawn, `null` where none is. */
   stroke?: LineDrag | null;

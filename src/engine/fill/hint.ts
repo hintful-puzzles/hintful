@@ -45,15 +45,9 @@ import type { CandidateFillHint } from "./candidates.ts";
 import { dig } from "./dig.ts";
 import { discPoint } from "./discs.ts";
 import { besideAlone } from "./edge-alone.ts";
-import {
-  elementAtPoint,
-  pointOfElement,
-  pointOfSquare,
-  squareAtPoint,
-} from "./edge-target.ts";
+import { elementAtPoint, pointOfElement } from "./edge-target.ts";
 import { aimedKind } from "./game-id.ts";
 import { isSign, numberWords } from "./glyphs.ts";
-import { lineAt } from "./line-room.ts";
 import {
   AIM,
   ASKED_EDGE,
@@ -72,9 +66,9 @@ import type { SequenceHighlights } from "./sequence/hint.ts";
 import { slotPoint } from "./slots.ts";
 import { capsOf, isAnswerOf, marksOf, marksSort, solveBoard } from "./solving.ts";
 import type { SpansHighlights } from "./spans/hint.ts";
-import { extraPartsOf, insideFilled } from "./states.ts";
-import { askedFaceOf, askedFacePoint, tiledPoint } from "./tessellation.ts";
-import { tilingNoteSlot } from "./tiling/notes.ts";
+import type { Beside } from "./state.ts";
+import { extraPartsOf, insideFilled, partsOf } from "./states.ts";
+import { tiledPoint } from "./tessellation.ts";
 import type { TurnedHighlights } from "./turning/hint.ts";
 
 /** A square a step decides, and the value it asks; or, as a `mark`, the
@@ -252,37 +246,12 @@ export function tierOfBoard(module: LadderedFillModule): (board: FillBoard) => n
 }
 
 /** The marks the player puts beside an answer on the edges, each a step's
- * target past the edges: on the squares (`play.squares`), or on a tiling's
- * faces (`play.faces`). */
-interface Beside {
-  /** What each is marked, 0 for none. */
-  held(b: FillBoard): ArrayLike<number>;
-  /** The point a step names one by, and the one a point names, `-1` where it
-   * is an edge's. */
-  point(b: FillBoard, i: number): Point;
-  index(b: FillBoard, p: Point): number;
-  readonly noun: string;
-  /** The edit's field that marks them. */
-  readonly field: "square" | "face";
-}
-
+ * target past the edges; `null` on a board that has none. */
 function besideOf(module: FillHintModule): Beside | null {
-  if (module.play?.squares !== undefined)
-    return {
-      held: (b) => b.squares ?? [],
-      point: (b, c) => pointOfSquare(b.w, c),
-      index: (b, p) => squareAtPoint(b.w, p),
-      noun: "square",
-      field: "square",
-    };
-  if (module.play?.tiling?.faces !== undefined)
-    return {
-      held: (b) => tilingNoteSlot.of(b).faces ?? [],
-      point: (_, f) => askedFacePoint(f),
-      index: (_, p) => askedFaceOf(p),
-      noun: "cell",
-      field: "face",
-    };
+  for (const part of partsOf(module)) {
+    const beside = part.beside?.(module) ?? null;
+    if (beside !== null) return beside;
+  }
   return null;
 }
 
@@ -586,14 +555,13 @@ function boardReads(
     ...(module.oneRegion === undefined &&
     play?.alone === undefined &&
     play?.lines === undefined &&
-    play?.squares === undefined
+    beside?.shows === undefined
       ? {}
       : {
           holds: (b: FillBoard, grid: CellMarks["grid"], f: MovedFact) =>
             f.kind === STRIKE_EDGE
-              ? b.squares !== null &&
-                f.value === play?.secondary &&
-                lineAt(play ?? {}, spaceOf(module, b), grid, f.at)
+              ? f.value === play?.secondary &&
+                beside?.shows?.(module, b, grid, f.at) === true
               : f.kind === PLACE && heldValues(module, b, grid)[f.at] === f.value,
         }),
     // A mark is decided by striking the other value from it, and a square a
@@ -605,11 +573,7 @@ function boardReads(
             const { primary = 0, secondary = 0 } = play ?? {};
             const value = primary + secondary - gone;
             if (beside.held(b)[c] === value) return null;
-            if (
-              b.squares !== null &&
-              value === primary &&
-              lineAt(play ?? {}, spaceOf(module, b), grid, c)
-            )
+            if (value === primary && beside.shows?.(module, b, grid, c) === true)
               return null;
             return { element: b.values.length + c, value };
           },

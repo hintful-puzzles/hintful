@@ -34,6 +34,7 @@ import { type FillBoard, listOf, paramSpaceOf } from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import { solveBoard } from "./solving.ts";
+import { squareSlot } from "./squares/state.ts";
 
 const TS = 32;
 const LINE = 1;
@@ -127,17 +128,19 @@ const sent = (
     return move === null || move === UI_UPDATE ? b : game.executeMove(b, move);
   }, start);
 };
-const click = (c: number, right = false, dx = 0): FillBoard["squares"] =>
-  sent([
-    [right ? RIGHT_BUTTON : LEFT_BUTTON, near(c, dx)],
-    [right ? RIGHT_RELEASE : LEFT_RELEASE, near(c, dx)],
-  ]).squares;
+const click = (c: number, right = false, dx = 0): Uint8Array =>
+  squareSlot.of(
+    sent([
+      [right ? RIGHT_BUTTON : LEFT_BUTTON, near(c, dx)],
+      [right ? RIGHT_RELEASE : LEFT_RELEASE, near(c, dx)],
+    ]),
+  );
 
 describe("squares marked beside lines drawn square to square", () => {
   it("goes round a square's marks with a click anywhere in it", () => {
-    expect(click(6)?.[6]).toBe(NONE);
-    expect(click(6, false, 0.45)?.[6]).toBe(NONE);
-    expect(click(6, true)?.[6]).toBe(LINE);
+    expect(click(6)[6]).toBe(NONE);
+    expect(click(6, false, 0.45)[6]).toBe(NONE);
+    expect(click(6, true)[6]).toBe(LINE);
     let b = fresh();
     const marks: number[] = [];
     for (let i = 0; i < 3; i++) {
@@ -148,7 +151,7 @@ describe("squares marked beside lines drawn square to square", () => {
         ],
         b,
       );
-      marks.push(b.squares?.[6] ?? -1);
+      marks.push(squareSlot.of(b)[6]);
     }
     expect(marks).toEqual([NONE, LINE, 0]);
   });
@@ -163,7 +166,7 @@ describe("squares marked beside lines drawn square to square", () => {
       ],
       lined,
     );
-    expect(clicked.squares?.[0]).toBe(LINE);
+    expect(squareSlot.of(clicked)[0]).toBe(LINE);
   });
 
   it("draws a line by a drag, and marks no square by it", () => {
@@ -174,7 +177,7 @@ describe("squares marked beside lines drawn square to square", () => {
       [LEFT_RELEASE, near(2)],
     ]);
     expect([sp.edgeOf(0, 1), sp.edgeOf(1, 2)].map((e) => b.values[e])).toEqual([1, 1]);
-    expect(b.squares?.every((v) => v === 0)).toBe(true);
+    expect(squareSlot.of(b).every((v) => v === 0)).toBe(true);
     // A shaded square stops it.
     const stopped = sent(
       [
@@ -202,7 +205,7 @@ describe("squares marked beside lines drawn square to square", () => {
     );
   const marked = (square: readonly number[]) =>
     applyEdit(skirting, fresh(), { square });
-  const row = (b: FillBoard) => [...(b.squares ?? [])].slice(5, 10);
+  const row = (b: FillBoard) => [...squareSlot.of(b)].slice(5, 10);
 
   it("does by a right drag what a right click does to the first square, to each like it", () => {
     // A quick drag passes over squares between, and a shaded one is not like it.
@@ -217,7 +220,7 @@ describe("squares marked beside lines drawn square to square", () => {
   it("goes on by a right drag from a line's square or an arrow, which it leaves", () => {
     const lined = applyEdit(skirting, fresh(), { set: [sp.edgeOf(5, 6), LINE] });
     expect(row(rightDrag([5, 8], lined))).toEqual([0, 0, LINE, LINE, 0]);
-    const past = rightDrag([12, 14]).squares ?? [];
+    const past = squareSlot.of(rightDrag([12, 14]));
     expect([...past].slice(10, 15)).toEqual([0, 0, 0, LINE, LINE]);
   });
 
@@ -228,7 +231,7 @@ describe("squares marked beside lines drawn square to square", () => {
       [RIGHT_RELEASE, near(6, 0.53)],
     ]);
     expect(b.values[sp.edgeOf(6, 7)]).toBe(NONE);
-    expect(b.squares?.every((v) => v === 0)).toBe(true);
+    expect(squareSlot.of(b).every((v) => v === 0)).toBe(true);
   });
 
   it("marks from the keyboard with Space, either way round", () => {
@@ -276,7 +279,10 @@ describe("squares marked beside lines drawn square to square", () => {
       });
       const want = game.executeMove(board, step.move);
       const made = sent(events, board);
-      expect([made.values, made.squares]).toEqual([want.values, want.squares]);
+      expect([made.values, squareSlot.of(made)]).toEqual([
+        want.values,
+        squareSlot.of(want),
+      ]);
       board = made;
     }
     expect(marks).toBeGreaterThan(0);
@@ -296,7 +302,7 @@ describe("squares the loop leaves out", () => {
     expect(game.status(end)).toBe("solved");
     const arrows = listOf(b.dealt, "arrow");
     const lined = (c: number) => sp.cellEdges[c].some((e) => end.values[e] === LINE);
-    expect([...(end.squares ?? [])]).toEqual(
+    expect([...squareSlot.of(end)]).toEqual(
       sp.cells.map((c) => (lined(c) || arrows.byAt[c] >= 0 ? 0 : NONE)),
     );
     const bare: Edit = { square: sp.cells.flatMap((c) => [c, 0]) };

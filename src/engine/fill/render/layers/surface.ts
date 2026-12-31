@@ -44,7 +44,6 @@ import {
   READ_WALLS_SHIFT,
   RULED_SHIFT,
   RULED_SIDES,
-  SQUARE_HELD,
   TINT_DARK,
   TINT_FILL,
   TINT_PIECE,
@@ -200,7 +199,7 @@ function openedGround(
 /** The color a square's surface is painted, the first that holds: dark, the
  * win flash (a mark covering the square takes it, on the ground it had),
  * the covered ground, a tint, finished, a site's wash, a piece's surface,
- * a highlight, a given, a held square, a wash, else its part's fill. */
+ * a highlight, a given, an extra's bed, a wash, else its part's fill. */
 function groundOf(
   pal: FillPalette,
   frame: TileFrame,
@@ -226,7 +225,7 @@ function groundOf(
   if (frame.highlight >= 0 && !frame.faded)
     return pal.COL_HIGHLIGHT_PAINT + frame.highlight;
   if (word & FIXED) return pal.COL_GIVEN;
-  if (tint & SQUARE_HELD) return pal.COL_SQUARE;
+  if (frame.bed !== null) return frame.bed;
   if (lineWord & WASHED) return pal.COL_WASH;
   return frame.part?.fill ?? COL_CELL;
 }

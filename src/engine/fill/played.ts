@@ -27,7 +27,7 @@ import { partsOf, stateOf } from "./states.ts";
 
 /** The board's own layers of one value a place, each `null` on a board that
  * keeps none. */
-const LAYERS = ["mark", "pencil", "squares"] as const;
+const LAYERS = ["mark", "pencil"] as const;
 
 /** The layer of the clues of `kind` marked done. */
 const doneLayer = (kind: string): string => `done ${kind}`;

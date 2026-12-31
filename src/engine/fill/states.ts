@@ -11,6 +11,7 @@ import { orderPart, type ReorderMove } from "./order.ts";
 import { type SequenceEdit, sequenceState } from "./sequence/state.ts";
 import { type ShapingEdit, shapingState } from "./shaping/state.ts";
 import { type SpansEdit, spansState } from "./spans/state.ts";
+import { type SquareEdit, squaresPart } from "./squares/state.ts";
 import {
   type BoardPart,
   type BoardState,
@@ -51,14 +52,14 @@ export const stateOf = (module: FillModule): BoardState | null =>
   BOARD_STATES.find((s) => s.claims(module)) ?? null;
 
 /** What extras keep on a board. */
-const PARTS = [dividersPart, orderPart, tiePart] as const;
+const PARTS = [dividersPart, orderPart, squaresPart, tiePart] as const;
 const EXTRA_PARTS: readonly ExtraPart[] = PARTS;
 
 /** Every part a board of some module keeps. */
 export const ALL_PARTS: readonly BoardPart[] = [...STATES, ...PARTS];
 
 /** The extras' own fields of an edit. */
-export type ExtraEdits = TieEdit;
+export type ExtraEdits = SquareEdit & TieEdit;
 
 type MarksIn<R> = Extract<R, { readonly marks: readonly unknown[] }>["marks"][number];
 
@@ -69,6 +70,24 @@ export type OwnMarkKind =
 /** The parts the extras of a board of `module`'s keep. */
 export const extraPartsOf = (module: FillModule): readonly ExtraPart[] =>
   EXTRA_PARTS.filter((part) => part.claims(module));
+
+/** The values an extra's marks leave each square of `board`, a mask of them
+ * (`ExtraPart.allows`); `null` where none keeps such marks. */
+export function allowsOf(
+  module: FillModule,
+  board: FillBoard,
+): ((c: number) => number) | null {
+  const part = extraPartsOf(module).find(({ allows }) => allows !== undefined);
+  return part?.allows?.(module, boardSlot(part.name).of(board)) ?? null;
+}
+
+/** The same of every square, as the compiled checks read them. */
+export function masksOf(module: FillModule, board: FillBoard): Uint8Array | null {
+  const allows = allowsOf(module, board);
+  return allows === null
+    ? null
+    : Uint8Array.from({ length: board.w * board.h }, (_, c) => allows(c));
+}
 
 /** The extras that say how a board's values are read. */
 const EXTRA_READINGS: readonly ExtraReading[] = [claimsReading];

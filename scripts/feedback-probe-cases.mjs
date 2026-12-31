@@ -4723,7 +4723,7 @@ export const MODULES = [
       {
         within: "takesAt",
         why: "a square marked to hold no line takes its two still",
-        find: "board.squares?.[c] === none",
+        find: "allows?.(c) === none",
         replace: "false",
       },
       {
@@ -4897,7 +4897,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/line-room.ts",
+    module: "src/engine/fill/line-at.ts",
     testedVia: [
       "src/engine/fill/buttons/buttons.ts",
       "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
@@ -4909,6 +4909,15 @@ export const MODULES = [
         find: "(module.exitsOf?.(sp, board.dealt, c) ?? 0) > 0 ||",
         replace: "",
       },
+    ],
+  },
+  {
+    module: "src/engine/fill/line-room.ts",
+    testedVia: [
+      "src/engine/fill/buttons/buttons.ts",
+      "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
+    ],
+    cases: [
       {
         within: "lineFits",
         why: "a third line is laid at a square",
@@ -4919,7 +4928,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/square-drag.ts",
+    module: "src/engine/fill/squares/input.ts",
     testedVia: [
       "src/engine/fill/buttons/buttons.ts",
       "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
@@ -4932,9 +4941,15 @@ export const MODULES = [
         replace: "false &&",
       },
       {
+        within: "squareInput",
+        why: "a right press in a square marks the edge nearest it",
+        find: "squaresAndEdges<FillBoard, D>(origin).secondaryAim",
+        replace: "((_b: FillBoard, _d: D, p: Point) => p)",
+      },
+      {
         within: "pending",
         why: "a drag marks squares whose mark is not the first's",
-        find: "if (b.squares?.[s] !== held) continue;",
+        find: "if (marks[s] !== held) continue;",
         replace: "",
       },
       {
@@ -5044,8 +5059,8 @@ export const MODULES = [
       {
         within: "heldBy",
         why: "a hint asking a square hold none rings it without saying so",
-        find: "q.value === cx.play.secondary",
-        replace: "false",
+        find: "draw === null ?",
+        replace: "true ?",
       },
       {
         within: "heldBy",
@@ -5057,12 +5072,18 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/edge-target.ts",
+    module: "src/engine/fill/squares/targets.ts",
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
     ],
     cases: [
+      {
+        within: "marking",
+        why: "a square a line runs to is marked to hold none",
+        find: "if (v === play?.secondary && play?.lines !== undefined && holdsLine(module, b, s))",
+        replace: "if (false)",
+      },
       {
         within: "squaresAndEdges",
         why: "the right button takes an edge as far from its line as the left does",
@@ -5843,9 +5864,9 @@ export const MODULES = [
         replace: ": {}),",
       },
       {
-        within: "lineAt.struck",
+        within: "boardReads.struck",
         why: "a square a line runs to is asked for its mark",
-        find: "lineAt(play ?? {}, spaceOf(module, b), grid, c)",
+        find: "beside.shows?.(module, b, grid, c) === true",
         replace: "false",
       },
       {
@@ -7528,12 +7549,6 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "buttonsCx",
-        why: "a right press in a square marks the edge nearest it",
-        find: "squared.secondaryAim",
-        replace: "((_s: unknown, _d: unknown, p: Point) => p)",
-      },
-      {
         within: "valueVerbs",
         why: "a punctuation key places nothing",
         find: ": /[A-Z]/.test(k) ? letterKey(k) : symbolKey(k);",
@@ -8034,7 +8049,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/trace/squares.ts",
+    module: "src/engine/fill/squares/trace.ts",
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/skirting/skirting.compiled.ts",
@@ -8043,8 +8058,8 @@ export const MODULES = [
       {
         within: "squareMarks",
         why: "a square with an arrow is marked",
-        find: "if (b.squares === null || holdsArrow(module, b, i)) return null;",
-        replace: "if (b.squares === null) return null;",
+        find: "if (holdsArrow(module, b, i)) return null;",
+        replace: "",
       },
       {
         within: "squareMarks",
@@ -8061,8 +8076,8 @@ export const MODULES = [
       {
         within: "squareMarks",
         why: "a right drag marks a square not like its first",
-        find: "(b.squares?.[i] ?? 0)",
-        replace: "0",
+        find: "squareSlot.of(b)[i]),\n    drag",
+        replace: "0),\n    drag",
       },
     ],
   },
@@ -9548,12 +9563,6 @@ export const MODULES = [
   {
     module: "src/engine/fill/buttons/verbs.ts",
     cases: [
-      {
-        within: "squareSet",
-        why: "a square a line runs to is marked to hold none",
-        find: "if (v === play.secondary && play.lines !== undefined && holdsLine(module, b, s))",
-        replace: "if (false)",
-      },
       {
         within: "clicking",
         why: "swapped buttons still do their own clicks",

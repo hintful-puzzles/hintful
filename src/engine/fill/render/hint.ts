@@ -83,7 +83,7 @@ export interface HintPass {
   readonly askedAims: readonly FillAim[];
   /** On an answer on the edges, the edges a step asks a value of. */
   readonly askedEdges: readonly AskedEdge[];
-  /** The squares a step asks a mark of (`play.squares`), with the mark. */
+  /** The squares a step asks an extra's mark of, with the mark. */
   readonly askedSquares: readonly (MarkCell & { readonly value: number })[];
   /** Where a step rings squares of both the answer's values, each with the one
    * it asks, whose piece its ring holds: with one ring for both, "this square"
@@ -384,7 +384,7 @@ function markOutlinedSides(
 }
 
 /** The edges `all` a step asks for, those that are a square's mark
- * (`play.squares`) apart, each ringed as its square. */
+ * apart, each ringed as its square. */
 function splitAsked<P extends Point & { value: number }>(w: number, all: readonly P[]) {
   return {
     askedSquares: all.flatMap((e) =>

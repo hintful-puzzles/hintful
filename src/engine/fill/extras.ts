@@ -1,7 +1,7 @@
 /** The extras of a fill board, registered. */
 
 import { band } from "./band/extra.ts";
-import type { FillBoard } from "./board.ts";
+import type { FillBoard, FillModule } from "./board.ts";
 import type { ButtonExtra } from "./button-extra.ts";
 import { carry } from "./carry.ts";
 import { claims } from "./claims/extra.ts";
@@ -14,7 +14,9 @@ import { reorder } from "./order.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import type { Carried } from "./render/carried.ts";
 import { select } from "./select-input.ts";
+import { squares } from "./squares/extra.ts";
 import { ties } from "./ties/extra.ts";
+import type { TracedMarks } from "./trace-extra.ts";
 
 /** In the order a press is offered to them, their preferences to the player,
  * and their washes laid, a later one's over an earlier's. A header's drag is
@@ -30,6 +32,7 @@ const EXTRAS: readonly FillExtra[] = [
   dividers,
   claims,
   ties,
+  squares,
 ];
 
 /** The extras a board of `play` has. */
@@ -65,6 +68,13 @@ export function extraDragging(play: FillPlay): (ui: FillUi) => boolean {
 /** The input of the extras a board of buttons of `play` has. */
 export const pressedExtras = (play: FillPlay): readonly ButtonExtra[] =>
   extrasOf(play).flatMap((extra) => extra.pressed ?? []);
+
+/** What an extra has a click on a square mark, on a board of `play`'s drawn
+ * lines; `null` where none does. */
+export const tracedMarks = (module: FillModule, play: FillPlay): TracedMarks | null =>
+  extrasOf(play)
+    .find((extra) => extra.traced !== undefined)
+    ?.traced?.(module, play) ?? null;
 
 /** What the extras of a board of `play` say first in the status line, `null`
  * where none ever says anything. */

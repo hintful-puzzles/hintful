@@ -107,6 +107,7 @@ const MODE_FIELDS: Readonly<Record<string, string>> = {
   dividers: modeField("dividers"),
   order: modeField("order"),
   joins: modeField("sequence"),
+  squares: modeField("squares"),
   tie: modeField("tie"),
   turned: modeField("turning"),
 };

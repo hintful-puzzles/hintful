@@ -203,11 +203,11 @@ export function pieceSlots(
   const COL_CHAIN = COL_STONE + (play.stones === undefined ? 0 : 2);
   const COL_CHAIN_TEXT = COL_CHAIN + CHAIN_COLORS;
   const COL_CHAIN_EDGE = COL_CHAIN_TEXT + CHAIN_COLORS;
-  /** The squares' marks' colors, past the chains' where the board has them. */
-  const COL_SQUARE = chained ? COL_CHAIN_EDGE + 1 : COL_CHAIN;
-  /** A dark square's fill, past the squares' marks': a slot of its own, since
+  /** The colors of an extra's own marks, past the chains' where the board has them. */
+  const COL_MARK = chained ? COL_CHAIN_EDGE + 1 : COL_CHAIN;
+  /** A dark square's fill, past the marks': a slot of its own, since
    * the walls' is another's on a board with none. */
-  const COL_DARK = play.squares !== undefined ? COL_SQUARE + 2 : COL_SQUARE;
+  const COL_DARK = COL_MARK + (extras.marks?.length ?? 0);
   /** The wash of a lit slot (`probe.ts`), past the dark squares' fill. */
   const COL_LIT = darkSquares ? COL_DARK + 1 : COL_DARK;
   /** The check's button, past the lit slots' wash: a checked board probes. */
@@ -232,7 +232,7 @@ export function pieceSlots(
     COL_CHAIN,
     COL_CHAIN_TEXT,
     COL_CHAIN_EDGE,
-    COL_SQUARE,
+    COL_MARK,
     COL_DARK,
     COL_LIT,
     COL_CHECK,

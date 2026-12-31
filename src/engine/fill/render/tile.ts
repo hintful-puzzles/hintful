@@ -34,7 +34,7 @@ import { notesIn, paintNotes, paintStrike } from "./layers/notes.ts";
 import { paintNumber, paintNumberHint } from "./layers/numbers.ts";
 import { paintArmed, paintNumeral } from "./layers/numerals.ts";
 import { paintPartClue } from "./layers/part-clues.ts";
-import { paintNone, paintPiece } from "./layers/piece.ts";
+import { paintPiece } from "./layers/piece.ts";
 import {
   highlightOf,
   paintCornerCrosses,
@@ -55,7 +55,6 @@ import {
   PREVIEWED,
   RAISED,
   type RaisedAt,
-  SQUARE_NONE,
   STRUCK_WHOLE,
   type TileWords,
   TRAPPED,
@@ -95,10 +94,24 @@ interface TileCell {
   readonly spill: readonly RaisedAt[];
 }
 
-/** What the extras draw in tile `i`. */
-function paintExtras({ cx, inTiles }: TilePass, i: number, frame: TileFrame): void {
-  for (const [drawn, lane] of inTiles)
-    drawn.inTiles?.paint(lane.packed[i], cx.pal, frame);
+/** What the extras draw in tile `i`, `under` a mistake's outline or over it. */
+function paintExtras(
+  { cx, inTiles }: TilePass,
+  i: number,
+  frame: TileFrame,
+  under: boolean,
+): void {
+  for (const [{ inTiles: own }, lane] of inTiles)
+    if ((own?.under === true) === under) own?.paint(lane.packed[i], cx.pal, frame);
+}
+
+/** The color an extra gives tile `i`'s surface, `null` where none does. */
+function bedOf({ cx, inTiles }: TilePass, i: number): number | null {
+  for (const [drawn, lane] of inTiles) {
+    const bed = drawn.inTiles?.bed?.(lane.packed[i], cx.pal) ?? null;
+    if (bed !== null) return bed;
+  }
+  return null;
 }
 
 /** One cell's tile, its spill painted over it in turn. */
@@ -121,12 +134,7 @@ function drawTile(pass: TilePass, cell: TileCell): void {
     cx,
     lay,
     { dr, ts, at, t, pieceOf },
-    {
-      struck,
-      ringed,
-      chain,
-      lattice,
-    },
+    { struck, ringed, chain, lattice, bed: bedOf(pass, i) },
   );
   const { tx, ty, tile } = frame;
 
@@ -159,9 +167,9 @@ function drawTile(pass: TilePass, cell: TileCell): void {
   paintEdgeValues(pal, frame, play);
   paintDiamonds(frame);
   paintNumberLayer(cx, frame, shaped);
-  if (t.tk & SQUARE_NONE) paintNone(pal, frame, play.squares?.paint);
+  paintExtras(pass, i, frame, true);
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
-  paintExtras(pass, i, frame);
+  paintExtras(pass, i, frame, false);
   paintCursors(cx, frame, framed);
 
   for (const s of spill) paintRaised(cx, lay.f.top, dr, s.tile, s, glyph);
@@ -181,7 +189,7 @@ function drawOffTile(
   { at, t }: Pick<TileCell, "at" | "t">,
   off: Uint8Array,
 ): void {
-  const none = { struck: 0, ringed: 0, chain: 0, lattice: false };
+  const none = { struck: 0, ringed: 0, chain: 0, lattice: false, bed: null };
   const frame = tileFrameOf(cx, lay, { dr, ts, at, t, pieceOf: () => null }, none);
   dr.clip(frame.tile);
   paintOff(frame, off);
@@ -202,7 +210,7 @@ function tileFrameOf(
     readonly t: TileWords;
     readonly pieceOf: (v: number) => TileFrame["piece"];
   },
-  marks: Pick<TileFrame, "struck" | "ringed" | "chain" | "lattice">,
+  marks: Pick<TileFrame, "struck" | "ringed" | "chain" | "lattice" | "bed">,
 ): TileFrame {
   const { dr, ts, at, t } = cell;
   const [x, y, h] = at;

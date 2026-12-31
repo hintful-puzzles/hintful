@@ -65,6 +65,17 @@ What the rest settled, in the order they moved:
 - **What an extra draws in the tiles has a lane of its own**
   (`DrawnExtra.inTiles`), keyed by the extra: a tile is painted again when the
   extra's word for it changes, and the tile's own words do not grow.
+- **A mark that says what a square may hold is read as a mask**
+  (`ExtraPart.allows`): the compiled checks, the lines a square takes and an
+  arrow's count ask what is left at a square, and none knows whose mark it is.
+- **An extra may add targets to an answer on the edges**
+  (`ButtonExtra.targets`), which the cursor and the verbs take as they take an
+  edge, and may say what a click on a square does where lines are drawn from
+  square to square (`FillExtra.traced`). The two are apart since the two inputs
+  share nothing but the marks.
+- **What an extra draws in the tiles may lie under a mistake's outline**
+  (`inTiles.under`) and may color the surface (`bed`). It is given the live
+  errors of the board as shown, a drag's included, as the lines are.
 - **The view is the engine's, the order an extra's.** The renderer and the
   input read a board drawn in whatever order an extra gives (`lines`), and an
   extra that keeps something on the board says how a view holds it.
@@ -73,10 +84,28 @@ What the rest settled, in the order they moved:
 
 - **The order tiles are painted in**, and the order presses are offered in:
   both are behavior. A record gives its part; the list says the order.
-- **`squares` and `tie` are marks**, with a judge and a clear, so they extend
-  the marks' records and are taken last.
+- **A check is probing's** (2026-12-31). It throws on a board that is not
+  probed, its button is a place `probe-input.ts` presses, its errors are the
+  count `probe-game.ts` keeps, and what a wrong one shows is a probe. An extra
+  acts on a board without knowing its mode, and this one cannot, so it goes
+  into probing's directory with the rest.
 - **The pictures of the nine modes that draw themselves stay apart.** They
   differ for good reasons; only the contract they stub is split.
+
+## The modes on the shared grid
+
+`trace`, `shaping` and `pieces` are modes already (`modes.ts`): each is a
+board's one input, so none is an extra. What is left of them in the shared
+modules is drawing, since all three draw on the buttons' grid. As of 2026-12-31
+that is `traceUi` in `render.ts`, and for the shapes `packShaped`, `paintLetter`,
+`paintHeld`, `squaresOfShape` and `finishedPieces` in the tiles and the layers.
+
+Each is a hook an extra has: `inTiles`, `lit` and `tints`. So a mode that draws
+on the shared grid hands the setup a `DrawnExtra` of its own, beside the
+extras', and the grid does not ask whose one is. Two things to settle there:
+the letter and the held shape are painted at two places in the tile's order, so
+one lane is not enough; and `tintsOf` gives the whole pieces a word of their own
+in place of the clues', where `tints` writes over them.
 
 ## The flat directory
 

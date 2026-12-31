@@ -477,12 +477,12 @@ function it does not have, naming it. What a description author acts on:
   square a line runs to. A square is a target beside the edges, a click acts
   on its release, and the square pressed says what a drag does: from one
   holding a line, the left button draws the edges it crosses; any other drag
-  marks squares along a row or column (`fill/square-drag.ts`).
+  marks squares along a row or column (`fill/squares/input.ts`).
 - **The marks beside an answer on the edges may stand beside drawn lines**
   (`play.squares` with `play.trace`, the `skirting` fixture): a left drag then
   draws from any square, so a click anywhere in one is the square's and goes
   round its marks, with no mode to switch, and a right drag repeats a right
-  click on a square, crossing no edge (`fill/trace/squares.ts`). Where a
+  click on a square, crossing no edge (`fill/squares/trace.ts`). Where a
   square the lines leave out is part of the answer, `paint: shade` draws it
   shaded, and Solve shades it; a board is still solved by its lines alone, so
   the marks need agree with nothing else.

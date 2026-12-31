@@ -1,6 +1,6 @@
 ## Next
 
-Task 2.1, from `squares`. No open questions. The record and what the pilot settled are in
+Task 2.2, whose decision is in design.md § "The modes on the shared grid". No open questions. The record and what the pilot settled are in
 design.md § "The record".
 
 ## 1. The pilot
@@ -12,15 +12,11 @@ design.md § "The record".
 
 ## 2. The rest
 
-- [ ] 2.1 The other features, a commit for each few; `squares` and `tie` last.
+- [x] 2.1 The other features, a commit for each few; `squares` and `tie` last.
       Traced 2026-12-31, by what each asks of the record that it lacks:
   - [x] `highlights`: an extra's washes are a list, each with its paint.
-  - [ ] `check`: a site in the board's rim, words in the status line
-        (`game-hooks.ts`), a field of the edit and one of the board (`checked`).
-        It throws on a board that is not probed, and `probe-input.ts`,
-        `probe-hint.ts`, `probe-game.ts` and `sites/slots.ts` read it, so weigh
-        it as part of probing (design.md § "The flat directory") first. It has
-        no board but a probed one, which is what speaks for it.
+  - [x] `check`: it stays with probing, and is no extra (design.md § "What
+        stays central").
   - [x] `carry` and `select`: an extra's input on a board of numbers is a
         `TypedExtra` (`typed-extra.ts`). What the pointer holds is the extra's
         `held`, which both renderers draw.
@@ -35,13 +31,11 @@ design.md § "The record".
   - [x] `tie`: its edit field, mark and bound on the ladder are its `BoardPart`'s,
         how a hint asks for it `ExtraPart.asks`, and its drawing
         `DrawnExtra.inTiles` and `rings`.
-  - [ ] `squares`: `board.squares` to a slot, its layer, edit field `square`,
-        `MarkRecord` and bound on the ladder as `ties/state.ts` has them, and
-        `square-drag.ts` as a `ButtonExtra`. Its readers past those are the
-        room a square leaves its edges (`takesAt`, `squareMasks`), what a click
-        aims at (`edge-target.ts`), `trace/squares.ts`, the hint's `besideOf`,
-        and the shade (`paint`) in the live errors, the numbers and the text.
-- [ ] 2.2 Decide `trace`, `shaping` and `pieces`.
+  - [x] `squares`: its marks are read as `ExtraPart.allows`, and its input is
+        `ButtonExtra.targets` and `FillExtra.traced`.
+- [ ] 2.2 `trace`, `shaping` and `pieces` stay modes, and what they draw on the
+      shared grid moves out of it: first `shaping`'s letters and held shape onto
+      `inTiles`, then its lit squares and finished pieces, then `traceUi`.
 - [ ] 2.3 Split `FillRender`, and delete the stubs of `render/bare.ts`.
 
 ## 3. Hold it

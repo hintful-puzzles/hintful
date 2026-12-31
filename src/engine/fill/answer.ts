@@ -29,11 +29,11 @@ import {
   spaceOf,
   writesRows,
 } from "./board.ts";
+import { masksHold } from "./cell-masks.ts";
 import type { DiscPlace } from "./discs.ts";
 import type { Edit } from "./edit.ts";
 import type { BoardRecord } from "./extra.ts";
 import { wrongFeatures } from "./features.ts";
-import { holdsArrow, lineAt } from "./line-room.ts";
 import type { FillMove } from "./notes.ts";
 import { opensCells, type Probed } from "./probe.ts";
 import { probedAnswer } from "./probe-answer.ts";
@@ -41,7 +41,14 @@ import { rowOutcome, rowsOf, wonGrid } from "./row-probe.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { isAnswerOf, solveBoard } from "./solving.ts";
 import type { MarkRecord } from "./state.ts";
-import { extraPartsOf, meantValues, type OwnMarkKind, stateOf } from "./states.ts";
+import {
+  extraPartsOf,
+  masksOf,
+  meantValues,
+  type OwnMarkKind,
+  partsOf,
+  stateOf,
+} from "./states.ts";
 import type { MarginSides } from "./value-margin.ts";
 
 /** A cell the player's board holds against the answer: its value, the mark
@@ -99,8 +106,9 @@ export interface AnswerReading {
    * its kind says it is (`said`), a capital where its kind's values are
    * letters (`clueDrawn`), or a stone's color's initial (`play.stones`). */
   readonly numberText?: (kind: ClueKind, n: number) => string;
-  /** The mark of a square printed as shaded (`play.squares`' `paint`). */
-  readonly shaded?: number;
+  /** What an extra's mark at square `c` prints there in place of its clue,
+   * `null` for none, on an answer on the edges (`FillExtra.printed`). */
+  readonly marked?: (board: FillBoard, c: number) => string | null;
   /** The clue kind drawn as frames (`play.frames`), printed before the
    * number on its cell as the capital its frame's name begins with, `S`
    * square, `T` tall, `W` wide: upstream Rectangles' text, beside its
@@ -227,43 +235,9 @@ export function status(
   const { held } = board;
   if (held !== null) return g.every((v, c) => v === held[c]) ? "solved" : "ongoing";
   if (!isAnswerOf(module, board, g)) return "ongoing";
-  return squaresHold(module, board, g, board.squares) ? "solved" : "ongoing";
+  const masks = masksOf(module, board);
+  return masks === null || masksHold(module, board, g, masks) ? "solved" : "ongoing";
 }
-
-/** Whether the player's marks on the squares (`play.squares`), `placed`,
- * hold of the whole answer `g`. */
-function squaresHold(
-  module: FillModule,
-  board: FillBoard,
-  g: Int16Array,
-  placed: ArrayLike<number> | null,
-): boolean {
-  if (placed === null) return true;
-  const { marksHold } = module;
-  if (marksHold === undefined) throw new Error("play squares: no marksHold");
-  const masks = squareMasks(module, placed);
-  return marksHold(g, spaceOf(module, board), board.dealt, board.variations, masks);
-}
-
-/** The values each square's mark allows, a mask of them: every one where the
- * square is unmarked. */
-function squareMasks(module: FillModule, placed: ArrayLike<number>): Uint8Array {
-  const both = module.edgeMarkValues ?? 0;
-  return Uint8Array.from(placed, (v) => (v === 0 ? both : 1 << v));
-}
-
-/** Whether a solve shades square `c`: one the answer's lines leave out that
- * holds no arrow, on a board that draws it so (`play.squares`' `paint`). On any
- * other the lines say what a square holds, and a solve keeps no mark on one. */
-const shadedBy = (
-  module: FillModule,
-  board: FillBoard,
-  answer: Int16Array,
-  c: number,
-): boolean =>
-  module.play?.squares?.paint === "shade" &&
-  !holdsArrow(module, board, c) &&
-  !lineAt(module.play, spaceOf(module, board), answer, c);
 
 /** The edit that fills every cell with the answer and clears every mark. A
  * cell the answer washes and leaves blank is left open, or as the player
@@ -276,10 +250,6 @@ function fillWith(module: FillModule, board: FillBoard, answer: Int16Array): Edi
   // Where squares are opened, the answer's open ones are probed.
   const probes: number[] = [];
   const opens = opensCells(module.probed) ? module.probed?.opens : undefined;
-  const square = [...(board.squares ?? [])].flatMap((v, c) => {
-    const want = shadedBy(module, board, answer, c) ? (module.play?.secondary ?? 0) : 0;
-    return v === want ? [] : [c, want];
-  });
   const { washed, play } = module;
   const sp = spaceOf(module, board);
   for (let c = 0; c < answer.length; c++) {
@@ -298,8 +268,10 @@ function fillWith(module: FillModule, board: FillBoard, answer: Int16Array): Edi
     ...(probes.length > 0 ? { probe: probes } : {}),
     set,
     mark,
-    ...(square.length > 0 ? { square } : {}),
-    ...state?.unfill?.(board),
+    ...Object.assign(
+      {},
+      ...partsOf(module).map((part) => part.unfill?.(module, board, answer)),
+    ),
   };
 }
 
@@ -374,8 +346,8 @@ const value: MarkRecord<"value"> = {
 
 /** Each mark naming an element that does not hold with those before it that
  * did, by its `means` and by the checks that read it: judged one at a time,
- * two marks that exclude each other would both pass. A mark on the squares is
- * judged apart. */
+ * two marks that exclude each other would both pass. Where the checks read an
+ * extra's marks (`ExtraPart.allows`), its own record judges them. */
 const mark: MarkRecord<"mark"> = {
   kind: "mark",
   judge(module, board, answer) {
@@ -386,7 +358,7 @@ const mark: MarkRecord<"mark"> = {
         ? []
         : refusedMarks(board.mark, (kept) => markHolds(answer, sp, board.dealt, kept));
     const read =
-      marksHold === undefined || board.squares !== null
+      marksHold === undefined || masksOf(module, board) !== null
         ? []
         : refusedMarks(board.mark, (kept) =>
             marksHold(answer, sp, board.dealt, board.variations, kept),
@@ -452,25 +424,8 @@ const note: MarkRecord<"note"> = {
         },
 };
 
-/** Each square's mark the answer does not bear out, judged alone: no two
- * squares' marks exclude each other. */
-const square: MarkRecord<"square"> = {
-  kind: "square",
-  judge(module, board, answer) {
-    const { squares } = board;
-    if (squares === null) return [];
-    return [...squares.keys()].filter((c) => {
-      if (squares[c] === 0) return false;
-      const alone = new Uint8Array(squares.length);
-      alone[c] = squares[c];
-      return !squaresHold(module, board, answer, alone);
-    });
-  },
-  clear: (_module, _board, at) => ({ square: [at, 0] }),
-};
-
 /** Every board's kinds of mark, in the order their mistakes are listed. */
-const EVERY_BOARD = [value, mark, note, square] as const;
+const EVERY_BOARD = [value, mark, note] as const;
 
 type CoreMarkKind = (typeof EVERY_BOARD)[number]["kind"];
 
@@ -485,6 +440,11 @@ function marksOfBoard(module: FillModule): readonly MarkRecord[] {
     ...extraPartsOf(module).flatMap((part) => part.marks ?? []),
   ];
 }
+
+/** The kinds of mark of a board of `module`'s whose mistakes are squares where
+ * the answer is on the edges (`MarkRecord.onSquares`). */
+export const kindsOnSquares = (module: FillModule): ReadonlySet<string> =>
+  new Set(marksOfBoard(module).flatMap((r) => (r.onSquares ? [r.kind] : [])));
 
 /**
  * Each mark the board's one answer refuses, by its kind (`state.ts`). None on
@@ -614,17 +574,18 @@ export function rulesOf(module: FillModule): RulesOf<FillBoard> {
       // The board's own space: the units its variations have, and its
       // blocks, cut or dealt.
       space: (b) => spaceOf(module, b),
-      // A square the player marked narrows what its lines may be (the
-      // compiled checks read it); a module without such marks takes neither
+      // An extra's mark on a square narrows what its lines may be (the
+      // compiled checks read it); a module without such marks takes no
       // argument past `variations`.
       // A mode may narrow what each element may be beyond its value.
       deals: (b): [Clues, readonly string[], ArrayLike<number>?] => {
         const state = stateOf(module);
         if (state?.cands !== undefined)
           return [b.dealt, b.variations, state.cands(module, b)];
-        return b.squares === null
+        const masks = masksOf(module, b);
+        return masks === null
           ? [b.dealt, b.variations]
-          : [b.dealt, b.variations, squareMasks(module, b.squares)];
+          : [b.dealt, b.variations, masks];
       },
     },
   );

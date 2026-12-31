@@ -137,7 +137,6 @@ function printedReading(module: BornModule): Partial<AnswerReading> {
               : clueDrawn(deal, kind as string, n),
         }
       : {}),
-    ...(play.squares?.paint === undefined ? {} : { shaded: play.secondary }),
     ...(play.frames === undefined
       ? {}
       : {
@@ -156,10 +155,12 @@ export function readingOf(module: BornModule): AnswerReading {
   const { play, deal } = module;
   const records = extrasOf(play).flatMap((extra) => extra.records?.(play) ?? []);
   const listed = listedOf(play);
+  const marked = extrasOf(play).flatMap((extra) => extra.printed?.(play) ?? [])[0];
   return {
     blank: play.blank ?? null,
     numbers: (module.numbers ?? []) as readonly ClueKind[],
     ...printedReading(module),
+    ...(marked === undefined ? {} : { marked }),
     glyphs: glyphsReading(module),
     ...(module.glyphClues === undefined ? {} : { glyphClues: module.glyphClues }),
     lineClues: module.lineClues,

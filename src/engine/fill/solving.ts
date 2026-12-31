@@ -60,9 +60,6 @@ export function marksOf(
   marks.striking = striking;
   // Before the values are seeded, which may strike.
   if (module.edgeMarkValues !== undefined) marks.edgeCands.fill(module.edgeMarkValues);
-  board.squares?.forEach((v, c) => {
-    if (v !== 0) marks.edgeCands[c] &= 1 << v;
-  });
   for (const { bound } of kept) bound?.(marks);
   // A wide domain's marks are seeded by what they were made with.
   const ok = marks.seed(

@@ -9,8 +9,9 @@ import { click, drag, key, type PointerAction } from "../../input/hint-gesture.t
 import { PENCIL_MODE_BUTTON } from "../../input/pointer.ts";
 import { verbClicks } from "../../input/target-verb.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
-import { pointOfElement, pointOfSquare } from "../edge-target.ts";
+import { pointOfElement } from "../edge-target.ts";
 import type { Edit } from "../edit.ts";
+import { pressedExtras } from "../extras.ts";
 import type { BornModule } from "../game.ts";
 import {
   type FillHint,
@@ -89,7 +90,7 @@ export function buttonGesture(
     : actions;
 }
 
-/** The targets a step clicks: the squares it places, then the values it sets
+/** The targets a step clicks: an extra's own, then the values it sets
  * that no link drag places. A value the board already holds is no click, since
  * a second would take it off (a wall the hint reads as none is one).
  * The squares the secondary value rules out go first: a placement may bring
@@ -106,11 +107,9 @@ function clickTargets(
     module.answerSort === "edge"
       ? pointOfElement(spaceOf(module, b), e)
       : { x: e % b.w, y: Math.floor(e / b.w) };
-  const clicks: Point[] = [];
-  const placed = move.square ?? [];
-  for (let i = 0; i < placed.length; i += 2)
-    if ((b.squares?.[placed[i]] ?? 0) !== placed[i + 1])
-      clicks.push(pointOfSquare(b.w, placed[i]));
+  const clicks = pressedExtras(module.play).flatMap((extra) => [
+    ...(extra.targets?.clicks(b, move) ?? []),
+  ]);
   const set = move.set ?? [];
   for (const ruling of [true, false])
     for (let i = 0; i < set.length; i += 2)

@@ -1505,7 +1505,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "textFormat",
       "transposeParams",
     ],
-    "ui": "cursor dragOk hiddenShown last linkArmed path pressed washedMarks",
+    "ui": "cursor dragOk hiddenShown last linkArmed path pressed squares washedMarks",
   },
   {
     "drawState": "tileSize tiles",

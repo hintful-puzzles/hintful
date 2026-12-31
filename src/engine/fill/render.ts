@@ -20,7 +20,7 @@ import { OverlaySidecar } from "../render/overlay-sidecar.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { lossBlink } from "../render/win-wave.ts";
 import { perPlace } from "../solve/describe-runtime.ts";
-import type { FillMistake } from "./answer.ts";
+import { type FillMistake, kindsOnSquares } from "./answer.ts";
 import type { ClueKind } from "./board.ts";
 import { type Clues, type FillBoard, paramSpaceOf, spaceOf } from "./board.ts";
 import { perValuesOf, topValue } from "./domain.ts";
@@ -401,12 +401,13 @@ function wordsOf(
     mistakes,
     (ui.stroke ?? null) !== null ? state : null,
   );
-  // On the edges a value's index is an edge's, and a square's mark its own.
+  // On the edges a value's index is an edge's, and some marks' a square's.
   if (!cx.onEdges) addMistakes(word, edgeWord, mistakes, cx.extras);
-  else
-    for (const m of mistakes)
-      if (m.kind === "square" || m.kind === "letter") word[m.cell] |= MISTAKE;
-  return { word, lineWord, edgeWord, aimWord, breaches, errors };
+  else if (mistakes.length > 0) {
+    const onSquares = kindsOnSquares(cx.module);
+    for (const m of mistakes) if (onSquares.has(m.kind)) word[m.cell] |= MISTAKE;
+  }
+  return { word, lineWord, edgeWord, aimWord, breaches, errors, viewed };
 }
 
 function redraw(
@@ -450,14 +451,10 @@ function redraw(
   if (ds.tiles.firstFrame())
     drawFrame(cx, lay, dr, ds, state, { pictured: cx.pictured(ui), lattice });
 
-  const { word, lineWord, edgeWord, aimWord, breaches, errors } = wordsOf(
-    cx,
-    stored,
-    state,
-    shown,
-    live,
-    { lines, mistakes: mistakes ?? [] },
-  );
+  const { errors, viewed, ...words } = wordsOf(cx, stored, state, shown, live, {
+    lines,
+    mistakes: mistakes ?? [],
+  });
   const hint = hintPass(cx, lay, ds, frame, shown);
 
   // Numbering the pieces changes what a tile draws and none of its words.
@@ -467,13 +464,10 @@ function redraw(
     ds.tiles.forgetAll();
   }
   const tiles = tileWordsOf(cx, lay, ds, frame, shown, {
-    word,
-    lineWord,
-    edgeWord,
+    ...words,
     hintWord: hint.hintWord,
     ownSides: hint.ownSides,
-    breaches,
-    aimWord,
+    errors: viewed,
   });
   const raisedInto = raisedIntoOf(lay, state, ts, tiles);
   paintTiles(cx, lay, dr, ds, state, { tiles, raisedInto, lattice, labeled });

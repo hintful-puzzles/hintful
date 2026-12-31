@@ -58,6 +58,8 @@ export interface TileFrame {
   /** Whether that wash is the piece's color, and leaves the surface as it was
    * (`CellWash.faded`). */
   readonly faded: boolean;
+  /** The color an extra gives the surface (`DrawnExtra.inTiles`), or `null`. */
+  readonly bed: number | null;
   /** The value's piece as drawn: none on an open cell, or where the wash
    * leaves it out. */
   readonly piece: Placed | null;

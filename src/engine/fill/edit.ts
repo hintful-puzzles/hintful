@@ -49,9 +49,6 @@ export interface Edit extends ModeEdits, ExtraEdits {
   /** Cell, notes, ...: an open cell's notes written whole once the values
    * are set, bit `v` value `v`'s note. */
   readonly notes?: readonly number[];
-  /** Square, value, ...: the player's mark on a square beside an answer on
-   * the edges (`play.squares`), 0 to clear it. */
-  readonly square?: readonly number[];
 }
 
 /**
@@ -71,7 +68,6 @@ const PAIRED: ReadonlySet<string> = new Set([
   "aided",
   "mark",
   "notes",
-  "square",
   ...ALL_PARTS.flatMap((part) => part.fields ?? []),
 ]);
 
@@ -125,10 +121,10 @@ export function wholeWrites(
 /**
  * The board after `edit`: its values, then its notes, then its marks, then
  * every mark whose `while` the new values break dropped. A fixed cell, a
- * cell off the board, a mark on one, a square's mark on a board that keeps
- * none, notes on a cell holding a value or on a board that keeps none, or a
- * field of a part the board has not breaks the edit, which throws: an edit the
- * engine builds never does, so one that does was not built by it.
+ * cell off the board, a mark on one, notes on a cell holding a value or on a
+ * board that keeps none, or a field of a part the board has not breaks the
+ * edit, which throws: an edit the engine builds never does, so one that does
+ * was not built by it.
  */
 export function applyEdit(module: FillModule, board: FillBoard, edit: Edit): FillBoard {
   board = revealed(module, board, edit);
@@ -159,7 +155,6 @@ export function applyEdit(module: FillModule, board: FillBoard, edit: Edit): Fil
     values,
     mark,
     pencil,
-    squares: edited(board.squares, edit.square ?? [], "marks no squares"),
   };
   for (const { name, apply } of parts) {
     if (apply === undefined) continue;

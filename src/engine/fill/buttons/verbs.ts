@@ -7,18 +7,13 @@ import type { TargetVerb } from "../../input/target-verb.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
 import type { Tiled } from "../button-extra.ts";
 import { besideAlone } from "../edge-alone.ts";
-import { elementAtPoint, squareAtPoint } from "../edge-target.ts";
+import { elementAtPoint } from "../edge-target.ts";
 import type { Edit } from "../edit.ts";
-import { holdsLine, lineFits } from "../line-room.ts";
+import { lineFits } from "../line-room.ts";
 import type { FillUi } from "../play.ts";
 import { chord } from "../probe.ts";
 import type { Button, Click } from "../square-click.ts";
 import type { VerbBase } from "./buttons.ts";
-
-/** The square whose mark target `t` is, `-1` where it is not one. */
-export function markedAt(squares: unknown, b: FillBoard, t: Point): number {
-  return squares === undefined ? -1 : squareAtPoint(b.w, t);
-}
 
 /** The element target `t` is, `-1` where it is none. */
 export function elementAt<D extends Tiled>(
@@ -47,26 +42,12 @@ export function setting<D extends Tiled>(
   to: (v: number) => number,
 ): (b: FillBoard, t: Point) => Edit | null {
   return (b, t) => {
-    const s = markedAt(base.squares, b, t);
-    if (s >= 0) return squareSet(base, b, s, to(b.squares?.[s] ?? 0));
+    const { module, targets } = base;
+    const own = targets?.held(b, t) ?? null;
+    if (own !== null) return targets?.set(module, b, t, to(own)) ?? null;
     const c = elementAt(base, b, t);
     return c < 0 ? null : elementSet(base, b, c, to(b.values[c]));
   };
-}
-
-/** Square `s`'s mark set to `v`, or nothing where it is so already or holds a
- * line. */
-function squareSet<D extends Tiled>(
-  { module, play }: VerbBase<D>,
-  b: FillBoard,
-  s: number,
-  v: number,
-): Edit | null {
-  if (v === (b.squares?.[s] ?? 0)) return null;
-  // A square a line runs to or leaves by holds one.
-  if (v === play.secondary && play.lines !== undefined && holdsLine(module, b, s))
-    return null;
-  return { square: [s, v] };
 }
 
 /** Element `c` set to `v`: opened, where `v` opens it, and nothing where the
@@ -97,7 +78,7 @@ export function clicking<D extends Tiled>(
   click: Click,
   button: Button,
 ): TargetVerb<FillBoard, FillUi, Point, Edit> {
-  const { module, play, opens, squares } = base;
+  const { module, play, opens, targets } = base;
   const other = button === "primary" ? "secondary" : "primary";
   // The button that opens squares empties no filled one.
   const clicks = (by: Button) =>
@@ -106,10 +87,7 @@ export function clicking<D extends Tiled>(
     );
   const own = clicks(button);
   const theirs = clicks(other);
-  const held =
-    squares === undefined
-      ? ""
-      : ` on an edge, or ${button === "primary" ? squares.line : squares.none}`;
+  const held = targets === null ? "" : ` on an edge, or ${targets.does(play, button)}`;
   const probes =
     module.probed === undefined || opens !== undefined
       ? ""

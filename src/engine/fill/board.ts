@@ -34,7 +34,7 @@ import { type FillPlay, isLineValue } from "./play.ts";
 import type { Probed } from "./probe.ts";
 import { listOf, spaceOf } from "./space.ts";
 import { boardSlot } from "./state.ts";
-import { meantValues, partsOf, stateOf } from "./states.ts";
+import { allowsOf, meantValues, partsOf, stateOf } from "./states.ts";
 
 export { boardSizeOf, listOf, paramSpaceOf, type SpaceOf, spaceOf } from "./space.ts";
 
@@ -292,17 +292,18 @@ export function ruledValues(module: FillModule, board: FillBoard): Int16Array {
 }
 
 /** The lines each square of a board of lines (`play.lines`) can have on the
- * board: what it takes less those leaving the board there, and none where the
- * player marked it to hold none. */
+ * board: what it takes less those leaving the board there, and none where a
+ * mark of the player's leaves it none (`ExtraPart.allows`). */
 export function takesAt(module: FillModule, board: FillBoard): (c: number) => number {
   const { takesOf, exitsOf } = module;
   const stated = module.play?.lines?.takes;
   if (takesOf === undefined && stated === undefined)
     throw new Error("play lines: no lines a square takes");
   const sp = spaceOf(module, board);
-  const none = module.play?.secondary;
+  const allows = allowsOf(module, board);
+  const none = 1 << (module.play?.secondary ?? 0);
   return (c) =>
-    board.squares?.[c] === none
+    allows?.(c) === none
       ? 0
       : (takesOf?.(sp, board.dealt, c) ?? (stated as number)) -
         (exitsOf?.(sp, board.dealt, c) ?? 0);
@@ -465,10 +466,6 @@ export interface FillBoard {
   /** Of each clue kind the player may mark done (`play.done`, `clues-done.ts`),
    * 1 a clue they marked, by its index in the kind's list. */
   readonly done: Readonly<Record<string, Uint8Array>>;
-  /** The player's mark on each square beside an answer on the edges
-   * (`play.squares`), 0 where it has none; `null` on a board that keeps
-   * none. */
-  readonly squares: Uint8Array | null;
   /** On a board on a tiling (`tessellation.ts`), its grid, which every state
    * of one game shares; absent on a board of squares. */
   readonly tiling?: Grid;
@@ -535,7 +532,6 @@ export function newBoard(
               values[c] === 0 ? module.domainOf(sp, dealt, c) : 0,
             )
           : new Int32Array(w * h),
-    squares: module.play?.squares === undefined ? null : new Uint8Array(w * h),
     done: Object.fromEntries(
       Object.keys(module.play?.done ?? {}).map((k) => [
         k,
@@ -572,7 +568,6 @@ export function asDealt(module: FillModule, board: FillBoard): FillBoard {
     values: Int16Array.from(board.values, (v, c) => (board.fixed[c] ? v : 0)),
     mark: new Int32Array(board.mark.length).fill(-1),
     pencil: board.pencil === null ? null : new Int32Array(board.pencil.length),
-    squares: board.squares === null ? null : new Uint8Array(board.squares.length),
     done: Object.fromEntries(
       Object.entries(board.done).map(([kind, flags]) => [
         kind,

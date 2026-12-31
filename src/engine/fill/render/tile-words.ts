@@ -4,6 +4,7 @@
  * tile was last painted from.
  */
 
+import type { LiveErrors } from "../../render/live-errors.ts";
 import { JOINED_OPEN } from "../../render/piece.ts";
 import { type Flash, sweepStep } from "../../render/win-wave.ts";
 import type { ClueList } from "../../solve/describe-runtime.ts";
@@ -35,7 +36,6 @@ import {
   BALL_BARE,
   CURSOR,
   DIRS,
-  EDGE_VALUE_BITS,
   FEATURE_CURSOR_SHIFT,
   FINISHED,
   FIXED,
@@ -51,8 +51,6 @@ import {
   READ_WALLS_SHIFT,
   RULED_SHIFT,
   SHAPE_OPEN,
-  SQUARE_HELD,
-  SQUARE_NONE,
   STRUCK_WHOLE,
   THREE_D,
   type TileWords,
@@ -97,19 +95,6 @@ function numberInkOf(
   return 0;
 }
 
-/** On a board whose squares are marked (`play.squares`), what square `i`
- * shows: a line, its mark's or one of its sides' in the edge word `ek`, else
- * its mark of none. */
-function squareBits({ play }: FillSetup, b: FillBoard, i: number, ek: number): number {
-  if (b.squares === null) return 0;
-  const mark = b.squares[i];
-  if (mark === play.primary) return SQUARE_HELD;
-  for (let d = 0; d < 4; d++)
-    if (((ek >> (EDGE_VALUE_BITS * d)) & ((1 << EDGE_VALUE_BITS) - 1)) === play.primary)
-      return SQUARE_HELD;
-  return mark === play.secondary ? SQUARE_NONE : 0;
-}
-
 /** The words a cell's tile is keyed by beyond its own: the errors', the
  * mistakes' and links', and the hint's. */
 interface TileWordInputs {
@@ -119,6 +104,7 @@ interface TileWordInputs {
   readonly hintWord: (x: number, y: number) => number;
   /** The sides the hint reasons from that are an extra's marks. */
   readonly ownSides: ReadonlySet<number>;
+  readonly errors: LiveErrors;
   readonly breaches: ReadonlyMap<number, Breach>;
   readonly aimWord: Int32Array | null;
 }
@@ -220,7 +206,14 @@ function packFrame(
   highlit.forEach((k, i) => {
     ds.highlit.add(i, k);
   });
-  const seen = { b: shown, ui, mistakes: mistakes ?? [], outlined: words.ownSides };
+  const seen = {
+    b: shown,
+    ui,
+    mistakes: mistakes ?? [],
+    outlined: words.ownSides,
+    sides: words.edgeWord,
+    errors: words.errors,
+  };
   for (const [drawn, lane] of ds.inTiles) {
     lane.clear();
     drawn.inTiles?.pack(lane, seen);
@@ -408,14 +401,13 @@ function noteWordAt(f: TileWordsFrame, i: number, k: number, lk: number): number
   return lk & BALL_BARE ? noted & NOTES_MODE : noted;
 }
 
-/** The word of cell `i`'s tint, square mark, read walls, number's ink and key
+/** The word of cell `i`'s tint, read walls, number's ink and key
  * cursor. */
 function tintWordAt(f: TileWordsFrame, x: number, y: number, i: number): number {
-  const { cx, shown, words, tints, readWalls, apart, cx0, cy0 } = f;
+  const { cx, tints, readWalls, apart, cx0, cy0 } = f;
   const { state, ui } = f.frame;
   return (
     (tints?.[i] ?? 0) |
-    squareBits(cx, shown, i, words.edgeWord[i]) |
     ((readWalls?.[i] ?? 0) << READ_WALLS_SHIFT) |
     (numberInkOf(cx, state, ui, i) << NUMBER_INK_SHIFT) |
     (apart && ui.cursorFromKeyboard === true && cx0 === x && cy0 === y ? KEY_CURSOR : 0)

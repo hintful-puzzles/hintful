@@ -23,8 +23,10 @@ import { rulesOf } from "./answer.ts";
 import { paramSpaceOf, ruledValues } from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
-import { holdsLine, lineFits } from "./line-room.ts";
+import { holdsLine } from "./line-at.ts";
+import { lineFits } from "./line-room.ts";
 import { marksOf } from "./solving.ts";
+import { squareSlot } from "./squares/state.ts";
 
 const TS = 32;
 const LINE = 1;
@@ -172,7 +174,7 @@ describe("a fill board whose squares are marked", () => {
       (b, m) => game.executeMove(b, m),
       board,
     );
-    expect([...(cleared.squares ?? [])]).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect([...squareSlot.of(cleared)]).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
 
   it("keeps no mark once solved for the player", () => {
@@ -180,7 +182,7 @@ describe("a fill board whose squares are marked", () => {
     const got = game.solve?.(fresh(), board);
     if (got === undefined || !got.ok) throw new Error("flagging: no solve");
     const solved = game.executeMove(board, got.move);
-    expect([...(solved.squares ?? [])]).toEqual(new Array(9).fill(0));
+    expect([...squareSlot.of(solved)]).toEqual(new Array(9).fill(0));
     expect(game.status(solved)).toBe("solved");
   });
 
@@ -298,7 +300,7 @@ describe("a fill board whose squares are marked", () => {
   });
 
   describe("is dragged", () => {
-    const marks = (b: ReturnType<typeof fresh>) => [...(b.squares ?? [])];
+    const marks = (b: ReturnType<typeof fresh>) => [...squareSlot.of(b)];
     const lines = (b: ReturnType<typeof fresh>) =>
       sp.edges.filter((e) => b.values[e] === LINE);
 

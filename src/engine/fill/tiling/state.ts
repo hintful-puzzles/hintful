@@ -8,6 +8,7 @@ import { edited, indexOf } from "../edit-writes.ts";
 import { hasModeKey } from "../mode-keys.ts";
 import { spaceOf } from "../space.ts";
 import type { BoardState, MarkRecord } from "../state.ts";
+import { askedFaceOf, askedFacePoint } from "../tessellation.ts";
 import {
   ALIKE,
   CORNER_NOTES,
@@ -170,7 +171,7 @@ export const tilingState = {
     ...editedFaces(module, was.faces, edit.face ?? [], board),
   }),
   // The finished loop says what a note would.
-  unfill(board) {
+  unfill(_module, board) {
     const notes = tilingNoteSlot.of(board);
     const corners = [...(notes.corners ?? [])].flatMap((m, a) =>
       m === 0 ? [] : [a, 0],
@@ -184,6 +185,16 @@ export const tilingState = {
     };
   },
   marks: [corner, pair, face],
+  beside: (module) =>
+    module.play?.tiling?.faces === undefined
+      ? null
+      : {
+          held: (b) => tilingNoteSlot.of(b).faces ?? [],
+          point: (_, f) => askedFacePoint(f),
+          index: (_, p) => askedFaceOf(p),
+          noun: "cell",
+          field: "face",
+        },
   // A corner note leaves its angle's mark the counts it names, a face's mark
   // the value it is, and a pair note relates its edges.
   ladder(_module, board) {

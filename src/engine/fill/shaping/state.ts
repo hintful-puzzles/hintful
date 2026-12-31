@@ -28,6 +28,7 @@ export function wallOf(module: FillModule): number {
 /** Each letter on a square whose region in the answer is of another shape. */
 const letter: MarkRecord<"letter"> = {
   kind: "letter",
+  onSquares: true,
   judge(module: FillModule, board: FillBoard, answer: Int16Array) {
     const letters = letterSlot.of(board);
     if (!letters.some((v) => v !== 0)) return [];
@@ -50,7 +51,7 @@ export const shapingState = {
   fields: ["letter"],
   apply: (_module, was, edit: ShapingEdit) =>
     edited(was, edit.letter ?? [], "keeps no letters"),
-  unfill: (board) => ({
+  unfill: (_module, board) => ({
     letter: [...letterSlot.of(board)].flatMap((v, c) => (v === 0 ? [] : [c, 0])),
   }),
   marks: [letter],

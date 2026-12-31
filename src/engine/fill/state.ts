@@ -13,6 +13,7 @@
  */
 
 import { changesOf, type Played, withChanges } from "../contract/played.ts";
+import type { Point } from "../contract/types.ts";
 import type { Answer } from "../solve/answer-search.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
@@ -74,6 +75,26 @@ export interface MarkRecord<K extends string = string> {
   /** Whether a mistake of this kind says which of a cell's slots are wrong,
    * on a board of features. */
   readonly slotted?: true;
+  /** Whether `judge` names squares where the answer is on the edges, each of
+   * which is then outlined as a mistaken cell is. */
+  readonly onSquares?: true;
+}
+
+/** What the player marks beside an answer on the edges, on the squares or on a
+ * tiling's faces, each a hint's target past the edges. */
+export interface Beside {
+  /** What each is marked, 0 for none. */
+  held(b: FillBoard): ArrayLike<number>;
+  /** The point a step names one by, and the one a point names, `-1` where it
+   * is an edge's. */
+  point(b: FillBoard, i: number): Point;
+  index(b: FillBoard, p: Point): number;
+  readonly noun: string;
+  /** The edit's field that marks them. */
+  readonly field: string;
+  /** Whether the values `grid` already show that `i` holds the primary value,
+   * marked or not; where absent, they never do. */
+  shows?(module: FillModule, b: FillBoard, grid: ArrayLike<number>, i: number): boolean;
 }
 
 /** How a ladder's run reads what an owner keeps. */
@@ -121,6 +142,11 @@ export interface BoardPart<S extends object = object> {
   readonly marks?: readonly MarkRecord[];
   /** Readies a ladder's run, writing into `values` what is certain. */
   ladder?(module: FillModule, board: FillBoard, values: Int16Array): LadderState;
+  /** What filling the board with `answer` changes in the owner's marks. */
+  unfill?(module: FillModule, board: FillBoard, answer: Int16Array): Edit;
+  /** The owner's marks beside an answer on the edges, `null` where the board
+   * has none. */
+  beside?(module: FillModule): Beside | null;
 }
 
 /** A move of an extra's own, which writes its part of the board. */
@@ -146,6 +172,9 @@ export interface ExtraPart<S extends object = object, M extends object = object>
   /** The field as a view of the board drawn in the order `lines` holds it,
    * `null` where a view has none. Without this a view has the board's. */
   viewed?(state: S, lines: Int32Array): S | null;
+  /** The values its marks leave each square of an answer on the edges, a mask
+   * of them, which the rules read and a finished board has to hold. */
+  allows?(module: FillModule, state: S): (c: number) => number;
 }
 
 /** How an extra has the values of a board read, where the player's marks do
@@ -196,8 +225,6 @@ export interface BoardState<S extends object = object> extends BoardPart<S> {
   cands?(module: FillModule, board: FillBoard): ArrayLike<number>;
   /** The whole edit that fills the board with `answer`. */
   fill?(module: FillModule, board: FillBoard, answer: Int16Array): Edit;
-  /** What filling a board with its answer takes off the mode's marks. */
-  unfill?(board: FillBoard): Edit;
   /** The values a finished run decides, or `null` while it has not. */
   decided?(
     module: FillModule,

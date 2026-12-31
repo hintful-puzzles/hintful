@@ -17,7 +17,6 @@ import {
   YELLOW_WASH,
 } from "../../color/colors.ts";
 import {
-  CLEAR,
   CLEAR_MARK,
   cellSurface,
   clueDoneColor,
@@ -29,7 +28,6 @@ import {
   GIVEN_SURFACE,
   GOAL,
   GRID_DARK,
-  HELD_SQUARE,
   HINT_STRIKE,
   highlightWash,
   INK,
@@ -39,7 +37,6 @@ import {
   pencilColor,
   previewInk,
   REGION_DONE,
-  RULED_OUT,
   regionHighlightWash,
   SHADED,
   surfaceGrid,
@@ -245,9 +242,9 @@ export interface FillPalette {
   readonly COL_CHAIN: number;
   readonly COL_CHAIN_TEXT: number;
   readonly COL_CHAIN_EDGE: number;
-  /** The surface of a square holding a line, and one past it the cross on a
-   * square marked to hold none (`play.squares`). */
-  readonly COL_SQUARE: number;
+  /** The first of the colors an extra draws its own marks in
+   * (`ExtraColors.marks`). */
+  readonly COL_MARK: number;
   readonly COL_DARK: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
@@ -509,11 +506,6 @@ function markColors(p: PaletteContext, out: Color[], bg: Color): void {
   });
 }
 
-/** The colors of a square marked to hold a line and one marked to hold none:
- * where that one is shaded, the shading games' pair. */
-const squareColors = (paint?: "shade"): readonly [Color, Color] =>
-  paint === "shade" ? [CLEAR, SHADED] : [HELD_SQUARE, RULED_OUT];
-
 /** The pieces' own colors and the scores': number inks, strokes, stones,
  * chains, squares, the drag, the probe's and the check's, and a score's
  * pegs. */
@@ -534,7 +526,7 @@ function pieceColors(p: PaletteContext, out: Color[], bg: Color): void {
     COL_CHAIN,
     COL_CHAIN_TEXT,
     COL_CHAIN_EDGE,
-    COL_SQUARE,
+    COL_MARK,
     COL_DARK,
     COL_DRAG,
     COL_DARK_FINISHED,
@@ -566,9 +558,9 @@ function pieceColors(p: PaletteContext, out: Color[], bg: Color): void {
     // in the light scheme, and on the dark board it vanishes.
     out[COL_CHAIN_EDGE] = BLACK;
   }
-  if (play.squares !== undefined) {
-    [out[COL_SQUARE], out[COL_SQUARE + 1]] = squareColors(play.squares.paint);
-  }
+  (extras.marks ?? []).forEach((color, k) => {
+    out[COL_MARK + k] = color;
+  });
   if (darkSquares) out[COL_DARK] = wallFill(bg);
   // An authored color, not a tint of the board: the player steers by it.
   if (aiming) out[COL_DRAG] = DRAG_ADD;

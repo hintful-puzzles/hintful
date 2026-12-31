@@ -43,6 +43,7 @@ import { encodeDesc } from "../desc.ts";
 import type { LoopGaps, LoopSample } from "../sample.ts";
 import { maxOf } from "../segments/segment.ts";
 import { solveBoard } from "../solving.ts";
+import { squareSlot } from "../squares/state.ts";
 import { refusalOf } from "./accept.ts";
 import type { DealContext } from "./context.ts";
 
@@ -267,7 +268,7 @@ function linesLeft(
   const dealt = board(clues);
   const { verdict, values } = solveBoard(
     module,
-    squares === null ? dealt : { ...dealt, squares },
+    squares === null ? dealt : squareSlot.put(dealt, squares),
     p.diff,
   );
   if (verdict === "solved") return 0;

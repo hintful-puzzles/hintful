@@ -4,8 +4,8 @@
  * (`mechanics/line-drawing.ts`) over an answer on the edges, a line the
  * left button's value and a cross the right's. It takes the place of the
  * edges' verbs (`buttons.ts`): its cursor walks the squares, not the half
- * grid. Where the player marks squares too (`play.squares`), a click is a
- * square's (`squares.ts`).
+ * grid. Where an extra marks squares, a click is a square's
+ * (`trace-extra.ts`).
  */
 
 import { edgeBetween, squareEdges } from "../../board/square-edges.ts";
@@ -28,9 +28,9 @@ import {
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { type FillBoard, type FillModule, spaceOf, takesAt } from "../board.ts";
 import { applyEdit, type Edit } from "../edit.ts";
+import { tracedMarks } from "../extras.ts";
 import { numberedLines } from "../numbered.ts";
 import { type FillPlay, type FillUi, isLineValue, putOutSpot } from "../play.ts";
-import { squareMarks } from "./squares.ts";
 
 /** What the input reads of its draw state. */
 interface Tiled {
@@ -124,7 +124,7 @@ export function traceInput<D extends Tiled>(
     tile: ds.tileSize,
     border: origin(ds.tileSize, b),
   });
-  const marks = squareMarks(module, play);
+  const marks = tracedMarks(module, play);
   const drawing = lineDrawing<FillBoard, FillUi & LineDrawingUi, D, Edit>(rules, {
     layout,
     move: moveOf,
@@ -165,7 +165,7 @@ export function traceInput<D extends Tiled>(
           });
         }
       return [
-        ...(marks?.clicks(b, move.square ?? [], layout(ds, b)) ?? []),
+        ...(marks?.clicks(b, move, layout(ds, b)) ?? []),
         ...drawing.hintGesture(b, ds, changes),
       ];
     },

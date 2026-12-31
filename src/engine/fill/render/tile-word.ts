@@ -175,11 +175,6 @@ export const TINT_SIDE_BITS = 3;
  * drawn, as the claim's fill says it. */
 export const TINT_INSIDE_SHIFT = 15;
 
-/** The square holds a line, marked or drawn to, or is marked to hold none
- * (`play.squares`). */
-export const SQUARE_HELD = 1 << 19;
-export const SQUARE_NONE = 1 << 31;
-
 /** Which of an extra's inks the square's number takes, from 1, or 0. */
 export const NUMBER_INK_SHIFT = 29;
 export const NUMBER_INK_BITS = 0b11;
