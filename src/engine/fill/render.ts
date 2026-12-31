@@ -23,6 +23,7 @@ import { perPlace } from "../solve/describe-runtime.ts";
 import type { FillMistake } from "./answer.ts";
 import type { ClueKind } from "./board.ts";
 import { type Clues, type FillBoard, paramSpaceOf, spaceOf } from "./board.ts";
+import { carryUi } from "./carry.ts";
 import { perValuesOf, topValue } from "./domain.ts";
 import type { DrawnExtra, ExtraOn } from "./extra.ts";
 import { type FillParams, givenOf } from "./game-id.ts";
@@ -482,7 +483,7 @@ function redraw(
   const f = { dr, ds, cx, lay, state, shown, ui, errors, hint, tiles, raisedInto };
   for (const site of sites) site.paint(f);
   const look = carriedLook(cx.pal, cx.glyphOf(state));
-  drawCarried(dr, ds.carried, ts, ui.carry ?? null, look);
+  drawCarried(dr, ds.carried, ts, carryUi.peek(ui).held ?? null, look);
 }
 
 function canvasSize(cx: FillSetup, p: FillParams, size: number): Size {

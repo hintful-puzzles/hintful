@@ -1,6 +1,7 @@
 /** The extras of a fill board, registered. */
 
 import { band } from "./band/extra.ts";
+import { carry } from "./carry.ts";
 import { counts } from "./counts/extra.ts";
 import type { ExtraColors, ExtraLook, ExtraOn, FillExtra } from "./extra.ts";
 import { highlights } from "./highlights.ts";
@@ -10,7 +11,7 @@ import type { FillPlay } from "./play.ts";
 
 /** In the order a press is offered to them, their preferences to the player,
  * and their washes laid, a later one's over an earlier's. */
-const EXTRAS: readonly FillExtra[] = [highlights, band, counts, picks, reorder];
+const EXTRAS: readonly FillExtra[] = [highlights, band, counts, picks, reorder, carry];
 
 /** The extras a board of `play` has. */
 export const extrasOf = (play: FillPlay): readonly FillExtra[] =>

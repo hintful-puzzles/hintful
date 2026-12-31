@@ -123,7 +123,6 @@ export function typedUi(
   if (play.numbers?.pictures !== undefined) ui.pictures ??= true;
   if (play.select !== undefined) ui.selected ??= [];
   if (play.select === "any") ui.keySweep ??= false;
-  if (play.carry === true) ui.carry ??= null;
   if (play.along !== undefined) {
     ui.way ??= "row";
     ui.held ??= NONE_HELD;

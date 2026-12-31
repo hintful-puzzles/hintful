@@ -10,7 +10,7 @@
 import type { GameDrawing } from "../../contract/game.ts";
 import type { Point, Rect } from "../../contract/types.ts";
 import { glyphFont } from "../../render/draw.ts";
-import type { Carried } from "../play.ts";
+import type { Carried } from "../carry.ts";
 import { COL_CELL, COL_INK, type FillPalette } from "./palette.ts";
 
 /** The draw state's sprite: its saved pixels, and where they were saved

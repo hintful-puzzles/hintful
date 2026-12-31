@@ -21,8 +21,9 @@ design.md § "The record".
         `probe-hint.ts`, `probe-game.ts` and `sites/slots.ts` read it, so weigh
         it as part of probing (design.md § "The flat directory") first.
   - [ ] `carry` and `select`: part of the numbers' input, so they answer inside
-        `numbers/numbers.ts` and not before it. `carry` is drawn by the parts'
-        board too, which has no extras yet.
+        `numbers/numbers.ts` and not before it. What a carry holds is in its
+        slot (`carry.ts`); left are its input and its drawing, which the
+        parts' board (`parts/draw.ts`) does too, and that has no extras yet.
   - [x] `dividers` and `order`, their side of the board: an `ExtraPart`
         (`state.ts`) each, sharing `BoardPart` with a mode's state.
   - [ ] `dividers` and `order`, their input and drawing. The header drag, then

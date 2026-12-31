@@ -26,7 +26,28 @@ import {
 } from "../mechanics/note-taking-cell.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import type { Edit } from "./edit.ts";
-import type { Carried, FillUi } from "./play.ts";
+import { extraSlot, type FillExtra } from "./extra.ts";
+import type { FillUi } from "./play.ts";
+
+/** What a carry holds: a cell's value, 0 for none, and where
+ * it holds none the cell's notes; and the pointer, in pixels, where it is
+ * drawn. */
+export interface Carried {
+  readonly value: number;
+  readonly notes: number;
+  at: Point;
+}
+
+/** What the carry keeps in the `Ui`: what the pointer holds, `null` where it
+ * holds nothing. */
+export const carryUi = extraSlot<{ held: Carried | null }>("carry");
+
+export const carry: FillExtra = {
+  has: (play) => play.carry === true,
+  start: (ui) => {
+    carryUi.put(ui, { held: null });
+  },
+};
 
 /** What the carry answers for a button that is not its own. */
 export const PASS = "pass";
@@ -40,6 +61,16 @@ export interface CarryInput<D> {
     p: Point,
     button: number,
   ): CandidateMove | Edit | UiUpdate | typeof PASS;
+}
+
+/** What a press at `p` on cell `c` picks up. */
+function pickedUp(b: FillBoard, c: number, p: Point): Carried {
+  const value = b.values[c];
+  return {
+    value,
+    notes: value === 0 ? (b.pencil?.[c] ?? 0) : 0,
+    at: { x: p.x, y: p.y },
+  };
 }
 
 /** The carry of `module`'s board, `null` where it carries nothing: `cellAt`
@@ -89,28 +120,23 @@ export function carryInput<D>(
   return {
     interpret(b, fillUi, ds, p, button) {
       const ui = noteTaking(fillUi);
+      const kept = carryUi.of(fillUi);
       if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
         const at = cellAt(b, ds, p, ui);
         if (at === null) return PASS;
         // The selection is left alone until the gesture resolves
         // (`note-taking-cell.ts` § "the select-or-drag gesture").
-        const c = at.y * b.w + at.x;
-        const value = b.values[c];
-        fillUi.carry = {
-          value,
-          notes: value === 0 ? (b.pencil?.[c] ?? 0) : 0,
-          at: { x: p.x, y: p.y },
-        };
+        kept.held = pickedUp(b, at.y * b.w + at.x, p);
         return UI_UPDATE;
       }
-      const held = fillUi.carry ?? null;
+      const { held } = kept;
       if (held === null) return PASS;
       if (isMouseDrag(button)) {
         held.at = { x: p.x, y: p.y };
         return UI_UPDATE;
       }
       if (!isMouseRelease(button)) return PASS;
-      fillUi.carry = null;
+      kept.held = null;
       const at = cellAt(b, ds, p, ui);
       if (at === null) return UI_UPDATE;
       const c = at.y * b.w + at.x;

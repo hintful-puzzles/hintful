@@ -49,6 +49,7 @@ import {
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillMistake } from "./answer.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
+import { carryUi } from "./carry.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
 import { type PartsUi, partsUi } from "./parts/ui.ts";
@@ -795,7 +796,7 @@ describe("a board of parts drawn over its squares", () => {
       autoElim: false,
     });
     // The pointer let go of it, and an entry it made shows no selection.
-    expect(ui.carry).toBeNull();
+    expect(carryUi.of(ui).held).toBeNull();
     expect(ui.cursor.visible).toBe(false);
     if (made === null || made === UI_UPDATE) throw new Error("no move");
     const after = game.executeMove(b, made);

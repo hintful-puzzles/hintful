@@ -49,15 +49,6 @@ export interface FillHighlight {
   readonly on: boolean;
 }
 
-/** What a carry holds (`carry.ts`): a cell's value, 0 for none, and where
- * it holds none the cell's notes; and the pointer, in pixels, where it is
- * drawn. */
-export interface Carried {
-  readonly value: number;
-  readonly notes: number;
-  at: Point;
-}
-
 /** A fill game's `play:`, as its compiled module exports it. */
 export interface FillPlay {
   /** Where the values are the answer's domain, each drawn as its numeral and
@@ -590,9 +581,6 @@ export interface FillUi {
    * or Space armed the selection to take from the next arrow key: a value,
    * or a note; `null` where nothing is armed. */
   armed?: "value" | "note" | null;
-  /** On a board whose values are carried (`FillPlay.carry`), what the
-   * pointer holds, `null` where it holds nothing. */
-  carry?: Carried | null;
   /** On a board typed along its list's sites (`FillPlay.along`): the way a
    * typed value moves the selection; the record of the list picked up,
    * `-1` where none is; and the two preferences, moving the selection and
