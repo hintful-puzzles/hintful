@@ -22,7 +22,8 @@ player would name.
 - **A narrow window opens the map on the families' names**, and pressing one
   shows it close up (owner, on a phone). The country shown is in the history
   entry, so Back undoes it and coming back from a puzzle restores it.
-- **The list stays**, and is what a phone opens on until the map is chosen.
+- **The list stays, and the map is what every window opens on** until the list is
+  chosen (owner).
 - **A capability is drawn once two cards have it and it has a player's word**
   (`labels.ts`). Those that tell a player nothing are listed there as left out,
   so a new one is always decided on.

@@ -19,7 +19,7 @@ export interface CommonSettings {
 
   // Catalog-level settings
   favoritePuzzles?: PuzzleId[];
-  /** How the home screen shows the catalog, once the player has said. */
+  /** How the home screen shows the catalog. */
   catalogView?: CatalogView;
 
   // Preferences shared between all puzzles

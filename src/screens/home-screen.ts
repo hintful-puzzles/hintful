@@ -2,8 +2,7 @@
  * The front page: an intro, then the whole catalog, as a map or as a dense list
  * of `catalog-card` rows, narrowed by a search box, an `All / Favorites /
  * In progress` filter and, for the list, a row of family chips, which the map's
- * countries say already. Which of the two is kept as the player's; until they choose, a wide window has the map, and one too
- * narrow to show it whole has the list.
+ * countries say already. Which of the two is kept as the player's.
  *
  * **One content axis.** The intro and the list share one column and one left
  * edge; the intro keeps a reading measure by *capping* its width, never by
@@ -78,6 +77,11 @@ export class HomeScreen extends SignalWatcher(Screen) {
       animationElement: (): Element => this.shadowRoot?.querySelector("header") ?? this,
     });
   }
+
+  /** Whether the view the player keeps is known yet: neither is drawn before,
+   * or the other would flash at a player who chose this one. */
+  @state()
+  private viewKnown = false;
 
   @state()
   private search = "";
@@ -202,7 +206,7 @@ export class HomeScreen extends SignalWatcher(Screen) {
 
   /** The family that narrows what is shown: the map shows every one. */
   private get narrowedTo(): PuzzleFamily | null {
-    return this.view === "map" ? null : this.family;
+    return settings.catalogView === "map" ? null : this.family;
   }
 
   /** The puzzles left in by the filter and the search box, and on the list by
@@ -225,10 +229,6 @@ export class HomeScreen extends SignalWatcher(Screen) {
     return searchResults(filtered, this.search);
   }
 
-  private get view(): CatalogView {
-    return settings.catalogView ?? (this.size === "large" ? "map" : "list");
-  }
-
   private renderViews() {
     return html`
       <div part="filters" role="group" aria-label="View">
@@ -237,7 +237,7 @@ export class HomeScreen extends SignalWatcher(Screen) {
             <button
                 part="filter"
                 type="button"
-                aria-pressed=${String(this.view === id)}
+                aria-pressed=${String(this.viewKnown && settings.catalogView === id)}
                 @click=${() => {
                   settings.catalogView = id;
                 }}
@@ -250,7 +250,7 @@ export class HomeScreen extends SignalWatcher(Screen) {
 
   private renderCatalog() {
     const listed = this.listedIds;
-    const map = this.view === "map";
+    const map = settings.catalogView === "map";
     const families = map ? [] : familiesOffered(this.search, this.family);
     return html`
       <section part="section">
@@ -299,19 +299,21 @@ export class HomeScreen extends SignalWatcher(Screen) {
         </div>
 
         ${listed.length === 0 ? html`<p part="empty">${this.emptyMessage}</p>` : null}
-        ${
-          map
-            ? html`<catalog-map .listed=${listed}></catalog-map>`
-            : html`<div part="list">
-                ${repeat(
-                  listed,
-                  (id) => id,
-                  (id) => this.renderCatalogRow(id),
-                )}
-              </div>`
-        }
+        ${this.viewKnown ? this.renderPuzzles(listed) : null}
       </section>
     `;
+  }
+
+  private renderPuzzles(listed: readonly string[]) {
+    if (settings.catalogView === "map")
+      return html`<catalog-map .listed=${listed}></catalog-map>`;
+    return html`<div part="list">
+      ${repeat(
+        listed,
+        (id) => id,
+        (id) => this.renderCatalogRow(id),
+      )}
+    </div>`;
   }
 
   /** Why the list is empty, in the words of whichever narrowing emptied it —
@@ -401,6 +403,11 @@ export class HomeScreen extends SignalWatcher(Screen) {
   override connectedCallback() {
     super.connectedCallback();
     window.addEventListener("keydown", this.handleAppKeyDown);
+    // Settings that cannot be read leave the default, which is shown then.
+    const known = () => {
+      this.viewKnown = true;
+    };
+    void settings.loaded.then(known, known);
   }
 
   override disconnectedCallback() {

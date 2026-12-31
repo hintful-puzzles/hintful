@@ -266,8 +266,8 @@ class Settings {
     }
   }
 
-  @commonSetting<CatalogView>({ default: null })
-  declare catalogView: CatalogView | null;
+  @commonSetting<CatalogView>({ default: "map" })
+  declare catalogView: CatalogView;
 
   @commonSetting({ default: true })
   declare showMouseButtonToggle: boolean;

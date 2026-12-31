@@ -73,7 +73,7 @@ screen cannot be undone.
 The home screen SHALL offer the catalog as a map and as a list, both under the
 same search and filters, and SHALL keep the view a player chooses. The map SHALL
 have no family chips, since its countries show the families. Until
-they choose, a wide window SHALL open on the map and a narrower one on the list.
+they choose, it SHALL show the map.
 On the map each puzzle SHALL be a link in its family's country, and one the
 controls leave out SHALL be dimmed in its place.
 
