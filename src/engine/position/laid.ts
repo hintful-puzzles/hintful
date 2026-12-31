@@ -13,19 +13,19 @@ export type CellsOf = (sp: GridSpace) => readonly number[];
 /** Each layer but the pieces', 1 on the cells it gives and 0 elsewhere. */
 export type LaidLayers = Readonly<Record<string, CellsOf>>;
 
-/** The position with the pieces of a layer, `layers` laid out beside them. */
-export function piecesOn<P extends Layers>(
+/** The position with the pieces of a layer, `layers` laid out beside them,
+ * which the compiler holds to be every other layer. */
+export function piecesOn(
   layers: LaidLayers,
   pieces: string,
   sp: GridSpace,
-): (layer: Int32Array) => P {
+): (layer: Int32Array) => Layers {
   const bare: Record<string, Int32Array> = {};
   for (const [name, cells] of Object.entries(layers)) {
     bare[name] = new Int32Array(sp.cells.length);
     for (const c of cells(sp)) bare[name][c] = 1;
   }
-  // The compiler holds `layers` to be every layer but the pieces'.
-  return (layer) => ({ ...bare, [pieces]: layer }) as unknown as P;
+  return (layer) => ({ ...bare, [pieces]: layer });
 }
 
 /** The most journeys a board of `p` may take, by the number setting `limit`;

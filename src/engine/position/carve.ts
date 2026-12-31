@@ -32,16 +32,16 @@ export interface Carve {
  * gives up on counts as one nothing finishes, so the hint can search every
  * board dealt from its opening.
  */
-export function carvedStart<P extends Layers, M extends { readonly move: string }>(
+export function carvedStart<M extends { readonly move: string }>(
   start: Carve,
   deal: SettingDeal,
   p: BoardParams,
-  rules: PositionRules<P, M>,
+  rules: PositionRules<Layers, M>,
   sp: GridSpace,
   rng: RandomState,
-): P {
+): Layers {
   const { journeys, main, budget } = start.carve;
-  const withPieces = piecesOn<P>(start.layers, journeys.pieces, sp);
+  const withPieces = piecesOn(start.layers, journeys.pieces, sp);
   const empty = withPieces(new Int32Array(sp.cells.length));
   // The search asks the rules once of each shape, for every board it is given.
   const search = journeySearch(journeys, main, rules, sp, empty);

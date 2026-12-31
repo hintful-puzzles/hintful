@@ -22,6 +22,7 @@ import { hookedOf, type RopeLayers, taskOf } from "../hooked-ropes/layers.ts";
 import { endMoves, moveEnd } from "../hooked-ropes/moves.ts";
 import { finishing, isTakeOut, played, type RopeMove } from "../hooked-ropes/search.ts";
 import type { Homes } from "../hooked-ropes/task.ts";
+import { type NamedMove, namedMove } from "../named-move.ts";
 import type { Layers } from "../position-runtime.ts";
 import { searchRefusal, solveBySearch } from "../search/search-outcome.ts";
 import type { Builder, Planner, PlannerContext } from "./planner.ts";
@@ -170,7 +171,7 @@ function factsOf(
 /** `line`, from `board`, as the moves of the description `how` names: each
  * carries the peg of its end, or takes out a rope by its two holes, made on
  * the board the one before leaves. */
-function described<M>(
+function described<M extends NamedMove>(
   how: UnhooksMove,
   board: HookedBoard,
   line: readonly RopeMove[],
@@ -181,9 +182,9 @@ function described<M>(
     const rope = at.ropes[isTakeOut(m) ? m.takeOut : m.rope];
     if (rope === null) throw new Error("unhooks: a move of a rope already taken out");
     out.push(
-      (isTakeOut(m)
-        ? { move: how.takes, [how.from]: rope.ends[0], [how.to]: rope.ends[1] }
-        : { move: how.unhooks, [how.from]: rope.ends[m.end], [how.to]: m.to }) as M,
+      isTakeOut(m)
+        ? namedMove(how.takes, { [how.from]: rope.ends[0], [how.to]: rope.ends[1] })
+        : namedMove(how.unhooks, { [how.from]: rope.ends[m.end], [how.to]: m.to }),
     );
     at = played(at, m);
   }

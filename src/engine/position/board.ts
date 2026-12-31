@@ -14,6 +14,7 @@ import {
   type SlidingMove,
   slidWhole,
 } from "./line-slide.ts";
+import { binderOf } from "./named-move.ts";
 import { leavesWhole, type PathLayers } from "./paths.ts";
 import { type Placing, placedBoard } from "./place.ts";
 import type { Layers, PositionRules } from "./position-runtime.ts";
@@ -31,9 +32,6 @@ export interface PositionModule<P extends Layers, M, B, D extends string> {
   finishedLayers?(sp: GridSpace, dealt: B, variations: readonly string[]): Layers;
 }
 
-/** A move of a planning game's module, which names what it does. */
-export type NamedMove = { readonly move: string };
-
 /** What stays the same through a game: one object, which every state of the
  * game shares. */
 export interface PositionBoard<B> {
@@ -44,6 +42,14 @@ export interface PositionBoard<B> {
   /** The moves its deal shuffled it by, a line that finishes it, or `null`
    * where the params do not say. */
   readonly shuffled: number | null;
+}
+
+/** The size `name` among what a board deals, which the engine is told by its
+ * name alone. */
+export function sizeOf(dealt: unknown, name: string): number {
+  const size = (dealt as Readonly<Record<string, unknown>>)[name];
+  if (typeof size === "number") return size;
+  throw new Error(`position: a board that deals no size ${name}`);
 }
 
 /** A state: its board, the compiled position itself, and the moves counted. */
@@ -242,7 +248,7 @@ function blockMovedBy(
   if (blocks === null) return null;
   const back = m.move === blocks.back.move;
   if (!back && m.move !== blocks.move) return null;
-  return { at: (m as unknown as Record<string, number>)[blocks.block], back };
+  return { at: binderOf(m, blocks.block), back };
 }
 
 /** The engine's half of a planning game on `module`'s rules. */

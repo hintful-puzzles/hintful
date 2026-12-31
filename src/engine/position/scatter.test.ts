@@ -111,7 +111,7 @@ describe("a scattered start", () => {
       { rules, easier },
       sp,
       randomNew(seed),
-    );
+    ) as hauling.Position;
   const fewest = (rules: Rules, p: hauling.Position) =>
     byRules(hauling.play.gesture, 1, rules, sp, p).fewest;
 

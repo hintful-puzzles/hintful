@@ -213,14 +213,16 @@ describe("a deal of pieces that turn and may be alike", () => {
     const dealt = { n: 2, alike: 0 };
     const rules = whirling.rules(sp, dealt, variations);
     const finished = whirling.finishedLayers(sp, dealt, variations);
-    return Array.from({ length: n }, (_, i) =>
-      shuffled(
-        { ...whirling.start, ...over },
-        { w: 3, h: 3, diff: 0, sizes: dealt, settings: { whirls: times } },
-        finished,
-        { rules, sp, dealt },
-        randomNew(`whirls-${i}`),
-      ),
+    return Array.from(
+      { length: n },
+      (_, i) =>
+        shuffled(
+          { ...whirling.start, ...over },
+          { w: 3, h: 3, diff: 0, sizes: dealt, settings: { whirls: times } },
+          finished,
+          { rules, sp, dealt },
+          randomNew(`whirls-${i}`),
+        ) as whirling.Position,
     );
   };
   /** Whether `p`'s plates are an odd permutation of the finished board's. */
@@ -281,8 +283,8 @@ describe("a deal of pieces that turn and may be alike", () => {
       return new Set(
         Array.from({ length: 20 }, (_, i) => {
           const rng = randomNew(`spun-${i}`);
-          return shuffled(whirling.start, on, finished, { rules: spun, sp, dealt }, rng)
-            .lean[0];
+          const board = { rules: spun, sp, dealt };
+          return shuffled(whirling.start, on, finished, board, rng)["lean"][0];
         }),
       );
     };

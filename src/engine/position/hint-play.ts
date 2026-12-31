@@ -3,9 +3,10 @@
 
 import type { GameHint, TargetPlay } from "../contract/game.ts";
 import { squareAt } from "../hint/callouts.ts";
-import type { NamedMove, PositionMove, PositionState } from "./board.ts";
+import type { PositionMove, PositionState } from "./board.ts";
 import { compiled, type Gesture, type PlayedStep } from "./gestures/gesture.ts";
 import type { PositionUi } from "./input.ts";
+import type { NamedMove } from "./named-move.ts";
 import type { Planner, PlannerContext } from "./planners/planner.ts";
 import type { Layers } from "./position-runtime.ts";
 import type { PositionDrawState } from "./render.ts";

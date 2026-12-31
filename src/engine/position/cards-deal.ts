@@ -68,14 +68,14 @@ function dealtCards(
 }
 
 /** The position `start` deals: its cards, and every other layer 0. */
-export function cardsPosition<P extends Layers>(start: Cards, cards: Int32Array): P {
+export function cardsPosition(start: Cards, cards: Int32Array): Layers {
   const size = cards.length;
   const p: Record<string, Int32Array | Float64Array> = {
     [start.cards]: start.open ? Float64Array.from(cards) : cards,
   };
   for (const { layer, open } of start.zero)
     p[layer] = open ? new Float64Array(size) : new Int32Array(size);
-  return p as P;
+  return p;
 }
 
 /**

@@ -242,11 +242,11 @@ function unplayLevel(w: number, h: number, rng: RandomState): Level {
 }
 
 /** The level as a position of the layers `how` reads, and each of `zero`. */
-function positionOf<P extends Layers>(
+function positionOf(
   how: PushesMove,
   zero: readonly string[],
   { kind, goal, piece, token }: Level,
-): P {
+): Layers {
   const n = kind.length;
   const wall = how.ground.walls[0];
   const at = new Int32Array(n);
@@ -258,7 +258,7 @@ function positionOf<P extends Layers>(
     [how.token]: at,
   };
   for (const layer of zero) p[layer] = new Int32Array(n);
-  return p as unknown as P;
+  return p;
 }
 
 /**
@@ -281,18 +281,18 @@ export function unplayTries(area: number): number {
  * first level unplayed that the search finishes, or after
  * {@link unplayTries} levels the last, since it can still be finished and a
  * deal has to end. */
-export function unplayed<P extends Layers>(
+export function unplayed(
   start: Unplay,
   how: PushesMove,
   w: number,
   h: number,
   rng: RandomState,
-): P {
+): Layers {
   const limit = unplayTries(w * h);
-  let p = positionOf<P>(how, start.zero, unplayLevel(w, h, rng));
+  let p = positionOf(how, start.zero, unplayLevel(w, h, rng));
   for (let tries = 1; tries < limit; tries++) {
     if (finishesWithin(how, w, h, p, start.budget)) break;
-    p = positionOf<P>(how, start.zero, unplayLevel(w, h, rng));
+    p = positionOf(how, start.zero, unplayLevel(w, h, rng));
   }
   return p;
 }

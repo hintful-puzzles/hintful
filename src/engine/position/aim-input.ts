@@ -29,6 +29,7 @@ import {
 } from "../input/pointer.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import { binderOf } from "./named-move.ts";
 import type { Layers, PositionRules } from "./position-runtime.ts";
 import { border } from "./render.ts";
 import { gestureSlot } from "./slot.ts";
@@ -79,9 +80,6 @@ interface Aimer<P extends Layers, M, B, D extends string> {
   readonly tokenLayer: string | null;
 }
 
-const cellOf = (m: object, name: string): number =>
-  (m as Readonly<Record<string, unknown>>)[name] as number;
-
 function aimedMoves<
   P extends Layers,
   M extends { readonly move: string },
@@ -117,7 +115,7 @@ function tokenOf<
 >(cx: Aimer<P, M, B, D>, s: PositionState<P, B>, ui: PositionUi): number | null {
   if (cx.by.among !== undefined) return pickedOn(cx.by.among, s, ui);
   const moves = aimedMoves(cx, s);
-  return moves.length === 0 ? null : cellOf(moves[0], cx.by.aim);
+  return moves.length === 0 ? null : binderOf(moves[0], cx.by.aim);
 }
 
 /** The token's square the board draws, or `null`. */
@@ -157,7 +155,7 @@ function sending<
   if (nx < 0 || ny < 0 || nx >= s.board.w || ny >= s.board.h) return null;
   const to = ny * s.board.w + nx;
   const own = aimedMoves(cx, s).find(
-    (m) => cellOf(m, aim) === token && cellOf(m, toward) === to,
+    (m) => binderOf(m, aim) === token && binderOf(m, toward) === to,
   );
   if (own !== undefined || otherwise === undefined) return own ?? null;
   return (
@@ -167,8 +165,8 @@ function sending<
       .find(
         (m) =>
           m.move === otherwise.aims &&
-          cellOf(m, otherwise.aim) === token &&
-          cellOf(m, otherwise.toward) === to,
+          binderOf(m, otherwise.aim) === token &&
+          binderOf(m, otherwise.toward) === to,
       ) ?? null
   );
 }

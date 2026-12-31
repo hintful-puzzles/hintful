@@ -59,6 +59,7 @@ import {
   type Verdict,
 } from "../../hint/rival-judging.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
+import { binderOf, type NamedMove, namedMove } from "../named-move.ts";
 import type { Layers, PositionRules } from "../position-runtime.ts";
 import {
   type SearchOutcome,
@@ -1035,14 +1036,12 @@ const into = (board: PushBoard, p: Push) => board.step(p.barrel, p.dir);
 const cellsOf = (board: PushBoard, p: Push): number[] => [p.barrel, into(board, p)];
 
 /** A push as the compiled move. */
-function moveOf<M>({ how, board }: Planning, p: Push): M {
-  return {
-    move: how.pushes,
+const moveOf = <M extends NamedMove>({ how, board }: Planning, p: Push): M =>
+  namedMove(how.pushes, {
     [how.from]: board.step(p.barrel, (p.dir + 2) % 4),
     [how.piece]: p.barrel,
     [how.to]: into(board, p),
-  } as unknown as M;
-}
+  });
 
 /** The line of pushes from `p`, searched to the budget alone, so that its
  * length is a function of the position. */
@@ -1315,7 +1314,9 @@ const telling = (facts: PushesFacts): boolean =>
 
 /** The pushes to make next, and what is said of each: one push, or one
  * piece's run home. */
-function planHint<M>(ctx: Planning):
+function planHint<M extends NamedMove>(
+  ctx: Planning,
+):
   | Unfinished
   | {
       readonly kind: "planned";
@@ -1358,10 +1359,7 @@ function agrees<
   const { how, board, here } = ctx;
   const mine = board.pushes(here);
   const compiled = rules.moves(base, how.pushes);
-  const name = (m: M): string => {
-    const binders = m as unknown as Readonly<Record<string, number>>;
-    return `${binders[how.piece]}>${binders[how.to]}`;
-  };
+  const name = (m: M): string => `${binderOf(m, how.piece)}>${binderOf(m, how.to)}`;
   const theirs = new Set(compiled.map(name));
   const ours = new Set(mine.map((p) => name(moveOf<M>(ctx, p))));
   if (theirs.size !== ours.size || [...ours].some((k) => !theirs.has(k)))

@@ -6,6 +6,7 @@
 
 import type { Point } from "../contract/types.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
+import { namedMove } from "./named-move.ts";
 import type { Layers, PositionRules } from "./position-runtime.ts";
 
 /** The move `carries`, which takes the piece of layer `pieces` whose first
@@ -58,8 +59,7 @@ export function reachOf<P extends Layers, M extends { readonly move: string }>(
   for (const [from, p] of reached) {
     for (const to of sp.adj4[from]) {
       if (reached.has(to)) continue;
-      // The compiler types a move by its binders, which these two are.
-      const move = { move: carries, [holds]: from, [toward]: to } as unknown as M;
+      const move = namedMove<M>(carries, { [holds]: from, [toward]: to });
       if (!rules.legal(p, move)) continue;
       const next = rules.play(p, move);
       if (!takenWhole(p[pieces], next[pieces], piece, sp.w, from, to))
@@ -86,7 +86,7 @@ export function onlyAxis<P extends Layers, M extends { readonly move: string }>(
   hold: number,
 ): Axis | null {
   const goes = sp.adj4[hold].filter((to) =>
-    rules.legal(alone, { move: carries, [holds]: hold, [toward]: to } as unknown as M),
+    rules.legal(alone, namedMove<M>(carries, { [holds]: hold, [toward]: to })),
   );
   const rowOf = (c: number): number => Math.floor(c / sp.w);
   const along = goes.filter((to) => rowOf(to) === rowOf(hold)).length;

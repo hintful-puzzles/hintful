@@ -2,7 +2,8 @@
 
 import type { TurningBlocks } from "../block-draw.ts";
 import { type BlockGesture, blockInput } from "../block-input.ts";
-import { COMPILED_ALONE, cellOf, type GestureKind, SHOWS_NOTHING } from "./gesture.ts";
+import { binderOf } from "../named-move.ts";
+import { COMPILED_ALONE, type GestureKind, SHOWS_NOTHING } from "./gesture.ts";
 
 export const blockGesture: GestureKind<BlockGesture> = {
   moves: (blocks) => ({ ...COMPILED_ALONE, blocks }),
@@ -14,7 +15,7 @@ export const blockGesture: GestureKind<BlockGesture> = {
     },
     input: () => blockInput(gesture, rulesOf),
     step: () => null,
-    press: { binder: gesture.block, cell: (_s, m) => cellOf(m, gesture.block) },
+    press: { binder: gesture.block, cell: (_s, m) => binderOf(m, gesture.block) },
     // It moves the block back.
     secondary: true,
   }),

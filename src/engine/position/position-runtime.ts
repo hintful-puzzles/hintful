@@ -68,6 +68,19 @@ export interface PositionRules<P extends Layers, M, D extends string = string> {
   callouts(p: P): FoundCallouts;
 }
 
+/** `p` with each layer as `to` gives it, `p` left as it was. For one layer
+ * replaced, spread `p` and name the layer: the compiler takes that for a `P`,
+ * and no cast is needed. */
+export function mapLayers<P extends Layers>(
+  p: P,
+  to: (layer: Layers[string], name: string) => Layers[string],
+): P {
+  let mapped = p;
+  for (const [name, layer] of Object.entries(p))
+    mapped = { ...mapped, [name]: to(layer, name) };
+  return mapped;
+}
+
 /**
  * What a move that moves pieces the same way on every position does, as
  * `permutation-planner` takes it: played on a position whose pieces are
@@ -75,23 +88,20 @@ export interface PositionRules<P extends Layers, M, D extends string = string> {
  * modulo its `ways`, where pieces turn), each cell then holds the cell its
  * piece came from and how far it turned. Every other layer starts at zero.
  */
-export function moveEffect<P extends Layers, M>(
-  rules: PositionRules<P, M>,
-  layers: readonly (keyof P & string)[],
+export function moveEffect<M>(
+  rules: PositionRules<Layers, M>,
+  layers: readonly string[],
   size: number,
   m: M,
-  piece: keyof P & string,
-  turned: {
-    readonly layer: keyof P & string;
-    readonly ways: number;
-  } | null = null,
+  piece: string,
+  turned: { readonly layer: string; readonly ways: number } | null = null,
 ): Effect {
   const spin = turned?.layer ?? null;
   const spins = turned?.ways ?? 1;
   const start: Record<string, Int32Array> = {};
   for (const layer of layers) start[layer] = new Int32Array(size);
   for (let c = 0; c < size; c++) start[piece][c] = c;
-  const after = rules.play(start as P, m);
+  const after = rules.play(start, m);
   return {
     src: Int32Array.from(after[piece]),
     spin:

@@ -19,8 +19,9 @@ import {
   squareGrid,
   type TargetVerbs,
 } from "../input/target-verb.ts";
-import type { PositionMove, PositionState } from "./board.ts";
+import { type PositionMove, type PositionState, sizeOf } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import { namedMove } from "./named-move.ts";
 import type { Layers, PositionRules } from "./position-runtime.ts";
 import { border } from "./render.ts";
 import { gestureSlot } from "./slot.ts";
@@ -59,8 +60,7 @@ export function blockInput<
   type State = PositionState<P, B>;
   type Verbs = TargetVerbs<State, PositionUi, Ds, Point, PositionMove<M>>;
 
-  const sideOf = ({ board }: State): number =>
-    (board.dealt as Readonly<Record<string, number>>)[side];
+  const sideOf = ({ board }: State): number => sizeOf(board.dealt, side);
   /** How many blocks there are across the board, and down it. */
   const blocksOf = (s: State) => ({
     w: s.board.w - sideOf(s) + 1,
@@ -85,7 +85,7 @@ export function blockInput<
   /** The move `name` of the block at `at`, where the rules allow it. */
   const made = (s: State, name: string, { x, y }: Point): M | null => {
     // The compiler holds both moves to this one binder.
-    const m = { move: name, [block]: y * s.board.w + x } as unknown as M;
+    const m = namedMove<M>(name, { [block]: y * s.board.w + x });
     return rulesOf(s).legal(s.position, m) ? m : null;
   };
 

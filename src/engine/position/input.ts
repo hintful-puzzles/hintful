@@ -12,6 +12,7 @@ import {
 } from "../input/target-verb.ts";
 import type { KeyedMove } from "./aim-input.ts";
 import type { PositionMove, PositionState } from "./board.ts";
+import { binderOf } from "./named-move.ts";
 import type { Layers, PositionRules } from "./position-runtime.ts";
 import { border } from "./render.ts";
 import type { RunningMove } from "./run-input.ts";
@@ -130,11 +131,7 @@ export function selectingAt<
   const cells = selection(s, at);
   const made = rulesOf(s)
     .moves(s.position)
-    .find(
-      (m) =>
-        m.move === move &&
-        cells.includes((m as Readonly<Record<string, unknown>>)[tap] as number),
-    );
+    .find((m) => m.move === move && cells.includes(binderOf(m, tap)));
   return made === undefined ? null : { cells, made };
 }
 
@@ -190,9 +187,6 @@ export function tapInput<
     rulesOf(s)
       .moves(s.position)
       .filter((m) => m.move === name);
-  /** Binder `name` of `m`, a cell. */
-  const cellOf = (m: M, name: string): number =>
-    (m as Readonly<Record<string, unknown>>)[name] as number;
   /** Whether a press on `pressed` gives the binder `cell`, or the value of
    * `of` that stands for it. */
   const gives = (s: State, pressed: number, cell: number): boolean => {
@@ -211,7 +205,7 @@ export function tapInput<
         // binder, and a path has one head, so one legal move of a name at most
         // has the cell the press gives.
         const made = (name: string): M | null =>
-          movesOf(s, name).find((m) => gives(s, pressed, cellOf(m, tap))) ?? null;
+          movesOf(s, name).find((m) => gives(s, pressed, binderOf(m, tap))) ?? null;
         return made(move) ?? (otherwise === undefined ? null : made(otherwise));
       },
     },
@@ -223,7 +217,7 @@ export function tapInput<
    * moves, or `null` where it has none. */
   const besideOf = (s: State): Point | null => {
     const [m] = movesOf(s);
-    return m === undefined ? null : squareAt(cellOf(m, arrows.beside), s.board);
+    return m === undefined ? null : squareAt(binderOf(m, arrows.beside), s.board);
   };
   return {
     verbs: {

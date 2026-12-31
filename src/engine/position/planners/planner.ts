@@ -159,10 +159,6 @@ export type Sorter<H> = <
   cx: SorterContext<P, M, D>,
 ) => (position: P) => boolean;
 
-/** Binder `name` of `m`, a cell. */
-export const cellOf = (m: object, name: string): number =>
-  (m as Readonly<Record<string, unknown>>)[name] as number;
-
 /** A planner whose hint shows its whole line. */
 export const whollyShown = <S, M>(
   line: (s: S) => readonly Planned<M, PlannerName>[] | null,

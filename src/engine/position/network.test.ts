@@ -69,7 +69,7 @@ function dealt(
 ) {
   const sp = describedSpace(wiring.units, w, h);
   let trees = 0;
-  const made = shuffledTree<wiring.Position, wiring.Move, wiring.Dealt>(
+  const made = shuffledTree<wiring.Move, wiring.Dealt>(
     { ...wiring.start, only },
     wiring.start.tree,
     { w, h, diff: 0, sizes: { round }, settings: { walls, turns } },
@@ -81,7 +81,7 @@ function dealt(
     randomNew(seed),
   );
   const rules = wiring.rules(sp, { beside: made.across }, []);
-  return { ...made, rules, trees };
+  return { ...made, position: made.position as wiring.Position, rules, trees };
 }
 
 /** How many sides of twelve cells `is` holds of. */

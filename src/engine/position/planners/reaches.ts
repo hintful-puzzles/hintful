@@ -31,6 +31,7 @@ import {
 } from "../../hint/rival-judging.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { PositionState } from "../board.ts";
+import { binderOf } from "../named-move.ts";
 import type { Layers, PositionRules } from "../position-runtime.ts";
 import type { SearchOutcome } from "../search/search-outcome.ts";
 import { searchRefusal, solveBySearch } from "../search/search-outcome.ts";
@@ -110,9 +111,6 @@ interface Reaching<
   made: boolean;
 }
 
-const binder = <M>(m: M, name: string): number =>
-  (m as unknown as Readonly<Record<string, number>>)[name];
-
 /** A position's key, its columns packed one number each: three 16-bit
  * characters of it, so the key is a short string that hashes quickly. */
 function packedKey(
@@ -169,8 +167,8 @@ function movesOf<
     .moves(p)
     .sort(
       (a, b) =>
-        (binder(a, how.from) % w) - (binder(b, how.from) % w) ||
-        (binder(a, how.to) % w) - (binder(b, how.to) % w),
+        (binderOf(a, how.from) % w) - (binderOf(b, how.from) % w) ||
+        (binderOf(a, how.to) % w) - (binderOf(b, how.to) % w),
     )
     .map((move) => ({ move, board: r.rules.play(p, move) }));
 }
@@ -317,12 +315,12 @@ function changed(how: ReachesMove, p: Layers, after: Layers): number[] {
 function takesAgain(
   how: ReachesMove,
   w: number,
-  rest: readonly unknown[],
+  rest: readonly object[],
   source: number,
 ) {
   for (const m of rest) {
-    if (binder(m, how.from) % w === source) return true;
-    if (binder(m, how.to) % w === source) return false;
+    if (binderOf(m, how.from) % w === source) return true;
+    if (binderOf(m, how.to) % w === source) return false;
   }
   return false;
 }
@@ -337,7 +335,7 @@ function fillsBeforeTaking<
   const { how, w, h } = r;
   let at = after;
   for (const m of rest) {
-    if (binder(m, how.from) % w === target) return false;
+    if (binderOf(m, how.from) % w === target) return false;
     at = r.rules.play(at, m);
     if (full(at[how.layer], w, h, target)) return true;
   }
@@ -355,8 +353,8 @@ function factsOf<
   const [first, ...rest] = line;
   const p = r.base;
   const after = rules.play(p, first);
-  const source = binder(first, how.from) % w;
-  const target = binder(first, how.to) % w;
+  const source = binderOf(first, how.from) % w;
+  const target = binderOf(first, how.to) % w;
   const frees =
     !empty(after[how.layer], w, h, source) && takesAgain(how, w, rest, source);
   const starts =
@@ -365,8 +363,8 @@ function factsOf<
   const mine = movesOf(r, p);
   const room = bestBy(mine, (s) => rules.moves(s.board).length);
   const same = (m: M) =>
-    binder(m, how.from) === binder(first, how.from) &&
-    binder(m, how.to) === binder(first, how.to);
+    binderOf(m, how.from) === binderOf(first, how.from) &&
+    binderOf(m, how.to) === binderOf(first, how.to);
   const roomiest = room?.alone === true && same(room.item.move);
 
   const rivals = mine.filter((s) => !same(s.move));

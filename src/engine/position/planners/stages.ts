@@ -13,6 +13,7 @@
 import { SEARCH_OUT_OF_REACH } from "../../contract/hint-refusal.ts";
 import type { BlockGesture } from "../block-input.ts";
 import { turnedOf } from "../desc.ts";
+import { binderOf } from "../named-move.ts";
 import type { Planned, PlannerFacts } from "../planners.ts";
 import { type Layers, moveEffect, type PositionRules } from "../position-runtime.ts";
 import {
@@ -63,8 +64,7 @@ function generatorsOf<M extends { readonly move: string }>(
   effect: (m: M) => Effect,
   spins: number,
 ): M[] {
-  const blockOf = (m: M): number =>
-    (m as Readonly<Record<string, unknown>>)[block] as number;
+  const blockOf = (m: M): number => binderOf(m, block);
   return legal
     .filter((m) => m.move === stages)
     .flatMap((m) => {

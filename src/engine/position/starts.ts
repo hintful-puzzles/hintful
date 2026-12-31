@@ -2,12 +2,12 @@
 
 import { type Arrange, arrangeKind } from "./arrange-deal.ts";
 import { type Backward, backwardKind } from "./backward-deal.ts";
-import type { NamedMove } from "./board.ts";
 import { type Cards, cardsKind } from "./cards-deal.ts";
 import { type Carve, carveKind } from "./carve.ts";
 import { type Graph, graphKind } from "./graph-deal.ts";
 import { type Ropes, ropesKind } from "./hooked-ropes/start.ts";
 import { type Movers, moversKind } from "./movers-deal.ts";
+import type { NamedMove } from "./named-move.ts";
 import { type Lay, layKind } from "./path-deal.ts";
 import { type Pile, pileKind } from "./pile-deal.ts";
 import type { Layers } from "./position-runtime.ts";

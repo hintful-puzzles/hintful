@@ -6,7 +6,7 @@ import type { Point } from "../../contract/types.ts";
 import { click, drag } from "../../input/hint-gesture.ts";
 import { playedByTargetVerbs } from "../../input/target-verb.ts";
 import { aimInput, keysBeside } from "../aim-input.ts";
-import type { NamedMove, PositionState } from "../board.ts";
+import type { PositionState } from "../board.ts";
 import type { Drawing } from "../drawings/drawing.ts";
 import {
   type PositionUi,
@@ -15,6 +15,7 @@ import {
   type TapGesture,
   tapInput,
 } from "../input.ts";
+import { binderOf, type NamedMove } from "../named-move.ts";
 import type { Layers } from "../position-runtime.ts";
 import type { PositionDrawState } from "../render.ts";
 import { type RunningMove, runInput } from "../run-input.ts";
@@ -22,7 +23,6 @@ import { WAITS, waitInput } from "../wait-input.ts";
 import type { WaitPieces } from "../waits.ts";
 import {
   COMPILED_ALONE,
-  cellOf,
   compiled,
   type GestureGame,
   type GestureInput,
@@ -47,7 +47,7 @@ const snagOf =
       rulesOf(s)
         .moves(s.position)
         .find(
-          (m) => m.move === tap.otherwise && pieceOf(cellOf(m, tap.tap)) === piece,
+          (m) => m.move === tap.otherwise && pieceOf(binderOf(m, tap.tap)) === piece,
         ) ?? null
     );
   };
@@ -101,11 +101,11 @@ const runStep =
   (s, _ui, tileSize, made) => {
     const m = compiled(made, "move at a time");
     if (m.move === move || m.move === otherwise)
-      return [click(middle(s, tileSize, cellOf(m, tap)))];
+      return [click(middle(s, tileSize, binderOf(m, tap)))];
     if (m.move !== run.runs)
       throw new Error(`position: a hint's ${m.move}, which no pointer makes`);
     const { w } = s.board;
-    const [from, back] = [cellOf(m, run.drag), cellOf(m, run.behind)];
+    const [from, back] = [binderOf(m, run.drag), binderOf(m, run.behind)];
     const to =
       from +
       (Math.floor(from / w) - Math.floor(back / w)) * w +
@@ -122,7 +122,7 @@ const selectStep =
     { middle }: Drawing,
   ): PlayedStep<P, M, B> =>
   (s, ui, tileSize, m) => {
-    const cell = cellOf(compiled(m, "tap at a time"), tap);
+    const cell = binderOf(compiled(m, "tap at a time"), tap);
     const at = click(middle(s, tileSize, cell));
     return SELECT.peek(ui).selected?.cells.includes(cell) === true ? [at] : [at, at];
   };
@@ -175,7 +175,7 @@ export const tapGesture: GestureKind<TapGesture> = {
     press: {
       binder: gesture.tap,
       cell(s, m) {
-        const given = cellOf(m, gesture.tap);
+        const given = binderOf(m, gesture.tap);
         return gesture.of === undefined
           ? given
           : showing(game, s, m, given, gesture.of);

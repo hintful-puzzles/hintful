@@ -17,12 +17,12 @@ export interface Scramble {
 const ODDS = 1 << 16;
 
 /** A position `scramble` reaches from the finished one, itself unfinished. */
-function scrambled<P extends Layers, M extends { readonly move: string }>(
+function scrambled<M extends { readonly move: string }>(
   { move, odds }: Scramble,
-  finished: P,
-  rules: PositionRules<P, M>,
+  finished: Layers,
+  rules: PositionRules<Layers, M>,
   rng: RandomState,
-): P {
+): Layers {
   const moves = rules.moves(finished).filter((m) => m.move === move);
   const attempt = retryLimit("position: an unfinished start");
   for (;;) {

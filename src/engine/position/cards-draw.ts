@@ -36,7 +36,7 @@ import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
 import { textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepRanks, type WinTone, winSlot } from "../render/win-wave.ts";
-import type { PositionState } from "./board.ts";
+import { type PositionState, sizeOf } from "./board.ts";
 import {
   type CardsLayout,
   type CardsShape,
@@ -449,7 +449,7 @@ export function redrawCards<P extends Layers, B, M>(
   });
   if (target !== null) {
     const t = firstButton + ds.layout.buttons.length;
-    const value = (board.board.dealt as Readonly<Record<string, number>>)[target];
+    const value = sizeOf(board.board.dealt, target);
     const tone = flash.win(ds.sweep[t]);
     const key = `${value}|${tone}`;
     if (key !== ds.shown[t]) {
@@ -516,9 +516,6 @@ export function cardsText<P extends Layers, B>(
         cell(c + k),
       ).join("  "),
     );
-  const head =
-    target === null
-      ? ""
-      : `Target: ${(board.dealt as Readonly<Record<string, number>>)[target]}\n`;
+  const head = target === null ? "" : `Target: ${sizeOf(board.dealt, target)}\n`;
   return `${head}${rows.join("\n")}\n`;
 }

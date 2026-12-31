@@ -5,7 +5,7 @@
 import { drawRejected } from "../contract/deal-census.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
-import type { NamedMove } from "./board.ts";
+import type { NamedMove } from "./named-move.ts";
 import { merger } from "./planners/merges.ts";
 import type { Layers, PositionRules } from "./position-runtime.ts";
 import type { StartKind, StartModule } from "./start.ts";

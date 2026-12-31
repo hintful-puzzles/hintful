@@ -9,7 +9,7 @@ import {
   withChanges,
 } from "../contract/played.ts";
 import type { PositionState } from "./board.ts";
-import type { Layers } from "./position-runtime.ts";
+import { type Layers, mapLayers } from "./position-runtime.ts";
 
 /** Beside the layers, whose names are a description's and so never hold a
  * `#`. */
@@ -40,19 +40,13 @@ export function positionPlayed<P extends Layers, B>(
       }),
     read: (dealt, played) =>
       readPlayed(played, (layer) => {
-        const position = Object.fromEntries(
-          Object.entries(dealt.position).map(([name, was]) => {
-            const whole = layer(name + WHOLE);
-            return [
-              name,
-              whole.length === 0
-                ? withChanges(was, layer(name))
-                : was instanceof Int32Array
-                  ? Int32Array.from(whole)
-                  : Float64Array.from(whole),
-            ];
-          }),
-        ) as unknown as P;
+        const position = mapLayers(dealt.position, (was, name) => {
+          const whole = layer(name + WHOLE);
+          if (whole.length === 0) return withChanges(was, layer(name));
+          return was instanceof Int32Array
+            ? Int32Array.from(whole)
+            : Float64Array.from(whole);
+        });
         for (const name of unused) layer(name);
         const [count = 0] = layer(COUNT);
         const pairs = layer(WAITS);

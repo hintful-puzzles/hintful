@@ -11,6 +11,7 @@
  */
 
 import type { Size } from "../../contract/types.ts";
+import { binderOf } from "../named-move.ts";
 import type { Planned } from "../planners.ts";
 import type { Layers, PositionRules } from "../position-runtime.ts";
 import { type Builder, whollyShown } from "./planner.ts";
@@ -38,8 +39,6 @@ export function homingLine<P extends Layers, M extends { readonly move: string }
   start: P,
 ): Planned<M, "homing">[] | null {
   const homeOf = new Map(Array.from(finished, (value, c) => [value, c]));
-  const cellOf = (m: M, name: string): number =>
-    (m as Readonly<Record<string, unknown>>)[name] as number;
   const line: { move: M; piece: number; goal: number; home: number }[] = [];
   // The place being filled. While its piece is brought there, one home before
   // it on the same side may be moved aside and back, and cells rise along a
@@ -51,13 +50,13 @@ export function homingLine<P extends Layers, M extends { readonly move: string }
     if (left === 0) throw new Error(`${homing}: homing does not finish`);
     const moves = rules.moves(p).filter((m) => m.move === homing);
     if (moves.length === 0) return null;
-    const from = cellOf(moves[0], hole);
+    const from = binderOf(moves[0], hole);
     const values = p[layer];
     const homes = Array.from(values, (value) => homeOf.get(value) ?? -1);
     const step = homingStep({ w, h, home: homes, hole: from });
     if (step === "stuck") return null;
     if (step === "done") break;
-    const move = moves.find((m) => cellOf(m, to) === step.to);
+    const move = moves.find((m) => binderOf(m, to) === step.to);
     if (move === undefined)
       throw new Error(`${homing}: the hole cannot go from ${from} to ${step.to}`);
     home = Math.max(home, step.target);

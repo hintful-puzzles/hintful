@@ -8,7 +8,7 @@ import { limitOf, piecesOn } from "./laid.ts";
 
 it("lays each layer out beside the pieces", () => {
   const sp = describedSpace([], 2, 2);
-  const on = piecesOn<hauling.Position>({ wall: () => [1, 2] }, "crate", sp);
+  const on = piecesOn({ wall: () => [1, 2] }, "crate", sp);
   const crate = Int32Array.of(1, 0, 0, 2);
   expect(on(crate)).toEqual({ wall: Int32Array.of(0, 1, 1, 0), crate });
 });

@@ -25,6 +25,7 @@ import type { Relation } from "../../contract/hint-words.ts";
 import { judgeRivals } from "../../hint/rival-judging.ts";
 import { OCTANTS } from "../../input/octants.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
+import { binderOf } from "../named-move.ts";
 import { COMPASS } from "../planners.ts";
 import type { Layers, PositionRules } from "../position-runtime.ts";
 import type { SearchOutcome, Unfinished } from "../search/search-outcome.ts";
@@ -390,9 +391,6 @@ interface Touring<
   readonly rests: Map<number, Edge<M>[]> | null;
 }
 
-const cellOf = <M>(m: M, name: string): number =>
-  (m as unknown as Readonly<Record<string, number>>)[name];
-
 const tokenAt = (how: ToursMove, p: Layers): number =>
   p[how.token].findIndex((v) => v !== 0);
 
@@ -400,8 +398,8 @@ const gemsOf = (how: ToursMove, p: Layers): number[] =>
   Array.from(p[how.layer].keys()).filter((c) => p[how.layer][c] === how.collects);
 
 /** The octant the move `m` slides the token in. */
-function octantOfMove<M>(how: ToursMove, w: number, m: M): number {
-  const [a, b] = [cellOf(m, how.from), cellOf(m, how.to)];
+function octantOfMove<M extends object>(how: ToursMove, w: number, m: M): number {
+  const [a, b] = [binderOf(m, how.from), binderOf(m, how.to)];
   return OCTANT_OF_STEP[
     (Math.sign(Math.floor(b / w) - Math.floor(a / w)) + 1) * 3 +
       Math.sign((b % w) - (a % w)) +
@@ -663,7 +661,7 @@ function factsOf<
   ).length;
   const others = rules
     .moves(p)
-    .filter((r) => r.move === how.tours && cellOf(r, how.to) !== cellOf(m, how.to));
+    .filter((r) => r.move === how.tours && binderOf(r, how.to) !== binderOf(m, how.to));
   // Every rival that runs the token onto a loss is settled by that; nothing
   // else here settles one.
   const { claim } = judgeRivals(others, 0, (r) =>

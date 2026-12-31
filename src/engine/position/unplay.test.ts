@@ -75,13 +75,7 @@ describe("a start unplayed, on `pushing`", () => {
     const tight = { ...start, budget: 400 };
     let kept = 0;
     for (let n = 0; n < 40; n++) {
-      const p = unplayed<pushing.Position>(
-        tight,
-        how,
-        9,
-        8,
-        randomNew(`unplay-keep-${n}`),
-      );
+      const p = unplayed(tight, how, 9, 8, randomNew(`unplay-keep-${n}`));
       expect(finishesWithin(how, 9, 8, p, tight.budget), `seed ${n}`).toBe(true);
       kept++;
     }
@@ -90,14 +84,8 @@ describe("a start unplayed, on `pushing`", () => {
 
   it("keeps the last level after so many tries, though the search finishes none", () => {
     const hopeless = { ...start, budget: 1 };
-    const p = unplayed<pushing.Position>(
-      hopeless,
-      how,
-      10,
-      9,
-      randomNew("unplay-last"),
-    );
-    expect(p.crate.some((v) => v === 1)).toBe(true);
+    const p = unplayed(hopeless, how, 10, 9, randomNew("unplay-last"));
+    expect(p["crate"].some((v) => v === 1)).toBe(true);
     expect(unplayTries(10 * 9)).toBe(8);
     expect(unplayTries(16 * 20)).toBe(8);
     expect(unplayTries(30 * 30)).toBe(60);

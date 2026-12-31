@@ -20,14 +20,14 @@ export interface Arrange<P extends Layers, B> {
 
 /** An unfinished position `start` arranges on a board of `size` cells, whose
  * values the compiler holds to be that many from `start.from`, each once. */
-export function arranged<P extends Layers, M, B>(
-  start: Arrange<P, B>,
-  rules: PositionRules<P, M>,
+export function arranged<M, B>(
+  start: Arrange<Layers, B>,
+  rules: PositionRules<Layers, M>,
   sp: GridSpace,
   dealt: B,
   size: number,
   rng: RandomState,
-): P {
+): Layers {
   const order = Array.from({ length: size }, (_, i) => start.from + i);
   const attempt = retryLimit("position: an unfinished arrangement");
   for (;;) {
@@ -35,7 +35,7 @@ export function arranged<P extends Layers, M, B>(
     shuffle(order, rng);
     const values = Int32Array.from(order);
     // The compiler holds an arranged game to have this layer alone.
-    const p = { [start.arrange]: values } as unknown as P;
+    const p = { [start.arrange]: values };
     if (start.broken(p, sp, dealt)) {
       const cells = start.swaps(p, sp, dealt);
       if (cells.length < 2) throw new Error("position: no two cells to swap");

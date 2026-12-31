@@ -2,10 +2,10 @@
 
 import type { AimingMove } from "../aim-input.ts";
 import type { BlockGesture } from "../block-input.ts";
-import type { NamedMove } from "../board.ts";
 import type { LiftingMove, TapGesture } from "../input.ts";
 import type { CarryingMove } from "../journey.ts";
 import type { SlidingMove } from "../line-slide.ts";
+import type { NamedMove } from "../named-move.ts";
 import type { PickingMove } from "../pick-input.ts";
 import type { PointGesture } from "../points-input.ts";
 import type { Layers } from "../position-runtime.ts";

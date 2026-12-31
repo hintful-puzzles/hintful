@@ -15,13 +15,13 @@ export interface RandomStart {
 
 /** An unfinished position `start` deals at random on a board of `size` cells,
  * each value of `random` from `least` to `most`, the cells in reading order. */
-function randomStart<P extends Layers, M>(
+function randomStart<M>(
   start: RandomStart,
   [least, most]: readonly [number, number],
-  rules: PositionRules<P, M>,
+  rules: PositionRules<Layers, M>,
   size: number,
   rng: RandomState,
-): P {
+): Layers {
   const attempt = retryLimit("position: an unfinished random start");
   for (;;) {
     attempt();
@@ -31,7 +31,7 @@ function randomStart<P extends Layers, M>(
     const p: Record<string, Int32Array | Float64Array> = { [start.random]: values };
     for (const { layer, board } of start.zero)
       p[layer] = board ? new Float64Array(1) : new Int32Array(size);
-    if (!rules.finished(p as P)) return p as P;
+    if (!rules.finished(p)) return p;
   }
 }
 

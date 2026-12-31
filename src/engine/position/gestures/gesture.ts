@@ -11,16 +11,12 @@ import type { BoardParams } from "../../game-id/settings/setting.ts";
 import { drag } from "../../input/hint-gesture.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { BlockGesture } from "../block-input.ts";
-import type {
-  NamedMove,
-  PositionBoard,
-  PositionMove,
-  PositionState,
-} from "../board.ts";
+import type { PositionBoard, PositionMove, PositionState } from "../board.ts";
 import type { Drawing, ShownGesture } from "../drawings/drawing.ts";
 import type { PositionUi, Selection } from "../input.ts";
 import type { CarryingMove } from "../journey.ts";
 import type { SlidingMove } from "../line-slide.ts";
+import { binderOf, type NamedMove } from "../named-move.ts";
 import type { PointMove } from "../points-input.ts";
 import type { Layers, PositionRules } from "../position-runtime.ts";
 import { border, type PositionDrawState } from "../render.ts";
@@ -148,10 +144,6 @@ export const SHOWS_NOTHING: ShownGesture = {
   axisOf: null,
 };
 
-/** Reads binder `name` of `m`, a cell. */
-export const cellOf = (m: object, name: string): number =>
-  (m as Readonly<Record<string, unknown>>)[name] as number;
-
 /** The one compiled move `m` is, which a hint makes as one `made`. */
 export function compiled<M extends NamedMove>(m: PositionMove<M>, made: string): M {
   if (!("move" in m)) throw new Error(`position: a hint makes one ${made}`);
@@ -168,6 +160,6 @@ export const dragBetween =
   ): PlayedStep<P, M, B> =>
   (s, _ui, tileSize, m) => {
     const at = (name: string): Point =>
-      middle(s, tileSize, cellOf(compiled(m, made), name));
+      middle(s, tileSize, binderOf(compiled(m, made), name));
     return [drag(at(from), at(to))];
   };

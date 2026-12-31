@@ -28,7 +28,7 @@ type State = Parameters<typeof on.rulesOf>[0];
 function dealt([w, h, round, walls]: readonly number[], seed: string) {
   const sp = describedSpace(wiring.units, w, h);
   const p = { w, h, diff: 0, sizes: { round }, settings: { walls, turns: 0 } };
-  const made = shuffledTree<wiring.Position, wiring.Move, wiring.Dealt>(
+  const made = shuffledTree<wiring.Move, wiring.Dealt>(
     wiring.start,
     tree,
     p,
@@ -36,7 +36,8 @@ function dealt([w, h, round, walls]: readonly number[], seed: string) {
     sp,
     randomNew(seed),
   );
-  return { s: stateOf(w, h, made.across, made.position), aux: made.wires.join() };
+  const position = made.position as wiring.Position;
+  return { s: stateOf(w, h, made.across, position), aux: made.wires.join() };
 }
 
 function stateOf(

@@ -115,19 +115,22 @@ export function scattered(
  * gives up on is dealt again, so the hint can search every board dealt from
  * its opening.
  */
-export function scatteredStart<P extends Layers, M extends { readonly move: string }>(
+export function scatteredStart<M extends { readonly move: string }>(
   start: Scatter,
   deal: SettingDeal,
   p: BoardParams,
   {
     rules,
     easier,
-  }: { readonly rules: PositionRules<P, M>; readonly easier: PositionRules<P, M> },
+  }: {
+    readonly rules: PositionRules<Layers, M>;
+    readonly easier: PositionRules<Layers, M>;
+  },
   sp: GridSpace,
   rng: RandomState,
-): P {
+): Layers {
   const { journeys, main, budget } = start.scatter;
-  const withPieces = piecesOn<P>(start.layers, journeys.pieces, sp);
+  const withPieces = piecesOn(start.layers, journeys.pieces, sp);
   const empty = withPieces(new Int32Array(sp.cells.length));
   const search = journeySearch(journeys, main, rules, sp, empty);
   const freer = journeySearch(journeys, main, easier, sp, empty);

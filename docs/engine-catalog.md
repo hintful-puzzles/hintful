@@ -186,6 +186,7 @@ boards and compiler are built from.
 | – `pencil-prefs.ts` — shared pencil `GamePref` declarations |
 | `position/` — the board of a planning game, from its description |
 | – `position-runtime.ts` — what a planning game's compiled rules give |
+| – `named-move.ts` — a move made and read by its binders' names |
 | – `search-outcome.ts` — what a budgeted search for a line established |
 | – `finish-search.ts` — the depth-first search that finds a line or proves none |
 | – `slide-planner.ts` — sliding-permutation search |
@@ -2408,6 +2409,20 @@ moves pieces the same way on every board as the `Effect`
 `permutation-planner.ts` takes. Exemplar:
 `position/planners/stages.ts`; the guide is [`descriptions.md`](./descriptions.md)
 § "A planning game's position and moves".
+
+- **A position with a layer replaced is a spread of it** (`{ ...p, [layer]:
+  values }`), which the compiler takes for the same type, and `mapLayers` is
+  one with every layer replaced. Neither needs a cast. A start of a deal is
+  written on `Layers`, and so is one it makes from nothing.
+
+### `named-move.ts` — a move made and read by its binders' names
+
+Reach for it in a gesture or a planner, which is told the names of its move
+and binders and never the move's type. `binderOf(m, name)` reads a binder and
+throws where the move has none, so a wrong name is an error where it is made.
+`namedMove(move, binders)` makes a move, and holds the one cast to the
+module's own. A size the board deals is read by its name with `board.ts`'s
+`sizeOf`. Exemplar: `position/planners/finishes.ts`.
 
 ### `search-outcome.ts` — what a budgeted search for a line established
 

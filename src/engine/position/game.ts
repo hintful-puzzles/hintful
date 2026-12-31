@@ -33,8 +33,6 @@ import { LOSS_BLINK_S } from "../render/win-wave.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import {
-  type NamedMove,
-  type PlayedMove,
   type PositionBoard,
   type PositionModule,
   type PositionMove,
@@ -50,6 +48,7 @@ import type { GestureInput } from "./gestures/gesture.ts";
 import { boardMovesOf, gestureBy } from "./gestures/registry.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import type { PositionUi } from "./input.ts";
+import type { NamedMove } from "./named-move.ts";
 import type { PoweredNetwork } from "./network.ts";
 import {
   type DealRoom,
@@ -492,8 +491,8 @@ function drawnOf<P extends Layers, M extends NamedMove, B, D extends string>({
       if (layout === null) return { ok: false, error: NO_SOLUTION };
       const extent = extentOf(s.board.w, draw.density);
       const at = pointsOf(s.position, draw.at);
-      const line = closestOrientation(layout, at, extent).map(
-        (to, i) => puts.make(i, to) as M & PlayedMove<M>,
+      const line = closestOrientation(layout, at, extent).map((to, i) =>
+        puts.make<M>(i, to),
       );
       return { ok: true, move: { line } };
     },

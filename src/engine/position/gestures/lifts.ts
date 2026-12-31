@@ -3,9 +3,9 @@
 import { click } from "../../input/hint-gesture.ts";
 import { LIFT, liftInput } from "../carry-input.ts";
 import type { LiftingMove } from "../input.ts";
+import { binderOf } from "../named-move.ts";
 import {
   COMPILED_ALONE,
-  cellOf,
   dragBetween,
   type GestureKind,
   SHOWS_NOTHING,
@@ -29,7 +29,7 @@ export const liftsGesture: GestureKind<LiftingMove> = {
         const back = lifted === null ? [] : [tap(lifted.from)];
         const played =
           takes !== undefined && "move" in m && m.move === takes.move
-            ? [tap(cellOf(m, from))]
+            ? [tap(binderOf(m, from))]
             : dragBetween(drawing, from, to, "lift")(s, ui, tileSize, m);
         return [...back, ...played];
       };

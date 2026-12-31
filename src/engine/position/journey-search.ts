@@ -18,6 +18,7 @@
 
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { CarryingMove, Journey } from "./journey.ts";
+import { namedMove } from "./named-move.ts";
 import type { Layers, PositionRules } from "./position-runtime.ts";
 import type { SearchOutcome } from "./search/search-outcome.ts";
 
@@ -253,8 +254,7 @@ class Journeys<P extends Layers, M extends { readonly move: string }>
     const p = this.alone(shape, at);
     const { carries, hold, toward } = this.move;
     const steps = this.sp.adj4[at].filter((to) =>
-      // The compiler types a move by its binders, which these two are.
-      this.rules.legal(p, { move: carries, [hold]: at, [toward]: to } as unknown as M),
+      this.rules.legal(p, namedMove<M>(carries, { [hold]: at, [toward]: to })),
     );
     shape.steps[at] = steps;
     return steps;

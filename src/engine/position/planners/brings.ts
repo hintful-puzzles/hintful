@@ -21,6 +21,7 @@ import {
   walksOf,
 } from "../movers.ts";
 import { fewestSlides } from "../movers-search.ts";
+import { binderOf } from "../named-move.ts";
 import type { PlannerFacts } from "../planners.ts";
 import type { Layers } from "../position-runtime.ts";
 import {
@@ -29,7 +30,7 @@ import {
   solveBySearch,
   type Unfinished,
 } from "../search/search-outcome.ts";
-import { type Builder, cellOf, type Planner, type PlannerContext } from "./planner.ts";
+import type { Builder, Planner, PlannerContext } from "./planner.ts";
 
 /** The move `brings` plans, the game's one; its binders, the mover's square and
  * the one beside it that it is sent through; the layers of the movers, the
@@ -107,8 +108,8 @@ function moveOf<
     .find(
       (m) =>
         m.move === how.brings &&
-        cellOf(m, how.from) === from &&
-        cellOf(m, how.to) === toward,
+        binderOf(m, how.from) === from &&
+        binderOf(m, how.to) === toward,
     );
   if (move === undefined)
     throw new Error(`brings: no ${how.brings} from ${from} toward ${toward}`);

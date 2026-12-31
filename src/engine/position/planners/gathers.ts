@@ -45,6 +45,7 @@
  */
 
 import { perBoard } from "../../solve/describe-runtime.ts";
+import { binderOf, namedMove } from "../named-move.ts";
 import type { Layers, PositionRules } from "../position-runtime.ts";
 import { rollTables, type SolidTiled } from "../rolls.ts";
 import { hashWords, PositionStore } from "../search/position-store.ts";
@@ -389,8 +390,7 @@ function assertAgrees<
   moveOf: (t: number, r: Roll) => M,
 ): void {
   const t = tileOf(here);
-  const sides = (m: M) =>
-    (m as unknown as Readonly<Record<string, number>>)[how.toward];
+  const sides = (m: M) => binderOf(m, how.toward);
   const theirs = rules.moves(base, how.gathers).map(sides).sort();
   const ours: Roll[] = [];
   for (let r = 0; r < WAYS; r++) if (packer.roll(here, r)) ours.push(r);
@@ -453,7 +453,7 @@ export function gatherer<
 
   /** The compiled move rolling across side `r` from tile `t`. */
   const moveOf = (t: number, r: Roll): M =>
-    ({ move: how.gathers, [how.at]: t, [how.toward]: r }) as unknown as M;
+    namedMove(how.gathers, { [how.at]: t, [how.toward]: r });
 
   /** The line from the board to the finish, for Solve; out of reach where the
    * plan stops short of it, since a solution that leaves paint on the tiling

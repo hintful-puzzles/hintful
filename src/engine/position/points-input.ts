@@ -30,8 +30,9 @@ import {
   pointsOf,
   type Rational,
 } from "../points/points.ts";
-import type { NamedMove, PositionMove, PositionState } from "./board.ts";
+import type { PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import { binderOf, type NamedMove, namedMove } from "./named-move.ts";
 import type { PointsDraw, PointsDrawState, PointsStep } from "./points-draw.ts";
 import type { Layers } from "./position-runtime.ts";
 import { gestureSlot } from "./slot.ts";
@@ -51,16 +52,15 @@ export interface PointGesture {
 /** The move that puts a point: made of the point and its place, and read back
  * from a move, `null` where the move is another. */
 export interface PointMove {
-  make(point: number, to: Rational): NamedMove;
+  make<M extends NamedMove>(point: number, to: Rational): M;
   read(m: object): PointsStep | null;
 }
 
 export const pointMove = ({ puts, point, at: [x, y, d] }: PointGesture): PointMove => ({
-  make: (i, to) => ({ move: puts, [point]: i, [x]: to.x, [y]: to.y, [d]: to.d }),
+  make: (i, to) => namedMove(puts, { [point]: i, [x]: to.x, [y]: to.y, [d]: to.d }),
   read(m) {
-    const made = m as Readonly<Record<string, unknown>>;
-    if (made["move"] !== puts) return null;
-    const of = (name: string) => made[name] as number;
+    if (!("move" in m) || m.move !== puts) return null;
+    const of = (name: string) => binderOf(m, name);
     return { point: of(point), to: { x: of(x), y: of(y), d: of(d) } };
   },
 });
@@ -181,7 +181,7 @@ export function pointsInput<
 
   const pointsIn = (s: State): Rational[] => pointsOf(s.position, draw.at);
   /** The move that puts point `i` at `to`. */
-  const put = (i: number, to: Rational) => make(i, to) as M;
+  const put = (i: number, to: Rational) => make<M>(i, to);
 
   /** Puts the held point down, the cursor staying on it where `stay`. */
   const putDown = (ui: PositionUi, ds: Ds, to: Rational, stay: boolean): M => {

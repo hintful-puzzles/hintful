@@ -26,6 +26,7 @@ import {
 } from "../../hint/rival-judging.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { PositionState } from "../board.ts";
+import { namedMove } from "../named-move.ts";
 import type { Layers, PositionRules } from "../position-runtime.ts";
 import { type Plan, searchFinish } from "../search/finish-search.ts";
 import {
@@ -278,7 +279,7 @@ export function clearer<
   base: P,
 ) {
   const { w, h } = sp;
-  const at = (values: Int32Array): P => ({ ...base, [how.layer]: values }) as P;
+  const at = (values: Int32Array): P => ({ ...base, [how.layer]: values });
   const search = (
     values: Int32Array,
     plan: Plan,
@@ -364,7 +365,7 @@ function build<
       s.position,
     );
   const moveOf = (g: readonly number[]): M =>
-    ({ move: how.clears, [how.cell]: g[0] }) as unknown as M;
+    namedMove(how.clears, { [how.cell]: g[0] });
   return {
     finds: true,
     plan(s) {

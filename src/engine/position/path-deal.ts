@@ -142,18 +142,20 @@ function layersOf(
 
 /** A start laid on a board of `rules`. It throws where they cannot empty the
  * board, as they cannot where `out` is not the way out they have. */
-export function laidStart<P extends Layers, M extends { readonly move: string }, B>(
-  start: Lay<P, B>,
-  rules: PositionRules<P, M>,
+export function laidStart<M extends { readonly move: string }, B>(
+  start: Lay<Layers, B>,
+  rules: PositionRules<Layers, M>,
   sp: GridSpace,
   dealt: B,
   rng: RandomState,
-): P {
+): Layers {
   const size = sp.cells.length;
   const blank = Object.fromEntries(start.blank.map((l) => [l, new Int32Array(size)]));
   // The compiler holds `blank` to be every layer but the paths'.
-  const withPaths = (paths: readonly LaidPath[]): P =>
-    ({ ...blank, ...layersOf(start.lay, paths, sp.w, size) }) as unknown as P;
+  const withPaths = (paths: readonly LaidPath[]): Layers => ({
+    ...blank,
+    ...layersOf(start.lay, paths, sp.w, size),
+  });
   const outs = WAY_STEPS.map((_, way) =>
     way === 0
       ? []

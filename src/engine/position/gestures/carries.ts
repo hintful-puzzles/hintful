@@ -2,9 +2,10 @@
  * (`hold.ts`). */
 
 import { drag } from "../../input/hint-gesture.ts";
-import type { NamedMove, PositionState } from "../board.ts";
+import type { PositionState } from "../board.ts";
 import { holdInput } from "../hold.ts";
 import { type CarryingMove, onlyAxis } from "../journey.ts";
+import type { NamedMove } from "../named-move.ts";
 import type { AxisOf } from "../pieces.ts";
 import type { Layers } from "../position-runtime.ts";
 import {

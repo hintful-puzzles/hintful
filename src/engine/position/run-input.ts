@@ -22,6 +22,7 @@ import {
 } from "../input/pointer.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import { binderOf } from "./named-move.ts";
 import type { Layers, PositionRules } from "./position-runtime.ts";
 import { border } from "./render.ts";
 import { gestureSlot } from "./slot.ts";
@@ -43,11 +44,11 @@ interface Run {
   onto: number;
 }
 
+const same = (a: Run, b: Run): boolean =>
+  a.at === b.at && a.from === b.from && a.onto === b.onto;
+
 /** The run a drag is aiming while the pointer is down. */
 export const RUN = gestureSlot<{ run: GridDrag<Run> | null }>("run");
-
-const cellOf = (m: object, name: string): number =>
-  (m as Readonly<Record<string, unknown>>)[name] as number;
 
 /** The moves of a run of `running` on `on`'s board, the first dragging `from`
  * one square along `way`, each next one dragging the square the last reached,
@@ -79,7 +80,8 @@ export function runLine<
     const m = rules
       .moves(p, runs)
       .find(
-        (m) => m.move === runs && cellOf(m, drag) === at && cellOf(m, behind) === back,
+        (m) =>
+          m.move === runs && binderOf(m, drag) === at && binderOf(m, behind) === back,
       );
     if (m === undefined) break;
     line.push(m);
@@ -165,12 +167,11 @@ export function runInput<
     rulesOf(s)
       .moves(s.position, runs)
       .some(
-        (m) => m.move === runs && (cellOf(m, drag) === at || cellOf(m, behind) === at),
+        (m) =>
+          m.move === runs && (binderOf(m, drag) === at || binderOf(m, behind) === at),
       );
   const aimed = (s: State, at: number, p: Point, ts: number): Run =>
     aimedRun(running, rulesOf(s), s, at, p, ts);
-  const same = (a: Run, b: Run): boolean =>
-    a.at === b.at && a.from === b.from && a.onto === b.onto;
 
   return {
     ...inner,

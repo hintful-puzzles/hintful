@@ -1,5 +1,6 @@
 /** The `number` segment: a size the desc says. */
 
+import { sizeOf } from "../board.ts";
 import type { SegmentKind } from "./segment.ts";
 
 /** A size of the board, from `least` to `most`. */
@@ -12,10 +13,7 @@ export interface NumberSegment {
 
 export const number: SegmentKind<NumberSegment> = {
   encode(seg, { dealt }) {
-    const n = (dealt as Readonly<Record<string, number>>)[seg.number];
-    if (n === undefined)
-      throw new Error(`position: a board with no ${seg.number}, which its desc states`);
-    return `${seg.before ?? ""}${n}`;
+    return `${seg.before ?? ""}${sizeOf(dealt, seg.number)}`;
   },
   decode(seg, { r, dealt }) {
     r.expect(seg.before ?? "");

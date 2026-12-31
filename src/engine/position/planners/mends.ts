@@ -18,6 +18,7 @@ import { BucketQueue } from "../../board/bucket-queue.ts";
 import { judgeRivals, saidOf } from "../../hint/rival-judging.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { PositionState } from "../board.ts";
+import { binderOf } from "../named-move.ts";
 import type { PlannerFacts } from "../planners.ts";
 import type { Layers, PositionRules } from "../position-runtime.ts";
 import {
@@ -26,13 +27,7 @@ import {
   searchVerdict,
   solveBySearch,
 } from "../search/search-outcome.ts";
-import {
-  type Builder,
-  cellOf,
-  type Planner,
-  type PlannerContext,
-  type Sorter,
-} from "./planner.ts";
+import type { Builder, Planner, PlannerContext, Sorter } from "./planner.ts";
 
 /** The move `mends` plans, the game's one; the binders that are the cell it
  * takes from and the cell it lands on; the layer, a value a slot of each
@@ -209,11 +204,11 @@ function factsOf<
 >(cx: Mending<P, M, D>, p: P, line: readonly M[]): PlannerFacts<"mends"> {
   const { how, sp, rules } = cx;
   const [first, second] = line;
-  const column = (m: M, binder: string) => cellOf(m, binder) % sp.w;
+  const column = (m: M, binder: string) => binderOf(m, binder) % sp.w;
   const source = column(first, how.from);
   const same = (m: M) =>
-    cellOf(m, how.from) === cellOf(first, how.from) &&
-    cellOf(m, how.to) === cellOf(first, how.to);
+    binderOf(m, how.from) === binderOf(first, how.from) &&
+    binderOf(m, how.to) === binderOf(first, how.to);
   const rivals = rules.moves(p).filter((m) => !same(m));
   const { claim } = judgeRivals(rivals, how.rivals, (m, allowance) => {
     if (allowance.left <= 0) return "unknown";
@@ -224,7 +219,7 @@ function factsOf<
   const { verdict, relation } = saidOf(claim);
   return {
     left: line.length,
-    next: cellOf(second ?? first, how.from),
+    next: binderOf(second ?? first, how.from),
     frees: second !== undefined && column(second, how.from) === source,
     opens: second !== undefined && column(second, how.to) === source,
     verdict,

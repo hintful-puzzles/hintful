@@ -27,6 +27,7 @@ import {
 } from "../input/target-verb.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import { binderOf } from "./named-move.ts";
 import type { Layers, PositionRules } from "./position-runtime.ts";
 import { gestureSlot } from "./slot.ts";
 
@@ -68,8 +69,6 @@ function pickedMoves<P extends Layers, M extends { readonly move: string }>(
   rules: Pick<PositionRules<P, M, string>, "moves">,
   position: P,
 ) {
-  const cellOf = (m: M, name: string): number =>
-    (m as Readonly<Record<string, unknown>>)[name] as number;
   const all = rules.moves(position);
   /** The move of button `k` that binds `p` and `q`, in either order, or
    * `null` where none is legal. */
@@ -78,7 +77,7 @@ function pickedMoves<P extends Layers, M extends { readonly move: string }>(
     return (
       all.find((m) => {
         if (m.move !== move) return false;
-        const [x, y] = [cellOf(m, a), cellOf(m, b)];
+        const [x, y] = [binderOf(m, a), binderOf(m, b)];
         return (x === p && y === q) || (x === q && y === p);
       }) ?? null
     );
@@ -86,7 +85,7 @@ function pickedMoves<P extends Layers, M extends { readonly move: string }>(
   /** The cells some move of the row binds. */
   const pickable = new Set(
     all.flatMap((m) =>
-      buttons.some((bt) => bt.move === m.move) ? [cellOf(m, a), cellOf(m, b)] : [],
+      buttons.some((bt) => bt.move === m.move) ? [binderOf(m, a), binderOf(m, b)] : [],
     ),
   );
   return { joining, pickable };
@@ -202,13 +201,11 @@ export function pickGesture<M extends { readonly move: string }>(
   pick: Picked | null,
   at: (t: Point) => Point,
 ): PointerAction[] {
-  const cellOf = (name: string): number =>
-    (m as Readonly<Record<string, unknown>>)[name] as number;
   const k = buttons.findIndex((bt) => bt.move === m.move);
   if (k < 0) throw new Error(`position: a hint's ${m.move}, which no button makes`);
   const tap = (t: Point) => click(at(t));
   const card = (c: number): Point => ({ x: c, y: 0 });
-  const [p, q] = [cellOf(a), cellOf(b)];
+  const [p, q] = [binderOf(m, a), binderOf(m, b)];
   const held = pick?.at === p || pick?.at === q;
   const first = held ? pick?.at : p;
   const second = first === p ? q : p;

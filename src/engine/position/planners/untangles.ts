@@ -46,7 +46,7 @@ export const untanglesPlanner: Builder<UntanglesMove> = <
       const plan = untanglePlan(boardOf(points, s), aux, snap);
       if (plan === null) return { ok: false, error: NO_MOVE_WORTH_MAKING } as const;
       return plan.map((facts) => ({
-        move: puts.make(facts.point, facts.spot[0]) as M,
+        move: puts.make<M>(facts.point, facts.spot[0]),
         facts,
       }));
     },

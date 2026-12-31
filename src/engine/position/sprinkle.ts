@@ -165,13 +165,13 @@ function spreadCounts(
 }
 
 /** A position `start` sprinkles on the grid `sp`. */
-export function sprinkled<P extends Layers, B>(
-  start: Sprinkle<P, B>,
+export function sprinkled<B>(
+  start: Sprinkle<Layers, B>,
   sp: GridSpace,
   dealt: B,
   rng: RandomState,
   classes: TileClasses | null = null,
-): P {
+): Layers {
   const { w, h } = sp;
   const size = w * h;
   const counts = start.counts(sp, dealt);
@@ -196,7 +196,7 @@ export function sprinkled<P extends Layers, B>(
       [start.sprinkle]: values,
       [start.once.layer]: token,
       ...start.faces(dealt),
-    } as unknown as P;
+    };
     const homes = start.once.on(p, sp, dealt);
     if (homes.length === 0) continue;
     token[homes[randomUpto(rng, homes.length)]] = 1;

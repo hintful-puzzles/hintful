@@ -9,6 +9,7 @@ import type { Size } from "../../contract/types.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { likeTravel } from "../like-travel.ts";
 import type { LineSlide, SlidingMove } from "../line-slide.ts";
+import { binderOf } from "../named-move.ts";
 import type { Planned } from "../planners.ts";
 import type { Layers, PositionRules } from "../position-runtime.ts";
 import {
@@ -97,12 +98,9 @@ function takesBack(last: number, m: number, n: number): boolean {
   return shorter(last + m) < shorter(last);
 }
 
-const binder = (m: unknown, name: string): number =>
-  (m as Readonly<Record<string, unknown>>)[name] as number;
-
 /** The board `p` as the shared planner takes it, to be brought to `goal`, and
  * the line of the grid each of its moves slides. */
-function puzzleOf<P extends Layers, M>(
+function puzzleOf<P extends Layers, M extends object>(
   { layer, distance, budget }: SlidesMove,
   { line, by }: SlidingMove,
   rules: PositionRules<P, M>,
@@ -114,8 +112,8 @@ function puzzleOf<P extends Layers, M>(
   const lineOf = ({ axis, index }: SlideMove): number =>
     axis === "row" ? index : h + index;
   const moves = rules.moves(p).map((m): SlideMove => {
-    const at = binder(m, line);
-    const delta = binder(m, by);
+    const at = binderOf(m, line);
+    const delta = binderOf(m, by);
     return at < h
       ? { axis: "row", index: at, delta }
       : { axis: "col", index: at - h, delta };
@@ -150,7 +148,7 @@ function puzzleOf<P extends Layers, M>(
  * compiler lets pieces be alike, and any board the rules call finished will
  * do.
  */
-export function plannedSlides<P extends Layers, M>(
+export function plannedSlides<P extends Layers, M extends object>(
   how: SlidesMove,
   sliding: SlidingMove,
   rules: PositionRules<P, M>,

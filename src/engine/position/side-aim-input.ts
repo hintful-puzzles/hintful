@@ -12,6 +12,7 @@ import { LEFT_BUTTON, stripModifiers } from "../input/pointer.ts";
 import { type AimingMove, keyStep } from "./aim-input.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import { binderOf } from "./named-move.ts";
 import type { Layers, PositionRules } from "./position-runtime.ts";
 import {
   beyondSide,
@@ -21,10 +22,6 @@ import {
   wayOfStep,
   wayToward,
 } from "./tiling.ts";
-
-/** Reads binder `name` of move `m`, a cell or a way. */
-const binderOf = (m: object, name: string): number =>
-  (m as Readonly<Record<string, unknown>>)[name] as number;
 
 /** The pixel a hint clicks to aim the token on tile `at` across its side
  * `way`: the tile beyond that side's center, which lies in the side's

@@ -59,6 +59,7 @@ import {
 } from "../input/pointer.ts";
 import type { PositionState } from "./board.ts";
 import type { LiftingMove, PositionUi } from "./input.ts";
+import { binderOf } from "./named-move.ts";
 import type { Layers, PositionRules } from "./position-runtime.ts";
 import { border } from "./render.ts";
 import { gestureSlot } from "./slot.ts";
@@ -169,7 +170,7 @@ export function liftInput<
 /** Where the keys act among columns: a tube's own point is its foot, which the
  * cursor's bar lies under, and a string's the slot the cursor is round. A cell
  * has no point of its own. */
-function columnPoint<P extends Layers, M, B>(
+function columnPoint<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   ui: PositionUi,
@@ -248,7 +249,7 @@ function carryOf<
 /** What a carrying input reads: the move's name and the binders of its
  * source and target, the board's missing squares, whether the target is a
  * column, and the legal moves that carry. */
-interface Carry<P extends Layers, M, B> {
+interface Carry<P extends Layers, M extends object, B> {
   readonly lifts: string;
   readonly from: string;
   readonly to: string;
@@ -293,18 +294,15 @@ interface Pointer {
   readonly p: Point;
 }
 
-const cellOf = <M>(m: M, name: string): number =>
-  (m as Readonly<Record<string, unknown>>)[name] as number;
-
 /** Whether the board has a square at `at`. */
-const isSquare = <P extends Layers, M, B>(
+const isSquare = <P extends Layers, M extends object, B>(
   { off }: Carry<P, M, B>,
   s: PositionState<P, B>,
   at: number,
 ): boolean => off === undefined || s.position[off.layer][at] !== off.value;
 
 /** The first cell in reading order the board has a square at. */
-function firstSquare<P extends Layers, M, B>(
+function firstSquare<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
 ): number {
@@ -314,13 +312,13 @@ function firstSquare<P extends Layers, M, B>(
 }
 
 /** The board as its tubes stand, or its strings hang. */
-const tubesOf = <P extends Layers, M, B>(
+const tubesOf = <P extends Layers, M extends object, B>(
   { strings }: Carry<P, M, B>,
   { board: { w, h } }: PositionState<P, B>,
 ): TubeBoard => ({ w, h, hangs: strings !== undefined });
 
 /** The unit a cell is in: itself, or the column it stands in. */
-const unitOf = <P extends Layers, M, B>(
+const unitOf = <P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   cell: number,
@@ -329,7 +327,7 @@ const unitOf = <P extends Layers, M, B>(
 /** The cell a piece is taken from in `unit`, where there is one. A piece with
  * nowhere to go is picked up all the same: one that stayed down would read as
  * a press that missed. */
-function sourceIn<P extends Layers, M, B>(
+function sourceIn<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   unit: number,
@@ -343,7 +341,7 @@ function sourceIn<P extends Layers, M, B>(
 /** The cell a press at `p` on unit `pointed` takes a piece from, where it
  * takes one: of a string, the bead pressed, or the first of the run already
  * picked up out of it. */
-function sourceUnder<P extends Layers, M, B>(
+function sourceUnder<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   pointed: number,
@@ -367,7 +365,7 @@ function sourceUnder<P extends Layers, M, B>(
 }
 
 /** `cell`, where there is a bead on it. */
-const beadSource = <P extends Layers, M, B>(
+const beadSource = <P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   cell: number,
@@ -375,7 +373,7 @@ const beadSource = <P extends Layers, M, B>(
 
 /** The legal moves that carry the piece on `source` to `target`, a unit.
  * Where there is none for a reason the board does not show, `ui` says why. */
-const between = <P extends Layers, M, B>(
+const between = <P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   source: number,
@@ -383,19 +381,19 @@ const between = <P extends Layers, M, B>(
   ui: PositionUi,
 ): M[] => {
   const keep = (m: M) =>
-    cellOf(m, cx.from) === source && unitOf(cx, s, cellOf(m, cx.to)) === target;
+    binderOf(m, cx.from) === source && unitOf(cx, s, binderOf(m, cx.to)) === target;
   const found = cx.movesOf(s, keep);
   if (found.length === 0) ui.refused = cx.refusalOf(s, keep);
   return found;
 };
 
 /** The legal move that takes away the piece with a cell on `at`. */
-const takeAt = <P extends Layers, M, B>(
+const takeAt = <P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   at: number,
 ): M | null =>
-  cx.takesOf(s).find((m) => cellOf(m, cx.from) === at || cellOf(m, cx.to) === at) ??
+  cx.takesOf(s).find((m) => binderOf(m, cx.from) === at || binderOf(m, cx.to) === at) ??
   null;
 
 /** Lifts the piece on `at`, which stays lifted until put down. */
@@ -404,7 +402,7 @@ const pickUp = (ui: PositionUi, at: number, pointer: Point | null) => {
 };
 
 /** A key or a button, made by the game's carry. */
-function interpret<P extends Layers, M, B>(
+function interpret<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   ui: PositionUi,
@@ -450,7 +448,7 @@ function interpret<P extends Layers, M, B>(
 
 /** A press, and where it is on no piece's cell, along a piece drawn past
  * it, which it holds traced. */
-function pressAlong<P extends Layers, M, B>(
+function pressAlong<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   held: Held<P, B>,
   { ds, p }: Pointer,
@@ -467,7 +465,7 @@ function pressAlong<P extends Layers, M, B>(
 }
 
 /** The release of a press held along a piece: on it still, it takes it. */
-function releaseTraced<P extends Layers, M, B>(
+function releaseTraced<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   { s, ui }: Held<P, B>,
   { ds, p }: Pointer,
@@ -480,7 +478,7 @@ function releaseTraced<P extends Layers, M, B>(
 
 /** A press: a second tap puts the lifted piece down, and a press on a
  * piece lifts it. */
-function press<P extends Layers, M, B>(
+function press<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   { s, ui, cursor, lifted }: Held<P, B>,
   pointed: number | null,
@@ -519,7 +517,7 @@ const AIMED_WITHIN = 0.25;
 /** The move that carries the piece on `source` to the nearest square to the
  * pointer that it may go to, itself left out, or `null` where it is
  * near none, or on the middle of one it may not. */
-function nearestTo<P extends Layers, M, B>(
+function nearestTo<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   source: number,
@@ -549,7 +547,7 @@ function nearestTo<P extends Layers, M, B>(
 }
 
 /** The release of a dragged piece, which puts it down where it goes. */
-function release<P extends Layers, M, B>(
+function release<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   { s, ui }: Held<P, B>,
   lifted: Lifted,
@@ -652,7 +650,7 @@ function beadArrow(
 
 /** An arrow with nothing carried moves the cursor; a square the board
  * lacks refuses it, and it stays where it is, shown. */
-function gridArrow<P extends Layers, M, B>(
+function gridArrow<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   cursor: GridCursor,
@@ -667,7 +665,7 @@ function gridArrow<P extends Layers, M, B>(
 
 /** An arrow with a piece picked up names a direction, so the target is the
  * one of the piece's moves that lies that way. */
-function carryArrow<P extends Layers, M, B>(
+function carryArrow<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   { s, ui, cursor }: Held<P, B>,
   lifted: Lifted,
@@ -677,16 +675,16 @@ function carryArrow<P extends Layers, M, B>(
   if (delta === null) return null;
   const at = squareAt(lifted.from, s.board);
   const going = cx
-    .movesOf(s, (m) => cellOf(m, cx.from) === lifted.from)
+    .movesOf(s, (m) => binderOf(m, cx.from) === lifted.from)
     .filter((m) => {
-      const t = squareAt(cellOf(m, cx.to), s.board);
+      const t = squareAt(binderOf(m, cx.to), s.board);
       return Math.sign(t.x - at.x) === delta.dx && Math.sign(t.y - at.y) === delta.dy;
     });
   LIFT.of(ui).lifted = null;
   const [made, ...rest] = going;
   if (made === undefined || rest.length > 0) return UI_UPDATE;
   // The cursor goes with the piece.
-  const landed = squareAt(cellOf(made, cx.to), s.board);
+  const landed = squareAt(binderOf(made, cx.to), s.board);
   cursor.x = landed.x;
   cursor.y = landed.y;
   cursor.visible = true;
@@ -695,7 +693,7 @@ function carryArrow<P extends Layers, M, B>(
 
 /** Enter or Space picks up at the cursor, or puts down into the tube or the
  * square it is on, where the piece goes. */
-function select<P extends Layers, M, B>(
+function select<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   { s, ui, cursor, lifted }: Held<P, B>,
 ): Made<M> {
@@ -723,7 +721,7 @@ function select<P extends Layers, M, B>(
 }
 
 /** The unit under the pointer: a tube, or a cell on the board. */
-function pointedAt<P extends Layers, M, B>(
+function pointedAt<P extends Layers, M extends object, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   ds: { readonly tileSize: number },

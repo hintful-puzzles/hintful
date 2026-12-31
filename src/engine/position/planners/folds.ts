@@ -19,7 +19,8 @@
 import type { Relation } from "../../contract/hint-words.ts";
 import { claimRelation, judgeRivals } from "../../hint/rival-judging.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../position-runtime.ts";
+import { namedMove } from "../named-move.ts";
+import { type Layers, mapLayers, type PositionRules } from "../position-runtime.ts";
 import type { SearchOutcome } from "../search/search-outcome.ts";
 import { searchRefusal, solveBySearch } from "../search/search-outcome.ts";
 import type { Builder } from "./planner.ts";
@@ -97,16 +98,14 @@ function combiner<P extends Layers, M extends { readonly move: string }>(
   rules: PositionRules<P, M, string>,
   base: P,
 ): Combine {
-  const scratch = Object.fromEntries(
-    Object.entries(base).map(([name, values]) => [name, values.slice().fill(0)]),
-  ) as unknown as P;
+  const scratch = mapLayers(base, (values) => values.slice().fill(0));
   const values = scratch[how.layer];
   const [p, q] = how.binders;
   const bindings = how.moves.flatMap((move, k) =>
     [
       [0, 1],
       [1, 0],
-    ].map(([x, y]) => ({ k, m: { move, [p]: x, [q]: y } as unknown as M })),
+    ].map(([x, y]) => ({ k, m: namedMove<M>(move, { [p]: x, [q]: y }) })),
   );
   const known = new Map<number, Map<number, { move: number; value: number }[]>>();
   return (x, y) => {
@@ -265,7 +264,7 @@ function foldOn<
     [x, y],
     [y, x],
   ]) {
-    const m = { move: how.moves[k], [p]: s, [q]: t } as unknown as M;
+    const m = namedMove<M>(how.moves[k], { [p]: s, [q]: t });
     if (!rules.legal(at, m)) continue;
     const after = rules.play(at, m);
     const into = after[how.layer][s] === 0 ? t : s;

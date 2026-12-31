@@ -6,6 +6,7 @@
 
 import type { Point, Size } from "../contract/types.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
+import { namedMove } from "./named-move.ts";
 import type { Layers, PositionRules } from "./position-runtime.ts";
 
 /** The move `slides`, whose binders are a `line`, the cell `to` that its
@@ -49,12 +50,7 @@ export function compiledSlide<P extends Layers, M extends { readonly move: strin
   if (Math.abs(by) >= cells.length) return null;
   const on = by < 0 ? by + cells.length : by;
   // The compiler holds the move to these three binders.
-  const move = {
-    move: slides,
-    [line]: slide,
-    [to]: cells[on],
-    [distance]: on,
-  } as unknown as M;
+  const move = namedMove<M>(slides, { [line]: slide, [to]: cells[on], [distance]: on });
   return rules.legal(p, move) ? move : null;
 }
 

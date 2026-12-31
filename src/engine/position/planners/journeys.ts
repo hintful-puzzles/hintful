@@ -49,8 +49,7 @@ export function journeyChain<P extends Layers, M extends { readonly move: string
     const layer = p[pieces].slice();
     const other = Math.max(...layer) + 1;
     for (const c of filled) if (layer[c] === 0) layer[c] = other;
-    // Only the one layer differs, and it is of the same kind.
-    const blocked = { ...p, [pieces]: layer } as P;
+    const blocked = { ...p, [pieces]: layer };
     return reachOf(journeys, rules, sp, blocked, line[j].hold).has(line[j].to);
   };
 

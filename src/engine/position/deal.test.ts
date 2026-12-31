@@ -20,14 +20,16 @@ function board(w: number, h: number) {
     line.reduce((p, m) => rules.play(p, m), finished).drum.join();
   /** `n` starts of `times` moves, as `over` changes how they are dealt. */
   const deals = (n: number, times: number, over: Partial<typeof rolling.start> = {}) =>
-    Array.from({ length: n }, (_, i) =>
-      shuffled(
-        { ...rolling.start, ...over },
-        { w, h, diff: 0, settings: { rolls: times } },
-        finished,
-        { rules, sp, dealt: {} },
-        randomNew(`rolls-${i}`),
-      ),
+    Array.from(
+      { length: n },
+      (_, i) =>
+        shuffled(
+          { ...rolling.start, ...over },
+          { w, h, diff: 0, settings: { rolls: times } },
+          finished,
+          { rules, sp, dealt: {} },
+          randomNew(`rolls-${i}`),
+        ) as rolling.Position,
     );
   return { sp, rules, finished, moves, dealtBy, deals };
 }

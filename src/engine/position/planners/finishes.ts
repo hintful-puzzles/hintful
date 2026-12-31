@@ -28,6 +28,7 @@ import {
 } from "../../hint/rival-judging.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { PositionState } from "../board.ts";
+import { binderOf, type NamedMove, namedMove } from "../named-move.ts";
 import type { Layers, PositionRules } from "../position-runtime.ts";
 import {
   exhaustive,
@@ -355,13 +356,15 @@ function exhaust(
 }
 
 /** The jump `j` as the compiled move `how` plans names it. */
-const jumpMove = <M>(how: FinishesMove, j: Jump): M =>
-  ({
-    move: how.finishes,
-    [how.from]: j.from,
-    [how.over]: j.over,
-    [how.to]: j.to,
-  }) as unknown as M;
+const jumpMove = <M extends NamedMove>(how: FinishesMove, j: Jump): M =>
+  namedMove(how.finishes, { [how.from]: j.from, [how.over]: j.over, [how.to]: j.to });
+
+/** The jump the compiled move `m` makes. */
+const jumpOf = (how: FinishesMove, m: NamedMove): Jump => ({
+  from: binderOf(m, how.from),
+  over: binderOf(m, how.over),
+  to: binderOf(m, how.to),
+});
 
 /** What the planner works from: the move it plans, the board's width, the
  * start position and its compiled rules, the cells a position leaves with
@@ -452,10 +455,7 @@ function legal<P extends Layers, M extends { readonly move: string }, D extends 
   { how, rules }: Jumping<P, M, D>,
   p: P,
 ): Jump[] {
-  return rules.moves(p).map((m) => {
-    const r = m as unknown as Record<string, number>;
-    return { from: r[how.from], over: r[how.over], to: r[how.to] };
-  });
+  return rules.moves(p).map((m) => jumpOf(how, m));
 }
 
 const frozen = <
@@ -741,10 +741,8 @@ function agrees<
     .sort();
   const theirs = rules
     .moves(p)
-    .map((m) => {
-      const r = m as unknown as Record<string, number>;
-      return `${r[how.from]},${r[how.over]},${r[how.to]}`;
-    })
+    .map((m) => jumpOf(how, m))
+    .map((o) => `${o.from},${o.over},${o.to}`)
     .sort();
   if (mine.length !== theirs.length || mine.some((m, i) => m !== theirs[i]))
     throw new Error(

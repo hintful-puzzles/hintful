@@ -8,10 +8,11 @@
 
 import { GAME_OVER, PUZZLE_NOT_REASONABLE } from "../../contract/hint-refusal.ts";
 import { click, drag } from "../../input/hint-gesture.ts";
+import { binderOf } from "../named-move.ts";
 import type { Planned } from "../planners.ts";
 import type { Layers } from "../position-runtime.ts";
 import { chainOf, toggleWait, WAIT, type Wait, type WaitPieces } from "../waits.ts";
-import { type Builder, cellOf, type Waiting } from "./planner.ts";
+import type { Builder, Waiting } from "./planner.ts";
 
 /** The move the planner ends with, which takes off the piece keyed at its
  * binder `head`. */
@@ -202,7 +203,8 @@ export const followsPlanner: Builder<FollowsMove> = (cx, { follows: name, head }
       const rules = cx.rulesOf(s);
       if (rules.lost(s.position)) return { ok: false, error: GAME_OVER };
       const leave = (p: typeof s.position, from: number) =>
-        rules.moves(p).find((m) => m.move === name && cellOf(m, head) === from) ?? null;
+        rules.moves(p).find((m) => m.move === name && binderOf(m, head) === from) ??
+        null;
       return (
         followWaits(
           pieces,
@@ -231,9 +233,9 @@ export const followsPlanner: Builder<FollowsMove> = (cx, { follows: name, head }
         const [first] = m.line;
         if (first === undefined || !("move" in first))
           throw new Error("position: a hint's pull of a chain that is no pull");
-        return [click(middle(cellOf(first, tap())))];
+        return [click(middle(binderOf(first, tap())))];
       }
-      if ("move" in m) return [click(middle(cellOf(m, tap())))];
+      if ("move" in m) return [click(middle(binderOf(m, tap())))];
       if (!("wait" in m)) throw new Error("position: a hint makes one mark or one tap");
       const on = (piece: number) => middle(pieces.first(s.position, piece));
       // A left drag is the view's, so a mark is the right button's drag.

@@ -3,6 +3,7 @@
 
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
+import type { Layers } from "./position-runtime.ts";
 import { boundsOf, type StartKind } from "./start.ts";
 
 /** The start a deal builds backward: each cell of layer `backward` a color
@@ -287,19 +288,19 @@ function floodBlob({ w, h, tc, grid2 }: Build, start: number, c: number): void {
 
 /** The start `start` deals on a board of `w` by `h` of `colors` colors: the
  * board built backward in its layer, every other layer 0. */
-function backwardStart<P>(
+function backwardStart(
   start: Backward,
   w: number,
   h: number,
   colors: number,
   rng: RandomState,
-): P {
+): Layers {
   const p: Record<string, Int32Array | Float64Array> = {
     [start.backward]: Int32Array.from(backwardGrid(w, h, colors, rng)),
   };
   for (const { layer, board } of start.zero)
     p[layer] = board ? new Float64Array(1) : new Int32Array(w * h);
-  return p as unknown as P;
+  return p;
 }
 
 export const backwardKind: StartKind<Backward> = {

@@ -3,10 +3,10 @@
 
 import { click } from "../../input/hint-gesture.ts";
 import { type AimingMove, aimInput } from "../aim-input.ts";
+import { binderOf } from "../named-move.ts";
 import { sideAimInput, sideClick } from "../side-aim-input.ts";
 import {
   COMPILED_ALONE,
-  cellOf,
   compiled,
   dragBetween,
   type GestureKind,
@@ -25,7 +25,7 @@ export const aimsGesture: GestureKind<AimingMove> = {
         // A click beyond the side the token is aimed across.
         step: () => (s, _ui, tileSize, m) => {
           const made = compiled(m, "aim");
-          const [at, way] = [cellOf(made, aim), cellOf(made, toward)];
+          const [at, way] = [binderOf(made, aim), binderOf(made, toward)];
           return [click(sideClick(tiledOf(s), tileSize, at, way))];
         },
       };

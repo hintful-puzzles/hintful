@@ -8,8 +8,9 @@
  * GF(2): one equation a cell, saying the presses that change it are odd in
  * number exactly when it is wrong. Upstream's `flip.c` solves Flip so.
  */
+import { binderOf } from "../named-move.ts";
 import { membersOf } from "../render.ts";
-import { type Builder, cellOf, whollyShown } from "./planner.ts";
+import { type Builder, whollyShown } from "./planner.ts";
 
 /** A position to put right. */
 interface Toggling {
@@ -141,7 +142,7 @@ export const togglesPlanner: Builder<TogglesMove> = (cx, { cell, layer, relation
     const moves = cx.rulesOf(s).moves(s.position);
     const goal = cx.finishedOf(s, layer);
     const toggling: Toggling = {
-      presses: moves.map((m) => membersOf(s.board, relation, cellOf(m, cell))),
+      presses: moves.map((m) => membersOf(s.board, relation, binderOf(m, cell))),
       wrong: Array.from(s.position[layer], (v, c) => v !== goal[c]),
     };
     return { moves, toggling };

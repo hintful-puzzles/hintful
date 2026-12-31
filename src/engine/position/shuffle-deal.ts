@@ -6,8 +6,8 @@ import { type BoardParams, dealValue } from "../game-id/settings/setting.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import { type Arrange, arranged } from "./arrange-deal.ts";
-import type { NamedMove } from "./board.ts";
 import { grownFinish } from "./finished.ts";
+import type { NamedMove } from "./named-move.ts";
 import { type Across, grownTree, type Tree } from "./network.ts";
 import { type Layers, moveEffect, type PositionRules } from "./position-runtime.ts";
 import { compose, type Effect, inverse } from "./search/permutation-planner.ts";
@@ -81,8 +81,8 @@ function shuffleMoves<M>(
 const STRICT = 100;
 
 /** What a shuffle reads of the board it deals. */
-interface DealtBoard<P extends Layers, M, B> {
-  readonly rules: PositionRules<P, M>;
+interface DealtBoard<M, B> {
+  readonly rules: PositionRules<Layers, M>;
   readonly sp: GridSpace;
   readonly dealt: B;
 }
@@ -97,13 +97,13 @@ interface DealtBoard<P extends Layers, M, B> {
  * is played. The compiler holds each move to be legal, and to do the same, on
  * every position.
  */
-function shuffler<P extends Layers, M, B>(
-  start: Shuffle<P, M, B>,
+function shuffler<M, B>(
+  start: Shuffle<Layers, M, B>,
   times: number,
-  finished: P,
-  { rules, sp, dealt }: DealtBoard<P, M, B>,
+  finished: Layers,
+  { rules, sp, dealt }: DealtBoard<M, B>,
   rng: RandomState,
-): (tried: number) => P {
+): (tried: number) => Layers {
   const layers = Object.keys(finished);
   const { pieces, turned } = start;
   const size = finished[pieces].length;
@@ -139,13 +139,13 @@ export const shufflesOf = (times: string, p: BoardParams): number =>
 
 /** The start `start` deals on board `p`: shuffled, or where its moves are
  * none, arranged. */
-export function shuffled<P extends Layers, M, B>(
-  start: Shuffle<P, M, B>,
+export function shuffled<M, B>(
+  start: Shuffle<Layers, M, B>,
   p: BoardParams,
-  finished: P,
-  on: DealtBoard<P, M, B>,
+  finished: Layers,
+  on: DealtBoard<M, B>,
   rng: RandomState,
-): P {
+): Layers {
   const { rules, sp, dealt } = on;
   const { unshuffled } = start;
   const times = timesOf(start, p, sp, rng);
@@ -164,8 +164,8 @@ export function shuffled<P extends Layers, M, B>(
  * permutation, a fixed number of them deals only half of the arrangements, so
  * a number the player did not choose is at random one more, as upstream's
  * `twiddle.c` has it. */
-function timesOf<P extends Layers, M, B>(
-  { times, unset }: Shuffle<P, M, B>,
+function timesOf<M, B>(
+  { times, unset }: Shuffle<Layers, M, B>,
   p: BoardParams,
   sp: GridSpace,
   rng: RandomState,
@@ -183,17 +183,17 @@ function timesOf<P extends Layers, M, B>(
  * own. A few moves may leave every start of one tree finished, so where they
  * do another is grown.
  */
-export function shuffledTree<P extends Layers, M, B>(
-  start: Shuffle<P, M, B>,
+export function shuffledTree<M, B>(
+  start: Shuffle<Layers, M, B>,
   tree: Tree,
   p: BoardParams,
   on: (across: Across) => {
-    readonly rules: PositionRules<P, M>;
+    readonly rules: PositionRules<Layers, M>;
     readonly dealt: B;
   },
   sp: GridSpace,
   rng: RandomState,
-): { readonly position: P; readonly wires: Int32Array; readonly across: Across } {
+): { readonly position: Layers; readonly wires: Int32Array; readonly across: Across } {
   const times = timesOf(start, p, sp, rng);
   const attempt = retryLimit("position: a tree with an unfinished shuffle");
   for (let tried = 0; ; tried++) {
@@ -201,7 +201,7 @@ export function shuffledTree<P extends Layers, M, B>(
     const { wires, across } = grownTree(tree, p, sp, rng);
     const { rules, dealt } = on(across);
     // The compiler holds a tree's game to have this layer alone.
-    const finished = { [tree.wires]: wires } as unknown as P;
+    const finished = { [tree.wires]: wires };
     if (!rules.finished(finished))
       throw new Error("position: a tree the rules do not call finished");
     const shuffle = shuffler(start, times, finished, { rules, sp, dealt }, rng);

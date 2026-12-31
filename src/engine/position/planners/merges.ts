@@ -22,6 +22,7 @@ import {
   type Verdict,
 } from "../../hint/rival-judging.ts";
 import type { PositionState } from "../board.ts";
+import { binderOf } from "../named-move.ts";
 import type { PlannerFacts } from "../planners.ts";
 import type { Layers, PositionRules } from "../position-runtime.ts";
 import {
@@ -36,7 +37,7 @@ import {
   solveBySearch,
 } from "../search/search-outcome.ts";
 import type { LookedAhead } from "../split-deal.ts";
-import { type Builder, cellOf, type Planner, type PlannerContext } from "./planner.ts";
+import type { Builder, Planner, PlannerContext } from "./planner.ts";
 
 /** The move `merges` plans, the game's one; the binders that are the square a
  * number leaves and the one it lands on; the layer that holds the numbers, 0
@@ -89,7 +90,7 @@ function merged<M extends { readonly move: string }, D extends string>(
   p: Layers,
   m: M,
 ): Layers {
-  const [from, to] = [cellOf(m, how.from), cellOf(m, how.to)];
+  const [from, to] = [binderOf(m, how.from), binderOf(m, how.to)];
   const was = p[how.layer];
   const after = rules.play(p, m);
   const now = after[how.layer];
@@ -105,7 +106,7 @@ const smallestMerges = <M extends { readonly move: string }, D extends string>(
 ): M[] => {
   const values = p[how.layer];
   const least = smallest(values);
-  return rules.moves(p, how.merges, (m) => values[cellOf(m, how.from)] === least);
+  return rules.moves(p, how.merges, (m) => values[binderOf(m, how.from)] === least);
 };
 
 /** Of `merges`, those of the number `c`, either way. */
@@ -113,7 +114,8 @@ const mergesOf = <M extends { readonly move: string }>(
   how: MergesMove,
   merges: readonly M[],
   c: number,
-): M[] => merges.filter((m) => cellOf(m, how.from) === c || cellOf(m, how.to) === c);
+): M[] =>
+  merges.filter((m) => binderOf(m, how.from) === c || binderOf(m, how.to) === c);
 
 /** The merges the search tries from `p`: those of the smallest number with the
  * fewest equals beside it, the first of them in reading order. None where a
@@ -205,7 +207,7 @@ function reasoned<M extends { readonly move: string }, D extends string>(
   m: M,
 ): Reasoned<M> {
   const { how } = t;
-  const [from, to] = [cellOf(m, how.from), cellOf(m, how.to)];
+  const [from, to] = [binderOf(m, how.from), binderOf(m, how.to)];
   // One equal beside a number is two merges, one each way.
   const single = [from, to].find((c) => mergesOf(how, all, c).length === 2);
   const rivals = mergesOf(how, all, single ?? from).filter((r) => r !== m);
@@ -230,7 +232,7 @@ function reasoned<M extends { readonly move: string }, D extends string>(
       tried: claim.kind === "unsettled" ? Number.POSITIVE_INFINITY : 0,
     };
 
-  const back = rivals.find((r) => cellOf(r, how.from) === to);
+  const back = rivals.find((r) => binderOf(r, how.from) === to);
   if (back === undefined)
     throw new Error(`position: ${how.merges} goes one way between ${from} and ${to}`);
   const { tried, ...why } = failing(t, merged(t, p, back), merged(t, p, m));
@@ -251,7 +253,7 @@ function played<M extends { readonly move: string }, D extends string>(
   let end = p;
   for (const m of line) {
     const values = end[t.how.layer];
-    const [from, to] = [cellOf(m, t.how.from), cellOf(m, t.how.to)];
+    const [from, to] = [binderOf(m, t.how.from), binderOf(m, t.how.to)];
     if (values[from] === 0 || values[from] !== values[to]) return null;
     end = merged(t, end, m);
   }
@@ -290,7 +292,7 @@ function cornered<M extends { readonly move: string }, D extends string>(
   };
   const all = smallestMerges(t, p);
   for (const m of all) {
-    const both = mergesOf(t.how, all, cellOf(m, t.how.from));
+    const both = mergesOf(t.how, all, binderOf(m, t.how.from));
     if (both.length !== 2) continue;
     if (both.every((o) => loses(p, o)) && !loses(right, m)) return m;
   }
@@ -325,7 +327,7 @@ function failing<M extends { readonly move: string }, D extends string>(
     why: ahead ? "ahead" : "sight",
     springs: sprung ?? "none",
     victims: sprung === null ? [] : rules.witnesses(sprung, end),
-    after: next === null ? [] : [cellOf(next, how.from), cellOf(next, how.to)],
+    after: next === null ? [] : [binderOf(next, how.from), binderOf(next, how.to)],
     // One merge on is enough only where it cannot be avoided.
     chain: !ahead ? 0 : next !== null ? 1 : Math.max(2, needed(t, p, r.line)),
     tried: r.tried,
@@ -387,31 +389,29 @@ function waysOf<M extends { readonly move: string }, D extends string>(
   return sum;
 }
 
-/** The planner of the merge `how` names, under the compiled `rules`. */
-export function merger<
-  P extends Layers,
-  M extends { readonly move: string },
-  D extends string,
->(how: MergesMove, rules: PositionRules<P, M, D>) {
-  // The planner reads `how.layer` alone, which the compiler holds `P` to have.
-  const own = rules as unknown as PositionRules<Layers, M, D>;
+/** The planner of the merge `how` names, under the compiled `rules`. Of a
+ * position it reads `how.layer` alone. */
+export function merger<M extends { readonly move: string }, D extends string>(
+  how: MergesMove,
+  rules: PositionRules<Layers, M, D>,
+) {
   const asked = (): Merging<M, D> => ({
     how,
-    rules: own,
+    rules,
     allowance: { left: how.budget },
   });
   return {
-    find: (p: P): SearchOutcome<M> => find(asked(), p),
-    easiest: (p: P): Reasoned<M> | null => easiest(asked(), p),
-    ways: (p: P, most: number): number | null => waysOf(asked(), p, most),
+    find: (p: Layers): SearchOutcome<M> => find(asked(), p),
+    easiest: (p: Layers): Reasoned<M> | null => easiest(asked(), p),
+    ways: (p: Layers, most: number): number | null => waysOf(asked(), p, most),
     /** How many merges of the hint's own line to a finish have to be looked
      * ahead for, and the longest way on to a dead end it shows for one, or null
      * where it has no line or leaves a merge unsettled. */
-    lookedAhead(p: P): LookedAhead | null {
-      let at: Layers = p;
+    lookedAhead(p: Layers): LookedAhead | null {
+      let at = p;
       let n = 0;
       let deep = 0;
-      while (!own.finished(at)) {
+      while (!rules.finished(at)) {
         const t = asked();
         const step = easiest(t, at);
         if (step === null || step.facts.why === "unsettled") return null;
@@ -430,7 +430,7 @@ function build<
   B,
   D extends string,
 >(cx: PlannerContext<P, M, B, D>, how: MergesMove): Planner<PositionState<P, B>, M> {
-  const on = (s: PositionState<P, B>) => merger<P, M, D>(how, cx.rulesOf(s));
+  const on = (s: PositionState<P, B>) => merger<M, D>(how, cx.rulesOf(s));
   return {
     finds: true,
     // Every merge leaves one number fewer, so every line to the finish is as

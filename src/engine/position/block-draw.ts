@@ -25,7 +25,7 @@ import { textBox } from "../render/ring.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
 import type { BlockGesture } from "./block-input.ts";
 import { HOVER } from "./block-input.ts";
-import type { PositionBoard, PositionState } from "./board.ts";
+import { type PositionBoard, type PositionState, sizeOf } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { MOVING, SLIDE_TIME } from "./line-draw.ts";
 import { type Layers, moveEffect, type PositionRules } from "./position-runtime.ts";
@@ -76,7 +76,7 @@ export const blockKind = ({ tiles }: TilesDraw): MarkKind<number> => ({
 export const sideOf = (
   { gesture }: TurningBlocks,
   { dealt }: PositionBoard<unknown>,
-): number => (dealt as Readonly<Record<string, number>>)[gesture.side];
+): number => sizeOf(dealt, gesture.side);
 
 /** How long a block of `n` tiles a side takes to turn: a larger one goes
  * further, and the time grows as upstream's does. */

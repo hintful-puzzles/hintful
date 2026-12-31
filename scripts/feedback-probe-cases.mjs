@@ -1431,8 +1431,8 @@ export const MODULES = [
       {
         within: "takesAgain",
         why: "a move that adds to its source column before the line takes from it still frees it",
-        find: "if (binder(m, how.to) % w === source) return false;",
-        replace: "if (binder(m, how.to) % w === source) return true;",
+        find: "if (binderOf(m, how.to) % w === source) return false;",
+        replace: "if (binderOf(m, how.to) % w === source) return true;",
       },
       {
         within: "factsOf",
@@ -3657,8 +3657,8 @@ export const MODULES = [
       {
         within: "randomStart",
         why: "a finished start is dealt",
-        find: "if (!rules.finished(p as P)) return p as P;",
-        replace: "return p as P;",
+        find: "if (!rules.finished(p)) return p;",
+        replace: "return p;",
       },
       {
         within: "randomStart",

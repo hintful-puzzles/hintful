@@ -34,7 +34,8 @@ const deal = (
   over: Partial<Lay<Position, departing.Dealt>> = {},
 ): Position => {
   const { sp, rules } = boardOf(w, h);
-  return laidStart({ ...start, ...over }, rules, sp, {}, randomNew(seed));
+  const laid = laidStart({ ...start, ...over }, rules, sp, {}, randomNew(seed));
+  return laid as Position;
 };
 
 const BOARDS = [
