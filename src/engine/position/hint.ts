@@ -20,13 +20,13 @@ import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { PositionSegment } from "./desc.ts";
+import type { Drawing } from "./drawings/drawing.ts";
 import type { Finished } from "./finished.ts";
 import { playOf } from "./hint-play.ts";
 import { type Said, type SpokenModule, speakerOf } from "./hint-speaker.ts";
 import type { PositionGesture, PositionUi } from "./input.ts";
 import type { Journey } from "./journey.ts";
 import { asLineSlide, type LineSlide } from "./line-slide.ts";
-import type { PositionDraw } from "./look.ts";
 import {
   type Planner,
   type PlannerContext,
@@ -111,7 +111,7 @@ interface Runtime<P extends Layers, M, B, D extends string> {
 /** What the hint reads of what the game's description says of its board. */
 interface Described<P extends Layers, B> {
   readonly gesture: PositionGesture;
-  readonly draw: PositionDraw;
+  readonly drawing: Drawing;
   readonly roles: HintMarkLegend["roles"];
   readonly waiting: Waiting<PositionState<P, B>> | null;
   readonly finished: Finished<PositionState<P, B>> | null;
@@ -121,7 +121,7 @@ interface Described<P extends Layers, B> {
 function contextOf<P extends Layers, M, B, D extends string, R extends string>(
   module: PlannedModule<P, M, B, R>,
   runtime: Runtime<P, M, B, D>,
-  { gesture, draw, waiting, finished, id }: Described<P, B>,
+  { gesture, drawing, waiting, finished, id }: Described<P, B>,
 ): PlannerContext<P, M, B, D> {
   const finish = (): Finished<PositionState<P, B>> => {
     if (finished === null)
@@ -135,7 +135,7 @@ function contextOf<P extends Layers, M, B, D extends string, R extends string>(
     executeMove,
     tiledOf,
     gesture,
-    draw,
+    drawing,
     waiting,
     id,
     deadEnds: module.deadEnds,
@@ -167,7 +167,7 @@ function trackMove<
   B,
   D extends string,
 >(
-  { rulesOf, draw }: PlannerContext<P, M, B, D>,
+  { rulesOf, drawing: { token } }: PlannerContext<P, M, B, D>,
   m: object,
   asked: object,
   s: PositionState<P, B>,
@@ -175,8 +175,7 @@ function trackMove<
   if (sameMove(m, asked)) return "completed";
   // A move of the token alone (a walk) keeps the step while the board still
   // allows it; any other move changes what is left to do.
-  const token = "cells" in draw ? draw.cells.mover : null;
-  if (token === null || !("move" in m) || !("move" in asked)) return "off";
+  if (token === undefined || !("move" in m) || !("move" in asked)) return "off";
   const rules = rulesOf(s);
   const after = rules.play(s.position, m as M);
   const alone = Object.keys(after).every(
@@ -230,8 +229,9 @@ function planBy<P extends Layers, M, B, D extends string, R extends string>(
   cx: PlannerContext<P, M, B, D>,
   planner: Planner<PositionState<P, B>, M>,
 ): Hint<P, M, B, R>["plan"] {
-  const { gesture, draw } = cx;
-  const speak = speakerOf<P, B, R>({ module, draw, gesture, marked: planner.marked });
+  const { gesture } = cx;
+  const { speech } = cx.drawing;
+  const speak = speakerOf<P, B, R>({ module, speech, gesture, marked: planner.marked });
   const told = (s: PositionState<P, B>, move: PositionMove<M>, facts: object) => {
     const sayOf = (by: object): { step: R; words: Sentence } => {
       // `PlannedBy` pairs the planner with the `say` that takes its moves and
@@ -258,7 +258,7 @@ function planBy<P extends Layers, M, B, D extends string, R extends string>(
     let s = start;
     const steps = plan.map(({ move, facts }): HintStep<PositionMove<M>, unknown, R> => {
       const slide = asLineSlide(move);
-      if ("network" in draw && slide !== null && Math.abs(slide.by) !== 1)
+      if (speech.follows !== true && slide !== null && Math.abs(slide.by) !== 1)
         throw new Error("position: a mark on a cell, and a slide made in parts");
       const { step, words } = told(s, move, facts);
       s = cx.executeMove(s, move);

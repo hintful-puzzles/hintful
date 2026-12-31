@@ -613,7 +613,12 @@ describe("a push's marks", () => {
       ui: pusher.newUi(state),
       animTime: 0,
       flash: NO_FLASH,
-      hint: { move: { move: "push" }, rung: "test", explanation: "test", words },
+      hint: {
+        move: { move: "push", s: 6, o: 7, t: 8 },
+        rung: "test",
+        explanation: "test",
+        words,
+      },
     });
     return dr.ops;
   })();

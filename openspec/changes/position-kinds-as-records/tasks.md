@@ -1,6 +1,6 @@
 ## Next
 
-Task 2.1. No open questions.
+Task 3.1. No open questions.
 
 ## 1. Starts
 
@@ -10,9 +10,9 @@ Task 2.1. No open questions.
 
 ## 2. Drawings
 
-- [ ] 2.1 One record a kind, and the size, tile, text, callout and speech
+- [x] 2.1 One record a kind, and the size, tile, text, callout and speech
       chains go.
-- [ ] 2.2 Add a made-up kind, and see the typecheck ask for every field.
+- [x] 2.2 Add a made-up kind, and see the typecheck ask for every field.
 
 ## 3. Gestures
 

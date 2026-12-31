@@ -14,9 +14,9 @@ import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import type { PlayedMove, PositionMove, PositionState } from "../board.ts";
 import type { PositionSegment } from "../desc.ts";
+import type { Drawing } from "../drawings/drawing.ts";
 import type { Finished } from "../finished.ts";
 import type { PositionGesture } from "../input.ts";
-import type { PositionDraw } from "../look.ts";
 import type { Planned, PlannerName } from "../planners.ts";
 import type { SolidTiled } from "../rolls.ts";
 import type { WaitPieces } from "../waits.ts";
@@ -38,7 +38,8 @@ export interface PlannerContext<P extends Layers, M, B, D extends string> {
    * `null` in a game of no tiling. */
   readonly tiledOf: ((s: PositionState<P, B>) => SolidTiled) | null;
   readonly gesture: PositionGesture;
-  readonly draw: PositionDraw;
+  /** How the board is drawn. */
+  readonly drawing: Drawing;
   readonly waiting: Waiting<PositionState<P, B>> | null;
   readonly id: readonly PositionSegment[];
   /** The dead-end claims `deadEnd` tries. */

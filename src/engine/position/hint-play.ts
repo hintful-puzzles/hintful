@@ -1,26 +1,20 @@
 /** How a planning game's hint makes a step's move, as the player would: the
  * gesture of the input the game declares, or its targets and verbs. */
 
-import { coord } from "../board/geometry.ts";
 import type { GameHint, TargetPlay } from "../contract/game.ts";
-import type { Point, PointerAction } from "../contract/types.ts";
+import type { PointerAction } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
 import { click, drag } from "../input/hint-gesture.ts";
-import { pointsOf } from "../points/points.ts";
+import { newCursor } from "../input/pointer.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionMove, PositionState } from "./board.ts";
-import { shapeOf as cardsShape } from "./cards-draw.ts";
-import { cardsLayout, middleOf } from "./cards-layout.ts";
+import type { Drawing } from "./drawings/drawing.ts";
 import type { PositionGesture, PositionUi } from "./input.ts";
 import { arrowOf, asLineSlide } from "./line-slide.ts";
-import type { PositionDraw } from "./look.ts";
 import { pickGesture } from "./pick-input.ts";
 import { cellOf, type Planner, type PlannerContext } from "./planners/planner.ts";
-import { pixelOf } from "./points-draw.ts";
-import { borderOf, type PositionDrawState } from "./render.ts";
+import { borderOf, middleAt, type PositionDrawState } from "./render.ts";
 import { sideClick } from "./side-aim-input.ts";
-import { stickPoint } from "./sticks-input.ts";
-import { slotMiddle, tubeBoard, tubeCenter } from "./tubes-layout.ts";
 
 type Verbs<P extends Layers, M, B> = TargetPlay<
   PositionState<P, B>,
@@ -69,63 +63,31 @@ function tapOf(gesture: PositionGesture): string {
   return gesture.tap;
 }
 
-/** The middle of the square at `at`, which may be off the grid, in pixels. */
-function middleAt(gesture: PositionGesture, tileSize: number, { x, y }: Point): Point {
-  const half = Math.floor(tileSize / 2);
-  const inset = borderOf(gesture)(tileSize);
-  return { x: coord(x, tileSize, inset) + half, y: coord(y, tileSize, inset) + half };
-}
-
-/** Where a board of cards lays target `t`: a card, or a pick's button. */
-function onCards<P extends Layers, B>(
-  { gesture, draw }: { gesture: PositionGesture; draw: PositionDraw },
-  s: PositionState<P, B>,
-  tileSize: number,
-  t: Point,
-): Point {
-  if (!("cards" in draw)) throw new Error("position: a card, and no cards");
-  const picking = "picks" in gesture ? gesture : null;
-  const shape = cardsShape(draw, s.board.w * s.board.h, picking);
-  const { places, buttons } = cardsLayout(shape, tileSize);
-  return middleOf(t.y === 0 ? places[t.x] : buttons[t.x]);
-}
-
-function middle<
-  P extends Layers,
-  M extends { readonly move: string },
-  B,
-  D extends string,
->(
-  cx: PlannerContext<P, M, B, D>,
-  s: PositionState<P, B>,
-  tileSize: number,
-  cell: number,
-): Point {
-  if ("tubes" in cx.draw) {
-    const board = tubeBoard(cx.draw, s.board);
-    // A run is taken from a string at one of its beads.
-    return board.hangs === true
-      ? slotMiddle(board, tileSize, cell)
-      : tubeCenter(board, tileSize, cell % board.w);
-  }
-  if ("cards" in cx.draw) return onCards(cx, s, tileSize, { x: cell, y: 0 });
-  if ("sticks" in cx.draw) return stickPoint(cx.draw.sticks, s, tileSize, cell);
-  return middleAt(cx.gesture, tileSize, squareAt(cell, s.board));
-}
-
 /** Grab the point and drop it on its spot. */
 function putGesture<P extends Layers, M extends { readonly move: string }, B>(
+  { drawing }: { readonly drawing: Drawing },
   gesture: Extract<PositionGesture, { puts: unknown }>,
-  at: Parameters<typeof pointsOf>[1],
 ): Gesturing<P, M, B> {
   return (s, _ui, tileSize, m) => {
     const made = m as unknown as Readonly<Record<string, number>>;
     const [x, y, d] = gesture.at.map((b) => made[b]);
-    const from = pointsOf(s.position, at)[made[gesture.point]];
     const to = { x: (x * tileSize) / d, y: (y * tileSize) / d };
-    return [drag(pixelOf(from, tileSize), to)];
+    return [drag(drawing.middle(s, tileSize, made[gesture.point]), to)];
   };
 }
+
+/** The taps from the pick as it stands, on cards laid out as `targets`. */
+const pickedGesture =
+  <P extends Layers, M extends { readonly move: string }, B>(
+    gesture: Extract<PositionGesture, { picks: unknown }>,
+    targets: NonNullable<Drawing["targets"]>,
+  ): Gesturing<P, M, B> =>
+  (s, ui, tileSize, m) => {
+    if (!("move" in m)) throw new Error("position: a hint picks one move");
+    return pickGesture(gesture, m, ui.pick ?? null, (t) =>
+      targets.pointAt(s, { tileSize }, t, { cursor: newCursor() }),
+    );
+  };
 
 /** The gesture of an input that moves a piece: a pick, a put, a journey, an
  * aim or a lift. `null` where the input is another. */
@@ -135,22 +97,21 @@ function movingGesture<
   B,
   D extends string,
 >(cx: PlannerContext<P, M, B, D>): Gesturing<P, M, B> | null {
-  const { gesture, draw, tiledOf } = cx;
-  if ("picks" in gesture)
-    // The taps from the pick as it stands.
-    return (s, ui, tileSize, m) => {
-      if (!("move" in m)) throw new Error("position: a hint picks one move");
-      return pickGesture(gesture, m, ui.pick ?? null, (t) =>
-        onCards(cx, s, tileSize, t),
-      );
-    };
-  if ("puts" in gesture && "points" in draw) return putGesture(gesture, draw.points.at);
+  const { gesture, drawing, tiledOf } = cx;
+  const { targets } = drawing;
+  if ("picks" in gesture && targets !== null) return pickedGesture(gesture, targets);
+  if ("puts" in gesture) return putGesture(cx, gesture);
   if ("carries" in gesture)
     // The press is on the piece's first cell, so the pointer lets go where
     // that cell lands.
     return (s, _ui, tileSize, m) => {
       if (!("hold" in m)) throw new Error("position: a hint makes one journey");
-      return [drag(middle(cx, s, tileSize, m.hold), middle(cx, s, tileSize, m.to))];
+      return [
+        drag(
+          cx.drawing.middle(s, tileSize, m.hold),
+          cx.drawing.middle(s, tileSize, m.to),
+        ),
+      ];
     };
   if ("aims" in gesture && tiledOf !== null)
     // A click beyond the side the token is aimed across.
@@ -191,7 +152,7 @@ function liftGesture<
   if (takes === undefined) return lift;
   return (s, ui, tileSize, m) =>
     "move" in m && m.move === takes.move
-      ? [click(middle(cx, s, tileSize, cellOf(m, gesture.from)))]
+      ? [click(cx.drawing.middle(s, tileSize, cellOf(m, gesture.from)))]
       : lift(s, ui, tileSize, m);
 }
 
@@ -211,8 +172,8 @@ function between<
     if (!("move" in m)) throw new Error(`position: a hint makes one ${made}`);
     return [
       drag(
-        middle(cx, s, tileSize, cellOf(m, from)),
-        middle(cx, s, tileSize, cellOf(m, to)),
+        cx.drawing.middle(s, tileSize, cellOf(m, from)),
+        cx.drawing.middle(s, tileSize, cellOf(m, to)),
       ),
     ];
   };
@@ -233,7 +194,7 @@ function runGesture<
   return (s, _ui, tileSize, m) => {
     if (!("move" in m)) throw new Error("position: a hint makes one move at a time");
     if (m.move === gesture.move || m.move === gesture.otherwise)
-      return [click(middle(cx, s, tileSize, cellOf(m, tapOf(gesture))))];
+      return [click(cx.drawing.middle(s, tileSize, cellOf(m, tapOf(gesture))))];
     if (m.move !== run.runs)
       throw new Error(`position: a hint's ${m.move}, which no pointer makes`);
     const { w } = s.board;
@@ -243,7 +204,9 @@ function runGesture<
       (Math.floor(from / w) - Math.floor(back / w)) * w +
       (from % w) -
       (back % w);
-    return [drag(middle(cx, s, tileSize, from), middle(cx, s, tileSize, to))];
+    return [
+      drag(cx.drawing.middle(s, tileSize, from), cx.drawing.middle(s, tileSize, to)),
+    ];
   };
 }
 
@@ -260,14 +223,14 @@ function otherGesture<
     return (s, _ui, tileSize, m) => {
       const slide = asLineSlide(m);
       if (slide === null) throw new Error("position: a hint slides one line");
-      const at = middleAt(gesture, tileSize, arrowOf(slide, s.board));
+      const at = middleAt(borderOf(gesture), tileSize, arrowOf(slide, s.board));
       return Array.from({ length: Math.abs(slide.by) }, () => click(at));
     };
   const own = planner.gesture?.bind(planner);
   if (own !== undefined)
     return (s, _ui, tileSize, m) =>
       own(
-        { middle: (c) => middle(cx, s, tileSize, c), tap: () => tapOf(gesture) },
+        { middle: (c) => cx.drawing.middle(s, tileSize, c), tap: () => tapOf(gesture) },
         s,
         m,
       );
@@ -279,7 +242,7 @@ function otherGesture<
   return (s, ui, tileSize, m) => {
     if (!("move" in m)) throw new Error("position: a hint makes one tap at a time");
     const cell = cellOf(m, tapOf(gesture));
-    const at = click(middle(cx, s, tileSize, cell));
+    const at = click(cx.drawing.middle(s, tileSize, cell));
     return ui.selected?.cells.includes(cell) === true ? [at] : [at, at];
   };
 }

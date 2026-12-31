@@ -10,18 +10,17 @@ import { followsSpot, type Untangling, untanglePlan } from "../../points/untangl
 import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
 import type { PositionGesture } from "../input.ts";
-import type { PositionDraw } from "../look.ts";
-import type { Builder } from "./planner.ts";
+import type { PointsDraw } from "../points-draw.ts";
+import type { Builder, PlannerContext } from "./planner.ts";
 
 export interface UntanglesMove {
   readonly untangles: string;
 }
 
 type Puts = Extract<PositionGesture, { puts: unknown }>;
-type Points = Extract<PositionDraw, { points: unknown }>["points"];
 
 function boardOf<P extends Layers, B>(
-  { at, lines, density }: Points,
+  { at, lines, density }: PointsDraw["points"],
   s: PositionState<P, B>,
 ): Untangling {
   const n = s.board.w;
@@ -46,19 +45,17 @@ export const untanglesPlanner: Builder<UntanglesMove> = <
   P extends Layers,
   M extends { readonly move: string },
   B,
+  D extends string,
 >({
   gesture,
-  draw,
-}: {
-  readonly gesture: PositionGesture;
-  readonly draw: PositionDraw;
-}) => {
-  if (!("puts" in gesture) || !("points" in draw))
+  drawing: { points },
+}: PlannerContext<P, M, B, D>) => {
+  if (!("puts" in gesture) || points === undefined)
     throw new Error("position: untangles, and no point is put");
   const [bx, by, bd] = gesture.at;
   return {
     plan(s: PositionState<P, B>, aux?: string, snap?: boolean) {
-      const plan = untanglePlan(boardOf(draw.points, s), aux, snap);
+      const plan = untanglePlan(boardOf(points, s), aux, snap);
       if (plan === null) return { ok: false, error: NO_MOVE_WORTH_MAKING } as const;
       return plan.map((facts) => {
         const [{ x, y, d }] = facts.spot;
@@ -75,7 +72,7 @@ export const untanglesPlanner: Builder<UntanglesMove> = <
     keepTrack(made, asked, s: PositionState<P, B>) {
       const [got, want] = [putBy(gesture, made), putBy(gesture, asked)];
       if (got === null || want === null || got.point !== want.point) return "off";
-      return followsSpot(boardOf(draw.points, s), want.point, got.to, want.to)
+      return followsSpot(boardOf(points, s), want.point, got.to, want.to)
         ? "completed"
         : "off";
     },

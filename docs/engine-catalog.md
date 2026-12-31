@@ -1407,7 +1407,10 @@ input and picture is a mode, a record in its directory listed in `modes.ts`;
 a way of planning is a record in `position/planners/`, listed in its
 `registry.ts`. A way to deal a planning game's start is a `StartKind`
 (`position/start.ts`) in a file of its own, listed in `starts.ts`: every
-field of it is required, so a new one says of each whether it has any.
+field of it is required, so a new one says of each whether it has any. A way to
+draw its board is a `DrawingKind` in `position/drawings/`, listed in its
+`registry.ts`: it is handed what it reads of the game as facts
+(`DrawnGame`), and says how the board looks, is laid out and is spoken of.
 
 The whole of a fill game is born from its description, which writes no TypeScript.
 The board (`board.ts`) holds the description's own
@@ -1620,7 +1623,7 @@ verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 `aim-input.ts` the one that sends a token one way of eight, by key, by the octant of a press or by a drag from the token,
 `slide-input.ts` the one that slides a line, by its arrows, a drag and the keys,
 `block-input.ts` the one that moves a block or moves it back,
-`look.ts` picks how its `draw:` is drawn (`render.ts` a pair,
+`drawings/` holds a record for each `draw:` (`render.ts` draws a pair,
 `tiles.ts` numbered tiles, `block-draw.ts` numbered tiles whose blocks turn,
 `network-draw.ts` wires with their barriers and
 light, `pieces.ts` pieces of several cells, `path-draw.ts`
@@ -1637,7 +1640,7 @@ crossed ones found by its own pass (`points/`), moved by `points-input.ts`,
 `pushes.ts` plans a token that walks and pushes pieces onto goals: a search over pushes from both ends, and its hint's push or run with what it settled of the piece's other pushes,
 `sprinkle.ts` deals counts of squares shuffled over a board, a token and a value on the squares the rules allow,
 `unplay.ts` deals a board for `pushes` by playing its pushes backward through rock,
-`text.ts` writes it, `params.ts` makes its params of its size and settings,
+`params.ts` makes its params of its size and settings,
 `deal.ts` deals its relations and asks its start's kind for the start
 (`shuffle-deal.ts`, `scramble-deal.ts` and `arrange-deal.ts` make one of the
 finished board, `graph-deal.ts` a planar graph of points, their scattered

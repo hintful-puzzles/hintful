@@ -5,6 +5,7 @@
  * hint's marks.
  */
 
+import { coord } from "../board/geometry.ts";
 import { BLACK, TWO, WHITE } from "../color/colors.ts";
 import { cellSurface, surfaceGrid } from "../color/palette.ts";
 import {
@@ -15,7 +16,7 @@ import {
 } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { CELL, stepMarks } from "../contract/hint-words.ts";
-import type { Color, Rect, Size } from "../contract/types.ts";
+import type { Color, Point, Rect, Size } from "../contract/types.ts";
 import { drawThickRectOutline } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import {
@@ -97,6 +98,17 @@ export function positionColors(background: Color): Color[] {
   ret[COL_DIAGRAM] = WHITE;
   ret[COL_DIAGRAM + 1] = BLACK;
   return ret;
+}
+
+/** The middle of the square at `at`, which may be off the grid, in pixels. */
+export function middleAt(
+  inset: typeof border,
+  tileSize: number,
+  { x, y }: Point,
+): Point {
+  const half = Math.floor(tileSize / 2);
+  const b = inset(tileSize);
+  return { x: coord(x, tileSize, b) + half, y: coord(y, tileSize, b) + half };
 }
 
 export function positionSize({ w, h }: Size, tileSize: number, inset = border): Size {

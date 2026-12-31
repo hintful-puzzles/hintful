@@ -6,8 +6,8 @@
 
 import type { HintMarkLegend } from "../contract/game.ts";
 import type { PositionSegment } from "./desc.ts";
+import type { PositionDraw } from "./drawings/registry.ts";
 import type { PositionGesture } from "./input.ts";
-import type { PositionDraw } from "./look.ts";
 import type { PositionParams, PositionPreset } from "./params.ts";
 import type { Rolls } from "./rolls.ts";
 

@@ -35,9 +35,10 @@ import {
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { winFlashRun } from "../testing/win-flash.ts";
 import type { PositionState } from "./board.ts";
+import type { DrawnGame } from "./drawings/drawing.ts";
+import { drawingBy } from "./drawings/registry.ts";
 import { positionParts } from "./game.ts";
 import type { PositionUi } from "./input.ts";
-import { lookOf } from "./look.ts";
 import {
   COL_BLOCK,
   COL_GRABBED,
@@ -48,7 +49,6 @@ import {
   COL_WALL,
 } from "./pieces.ts";
 import { border, type PositionDrawState } from "./render.ts";
-import { positionText } from "./text.ts";
 
 type Layers = Record<string, Int32Array>;
 type State = PositionState<Layers, unknown>;
@@ -66,7 +66,30 @@ const draw = {
     goal: "goal",
   },
 } as const;
-const look = lookOf(draw);
+/** The pieces drawn in a game that has nothing else a drawing reads. */
+const lookOf = (own: Pick<DrawnGame, "axisOf"> = { axisOf: null }) =>
+  drawingBy(draw, {
+    inset: border,
+    sliding: null,
+    blocks: null,
+    picking: null,
+    puts: null,
+    network: null,
+    waveSource: null,
+    noun: null,
+    lost: () => false,
+    rulesOn: () => {
+      throw new Error("pieces ask no rules");
+    },
+    spaceOf: () => {
+      throw new Error("pieces ask no space");
+    },
+    viewsOf: null,
+    turnedOf: () => null,
+    tiled: null,
+    ...own,
+  });
+const look = lookOf();
 
 const W = 5;
 /** The main piece is two cells, piece 2 an L round a corner and piece 3 one
@@ -331,7 +354,7 @@ describe("a board of pieces", () => {
   });
 
   it("is drawn with rules where two things meet in the text format", () => {
-    expect(positionText(draw, made)).toBe(
+    expect(look.text(made, false)).toBe(
       [
         "+-+-+-+---+",
         "|%| |%|###|",
@@ -475,7 +498,7 @@ describe("a piece its rules keep to one axis", () => {
       alone: Readonly<Record<string, ArrayLike<number>>>;
       hold: number;
     }[] = [];
-    const asking = lookOf(draw, {
+    const asking = lookOf({
       axisOf: (_s, alone, hold) => {
         asked.push({ alone, hold });
         return null;

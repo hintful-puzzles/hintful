@@ -10,8 +10,10 @@ in at any point.
   board's dealt part, and what Solve reads; the room it needs, its tiers and
   the finish it makes, each or none. It is written on positions of any layers,
   so the type of a game's own is lost once.
-- **A drawing**: its look, text, size, preferred tile, callout cell, where the
-  middle of a cell is, where its targets lie, how a hint speaks of it.
+- **A drawing** (done, `drawings/drawing.ts`): its look, text, size, preferred
+  tile, callout cell, where the middle of a cell is, where its targets lie, how
+  a hint speaks of it. It is made once for a game, of `DrawnGame`, whose
+  `ShownGesture` half is what the gesture records are to give.
 - **A gesture**: its input, how a hint's step is played, the board's inset,
   whether the second button is kept, and what the drawing shows of it.
 
@@ -25,9 +27,7 @@ A record is handed the facts it needs, never the other axis's union.
 
 - Kept, as facts: what a drag, a pick or a put shows on the board; tiles with
   turning blocks; a deal judged by a planner.
-- Accidental, and to go: `borderOf(gesture)` deciding the inset, input reading
-  `draw.cells.mover`, input reading `ropes`, `sticks` and `cards` for geometry,
-  and `hint.ts` refusing a slide by asking for `network`.
+- Accidental, and to go: `borderOf(gesture)` deciding the inset.
 
 ## Casts
 

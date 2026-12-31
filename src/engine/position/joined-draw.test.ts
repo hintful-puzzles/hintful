@@ -65,7 +65,7 @@ const at = (ops: readonly DrawOp[], x: number, y: number) =>
 
 describe("a board of joined tiles", () => {
   it("is a gap less than its tiles and their border in size", () => {
-    expect(game.computeSize({ w: 3, h: 2 }, TS)).toEqual({
+    expect(game.computeSize({ w: 3, h: 2, diff: 0 }, TS)).toEqual({
       w: 3 * TS + 2 * B - GAP,
       h: 2 * TS + 2 * B - GAP,
     });

@@ -187,7 +187,7 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
     expect(cellsOf(during, COL_BACKGROUND)).toEqual(["2,2"]);
 
     // At the end, all of it is past the canvas.
-    const { h } = game.computeSize({ w: 3, h: 2 }, ts);
+    const { h } = game.computeSize({ w: 3, h: 2, diff: 0 }, ts);
     const last = frame(ds, end, { prev: two, part: 1 });
     for (const o of opsOfKind(last, "line").filter((l) => l.color === COL_PATH))
       expect(Math.min(o.y1, o.y2) - o.thickness / 2).toBeGreaterThanOrEqual(h);
