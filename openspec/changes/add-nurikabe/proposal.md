@@ -9,7 +9,7 @@ game here teaches. It is a well-known puzzle that players look for by name.
 
 ## What Changes
 
-**Nurikabe**: shade the sea and leave the islands. Each number is on an island of
+**Nurikabe**: place the islands and leave the sea. Each number is on an island of
 its own, of that many squares. The sea is one group and covers no 2×2 block.
 
 - Boards of one answer, at tiers by the reasoning they take.

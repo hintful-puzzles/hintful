@@ -222,7 +222,7 @@ hint:
         - {set: [8, 2]}
 
 ids:
-  # A numbered square is dealt clear, and no move changes it.
+  # A numbered square is dealt as land, and no move changes it.
   - id: "5x5de:h3e2b2g"
     holds:
       dealt.number.at: [8, 14, 17]
@@ -243,19 +243,24 @@ params:
   - {read: "21x5de", refused: "/at most 20/"}
 
 positions:
-  # What is left to do as dealt and as solved. An open square is read as clear,
-  # so a number counts as met while its island happens to have its count.
+  # What is left to do as dealt and as solved. An open square is read as sea,
+  # so a number counts as met once its island has its count.
   - id: "5x5de:h3e2b2g"
     statusbar: "Clues left: 3"
   - id: "5x5de:h3e2b2g"
     solve: true
     status: solved
     statusbar: ""
-  # The sea alone solves the board: no island square is crossed.
+  # The islands alone solve the board: no square is marked as sea.
+  - id: "5x5de:h3e2b2g"
+    moves:
+      - {set: [6, island, 7, island, 16, island, 19, island]}
+    status: solved
+  # The sea alone does not.
   - id: "5x5de:h3e2b2g"
     moves:
       - {set: [0, sea, 1, sea, 2, sea, 3, sea, 4, sea, 5, sea, 9, sea, 10, sea, 11, sea, 12, sea, 13, sea, 15, sea, 18, sea, 20, sea, 21, sea, 22, sea, 23, sea, 24, sea]}
-    status: solved
+    status: ongoing
   # A two by two of sea, and an island past its number: each breaks a rule with
   # the rest of the board open.
   - id: "5x5de:h3e2b2g"
@@ -266,7 +271,7 @@ positions:
     moves: [{set: [12, island, 11, island]}]
     breaks: [clue.number]
     mistakes: 2
-  # Clear squares from rim to rim, with sea on either side of them.
+  # Land from rim to rim, with sea on either side of them.
   - id: "5x5de:h3e2b2g"
     moves: [{set: [3, island, 13, island, 18, island, 23, island, 4, sea, 0, sea]}]
     breaks: [clue.number, numbered, shape.0]

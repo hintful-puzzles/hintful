@@ -17,6 +17,7 @@ export const LABELS: Readonly<Record<string, string>> = {
   "freedom: permute": "Moves that are always legal",
   "paint: disc": "Discs",
   "paint: domino": "Pieces that join up",
+  "paint: sea": "Out at sea",
   "paint: shade": "Shaded squares",
   "play.closed": "Regions walled off",
   "play.dictionary": "A dictionary",

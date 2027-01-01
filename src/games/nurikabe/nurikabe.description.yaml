@@ -6,44 +6,46 @@ catalog:
   aliases: [Islands in the Stream, Cell Structure]
   description: Islands in a sea puzzle
   objective: >-
-    Shade a sea that is all joined, leaving round each number an island of that
-    many squares.
+    Grow each number into an island of that many squares, in a sea that is all
+    joined.
   collection: own
   added: 2027-01-01
 help:
   rules: |-
-    Shade some squares as sea, and leave the rest clear as islands.
+    Fill some squares with land, and leave the rest as sea.
 
-    - Each number is on an island of its own, a group of clear squares joined side by side. The number says how many squares its island has, its own square included.
+    - Each number is on an island of its own, a group of land squares joined side by side. The number says how many squares its island has, its own square included.
     - Every island has exactly one number, so two islands never touch along a side. They may touch at a corner.
-    - All the shaded squares are joined side by side in one sea.
-    - No 2×2 of squares is all shaded.
+    - All the sea is joined side by side.
+    - No 2×2 of squares is all sea.
   controls: |-
     {{controls}}
 
-    A cross is your own note that a square is clear, part of some island. You need not mark any to finish: the puzzle is solved as soon as the sea is all in place. The numbered squares are always clear, and cannot be changed.
+    A cross on blue is your own note that a square is sea. You need not mark any to finish: the puzzle is solved as soon as the islands are all in place. The numbered squares are always land, and cannot be changed.
 
     Squares that break a rule turn red.
   origins: |-
     Nurikabe is a Nikoli puzzle, first published in 1991. It is named after a wall in Japanese folklore that blocks travelers at night.
+
+    Elsewhere the sea is usually what you shade, and the islands are left clear. The puzzle is the same: here you fill in the islands.
   hints: |-
-    It reasons only from the numbers, your shaded squares and your crosses, so it carries on from wherever you are, as long as none of those is wrong; if one is, it asks you to fix the highlighted mistakes first. When a sentence says a square "must be clear" it means you can mark it with a cross.
+    It reasons only from the numbers, the land you have placed and the sea you have marked, so it carries on from wherever you are, as long as none of those is wrong; if one is, it asks you to fix the highlighted mistakes first. When a sentence says a square "must be sea" it means you can mark it with a cross.
 
     {{hint-marks}}
 
-    A hint calls the clear squares joined to a number its island, however few of them are found yet. The ideas it teaches, easiest first:
+    A hint calls the land joined to a number its island, however few of them are found yet. The ideas it teaches, easiest first:
 
-    - An island with all its squares has sea all round it. A square that would join the islands of two numbers is shaded, and so is one too far from every number.
-    - The last square of a 2×2 with three shaded is clear.
-    - A square without which some of the sea would be cut off from the rest is shaded.
+    - An island with all its squares has sea all round it. A square that would join the islands of two numbers is sea, and so is one too far from every number.
+    - The last square of a 2×2 with three of sea is land.
+    - A square without which some of the sea would be cut off from the rest is sea.
     - An island short of squares with one way to grow takes it.
-    - Crossed squares with no number yet belong to some island, so where they have one way to grow, they take it. A square that would join squares into an island too big for its number is shaded.
-    - On Normal boards, an island that needs one more square has only a few places for it, and a square beside all of them is shaded. A square without which an island has no room for all its squares is clear, and one that no number can get to past the sea and the other islands is shaded.
-    - On Tricky boards, a square is tried as an island's last one: if the sea round the finished island would then fill a 2×2, the square is shaded. So is one that would leave another island no room. Where only one number can reach some crossed squares, or a 2×2 that must not be all sea, a square on its every way there is clear.
+    - Land with no number yet belongs to some island, so where it has one way to grow, it takes it. A square that would join squares into an island too big for its number is sea.
+    - On Normal boards, an island that needs one more square has only a few places for it, and a square beside all of them is sea. A square without which an island has no room for all its squares is land, and one that no number can get to past the sea and the other islands is sea.
+    - On Tricky boards, a square is tried as an island's last one: if the sea round the finished island would then fill a 2×2, the square is sea. So is one that would leave another island no room. Where only one number can reach some land, or a 2×2 that must not be all sea, a square on its every way there is land.
   callouts:
     - for: "k in clues(number) where |island(at(k))| = max(j in clues(number) of |island(at(j))|)"
       marks: { outline: { number: "{at(k)}" }, stripes: { island: "island(at(k))" } }
-      says: "{outline number: a number} says how many clear squares {stripes island: its island} has"
+      says: "{outline number: a number} says how many squares {stripes island: its island} has"
 produces: shading
 sizes:
   w: { min: 3, max: 20 }
@@ -84,7 +86,7 @@ define:
   land_without(k, t): >-
     through(at(k), {e in edges where open_to(end1(e), k) and open_to(end2(e), k)
     and end1(e) != t and end2(e) != t})
-  # The squares that square c, clear, would join to itself.
+  # The squares that square c, land, would join to itself.
   joins(c): "set(p over q in adj4(c) where value(q) = 2, p in island(q))"
 shape:
   - "connected({c in cells where value(c) = 1})"
@@ -100,12 +102,14 @@ clues:
 freedom: { kind: fill }
 play:
   values:
-    1: { does: shade it, key: S, glyph: "###", paint: shade }
-    2: { does: cross it out, key: X, glyph: " x ", paint: cross }
-  primary: 1
-  secondary: 2
-  # The answer is the sea alone: an open square is clear.
-  blank: 2
+    1: { does: mark it as sea, key: S, glyph: " ~ ", paint: sea }
+    2: { does: place land, key: L, glyph: "###", paint: shade }
+  # Shading says something is there, and here that is an island (owner,
+  # 2027-01-01), as a boat is in Boats, whose sea this is.
+  primary: 2
+  secondary: 1
+  # The answer is the islands alone: an open square is sea.
+  blank: 1
   # A click goes round empty, the button's mark and the other one.
   click: cycle
   # A number counts its island, which is no block of squares.
@@ -115,12 +119,11 @@ play:
   hintMarks:
     ring: the squares the step decides. The sentence says what they must be.
     outline: >-
-      what the step reasons from: an island as far as it is known, shaded
-      squares, or the squares around the ringed one. Where a sentence names a
+      what the step reasons from: an island as far as it is known, sea, or the squares around the ringed one. Where a sentence names a
       number, its square is outlined, or all the room it would have left.
     stripes: >-
       the squares an island could take next, an island the ringed square would
-      join, crossed squares that need a number, or a 2×2 that must not fill
+      join, land that needs a number, or a 2×2 that must not fill
       with sea.
 deal:
   answer: islands grown at random in a joined sea, mended until the board finishes at the tier
@@ -141,13 +144,13 @@ names:
   joined: "keeping the sea joined"
   onlyWay: "an island's only way to grow"
   corner: "a square beside every way to finish"
-  stray: "clear squares that need a number"
+  stray: "land that needs a number"
   over: "a square that would make an island too big"
   room: "a square an island needs"
   shut: "a square no number can get to"
   finish: "a finish that would leave a 2×2"
   crowd: "a square that would crowd an island"
-  link: "the only way to join clear squares"
+  link: "the only way to reach land"
   pool: "the only way to break a 2×2"
 techniques:
   # An island with all its squares has none beside it. One with more makes the
@@ -161,7 +164,7 @@ techniques:
     says:
       terms: { n: "v(k)" }
       marks: { outline: I, reads: "I + O" }
-      move: "{ring} must be {shaded}"
+      move: "{ring} must be sea"
       wordings:
         - when: "n = 1"
           look: "{outline: this 1} is an island by itself"
@@ -178,7 +181,7 @@ techniques:
     says:
       marks: { outline: "set(at(k) over k in K)", reads: "{c} + set(p over k in K, p in island(at(k)))" }
       look: "{ring} would join the islands of {outline: these numbers}"
-      move: "it must be {shaded}"
+      move: "it must be sea"
   # The open square of a two by two whose other three are sea.
   - id: square
     tier: Easy
@@ -188,8 +191,8 @@ techniques:
     conclude: "place(c, 2)"
     says:
       marks: { outline: "cells(k) - {c}" }
-      look: "{ring} would make a 2×2 with {outline: these three {shaded} squares}"
-      move: "it must be {unshaded}"
+      look: "{ring} would make a 2×2 with {outline: these three sea squares}"
+      move: "it must be land"
   # An island short of squares with one open square it can take, one beside no
   # other number's island, takes it. With none, the marks are inconsistent.
   - id: onlyWay
@@ -202,7 +205,7 @@ techniques:
       terms: { n: "v(k)", more: "v(k) - |I|" }
       marks: { outline: I, reads: "I + round(I) + set(p over q in round(I), p in adj4(q))" }
       look: "{outline: this island} needs {numeral more} more {more: square | squares} and has only one way to grow"
-      move: "{ring} must be {unshaded}"
+      move: "{ring} must be land"
   # A square without which two squares of the sea could not be joined.
   - id: joined
     tier: Easy
@@ -212,8 +215,8 @@ techniques:
     conclude: "place(c, 1)"
     says:
       marks: { outline: "{q in adj4(c) where value(q) != 2}", reads: "cells" }
-      look: "without {ring}, some {shaded} squares would be cut off from the rest"
-      move: "it must be {shaded}"
+      look: "without {ring}, some of the sea would be cut off from the rest"
+      move: "it must be sea"
   # A square further from every number than its island could stretch.
   - id: far
     tier: Easy
@@ -222,9 +225,8 @@ techniques:
     says:
       marks: { reads: "{c}" }
       look: "{ring} is too far from every number to be on its island"
-      move: "it must be {shaded}"
-  # Clear squares with no number have to reach one, so their one way to grow
-  # is clear. With none, the marks are inconsistent.
+      move: "it must be sea"
+  # Land with no number has to reach one, so its one way to grow is land. With none, the marks are inconsistent.
   - id: stray
     tier: Easy
     for: >-
@@ -233,9 +235,9 @@ techniques:
     conclude: "|W| = 1 and forall q in W: place(q, 2)"
     says:
       marks: { outline: A, reads: "A + round(A)" }
-      look: "{outline: this {unshaded} square | these {unshaded} squares} must join a number's island, with only one way to grow"
-      move: "{ring} must be {unshaded}"
-  # A square that, clear, would make an island past its number.
+      look: "{outline: this land square | these land squares} must join a number's island, with only one way to grow"
+      move: "{ring} must be land"
+  # A square that, as land, would make an island past its number.
   - id: over
     tier: Easy
     for: >-
@@ -246,7 +248,7 @@ techniques:
       terms: { n: "v(k)", all: "|J| + 1" }
       marks: { outline: J, reads: "J + {c}" }
       look: "{ring} would join {outline} into an island of {numeral all}, too many for its {n}"
-      move: "it must be {shaded}"
+      move: "it must be sea"
   # An island one square short: a square beside each it might take is beside
   # the island whichever it takes, and is not itself one of them.
   - id: corner
@@ -259,7 +261,7 @@ techniques:
     says:
       marks: { outline: I, stripes: W, reads: "I + W + {c} + set(p over q in round(I), p in adj4(q))" }
       look: "one {stripes: striped square} will finish {outline: this island}, and {ring}, touching each of them, would make it too big"
-      move: "it must be {shaded}"
+      move: "it must be sea"
   # A square without which a number's island has no room for its squares.
   - id: room
     tier: Normal
@@ -271,7 +273,7 @@ techniques:
       terms: { n: "v(k)" }
       marks: { outline: "{a}", reads: "L + set(p over q in L, p in adj4(q))" }
       look: "without {ring}, the island of {outline: this {n}} has no room for {numeral n} squares"
-      move: "it must be {unshaded}"
+      move: "it must be land"
   # A square no number's island can get to: past the sea, or past the squares
   # beside other numbers' islands, or without going too far from its number.
   - id: shut
@@ -283,7 +285,7 @@ techniques:
     says:
       marks: { reads: "cells" }
       look: "every number's island is too small to reach {ring}, or cut off from it by sea or another island"
-      move: "it must be {shaded}"
+      move: "it must be sea"
   # A square that would finish an island whose sea all round would then cover
   # a two by two.
   - id: finish
@@ -297,7 +299,7 @@ techniques:
     says:
       marks: { outline: I, stripes: "cells(x)", reads: "S + O + cells(x)" }
       look: "{ring} would finish {outline: this island}, and the sea round it would fill {stripes: this 2×2}"
-      move: "it must be {shaded}"
+      move: "it must be sea"
   # A square that, on one number's island, would leave another's no room: it
   # and the squares beside it are then past the other's reach.
   - id: crowd
@@ -318,8 +320,8 @@ techniques:
         stripes: I
         reads: "I + {c} + land(j) + set(p over q in land(j), p in adj4(q))"
       look: "with {ring} added to {stripes: the striped island}, {outline num: this {n}} would have room for only {outline: its own square | the outlined squares}"
-      move: "it must be {shaded}"
-  # Clear squares only one number's island can reach, and a square on its
+      move: "it must be sea"
+  # Land only one number's island can reach, and a square on its
   # every way there. With no number, the marks are inconsistent.
   - id: link
     tier: Tricky
@@ -332,7 +334,7 @@ techniques:
       terms: { n: "v(k)" }
       marks: { outline: "{at(k)}", stripes: A, reads: "cells" }
       look: "without {ring}, {outline: this {n}} couldn't reach {stripes: the striped square | the striped squares}, and no other number can"
-      move: "it must be {unshaded}"
+      move: "it must be land"
   # A two by two some island has to break, which only one number's can reach,
   # and a square on its every way there.
   - id: pool
@@ -347,4 +349,4 @@ techniques:
       terms: { n: "v(k)" }
       marks: { outline: "{at(k)}", stripes: "cells(x)", reads: "cells" }
       look: "without {ring}, {outline: this {n}} couldn't reach {stripes: this 2×2} to break it up, and no other number can"
-      move: "it must be {unshaded}"
+      move: "it must be land"

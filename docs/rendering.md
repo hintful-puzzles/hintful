@@ -987,6 +987,13 @@ names the one it applies.
   cross, and an undecided one is plain surface. The words are `SHADED_NAME`
   and `UNSHADED_NAME`, never "black" and "white". A game whose two states
   are both the player's making (Flip's lit and unlit) takes `TWO`.
+- **A shaded square says something is there** (owner, 2027-01-01): a boat, an
+  island, a wall that stops a number's sight (Range), a block over a number
+  (Singles). So in a puzzle that parts the board in two, ask which side is the
+  thing and which is what is left, and shade the thing, whichever side the
+  puzzle shades elsewhere. Where the usual drawing is the other way round
+  (Nurikabe's sea), name the two sides for what they are, land and sea, not
+  shaded and clear, and say so on the help page.
 - **Ruled out is a cross in every game**: a cell, slot or square the player
   has said holds nothing takes `drawRuledOutCross`, never a mark of the
   game's own. Where the puzzle has its own mark for a kept cell (Singles'

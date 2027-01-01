@@ -5,16 +5,16 @@
 Each square SHALL be sea or island. Every island, squares joined along their
 sides, SHALL hold exactly one number and have that many squares. The sea SHALL
 be one group joined along sides, and SHALL cover no 2×2 block. An unmarked
-square SHALL count as island, so a board is solved once its sea is in place.
+square SHALL count as sea, so a board is solved once its islands are in place.
 
 #### Scenario: A block of sea
 
 - **WHEN** the player makes all four squares of a 2×2 block sea
 - **THEN** the block is shown as an error, and the board is not solved
 
-#### Scenario: The sea alone
+#### Scenario: The islands alone
 
-- **WHEN** every square of the sea is shaded and no square is crossed
+- **WHEN** every square of the islands is land and no square is marked as sea
 - **THEN** the board is solved
 
 ### Requirement: Params: The params are the grid and a tier
@@ -54,8 +54,8 @@ settled at a glance. No board SHALL need a search or a guess.
 ### Requirement: Controls: Nurikabe's controls are its description's
 
 The controls SHALL be those `play` declares, with no departure from the
-engine's: a left click shades, a right click crosses out, and each goes round
-both and empty. A numbered square SHALL be dealt clear and fixed.
+engine's: a left click places land, a right click marks sea, and each goes round
+both and empty. A numbered square SHALL be dealt as land and fixed.
 
 #### Scenario: A numbered square
 
@@ -72,11 +72,11 @@ the sea staying joined. An island SHALL be read as far as the marks show it.
 
 - **WHEN** a number's island has all its squares, with open squares beside it
 - **THEN** a step rings those squares, outlines the island and says they must be
-  shaded
+  sea
 
 ### Requirement: Hint: A Normal step reads where an island can go
 
-A square SHALL count as within a number's reach where a way of squares not shaded
+A square SHALL count as within a number's reach where a way of squares not sea
 leads to it from the number, each nearer the number than its island is large, and
 none on or beside another number's island. A Normal board's own steps SHALL say
 that a square is needed for an island to have room, that no number reaches it, or
@@ -86,25 +86,25 @@ that it is beside every square an island one short could take.
 
 - **WHEN** without one open square a number would reach fewer squares than its
   island has
-- **THEN** a step marks that square clear, with the number outlined
+- **THEN** a step makes that square land, with the number outlined
 
 ### Requirement: Hint: A Tricky step looks one square ahead, or at who can reach
 
-A Tricky board's own steps SHALL say what one square, clear, would do at once: finish
+A Tricky board's own steps SHALL say what one square, as land, would do at once: finish
 an island whose sea fills a 2×2, or leave another number's island no room. Or they
-SHALL say that one number alone can reach some crossed squares, or a 2×2 that has
+SHALL say that one number alone can reach some land, or a 2×2 that has
 to be broken, and that every way there takes in the ringed square.
 
 #### Scenario: A last square that makes a block
 
 - **WHEN** an island one square short could take a square after which the squares
-  round it, and those already shaded, cover a 2×2
-- **THEN** a step shades that square, with the 2×2 striped
+  round it, and those already sea, cover a 2×2
+- **THEN** a step marks that square as sea, with the 2×2 striped
 
 ### Requirement: Status bar: Nurikabe counts the numbers left
 
 The status bar SHALL read `Clues left: {n}`, n being the numbers whose island has
-not its count, every unmarked square read as clear. It SHALL say nothing once none
+not its count, every unmarked square read as sea. It SHALL say nothing once none
 is left or the board is solved.
 
 #### Scenario: A solved board
@@ -112,9 +112,20 @@ is left or the board is solved.
 - **WHEN** the board is solved
 - **THEN** the status bar says nothing of its own
 
-### Requirement: Look: A number is plain on the surface of a given
+### Requirement: Look: Land is solid, and sea is Boats' water
 
-A numbered square SHALL have the lifted surface of a given, its number in ink. The
+Land SHALL be drawn solid, since shading says that something is there and an island
+is, as a boat is in Boats. Marked sea SHALL be drawn as Boats draws water the player
+marked. No sentence of the game SHALL call a square shaded or clear.
+
+#### Scenario: A solved board
+
+- **WHEN** a board is solved with its sea marked
+- **THEN** its islands are solid squares in a blue sea of crosses
+
+### Requirement: Look: A number is plain on its land
+
+A numbered square SHALL be drawn as land on the lifted surface of a given. The
 number SHALL NOT turn faint once met, and a hint's outline SHALL take its square as
 one of the island's and circle none (`play.plain`), since a number counts its island,
 which is no block of squares.

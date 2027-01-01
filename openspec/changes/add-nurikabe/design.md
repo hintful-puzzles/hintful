@@ -27,6 +27,18 @@ Twenty boards a size, islands grown at random and a number on each:
 - **None of the interface risks**: the board is settled when dealt, there are no
   editor letters, and no printing is promised.
 
+## The islands are what is shaded, 2027-01-01
+
+Built first with the sea shaded, as Nurikabe is usually drawn. The owner asked
+whether that fits the collection, where shading says that something is there, and
+found the game closest to Boats. The islands are what is there: each has a number, a
+size and a place, and the sea is what is left. So land is the solid square and sea
+is Boats' water. Range's walls and Singles' blocks are things too, so no game is an
+exception (`docs/rendering.md`, "A shaded square says something is there").
+
+The values kept their numbers, 1 sea and 2 island, so a save holds the same marks.
+An unmarked square now counts as sea and not as island.
+
 ## The deal's mend
 
 **It is the engine's**: the sample `clumps` (`fill/deal/clumps.ts`), for any game whose answer is groups of

@@ -150,10 +150,27 @@ const DROPPED: Readonly<Record<string, readonly string[]>> = {
  * so that a history played again counts itself afresh. */
 const RECOUNTED: ReadonlySet<string> = new Set(["sokoban"]);
 
+/** The games whose text copy writes a square otherwise than it did when their
+ * save was written, each square's old text with its new. */
+const REWRITTEN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  // The sea was what was shaded.
+  nurikabe: { "###": " ~ ", " x ": "###" },
+};
+
+const rewritten = (squares: Readonly<Record<string, string>>, line: string): string =>
+  line.startsWith("|")
+    ? line
+        .split("|")
+        .map((square) => squares[square] ?? square)
+        .join("|")
+    : line;
+
 /** The lines of a committed position as this build has it. */
 function asNow(game: string, lines: readonly string[]): string[] {
   const dropped = DROPPED[game] ?? [];
+  const squares = REWRITTEN[game] ?? {};
   return lines
+    .map((line) => rewritten(squares, line))
     .filter((line) => !(RECOUNTED.has(game) && line.startsWith("count ")))
     .map((line) =>
       dropped.length > 0 && line.startsWith("position ")
