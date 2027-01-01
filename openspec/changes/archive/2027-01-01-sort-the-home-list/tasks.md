@@ -1,7 +1,6 @@
 ## Next
 
-2.1. Built and pushed. Asked for by the owner by name, so it waits on their having
-used it before it is archived.
+Nothing. The owner accepted it on 2027-01-01.
 
 ## 1. Build
 
@@ -11,4 +10,4 @@ used it before it is archived.
 
 ## 2. Bring it to the owner
 
-- [ ] 2.1 The owner has used it
+- [x] 2.1 The owner has used it

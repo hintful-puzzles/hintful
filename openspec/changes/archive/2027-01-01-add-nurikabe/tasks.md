@@ -1,7 +1,6 @@
 ## Next
 
-3.2: the owner plays it. Everything else is built and pushed. Once accepted, archive
-(`docs/work-management.md` § "Before archiving").
+Nothing. The owner accepted it on 2027-01-01.
 
 ## 1. Settle
 
@@ -17,5 +16,5 @@
 
 ## 3. Bring it to the owner
 
-- [ ] 3.1 Played in the app by pointer, keyboard and touch
-- [ ] 3.2 The owner has played it
+- [x] 3.1 Played in the app by pointer, keyboard and touch
+- [x] 3.2 The owner has played it
