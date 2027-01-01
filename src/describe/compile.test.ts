@@ -54,7 +54,8 @@ const sources = new Map(
  * what a change to the compiler did to them. These three do: a planning game,
  * a game that states its own techniques, and one that places a library's.
  * After a compiler change, `npx vitest run src/describe/compile.test.ts -u`
- * writes them again, and the diff is the change's effect.
+ * writes them again, and the diff is the change's effect. The line each comment
+ * cites is left out, or a line added to a game's help would change its sample.
  */
 const SAMPLES = [
   "src/games/flip/flip.description.yaml",
@@ -70,10 +71,20 @@ describe("compiled descriptions", () => {
   for (const source of SAMPLES)
     it(`${source} compiles as its committed sample reads`, async () => {
       const name = compiledPath(source).split("/").at(-1);
-      await expect(compileSource(source, sources)).toMatchFileSnapshot(
-        `./__snapshots__/${name}.txt`,
-      );
+      const code = compileSource(source, sources).replace(/(\.yaml):\d+/g, "$1");
+      await expect(code).toMatchFileSnapshot(`./__snapshots__/${name}.txt`);
     });
+
+  it("cites the line of the description a formula is on", () => {
+    const [flip] = SAMPLES;
+    const formula = "c in cells where |flips(c)| > 0";
+    const cited = compileSource(flip, sources)
+      .split("\n")
+      .find((l) => l.includes(formula))
+      ?.match(/\.yaml:(\d+) /)?.[1];
+    const text = Object.entries(texts).find(([p]) => fromRoot(p) === flip)?.[1];
+    expect(text?.split("\n")[Number(cited) - 1]).toContain(formula);
+  });
 
   it("compiles only techniques checked sound as they read now", () => {
     // Run `npx vitest run -c research/technique-check/vitest.config.ts
