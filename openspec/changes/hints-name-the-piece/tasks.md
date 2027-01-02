@@ -1,7 +1,7 @@
 ## Next
 
-3.2: a cold reader's answers on `npm run hint-read -- pentominoes`, then the owner's
-word on the Z they sent before this is archived.
+All is built. Archive on the owner's word that the Z they sent (2027-01-02) is now
+what they meant; until then the change stays open.
 
 ## 1. The step
 
@@ -23,4 +23,4 @@ word on the Z they sent before this is archived.
 ## 3. Verification
 
 - [x] 3.1 No hint useless or stuck on boards with letters and crosses of the player's own, on every preset
-- [ ] 3.2 `npm run hint-read -- pentominoes`, and the board played in the browser by its hints
+- [x] 3.2 `npm run hint-read -- pentominoes`, and the board played in the browser by its hints
