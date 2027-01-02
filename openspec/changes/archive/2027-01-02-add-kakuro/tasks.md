@@ -1,7 +1,6 @@
 ## Next
 
-Built, and played in Chrome by pointer, keyboard and touch. It waits on the owner
-playing it (3.2): do not archive it before they accept it.
+Nothing. The owner accepted it on 2027-01-02.
 
 ## 1. Settle
 
@@ -18,4 +17,4 @@ playing it (3.2): do not archive it before they accept it.
 ## 3. Bring it to the owner
 
 - [x] 3.1 Played in the app by pointer, keyboard and touch
-- [ ] 3.2 The owner has played it
+- [x] 3.2 The owner has played it
