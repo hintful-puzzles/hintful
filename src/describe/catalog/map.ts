@@ -11,7 +11,8 @@ import type { CatalogMap, MapSpot } from "../../engine/contract/catalog-map.ts";
 import { LABELS, UNLABELED } from "./labels.ts";
 import { centerOf, divide, type Point, type Polygon } from "./power-diagram.ts";
 
-/** A card, and what the games under it name for the engine to run. */
+/** A card, with what the games under it name for the engine to run
+ * (`../capabilities.ts`) and what their rules ask of a player (`traits.ts`). */
 export interface MappedCard {
   readonly id: string;
   readonly family: PuzzleFamily;

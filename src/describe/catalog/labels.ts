@@ -1,10 +1,13 @@
 /**
- * What the home screen's map calls each capability that games share, in a
- * player's words. One that a single card has yet is not drawn, and needs no
+ * What the home screen's map calls each capability (`../capabilities.ts`) and
+ * each trait of the rules (`traits.ts`) that games share, in a player's words. One that a single card has yet is not drawn, and needs no
  * label until a second game takes it up: `npm run describe` then names it, and
  * it is given a label here or listed in {@link UNLABELED}.
  */
 export const LABELS: Readonly<Record<string, string>> = {
+  "clue: counts a line": "Counts for a whole line",
+  "clue: counts around": "Clues that count around them",
+  "clue: looks along": "Clues that look along a line",
   "deal.divide": "A board cut into parts",
   "deal.grow": "Regions grown round the answer",
   "deal.pile": "A pile, over and under",
@@ -14,7 +17,11 @@ export const LABELS: Readonly<Record<string, string>> = {
   "deal.sample.walls": "Walls cut the board up",
   "deal.symmetric": "Symmetric clues",
   "deal.tubes": "Tubes to pour between",
+  "finish: cleared": "Clear the board",
   "freedom: permute": "Moves that are always legal",
+  lose: "One slip loses the board",
+  "marks: candidates": "Pencil marks",
+  "move: a way": "Pick a piece and a way to go",
   "paint: disc": "Discs",
   "paint: domino": "Pieces that join up",
   "paint: sea": "Out at sea",
@@ -31,19 +38,27 @@ export const LABELS: Readonly<Record<string, string>> = {
   "play.gestures: carry": "Carry a piece",
   "play.gestures: line": "Slide a whole line",
   "play.gestures: tap": "Tap to move",
-  "play.given": "Pieces already placed",
+  "play.given": "Squares you can't fill",
   "play.highlights": "Highlights to switch on",
-  "play.hintNotes": "Pencil notes",
   "play.lines": "Lines through squares",
   "play.links": "Arrows to a clue",
   "play.losses": "Boards lost, counted",
   "play.select": "Fill many at once",
-  "play.signs": "Sums and products",
+  "play.signs": "Clues with + − × ÷",
   "play.squares": "Marks beside the line",
   "play.straight": "Drags along a line",
   "play.toPlace": "Pieces left to place",
   "play.trace": "Draw from square to square",
   "play.waits": "This waits on that",
+  "rule: chain": "Follow the arrows",
+  "rule: connected": "All joined together",
+  "rule: known sizes": "Pieces of a known size",
+  "rule: neighbors differ": "Neighbors must differ",
+  "rule: no 2x2": "No 2×2 block",
+  "rule: no repeats": "No repeats in a group",
+  "rule: no three": "Never three in a row",
+  "rule: no touching": "These can't touch",
+  "rule: sums": "Numbers that add up",
   "space.cells": "Boards with no grid",
   "space.grid.outline": "Boards that aren't square",
   "space.regions": "Regions given",
@@ -100,6 +115,7 @@ export const UNLABELED: ReadonlySet<string> = new Set([
   "play.erase",
   "play.gestures",
   "play.hintMarks",
+  "play.hintNotes",
   "play.labels",
   "play.left",
   "play.noMistakes",

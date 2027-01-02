@@ -8,6 +8,7 @@ import type { CatalogRuleset } from "../engine/contract/catalog.ts";
 import { capabilities } from "./capabilities.ts";
 import { familyOf } from "./catalog/family.ts";
 import { layMap, type MappedCard } from "./catalog/map.ts";
+import { traits } from "./catalog/traits.ts";
 import { compileGame, compileLibrary } from "./compile.ts";
 import { compilePlanning } from "./compile-position.ts";
 import {
@@ -208,7 +209,7 @@ export function mappedCards(
       capabilities: new Set(
         born
           .filter(({ card }) => card === id)
-          .flatMap((g) => [...capabilities({ ...g.file })]),
+          .flatMap((g) => [...capabilities({ ...g.file }), ...traits(g.file)]),
       ),
     }));
 }

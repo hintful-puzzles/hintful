@@ -1,9 +1,14 @@
 // @vitest-environment happy-dom
 /** The home screen's map: every puzzle a link, dimmed where the controls leave
- * it out or a pressed cell does. */
+ * it out or what is pressed does. */
 import { beforeEach, describe, expect, it } from "vitest";
 import { catalogMap } from "../generated/catalog-map.ts";
-import { cardIds, familyLabel, puzzlesInFamily } from "../puzzle/main/catalog.ts";
+import {
+  cardData,
+  cardIds,
+  familyLabel,
+  puzzlesInFamily,
+} from "../puzzle/main/catalog.ts";
 import { CatalogMapView } from "./catalog-map.ts";
 
 let map: CatalogMapView;
@@ -46,11 +51,60 @@ describe("the map of the puzzles", () => {
     await map.updateComplete;
     expect(lit()).toEqual([...shared.users].sort());
     expect(map.shadowRoot?.querySelector("[part=caption]")?.textContent).toContain(
-      `${shared.label}: `,
+      `${shared.label}:`,
     );
     cell?.dispatchEvent(new MouseEvent("click"));
     await map.updateComplete;
     expect(lit().length).toBe(cardIds.length);
+  });
+
+  it("shows what a pressed puzzle shares, and opens it pressed again", async () => {
+    const [shared] = catalogMap.countries.flatMap((c) => c.shared);
+    const [puzzleId] = shared.users;
+    const has = catalogMap.countries
+      .flatMap((c) => c.shared)
+      .filter((s) => s.users.includes(puzzleId))
+      .map((s) => s.label);
+    const card = all(`a[data-puzzle=${puzzleId}]`)[0];
+    const click = () => new MouseEvent("click", { cancelable: true, bubbles: true });
+    expect(card.dispatchEvent(click())).toBe(false);
+    await map.updateComplete;
+    expect(lit()).toEqual([puzzleId]);
+    const pale = all(".shared:not(.dimmed)").map((g) => g.getAttribute("aria-label"));
+    expect(pale.sort()).toEqual([...has].sort());
+    expect(all("[part=open]")[0].getAttribute("href")).toBe(card.getAttribute("href"));
+    let prevented = true;
+    window.addEventListener(
+      "click",
+      (e) => {
+        prevented = e.defaultPrevented;
+        e.preventDefault();
+      },
+      { once: true },
+    );
+    card.dispatchEvent(
+      new MouseEvent("click", { cancelable: true, bubbles: true, composed: true }),
+    );
+    expect(prevented).toBe(false);
+  });
+
+  it("goes from a puzzle to what it shares and on to another", async () => {
+    const [shared] = catalogMap.countries.flatMap((c) => c.shared);
+    const step = async (name: string) => {
+      const button = all("[part=step]").find((b) => b.textContent?.trim() === name);
+      button?.dispatchEvent(new MouseEvent("click"));
+      await map.updateComplete;
+    };
+    all(`a[data-puzzle=${shared.users[0]}]`)[0].dispatchEvent(
+      new MouseEvent("click", { cancelable: true }),
+    );
+    await map.updateComplete;
+    await step(shared.label);
+    expect(lit()).toEqual([...shared.users].sort());
+    const other = shared.users[1];
+    await step(cardData(other)?.name ?? "");
+    expect(lit()).toEqual([other]);
+    expect(window.history.state).toEqual({ mapPressed: other });
   });
 
   it("names each country, and none of the names is a button", () => {

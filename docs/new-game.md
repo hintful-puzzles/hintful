@@ -185,6 +185,9 @@ game by its id: Loopy is Slitherlink.
 second game, `npm run describe` names the capability: give it a player's word
 in [`labels.ts`](../src/describe/catalog/labels.ts), or list it there as one
 the map leaves out. A test holds this. Then look at the map in the app.
+Its rules join it to other games too
+([`traits.ts`](../src/describe/catalog/traits.ts)): press it on the map, and where
+a game that plays alike is not among what lights up, look for the trait missing.
 
 A board is one of two kinds: a **fill board** (`engine/fill/`), whose player
 sets cells, edges or links toward one answer, and a **planning board**

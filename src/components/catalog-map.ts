@@ -5,13 +5,16 @@
  *
  * It is another view of the home screen's list and obeys its filters: a
  * puzzle they leave out is dimmed in its place, never moved, so a player learns
- * where things are. A puzzle's cell is a link to it, and a pale cell shows which
- * puzzles have what it names.
+ * where things are. Pressing a puzzle shows what it shares, and pressing a pale
+ * cell which puzzles have what it names, so a player goes from one puzzle to
+ * others like it. A puzzle opens from the line above, or pressed again; its cell
+ * is a link still, for a new tab.
  *
  * Where there is no room to read it whole, it opens as the countries and their
  * names alone, and pressing one shows the map with that country as wide as the
  * window. Which one is kept in the history entry, so Back shows the whole again
- * and coming back from a puzzle shows the country it was opened from.
+ * and coming back from a puzzle shows the country it was opened from. What is
+ * pressed is kept there too, for coming back to it.
  */
 import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing, svg } from "lit";
@@ -35,10 +38,35 @@ const MARGIN = 0.03;
 /** The history entry's key for the country shown. */
 const SHOWN = "mapCountry";
 
+/** The history entry's key for what is pressed: a puzzle's id, or a pale
+ * cell's label. */
+const PRESSED = "mapPressed";
+
+const everyShared: readonly MapShared[] = catalogMap.countries.flatMap((c) => c.shared);
+
+/** What is pressed: a puzzle, or a pale cell. */
+type Pressed = { readonly puzzleId: string } | { readonly shared: MapShared };
+
+const countryOf = (puzzleId: string): MapCountry | null =>
+  catalogMap.countries.find((c) => c.cards.some(({ id }) => id === puzzleId)) ?? null;
+
+const sharedOf = (puzzleId: string): readonly MapShared[] =>
+  everyShared.filter((s) => s.users.includes(puzzleId));
+
+const nameOfCard = (puzzleId: string): string => cardData(puzzleId)?.name ?? puzzleId;
+
 const entryState = (): Record<string, unknown> => ({ ...window.history.state });
 
 const shownInHistory = (): MapCountry | null =>
   catalogMap.countries.find((c) => c.family === entryState()[SHOWN]) ?? null;
+
+const pressedInHistory = (): Pressed | null => {
+  const key = entryState()[PRESSED];
+  if (typeof key !== "string") return null;
+  const shared = everyShared.find(({ label }) => label === key);
+  if (shared !== undefined) return { shared };
+  return countryOf(key) === null ? null : { puzzleId: key };
+};
 
 /** `text` in lines of at most `most` letters, a longer word on its own. */
 function wrapped(text: string, most: number): string[] {
@@ -93,6 +121,7 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
   override connectedCallback() {
     super.connectedCallback();
     this.shown = shownInHistory();
+    this.pressed = pressedInHistory();
     this.measure();
     this.resized.observe(this);
     window.addEventListener("popstate", this.followHistory);
@@ -110,16 +139,20 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     const shown = shownInHistory();
     if (shown === this.shown) return;
     this.shown = shown;
-    this.shared = null;
+    this.pressed = pressedInHistory();
   };
 
   private show(country: MapCountry) {
-    window.history.pushState({ ...entryState(), [SHOWN]: country.family }, "");
+    const { [PRESSED]: _, ...entry } = entryState();
+    window.history.pushState({ ...entry, [SHOWN]: country.family }, "");
+    this.pressed = null;
     this.shown = country;
   }
 
   /** Scrolls to the country just shown, and grows it from where it was. */
   protected override updated(changed: Map<PropertyKey, unknown>) {
+    if (changed.has("pressed"))
+      this.renderRoot.querySelector("[part=caption]")?.scrollTo({ left: 0 });
     if (!changed.has("shown") && !changed.has("narrow")) return;
     if (!this.narrow || this.shown === null) return;
     const { x, y, width } = this.shown.box;
@@ -152,15 +185,63 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     return (this.clientWidth * catalogMap.width) / (box.width * (1 + 2 * MARGIN));
   }
 
-  /** The pale cell that is pressed, if any. */
   @state()
-  private shared: MapShared | null = null;
+  private pressed: Pressed | null = null;
+
+  /** Presses `pressed`, or lets go. Where one country is shown, it is the one
+   * of a puzzle pressed by its name above the map. */
+  private press(pressed: Pressed | null) {
+    const entry = entryState();
+    delete entry[PRESSED];
+    if (pressed !== null)
+      entry[PRESSED] = "shared" in pressed ? pressed.shared.label : pressed.puzzleId;
+    if (this.shown !== null && pressed !== null && "puzzleId" in pressed) {
+      this.shown = countryOf(pressed.puzzleId) ?? this.shown;
+      entry[SHOWN] = this.shown.family;
+    }
+    window.history.replaceState(entry, "");
+    this.pressed = pressed;
+  }
+
+  private isPressed(puzzleId: string): boolean {
+    return (
+      this.pressed !== null &&
+      "puzzleId" in this.pressed &&
+      this.pressed.puzzleId === puzzleId
+    );
+  }
 
   private isLit(puzzleId: string): boolean {
+    if (!this.listed.includes(puzzleId)) return this.isPressed(puzzleId);
+    if (this.pressed === null) return true;
+    return "shared" in this.pressed
+      ? this.pressed.shared.users.includes(puzzleId)
+      : this.isPressed(puzzleId);
+  }
+
+  /** Whether a pale cell keeps its color: a puzzle pressed dims what it has
+   * not. */
+  private isSharedLit(shared: MapShared): boolean {
     return (
-      this.listed.includes(puzzleId) &&
-      (this.shared === null || this.shared.users.includes(puzzleId))
+      this.pressed === null ||
+      ("shared" in this.pressed
+        ? this.pressed.shared === shared
+        : shared.users.includes(this.pressed.puzzleId))
     );
+  }
+
+  /** The outlines drawn over the map: what is pressed, and what a puzzle
+   * pressed has. */
+  private get outlined(): readonly { readonly path: string; readonly part: string }[] {
+    if (this.pressed === null) return [];
+    if ("shared" in this.pressed)
+      return [{ path: this.pressed.shared.path, part: "pressed" }];
+    const { puzzleId } = this.pressed;
+    const at = countryOf(puzzleId)?.cards.find(({ id }) => id === puzzleId);
+    return [
+      ...sharedOf(puzzleId).map(({ path }) => ({ path, part: "has" })),
+      ...(at ? [{ path: at.path, part: "pressed" }] : []),
+    ];
   }
 
   protected override render() {
@@ -175,7 +256,7 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
             Whole map
           </button>`
         }
-        <p part="caption" aria-live="polite">${this.caption}</p>
+        <div part="caption" aria-live="polite">${this.renderCaption()}</div>
       </div>
       <div part="scroller">
         <div part="top"></div>
@@ -185,20 +266,46 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
         >
           ${countries.map((c) => (whole ? this.renderWhole(c) : this.renderCountry(c)))}
           ${countries.map((c) => svg`<path class="border" d=${c.path}></path>`)}
-          ${!whole && this.shared && svg`<path class="pressed" d=${this.shared.path}></path>`}
+          ${
+            !whole &&
+            this.outlined.map(
+              ({ path, part }) => svg`<path class=${part} d=${path}></path>`,
+            )
+          }
         </svg>
       </div>
     `;
   }
 
-  private get caption(): string {
+  private renderCaption() {
     if (this.narrow && this.shown === null)
       return "Press a kind of puzzle to see its puzzles.";
-    if (this.shared === null)
-      return "Each color is a kind of puzzle. The pale cells are what puzzles have in common: press one to see which.";
-    const names = this.shared.users.map((id) => cardData(id)?.name ?? id);
-    return `${this.shared.label}: ${new Intl.ListFormat("en").format(names)}.`;
+    if (this.pressed === null)
+      return "Each color is a kind of puzzle. Press a puzzle to see what it shares with others, or a pale cell to see which puzzles share it.";
+    if ("shared" in this.pressed) {
+      const { label, users } = this.pressed.shared;
+      return html`<strong>${label}:</strong>
+        ${users
+          .map((puzzleId) => ({ name: nameOfCard(puzzleId), puzzleId }))
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map(({ name, puzzleId }) => this.renderStep(name, { puzzleId }))}`;
+    }
+    const { puzzleId } = this.pressed;
+    const has = sharedOf(puzzleId);
+    return html`<a part="open" href=${this.hrefOf(puzzleId)}>Open ${nameOfCard(puzzleId)}</a>
+      ${has.length === 0 ? "Nothing here is quite like it." : "Shares:"}
+      ${has.map((shared) => this.renderStep(shared.label, { shared }))}`;
   }
+
+  /** A name above the map, which presses what it names. */
+  private renderStep(name: string, to: Pressed) {
+    return html`<button part="step" type="button" @click=${() => this.press(to)}>
+      ${name}
+    </button>`;
+  }
+
+  private readonly hrefOf = (puzzleId: string): string =>
+    puzzlePageUrl({ puzzleId: openedFrom(puzzleId) }).toString();
 
   private renderCountry(country: MapCountry) {
     return svg`<g class="country" style="--family: var(--app-family-${country.family})">
@@ -241,13 +348,14 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
   }
 
   private renderShared(shared: MapShared) {
-    const pressed = this.shared === shared;
-    const press = () => {
-      this.shared = pressed ? null : shared;
-    };
+    const pressed =
+      this.pressed !== null &&
+      "shared" in this.pressed &&
+      this.pressed.shared === shared;
+    const press = () => this.press(pressed ? null : { shared });
     const most = Math.max(8, Math.min(14, Math.floor(shared.room / 8.6)));
     return svg`<g
-        class="cell shared" role="button" tabindex="0" aria-label=${shared.label}
+        class="cell shared ${this.isSharedLit(shared) ? "" : "dimmed"}" role="button" tabindex="0" aria-label=${shared.label}
         aria-pressed=${String(pressed)}
         @click=${press} @keydown=${pressing(press)}
       >
@@ -263,10 +371,18 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     const lines = wrapped(card.name, Math.min(13, Math.floor(at.room / 10)));
     const top = at.y - 40 - (lines.length - 1) * 9;
     const left = at.x - ICON / 2;
+    // Its first press chooses it, and the next goes where the link does.
+    const press = (event: MouseEvent) => {
+      if (this.isPressed(puzzleId) || event.ctrlKey || event.metaKey || event.shiftKey)
+        return;
+      event.preventDefault();
+      this.press({ puzzleId });
+    };
     return svg`<a
+        @click=${press}
         class="cell card ${this.isLit(puzzleId) ? "" : "dimmed"}"
         data-puzzle=${puzzleId}
-        href=${puzzlePageUrl({ puzzleId: openedFrom(puzzleId) }).toString()}
+        href=${this.hrefOf(puzzleId)}
       >
       <title>${card.objective}</title>
       <path d=${at.path}></path>
@@ -302,7 +418,7 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
       gap: var(--wa-space-s);
       margin-block-end: var(--wa-space-s);
       /* What the caption says changes, and the map below it must not move. */
-      min-height: 2lh;
+      min-height: 5.5rem;
     }
 
     /* Stays in reach under the page's own header, since it holds the way out. */
@@ -312,12 +428,49 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
       z-index: 1;
       padding-block: var(--wa-space-2xs);
       background: var(--app-color-ground);
+      min-height: 3.5rem;
+    }
+
+    /* One row, moved sideways, so that however much is shared the map keeps its
+     * room and its place. */
+    [part~="close-up"] [part="caption"]:has([part="step"]) {
+      display: flex;
+      align-items: center;
+      gap: var(--wa-space-2xs);
+      min-width: 0;
+      overflow-x: auto;
+      white-space: nowrap;
+
+      [part="step"] {
+        flex: none;
+        min-height: 2.75rem;
+        margin: 0;
+      }
     }
 
     [part="caption"] {
       margin: 0;
       color: var(--app-color-text-quiet);
       font-size: var(--app-font-size-support);
+    }
+
+    [part="step"] {
+      margin: 0 var(--wa-space-2xs) var(--wa-space-2xs) 0;
+      min-height: 2rem;
+      padding-inline: 0.7em;
+      border: 1px solid var(--app-color-text-quiet);
+      border-radius: var(--wa-border-radius-pill);
+      background: none;
+      color: var(--app-color-text);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    [part="open"] {
+      display: inline-block;
+      margin-inline-end: var(--wa-space-s);
+      color: var(--app-color-link);
+      font-weight: var(--wa-font-weight-bold);
     }
 
     [part="back"] {
@@ -420,12 +573,20 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
       opacity: 0.22;
     }
 
-    /* Drawn last, or the neighbors drawn after it would cover its edge. */
-    .pressed {
+    /* Drawn last, or the neighbors drawn after them would cover their edges. */
+    .pressed,
+    .has {
       fill: none;
       stroke: var(--app-color-link);
-      stroke-width: 6;
       pointer-events: none;
+    }
+
+    .pressed {
+      stroke-width: 7;
+    }
+
+    .has {
+      stroke-width: 3;
     }
 
     .cell:focus-visible > path:first-of-type {

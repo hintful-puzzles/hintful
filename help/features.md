@@ -8,8 +8,10 @@ checkpoints, and playing by touch, mouse or keyboard on any size of screen.
 
 The home screen shows every puzzle as a **Map** or as a **List**; the buttons
 beside the search box choose, and your choice is kept. On the map each color is
-a kind of puzzle. The pale cells are what puzzles have in common: press one to
-see which puzzles have it, wherever they are, and press it again to let go. On a
+a kind of puzzle, and the pale cells are what puzzles have in common. Press a
+puzzle to see everything it shares with others, then press one of those to see
+which puzzles have it, wherever they are. To play a puzzle, press it again, or
+press **Open** above the map. Press a pale cell again to let go. On a
 narrow screen the map opens with the kinds alone: press one to see its puzzles
 up close, move sideways to its neighbors, and press *Whole map*, or go back, to
 see all the kinds again.
