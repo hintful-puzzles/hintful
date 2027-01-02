@@ -16,8 +16,10 @@ new puzzles by what they like in one they know.
 - The map also shows what games' rules have in common: numbers that add up, no
   repeats, pencil marks, everything joined and others, read off each description.
 - Pressing a puzzle on the map chooses it and lights what it shares. Pressing it
-  again, or **Open** above the map, opens it. One press used to open it.
+  again opens it, and its cell turns into a Play button to say so. One press used
+  to open it.
 - What is pressed is named above the map, each name a button for the next step.
+- A puzzle is placed near what it shares in other families too.
 - "Pencil notes" goes: it named a hint setting, not the games with pencil marks.
 - Kakuro and Calcudoku keep their families: a Kakuro row may repeat a digit, so
   it is no Latin square.

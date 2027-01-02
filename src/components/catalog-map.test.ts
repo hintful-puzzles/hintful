@@ -88,6 +88,45 @@ describe("the map of the puzzles", () => {
     expect(prevented).toBe(false);
   });
 
+  it("turns a pressed puzzle into its Play button", async () => {
+    const [puzzleId] = cardIds;
+    const name = cardData(puzzleId)?.name ?? "";
+    expect(all(".play")).toEqual([]);
+    all(`a[data-puzzle=${puzzleId}]`)[0].dispatchEvent(
+      new MouseEvent("click", { cancelable: true }),
+    );
+    await map.updateComplete;
+    expect(all(".play > text").map((t) => t.textContent)).toEqual(["Play"]);
+    expect(all("a[aria-current]").map((a) => a.getAttribute("aria-label"))).toEqual([
+      `Play ${name}`,
+    ]);
+    expect(all("[part=open]")[0].textContent).toBe(`Play ${name}`);
+  });
+
+  it.each([
+    ["Show all", () => all("[part=let-go]")[0], () => new MouseEvent("click")],
+    [
+      "Escape",
+      () => all("a[aria-current]")[0],
+      () => new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    ],
+    [
+      "a press on a country's name",
+      () => all(".title path")[0],
+      () => new MouseEvent("click", { bubbles: true }),
+    ],
+  ])("lets go by %s", async (_, on, event) => {
+    all(`a[data-puzzle=${cardIds[0]}]`)[0].dispatchEvent(
+      new MouseEvent("click", { cancelable: true }),
+    );
+    await map.updateComplete;
+    expect(lit().length).toBe(1);
+    on().dispatchEvent(event());
+    await map.updateComplete;
+    expect(lit().length).toBe(cardIds.length);
+    expect(window.history.state).toEqual({});
+  });
+
   it("goes from a puzzle to what it shares and on to another", async () => {
     const [shared] = catalogMap.countries.flatMap((c) => c.shared);
     const step = async (name: string) => {

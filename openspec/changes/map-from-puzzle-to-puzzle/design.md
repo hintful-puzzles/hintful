@@ -13,10 +13,21 @@ game has its traits by being described and none can disagree with its rules.
 ## Opening a puzzle
 
 The cell stays a link, so a new tab, a long press and the address still work;
-its first press chooses. The second press, and **Open**, go where it links.
+its first press chooses. The chosen cell is drawn as a Play button, since that is
+where the player is looking and will press next. A card beside the cell would
+cover what has just lit up, and a button above the map can be scrolled away.
 
 ## What is pressed is in the history entry
 
 Coming back from a puzzle shows the map as it was left, so a player can go on
 from there. Pressing replaces the entry and adds none: Back leaves the map, as
 before.
+
+## Near what is shared, across a border too
+
+The cells of a country trade places to shorten the distance from each puzzle to
+what it shares. Only what stood in the same country counted, so nothing drew
+Kakuro toward Calcudoku's side. Each country is now laid out twice, the second
+time against where the others' cells stand. Over the 276 links (2027-01-02) the
+mean length fell from 293 to 251 units, and that of the 73 across a border from
+648 to 420. More rounds changed nothing.

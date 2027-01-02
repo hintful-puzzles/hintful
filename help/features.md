@@ -10,8 +10,9 @@ The home screen shows every puzzle as a **Map** or as a **List**; the buttons
 beside the search box choose, and your choice is kept. On the map each color is
 a kind of puzzle, and the pale cells are what puzzles have in common. Press a
 puzzle to see everything it shares with others, then press one of those to see
-which puzzles have it, wherever they are. To play a puzzle, press it again, or
-press **Open** above the map. Press a pale cell again to let go. On a
+which puzzles have it, wherever they are. A puzzle you press turns into a
+**Play** button, or **Resume** if you have a game of it going: press it again to
+start. **Show all** above the map lets go, as does Escape. On a
 narrow screen the map opens with the kinds alone: press one to see its puzzles
 up close, move sideways to its neighbors, and press *Whole map*, or go back, to
 see all the kinds again.

@@ -7,8 +7,9 @@
  * puzzle they leave out is dimmed in its place, never moved, so a player learns
  * where things are. Pressing a puzzle shows what it shares, and pressing a pale
  * cell which puzzles have what it names, so a player goes from one puzzle to
- * others like it. A puzzle opens from the line above, or pressed again; its cell
- * is a link still, for a new tab.
+ * others like it. The cell of the puzzle pressed turns into its Play button, so a
+ * second press plays it, as the line above the map does; it is a link still, for
+ * a new tab.
  *
  * Where there is no room to read it whole, it opens as the countries and their
  * names alone, and pressing one shows the map with that country as wide as the
@@ -54,6 +55,10 @@ const sharedOf = (puzzleId: string): readonly MapShared[] =>
   everyShared.filter((s) => s.users.includes(puzzleId));
 
 const nameOfCard = (puzzleId: string): string => cardData(puzzleId)?.name ?? puzzleId;
+
+/** What playing a puzzle is called: one with a game begun is gone back to. */
+const playWord = (puzzleId: string): string =>
+  isCardInProgress(puzzleId) ? "Resume" : "Play";
 
 const entryState = (): Record<string, unknown> => ({ ...window.history.state });
 
@@ -107,6 +112,10 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
   @state()
   private shown: MapCountry | null = null;
 
+  /** How wide the map's room is, in pixels. */
+  @state()
+  private room = 0;
+
   @query("[part=scroller]")
   private scroller!: HTMLElement;
 
@@ -115,7 +124,8 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
   });
 
   private measure() {
-    this.narrow = this.clientWidth > 0 && this.clientWidth < READABLE;
+    this.room = this.clientWidth;
+    this.narrow = this.room > 0 && this.room < READABLE;
   }
 
   override connectedCallback() {
@@ -203,6 +213,38 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     this.pressed = pressed;
   }
 
+  /** Presses what the line above the map names, or lets go, and moves the focus
+   * to the cell it was about, since the button pressed is gone from there. */
+  private async pressFromLine(pressed: Pressed | null) {
+    const about = pressed ?? this.pressed;
+    this.press(pressed);
+    await this.updateComplete;
+    if (about === null) return;
+    const cell =
+      "shared" in about
+        ? [...this.renderRoot.querySelectorAll<SVGElement>(".shared")].find(
+            (g) => g.getAttribute("aria-label") === about.shared.label,
+          )
+        : this.renderRoot.querySelector<SVGElement>(
+            `[data-puzzle="${about.puzzleId}"]`,
+          );
+    cell?.focus({ preventScroll: true });
+  }
+
+  /** Escape lets go of what is pressed. */
+  private readonly onKeydown = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || this.pressed === null) return;
+    event.preventDefault();
+    void this.pressFromLine(null);
+  };
+
+  /** So does a press on the map where there is nothing to press. */
+  private readonly onPressed = (event: Event) => {
+    const on = event.target;
+    if (this.pressed !== null && on instanceof Element && on.closest(".cell") === null)
+      this.press(null);
+  };
+
   private isPressed(puzzleId: string): boolean {
     return (
       this.pressed !== null &&
@@ -230,35 +272,71 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     );
   }
 
-  /** The outlines drawn over the map: what is pressed, and what a puzzle
+  /** The outlines drawn over the map: a pale cell pressed, or what a puzzle
    * pressed has. */
   private get outlined(): readonly { readonly path: string; readonly part: string }[] {
     if (this.pressed === null) return [];
     if ("shared" in this.pressed)
       return [{ path: this.pressed.shared.path, part: "pressed" }];
-    const { puzzleId } = this.pressed;
+    return sharedOf(this.pressed.puzzleId).map(({ path }) => ({ path, part: "has" }));
+  }
+
+  /** The Play button the cell of a puzzle pressed turns into. It is drawn over
+   * the countries' borders, and the link under it is what is pressed. */
+  private renderPlay(puzzleId: string) {
     const at = countryOf(puzzleId)?.cards.find(({ id }) => id === puzzleId);
-    return [
-      ...sharedOf(puzzleId).map(({ path }) => ({ path, part: "has" })),
-      ...(at ? [{ path: at.path, part: "pressed" }] : []),
-    ];
+    if (at === undefined) return nothing;
+    const { lines, top } = this.nameIn(at, nameOfCard(puzzleId));
+    const shown = this.narrow && this.shown ? this.closeUpWidth(this.shown) : this.room;
+    // Pixels to a unit of the map, for words that are read however small it is.
+    const scale = shown > 0 ? shown / catalogMap.width : 1;
+    const longest = Math.max(...lines.map((line) => line.length));
+    const word = Math.max(24, 13 / scale);
+    const name = Math.min(Math.max(18, 12 / scale), at.room / (longest * 0.56));
+    return svg`<g class="play" aria-hidden="true">
+      <path d=${at.path}></path>
+      <path class="triangle" d="M${at.x - 13} ${top - 4}l30 17l-30 17z"></path>
+      <text x=${at.x} y=${top + 56} style="font-size: ${word}px">${playWord(puzzleId)}</text>
+      <g class="name" style="font-size: ${name}px">
+        ${written(lines, at.x, top + 58 + name, name * 1.05)}
+      </g>
+    </g>`;
   }
 
   protected override render() {
     const { width, height, countries } = catalogMap;
     const whole = this.narrow && this.shown === null;
     const closeUp = this.narrow ? this.shown : null;
+    const play =
+      !whole && this.pressed !== null && "puzzleId" in this.pressed
+        ? this.pressed.puzzleId
+        : null;
     return html`
-      <div part=${closeUp ? "bar close-up" : "bar"}>
+      <div part=${closeUp ? "bar close-up" : "bar"} @keydown=${this.onKeydown}>
         ${
           closeUp &&
           html`<button part="back" type="button" @click=${() => window.history.back()}>
             Whole map
           </button>`
         }
+        ${
+          play !== null &&
+          html`<a
+            part="open" href=${this.hrefOf(play)}
+            aria-label="${playWord(play)} ${nameOfCard(play)}"
+          >${playWord(play)}${closeUp ? "" : ` ${nameOfCard(play)}`}</a>`
+        }
         <div part="caption" aria-live="polite">${this.renderCaption()}</div>
+        ${
+          !whole &&
+          this.pressed !== null &&
+          html`<button
+            part="let-go" type="button" aria-label="Show all puzzles"
+            @click=${() => this.pressFromLine(null)}
+          >${closeUp ? "✕" : "Show all"}</button>`
+        }
       </div>
-      <div part="scroller">
+      <div part="scroller" @keydown=${this.onKeydown} @click=${this.onPressed}>
         <div part="top"></div>
         <svg
             viewBox="0 0 ${width} ${height}" role="group" aria-label="Map of the puzzles"
@@ -272,6 +350,7 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
               ({ path, part }) => svg`<path class=${part} d=${path}></path>`,
             )
           }
+          ${play !== null && this.renderPlay(play)}
         </svg>
       </div>
     `;
@@ -281,7 +360,7 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     if (this.narrow && this.shown === null)
       return "Press a kind of puzzle to see its puzzles.";
     if (this.pressed === null)
-      return "Each color is a kind of puzzle. Press a puzzle to see what it shares with others, or a pale cell to see which puzzles share it.";
+      return "Press a puzzle to see what it shares with others, and again to play it. Press a pale cell to see which puzzles share it.";
     if ("shared" in this.pressed) {
       const { label, users } = this.pressed.shared;
       return html`<strong>${label}:</strong>
@@ -292,14 +371,16 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     }
     const { puzzleId } = this.pressed;
     const has = sharedOf(puzzleId);
-    return html`<a part="open" href=${this.hrefOf(puzzleId)}>Open ${nameOfCard(puzzleId)}</a>
+    return html`<span part="said">
+        ${nameOfCard(puzzleId)} chosen. Press again to ${playWord(puzzleId).toLowerCase()}.
+      </span>
       ${has.length === 0 ? "Nothing here is quite like it." : "Shares:"}
       ${has.map((shared) => this.renderStep(shared.label, { shared }))}`;
   }
 
   /** A name above the map, which presses what it names. */
   private renderStep(name: string, to: Pressed) {
-    return html`<button part="step" type="button" @click=${() => this.press(to)}>
+    return html`<button part="step" type="button" @click=${() => this.pressFromLine(to)}>
       ${name}
     </button>`;
   }
@@ -340,7 +421,7 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
   }
 
   private renderTitle({ family, title }: MapCountry) {
-    const most = Math.max(8, Math.floor(title.room / 16));
+    const most = Math.max(8, Math.floor(title.room / 18));
     return svg`<g class="title">
       <path d=${title.path}></path>
       ${centered(wrapped(familyLabel(family), most), title, 30)}
@@ -364,17 +445,22 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     </g>`;
   }
 
+  /** A puzzle's name in lines, as many letters to one as its cell has room for
+   * at their usual width, and the top of the picture over them. */
+  private nameIn(at: MapSpot, name: string) {
+    const lines = wrapped(name, Math.min(13, Math.floor(at.room / 10)));
+    return { lines, top: at.y - 40 - (lines.length - 1) * 9 };
+  }
+
   private renderCard(puzzleId: string, at: MapSpot) {
     const card = cardData(puzzleId);
     if (card === null) return nothing;
-    // As many letters to a line as its cell has room for, at their usual width.
-    const lines = wrapped(card.name, Math.min(13, Math.floor(at.room / 10)));
-    const top = at.y - 40 - (lines.length - 1) * 9;
+    const { lines, top } = this.nameIn(at, card.name);
+    const pressed = this.isPressed(puzzleId);
     const left = at.x - ICON / 2;
     // Its first press chooses it, and the next goes where the link does.
     const press = (event: MouseEvent) => {
-      if (this.isPressed(puzzleId) || event.ctrlKey || event.metaKey || event.shiftKey)
-        return;
+      if (pressed || event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
       this.press({ puzzleId });
     };
@@ -382,6 +468,8 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
         @click=${press}
         class="cell card ${this.isLit(puzzleId) ? "" : "dimmed"}"
         data-puzzle=${puzzleId}
+        aria-current=${pressed ? "true" : nothing}
+        aria-label=${pressed ? `${playWord(puzzleId)} ${card.name}` : nothing}
         href=${this.hrefOf(puzzleId)}
       >
       <title>${card.objective}</title>
@@ -467,14 +555,35 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     }
 
     [part="open"] {
-      display: inline-block;
-      margin-inline-end: var(--wa-space-s);
-      color: var(--app-color-link);
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding-inline: var(--wa-space-m);
+      border-radius: var(--wa-border-radius-m);
+      background: var(--app-color-link);
+      color: var(--app-color-ground);
       font-weight: var(--wa-font-weight-bold);
+      text-decoration: none;
     }
 
-    [part="back"] {
+    /* Said to a screen reader alone. */
+    [part="said"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    [part="let-go"] {
+      margin-inline-start: auto;
+    }
+
+    [part="back"],
+    [part="let-go"] {
       flex: none;
+      min-width: 2.75rem;
       min-height: 2.75rem;
       padding-inline: var(--wa-space-m);
       border: 1px solid var(--app-color-link);
@@ -587,6 +696,41 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
 
     .has {
       stroke-width: 3;
+    }
+
+    .play {
+      pointer-events: none;
+      animation: play-in var(--wa-transition-fast) ease-out;
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+      path {
+        fill: var(--app-color-link);
+        stroke: var(--app-color-link);
+      }
+      .triangle {
+        fill: var(--app-color-ground);
+        stroke: none;
+      }
+      text {
+        fill: var(--app-color-ground);
+        font-weight: var(--wa-font-weight-bold);
+      }
+      .name text {
+        font-weight: var(--wa-font-weight-normal);
+      }
+    }
+
+    @keyframes play-in {
+      from {
+        opacity: 0;
+      }
+    }
+
+    /* The link is under its Play button, which shows the focus for it. */
+    svg:has(.card[aria-current]:focus-visible) .play > path:first-of-type {
+      stroke: var(--app-color-text);
+      stroke-width: 6;
     }
 
     .cell:focus-visible > path:first-of-type {

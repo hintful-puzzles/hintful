@@ -133,30 +133,60 @@ function sharedBy(cards: readonly MappedCard[]): Map<PuzzleFamily, Shared[]> {
   return out;
 }
 
-/** One country's cells: a card near the capabilities it has, and the title at
- * the top. */
-function layCountry(
-  area: Polygon,
-  family: PuzzleFamily,
-  cards: readonly MappedCard[],
-  shared: readonly Shared[],
-) {
-  const sites = [
-    { start: family, room: ROOM.title },
-    ...cards.map(({ id }) => ({ start: id, room: ROOM.card })),
-    ...shared.map(({ capability }) => ({ start: capability, room: ROOM.shared })),
-  ];
-  const joined = shared.flatMap(({ users }, i) =>
-    cards.flatMap((c, j) => (users.includes(c) ? [[1 + cards.length + i, 1 + j]] : [])),
-  );
+/** How often each country is laid out, the first as if alone. The next
+ * time draws it nearer what it is joined to across its borders. */
+const PASSES = 2;
+
+/** A country, and what is in it. */
+interface Country {
+  readonly family: PuzzleFamily;
+  readonly area: Polygon;
+  readonly cards: readonly MappedCard[];
+  readonly shared: readonly Shared[];
+}
+
+/** What stands in a country's cells, in their order: its title, its cards and
+ * what they share, each by a name no other cell of the map has. */
+const sitesOf = ({ family, cards, shared }: Country) => [
+  { name: family, room: ROOM.title },
+  ...cards.map(({ id }) => ({ name: id, room: ROOM.card })),
+  ...shared.map(({ capability }) => ({ name: capability, room: ROOM.shared })),
+];
+
+/** One country's cells: a card near what it shares and the title at the top.
+ * `laid` is where every cell of the map stood when last laid out, which is
+ * where this country's start from and where those across its borders are. */
+function cellsOf(
+  country: Country,
+  joins: readonly (readonly [string, string])[],
+  laid: ReadonlyMap<string, Point>,
+): Polygon[] {
+  const { area } = country;
+  const sites = sitesOf(country);
+  const own = new Map(sites.map(({ name }, i) => [name, i]));
+  const inside: (readonly [number, number])[] = [];
+  const across: (readonly [number, Point])[] = [];
+  for (const [a, b] of joins) {
+    const [i, j] = [own.get(a), own.get(b)];
+    if (i !== undefined && j !== undefined) inside.push([i, j]);
+    const [here, there] = [i ?? j, laid.get(i === undefined ? a : b)];
+    if ((i === undefined) !== (j === undefined) && here !== undefined && there)
+      across.push([here, there]);
+  }
   const top = { x: centerOf(area).x, y: Math.min(...area.map((p) => p.y)) };
-  const cells = divide(
+  return divide(
     area,
     sites.map((s) => s.room),
-    sites.map((s) => startOf(s.start, area)),
+    sites.map((s) => laid.get(s.name) ?? startOf(s.name, area)),
     (at) =>
-      joined.reduce((sum, [i, j]) => sum + far(at[i], at[j]), 3 * far(at[0], top)),
-  ).map((cell, i) =>
+      inside.reduce((sum, [i, j]) => sum + far(at[i], at[j]), 3 * far(at[0], top)) +
+      across.reduce((sum, [i, there]) => sum + far(at[i], there), 0),
+  );
+}
+
+function drawn(country: Country, cut: readonly Polygon[]) {
+  const { family, area, cards, shared } = country;
+  const cells = cut.map((cell, i) =>
     spotOf(cell, i > 0 && i <= cards.length ? SAID.card : SAID.shared),
   );
   return {
@@ -190,10 +220,29 @@ export function layMap(cards: readonly MappedCard[]): CatalogMap {
     families.map(({ id }) => PLACES[id]),
     null,
   );
+  const countries = families.map(({ id, cards, shared }, i) => ({
+    family: id,
+    area: areas[i],
+    cards,
+    shared,
+  }));
+  const joins = countries.flatMap((c) =>
+    c.shared.flatMap(({ capability, users }) =>
+      users.map(({ id }) => [capability, id] as const),
+    ),
+  );
+  const laid = new Map<string, Point>();
+  const cells: Polygon[][] = [];
+  for (let pass = 0; pass < PASSES; pass++)
+    for (const [i, country] of countries.entries()) {
+      cells[i] = cellsOf(country, joins, laid);
+      for (const [j, { name }] of sitesOf(country).entries())
+        laid.set(name, centerOf(cells[i][j]));
+    }
   return {
     width: WIDTH,
     height: HEIGHT,
-    countries: families.map((f, i) => layCountry(areas[i], f.id, f.cards, f.shared)),
+    countries: countries.map((c, i) => drawn(c, cells[i])),
   };
 }
 

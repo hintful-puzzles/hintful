@@ -12,6 +12,7 @@ accept it.
 
 - [x] 2.1 A puzzle pressed lights what it shares; each of those, its puzzles
 - [x] 2.2 The help page
+- [x] 2.3 The chosen cell is its Play button, and there is a way to let go
 
 ## 3. Check
 

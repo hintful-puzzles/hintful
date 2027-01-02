@@ -64,6 +64,25 @@ describe("the map", () => {
     expect(shared).toEqual([[["a", "c", "d"]], []]);
   });
 
+  it("puts a card on the side of what it shares across a border", () => {
+    const others = ["d", "e", "f", "g", "h", "i"].map((id) => card(id, "latin"));
+    for (const id of ["c", "p", "q", "r"]) {
+      const { countries } = layMap([
+        card("a", "numbers", LABELED),
+        card("b", "numbers", LABELED),
+        card(id, "latin", LABELED),
+        ...others,
+      ]);
+      // The first laid out, before the country it is drawn toward.
+      const [latin, numbers] = countries;
+      const [there] = numbers.shared;
+      const far = (s: { x: number; y: number }) =>
+        Math.hypot(s.x - there.x, s.y - there.y);
+      const nearest = [...latin.cards].sort((a, b) => far(a) - far(b))[0];
+      expect(nearest.id).toBe(id);
+    }
+  });
+
   it("draws nothing only one card has", () => {
     const alone = layMap([card("a", "latin", LABELED), card("b", "latin")]);
     expect(alone.countries[0].shared).toEqual([]);
