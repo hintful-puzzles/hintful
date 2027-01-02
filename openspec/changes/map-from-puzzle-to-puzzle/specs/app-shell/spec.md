@@ -18,6 +18,29 @@ it again SHALL let go.
 - **WHEN** a player presses "Numbers that add up"
 - **THEN** Kakuro and Calcudoku are both lit, each in its own country
 
+### Requirement: A window too narrow for the map opens it on the families alone
+
+Where the map would be too small to read, it SHALL open as the countries and
+their names. Pressing one SHALL show the map with that country as wide as the
+window, or wider where its names would be too small to read, the rest reached by
+scrolling the map sideways. Back, and a control that stays in reach, SHALL show
+the countries again.
+
+#### Scenario: A family is opened on a phone
+
+- **WHEN** a player presses "Regions" and then the browser's Back
+- **THEN** its puzzles are shown as wide as the window, and then the countries
+
+#### Scenario: Back from a puzzle
+
+- **WHEN** a player opens a puzzle from a country and goes back
+- **THEN** the map shows that country
+
+#### Scenario: Favorites over the countries
+
+- **WHEN** the Favorites filter leaves some of a family's puzzles and none of another's
+- **THEN** the first country says how many, and the second is dimmed
+
 ## ADDED Requirements
 
 ### Requirement: A puzzle pressed on the map shows what it shares
@@ -40,7 +63,7 @@ still be pressed when the player comes back from a puzzle.
 
 ### Requirement: A puzzle pressed on the map becomes its Play button
 
-The cell of a pressed puzzle SHALL say **Play**, or **Resume** where a game of it
+The cell of a pressed puzzle SHALL keep its picture and say **Play**, or **Resume** where a game of it
 is in progress, and pressing it SHALL open the puzzle; the line above the map
 SHALL offer the same. Escape, a press on the map where nothing can be pressed,
 and a control in that line SHALL let go of whatever is pressed.

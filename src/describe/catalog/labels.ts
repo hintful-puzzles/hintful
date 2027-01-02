@@ -44,7 +44,7 @@ export const LABELS: Readonly<Record<string, string>> = {
   "play.links": "Arrows to a clue",
   "play.losses": "Boards lost, counted",
   "play.select": "Fill many at once",
-  "play.signs": "Clues with + − × ÷",
+  "play.signs": "Clues with +\u00a0−\u00a0×\u00a0÷",
   "play.squares": "Marks beside the line",
   "play.straight": "Drags along a line",
   "play.toPlace": "Pieces left to place",

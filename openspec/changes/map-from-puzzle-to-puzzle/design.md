@@ -15,7 +15,14 @@ game has its traits by being described and none can disagree with its rules.
 The cell stays a link, so a new tab, a long press and the address still work;
 its first press chooses. The chosen cell is drawn as a Play button, since that is
 where the player is looking and will press next. A card beside the cell would
-cover what has just lit up, and a button above the map can be scrolled away.
+cover what has just lit up, and a button above the map can be scrolled away. It
+keeps the puzzle's picture, which is what a player knows the puzzle by.
+
+## Words as large as their cell has room for
+
+A cell is any convex shape, so `src/components/cell-fit.ts` tries the shape for
+where the picture and the words can stand and how large, and how to break a
+name. Every name had one size before, too small on a phone and at 1100 pixels.
 
 ## What is pressed is in the history entry
 

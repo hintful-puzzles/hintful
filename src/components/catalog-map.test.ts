@@ -35,6 +35,11 @@ describe("the map of the puzzles", () => {
     expect(lit()).toEqual([...cardIds].sort());
   });
 
+  it("says only its caption where nothing is pressed", () => {
+    const caption = all("[part=caption]")[0].textContent;
+    expect(all("[part~=bar]")[0].textContent?.trim()).toBe(caption?.trim());
+  });
+
   it("dims what the controls leave out, and keeps it in its place", async () => {
     map.listed = puzzlesInFamily("latin");
     await map.updateComplete;
@@ -96,7 +101,8 @@ describe("the map of the puzzles", () => {
       new MouseEvent("click", { cancelable: true }),
     );
     await map.updateComplete;
-    expect(all(".play > text").map((t) => t.textContent)).toEqual(["Play"]);
+    expect(all(".play .word").map((t) => t.textContent?.trim())).toEqual(["Play"]);
+    expect(all(".play image").length).toBe(1);
     expect(all("a[aria-current]").map((a) => a.getAttribute("aria-label"))).toEqual([
       `Play ${name}`,
     ]);

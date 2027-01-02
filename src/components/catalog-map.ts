@@ -25,12 +25,25 @@ import { catalogMap } from "../generated/catalog-map.ts";
 import { cardData, familyLabel } from "../puzzle/main/catalog.ts";
 import { puzzlePageUrl } from "../routing.ts";
 import { isCardInProgress, isFavoriteCard, openedFrom } from "../store/cards.ts";
+import {
+  type Content,
+  type Fitted,
+  type FittedLine,
+  fitInside,
+  widthOf,
+} from "./cell-fit.ts";
 import { puzzleIconUrl } from "./puzzle-icon-url.ts";
 
-const ICON = 62;
+/** The sides of a puzzle's picture, in the map's units: the first, unless its
+ * name would then not fit its cell. */
+const PICTURES = [62, 56, 50];
 
 /** The narrowest the whole map can be read at, in pixels. */
 const READABLE = 1024;
+
+/** The smallest a country is shown close up, in pixels to a unit of the map, so
+ * that its names can be read: one too wide for that is moved sideways. */
+const CLOSEST = 0.6;
 
 /** The room left at each side of a country shown as wide as the window, as a
  * share of its width. */
@@ -56,6 +69,9 @@ const sharedOf = (puzzleId: string): readonly MapShared[] =>
 
 const nameOfCard = (puzzleId: string): string => cardData(puzzleId)?.name ?? puzzleId;
 
+/** The room of the triangle before the word, beside the word's size. */
+const TRIANGLE = 0.9;
+
 /** What playing a puzzle is called: one with a game begun is gone back to. */
 const playWord = (puzzleId: string): string =>
   isCardInProgress(puzzleId) ? "Resume" : "Play";
@@ -73,16 +89,21 @@ const pressedInHistory = (): Pressed | null => {
   return countryOf(key) === null ? null : { puzzleId: key };
 };
 
-/** `text` in lines of at most `most` letters, a longer word on its own. */
-function wrapped(text: string, most: number): string[] {
-  const lines: string[] = [];
-  for (const word of text.split(" ")) {
-    const longer = `${lines.at(-1)} ${word}`;
-    if (lines.length > 0 && longer.length <= most) lines[lines.length - 1] = longer;
-    else lines.push(word);
-  }
-  return lines;
+/** What a cell shows, fitted to its shape. The map never changes, so each is
+ * worked out once. */
+const fits = new Map<string, Fitted>();
+function fitted(cell: MapSpot, content: Content): Fitted {
+  const key = JSON.stringify([cell.path, content]);
+  const known = fits.get(key) ?? fitInside(cell, content);
+  fits.set(key, known);
+  return known;
 }
+
+const linesOf = (lines: readonly FittedLine[]) =>
+  lines.map(
+    ({ text, x, y, size }) =>
+      svg`<text x=${x} y=${y} style="font-size: ${size}px">${text}</text>`,
+  );
 
 const written = (lines: readonly string[], x: number, first: number, step: number) =>
   lines.map((line, i) => svg`<text x=${x} y=${first + i * step}>${line}</text>`);
@@ -112,10 +133,6 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
   @state()
   private shown: MapCountry | null = null;
 
-  /** How wide the map's room is, in pixels. */
-  @state()
-  private room = 0;
-
   @query("[part=scroller]")
   private scroller!: HTMLElement;
 
@@ -124,8 +141,7 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
   });
 
   private measure() {
-    this.room = this.clientWidth;
-    this.narrow = this.room > 0 && this.room < READABLE;
+    this.narrow = this.clientWidth > 0 && this.clientWidth < READABLE;
   }
 
   override connectedCallback() {
@@ -170,7 +186,7 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     const scale = this.closeUpWidth(this.shown) / catalogMap.width;
     this.scroller.style.setProperty("--shown-top", `${y * scale}px`);
     this.renderRoot.querySelector("[part=top]")?.scrollIntoView({ block: "start" });
-    this.scroller.scrollLeft = (x - width * MARGIN) * scale;
+    this.scroller.scrollLeft = (x + width / 2) * scale - clientWidth / 2;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const before = clientWidth / catalogMap.width / scale;
     this.scroller.querySelector("svg")?.animate(
@@ -190,9 +206,11 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     );
   }
 
-  /** How wide the map is where `country` is as wide as the window. */
+  /** How wide the map is where `country` is as wide as the window, or as small
+   * as it can be read. */
   private closeUpWidth({ box }: MapCountry): number {
-    return (this.clientWidth * catalogMap.width) / (box.width * (1 + 2 * MARGIN));
+    const scale = this.clientWidth / (box.width * (1 + 2 * MARGIN));
+    return Math.max(scale, CLOSEST) * catalogMap.width;
   }
 
   @state()
@@ -229,6 +247,9 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
             `[data-puzzle="${about.puzzleId}"]`,
           );
     cell?.focus({ preventScroll: true });
+    // A country wider than the window may have it out of sight.
+    if (this.narrow && "puzzleId" in about)
+      cell?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
   /** Escape lets go of what is pressed. */
@@ -281,26 +302,44 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     return sharedOf(this.pressed.puzzleId).map(({ path }) => ({ path, part: "has" }));
   }
 
-  /** The Play button the cell of a puzzle pressed turns into. It is drawn over
-   * the countries' borders, and the link under it is what is pressed. */
+  /** The Play button the cell of a puzzle pressed turns into, its picture kept.
+   * It is drawn over the countries' borders, and the link under it is what is
+   * pressed. */
   private renderPlay(puzzleId: string) {
     const at = countryOf(puzzleId)?.cards.find(({ id }) => id === puzzleId);
     if (at === undefined) return nothing;
-    const { lines, top } = this.nameIn(at, nameOfCard(puzzleId));
-    const shown = this.narrow && this.shown ? this.closeUpWidth(this.shown) : this.room;
-    // Pixels to a unit of the map, for words that are read however small it is.
-    const scale = shown > 0 ? shown / catalogMap.width : 1;
-    const longest = Math.max(...lines.map((line) => line.length));
-    const word = Math.max(24, 13 / scale);
-    const name = Math.min(Math.max(18, 12 / scale), at.room / (longest * 0.56));
+    const word = playWord(puzzleId);
+    const { x, top, picture, texts } = fitted(at, {
+      pictures: PICTURES,
+      texts: [
+        { text: word, lead: TRIANGLE },
+        { text: nameOfCard(puzzleId), by: 0.8 },
+      ],
+      largest: 24,
+      smallest: 20,
+    });
+    const [[play], name] = texts;
+    const { y, size } = play;
+    const from = x - ((widthOf(word) + TRIANGLE) * size) / 2;
     return svg`<g class="play" aria-hidden="true">
       <path d=${at.path}></path>
-      <path class="triangle" d="M${at.x - 13} ${top - 4}l30 17l-30 17z"></path>
-      <text x=${at.x} y=${top + 56} style="font-size: ${word}px">${playWord(puzzleId)}</text>
-      <g class="name" style="font-size: ${name}px">
-        ${written(lines, at.x, top + 58 + name, name * 1.05)}
-      </g>
+      ${this.renderPicture(puzzleId, x, top, picture)}
+      <path
+        class="triangle"
+        d="M${from} ${y - size * 0.72}l${size * 0.66} ${size * 0.37}l${-size * 0.66} ${size * 0.37}z"
+      ></path>
+      <text class="word" x=${from + TRIANGLE * size} y=${y} style="font-size: ${size}px">
+        ${word}
+      </text>
+      ${linesOf(name)}
     </g>`;
+  }
+
+  private renderPicture(puzzleId: string, x: number, top: number, side: number) {
+    return svg`<image
+      href=${puzzleIconUrl(puzzleId, 128)} x=${x - side / 2} y=${top}
+      width=${side} height=${side}
+    ></image>`;
   }
 
   protected override render() {
@@ -320,17 +359,18 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
           </button>`
         }
         ${
-          play !== null &&
-          html`<a
+          play === null
+            ? nothing
+            : html`<a
             part="open" href=${this.hrefOf(play)}
             aria-label="${playWord(play)} ${nameOfCard(play)}"
           >${playWord(play)}${closeUp ? "" : ` ${nameOfCard(play)}`}</a>`
         }
         <div part="caption" aria-live="polite">${this.renderCaption()}</div>
         ${
-          !whole &&
-          this.pressed !== null &&
-          html`<button
+          whole || this.pressed === null
+            ? nothing
+            : html`<button
             part="let-go" type="button" aria-label="Show all puzzles"
             @click=${() => this.pressFromLine(null)}
           >${closeUp ? "✕" : "Show all"}</button>`
@@ -345,12 +385,13 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
           ${countries.map((c) => (whole ? this.renderWhole(c) : this.renderCountry(c)))}
           ${countries.map((c) => svg`<path class="border" d=${c.path}></path>`)}
           ${
-            !whole &&
-            this.outlined.map(
-              ({ path, part }) => svg`<path class=${part} d=${path}></path>`,
-            )
+            whole
+              ? nothing
+              : this.outlined.map(
+                  ({ path, part }) => svg`<path class=${part} d=${path}></path>`,
+                )
           }
-          ${play !== null && this.renderPlay(play)}
+          ${play === null ? nothing : this.renderPlay(play)}
         </svg>
       </div>
     `;
@@ -421,10 +462,15 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
   }
 
   private renderTitle({ family, title }: MapCountry) {
-    const most = Math.max(8, Math.floor(title.room / 18));
+    const { texts } = fitted(title, {
+      pictures: [],
+      texts: [{ text: familyLabel(family) }],
+      largest: 30,
+      smallest: 22,
+    });
     return svg`<g class="title">
       <path d=${title.path}></path>
-      ${centered(wrapped(familyLabel(family), most), title, 30)}
+      ${texts.map(linesOf)}
     </g>`;
   }
 
@@ -434,30 +480,32 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
       "shared" in this.pressed &&
       this.pressed.shared === shared;
     const press = () => this.press(pressed ? null : { shared });
-    const most = Math.max(8, Math.min(14, Math.floor(shared.room / 8.6)));
+    const { texts } = fitted(shared, {
+      pictures: [],
+      texts: [{ text: shared.label }],
+      largest: 19,
+      smallest: 15,
+    });
     return svg`<g
         class="cell shared ${this.isSharedLit(shared) ? "" : "dimmed"}" role="button" tabindex="0" aria-label=${shared.label}
         aria-pressed=${String(pressed)}
         @click=${press} @keydown=${pressing(press)}
       >
       <path d=${shared.path}></path>
-      ${centered(wrapped(shared.label, most), shared, 17)}
+      ${texts.map(linesOf)}
     </g>`;
-  }
-
-  /** A puzzle's name in lines, as many letters to one as its cell has room for
-   * at their usual width, and the top of the picture over them. */
-  private nameIn(at: MapSpot, name: string) {
-    const lines = wrapped(name, Math.min(13, Math.floor(at.room / 10)));
-    return { lines, top: at.y - 40 - (lines.length - 1) * 9 };
   }
 
   private renderCard(puzzleId: string, at: MapSpot) {
     const card = cardData(puzzleId);
     if (card === null) return nothing;
-    const { lines, top } = this.nameIn(at, card.name);
+    const { x, top, picture, texts } = fitted(at, {
+      pictures: PICTURES,
+      texts: [{ text: card.name }],
+      largest: 22,
+      smallest: 18,
+    });
     const pressed = this.isPressed(puzzleId);
-    const left = at.x - ICON / 2;
     // Its first press chooses it, and the next goes where the link does.
     const press = (event: MouseEvent) => {
       if (pressed || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -474,23 +522,20 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
       >
       <title>${card.objective}</title>
       <path d=${at.path}></path>
-      <image
-        href=${puzzleIconUrl(puzzleId, 128)} x=${left} y=${top}
-        width=${ICON} height=${ICON}
-      ></image>
-      ${written(lines, at.x, top + ICON + 18, 19)}
-      ${this.renderMarks(puzzleId, left + ICON, top)}
+      ${this.renderPicture(puzzleId, x, top, picture)}
+      ${texts.map(linesOf)}
+      ${this.renderMarks(puzzleId, x + picture / 2, top, picture)}
     </a>`;
   }
 
   /** What the list marks a row with: a game in progress, and a favorite. */
-  private renderMarks(puzzleId: string, x: number, y: number) {
+  private renderMarks(puzzleId: string, x: number, y: number, side: number) {
     return [
       isCardInProgress(puzzleId)
         ? svg`<path class="in-progress" d="M${x - 8} ${y - 9}l18 10l-18 10z"><title>Game in progress</title></path>`
         : nothing,
       isFavoriteCard(puzzleId)
-        ? svg`<path class="favorite" d="M${x + 1} ${y + ICON + 3}c-18 -12 -11 -23 -5 -23c3 0 5 3 5 4c0 -1 2 -4 5 -4c6 0 13 11 -5 23z"><title>Favorite</title></path>`
+        ? svg`<path class="favorite" d="M${x + 1} ${y + side + 3}c-18 -12 -11 -23 -5 -23c3 0 5 3 5 4c0 -1 2 -4 5 -4c6 0 13 11 -5 23z"><title>Favorite</title></path>`
         : nothing,
     ];
   }
@@ -649,26 +694,22 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     }
 
     .title text {
-      font-size: 28px;
       font-weight: var(--wa-font-weight-bold);
     }
 
     .shared {
-      text {
-        font-size: 15px;
-      }
       path {
         fill: color-mix(in oklab, var(--family) 38%, var(--app-color-ground));
       }
     }
 
+    image {
+      clip-path: inset(0 round 8px);
+    }
+
     .card {
       text {
-        font-size: 18px;
         font-weight: var(--wa-font-weight-semibold);
-      }
-      image {
-        clip-path: inset(0 round 8px);
       }
       .in-progress {
         fill: var(--app-color-link);
@@ -714,10 +755,10 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
       }
       text {
         fill: var(--app-color-ground);
-        font-weight: var(--wa-font-weight-bold);
       }
-      .name text {
-        font-weight: var(--wa-font-weight-normal);
+      .word {
+        font-weight: var(--wa-font-weight-bold);
+        text-anchor: start;
       }
     }
 
