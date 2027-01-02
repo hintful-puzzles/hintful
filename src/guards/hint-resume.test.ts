@@ -16,9 +16,9 @@
  *
  * The probe drives the importable scenario both bugs traveled: ask for a fresh
  * hint from a position the plan reached, as the app does after a self-played
- * move drops any stored plan, and follow it. It asks afresh at up to
- * `RESUME_RECOMPUTES` (`testing/hint-games.ts`) evenly spaced moves of each board and follows the plan in
- * between, which exercises resumption from many arbitrary partial positions; a
+ * move drops any stored plan, and follow it. It asks afresh as often as
+ * `resumeStride` (`testing/hint-games.ts`) says and follows the plan in between,
+ * which exercises resumption from many arbitrary partial positions; a
  * correct hint must never give up before solved.
  */
 import { describe, expect, it } from "vitest";
@@ -73,7 +73,7 @@ function solveByHints(
   const first = game.hint.plan(state, aux);
   const planned = first.ok ? first.steps.length : 0;
   const cap = Math.max(MOVE_CAP, 2 * planned);
-  const stride = resumeStride(planned);
+  let asked = 0;
   for (let moves = 0; moves < cap; ) {
     if (game.status(state) === "solved") return moves;
     // The midend's own question before every hint. A board the hints led to
@@ -96,6 +96,7 @@ function solveByHints(
     // them: each refreshed against the board it meets, and one already
     // resolved passed over. The first is always played, so a walk that
     // recomputes every move is the stride of one.
+    const stride = resumeStride(planned, asked++);
     let played = 0;
     const before = state;
     for (const step of res.steps) {

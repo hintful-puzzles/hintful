@@ -86,34 +86,40 @@ export const SEARCH_REACH_GAMES: readonly string[] = (() => {
 })();
 
 /**
- * How many times a walk that resumes a hint from the player's positions asks
- * for a fresh plan on one board, at most, where the board's first plan is
- * longer than that: it asks at evenly spaced moves and follows the plan
- * between them. The slow tier asks after every move. `hint-resume.test.ts`
- * walks the default reading so, and `candidate-reading.test.ts` the other.
+ * How many times a walk that resumes from the positions it reaches asks one
+ * board for a fresh plan before it asks a quarter as often: after every move
+ * this many times, then after every fourth move as many, every sixteenth, and so
+ * on, following the plan between. A board whose first plan is longer than this
+ * starts at evenly spaced moves of it. The slow tier asks after every move.
+ * `hint-resume.test.ts` walks the default reading so, and
+ * `candidate-reading.test.ts` the other.
  *
- * The walk is quadratic in a plan's length, a whole plan computed again for
- * each of its moves, which on a game of long plans such as Loopy is most of the
- * walk's cost: asked after every move up to 512, Loopy's boards were 512 of
- * the walk's 755 CI seconds (2026-10-27). At 64 a plan of 64 steps or fewer is
- * still walked one move at a time, which is every board of the searching hints
- * and every Solo board on its default reading.
+ * Asked after every move, a walk costs a plan a move, which on a board of a
+ * thousand moves, such as a tiling of Loopy's, is most of a sweep's cost. **The
+ * spacing counts the asks, and not a plan's length alone**: a plan need not
+ * reach the end of its board, so a short first one says nothing of how many
+ * moves are to come.
  *
  * **What the walk still catches, and what waits for the slow tier.** A hint
  * that cannot resume from a position the player reached fails at the first
- * such position it is asked from, and the walk asks from up to 64 of them on
- * every board, the opening included. A refusal is met wherever a plan runs
- * out. What the stride can step over is an instability between two
- * consecutive recomputes on a board whose plan is longer than 64 steps: a
- * planner that undoes its own last move only there. A planner that undoes its
- * last move at all shows on the short plans, which are walked move by move.
+ * such position it is asked from, and the walk asks from this many at least on
+ * every board of as many moves, the opening included. A refusal is met
+ * wherever a plan runs out. What the spacing can step over is an instability
+ * between two consecutive plans late on a long board: a planner that undoes its
+ * own last move only there. One that undoes its last move at all shows in the
+ * part walked move by move.
  */
 const RESUME_RECOMPUTES = SLOW_TESTS_ENABLED ? Number.POSITIVE_INFINITY : 64;
 
-/** How many of a plan's steps a resuming walk plays before asking again, for a
- * board whose first plan is `planned` steps long. */
-export function resumeStride(planned: number): number {
-  return Math.max(1, Math.ceil(planned / RESUME_RECOMPUTES));
+/** How many of a plan's steps a resuming walk plays before asking again, on a
+ * board whose first plan is `planned` steps long, asked `asked` times
+ * before. */
+export function resumeStride(planned: number, asked: number): number {
+  return Math.max(
+    1,
+    Math.ceil(planned / RESUME_RECOMPUTES),
+    4 ** Math.floor(asked / RESUME_RECOMPUTES),
+  );
 }
 
 /** True when a step declares no board marks at all — `highlights` absent, or an

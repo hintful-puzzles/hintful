@@ -265,7 +265,8 @@ function resumeUnderOther(
   const other = READINGS.find((r) => r !== born.candidateReading);
   if (!other) throw new Error("two readings");
   const first = game.hint.plan(state, aux, uiFor(game, state, other));
-  const stride = resumeStride(first.ok ? first.steps.length : 0);
+  const planned = first.ok ? first.steps.length : 0;
+  let asked = 0;
   for (let moves = 0; moves < 800; ) {
     if (game.status(state) === "solved") return;
     const res = game.hint.plan(state, aux, uiFor(game, state, other));
@@ -275,6 +276,7 @@ function resumeUnderOther(
     }
     // The plan's next `stride` steps, each refreshed against the board
     // it meets, as `hint-resume.test.ts` plays them.
+    const stride = resumeStride(planned, asked++);
     let played = 0;
     for (const step of res.steps) {
       if (played > 0 && game.status(state) === "solved") break;

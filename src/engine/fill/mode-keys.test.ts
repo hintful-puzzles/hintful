@@ -90,13 +90,14 @@ const STEPS = 120;
 
 /** What a player sees of the board `id`: its frames, status line, keys,
  * reference aid and text as one run of blind gestures is played on it, with every
- * preference as it comes or, `flipped`, the other way. */
-function seen(
+ * preference as it comes or, `flipped`, the other way. A look at a time, since
+ * a key that tells does so in the first few, and the rest need no playing. */
+function* seen(
   module: BornModule,
   name: string,
   id: string,
   flipped: boolean,
-): string[] {
+): Generator<string> {
   const m = new Midend(fillGame(name, module));
   let status = "";
   m.setCallbacks(
@@ -118,49 +119,45 @@ function seen(
     );
   const size = m.preferredSize();
   m.size(size);
-  const out: string[] = [];
-  const look = () => {
+  const look = (): string => {
     const dr = new RecordingDrawing(m.getColorPalette());
     m.forceRedraw(dr);
-    out.push(
-      JSON.stringify([
-        dr.ops,
-        status,
-        m.requestKeys(),
-        m.getReference(),
-        m.formatAsText(),
-      ]),
-    );
+    return JSON.stringify([
+      dr.ops,
+      status,
+      m.requestKeys(),
+      m.getReference(),
+      m.formatAsText(),
+    ]);
   };
-  look();
+  yield look();
   // The hint, to the board's end: its words, and that the board is solved.
   for (let step = 0; step < STEPS && m.hint() === null; step++) {
-    look();
+    yield look();
     if (m.executeHint() !== null) break;
     m.timer(5);
   }
-  look();
+  yield look();
   m.newGameFromId(id);
   const rs = randomNew("mode-keys");
   for (let i = 0; i < GESTURES; i++) {
     randomGesture(m as never, size, rs, GESTURE_KINDS[i % GESTURE_KINDS.length]);
     m.timer(5);
-    look();
+    yield look();
   }
   m.findMistakes();
-  look();
-  return out;
+  yield look();
 }
 
 /** How many boards a ruleset is dealt at most: a key that orders a hint's steps
  * tells on few (Tents' `askBefore`, one in nine). */
 const DEALS = 24;
 
-/** The game IDs of boards of `b`, one a ruleset its menu offers, as a key may be
- * read under a variation alone, and then others of each; none where its deal,
- * a sampler's test alone, makes none. */
+/** The game IDs of the `n`th boards of `b`, one a ruleset its menu offers, as a
+ * key may be read under a variation alone; none where its deal, a sampler's test
+ * alone, makes none. */
 const dealt = new Map<string, string | null>();
-function* idsOf({ id, module }: Board): Generator<string> {
+function* idsOf({ id, module }: Board, n: number): Generator<string> {
   const game = fillGame(id, module);
   const flat = (e: readonly PresetMenuEntry[]): string[] =>
     e.flatMap((x) =>
@@ -173,13 +170,12 @@ function* idsOf({ id, module }: Board): Generator<string> {
     const ruleset = p.replace(/\d+/g, "");
     if (!rulesets.has(ruleset)) rulesets.set(ruleset, p);
   }
-  for (let n = 0; n < DEALS; n++)
-    for (const p of rulesets.values()) {
-      const at = `${id} ${p} ${n}`;
-      if (!dealt.has(at)) dealt.set(at, dealOf(game, p, n));
-      const made = dealt.get(at) ?? null;
-      if (made !== null) yield made;
-    }
+  for (const p of rulesets.values()) {
+    const at = `${id} ${p} ${n}`;
+    if (!dealt.has(at)) dealt.set(at, dealOf(game, p, n));
+    const made = dealt.get(at) ?? null;
+    if (made !== null) yield made;
+  }
 }
 
 function dealOf(
@@ -195,27 +191,42 @@ function dealOf(
   }
 }
 
-/** Whether `b` is played otherwise without `key`, or not at all. */
-function reads(b: Board, key: string): boolean {
-  const at = `${b.id} ${key}`;
-  const known = read.get(at) ?? differs(b, key);
+/** Whether one of `boards` is played otherwise without `key`, or not at all. A
+ * deal of each is asked before another of any, as one of them may never show a
+ * key that the next shows at once. */
+function reads(boards: readonly Board[], key: string): boolean {
+  for (let n = 0; n < DEALS; n++)
+    if (boards.some((b) => readsAt(b, key, n))) return true;
+  return false;
+}
+
+function readsAt(b: Board, key: string, n: number): boolean {
+  const at = `${b.id} ${key} ${n}`;
+  const known = read.get(at) ?? differs(b, key, n);
   read.set(at, known);
   return known;
 }
 
-/** What {@link reads} found, as modes alike ask it of the same boards. */
+/** What {@link readsAt} found, as modes alike ask it of the same boards. */
 const read = new Map<string, boolean>();
 
-function differs(b: Board, key: string): boolean {
+function differs(b: Board, key: string, n: number): boolean {
   const bare = without(b.module, key);
   if (bare === null) return false;
-  for (const id of idsOf(b))
+  for (const id of idsOf(b, n))
     for (const flipped of [false, true]) {
       const whole = seen(b.module, b.id, id, flipped);
-      try {
-        if (seen(bare, b.id, id, flipped).some((x, i) => x !== whole[i])) return true;
-      } catch {
-        return true;
+      const others = seen(bare, b.id, id, flipped);
+      for (;;) {
+        const was = whole.next();
+        let now: typeof was;
+        try {
+          now = others.next();
+        } catch {
+          return true;
+        }
+        if (was.done === true && now.done === true) break;
+        if (was.value !== now.value) return true;
       }
     }
   return false;
@@ -242,7 +253,7 @@ describe("the keys each mode takes", () => {
       const own = stating.filter((b) => b.mode === mode);
       // A key none of the mode's boards states is held by a mode alike.
       const by = own.length > 0 ? own : stating.filter((b) => alike.includes(b.mode));
-      return COMPILED.has(key) ? by.length === 0 : !by.some((b) => reads(b, key));
+      return COMPILED.has(key) ? by.length === 0 : !reads(by, key);
     });
     expect(unread).toEqual([]);
   });
