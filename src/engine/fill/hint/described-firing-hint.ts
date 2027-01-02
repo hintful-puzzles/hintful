@@ -223,7 +223,21 @@ export interface FiringHintSpec {
   /** Whether element `e`, changed by `move`, was changed by the board and not
    * by the player: a link it makes itself, or the one a new link takes the
    * place of. */
-  byBoard?(move: FillMove, e: number): boolean;
+  byBoard?(before: FillBoard, after: FillBoard, e: number, move: FillMove): boolean;
+  /** What a firing decided on the values `before`, as the targets the player
+   * makes of it, where those are marks beside the elements it decides. */
+  recast?(
+    state: FillBoard,
+    before: CellMarks["grid"],
+    decided: readonly FillTarget[],
+  ): FillTarget[];
+  /** What a move that made the facts `moved` may be read as claiming
+   * ({@link judgeWalked}). */
+  claims?(
+    before: FillBoard,
+    after: FillBoard,
+    moved: readonly MovedFact[],
+  ): readonly (readonly MovedFact[])[];
   /** How many elements the answer has. */
   size(state: FillBoard): number;
   /** The value an element holds as the description reads it, 0 for none. */
@@ -805,26 +819,42 @@ function planAt(cx: FiringCx, state: FillBoard, cap: number): Step[] {
   const started = spec.walk(state, cap);
   if (started === null) return [];
   const { marks: m } = started;
-  return servedPlan((along?: Along<Taken>) => stepsAt(cx, state, cap, { along }), {
-    fresh,
-    // As the walk does before each firing: a square proved safe is opened, and
-    // the next firing reads what it shows.
-    ...(started.settle === undefined
-      ? {}
-      : {
-          between: (trial: CellMarks) => void of(trial).settle?.(trial),
-          entryOn: (trial: CellMarks, { entry }: Taken) =>
-            need(
-              of(trial).entries.find(({ id }) => id === entry.id),
-              "the technique of a trial",
-            ),
-        }),
-    rank: ({ entry }) => entry.tier,
-    reads: (firing) => {
-      const reads = new Set(premiseOf(m, firing));
-      return (...fact) => cellsOfFacts(m, fact).some((c) => reads.has(c));
+  const { steps } = servedPlan(
+    (along?: Along<Taken>) => stepsAt(cx, state, cap, { along }),
+    {
+      fresh,
+      // As the walk does before each firing: a square proved safe is opened, and
+      // the next firing reads what it shows.
+      ...(started.settle === undefined
+        ? {}
+        : {
+            between: (trial: CellMarks) => void of(trial).settle?.(trial),
+            entryOn: (trial: CellMarks, { entry }: Taken) =>
+              need(
+                of(trial).entries.find(({ id }) => id === entry.id),
+                "the technique of a trial",
+              ),
+          }),
+      rank: ({ entry }) => entry.tier,
+      reads: (firing) => {
+        const reads = new Set(premiseOf(m, firing));
+        return (...fact) => cellsOfFacts(m, fact).some((c) => reads.has(c));
+      },
     },
-  }).steps;
+  );
+  return spec.recast === undefined ? steps : asMade(cx, state, steps);
+}
+
+/** `steps` as the boards they are made on leave them: a mark beside the elements
+ * may bring some that a later step asks for (the walls round a closed region). */
+function asMade(cx: FiringCx, state: FillBoard, steps: readonly Step[]): Step[] {
+  let board = state;
+  return steps.flatMap((planned) => {
+    const step = refreshStepOf(cx, planned, board);
+    if (step === null) return [];
+    board = cx.spec.execute(board, step.move);
+    return [step];
+  });
 }
 
 /** Whether firing `f` says nothing: it only rules a value out where the board
@@ -882,7 +912,7 @@ function firingSteps(
   const technique = techniqueOf(f);
   const kind = says.arm === undefined ? technique : `${technique}.${says.arm}`;
   const unseen = unseenOn(spec, state, before, m.grid);
-  const { decided, seen, own } = decidedBy(spec, at, {
+  const { decided, seen, own } = askedBy(spec, at, {
     facts: f.facts,
     says,
     before,
@@ -1144,6 +1174,7 @@ function judgeMoveOf(
       if (holds) judging.holds = (m, fact) => holds(before, m.grid, fact);
       stepsAt(cx, before, cap, { judging });
     },
+    (moved) => spec.claims?.(before, after, moved) ?? [moved],
   );
 }
 
@@ -1181,7 +1212,8 @@ function keepTrackOf(
       (i) => slotValue(cx, state, i),
       (i) =>
         i < spec.size(state) &&
-        (spec.cleared?.(after, i) === true || spec.byBoard?.(m, i) === true)
+        (spec.cleared?.(after, i) === true ||
+          spec.byBoard?.(state, after, i, m) === true)
           ? slotValue(cx, state, i)
           : slotValue(cx, after, i),
     ),
@@ -1204,9 +1236,13 @@ function refreshStepOf(cx: FiringCx, step: Step, state: FillBoard): Step | null 
     (t) => slotValue(cx, state, slotOf(cx, t, state)) !== t.value,
   );
   if (left.length === 0) return null;
-  return left.length === hl.targets.length
+  if (left.length < hl.targets.length)
+    return { ...step, ...narrowedTo(cx, step, left, state) };
+  // A mark beside the elements may bring more with it on this board than on the
+  // one the plan was made from.
+  return cx.spec.recast === undefined
     ? step
-    : { ...step, ...narrowedTo(cx, step, left, state) };
+    : { ...step, move: cx.spec.move(left, state) };
 }
 
 /** A firing that ties side `tied` asks for the tie, and for nothing else:
@@ -1251,7 +1287,7 @@ function decidedBy(
   firing: {
     readonly facts: ArrayLike<number>;
     readonly says: SaysOf;
-    readonly before: ArrayLike<number>;
+    readonly before: CellMarks["grid"];
     readonly markedBefore: ArrayLike<number> | null;
     readonly unseen: ((c: number, n: number) => boolean) | null;
   },
@@ -1296,6 +1332,16 @@ function decidedBy(
   }
   decided.push(...marking);
   return { decided, seen, own };
+}
+
+/** What a firing decides ({@link decidedBy}), as the targets the player makes of
+ * it. */
+function askedBy(...[spec, at, firing]: Parameters<typeof decidedBy>) {
+  const found = decidedBy(spec, at, firing);
+  const { recast } = spec;
+  return recast === undefined
+    ? found
+    : { ...found, decided: recast(at.state, firing.before, found.decided) };
 }
 
 /** What `step` becomes where only the targets `left` are still to make: its

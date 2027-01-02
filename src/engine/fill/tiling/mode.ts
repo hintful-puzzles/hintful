@@ -31,7 +31,7 @@ export const tiling: FillMode<TilingModule> = {
   // What the player's aids set beside a press (`aid.ts`) is not theirs to be
   // judged by.
   ladderHint: {
-    byBoard: (m, e) =>
+    byBoard: (_module, _before, _after, e, m) =>
       "aided" in m && (m.aided ?? []).some((v, i) => i % 2 === 0 && v === e),
   },
   build(cx): ModeBoard {

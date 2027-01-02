@@ -72,6 +72,10 @@ help:
     letter side by side. A single square counts as one too. A letter you penciled
     counts as much as a given one.
 
+    Where a region has a letter, the hint pencils that letter on the squares that
+    join it, and a fifth one closes the region, as it does when you pencil it.
+    Where it has none, the hint marks the edge between them as no wall.
+
     {{hint-marks}}
 
     These are the ideas the hint teaches, from the plainest up:
@@ -85,9 +89,9 @@ help:
       from it.
     * **Like shapes never share a side.** So two squares side by side with the
       same letter are in one region, which a hint takes as known without
-      saying so. Two regions with the same letter that have grown to touch
-      are one region too, and a region can't grow to where it would share a
-      side with another of its shape.
+      saying so, and so are two regions with the same letter that have grown to
+      touch. A region can't grow to where it would share a side with another
+      of its shape.
     * **Squares behind a region.** On a {{choice:ruleset:1}} board, where one
       region alone joins some squares to the rest of the board, count them.
       Fewer than five can't make a whole region, so they are all in that one.
@@ -95,8 +99,8 @@ help:
       any other number, some are.
     * **Few ways to lie.** On a Normal board, count the ways a region with a
       letter can still lie, past the walls, the other letters and the regions
-      round it. A square that every way covers is in the region, and one that
-      no way covers is not.
+      round it. With one way left, the region lies there. With two, a square
+      they both cover is in the region. A square that no way covers is not.
     * **Each shape once**, when that setting is on. All the squares with one
       letter are then in one region, however far apart, which a hint takes as
       known. It counts the ways a shape can lie over all of them, and walls
@@ -224,7 +228,7 @@ play:
       count(c in cells where on(c)
       and |through(c, {e in edges where value(e) != 1})| != 5) / 5
   hintMarks:
-    ring: the edges the step decides.
+    ring: the squares or the edges the step decides.
     outline: a second region, or the squares the sentence names.
     stripes: the region the sentence is about, which can be a single square.
 deal:
@@ -313,13 +317,33 @@ variations:
           conclude: >-
             forall e in inner(nth(W, 0)) where (forall p in W: e in inner(p)): place(e, 2)
           says:
-            terms: { anchor: A, letter: n, left: "|W|", more: "|S|" }
-            marks: { stripes: A, outline: S, reads: A }
+            terms:
+              anchor: A
+              letter: n
+              left: "|W|"
+              more: "|S|"
+              # Whether every way opens an edge to a square not yet known to be of
+              # the letter, which the step then names.
+              named: >-
+                exists e in inner(nth(W, 0)) where letterAt(end1(e)) != letterAt(end2(e)):
+                (forall p in W: e in inner(p))
+            marks:
+              stripes: A
+              # A step that names the squares rings them.
+              outline: >-
+                {x in S where not (exists e in inner(nth(W, 0)) where letterAt(end1(e)) != letterAt(end2(e)):
+                (forall p in W: e in inner(p)))}
+              reads: A
             wordings:
               - when: "left = 1"
-                look: "The one way left for {a letter} to lie over all {stripes: the striped squares} covers {outline: the outlined {more: square | squares}}"
+                look: "{a letter} can lie over all {stripes: the striped squares} only one way"
+                move: "{ring: this square | each ringed square} must be {a letter} too"
+              - when: "named"
+                look: "Both ways left for {a letter} to lie over all {stripes: the striped squares} have squares in common"
+                move: "{ring: this square | each ringed square} must be {a letter} too"
               - look: "Both ways left for {a letter} to lie over all {stripes: the striped squares} cover {outline: the outlined {more: square | squares}}"
-            move: "{ring: this edge | each ringed edge} can't be a wall"
+                move: "the squares on both sides of {ring: this edge | each ringed edge} must be in one region"
+            later: "the squares on both sides of {ring: this edge | each ringed edge} must be in one region"
             again: "{stripes: the same striped squares}"
 # The squares cut off a jagged board, as runs of capitals between runs of
 # lowercase ones, up to a comma; then a letter a shown one, a lowercase letter a
@@ -350,7 +374,8 @@ techniques:
   # Two groups that have grown to touch, each with the same letter, are one
   # region, since like shapes share no side. Two letters side by side are
   # joined from the start (`joined`), so at least one square at each edge
-  # between the groups is blank.
+  # between the groups is blank. A hint reads the letter on every square known to
+  # be of a region with one, so this is no step of its own.
   - id: grownTogether
     tier: Easy
     for: >-
@@ -358,12 +383,6 @@ techniques:
       A = through(a, O) where b not in A, n = letterOf(A) where n != none,
       B = through(b, O) where letterOf(B) = n
     conclude: "forall x in A, y in adj4(x) where y in B: place(edge(x, y), 2)"
-    says:
-      terms: { anchor: A, letter: n }
-      marks: { stripes: A, outline: B, reads: A + B }
-      look: "{stripes: the striped {letter}} touches {outline: the outlined {letter}}, and like shapes can't share a side"
-      move: "{ring: the edge between them | each edge between them} can't be a wall"
-      again: "{stripes: the same striped {letter}} and {outline: the outlined {letter}}"
   # A group of five squares is a whole region, walled off all round.
   - id: finished
     tier: Easy
@@ -401,12 +420,35 @@ techniques:
     as: lastWay
     tier: Easy
     with: { size: "5", into: " and not unlike(A, through(s, O))", among: " and on(c)" }
-    # What closes a lone square in can be a letter as well as a wall.
+    # What closes a lone square in can be a letter as well as a wall. A region
+    # with a letter gives it to the squares that join it, and one with none takes
+    # the letter of the region it joins.
     says:
+      terms:
+        own: "letterOf(A) != none"
+        letter: "letterOf(A + through(nth(S, 0), O))"
+      marks:
+        stripes: A
+        outline: "{x in through(nth(S, 0), O) where letterOf(A) = none and letterAt(x) != none}"
+        reads: A
       wordings:
+        - when: "own and ways = 1"
+          look: "{stripes: this striped {letter}} has just one way left to grow"
+          move: "{ring: this square | each ringed square} must be {a letter} too"
+        - when: "own"
+          look: "{stripes: this striped {letter}} has only one region left to grow into"
+          move: "{ring: this square | each ringed square} must be {a letter} too"
+        - when: "letter != none"
+          look: "{stripes: {have: this square | this region}} can only grow into {outline: the outlined {letter}}"
+          move: "{ring: this square | each ringed square} must be {a letter} too"
         - when: "have = 1 and ways = 1"
           look: "{stripes: this square} has just one way left to grow"
-        - look: "{stripes: this region} has {numeral have} of its {numeral size} squares and {if multi: only one region left to grow into | just one way left to grow}"
+          move: "the squares on both sides of {ring: this edge | each ringed edge} must be in one region"
+        - when: "ways = 1"
+          look: "{stripes: this region} has {numeral have} of its {numeral size} squares and just one way left to grow"
+          move: "the squares on both sides of {ring: this edge | each ringed edge} must be in one region"
+        - look: "{stripes: this region} has {numeral have} of its {numeral size} squares and only one region left to grow into"
+          move: "the squares on both sides of {ring: this edge | each ringed edge} must be in one region"
   # A group that fits in no pentomino of its letter with a second group
   # joined on is apart from it.
   - id: notItsShape
@@ -455,13 +497,20 @@ techniques:
     conclude: >-
       forall x in A + C, s in adj4(x) where s in A + C: place(edge(x, s), 2)
     says:
-      terms: { anchor: A, count: "|C|", size: "|A|" }
+      terms: { anchor: A, count: "|C|", size: "|A|", letter: letterOf(A + C) }
       marks: { stripes: A, outline: C, reads: A + C }
       wordings:
+        - when: "count = 1 and letter != none"
+          look: "{outline: the outlined square} behind {stripes: {size: this square | this region}} is too little for a region"
+          move: "{ring: this square | each ringed square} must be {a letter} too"
         - when: "count = 1"
           look: "{outline: the outlined square} behind {stripes: {size: this square | this region}} is too little for a region"
+          move: "the squares on both sides of {ring: this edge | each ringed edge} must be in one region"
+        - when: "letter != none"
+          look: "{outline: the {numeral count} outlined squares} behind {stripes: {size: this square | this region}} are too few for a region"
+          move: "{ring: this square | each ringed square} must be {a letter} too"
         - look: "{outline: the {numeral count} outlined squares} behind {stripes: {size: this square | this region}} are too few for a region"
-      move: "{ring: this edge | each ringed edge} can't be a wall"
+          move: "the squares on both sides of {ring: this edge | each ringed edge} must be in one region"
       again: "{stripes: the same striped {size: square | region}}"
   # None, where they are a multiple of five.
   - id: pocketWhole
@@ -486,10 +535,13 @@ techniques:
       and (forall s in S: s in B or s not in C or unlike(A, through(s, O)))
     conclude: "forall x in A, s in adj4(x) where s in B: place(edge(x, s), 2)"
     says:
-      terms: { anchor: A, count: "|C|", size: "|A|" }
+      terms: { anchor: A, count: "|C|", size: "|A|", letter: letterOf(A + B) }
       marks: { stripes: A, outline: C, reads: A + C }
       look: "{outline: the {numeral count} outlined squares} behind {stripes: {size: this square | this region}} don't divide into fives"
-      move: "{ring: this edge | each ringed edge} can't be a wall"
+      wordings:
+        - when: "letter != none"
+          move: "{ring: this square | each ringed square} must be {a letter} too"
+        - move: "the squares on both sides of {ring: this edge | each ringed edge} must be in one region"
       again: "{stripes: the same striped {size: square | region}}"
   # A lettered group with one or two ways left to lie, and few on the bare
   # board to rule out: every edge inside all of them is open.
@@ -504,13 +556,33 @@ techniques:
     conclude: >-
       forall e in inner(nth(W, 0)) where (forall p in W: e in inner(p)): place(e, 2)
     says:
-      terms: { anchor: A, letter: n, left: "|W|", more: "|S|" }
-      marks: { stripes: A, outline: S, reads: A }
+      terms:
+        anchor: A
+        letter: n
+        left: "|W|"
+        more: "|S|"
+        # Whether every way opens an edge to a square not yet known to be of
+        # the letter, which the step then names.
+        named: >-
+          exists e in inner(nth(W, 0)) where letterAt(end1(e)) != letterAt(end2(e)):
+          (forall p in W: e in inner(p))
+      marks:
+        stripes: A
+        # A step that names the squares rings them.
+        outline: >-
+          {x in S where not (exists e in inner(nth(W, 0)) where letterAt(end1(e)) != letterAt(end2(e)):
+          (forall p in W: e in inner(p)))}
+        reads: A
       wordings:
         - when: "left = 1"
-          look: "The one way left for {stripes: this striped {letter}} to lie covers {outline: the outlined {more: square | squares}}"
+          look: "{stripes: this striped {letter}} can lie only one way"
+          move: "{ring: this square | each ringed square} must be {a letter} too"
+        - when: "named"
+          look: "Both ways left for {stripes: this striped {letter}} to lie have squares in common"
+          move: "{ring: this square | each ringed square} must be {a letter} too"
         - look: "Both ways left for {stripes: this striped {letter}} to lie cover {outline: the outlined {more: square | squares}}"
-      move: "{ring: this edge | each ringed edge} can't be a wall"
+          move: "the squares on both sides of {ring: this edge | each ringed edge} must be in one region"
+      later: "the squares on both sides of {ring: this edge | each ringed edge} must be in one region"
       again: "{stripes: the same striped {letter}}"
   # A lettered group none of whose ways left takes in a second group beside
   # it, with few that would on the bare board, is apart from it.

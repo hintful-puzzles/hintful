@@ -47,8 +47,8 @@ import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { type FillMistake, rulesOf } from "../answer.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
 import { listOf } from "../clues.ts";
-import { elementAtPoint } from "../edge-target.ts";
-import type { FillTarget, FiringFillHint } from "../hint/described-firing-hint.ts";
+import { elementAtPoint, targetsOf } from "../edge-target.ts";
+import type { FillTarget } from "../hint/described-firing-hint.ts";
 import { ASKED_EDGE } from "../marks.ts";
 import { type FillPlay, isLineValue } from "../play.ts";
 import type { FillRenderModule } from "../render/setup.ts";
@@ -474,7 +474,7 @@ function redrawHubs(
   const rings = hintRings(c.play, ds, b, stepMarks(hint), {
     hubs,
     sp,
-    targets: (hint?.highlights as FiringFillHint | undefined)?.targets ?? [],
+    targets: targetsOf(hint),
     ts,
     radius,
   });

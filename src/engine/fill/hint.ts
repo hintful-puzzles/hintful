@@ -220,7 +220,8 @@ export function tierOfBoard(module: LadderedFillModule): (board: FillBoard) => n
 
 /** The marks the player puts beside an answer on the edges, each a step's
  * target past the edges; `null` on a board that has none. */
-function besideOf(module: FillHintModule): Beside | null {
+function besideOf(module: FillHintModule, mode: ModeHint): Beside | null {
+  if (mode.beside !== undefined) return mode.beside(module);
   for (const part of partsOf(module)) {
     const beside = part.beside?.(module) ?? null;
     if (beside !== null) return beside;
@@ -239,9 +240,41 @@ export interface ModeHint {
   walk?(module: FillHintModule, board: FillBoard, from: NonNullable<Walked>): Walked;
   /** Where a step's link is rung beside its square. */
   ringSorts?(module: FillHintModule): FiringHintSpec["ringSorts"];
-  /** Whether a change at element `e` after move `m` is the board's own, and
-   * so not the player's to be judged by. */
-  byBoard?(m: FillMove, e: number): boolean;
+  /** Whether a change at element `e` by a move from `before` is the board's own,
+   * and so not the player's to be judged by. */
+  byBoard?(
+    module: FillHintModule,
+    before: FillBoard,
+    after: FillBoard,
+    e: number,
+    m: FillMove,
+  ): boolean;
+  /** What the player marks beside its edges that a step asks for, where no part
+   * of the board says ({@link BoardPart.beside}). */
+  beside?(module: FillHintModule): Beside;
+  /** The targets of a firing on the values `before` as the player makes them,
+   * where that is no value on an edge. */
+  recast?(
+    module: FillHintModule,
+    b: FillBoard,
+    before: ArrayLike<number>,
+    decided: readonly FillTarget[],
+  ): FillTarget[];
+  /** Whether the values `grid` show fact `f` by the mode's own marks. */
+  holds?(
+    module: FillHintModule,
+    b: FillBoard,
+    grid: CellMarks["grid"],
+    f: MovedFact,
+  ): boolean;
+  /** What a move that made the facts `moved` may be read as claiming
+   * ({@link judgeWalked}). */
+  claims?(
+    module: FillHintModule,
+    before: FillBoard,
+    after: FillBoard,
+    moved: readonly MovedFact[],
+  ): readonly (readonly MovedFact[])[];
   /** What a step rings, where that is not an edge or a square. */
   readonly ringNoun?: string;
 }
@@ -276,8 +309,8 @@ export function fillHint(
     sorts: markedSorts(module),
     ...(mode.ringSorts === undefined ? {} : { ringSorts: mode.ringSorts(module) }),
     ...answerElements(module, mode),
-    ...boardReads(module),
-    ...elementValues(module),
+    ...boardReads(module, mode),
+    ...elementValues(module, mode),
     execute: (b, m) => applyMove(module, b, m),
     ...notThePlayers(module, mode),
     // A board opened a square at a time marks first, then opens.
@@ -292,7 +325,7 @@ export function fillHint(
         }),
     ...linkMarks(module),
     ...sideMarks(module),
-    move: (targets, b) => fillMoveOf(module, targets, b),
+    move: (targets, b) => fillMoveOf(module, mode, targets, b),
     ...(module.STATED === undefined ? {} : { stated: module.STATED }),
     ...(pieces === null ? {} : { piece: (n: number) => pieces[n] }),
     // A number term said as the board writes its numbers: a letter where they
@@ -312,10 +345,11 @@ export function fillHint(
  * what each holds, and which make some of the answer. */
 function elementValues(
   module: FillHintModule,
+  mode: ModeHint,
 ): Pick<FiringHintSpec, "size" | "valueAt" | "builds"> {
-  const beside = besideOf(module);
+  const beside = besideOf(module, mode);
   return {
-    builds: buildsOf(module),
+    builds: buildsOf(module, mode),
     size: (b) => b.values.length + (beside?.held(b).length ?? 0),
     valueAt: (b, c) =>
       c < b.values.length ? b.values[c] : (beside?.held(b)[c - b.values.length] ?? 0),
@@ -326,11 +360,11 @@ function elementValues(
  * at a time, and otherwise any value of the answer an open element does not
  * read as, or the one it does where the board draws another there. What the
  * player marks beside the answer is none of it. */
-function buildsOf(module: FillHintModule): FiringHintSpec["builds"] {
+function buildsOf(module: FillHintModule, mode: ModeHint): FiringHintSpec["builds"] {
   const opens = module.probed?.opens;
   if (opens !== undefined) return (_, t) => t.value === opens;
   const blank = module.play?.blank;
-  const beside = besideOf(module);
+  const beside = besideOf(module, mode);
   return (b, t) =>
     t.field === undefined &&
     (beside === null || beside.index(b, t) < 0) &&
@@ -472,14 +506,15 @@ function doneOf(module: FillHintModule): Pick<FiringHintSpec, "done"> {
 }
 
 /** On the edges a step names an edge by its half-grid point, where the
- * gesture clicks, and rings it there. */
+ * gesture clicks, and rings it there, or asks for a mode's own marks. */
 function answerElements(
   module: FillHintModule,
   mode: ModeHint,
-): Pick<FiringHintSpec, "elements"> {
+): Pick<FiringHintSpec, "elements" | keyof ReturnType<typeof recastBy>> {
   if (module.answerSort !== "edge") return {};
-  const beside = besideOf(module);
+  const beside = besideOf(module, mode);
   return {
+    ...recastBy(module, mode),
     elements: {
       // A square or a face the player marks is an element past the edges.
       point: (b, e) =>
@@ -509,9 +544,10 @@ function answerElements(
  * already, what a square's strike decides, and what draws nothing. */
 function boardReads(
   module: FillHintModule,
+  mode: ModeHint,
 ): Pick<FiringHintSpec, "holds" | "struck" | "unseen"> {
   const { play } = module;
-  const beside = besideOf(module);
+  const beside = besideOf(module, mode);
   return {
     // What the board reads of an open edge is never asked for: a closed
     // group's inside (`play.closed`), beside a value held alone
@@ -527,11 +563,13 @@ function boardReads(
             f.kind === STRIKE_EDGE
               ? f.value === play?.secondary &&
                 beside?.shows?.(module, b, grid, f.at) === true
-              : f.kind === PLACE && heldValues(module, b, grid)[f.at] === f.value,
+              : f.kind === PLACE &&
+                (heldValues(module, b, grid)[f.at] === f.value ||
+                  mode.holds?.(module, b, grid, f) === true),
         }),
     // A mark is decided by striking the other value from it, and a square a
     // line runs to already shows it holds one.
-    ...(beside === null
+    ...(beside === null || mode.beside !== undefined
       ? {}
       : {
           struck: (b: FillBoard, grid: CellMarks["grid"], c: number, gone: number) => {
@@ -608,7 +646,33 @@ function notThePlayers(
             b.values[e] === 0 &&
             besideAlone(spaceOf(module, b), b.values, module.play?.alone ?? 0, e),
         }),
-    ...(byBoard === undefined ? {} : { byBoard }),
+    ...(byBoard === undefined
+      ? {}
+      : { byBoard: (before, after, e, m) => byBoard(module, before, after, e, m) }),
+  };
+}
+
+/** A step's targets and a move's facts as a mode has them. Marks beside the
+ * edges and edges are steps of their own, said in words of their own. */
+function recastBy(
+  module: FillHintModule,
+  mode: ModeHint,
+): Pick<FiringHintSpec, "recast" | "claims" | "split"> {
+  const { recast, claims } = mode;
+  const beside = besideOf(module, mode);
+  return {
+    ...(claims === undefined ? {} : { claims: (...of) => claims(module, ...of) }),
+    ...(recast === undefined
+      ? {}
+      : {
+          recast: (...of) => recast(module, ...of),
+          split: (targets, b) => {
+            const marked = (t: FillTarget) => (beside?.index(b, t) ?? -1) >= 0;
+            return [targets.filter(marked), targets.filter((t) => !marked(t))].filter(
+              (group) => group.length > 0,
+            );
+          },
+        }),
   };
 }
 
@@ -644,6 +708,7 @@ function sideMarks(module: FillHintModule): Pick<FiringHintSpec, "ties"> {
 /** The move that makes `targets` on `b`. */
 function fillMoveOf(
   module: FillHintModule,
+  mode: ModeHint,
   targets: readonly FillTarget[],
   b: FillBoard,
 ): FillMove {
@@ -654,7 +719,7 @@ function fillMoveOf(
     return { probe: targets.map((t) => t.y * b.w + t.x) };
   const element = (t: FillTarget) =>
     module.answerSort === "edge" ? [edgeOf(module, b, t), t.value] : cell(t);
-  const beside = besideOf(module);
+  const beside = besideOf(module, mode);
   const besideAt = (t: FillTarget): number => beside?.index(b, t) ?? -1;
   const values = targets.filter((t) => t.mark !== true && t.field === undefined);
   const set = values.filter((t) => besideAt(t) < 0).flatMap(element);
@@ -672,7 +737,9 @@ function fillMoveOf(
     ...(set.length > 0 ? { set } : {}),
     ...(mark.length > 0 ? { mark } : {}),
     ...own,
-    ...(beside !== null && marked.length > 0 ? { [beside.field]: marked } : {}),
+    ...(beside !== null && marked.length > 0
+      ? (beside.edit?.(b, marked) ?? { [beside.field]: marked })
+      : {}),
   };
 }
 

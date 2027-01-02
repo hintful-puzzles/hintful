@@ -723,20 +723,28 @@ export function verdictOf(judged: Judged): MoveVerdict {
  * the move's facts are the difference of the marks the hint reads off the
  * board before and after it (`marks`, `null` where the board breaks the
  * rules), and `walk` runs the hint's walk from the position before, aimed by
- * the judging given it.
+ * the judging given it. `claims` says what the move may be read as claiming,
+ * where that is not its facts alone: the first that one deduction makes is the
+ * verdict, and else the first.
  */
 export function judgeWalked<State>(
   before: State,
   after: State,
   marks: (state: State) => CellMarks | null,
   walk: (judging: Judging) => void,
+  claims: (moved: readonly MovedFact[]) => readonly (readonly MovedFact[])[] = (
+    moved,
+  ) => (moved.length === 0 ? [] : [moved]),
 ): MoveVerdict | null {
   const was = marks(before);
   const placed = marks(before);
   const now = marks(after);
   if (was === null || placed === null || now === null) return null;
-  const moved = movedFacts(was, placed, now);
-  if (moved.length === 0) return null;
-  const judged = judgeByWalk(moved, walk);
+  let judged: Judged | null = null;
+  for (const facts of claims(movedFacts(was, placed, now))) {
+    const found = facts.length === 0 ? null : judgeByWalk(facts, walk);
+    if (found?.kind === "direct") return verdictOf(found);
+    judged ??= found;
+  }
   return judged === null ? null : verdictOf(judged);
 }

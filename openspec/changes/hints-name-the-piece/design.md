@@ -14,6 +14,17 @@
   that touch (`grownTogether`) are joined as soon as their squares hold the letter,
   so that step should go by itself; `holds` is where the board's own reading of an
   edge is asked.
+- **Five squares bring their walls, and no deduction is counted for them.** The one way
+  left already concludes every edge inside the shape. So a step that letters a region's
+  fifth square makes the move a pencil makes there, which closes the region, and a shape
+  laid whole is judged by the squares it joins, not by its walls. That holds for every
+  technique that ends a region, `lastWay` among them, and no technique changes.
+- **A move that closes a region is judged both ways**, by the squares it joins and by
+  the walls it draws, and is forced where either is: the last wall drawn by hand and the
+  last square penciled leave the same board.
+
+- **A plan's steps are made again on the boards the ones before them leave** (`asMade`),
+  since a letter that closes a region brings walls a later step would have asked for.
 
 ## Where it bites
 

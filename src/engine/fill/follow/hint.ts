@@ -68,7 +68,7 @@ function ringSorts(
 export const followHint: ModeHint = {
   walk,
   ringSorts,
-  byBoard: (m, e) =>
+  byBoard: (_module, _before, _after, e, m) =>
     !("set" in m) ||
     !(m.set ?? []).some((v, i, set) => i % 2 === 0 && v === e && set[i + 1] !== 0),
 };

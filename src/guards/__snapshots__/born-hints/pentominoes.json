@@ -1,17 +1,16 @@
 {
-  "grownTogether": "The striped N touches the outlined N, and like shapes can't share a side, so the edge between them can't be a wall.",
   "finished": "This region has all 5 of its squares, so each ringed edge must be a wall.",
   "walledApart": "A wall already separates the striped region and the outlined one, so this edge between them must be a wall too.",
   "tooBig": "Joining the striped region and the outlined one would make 7 squares, so the edge between them must be a wall.",
-  "lastWay": "This square has just one way left to grow, so this edge can't be a wall.",
+  "lastWay": "This striped V has just one way left to grow, so this square must be a V too.",
   "notItsShape": "No V holds the striped region with the outlined square, so the edge between them must be a wall.",
   "besideItsLike": "Joined, the striped squares would be in an L side by side with the outlined L, so this edge must be a wall.",
-  "pocketSmall": "The 3 outlined squares behind this square are too few for a region, so each ringed edge can't be a wall.",
+  "pocketSmall": "The 3 outlined squares behind this square are too few for a region, so the squares on both sides of each ringed edge must be in one region.",
   "pocketWhole": "The 10 outlined squares behind this square are exactly enough for 2 regions, so this edge must be a wall.",
-  "pocketOver": "The 8 outlined squares behind this square don't divide into fives, so this edge can't be a wall.",
-  "everyWay": "Both ways left for this striped V to lie cover the outlined squares, so each ringed edge can't be a wall.",
+  "pocketOver": "The 8 outlined squares behind this square don't divide into fives, so this square must be an L too.",
+  "everyWay": "Both ways left for this striped V to lie have squares in common, so each ringed square must be a V too.",
   "noWay": "No way left for this striped Y to lie covers the outlined square, so the edge between them must be a wall.",
   "shapeTaken": "With the outlined L on the board, the striped squares can't join into another, so this edge must be a wall.",
   "notWithBoth": "No F holds all the striped squares with the outlined square, so the edge between them must be a wall.",
-  "everyWayOverAll": "The one way left for a P to lie over all the striped squares covers the outlined squares, so each ringed edge can't be a wall."
+  "everyWayOverAll": "A P can lie over all the striped squares only one way, so each ringed square must be a P too."
 }

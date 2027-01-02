@@ -5,6 +5,7 @@
  * one target, a `Point`, on either sort, and the cursor is its own target.
  */
 
+import type { HintStep } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import type { GridCursor } from "../input/pointer.ts";
 import type { Sweep, TargetGeometry } from "../input/target-verb.ts";
@@ -18,6 +19,7 @@ import {
   edgeSweepReach,
 } from "../mechanics/border-grid.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
+import type { FillTarget, FiringFillHint } from "./hint/described-firing-hint.ts";
 
 /** The half-grid point of edge `e`. */
 const pointOf = ({ x, y, dir }: BorderEdge): Point => ({
@@ -141,3 +143,10 @@ export const pointOfSquare = (w: number, c: number): Point => ({
 /** The cell whose middle half-grid point `p` is, `-1` where it is none. */
 export const squareAtPoint = (w: number, p: Point): number =>
   p.x % 2 === 1 && p.y % 2 === 1 ? ((p.y - 1) / 2) * w + (p.x - 1) / 2 : -1;
+
+/** What a shown step asks for, a target each; nothing where none is shown. */
+export function targetsOf(
+  step?: Pick<HintStep<unknown, unknown, string>, "highlights"> | null,
+): readonly FillTarget[] {
+  return (step?.highlights as FiringFillHint | undefined)?.targets ?? [];
+}

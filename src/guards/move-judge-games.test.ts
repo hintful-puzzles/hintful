@@ -97,6 +97,22 @@ describe("judgeMove", () => {
     ).toEqual([]);
   });
 
+  // A shape with one way to lie is one deduction, its walls with it.
+  it("pentominoes: a shape laid whole where it has one way to lie is forced", () => {
+    const game = HINT_GAMES.find(([id]) => id === "pentominoes")?.[1];
+    if (game === undefined) throw new Error("no Pentominoes");
+    const params = game.decodeParams("6x10dn");
+    const board = game.newState(params, "WdYbZiNeLmZNNpT");
+    const res = game.hint.plan(board, undefined, game.newUi(board));
+    if (!res.ok) throw new Error("no hint");
+    const [step] = res.steps;
+    expect(step.explanation).toBe(
+      "This striped W can lie only one way, so each ringed square must be a W too.",
+    );
+    const laid = game.executeMove(board, step.move);
+    expect(game.hint.judgeMove?.(board, laid)?.words.text).toMatch(DIRECT);
+  });
+
   for (const [id, game] of HINT_GAMES) {
     const judge = game.hint.judgeMove;
     if (judge === undefined) continue;

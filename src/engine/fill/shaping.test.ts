@@ -399,7 +399,8 @@ describe("the shapes in the player's hand", () => {
     const shown = (b: typeof start) => {
       const plan = game.hint.plan(b);
       if (!plan.ok) throw new Error("no plan");
-      return plan.steps.map((s) => [s.explanation, s.move]);
+      // A region its last square closes loses its penciled letters too.
+      return plan.steps.map((s) => [s.explanation, { ...s.move, letter: [] }]);
     };
     let changed = 0;
     for (const c of sp.cells) {
@@ -441,6 +442,68 @@ function solvedMove() {
   return solved.move;
 }
 
+describe("a hint's step about a region with a letter", () => {
+  const q = { ...p, w: 6, h: 5 };
+  const space = paramSpaceOf(shaping, q);
+  const edges = (...pairs: [number, number, number][]): number[] =>
+    pairs.flatMap(([a, b, v]) => [space.edgeOf(a, b), v]);
+  // An L given at the top left square, which a wall leaves one way to grow.
+  const lone = game.executeMove(game.newState(q, "L"), { set: edges([0, 1, 1]) });
+  /** The first step of `b`'s plan that grows a region. */
+  const growth = (b: typeof lone) => {
+    const plan = game.hint.plan(b, undefined, game.newUi(b));
+    if (!plan.ok) throw new Error("no plan");
+    const step = plan.steps.find((s) => s.rung === "lastWay");
+    if (step === undefined) throw new Error("no region has one way left");
+    return step;
+  };
+  const wallsOn = (b: typeof lone): number =>
+    space.edges.filter((e) => b.values[e] === 1).length;
+  // Four squares of it in a line, with one way left for the fifth.
+  const four = game.executeMove(lone, {
+    letter: [6, 12, 18].flatMap((c) => [c, L + 1]),
+    set: edges([6, 7, 1], [12, 13, 1], [18, 24, 1]),
+  });
+
+  it("pencils the letter on the square that joins it", () => {
+    const step = growth(lone);
+    expect(step.move).toEqual({ letter: [6, L + 1] });
+    const after = game.executeMove(lone, step.move);
+    expect(game.hint.keepTrack(step.move, { ...step }, lone)).toBe("completed");
+    expect(game.hint.refreshStep?.({ ...step }, after)).toBeNull();
+  });
+
+  it("is followed by the cross made by hand, and by no other letter", () => {
+    const step = growth(lone);
+    const track = (move: Parameters<typeof game.executeMove>[1]) =>
+      game.hint.keepTrack(move, { ...step }, lone);
+    expect(track({ set: edges([0, 6, 2]) })).toBe("completed");
+    expect(track({ letter: [6, I + 1] })).toBe("off");
+    expect(track({ letter: [7, L + 1] })).toBe("off");
+  });
+
+  it("reads a square crossed to the letter as holding it", () => {
+    const crossed = game.executeMove(lone, { set: edges([0, 6, 2], [6, 7, 1]) });
+    expect(growth(crossed).move).toEqual({ letter: [12, L + 1] });
+  });
+
+  it("closes the region with its fifth square, and is made by a tap", () => {
+    const after = game.executeMove(four, growth(four).move);
+    const { of, cells } = wallGroups(after.values, space, 1);
+    expect(cells.get(of[0])).toEqual([0, 6, 12, 18, 19]);
+    expect(wallsOn(after)).toBeGreaterThan(wallsOn(four) + 1);
+    const tapped = letterEdit(shaping, four, L + 1, [19], true);
+    expect(growth(four).move).toEqual(tapped);
+  });
+
+  it("is what Check calls forced, a letter penciled or a region laid whole", () => {
+    const verdict = (b: typeof lone, move: Parameters<typeof game.executeMove>[1]) =>
+      game.hint.judgeMove?.(b, game.executeMove(b, move))?.words.text;
+    expect(verdict(lone, growth(lone).move)).toMatch(/^Correct, and forced/);
+    expect(verdict(four, growth(four).move)).toMatch(/^Correct, and forced/);
+  });
+});
+
 describe("a term saying whether a step decides several edges", () => {
   it("is true where the step rings more than one, and false where it rings one", () => {
     const looks = new Map<boolean, Set<string>>();
@@ -451,7 +514,9 @@ describe("a term saying whether a step decides several edges", () => {
         const got = game.hint.plan(at, undefined, game.newUi(at));
         if (!got.ok) throw new Error(`seed ${s}: no plan`);
         const [step] = got.steps;
-        const look = /only one region left|just one way left/.exec(step.explanation);
+        const look = /(?<=squares and )(only one region|just one way) left/.exec(
+          step.explanation,
+        );
         const { targets } = step.highlights as { targets: readonly unknown[] };
         const several = targets.length > 1;
         if (look !== null)

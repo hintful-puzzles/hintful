@@ -1,23 +1,26 @@
 ## Next
 
-Nothing is built: start at 1.1. The owner said yes to applying such a hint
-penciling the letter in place of the cross (2027-01-02).
+3.2: a cold reader's answers on `npm run hint-read -- pentominoes`, then the owner's
+word on the Z they sent before this is archived.
 
 ## 1. The step
 
-- [ ] 1.1 On the `shaping` fixture, a failing test: a lettered region with one way out, and a step that pencils the letter on the square
-- [ ] 1.2 A letter carried over the player's crosses in what a hint reads
-- [ ] 1.3 A step's "no wall" edges in a lettered region turned into letters on the squares that join it
-- [ ] 1.4 Judging, refreshing and ordering such a step; the cross made by hand counts as following it
+- [x] 1.1 On the `shaping` fixture, a failing test: a lettered region with one way out, and a step that pencils the letter on the square
+- [x] 1.2 A letter carried over the player's crosses in what a hint reads
+- [x] 1.3 A step's "no wall" edges in a lettered region turned into letters on the squares that join it
+- [x] 1.4 Judging, refreshing and ordering such a step; the cross made by hand counts as following it
+- [x] 1.5 One way left to lie, over one group or all of a letter's: one step that lays the shape, walls and all (the owner's Z, 2027-01-02)
+- [x] 1.6 Check says of a shape laid whole where it has one way left that it is forced, by one technique
+- [x] 1.7 The same of a region whose last square is its one way left to grow
 
 ## 2. The words
 
-- [ ] 2.1 Each wording of Pentominoes that says "can't be a wall", for a region with a letter and for one without
-- [ ] 2.2 The spec's "An Easy step counts no ways a shape can lie", whose scenario of two regions of one letter that touch goes or changes with `grownTogether`
-- [ ] 2.3 The help page and the legend of marks
-- [ ] 2.4 Palisade's and Separate's "can't be a wall" read for the same fault
+- [x] 2.1 Each wording of Pentominoes that says "can't be a wall", for a region with a letter and for one without
+- [x] 2.2 The spec's "An Easy step counts no ways a shape can lie", whose scenario of two regions of one letter that touch goes or changes with `grownTogether`
+- [x] 2.3 The help page and the legend of marks
+- [x] 2.4 Palisade's and Separate's "can't be a wall" read for the same fault
 
 ## 3. Verification
 
-- [ ] 3.1 No hint useless or stuck on boards with letters and crosses of the player's own, on every preset
+- [x] 3.1 No hint useless or stuck on boards with letters and crosses of the player's own, on every preset
 - [ ] 3.2 `npm run hint-read -- pentominoes`, and the board played in the browser by its hints

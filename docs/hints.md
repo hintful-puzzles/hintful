@@ -1212,6 +1212,11 @@ it can point at nothing on the board, so it never says "this", and says what the
 "way" or "fit" is of ("a square the piece always covers", never "a square every
 way takes in"). The words are
 `verdictOf`'s one table in `move-judge.ts`, and no builder writes its own.
+A move can claim less than the facts it makes. A shape's fifth square walls the
+region off, and those walls are no deduction of the player's, so a mode says what
+a move may be read as claiming (`ModeHint.claims`) and the move is forced where
+one technique makes any of them. Judged by its facts alone, a shape laid whole
+read "it takes more than one step".
 Tests: `src/engine/hint/move-judge.test.ts` (a move two techniques make names
 both), and `move-judge-games.test.ts` (no verdict says an id, and every
 declared name passes the hint words' lint).

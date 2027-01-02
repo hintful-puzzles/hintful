@@ -33,6 +33,9 @@ help:
 
     {{hint-marks}}
 
+    Where a hint says that the squares on both sides of an edge must be in one
+    region, right-click the edge to mark it as no wall.
+
     When a hint talks about two regions, one is striped and the other outlined,
     so you can tell them apart even where they touch: "the striped and outlined
     regions both hold an A" means those two regions, and no others. A single

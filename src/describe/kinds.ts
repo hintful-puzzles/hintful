@@ -739,7 +739,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
           },
         ],
         again: "{stripes: the same striped region}",
-        move: "{ring: this edge | each ringed edge} can't be a $wallNoun",
+        move: "the squares on both sides of {ring: this edge | each ringed edge} must be in one region",
       },
     },
     // A group read as joining the first group it can grow into, whatever the

@@ -14,14 +14,6 @@ hint:
     - {w: 5, h: 8, diff: 1, variations: [Each once]}
     - {w: 6, h: 10, diff: 0, sizes: {cut: 1}, variations: [Each once]}
   pins:
-    # Held on 596 of 1615 positions walked.
-    grownTogether:
-      id: "6x5de:WWbTNdNaLeL"
-      moves:
-        - {set: [8, 1]}
-        - {set: [9, 1]}
-        - {set: [6, 2]}
-        - {set: [10, 2]}
     # Held on 1605 of 1615 positions walked.
     finished:
       id: "6x5dn:WdNgFbN"

@@ -87,6 +87,9 @@ export interface Beside {
   readonly noun: string;
   /** The edit's field that marks them. */
   readonly field: string;
+  /** The edit that marks them, `pairs` each one and its value, where that is
+   * more than {@link field} holding them. */
+  edit?(b: FillBoard, pairs: readonly number[]): Edit;
   /** Whether the values `grid` already show that `i` holds the primary value,
    * marked or not; where absent, they never do. */
   shows?(module: FillModule, b: FillBoard, grid: ArrayLike<number>, i: number): boolean;

@@ -31,7 +31,8 @@ help:
 
     The sentence says which way a ringed edge goes: "must be a wall" means
     click the edge, and "can't be a wall" (or "clear them") means right-click
-    it to mark it as no wall.
+    it to mark it as no wall. So does saying that the squares on both sides of it
+    must be in one region.
 
     A region, in the hint's words, is a group of squares your own "no wall"
     marks already join, so a single square counts as one too. The size it

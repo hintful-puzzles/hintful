@@ -44,18 +44,44 @@ const letter: MarkRecord<"letter"> = {
   clear: (_module, _board, at) => ({ letter: [at, 0] }),
 };
 
-/** `board` with each penciled letter among its given ones. */
+/** One more than the letter each square of `board` is known to be of, 0 for
+ * none, where its edges hold `values`: given or penciled there, or on a square
+ * that edges marked as no wall join it to. */
+export function lettersRead(
+  module: FillModule,
+  board: FillBoard,
+  values: ArrayLike<number>,
+): Uint8Array {
+  const { valueAt } = listOf(board.dealt, module.play?.shapes ?? "");
+  const read = letterSlot
+    .of(board)
+    .map((v, c) => (valueAt[c] < 0 ? v : valueAt[c] + 1));
+  const { secondary } = twoValued(module.play);
+  const sp = spaceOf(module, board);
+  const from = [...read.keys()].filter((c) => read[c] !== 0);
+  for (const c of from)
+    for (const next of sp.adj4[c])
+      if (
+        read[next] === 0 &&
+        values[sp.edgeOf(Math.min(c, next), Math.max(c, next))] === secondary
+      ) {
+        read[next] = read[c];
+        from.push(next);
+      }
+  return read;
+}
+
+/** `board` with the letter each square is known to be of among its given ones. */
 function lettered(module: FillModule, board: FillBoard): FillBoard {
-  const letters = letterSlot.of(board);
   const kind = module.play?.shapes;
-  if (kind === undefined || !letters.some((v) => v !== 0)) return board;
-  const { valueAt } = listOf(board.dealt, kind);
-  const held = Array.from(valueAt, (v, c) => (v < 0 ? letters[c] - 1 : v));
-  const at = [...held.keys()].filter((c) => held[c] >= 0);
+  if (kind === undefined) return board;
+  const read = lettersRead(module, board, board.values);
+  const at = [...read.keys()].filter((c) => read[c] !== 0);
+  if (at.length === listOf(board.dealt, kind).at.length) return board;
   const list = clueList(
     at,
-    at.map((c) => held[c]),
-    held.length,
+    at.map((c) => read[c] - 1),
+    read.length,
   );
   return { ...board, dealt: { ...board.dealt, [kind]: list } };
 }

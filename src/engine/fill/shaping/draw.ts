@@ -22,6 +22,9 @@ import { finishedPieces } from "./shade.ts";
 import { letterSlot, wallOf } from "./state.ts";
 import { shapingUi } from "./ui.ts";
 
+/** How large a penciled letter is, of its square. */
+const LETTER = 0.42;
+
 /** Where a held shape's sides begin in its square's word, past the shape. */
 const HELD = 0xf;
 const SIDES_SHIFT = 4;
@@ -113,7 +116,7 @@ function paintLetter(
   if (letter === 0) return;
   dr.drawText(
     { x: tx + (ts >> 1), y: ty + (ts >> 1) },
-    glyphFont(Math.floor(ts * 0.42)),
+    glyphFont(Math.floor(ts * LETTER)),
     COL_PENCIL,
     PENTOMINO_LETTERS[letter - 1],
   );
@@ -149,6 +152,13 @@ export function shapesDrawing(module: FillModule): OwnDrawing {
     lit(b, ui, lay) {
       for (const c of squaresOfShape(b, shapes, ui)) lay(c, 0);
     },
+    inRing: (value) => (dr, tile, ink) =>
+      dr.drawText(
+        { x: tile.x + (tile.w >> 1), y: tile.y + (tile.h >> 1) },
+        glyphFont(Math.floor(tile.w * LETTER)),
+        ink,
+        PENTOMINO_LETTERS[value - 1],
+      ),
     whole: { wears: "surface", of: (b) => finishedShapes(module, b) ?? [] },
   };
   return {
