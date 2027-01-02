@@ -1,7 +1,6 @@
 ## Next
 
-Built. It waits on the owner trying the map (3.2): do not archive it before they
-accept it.
+Nothing. The owner accepted it on 2027-01-02.
 
 ## 1. What puzzles share
 
@@ -18,4 +17,4 @@ accept it.
 ## 3. Check
 
 - [x] 3.1 In Chrome, wide and at 390 pixels
-- [ ] 3.2 The owner has tried it
+- [x] 3.2 The owner has tried it
