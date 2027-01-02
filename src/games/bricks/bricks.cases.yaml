@@ -91,11 +91,11 @@ params:
   - {read: "2x3dn", refused: false}
 
 positions:
-  # The hint carries on from the 2 it began with.
+  # The hint carries on from a 2 once it has begun with it.
   - id: "4x4de:2b1c0c2_2b1"
     steps:
-      - {rung: undercount, set: [2, shaded], says: "/^The outlined 2 beside this cell/"}
-      - {rung: undercount, set: [6, shaded]}
+      - {step: 4, rung: undercount, set: [2, shaded], says: "/^The outlined 2 beside this cell/"}
+      - {step: 5, rung: undercount, set: [6, shaded]}
   # The numbers left are counted.
   - id: "7x6de:2c1_3ab0c2_3fb2_2a5a3fb2a2a2"
     statusbar: "Clues left: 13"

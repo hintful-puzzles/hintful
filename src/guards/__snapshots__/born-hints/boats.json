@@ -14,7 +14,7 @@
   "hidden.satisfied": "The other rows leave 4 of the fleet's squares to this row, and it already has them, so its other square must be water.",
   "hidden.forced": "The other rows leave 2 of the fleet's squares to this row, so it needs one more: its only possible square must hold a boat segment, with its water.",
   "onlyRuns": "Only the outlined squares and the ringed ones can hold the 4-boat, so it must cover these squares wherever it sits, with its water.",
-  "shared": "This row has room for only 1 more water, so an outlined square must be a boat, filling its column if central: the ringed sides are water.",
+  "shared": "This row has room for only 1 more water, so an outlined square must be a boat: the ringed square at a corner of both must be water.",
   "lastWater": "If this square were water, there would be more 1-boats (outlined) than the fleet has, so it must hold a boat segment, with its water.",
   "lastShip": "If this square held its row's and column's last boat segment, there would be more 1-boats (outlined) than the fleet has, so it must be water.",
   "centerTrial": "If the boat through this middle segment ran across, the striped row couldn't reach its 3, so the ringed squares either side of it must be water."

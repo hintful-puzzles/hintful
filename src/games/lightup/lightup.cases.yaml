@@ -105,9 +105,11 @@ positions:
   - id: "3x4:Ba1f0a0"
     moves: [{set: [3, bulb]}, {set: [5, bulb]}]
     draws: {circle error: "> 0"}
-  # The fourth row: 2, open, 1, open, 4, open, wall. The hint fills the 4,
-  # and carries on to the 1 beside it, whose bulb is the 4's left one.
+  # The fourth row: 2, open, 1, open, 4, open, wall. The hint fills the 4
+  # first, and carries on from the squares a full 2 leaves dark to the 1 they
+  # leave one free neighbor.
   - id: "7x7:c2mBc2a1a4aBc2m1c"
     steps:
       - {rung: clueExact, set: [18, bulb, 26, bulb, 32, bulb, 24, bulb]}
-      - {rung: clueFull, set: [16, cross, 30, cross, 22, cross]}
+      - {step: 4, rung: clueFull, set: [38, cross, 30, cross]}
+      - {step: 5, rung: clueExact, set: [44, bulb]}

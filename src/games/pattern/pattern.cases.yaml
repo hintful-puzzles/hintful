@@ -98,11 +98,11 @@ positions:
         says: "This row's run of 6 can slide only 4 squares, so these squares must be shaded."
       - set: [24, shaded, 34, shaded]
       - {step: 3, says: "/, given the outlined square, /"}
-      - step: 4
+      - step: 7
+        rung: line.unreachable
+        set: [80, clear, 81, clear]
+        says: "No run of this row can reach the ringed squares, so those squares must be clear."
+      - step: 10
         rung: line.overlap
         set: [2, shaded, 12, shaded, 22, shaded, 32, shaded]
         says: "This column's run of 4 has nowhere to slide, so these squares must be shaded."
-      - step: 6
-        rung: line.unreachable
-        set: [5, clear, 15, clear, 25, clear, 35, clear, 45, clear, 55, clear, 65, clear]
-        says: "No run of this column can reach the ringed squares, so those squares must be clear."

@@ -1,6 +1,6 @@
 {
   "lineMet": "This row's number is 0, so its open squares must be clear.",
-  "lineFull": "This column still needs 15, which takes every open square, so every ringed square must be shaded.",
+  "lineFull": "This row still needs 10, which takes every open square, so every ringed square must be shaded.",
   "tooMuch": "This row still needs only 4, and the ringed square is worth more, so it must be clear.",
   "everyWay": "This row still needs 22, and every way to make it from its open squares shades the ringed square, so it must be shaded.",
   "noWay": "This column still needs 8, and no way to make it from its open squares shades the ringed square, so it must be clear."

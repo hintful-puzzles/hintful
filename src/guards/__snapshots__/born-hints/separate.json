@@ -1,5 +1,5 @@
 {
   "sharedLetter": "These two As can't share a region, so the edge between them must be a wall.",
   "walledApart": "A wall already separates the striped square and the outlined region, so they are different regions: this edge between them must be a wall too.",
-  "onlyWay": "This A needs a region of 5 squares and has just one way left to grow, so this edge can't be a wall."
+  "onlyWay": "This C needs a region of 5 squares and has just one way left to grow, so this edge can't be a wall."
 }

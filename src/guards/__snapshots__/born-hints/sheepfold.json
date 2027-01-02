@@ -2,7 +2,7 @@
   "between": "One of the outlined cells is inside and the other outside, so this edge must be a line.",
   "rim": "The outlined cell is inside and at the edge of the board, so this edge must be a line.",
   "across": "The outlined cell is outside, and the outlined edge between it and this cell is ruled out, so it must be outside too.",
-  "rimSide": "The outlined edge at the edge of the board is ruled out, leaving this cell open to the outside, so it must be outside.",
+  "rimSide": "The outlined line at the edge of the board has this cell behind it, so it must be inside.",
   "deadEnd": "The outlined dot has no line and no other open edge, so a line on this edge would dead-end: it can't be a line.",
   "lineContinues": "The line at the outlined dot has no other way to go on, so this edge must be a line.",
   "clueFull": "This 0 takes no lines, so each ringed edge can't be a line.",

@@ -26,6 +26,8 @@ const SWEEPS = [
   "src/guards/ladder-continuity.test.ts",
   "src/guards/hint-resume.test.ts",
   "src/guards/hint-after-play.test.ts",
+  "src/guards/born-game-cases.test.ts",
+  "src/guards/move-judge-games.test.ts",
 ];
 
 function refuse(message: string): never {

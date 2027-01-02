@@ -42,9 +42,9 @@ export interface MovedFact {
  * The facts a move made, from the marks of the position before it, a second
  * copy of them, and the marks after it, in the order a verdict names them:
  * the values placed, then what was struck or marked on its own. A placement
- * strikes what the game's placing techniques strike with it, and those are
- * the placement's, not the player's: they are read off `placed`, which the
- * placements are made on. A value taken back or written over, and a
+ * strikes or places what the game's placing techniques do with it (the squares a
+ * bulb lights), and those are the placement's, not the player's: they are read
+ * off `placed`, which the placements are made on. A value taken back or written over, and a
  * candidate given back, are no fact a deduction makes and are left out.
  */
 export function movedFacts(
@@ -57,8 +57,16 @@ export function movedFacts(
     const v = after.grid[c];
     if (before.grid[c] !== 0 || v === 0) continue;
     out.push({ kind: PLACE, at: c, value: v });
-    if (placed.grid[c] === 0) placed.place(c, v);
   }
+  for (const f of [...out]) {
+    const alone = placed.fork();
+    alone.placing = placed.placing;
+    alone.place(f.at, f.value);
+    const own = out.filter((g) => g === f || alone.grid[g.at] !== g.value);
+    // One another brought is out already, and what it brings is that one's.
+    if (own.includes(f)) out.splice(0, out.length, ...own);
+  }
+  for (const { at, value } of out) if (placed.grid[at] === 0) placed.place(at, value);
   for (let c = 0; c < placed.cands.length; c++) {
     if (after.grid[c] !== 0) continue;
     for (let gone = placed.cands[c] & ~after.cands[c]; gone !== 0; gone &= gone - 1)

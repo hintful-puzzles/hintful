@@ -5,11 +5,11 @@
   "pair.same": "The left 1's squares all touch the right 1 too, and both need 1 mine, so this square must be safe.",
   "pair.split": "The outlined 2 needs 2 mines; the outlined 3 allows at most 1 in the striped squares, so this square must be a mine.",
   "region.more": "The upper 3 inside the outlined 2 leaves 1 mine in the striped squares, but the lower 3 needs 3, so each ringed one must be a mine.",
-  "region.same": "The upper 2 inside the lower 2 leaves 1 mine in the striped square, and that is all the outlined 4 needs, so this square must be safe.",
+  "region.same": "The outlined 1 inside the lower 2 leaves 1 mine in the striped square, and that is all the upper 2 needs, so this square must be safe.",
   "region.split": "One number inside another leaves 2 mines in the striped squares, but a third number allows at most 1 in the unringed ones, so this square must be a mine.",
   "regions.more": "The 1 inside the bottom 2 leaves 1 mine in the striped ones, the top 2 inside the middle 2 none in the unringed ones, so this square must be a mine.",
   "regions.same": "One number inside another leaves 1 mine in the striped square, a second pair just 1 in that and the ringed ones, so the ringed ones must be safe.",
   "regions.split": "The lower 2 inside the 3 leaves 2 mines in the striped ones, the 4 inside the upper 2 at most 1 in the unringed ones, so this square must be a mine.",
-  "count": "3 mines are left, and the outlined numbers need all 3 in the striped squares, which none of them share, so the ringed squares must be safe.",
+  "count": "4 mines are left, and the outlined numbers need all 4 in the striped squares, which none of them share, so the ringed squares must be safe.",
   "first": "No mine is ever laid in the first square you open or beside it, so this square can't hold one: open it to begin."
 }

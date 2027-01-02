@@ -41,6 +41,7 @@ import {
   type Judged,
   type Judging,
   judgeByWalk,
+  movedFacts,
   verdictOf,
 } from "./move-judge.ts";
 
@@ -517,5 +518,33 @@ describe("judgeMove, a mark no firing makes", () => {
       }
     expect(shown).toBeGreaterThan(0);
     expect(reached).toBeGreaterThan(0);
+  });
+});
+
+describe("the facts a move made", () => {
+  /** Four squares in a row, a 1 placed in one putting a 2 in every later or
+   * earlier blank beside it, as a bulb does in the squares it lights. */
+  const board = (values: readonly number[]): CellMarks => {
+    const m = new CellMarks(describedSpace([], 4, 1), 0b110, Uint8Array.from(values));
+    m.placing = [
+      (on, c) => {
+        if (on.grid[c] !== 1) return;
+        for (const d of [c - 1, c + 1])
+          if (d >= 0 && d < 4 && on.grid[d] === 0) on.place(d, 2);
+      },
+    ];
+    return m;
+  };
+  const blank = [0, 0, 0, 0];
+
+  it("are the placements, without the values they bring", () => {
+    expect(movedFacts(board(blank), board(blank), board([2, 1, 2, 0]))).toEqual([
+      { kind: PLACE, at: 1, value: 1 },
+    ]);
+  });
+
+  it("are every value set, where none brings another", () => {
+    const made = movedFacts(board(blank), board(blank), board([2, 0, 0, 2]));
+    expect(made.map((f) => f.at)).toEqual([0, 3]);
   });
 });

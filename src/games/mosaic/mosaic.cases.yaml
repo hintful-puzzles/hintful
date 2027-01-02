@@ -54,7 +54,7 @@ positions:
     steps: [{rung: alone.met, says: "/^This 0 /"}]
     circled: ["0"]
     draws: {rect hint-outline: "> 0"}
-  - id: "10x10:c3c4442a4a5a44b3a4a4d53b3a133b23a3b4a7a1a2a5b3c323g212a5b5a0b32a2e02e2"
+  - id: "3x3:23d44a"
     steps: [{rung: alone.exact, says: "/^This 4 /"}]
     circled: ["4"]
     draws: {rect hint-outline: "> 0"}

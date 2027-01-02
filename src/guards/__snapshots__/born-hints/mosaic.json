@@ -1,6 +1,6 @@
 {
   "alone.met": "This 0 takes no shaded squares, so each ringed square must be clear.",
-  "alone.exact": "This 4 needs 4 shaded squares and has only 4 open squares, so each ringed square must be shaded.",
+  "alone.exact": "This 2 needs 2 shaded squares and has only 2 open squares, so each ringed square must be shaded.",
   "compared.more": "This 4 needs 2 more shaded than this 2, so each ringed one outside the 2's block must be shaded, the other ringed ones must be clear.",
   "compared.same": "Both 3s need 3 shaded squares, and the left 3's can only go in the right 3's block, so each ringed square must be clear."
 }

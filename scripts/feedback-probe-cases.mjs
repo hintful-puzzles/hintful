@@ -4497,6 +4497,17 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/hint/move-judge.ts",
+    cases: [
+      {
+        within: "movedFacts",
+        why: "the squares a bulb lights are judged as the player's own",
+        find: "g === f || alone.grid[g.at] !== g.value",
+        replace: "true",
+      },
+    ],
+  },
+  {
     module: "src/engine/hint/arranging.ts",
     cases: [
       {
