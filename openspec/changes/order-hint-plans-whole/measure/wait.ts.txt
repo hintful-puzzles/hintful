@@ -1,0 +1,8 @@
+import "@/generated/games.ts"; import { getTsGame } from "@/engine/midend/registry.ts"; import { randomNew } from "@/engine/random/index.ts"; import { leafPresets } from "@/engine/testing/presets.ts";
+const names = Object.keys(import.meta.glob("/src/generated/games/*/*.game.ts")).map((p) => p.split("/").at(-2)!).sort();
+const [k, of] = process.argv.slice(2).map(Number); const out: any[] = []; const t00 = Date.now();
+for (const [i, id] of names.entries()) { if (i % of !== k) continue; const g: any = getTsGame(id); if (!g?.hint) continue;
+ let n = 0, total = 0, worst = 0, where = "", re = 0, reN = 0; const t0 = Date.now(); let pres: any[]; try { pres = leafPresets(g); } catch { continue; }
+ for (let s = 0; s < 2; s++) for (const p of pres) { if (Date.now() - t0 > 6500) break; try { const d = g.newDesc(p.params, randomNew(`w-${s}`)); const st = g.newState(p.params, d.desc); const ui = g.newUi(st); const t = performance.now(); g.hint.plan(st, d.aux, ui); const dt = performance.now() - t; n++; total += dt; if (dt > worst) { worst = dt; where = g.encodeParams(p.params, true); } } catch {} }
+ out.push([id, n, total / Math.max(1, n), worst, where]); }
+console.log(JSON.stringify(out));

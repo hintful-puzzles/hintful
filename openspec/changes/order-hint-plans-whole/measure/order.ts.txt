@@ -1,0 +1,13 @@
+import "@/generated/games.ts"; import { getTsGame } from "@/engine/midend/registry.ts"; import { randomNew } from "@/engine/random/index.ts"; import { leafPresets } from "@/engine/testing/presets.ts"; import { firingsOf, reads } from "@/engine/testing/plan-continuity.ts";
+// Any order keeps i before j where j reads what i wrote; a jump is a step that reads nothing the one before it wrote.
+for (const arg of process.argv.slice(2)) { const [id, reading] = arg.split("/"); const g: any = getTsGame(id); const t0 = Date.now(); let steps = 0, now = 0, greedy = 0, beam = 0, ms = 0, boards = 0;
+ for (let s = 0; s < 3; s++) for (const p of leafPresets(g)) { if (Date.now() - t0 > 11000) break; const pr: any = p.params; const d = g.newDesc(pr, randomNew(`o-${s}`)); const st = g.newState(pr, d.desc); const ui = { ...g.newUi(st), ...(reading ? { candidateReading: reading } : {}) }; const r = g.hint.plan(st, undefined, ui); if (!r.ok) continue;
+  let F: any[]; try { F = firingsOf(g, st, r.steps, pr.w ?? null).filter((f: any) => !f.bookkeeping); } catch { continue; } const n = F.length; if (n < 3) continue; boards++;
+  const R = F.map((a) => F.map((b) => reads(b, a))); // R[i][j]: j reads i
+  const pre = F.map((_, j) => { const o: number[] = []; for (let i = 0; i < j; i++) if (R[i][j]) o.push(i); return o; });
+  steps += n; for (let i = 1; i < n; i++) if (!R[i - 1][i]) now++;
+  const t = performance.now(); const run = (W: number) => { type N = { at: number; done: Uint8Array; j: number }; let B: N[] = [{ at: -1, done: new Uint8Array(n), j: 0 }];
+   for (let k = 0; k < n; k++) { const next: N[] = []; for (const b of B) for (let c = 0; c < n; c++) { if (b.done[c] || pre[c].some((i) => !b.done[i])) continue; const j = b.j + (b.at >= 0 && !R[b.at][c] ? 1 : 0); const done = b.done.slice(); done[c] = 1; next.push({ at: c, done, j }); }
+    next.sort((a, b) => a.j - b.j); const seen = new Set<string>(); B = []; for (const x of next) { const key = x.at + ":" + x.done.join(""); if (seen.has(key)) continue; seen.add(key); B.push(x); if (B.length >= W) break; } } return B[0].j; };
+  greedy += run(1); const t1 = performance.now(); beam += run(40); ms += performance.now() - t1; }
+ const per = (x: number) => ((100 * x) / steps).toFixed(1).padStart(5); console.log(arg.padEnd(18), "boards", boards, "steps", steps, "| jumps per 100: now", per(now), "greedy", per(greedy), "whole-plan", per(beam), "| search ms/board", (ms / boards).toFixed(1)); }

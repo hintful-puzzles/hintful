@@ -1,0 +1,55 @@
+diff --git a/src/engine/hint/serving.ts b/src/engine/hint/serving.ts
+index e5a9933bf..2b17a9f9a 100644
+--- a/src/engine/hint/serving.ts
++++ b/src/engine/hint/serving.ts
+@@ -96,7 +96,7 @@ class Replay<F extends Replayable> {
+     for (const { made } of this.accepted) this.make(m, made);
+     const out: Accepted<F>[] = [];
+     for (const walked of script) {
+-      this.offers--;
++      this.offers--; (globalThis as any).__T.offers++;
+       this.on.between?.(m);
+       const { facts } = walked.firing;
+       const entry = this.on.entryOn?.(m, walked.firing) ?? walked.firing.entry;
+@@ -216,14 +216,17 @@ export function servedPlan<F extends Replayable, W extends Walked<F>>(
+   walk: (among?: Among<F>) => W,
+   on: Replaying<F>,
+ ): W {
++  const T: any = ((globalThis as any).__T ??= { plans: 0, walks: 0, free: 0, again: 0, serve: 0, offers: 0, taken: 0, kept: 0, last: 0 });
++  T.plans++; let t = performance.now();
+   let plan = walk();
++  T.walks++; T.free += performance.now() - t; T.taken += plan.taken.length;
+   for (let walked = 0; walked <= FREE_WALKS; walked++) {
+-    const firings = serving(plan.taken, on);
++    t = performance.now(); const firings = serving(plan.taken, on); T.serve += performance.now() - t; if (walked === 0) T.kept += firings?.length ?? plan.taken.length;
+     if (firings === null) return plan;
+     const serve = new Set(firings);
+     // Every step it shows serves: this walk is the plan, as it was made.
+     if (plan.taken.every((w) => w.is === "unshown" || serve.has(w.firing))) return plan;
+-    plan = walk({ firings, inOrder: walked === FREE_WALKS });
++    t = performance.now(); plan = walk({ firings, inOrder: walked === FREE_WALKS }); T.walks++; T.again += performance.now() - t; if (walked === FREE_WALKS) T.last++;
+   }
+   return plan;
+ }
+diff --git a/src/engine/testing/plan-continuity.ts b/src/engine/testing/plan-continuity.ts
+index 61ecf4cb8..fbe61ca8d 100644
+--- a/src/engine/testing/plan-continuity.ts
++++ b/src/engine/testing/plan-continuity.ts
+@@ -114,7 +114,7 @@ function struck(
+   }
+ }
+ 
+-function firingsOf(
++export function firingsOf(
+   game: AnyGame,
+   state0: Record<string, unknown>,
+   steps: readonly {
+@@ -177,7 +177,7 @@ function firingsOf(
+ }
+ 
+ /** Does `f` read anything `by` wrote? */
+-function reads(f: Firing, by: Firing | { wCells: Set<number>; wPairs: Set<string> }) {
++export function reads(f: Firing, by: Firing | { wCells: Set<number>; wPairs: Set<string> }) {
+   for (const c of f.targets) if (by.wCells.has(c)) return true;
+   for (const c of f.area) {
+     if (f.placed === null) {
