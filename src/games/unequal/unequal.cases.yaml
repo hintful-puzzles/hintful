@@ -9,19 +9,20 @@ hint:
     - {w: 5, h: 5, diff: 3}
   unreached:
     populate: >-
-      spoken under the reading that pencils every candidate in first, and
-      Unequal's hint starts on the one that does not (play.hintNotes)
+      spoken under the reading that pencils every candidate in first, and Unequal's hint starts on the one that does not (play.hintNotes)
   # The hand-written port's positions, its moves the note-taking cell's.
   pins:
-    # Held on 71 of 891 positions walked.
+    # Held on 79 of 829 positions walked.
     clean:
       id: "5dk:0,0,0R,0R,0,0,0U,0,0,0U,1,0D,0U,0R,0,5,0R,0,0,0U,0,0L,0,0L,0,"
       moves: [{type: pencilAll}]
-    # Held on 431 of 891 positions walked.
+    # Held on 392 of 829 positions walked.
     note: "5dk:0,0,0R,0R,0,0,0U,0,0,0U,1,0D,0U,0R,0,5,0R,0,0,0U,0,0L,0,0L,0,"
-    # Held on 846 of 891 positions walked.
+    # Held on 779 of 829 positions walked.
     dup: "5dk:0,0,0,0,0,0,0,0,0,0,0,0L,0L,0D,0U,0,0,0,0RL,0D,0,0U,0,0U,0,"
-    # Held on 843 of 891 positions walked.
+    # Held on 753 of 829 positions walked.
+    regionsFull: "5dx:0,0,0,4,0,0,5,3D,0,0,0,0,0,0,1,0,0D,0,1,3,0,0,0,0,0L,"
+    # Held on 779 of 829 positions walked.
     single:
       id: "5dk:0,0,0D,3,5,0,0,0,0,3,0U,0,0,0,0,0,0,0,2,0,0,0U,4U,0,0,"
       moves:
@@ -29,26 +30,19 @@ hint:
         - {type: set, x: 2, y: 0, n: 2, pencil: false, autoElim: false}
         - {type: pencilStrike, marks: [{x: 2, y: 1, n: 2}]}
         - {type: pencilStrike, marks: [{x: 2, y: 1, n: 5}]}
-    # Held on 802 of 891 positions walked.
-    regionsFull: "5dx:0,0,0,4,0,0,5,3D,0,0,0,0,0,0,1,0,0D,0,1,3,0,0,0,0,0L,"
-    # Held on 769 of 891 positions walked.
+    # Held on 684 of 829 positions walked.
     hiddenSingle: "5dk:0,0,0,0,0,0,0,0,0,0,0,0L,0L,0D,0U,0,0,0,0RL,0D,0,0U,0,0U,0,"
-    # Held on 348 of 891 positions walked.
+    # Held on 220 of 829 positions walked.
     set:
-      id: "5dx:2,4,0,0,0,5,1,4,0,0U,0,0,0,5,0,0D,0,0,0,0,0,0,2,0,0,"
+      id: "5dk:0,0,0R,2,0,0,0,3,0L,0,0,0,0,0R,0,0,0,0,0,3,0,4U,5,0,0,"
       moves:
-        - {type: pencilAdd, marks: [{x: 4, y: 1, n: 2}, {x: 4, y: 1, n: 3}]}
-        - {type: set, x: 4, y: 0, n: 1, pencil: false, autoElim: false}
-        - {type: set, x: 3, y: 0, n: 3, pencil: false, autoElim: false}
-        - {type: set, x: 2, y: 0, n: 5, pencil: false, autoElim: false}
-        - {type: set, x: 3, y: 1, n: 2, pencil: false, autoElim: false}
-        - {type: set, x: 4, y: 1, n: 3, pencil: false, autoElim: false}
-        - {type: pencilAdd, marks: [{x: 0, y: 4, n: 1}, {x: 0, y: 4, n: 3}, {x: 0, y: 4, n: 4}]}
-        - {type: pencilAdd, marks: [{x: 0, y: 3, n: 3}, {x: 0, y: 3, n: 4}]}
-        - {type: pencilStrike, marks: [{x: 0, y: 4, n: 4}]}
-        - {type: pencilAdd, marks: [{x: 2, y: 3, n: 1}, {x: 2, y: 3, n: 3}]}
-        - {type: pencilAdd, marks: [{x: 3, y: 3, n: 1}, {x: 3, y: 3, n: 4}]}
-    # Held on 252 of 891 positions walked.
+        - {type: set, x: 2, y: 0, n: 4, pencil: false, autoElim: false}
+        - {type: pencilAdd, marks: [{x: 3, y: 1, n: 4}, {x: 3, y: 1, n: 5}]}
+        - {type: pencilAdd, marks: [{x: 4, y: 2, n: 1}, {x: 4, y: 2, n: 2}, {x: 4, y: 2, n: 4}, {x: 4, y: 2, n: 5}]}
+        - {type: pencilAdd, marks: [{x: 3, y: 2, n: 3}, {x: 3, y: 2, n: 4}, {x: 3, y: 2, n: 5}]}
+        - {type: pencilAdd, marks: [{x: 1, y: 3, n: 1}, {x: 1, y: 3, n: 2}]}
+        - {type: pencilAdd, marks: [{x: 2, y: 3, n: 1}, {x: 2, y: 3, n: 2}]}
+    # Held on 230 of 829 positions walked.
     wing:
       id: "5dx:2,4,0,0,0,5,1,4,0,0U,0,0,0,5,0,0D,0,0,0,0,0,0,2,0,0,"
       moves:
@@ -65,7 +59,7 @@ hint:
         - {type: pencilAdd, marks: [{x: 3, y: 3, n: 1}, {x: 3, y: 3, n: 4}]}
         - {type: pencilAdd, marks: [{x: 1, y: 3, n: 2}, {x: 1, y: 3, n: 5}]}
         - {type: pencilAdd, marks: [{x: 4, y: 3, n: 2}, {x: 4, y: 3, n: 5}]}
-    # Held on 531 of 891 positions walked.
+    # Held on 440 of 829 positions walked.
     sign:
       id: "5dk:0,0,0,0,0,0,0,0,0,0,0,0L,0L,0D,0U,0,0,0,0RL,0D,0,0U,0,0U,0,"
       moves: [{type: pencilAll}]
@@ -110,7 +104,27 @@ positions:
   # The signs printed between the numbers, each drawn in its gap.
   - id: "5dk:3D,0,0,0,0,0,0,0L,0,1,0D,0U,0D,0,0,0,0,0,0D,0,0,0,0R,3,0,"
     moves: [{set: [1, 4]}]
-    text: "+---+---+---+---+---+\n| 3   4   .   .   . |\n+ v                 +\n| .   . < .   .   1 |\n+     ^             +\n| .   .   .   .   . |\n+ v       v         +\n| .   .   .   .   . |\n+             v     +\n| .   .   . > 3   . |\n+---+---+---+---+---+\n"
+    text: "+---+---+---+---+---+
+
+      | 3   4   .   .   . |
+
+      + v                 +
+
+      | .   . < .   .   1 |
+
+      +     ^             +
+
+      | .   .   .   .   . |
+
+      + v       v         +
+
+      | .   .   .   .   . |
+
+      +             v     +
+
+      | .   .   . > 3   . |
+
+      +---+---+---+---+---+\n"
     draws: {polygon any: 7, polygon error: 0}
   # A number above the given across its sign breaks the sign, drawn red.
   - id: "5dk:3D,0,0,0,0,0,0,0L,0,1,0D,0U,0D,0,0,0,0,0,0D,0,0,0,0R,3,0,"

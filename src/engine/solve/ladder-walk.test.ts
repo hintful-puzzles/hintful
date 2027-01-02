@@ -13,7 +13,7 @@ import {
   PLACE,
 } from "./describe-runtime.ts";
 import { compiledRung, type LadderEntry, TIERS } from "./ladder-runtime.ts";
-import { ladderWalk } from "./ladder-walk.ts";
+import { type Among, ladderWalk, type Taken } from "./ladder-walk.ts";
 
 /** A technique that places 1 in each of `squares`, the first open one a call. */
 const filling = (
@@ -87,5 +87,35 @@ describe("where a walk asks a technique", () => {
       "near5",
       "beside2",
     ]);
+  });
+});
+
+describe("a walk among the firings of an earlier one", () => {
+  const ladder = [filling("a", [0]), filling("b", [1]), filling("c", [4])];
+  const walked = (among?: (all: readonly Taken[]) => Among<Taken>): Taken[] => {
+    const over = (roles: { among?: Among<Taken> }): Taken[] => {
+      const m = new CellMarks(describedSpace([], 6, 1), 0b110, new Uint8Array(6));
+      const walk = ladderWalk(m, ladder, { [TIERS]: 0 }, (t) => [t.facts[1]], roles);
+      const out: Taken[] = [];
+      for (let t = walk.next(); t !== null && t !== "contradiction"; t = walk.next())
+        out.push(t);
+      return out;
+    };
+    const all = over({});
+    return among === undefined ? all : over({ among: among(all) });
+  };
+  const ids = (taken: readonly Taken[]) => taken.map((t) => t.entry.id);
+
+  it("takes those and no other, and stops once the marks hold them", () => {
+    expect(ids(walked())).toEqual(["a", "b", "c"]);
+    expect(
+      ids(walked((all) => ({ firings: [all[0], all[2]], inOrder: false }))),
+    ).toEqual(["a", "c"]);
+  });
+
+  it("takes them in the order listed where it is told to", () => {
+    expect(
+      ids(walked((all) => ({ firings: [all[2], all[0]], inOrder: true }))),
+    ).toEqual(["c", "a"]);
   });
 });

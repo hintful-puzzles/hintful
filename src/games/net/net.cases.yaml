@@ -15,9 +15,6 @@ hint:
     - {w: 5, h: 5, diff: 0, sizes: {wrap: 0}}
     - {w: 5, h: 5, diff: 0, sizes: {wrap: 1}}
   seeds: 40
-  unreached:
-    strandNote: >-
-      a neighbor left no way to turn rules out a whole turning of the square, so on the boards walked its every side was settled at once and the lock fired first, and the seal settles most squares before it
   pins:
     # Held on 3507 of 3507 positions walked.
     fitLock: "5x5de:2a5e482a79d77eb51aa568818"

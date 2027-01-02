@@ -1,4 +1,4 @@
-5x5, 3 balls #0: 39 steps, solved, 18a66537f2ad4387 [check:1 probe:13 ray:25]
+5x5, 3 balls #0: 39 steps, solved, e5d58decfec2b96c [check:1 probe:13 ray:25]
 6x8, 3-6 balls #0: 62 steps, solved, b1710952e1307836 [check:1 probe:22 ray:33 search:6]
 8x8, 5 balls #0: 81 steps, solved, d693a8bdba54b359 [check:1 probe:16 ray:64]
-8x10, 4-10 balls #0: 107 steps, solved, f82f665306e75c95 [check:1 probe:26 ray:80]
+8x10, 4-10 balls #0: 107 steps, solved, 2f717dee920b68de [check:1 probe:26 ray:80]

@@ -289,8 +289,9 @@ export function takesAt(module: FillModule, board: FillBoard): (c: number) => nu
  * can have, and none anywhere once a piece is complete where the lines are
  * one; on
  * a board whose closed groups are regions (`play.closed`), each open edge
- * inside a group the walls close off as the secondary value, none, since no
- * answer has a wall there. `g` itself where none changes, and a copy where
+ * between two squares of one region, a group the walls close off or the
+ * edges with none join, as the secondary value, none, since no answer has a
+ * wall there. `g` itself where none changes, and a copy where
  * one does.
  */
 export function heldValues<G extends Uint8Array | Int8Array | Int16Array>(

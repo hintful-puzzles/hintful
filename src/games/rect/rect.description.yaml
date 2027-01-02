@@ -366,7 +366,6 @@ tiers: [Easy, Normal, Unreasonable]
 names:
   fit: "a clue with only one fit"
   uncovered: "a square no clue can cover"
-  boxed: "a clue already walled in"
   reach: "a square only one clue can reach"
   overlap: "squares another clue must cover"
   starve: "a rectangle that would leave others no room"
@@ -412,20 +411,6 @@ techniques:
     says:
       terms: { c: c }
       marks: {}
-  # A fit of clue q whose every side is a line is closed round q alone, and
-  # every square inside lines is some clue's inside them, so it is q's: a
-  # rectangle drawn round a clue that names no size.
-  - id: boxed
-    tier: Easy
-    for: >-
-      q in clues(number), F = fits(q) where |F| > 1,
-      r in F where forall e in rim(r): value(e) = 1
-    conclude: "(forall e in inner(r): place(e, 2)) and (forall e in rim(r): place(e, 1))"
-    says:
-      terms: { Q: "{at(q)}", r: r, one: "|cells(r)| = 1" }
-      marks: { reads: "cells(r)" }
-      look: "Lines close {thisRect} round the {shown Q} alone"
-      move: "it must be the {shown Q}'s whole rectangle"
   # Every square is some clue's. A square only one clue can reach is that
   # clue's, and where one fit of it covers the square, the clue takes it.
   - id: reach

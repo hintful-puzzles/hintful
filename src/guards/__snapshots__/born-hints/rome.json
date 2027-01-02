@@ -6,7 +6,7 @@
   "single": "Every other arrow has been ruled out in this square, so it can only point left.",
   "hiddenSingle": "Its area must hold all four arrows, and only this square can still point up, so it must point up.",
   "loop": "Pointing down, this square would meet the outlined arrow pointing back, so this square must point left.",
-  "pair": "Two squares of this area must take left or right between them, so this square's left mark must go.",
+  "pair": "Two squares of this area must take up or down between them, so this square can only point left or right.",
   "reach": "Some square must point into the striped group, and only this square can, so this square must point right.",
   "opposite": "Pointing down, this square would leave its lower neighbor in this area only up (a loop) or down (two downs), so this square's down mark must go."
 }

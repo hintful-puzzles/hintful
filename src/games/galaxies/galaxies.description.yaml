@@ -198,7 +198,6 @@ id:
 tierLetters: nu
 tiers: [Easy, Unreasonable]
 names:
-  dotTile: "the squares under a dot"
   split: "a wall inside a galaxy"
   separate: "squares in different galaxies"
   enclosed: "a square walled into one galaxy"
@@ -207,26 +206,10 @@ names:
   exclave: "a piece's only way to its dot"
   mirrorWall: "a galaxy's mirror symmetry"
 techniques:
-  # The squares under a dot are its galaxy's. A square the dot sits in the
-  # middle of is the dot's already, as it has nothing to point at. A square
-  # in a finished galaxy takes no arrow, here and in every technique that
-  # marks one: the board shows it, and a drag rings no dot for it.
-  - id: dotTile
-    tier: Easy
-    for: >-
-      O = {e in edges where value(e) != 1}, q in clues(dot),
-      T = {c in cells(at(q)) where arrow(c) != q and not finished(c, O)}
-      where |T| > 0
-    conclude: "forall c in T: mark(c, q)"
-    says:
-      terms: { corner: "|cells(at(q))| = 4" }
-      marks: { outline: { center: "{at(q)}" } }
-      look: >-
-        {outline center: the outlined dot} sits
-        {if corner: at the corner of four squares | on the side between two squares}
-      move: >-
-        {if corner: {ring mark: the ringed square | the {live} ringed squares}
-        | {ring mark: the ringed square | both ringed squares}} must belong to its galaxy
+  # The squares under a dot are its galaxy's from the start, which the engine
+  # reads off the board, so no step says it. A square in a finished galaxy
+  # takes no arrow, in every technique that marks one: the board shows it, and
+  # a drag rings no dot for it.
   # A line between two squares of one galaxy leaves the marks no answer.
   - id: split
     tier: Easy

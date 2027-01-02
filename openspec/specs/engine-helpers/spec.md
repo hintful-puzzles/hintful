@@ -465,15 +465,13 @@ across many calls is named.
 ### Requirement: The driver returns a firing the player cannot see
 
 The driver SHALL return every firing, including one that changed nothing the
-player can see. Whether a firing is shown SHALL be the plan loop's decision,
-where a hidden firing still advances the board and is counted: a driver that
-skipped such firings would hide them where nothing counts them.
+player can see. Whether a firing is shown SHALL be the plan's decision, made
+over the whole walk.
 
 #### Scenario: A firing with nothing to show is still returned
 
 - **WHEN** a technique fires but records no move the player could make
 - **THEN** the driver returns it like any other firing
-- **AND** the plan loop's `showable` hides it and counts it as hidden
 
 ### Requirement: A wire tile is four bits, one for each side its wire leaves by
 

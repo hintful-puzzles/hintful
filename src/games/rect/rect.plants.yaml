@@ -12,11 +12,6 @@ techniques:
   # A square only one clue can reach read as one no clue can.
   uncovered:
     conclude: "|reachers(c)| > 1"
-  # A fit with one side not yet a line read as closed round its clue.
-  boxed:
-    for: >-
-      q in clues(number), F = fits(q) where |F| > 1, r in F where count(e in
-      rim(r) where value(e) != 1) <= 1
   # A square two clues can reach read as the first one's.
   reach:
     for: >-

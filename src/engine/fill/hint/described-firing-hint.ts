@@ -37,12 +37,18 @@ import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { type Judging, judgeWalked, type MovedFact } from "../../hint/move-judge.ts";
 import { claimRelation, judgeRivals } from "../../hint/rival-judging.ts";
+import { servedPlan, type WalkedFiring, type WalkedSteps } from "../../hint/serving.ts";
 import { type Clauses, type StatedKinds, statedSentence } from "../../hint/stated.ts";
 import type { PairIndex } from "../../render/piece.ts";
 import type { CellMarks } from "../../solve/cell-marks.ts";
 import { MARK, PLACE, STRIKE_EDGE } from "../../solve/describe-runtime.ts";
 import { type Caps, type LadderEntry, TIERS } from "../../solve/ladder-runtime.ts";
-import { cellsOfFacts, ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
+import {
+  type Among,
+  cellsOfFacts,
+  ladderWalk,
+  type Taken,
+} from "../../solve/ladder-walk.ts";
 import { stepBudget } from "../../solve/step-budget.ts";
 import type { FillBoard } from "../board.ts";
 import type { FillMove } from "../notes.ts";
@@ -191,14 +197,18 @@ export interface FiringHintSpec {
    * at and the kind it is drawn on, by the sort's name; a role of one set
    * marks squares. */
   sorts?: Readonly<Record<string, MarkedSort>>;
+  /** Whether making `target` makes some of the answer, and not a note beside
+   * it: a value an open element does not read as already. A plan shows a step
+   * that makes none only where a later one that does rests on it
+   * (`hint/serving.ts`). */
+  builds(state: FillBoard, target: FillTarget): boolean;
   /** Whether the values `grid` decide a fact they hold no mark for, as the
    * board reads them, for Check & save's verdict: an open edge inside a
    * region the walls close off, which no technique opens. */
   holds?(state: FillBoard, grid: CellMarks["grid"], fact: MovedFact): boolean;
   /** Whether placing `fact` on the values `grid`, by a firing that leaves
-   * the values `after`, changes nothing the board draws: an open edge inside
-   * a region the walls close off, on a board that draws a claim's inside as
-   * its fill, or an edge ruled out beside a value the firing lays alone. A
+   * the values `after`, tells the player nothing the board does not show: an
+   * open edge inside a region the walls close off, or an edge ruled out beside a value the firing lays alone. A
    * firing that decides only such facts is no step, though its facts are the
    * ladder's. */
   unseen?(
@@ -405,7 +415,7 @@ function ladderWalkOf(
   spec: Pick<FiringHintSpec, "walk" | "caps">,
   state: FillBoard,
   cap: number,
-  judging: Judging | null,
+  { judging, among }: { judging: Judging | null; among?: Among<Taken> },
 ) {
   const walked = spec.walk(state, cap);
   if (walked === null) return null;
@@ -416,6 +426,7 @@ function ladderWalkOf(
   const walk = ladderWalk(m, entries, caps, read, {
     ...(writes === undefined ? {} : { writes }),
     ...(judging ? { aim: judging.aim } : {}),
+    ...(among === undefined ? {} : { among }),
   });
   if (judging)
     judging.traced = walk.trace(() => {
@@ -447,6 +458,9 @@ interface FiringCx {
   readonly stated: NonNullable<FiringHintSpec["stated"]>;
   readonly isMark: (t: FillTarget) => boolean;
   readonly isTie: (t: FillTarget) => boolean;
+  /** Whether making a target makes some of the answer: a mark or a tie is a
+   * note beside it. */
+  readonly builds: (state: FillBoard, t: FillTarget) => boolean;
   /** The kind each sort a role may mark is drawn on, for the words. */
   readonly sortKinds: { readonly kinds: Readonly<Record<string, MarkKind<Point>>> };
 }
@@ -521,11 +535,14 @@ export function describedFiringHint(spec: FiringHintSpec): DescribedFiringHint {
 /** The context of `spec`'s hint. */
 function firingCx(spec: FiringHintSpec): FiringCx {
   const { marks, ties } = spec;
+  const isMark = (t: FillTarget): boolean => marks?.isMark(t) === true;
+  const isTie = (t: FillTarget): boolean => ties?.isTie(t) === true;
   return {
     spec,
     stated: spec.stated ?? {},
-    isMark: (t) => marks?.isMark(t) === true,
-    isTie: (t) => ties?.isTie(t) === true,
+    isMark,
+    isTie,
+    builds: (state, t) => !isMark(t) && !isTie(t) && spec.builds(state, t),
     sortKinds: {
       kinds: {
         ...Object.fromEntries(
@@ -591,6 +608,20 @@ function unseenOn(
   return unseen === undefined
     ? null
     : (c, n) => unseen(state, before, { kind: PLACE, at: c, value: n }, after);
+}
+
+/** Whether the board a firing leaves, `after`, shows the value its placements
+ * brought element `c`, so that no step asks for it: the inside of a region the
+ * firing's last wall closes off. */
+function shownBy(
+  spec: Pick<FiringHintSpec, "unseen">,
+  state: FillBoard,
+  after: CellMarks["grid"],
+  c: number,
+): boolean {
+  const without = after.slice();
+  without[c] = 0;
+  return unseenOn(spec, state, without, after)?.(c, after[c]) === true;
 }
 
 /** The targets of each step a firing makes: one a target where it says each,
@@ -666,6 +697,42 @@ function walkingAt(
   return { at: walking, tieSteps, carrying };
 }
 
+/** Whether a walk that has made `fired` firings of its plan goes on: to the
+ * facts judged, through all there is to choose `among`, or to the plan's length
+ * and past it to the first step that builds some of the answer, as what it has
+ * found by then serves nothing. */
+function goesOn(
+  { spec }: FiringCx,
+  { state, m, fired }: { state: FillBoard; m: CellMarks; fired: number },
+  {
+    taken,
+    judging,
+    among,
+  }: {
+    taken: readonly WalkedFiring<Taken>[];
+    judging?: Judging;
+    among?: Among<Taken>;
+  },
+): boolean {
+  if (judging) return !judging.done(m);
+  if (among !== undefined) return true;
+  const short = fired < DEFAULT_PLAN || !taken.some((t) => t.is === "builds");
+  return short && !spec.done?.(state, m);
+}
+
+/** What a firing that `made` these steps is to the player. */
+function shownAs(
+  cx: FiringCx,
+  state: FillBoard,
+  made: readonly Step[],
+): WalkedFiring<Taken>["is"] {
+  if (made.length === 0) return "unshown";
+  const builds = made.some((s) =>
+    s.highlights?.targets.some((t) => cx.builds(state, t)),
+  );
+  return builds ? "builds" : "note";
+}
+
 /** The steps of the firings the ladder makes from `state` at tier `cap`.
  * Judging a move, the walk is aimed at its facts and runs until `judging`
  * says they are made, past the plan's length. */
@@ -673,11 +740,11 @@ function stepsAt(
   cx: FiringCx,
   state: FillBoard,
   cap: number,
-  judging?: Judging,
-): Step[] {
+  { judging, among }: { judging?: Judging; among?: Among<Taken> } = {},
+): WalkedSteps<Step, Taken> {
   const { spec } = cx;
-  const started = ladderWalkOf(spec, state, cap, judging ?? null);
-  if (started === null) return [];
+  const started = ladderWalkOf(spec, state, cap, { judging: judging ?? null, among });
+  if (started === null) return { steps: [], taken: [] };
   const { walked, walk, caps } = started;
   const { marks: m, settle } = walked;
   const { at, tieSteps, carrying } = walkingAt(cx, walked, caps, {
@@ -685,9 +752,9 @@ function stepsAt(
     judging: judging ?? null,
   });
   const steps: Step[] = [];
-  const goesOn = (fired: number): boolean =>
-    judging ? !judging.done(m) : fired < DEFAULT_PLAN && !spec.done?.(state, m);
-  for (let fired = 0; goesOn(fired); ) {
+  const taken: WalkedFiring<Taken>[] = [];
+  const going = { taken, judging, among };
+  for (let fired = 0; goesOn(cx, { state, m, fired }, going); ) {
     if (settle?.(m) === false) break;
     // What the board shows may hold a fact before the next firing does.
     if (judging?.done(m)) break;
@@ -699,13 +766,13 @@ function stepsAt(
     const carry = carrying?.() ?? null;
     const f = walk.next();
     if (f === null || f === "contradiction") break;
-    if (silent(f, walk.graph, known, judging)) continue;
-    const { technique, tied } = firingSteps(
-      cx,
-      at,
-      { f, before, markedBefore, carry },
-      steps,
-    );
+    if (silent(f, walk.graph, known, judging)) {
+      taken.push({ firing: f, is: "unshown" });
+      continue;
+    }
+    const taking = { f, before, markedBefore, carry };
+    const { technique, tied, made } = firingSteps(cx, at, taking, steps);
+    taken.push({ firing: f, is: shownAs(cx, state, made) });
     // The plan's length is its steps: a firing that asks for nothing, all it
     // decides being what the board already shows, is none of it, and nor is
     // a tie.
@@ -717,7 +784,42 @@ function stepsAt(
       steps.length > firstStep || tied !== null,
     );
   }
-  return tieSteps?.plan(steps) ?? steps;
+  return { steps: tieSteps?.plan(steps) ?? steps, taken };
+}
+
+/** The plan from `state` at tier `cap`: the walk's steps that bring the player
+ * closer to the answer, each said of the board the ones before it leave. */
+function planAt(cx: FiringCx, state: FillBoard, cap: number): Step[] {
+  const { spec } = cx;
+  // Each walk settles its own marks, so a trial's are read as the walk's are
+  // where it begins.
+  const walks = new WeakMap<CellMarks, NonNullable<Walked>>();
+  const of = (trial: CellMarks) =>
+    need(walks.get(trial), "the walk of a trial's marks");
+  const fresh = (): CellMarks => {
+    const walked = need(spec.walk(state, cap), "the walk a plan is made from");
+    walked.marks.budget = stepBudget(NAME);
+    walks.set(walked.marks, walked);
+    return walked.marks;
+  };
+  const started = spec.walk(state, cap);
+  if (started === null) return [];
+  const { marks: m } = started;
+  return servedPlan((among?: Among<Taken>) => stepsAt(cx, state, cap, { among }), {
+    fresh,
+    // As the walk does before each firing: a square proved safe is opened, and
+    // the next firing reads what it shows.
+    between: (trial) => of(trial).settle?.(trial),
+    entryOn: (trial, { entry }) =>
+      need(
+        of(trial).entries.find(({ id }) => id === entry.id),
+        "the technique of a trial",
+      ),
+    near: (note, of) => {
+      const reads = new Set(premiseOf(m, of));
+      return cellsOfFacts(m, note.facts).some((c) => reads.has(c));
+    },
+  }).steps;
 }
 
 /** Whether firing `f` says nothing: it only rules a value out where the board
@@ -733,6 +835,33 @@ function silent(
   return true;
 }
 
+/** What a firing's placements bring beside what it decides: the elements placed
+ * since `before`, but those `seen` already and those the board then shows, and
+ * only the `carried` lines where a step says none of its consequences. */
+function followedBy(
+  spec: FiringHintSpec,
+  { state, m, elementAt }: Walking,
+  {
+    before,
+    seen,
+    carried,
+  }: {
+    before: CellMarks["grid"];
+    seen: ReadonlySet<number>;
+    carried: ReadonlyMap<string, readonly number[]>;
+  },
+): FillTarget[] {
+  const lines = new Set([...carried.values()].flat());
+  return placedSince(before, m.grid)
+    .filter(
+      (c) =>
+        (spec.consequences !== false || lines.has(c)) &&
+        !seen.has(c) &&
+        !shownBy(spec, state, m.grid, c),
+    )
+    .map((c) => ({ ...elementAt(c), value: m.grid[c] }));
+}
+
 /** Push the steps of firing `f` onto `steps`: one for the firing, or one for
  * each group of the squares it decides. */
 function firingSteps(
@@ -740,9 +869,9 @@ function firingSteps(
   at: Walking,
   { f, before, markedBefore, carry }: Taking,
   steps: Step[],
-): { technique: string; tied: number | null } {
+): { technique: string; tied: number | null; made: Step[] } {
   const { spec } = cx;
-  const { state, m, elementAt, index, squaresOf } = at;
+  const { state, m, index, squaresOf } = at;
   const { says } = spokenOf<SaysOf>(f);
   // An ask's firing is its glance technique's.
   const technique = techniqueOf(f);
@@ -761,15 +890,7 @@ function firingSteps(
   // would ring none of its own, and the lines stay the ladder's.
   const carried =
     (decided.length > 0 ? carry?.() : null) ?? new Map<string, readonly number[]>();
-  const carriedLines = new Set([...carried.values()].flat());
-  const followed: FillTarget[] = placedSince(before, m.grid)
-    .filter(
-      (c) =>
-        (spec.consequences !== false || carriedLines.has(c)) &&
-        !seen.has(c) &&
-        unseen?.(c, m.grid[c]) !== true,
-    )
-    .map((c) => ({ ...elementAt(c), value: m.grid[c] }));
+  const followed = followedBy(spec, at, { before, seen, carried });
   // A step for the firing, or one for each square it decides, which is then
   // the only square the evidence is taken less.
   const each = spec.each?.includes(technique) === true;
@@ -789,18 +910,19 @@ function firingSteps(
     // A judged move quotes one step alone, so every leg is said as a first.
     continued: !at.judging && continues(spec, technique),
   };
-  for (const [leg, group] of stepGroups(spec, decided, followed, each, state).entries())
-    groupSteps(cx, firing, { group, leg }, steps);
-  return { technique, tied };
+  const made = [...stepGroups(spec, decided, followed, each, state).entries()].map(
+    ([leg, group]) => groupSteps(cx, firing, { group, leg }, steps),
+  );
+  return { technique, tied, made };
 }
 
-/** Push the step for `group` of a firing's squares, its `leg`th. */
+/** Push the step for `group` of a firing's squares, its `leg`th, and give it. */
 function groupSteps(
   cx: FiringCx,
   firing: Firing,
   { group, leg }: { readonly group: FillTarget[]; readonly leg: number },
   steps: Step[],
-): void {
+): Step {
   const { spec } = cx;
   const { at, says, kind, followed, tied, before } = firing;
   const targets = [...group, ...followed];
@@ -815,6 +937,7 @@ function groupSteps(
   };
   if (at.tieSteps === null) steps.push(step);
   else at.tieSteps.take(steps, step, tied, says, before);
+  return step;
 }
 
 /** A step's words, and its explanation, their text. */
@@ -1014,7 +1137,7 @@ function judgeMoveOf(
     (judging) => {
       const { holds } = spec;
       if (holds) judging.holds = (m, fact) => holds(before, m.grid, fact);
-      return stepsAt(cx, before, cap, judging);
+      stepsAt(cx, before, cap, { judging });
     },
   );
 }
@@ -1026,9 +1149,9 @@ function hintOf(
 ): HintResult<FillMove, FiringFillHint, string> {
   const { tiers } = cx.spec;
   const first = tiers ? tiers.lowest(state) : Number.MAX_SAFE_INTEGER;
-  let steps = stepsAt(cx, state, first);
+  let steps = planAt(cx, state, first);
   for (let cap = first + 1; tiers && steps.length === 0 && cap < tiers.count; cap++)
-    steps = stepsAt(cx, state, cap);
+    steps = planAt(cx, state, cap);
   return steps.length === 0
     ? { ok: false, error: DEDUCTION_EXHAUSTED }
     : { ok: true, steps };

@@ -15,40 +15,40 @@ hint:
     regionsFull: >-
       spoken under the reading that pencils in only as needed: where every candidate is penciled in first, a square every other value is ruled out of is a single
   pins:
-    # Held on 103 of 2285 positions walked.
+    # Held on 103 of 1989 positions walked.
     populate: "5x6de:32302,212212,22222,112222,LRLRTTLRTBBTTBTTBBTBBLRBTLRLRB"
-    # Held on 537 of 2285 positions walked.
+    # Held on 562 of 1989 positions walked.
     clean:
       id: "5x6de:23322,213222,23232,212322,TTLRTBBLRBTLRTTBTTBBTBBLRBLRLR"
       moves:
         - {type: set, x: 0, y: 2, n: 1, pencil: false, autoElim: false}
         - {type: pencilAll}
-    # Held on 1930 of 2285 positions walked.
+    # Held on 1766 of 1989 positions walked.
     dup: "5x6de:23322,213222,23232,212322,TTLRTBBLRBTLRTTBTTBBTBBLRBLRLR"
-    # Held on 2136 of 2285 positions walked.
+    # Held on 1940 of 1989 positions walked.
     single:
       id: "5x6dt:13132,122212,31312,222202,LRLRTLRTTBTTBBTBBTTBLRBBTLRLRB"
       moves:
         - {type: pencilAll}
         - {type: pencilStrike, marks: [{x: 0, y: 4, n: 3}, {x: 1, y: 4, n: 3}, {x: 2, y: 4, n: 3}, {x: 3, y: 4, n: 3}, {x: 4, y: 4, n: 3}]}
         - {type: pencilStrike, marks: [{x: 1, y: 4, n: 1}]}
-    # Held on 1696 of 2285 positions walked.
+    # Held on 1235 of 1989 positions walked.
     tile:
       id: "5x6de:32302,212212,22222,112222,LRLRTTLRTBBTTBTTBBTBBLRBTLRLRB"
       moves:
         - {type: pencilAll}
         - {type: pencilStrike, marks: [{x: 3, y: 0, n: 1}, {x: 3, y: 1, n: 1}, {x: 3, y: 2, n: 1}, {x: 3, y: 3, n: 1}, {x: 3, y: 4, n: 1}, {x: 3, y: 5, n: 1}]}
-    # Held on 1645 of 2285 positions walked.
+    # Held on 1643 of 1989 positions walked.
     full:
       id: "5x6de:32302,212212,22222,112222,LRLRTTLRTBBTTBTTBBTBBLRBTLRLRB"
       moves:
         - {type: pencilAll}
-    # Held on 1432 of 2285 positions walked.
+    # Held on 1527 of 1989 positions walked.
     fullNeutral:
       id: "5x6dt:21133,121222,21223,221122,TLRLRBTLRTTBLRBBLRLRTLRTTBLRBB"
       moves:
         - {type: pencilAll}
-    # Held on 1777 of 2285 positions walked.
+    # Held on 1363 of 1989 positions walked.
     room:
       id: "5x6dt:21312,202212,23112,221211,TLRLRBTTTTTBBBBBTTLRTBBLRBLRLR"
       moves:
@@ -59,7 +59,7 @@ hint:
         - {type: pencilStrike, marks: [{x: 2, y: 2, n: 3}]}
         - {type: pencilStrike, marks: [{x: 3, y: 2, n: 3}]}
         - {type: pencilStrike, marks: [{x: 4, y: 2, n: 3}]}
-    # Held on 775 of 2285 positions walked.
+    # Held on 488 of 1989 positions walked.
     roomNeutral:
       id: "5x6dt:23221,212122,23311,112222,TTLRTBBTTBLRBBTTTLRBBBLRTLRLRB"
       moves:
@@ -68,28 +68,27 @@ hint:
         - {type: pencilStrike, marks: [{x: 0, y: 2, n: 2}]}
         - {type: pencilStrike, marks: [{x: 0, y: 5, n: 2}]}
         - {type: pencilStrike, marks: [{x: 2, y: 1, n: 2}, {x: 2, y: 2, n: 2}]}
-    # Held on 875 of 2285 positions walked.
+    # Held on 760 of 1989 positions walked.
     oddGap: "5x6de:23322,213222,23232,212322,TTLRTBBLRBTLRTTBTTBBTBBLRBLRLR"
-    # Held on 409 of 2285 positions walked.
+    # Held on 303 of 1989 positions walked.
     marked:
-      id: "5x6dt:21133,121222,21223,221122,TLRLRBTLRTTBLRBBLRLRTLRTTBLRBB"
+      id: "5x6dt:23212,212212,23212,122221,TLRTTBLRBBLRTLRLRBLRTTTLRBBBLR"
       moves:
         - {type: pencilAll}
-        - {type: pencilStrike, marks: [{x: 4, y: 0, n: 2}, {x: 4, y: 1, n: 2}, {x: 4, y: 2, n: 2}, {x: 4, y: 3, n: 2}, {x: 4, y: 4, n: 2}, {x: 4, y: 5, n: 2}]}
-        - {type: pencilStrike, marks: [{x: 3, y: 0, n: 2}]}
-        - {type: pencilStrike, marks: [{x: 3, y: 3, n: 2}]}
-    # Held on 711 of 2285 positions walked.
+        - {type: pencilStrike, marks: [{x: 1, y: 0, n: 2}, {x: 1, y: 1, n: 2}, {x: 1, y: 2, n: 2}, {x: 1, y: 3, n: 2}, {x: 1, y: 4, n: 2}, {x: 1, y: 5, n: 2}]}
+        - {type: pencilStrike, marks: [{x: 2, y: 0, n: 2}]}
+    # Held on 493 of 1989 positions walked.
     oneNeutral:
       id: "7x8dtS:.....3.,3.13..24,2.31.2.,3..2.2..,TTLRLRTBBLRLRBTLRTTTTBLRBBBBTTLRTLRBBTTBLRLRBBTLRLRLRBLR"
       moves:
         - {type: pencilAll}
-    # Held on 222 of 2285 positions walked.
+    # Held on 253 of 1989 positions walked.
     everyTile:
       id: "7x8dtS:.....3.,3.13..24,2.31.2.,3..2.2..,TTLRLRTBBLRLRBTLRTTTTBLRBBBBTTLRTLRBBTTBLRLRBBTLRLRLRBLR"
       moves:
         - {type: pencilAll}
         - {type: pencilStrike, marks: [{x: 2, y: 0, n: 2}, {x: 3, y: 0, n: 2}, {x: 4, y: 0, n: 2}, {x: 5, y: 0, n: 2}]}
-    # Held on 453 of 2285 positions walked.
+    # Held on 323 of 1989 positions walked.
     onlyEnd:
       id: "7x8dtS:.....3.,3.13..24,2.31.2.,3..2.2..,TTLRLRTBBLRLRBTLRTTTTBLRBBBBTTLRTLRBBTTBLRLRBBTLRLRLRBLR"
       moves:

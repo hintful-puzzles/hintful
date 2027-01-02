@@ -17,18 +17,18 @@ hint:
     - {w: 16, h: 16, diff: 0, sizes: {mines: 99}}
   seeds: 40
   pins:
-    # Held on 18954 of 19200 positions walked.
+    # Held on 9224 of 9580 positions walked.
     alone.met:
       id: "9x9n10:r10,u,b5985f51ca0b0d130793b461c08d151bc905c2a2c3557702ac6e69f4a8be9a3fa9e10ca1eb20535440bf0cdd18db91fff447b724ed9a7c0ddbbf56ee00"
       moves:
         - {probe: [40], deal: [7, 8, 13, 16, 17, 36, 44, 45, 67, 76]}
         - {set: [13, 1]}
-    # Held on 18688 of 19200 positions walked.
+    # Held on 8570 of 9580 positions walked.
     alone.exact:
       id: "9x9n10:r10,u,b5985f51ca0b0d130793b461c08d151bc905c2a2c3557702ac6e69f4a8be9a3fa9e10ca1eb20535440bf0cdd18db91fff447b724ed9a7c0ddbbf56ee00"
       moves:
         - {probe: [40], deal: [7, 8, 13, 16, 17, 36, 44, 45, 67, 76]}
-    # Held on 5472 of 19200 positions walked.
+    # Held on 996 of 9580 positions walked.
     pair.more:
       id: "9x9n10:r10,u,a0dba5e4ea00f0ab2d03b97355b4d34d6029eea9369f6d2f2b9a27d1bb251d2f93ab9d8bef2299dfd7cb11725e11f8be919d1d1b2af9c8422ce571b400"
       moves:
@@ -47,7 +47,7 @@ hint:
         - {set: [78, 1]}
         - {set: [45, 1]}
         - {probe: [18]}
-    # Held on 11775 of 19200 positions walked.
+    # Held on 3403 of 9580 positions walked.
     pair.same:
       id: "9x9n10:r10,u,e70ac5aadaff657233fb743fc6c85c07696b3375df31af8305433865062632f6212ba34e0b4031a463588aa0019f46e49e9fe727b2ffe6392b7ebfe700"
       moves:
@@ -58,7 +58,7 @@ hint:
         - {probe: [44]}
         - {set: [53, 1]}
         - {probe: [62]}
-    # Held on 10266 of 19200 positions walked.
+    # Held on 3928 of 9580 positions walked.
     pair.split:
       id: "9x9n35:r35,u,33c21e9a927d75aecf9e760f2d2c50656c6416164cb8fb65f1693562b902dedd1a9b0a5147240437f3fd8e3dfcb7f38d77ed22bf940754d980af7b1600"
       moves:
@@ -67,7 +67,7 @@ hint:
         - {set: [47, 1]}
         - {set: [24, 1, 33, 1, 42, 1]}
         - {set: [51, 1]}
-    # Held on 1605 of 19200 positions walked.
+    # Held on 309 of 9580 positions walked.
     region.more:
       id: "16x16n40:r40,u,33c21e9a927d75aecf9e760f2d2c50656c6416164cb8fb65f1693562b902dedd1a9b0a5147240437f3fd8e3dfcb7f38d77ed22bf940754d980af7b1600"
       moves:
@@ -134,22 +134,126 @@ hint:
         - {probe: [171]}
         - {probe: [141]}
         - {probe: [158, 157, 156]}
-    # Held on 2581 of 19200 positions walked.
+    # Held on 292 of 9580 positions walked.
     region.same:
       id: "16x16n40:r40,u,8c06a4442cfba80767c91c69ae55f206aa83611323495683336b351958dfd19388a2a63b6821a917dc303edce6f7b78d4289a412dcb2fa0ff747e70e00"
       moves:
         - {probe: [136], deal: [6, 15, 17, 22, 23, 25, 28, 49, 57, 66, 67, 72, 80, 84, 85, 90, 100, 103, 106, 107, 109, 112, 113, 122, 140, 141, 160, 165, 181, 210, 220, 221, 227, 229, 233, 241, 243, 249, 251, 253]}
-    # Held on 1377 of 19200 positions walked.
+    # Held on 433 of 9580 positions walked.
     region.split:
-      id: "16x16n40:r40,u,11f713e9e35c709e70acb206f1def9b779da6138b740b73e373cb735aef7c1e334065ff74d21a7826bc66387cd07a2988f863a265afba9e41f00448900"
+      id: "16x16n99:r99,u,8babcbd968183467773614f6849fe601b9c7dea7cfbc6527fc42451d7819892d3275aae4860ee3422336bcae6350393f10c2be91c948b43b01c234f600"
       moves:
-        - {probe: [136], deal: [4, 25, 28, 29, 31, 35, 40, 41, 58, 67, 68, 73, 78, 79, 86, 93, 94, 99, 101, 107, 113, 122, 123, 130, 132, 144, 157, 163, 170, 171, 174, 183, 199, 210, 216, 241, 242, 246, 248, 253]}
-    # Held on 51 of 19200 positions walked.
+        - {probe: [136], deal: [2, 3, 5, 7, 10, 11, 12, 19, 20, 24, 26, 28, 29, 30, 34, 36, 39, 40, 42, 47, 51, 52, 54, 55, 56, 57, 58, 63, 71, 73, 74, 75, 77, 78, 79, 88, 93, 95, 97, 103, 110, 111, 112, 123, 124, 125, 128, 129, 131, 132, 134, 140, 145, 147, 148, 149, 150, 155, 156, 158, 159, 162, 163, 164, 166, 170, 175, 176, 180, 186, 188, 190, 191, 196, 199, 201, 205, 207, 208, 211, 215, 216, 223, 224, 227, 229, 231, 238, 239, 240, 241, 242, 243, 244, 245, 247, 251, 252, 254]}
+        - {set: [103, 1]}
+        - {set: [166, 1, 150, 1, 134, 1]}
+        - {probe: [118, 102]}
+        - {probe: [182]}
+        - {probe: [133, 117, 101]}
+        - {probe: [87]}
+        - {set: [71, 1]}
+        - {set: [170, 1]}
+        - {set: [186, 1]}
+        - {set: [132, 1, 131, 1]}
+        - {probe: [130]}
+        - {probe: [90]}
+        - {set: [155, 1]}
+        - {probe: [107]}
+        - {probe: [139, 171]}
+        - {set: [123, 1]}
+        - {probe: [91, 89]}
+        - {set: [124, 1, 140, 1, 156, 1]}
+        - {probe: [92, 108]}
+        - {set: [88, 1]}
+        - {probe: [72]}
+        - {set: [74, 1, 75, 1, 73, 1]}
+        - {probe: [76]}
+        - {set: [201, 1]}
+        - {probe: [198]}
+        - {probe: [202, 200]}
+        - {set: [199, 1]}
+        - {probe: [197, 181, 165]}
+        - {set: [196, 1, 180, 1, 164, 1]}
+        - {probe: [214, 213, 212]}
+        - {probe: [187, 203, 219, 218, 217]}
+        - {set: [216, 1, 215, 1]}
+        - {probe: [233, 232]}
+        - {probe: [250, 249, 248]}
+        - {set: [188, 1]}
+        - {probe: [172]}
+        - {probe: [157, 173, 189]}
+        - {set: [252, 1, 251, 1]}
+        - {probe: [221, 237, 253]}
+        - {set: [205, 1]}
+        - {set: [238, 1, 254, 1]}
+        - {probe: [206, 222]}
+        - {set: [190, 1, 191, 1, 207, 1, 223, 1]}
+        - {probe: [174]}
+        - {set: [158, 1]}
+        - {probe: [141, 142]}
+        - {set: [52, 1]}
+        - {probe: [81, 65, 49]}
+        - {set: [247, 1, 231, 1]}
+        - {set: [56, 1, 57, 1, 55, 1]}
+        - {set: [51, 1]}
+        - {set: [159, 1, 175, 1]}
+        - {probe: [53]}
+        - {set: [97, 1]}
+        - {probe: [113]}
+        - {set: [129, 1]}
+        - {probe: [96]}
+        - {set: [34, 1]}
+        - {probe: [18]}
+        - {probe: [228]}
+        - {set: [229, 1, 245, 1, 244, 1, 243, 1, 227, 1, 211, 1]}
+        - {probe: [230]}
+        - {probe: [195]}
+        - {probe: [179, 210, 194, 178]}
+        - {set: [163, 1, 162, 1]}
+        - {probe: [193, 177, 161]}
+        - {probe: [226, 225, 209]}
+        - {probe: [246]}
+        - {set: [242, 1, 241, 1, 240, 1, 224, 1, 208, 1]}
+        - {probe: [192]}
+        - {set: [176, 1]}
+        - {probe: [160]}
+        - {set: [147, 1]}
+        - {probe: [144]}
+        - {set: [145, 1]}
+        - {probe: [146]}
+        - {probe: [127, 143]}
+        - {probe: [126]}
+        - {set: [125, 1]}
+        - {set: [111, 1, 110, 1]}
+        - {probe: [109]}
+        - {set: [77, 1, 93, 1]}
+        - {probe: [60, 61, 59]}
+        - {probe: [94]}
+        - {set: [78, 1, 79, 1, 95, 1]}
+        - {probe: [45, 46, 62, 44]}
+        - {probe: [43]}
+        - {set: [29, 1, 30, 1, 28, 1]}
+        - {probe: [27]}
+        - {probe: [35]}
+        - {set: [54, 1]}
+        - {set: [19, 1, 20, 1, 36, 1]}
+        - {set: [2, 1]}
+        - {probe: [37, 38]}
+        - {probe: [21, 22]}
+        - {set: [58, 1, 42, 1]}
+        - {set: [47, 1, 63, 1]}
+        - {set: [239, 1]}
+        - {set: [149, 1, 148, 1]}
+        - {set: [128, 1, 112, 1]}
+        - {probe: [31]}
+        - {set: [26, 1]}
+        - {probe: [15, 14]}
+        - {probe: [13]}
+    # Held on 34 of 9580 positions walked.
     regions.more:
       id: "16x16n40:r40,u,d5584accf52226874f9d9824db5ce8160b87cef7eae9158926cfcdccc8708278c7a147e58a2b220d2fccfef3bc8cd68db179d25eb10435975c6cda9600"
       moves:
         - {probe: [136], deal: [0, 1, 12, 14, 29, 37, 50, 52, 79, 88, 90, 98, 103, 108, 109, 111, 112, 129, 142, 148, 155, 157, 159, 164, 170, 172, 191, 193, 211, 220, 221, 231, 232, 233, 236, 241, 245, 250, 251, 253]}
-    # Held on 174 of 19200 positions walked.
+    # Held on 70 of 9580 positions walked.
     regions.same:
       id: "16x16n40:r40,u,b5985f51ca0b0d130793b461c08d151bc905c2a2c3557702ac6e69f4a8be9a3fa9e10ca1eb20535440bf0cdd18db91fff447b724ed9a7c0ddbbf56ee00"
       moves:
@@ -196,7 +300,7 @@ hint:
         - {probe: [233, 217]}
         - {probe: [232, 216]}
         - {probe: [215, 214]}
-    # Held on 22 of 19200 positions walked.
+    # Held on 49 of 9580 positions walked.
     regions.split:
       id: "9x9n35:r35,u,6918f8f808807d5853cd07fc46ef74c93ff93087dbeb797f67c15dac1bd2bcff5b97d67e6502eafe8998883bf687c4602414c31c06b7395a6c6fe49b00"
       moves:
@@ -221,7 +325,7 @@ hint:
         - {probe: [37, 54, 45, 36]}
         - {set: [27, 1]}
         - {set: [74, 1, 73, 1, 72, 1, 63, 1]}
-    # Held on 1988 of 19200 positions walked.
+    # Held on 467 of 9580 positions walked.
     count:
       id: "9x9n10:r10,u,e70ac5aadaff657233fb743fc6c85c07696b3375df31af8305433865062632f6212ba34e0b4031a463588aa0019f46e49e9fe727b2ffe6392b7ebfe700"
       moves:
@@ -238,7 +342,7 @@ hint:
         - {probe: [75, 74, 73]}
         - {set: [72, 1]}
         - {probe: [69]}
-    # Held on 200 of 19200 positions walked.
+    # Held on 200 of 9580 positions walked.
     first: "9x9n10:r10,u,b5985f51ca0b0d130793b461c08d151bc905c2a2c3557702ac6e69f4a8be9a3fa9e10ca1eb20535440bf0cdd18db91fff447b724ed9a7c0ddbbf56ee00"
 
 ids:

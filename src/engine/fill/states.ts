@@ -101,11 +101,6 @@ const extraReadingOf = (module: FillModule): ExtraReading | null =>
 export const meantValues = (module: FillModule, board: FillBoard): Int16Array =>
   extraReadingOf(module)?.meant(module, board) ?? board.values;
 
-/** Whether an extra's fill says the open edges inside a closed group
- * (`ExtraReading.insideFilled`). */
-export const insideFilled = (module: FillModule): boolean =>
-  extraReadingOf(module)?.insideFilled === true;
-
 /** `board` with what each part keeps on it after `edit`, whose values, notes
  * and marks it already holds. */
 export function applyParts(

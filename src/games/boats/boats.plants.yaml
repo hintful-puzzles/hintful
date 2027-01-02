@@ -9,11 +9,6 @@ techniques:
     conclude: >-
       (v = 2 implies place(c, 2)) and (v > 2 implies place(c, 1) and (forall x
       in adj4(c): value(x) != 1 and place(x, 2)))
-  # The squares beside a segment read as touching it.
-  near:
-    for: >-
-      c in cells where value(c) = 1, D = {d in adj4(c) where not known(d)} where
-      |D| > 0
   touch:
     for: c in cells where value(c) = 1, p in adj4(c) where not known(p)
   # A middle segment read as running toward the water beside it.

@@ -19,11 +19,11 @@ hint:
     # (`play.lines`), so no step asks for it.
     dotFull: "the board reads a full dot's other edges as ruled out, so no step rules them out"
   pins:
-    # Held on 2086 of 2107 positions walked.
+    # Held on 1856 of 1882 positions walked.
     between: "5x5t0dt:d3S3bSWWWSa223a3c13"
-    # Held on 2027 of 2107 positions walked.
+    # Held on 1808 of 1882 positions walked.
     rim: "5x5t0dt:a0aS311a2cW1aSbS332c"
-    # Held on 2056 of 2107 positions walked.
+    # Held on 1828 of 1882 positions walked.
     across:
       id: "5x5t0dt:a0aS311a2cW1aSbS332c"
       moves:
@@ -31,58 +31,38 @@ hint:
         - {set: [40, 1]}
         - {set: [4, 2, 5, 2, 6, 2, 1, 2]}
         - {face: [1, 2]}
-    # Held on 518 of 2107 positions walked.
+    # Held on 412 of 1882 positions walked.
     rimSide:
       id: "5x5t0dt:a0aS311a2cW1aSbS332c"
       moves:
         - {set: [10, 1]}
         - {set: [40, 1]}
         - {set: [4, 2, 5, 2, 6, 2, 1, 2]}
-    # Held on 40 of 2107 positions walked.
+    # Held on 1 of 1882 positions walked.
     deadEnd:
-      id: "7x7t0dt:3Sa11a3aWbWd0aW1a3eWbWa3g3aS3122b"
+      id: "7x7t0dt:Sa02bSb2c3dSaWWaWb23a1b22WWWcSaSbWS3a"
       moves:
-        - {set: [6, 1]}
-        - {set: [32, 2]}
-        - {set: [4, 1]}
-        - {set: [65, 2]}
+        - {set: [83, 1]}
+        - {set: [104, 1]}
+        - {set: [0, 1]}
+        - {set: [3, 1]}
+        - {set: [19, 1]}
+        - {set: [20, 1]}
         - {set: [98, 1]}
         - {set: [99, 1]}
-        - {set: [28, 2, 42, 2, 43, 2, 40, 2]}
-        - {set: [0, 1, 2, 1, 3, 1]}
-        - {face: [0, 1]}
-        - {face: [7, 2]}
-        - {set: [5, 2]}
-        - {face: [2, 1]}
-        - {set: [7, 1]}
-        - {set: [86, 1, 100, 1]}
-        - {set: [102, 2, 103, 2]}
-        - {face: [44, 2]}
-        - {face: [43, 1]}
         - {set: [97, 2]}
+        - {face: [43, 1]}
+        - {set: [86, 1]}
         - {set: [101, 1]}
-        - {face: [36, 2]}
-        - {face: [45, 2]}
-        - {set: [105, 2]}
-        - {face: [37, 2]}
-        - {set: [73, 2]}
-        - {set: [90, 1, 104, 1]}
-        - {face: [38, 1]}
-        - {set: [87, 1]}
-        - {face: [46, 1]}
-        - {set: [83, 2]}
+        - {set: [100, 2]}
+        - {face: [44, 1]}
+        - {set: [102, 1]}
+        - {set: [103, 1]}
+        - {set: [88, 2]}
         - {set: [107, 1]}
-        - {face: [35, 1]}
-        - {set: [82, 1]}
-        - {set: [84, 1]}
-        - {set: [68, 2]}
-        - {face: [28, 1]}
-        - {set: [69, 1]}
-        - {face: [39, 1]}
-        - {set: [106, 2]}
-        - {face: [47, 1]}
-        - {set: [109, 1]}
-        - {set: [38, 1, 52, 1]}
+        - {face: [37, 1]}
+        - {set: [85, 1]}
+        - {set: [7, 2, 8, 2, 9, 2, 5, 2]}
     # Held on 1 of 2107 positions walked.
     lineContinues:
       id: "7x7t0dt:3Sa11a3aWbWd0aW1a3eWbWa3g3aS3122b"
@@ -142,13 +122,13 @@ hint:
         - {set: [11, 2]}
         - {face: [9, 1]}
         - {set: [25, 1]}
-    # Held on 1469 of 2107 positions walked.
+    # Held on 1242 of 1882 positions walked.
     clueFull:
       id: "5x5t0dt:a0aS311a2cW1aSbS332c"
       moves:
         - {set: [10, 1]}
         - {set: [40, 1]}
-    # Held on 1146 of 2107 positions walked.
+    # Held on 985 of 1882 positions walked.
     clueStarved:
       id: "5x5t0dt:321Sb2Sa3bSa31d33aWS"
       moves:
@@ -162,7 +142,7 @@ hint:
         - {face: [19, 1]}
         - {set: [47, 1]}
         - {set: [26, 1, 34, 1]}
-    # Held on 154 of 2107 positions walked.
+    # Held on 124 of 1882 positions walked.
     clueBlockedPair:
       id: "7x7t0dt:3Sa11a3aWbWd0aW1a3eWbWa3g3aS3122b"
       moves:
@@ -173,7 +153,7 @@ hint:
         - {set: [98, 1]}
         - {set: [99, 1]}
         - {set: [28, 2, 42, 2, 43, 2, 40, 2]}
-    # Held on 1112 of 2107 positions walked.
+    # Held on 1012 of 1882 positions walked.
     clueOneShort:
       id: "5x5t0dt:d3S3bSWWWSa223a3c13"
       moves:
@@ -183,7 +163,7 @@ hint:
         - {set: [32, 1]}
         - {set: [18, 1]}
         - {set: [25, 1]}
-    # Held on 1657 of 2107 positions walked.
+    # Held on 1448 of 1882 positions walked.
     earlyLoop:
       id: "5x5t0dt:321Sb2Sa3bSa31d33aWS"
       moves:
@@ -193,7 +173,7 @@ hint:
         - {set: [57, 2]}
         - {set: [58, 1]}
         - {set: [59, 1]}
-    # Held on 872 of 2107 positions walked.
+    # Held on 754 of 1882 positions walked.
     clueSide:
       id: "5x5t0dt:a2aSaWWWeWbWcS122a"
       moves:
@@ -203,7 +183,7 @@ hint:
         - {set: [18, 2]}
         - {set: [50, 1]}
         - {set: [51, 1]}
-    # Held on 868 of 2107 positions walked.
+    # Held on 702 of 1882 positions walked.
     insideWay:
       id: "5x5t0dt:3WSSbWaS3b1Wb3b2SSaWa"
       moves:
@@ -238,7 +218,7 @@ hint:
         - {set: [17, 2]}
         - {face: [10, 1]}
         - {set: [29, 1]}
-    # Held on 80 of 2107 positions walked.
+    # Held on 65 of 1882 positions walked.
     outsideWay:
       id: "5x5t0dt:3cSWSS32S1cSSaWSWWaSa"
       moves:

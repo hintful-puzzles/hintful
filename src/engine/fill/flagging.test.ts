@@ -18,6 +18,8 @@ import {
   RIGHT_DRAG,
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
+import { NO_FLASH } from "../render/win-wave.ts";
+import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { rulesOf } from "./answer.ts";
 import { paramSpaceOf, ruledValues } from "./board.ts";
@@ -39,6 +41,10 @@ const sp = paramSpaceOf(flagging, { w: 3, h: 3 });
 const RING = "222202222";
 const ID = `3x3:${RING}`;
 const fresh = () => game.newState({ w: 3, h: 3, diff: 0 }, RING);
+/** A board with the middle square's 0 alone, which settles that square and no
+ * line: a hint has only notes to give. */
+const LONE = "d0d";
+const lone = () => game.newState({ w: 3, h: 3, diff: 0 }, LONE);
 const ds = game.newDrawState(fresh(), TS);
 
 /** The pixel `(dx, dy)` tiles from square `c`'s middle. */
@@ -87,11 +93,6 @@ const drag = (
   send(released, to.at(-1) ?? from);
   return board;
 };
-/** Every square marked but the middle one, whose mark the next step asks. */
-const allButMiddle = () =>
-  applyEdit(flagging, fresh(), {
-    square: [0, 1, 2, 3, 5, 6, 7, 8].flatMap((c) => [c, LINE]),
-  });
 /** The answer's lines laid. */
 const ring = (): Edit => ({
   set: [0, 1, 2, 5, 8, 7, 6, 3].flatMap((c, i, all) => [
@@ -186,7 +187,7 @@ describe("a fill board whose squares are marked", () => {
     expect(game.status(solved)).toBe("solved");
   });
 
-  it("is hinted its squares' marks, and solved by the hint's steps", () => {
+  it("is solved by the hint's steps, and asked no mark they can do without", () => {
     let board = fresh();
     const asked: number[] = [];
     while (game.status(board) !== "solved") {
@@ -196,15 +197,17 @@ describe("a fill board whose squares are marked", () => {
       asked.push(...((step.move as Edit).square ?? []));
       board = game.executeMove(board, step.move);
     }
-    // The middle square holds none, the one mark none of all nine.
-    const none = asked.flatMap((v, i) =>
-      i % 2 === 0 && asked[i + 1] === CROSS ? [v] : [],
-    );
-    expect(none).toEqual([4]);
+    expect(asked).toEqual([]);
+  });
+
+  it("is hinted a square's mark where deduction has no line left to give", () => {
+    const got = game.hint.plan(lone());
+    if (!got.ok) throw new Error(got.error);
+    expect(got.steps[0].move).toEqual({ square: [4, CROSS] });
   });
 
   it("has a hint's square clicked with the button that marks it", () => {
-    const board = allButMiddle();
+    const board = lone();
     const got = game.hint.plan(board);
     if (!got.ok) throw new Error(got.error);
     const [step] = got.steps;
@@ -214,7 +217,7 @@ describe("a fill board whose squares are marked", () => {
   });
 
   it("follows a step a player makes, and leaves it on another mark", () => {
-    const board = allButMiddle();
+    const board = lone();
     const got = game.hint.plan(board);
     if (!got.ok) throw new Error(got.error);
     const [step] = got.steps;
@@ -355,8 +358,8 @@ describe("a fill board whose squares are marked", () => {
 
   describe("is drawn", () => {
     const colors = game.colors([1, 1, 1]);
-    const ops = (moves: readonly Edit[], showHint = false) =>
-      renderScenario({ game, id: ID, moves, showHint }).recording.ops;
+    const ops = (moves: readonly Edit[]) =>
+      renderScenario({ game, id: ID, moves }).recording.ops;
     const colored = (moves: readonly Edit[], color: readonly number[], op: string) =>
       ops(moves).filter(
         (o) => o.op === op && "color" in o && String(colors[o.color]) === String(color),
@@ -369,12 +372,20 @@ describe("a fill board whose squares are marked", () => {
     });
 
     it("with a hint's square ringed, around the cross it asks for", () => {
-      const drawn = renderScenario({
-        game,
-        id: ID,
-        moves: [{ square: [0, 1, 2, 3, 5, 6, 7, 8].flatMap((c) => [c, LINE]) }],
-        showHint: true,
-      }).recording.ops;
+      const state = lone();
+      const got = game.hint.plan(state);
+      if (!got.ok) throw new Error(got.error);
+      const dr = new RecordingDrawing(colors);
+      game.redraw(dr, ds, {
+        state,
+        prev: null,
+        dir: 1,
+        ui: game.newUi(state),
+        animTime: 0,
+        flash: NO_FLASH,
+        hint: got.steps[0],
+      });
+      const drawn = dr.ops;
       const rings = drawn.flatMap((o) => (o.op === "ring" ? [o.color] : []));
       expect(rings).toHaveLength(1);
       expect(drawn.filter((o) => o.op === "line" && o.color === rings[0])).toHaveLength(

@@ -19,6 +19,7 @@
 import type { HintStep } from "../../contract/game.ts";
 import type { Sentence } from "../../contract/hint-words.ts";
 import type { Point } from "../../contract/types.ts";
+import { servedPlan } from "../../hint/serving.ts";
 import type { CellMarks } from "../../solve/cell-marks.ts";
 import { STRIKE } from "../../solve/describe-runtime.ts";
 import {
@@ -28,6 +29,7 @@ import {
   type Firing as LadderFiring,
   techniqueFirings,
 } from "../../solve/ladder-runtime.ts";
+import type { Among } from "../../solve/ladder-walk.ts";
 import type { Reason } from "../candidates.ts";
 import type { FillMove } from "../notes.ts";
 import type {
@@ -39,7 +41,7 @@ import type {
   Reach,
 } from "./candidate-hint.ts";
 import type { FillRegion } from "./candidate-regions.ts";
-import { CandidateWalk } from "./candidate-walk.ts";
+import { type CandidateTaken, CandidateWalk } from "./candidate-walk.ts";
 import type { Conclusions, Premise } from "./hint-text.ts";
 import type { SingleWhy, WholeRegion } from "./latin-hint.ts";
 
@@ -250,8 +252,25 @@ export interface CandidatePlan {
  * while the notes are being set up, then every rung, until the board is
  * finished or nothing fires. The ladder is the singles, then the game's
  * rungs; which firing is taken is the `HintFrontier`'s choice, so a plan continues from its latest
- * steps where it can and otherwise follows the ladder.
+ * steps where it can and otherwise follows the ladder. Of what it finds, the plan
+ * is the placements and the strikes they rest on (`hint/serving.ts`).
  */
 export function runCandidatePlan(plan: CandidatePlan): void {
-  new CandidateWalk(plan).run();
+  if (plan.judging !== undefined) {
+    new CandidateWalk(plan).run();
+    return;
+  }
+  const { steps, grid, pencil } = plan;
+  // The rungs read the working board where it stands, so each walk is
+  // from the same arrays, put back as they were.
+  const began = { grid: grid.slice(), pencil: pencil.slice() };
+  const on = new CandidateWalk(plan).replayed();
+  const served = servedPlan((among?: Among<CandidateTaken>) => {
+    steps.length = 0;
+    grid.set(began.grid);
+    pencil.set(began.pencil);
+    const { taken } = new CandidateWalk(plan, among).served();
+    return { taken, steps: steps.slice() };
+  }, on);
+  steps.splice(0, steps.length, ...served.steps);
 }

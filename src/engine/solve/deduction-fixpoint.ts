@@ -319,10 +319,8 @@ export interface SingleFirings {
  * is one hint step (docs/hints.md § "Recording the deduction").
  *
  * **Every firing is returned, including one that changed nothing the player
- * can see.** Whether a firing is worth a step is the plan loop's question
- * (`deduceHintPlan`'s `showable`), not the driver's: a firing hidden there
- * still advances the board and is counted in `hidden`, which is how a test
- * proves the hiding ran at all.
+ * can see.** Whether a firing is worth a step is the plan's question
+ * (`hint/serving.ts`), not the driver's.
  *
  * The tally behind the budget's attribution lives as long as the driver, not
  * one call, so a technique that runs away across many calls is still named.

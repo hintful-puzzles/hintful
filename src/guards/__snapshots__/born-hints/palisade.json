@@ -5,6 +5,5 @@
   "notTooBig": "Joining these two regions would make 6 squares, not 5, so the edge between them must be a wall.",
   "notTooSmall": "This square needs a region of 5 squares and has just one way left to grow, so this edge can't be a wall.",
   "noDanglingEdges": "The wall at this corner must continue, and only this edge is left for it, so it must be a wall.",
-  "equivalentEdges": "Both ringed edges border the same region and share a fate; leaving both open leaves clue 3 short, so both must be walls.",
-  "inside": "This region already holds the squares either side of this edge, so it can't be a wall."
+  "equivalentEdges": "Both ringed edges border the same region and share a fate; leaving both open leaves clue 3 short, so both must be walls."
 }

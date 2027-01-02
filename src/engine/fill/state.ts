@@ -179,9 +179,6 @@ export interface ExtraReading {
   /** The board's values as the player means them, which the rules, the live
    * errors, the ladder and the answer check read. */
   meant(module: FillModule, board: FillBoard): Int16Array;
-  /** Whether an open edge inside a closed group is said by the group's fill,
-   * so that opening one draws nothing. */
-  readonly insideFilled?: true;
 }
 
 export interface BoardState<S extends object = object> extends BoardPart<S> {

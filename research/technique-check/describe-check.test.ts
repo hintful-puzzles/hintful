@@ -223,6 +223,26 @@ async function checkAll(
   return { failed: bad, held, whole, boards: boardsAsked };
 }
 
+/** Say what no board of `order` holds in world `d`, named `at`. */
+async function noteWorld(
+  d: Parameters<typeof hasAnswer>[0],
+  order: number,
+  sizes: Parameters<typeof hasAnswer>[2],
+  at: string,
+): Promise<void> {
+  const cells = await regionCells(d, order, sizes);
+  if (!(await hasAnswer(d, order, sizes, cells))) {
+    say(
+      `--  ${at}: no board of order ${order} has an answer, so nothing is checked there`,
+    );
+    return;
+  }
+  for (const kind of await impossibleKinds(d, order, sizes, cells))
+    say(
+      `--  ${at.padEnd(10)} no board of order ${order} holds a ${kind} clue, so no reading of one is checked there`,
+    );
+}
+
 /** Say which world or clue kind no board of an order can hold, which goes
  * unchecked there: the verdicts alone would not say. */
 async function noteUnchecked(worlds: ReturnType<typeof worldsOf>): Promise<void> {
@@ -233,17 +253,14 @@ async function noteUnchecked(worlds: ReturnType<typeof worldsOf>): Promise<void>
           " ",
         );
         trace(`..  ${at}: whether any board of order ${order} has an answer`);
-        const cells = await regionCells(d, order, sizes);
-        if (!(await hasAnswer(d, order, sizes, cells))) {
-          say(
-            `--  ${at}: no board of order ${order} has an answer, so nothing is checked there`,
-          );
-          continue;
+        try {
+          await noteWorld(d, order, sizes, at);
+        } catch (e) {
+          // A rule the checker has no reading of, which the readings guard lists.
+          if (!(e instanceof Error && e.message.endsWith("is not checked yet")))
+            throw e;
+          say(`--  ${at}: ${e.message}`);
         }
-        for (const kind of await impossibleKinds(d, order, sizes, cells))
-          say(
-            `--  ${at.padEnd(10)} no board of order ${order} holds a ${kind} clue, so no reading of one is checked there`,
-          );
       }
 }
 

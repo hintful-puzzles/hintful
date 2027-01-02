@@ -1,6 +1,6 @@
 5x5 Easy #0: 26 steps, solved, 43311fa895ea822c [clue:5 dup:2 hiddenSingle:4 note:2 regionsFull:12 single:1]
 5x5 Normal #0: 43 steps, solved, 5814bbf7ee8acebd [clue:9 dup:6 hiddenSingle:2 note:6 regionsFull:12 single:8]
-5x5 Tricky #0: 76 steps, solved, a8fef83b90d6db93 [clue:29 dup:12 hiddenSingle:4 note:5 regionsFull:6 set:5 single:15]
+5x5 Tricky #0: 63 steps, solved, 2e58fd0a2a6affb0 [clue:16 dup:12 hiddenSingle:6 note:7 regionsFull:6 set:3 single:13]
 5x5 Unreasonable #0: 19 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 4e3b02236e5079d1 [clue:7 note:6 set:6]
 5x5 Easy, Addition clues: off #0: 21 steps, solved, f3b17430bb88c170 [clue:5 regionsFull:16]
 5x5 Easy, Subtraction clues: off #0: 21 steps, solved, 931a7d49d0bfea67 [clue:5 hiddenSingle:2 regionsFull:14]

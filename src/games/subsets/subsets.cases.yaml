@@ -8,7 +8,7 @@ hint:
     - {w: 4, h: 4, diff: 0}
     - {w: 4, h: 4, diff: 1}
   pins:
-    # Held on 556 of 690 positions walked.
+    # Held on 323 of 496 positions walked.
     hiddenSingle:
       id: "4x4n4de:_,_RL,_,5D,_U,_D,_URDL,0,14UR,_,4,_UL,_,_L,10,12"
       moves:
@@ -23,14 +23,14 @@ hint:
         - {type: pencilStrike, marks: [{x: 0, y: 3, n: 16}]}
         - {type: pencilStrike, marks: [{x: 1, y: 3, n: 16}]}
         - {type: pencilStrike, marks: [{x: 3, y: 2, n: 16}]}
-    # Held on 547 of 690 positions walked.
+    # Held on 327 of 496 positions walked.
     carryIn: "4x4n4de:_R,_,11RL,_,5,_U,_,_UDL,_,_RDL,8,_,10,_,_RL,4"
-    # Held on 535 of 690 positions walked.
+    # Held on 341 of 496 positions walked.
     carryOut:
       id: "4x4n4de:14D,7R,_,_DL,_,12,_UD,_,1,_,_,15UDL,13U,10,_URL,_"
       moves:
         - {type: pencilStrike, marks: [{x: 2, y: 3, n: 1}, {x: 2, y: 3, n: 3}, {x: 2, y: 3, n: 4}, {x: 2, y: 3, n: 5}, {x: 2, y: 3, n: 6}, {x: 2, y: 3, n: 7}, {x: 2, y: 3, n: 9}, {x: 2, y: 3, n: 10}]}
-    # Held on 275 of 690 positions walked.
+    # Held on 184 of 496 positions walked.
     noShoe:
       id: "4x4n4de:_R,_,11RL,_,5,_U,_,_UDL,_,_RDL,8,_,10,_,_RL,4"
       moves:
@@ -38,7 +38,7 @@ hint:
         - {type: pencilStrike, marks: [{x: 2, y: 3, n: 1}, {x: 2, y: 3, n: 2}, {x: 2, y: 3, n: 3}, {x: 2, y: 3, n: 4}, {x: 2, y: 3, n: 10}]}
         - {type: pencilStrike, marks: [{x: 1, y: 0, n: 7}, {x: 1, y: 0, n: 8}, {x: 1, y: 0, n: 13}, {x: 1, y: 0, n: 14}, {x: 1, y: 0, n: 15}, {x: 1, y: 0, n: 16}]}
         - {type: pencilStrike, marks: [{x: 3, y: 0, n: 7}, {x: 3, y: 0, n: 8}, {x: 3, y: 0, n: 13}, {x: 3, y: 0, n: 14}, {x: 3, y: 0, n: 15}, {x: 3, y: 0, n: 16}]}
-    # Held on 605 of 690 positions walked.
+    # Held on 396 of 496 positions walked.
     noShoeBeside:
       id: "4x4n4dt:_D,7R,_,_DL,_,_,9UD,_,1,_,_,15UDL,13U,10,_URL,_"
       moves:
@@ -46,23 +46,13 @@ hint:
         - {type: pencilStrike, marks: [{x: 2, y: 0, n: 9}, {x: 2, y: 0, n: 12}, {x: 2, y: 0, n: 13}, {x: 2, y: 0, n: 15}]}
         - {type: pencilStrike, marks: [{x: 2, y: 0, n: 3}, {x: 2, y: 0, n: 4}, {x: 2, y: 0, n: 5}, {x: 2, y: 0, n: 6}, {x: 2, y: 0, n: 7}]}
         - {type: pencilStrike, marks: [{x: 2, y: 2, n: 3}, {x: 2, y: 2, n: 4}, {x: 2, y: 2, n: 5}, {x: 2, y: 2, n: 6}, {x: 2, y: 2, n: 7}, {x: 2, y: 2, n: 12}, {x: 2, y: 2, n: 13}, {x: 2, y: 2, n: 15}]}
-    # Held on 535 of 690 positions walked.
+    # Held on 255 of 496 positions walked.
     smaller:
-      id: "4x4n4dt:_D,7R,_,_DL,_,_,9UD,_,1,_,_,15UDL,13U,10,_URL,_"
+      id: "4x4n4de:_R,8,_RDL,4,9,_URDL,_,13UDL,_RD,_D,2R,_,_R,_,_UL,_U"
       moves:
-        - {type: pencilStrike, marks: [{x: 2, y: 3, n: 1}, {x: 2, y: 3, n: 3}, {x: 2, y: 3, n: 4}, {x: 2, y: 3, n: 5}, {x: 2, y: 3, n: 6}, {x: 2, y: 3, n: 7}, {x: 2, y: 3, n: 9}, {x: 2, y: 3, n: 13}]}
-        - {type: pencilStrike, marks: [{x: 2, y: 0, n: 9}, {x: 2, y: 0, n: 12}, {x: 2, y: 0, n: 13}, {x: 2, y: 0, n: 15}]}
-        - {type: pencilStrike, marks: [{x: 2, y: 0, n: 3}, {x: 2, y: 0, n: 4}, {x: 2, y: 0, n: 5}, {x: 2, y: 0, n: 6}, {x: 2, y: 0, n: 7}]}
-        - {type: pencilStrike, marks: [{x: 2, y: 2, n: 3}, {x: 2, y: 2, n: 4}, {x: 2, y: 2, n: 5}, {x: 2, y: 2, n: 6}, {x: 2, y: 2, n: 7}, {x: 2, y: 2, n: 12}, {x: 2, y: 2, n: 13}, {x: 2, y: 2, n: 15}]}
-        - {type: pencilStrike, marks: [{x: 0, y: 0, n: 3}, {x: 0, y: 0, n: 4}, {x: 0, y: 0, n: 5}, {x: 0, y: 0, n: 6}, {x: 0, y: 0, n: 7}]}
-        - {type: pencilStrike, marks: [{x: 1, y: 1, n: 3}, {x: 1, y: 1, n: 4}, {x: 1, y: 1, n: 5}, {x: 1, y: 1, n: 6}, {x: 1, y: 1, n: 7}]}
-        - {type: pencilStrike, marks: [{x: 0, y: 1, n: 4}, {x: 0, y: 1, n: 6}, {x: 0, y: 1, n: 12}]}
-        - {type: pencilStrike, marks: [{x: 1, y: 1, n: 12}]}
-        - {type: pencilStrike, marks: [{x: 3, y: 1, n: 12}]}
-        - {type: pencilStrike, marks: [{x: 1, y: 2, n: 4}, {x: 1, y: 2, n: 6}, {x: 1, y: 2, n: 12}]}
-        - {type: pencilStrike, marks: [{x: 1, y: 2, n: 13}, {x: 1, y: 2, n: 15}]}
-        - {type: pencilStrike, marks: [{x: 1, y: 2, n: 3}]}
-    # Held on 341 of 690 positions walked.
+        - {type: pencilStrike, marks: [{x: 3, y: 2, n: 2}, {x: 3, y: 2, n: 4}, {x: 3, y: 2, n: 6}, {x: 3, y: 2, n: 7}, {x: 3, y: 2, n: 8}, {x: 3, y: 2, n: 11}, {x: 3, y: 2, n: 12}, {x: 3, y: 2, n: 13}, {x: 3, y: 2, n: 15}, {x: 3, y: 2, n: 16}]}
+        - {type: pencilStrike, marks: [{x: 1, y: 2, n: 4}, {x: 1, y: 2, n: 7}, {x: 1, y: 2, n: 8}, {x: 1, y: 2, n: 11}, {x: 1, y: 2, n: 12}, {x: 1, y: 2, n: 15}, {x: 1, y: 2, n: 16}]}
+    # Held on 174 of 496 positions walked.
     bigger:
       id: "4x4n4dt:_D,7R,_,_DL,_,_,9UD,_,1,_,_,15UDL,13U,10,_URL,_"
       moves:

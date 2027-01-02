@@ -12,5 +12,5 @@
   "setColumns": "These 2 columns fit 4 only in the outlined cells, taking both rows' 4, so this cell can only be 2 or 6.",
   "cageSingle": "This cage's other cells leave 9, so its last cell must be 9.",
   "cageMinMax": "This cage's open cells must make 7, never with 7, 8 or 9 in this cell, so this cell can only be 1, 2, 3, 4, 5 or 6.",
-  "cageSums": "This cage's open cells make 19 in different numbers, never with 1, so this cell can only be 2, 3, 4, 5, 6, 7, 8 or 9."
+  "cageSums": "This cage's open cells make 22 in different numbers, never with 4, so the 4 must go."
 }

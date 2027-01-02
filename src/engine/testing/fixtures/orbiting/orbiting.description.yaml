@@ -94,24 +94,8 @@ tiers: [Easy, Unreasonable]
 names:
   mirror: "a region's half-turn symmetry"
   apart: "squares round different dots"
-  inside: "a region already joined"
-  touching: "the squares round a dot"
   pointed: "squares pointing at different dots"
 techniques:
-  # The squares round a dot are its region's: each points at it. A square
-  # the dot sits in the middle of has nothing to point at.
-  - id: touching
-    tier: Easy
-    for: >-
-      q in clues(dot),
-      T = {c in cells(at(q)) where opp(c, at(q)) != c and arrow(c) != q}
-      where |T| > 0
-    conclude: "forall c in T: mark(c, q)"
-    says:
-      terms: { anchor: "T" }
-      marks: { outline: { center: "{at(q)}" } }
-      look: "{outline center: the outlined dot} touches {ring mark: these squares}"
-      move: "each must point at it"
   # Two squares side by side pointing at different dots are in different
   # regions: the edge between them is a wall.
   - id: pointed
@@ -157,16 +141,3 @@ techniques:
       marks: { outline: { center: "{at(nth(P, 0)), at(nth(Q, 0))}" } }
       look: "{ring: this edge} runs between {outline center: two dots'} regions"
       move: "it must be a wall"
-  # Two squares side by side that the open edges already join are one
-  # region: the edge between them is open.
-  - id: inside
-    tier: Easy
-    for: >-
-      O = joined, e in edges where value(e) != 2
-      and end2(e) in through(end1(e), O)
-    conclude: "place(e, 2)"
-    says:
-      terms: { anchor: "through(end1(e), O)" }
-      marks: { stripes: "through(end1(e), O)", reads: "through(end1(e), O)" }
-      look: "{stripes: this region} already holds the squares either side of {ring: this edge}"
-      move: "it can't be a wall"

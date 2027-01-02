@@ -54,6 +54,7 @@ import {
   BALL,
   BLOCK_SHIFT,
   dirTo,
+  HINT_AIM,
   HINT_CENTER,
   HINT_LINE,
   HINT_LINK_SHIFT,
@@ -563,6 +564,17 @@ function markLineAndPieces(
     hintWord[y * w + x] |= value === play.primary ? HINT_PRIMARY : HINT_SECONDARY;
 }
 
+/** The arrows a step asks for, each marked on its square. */
+function markAims(
+  { aimClues }: FillSetup,
+  marks: StepMarks,
+  hintWord: Int32Array,
+): readonly FillAim[] {
+  const aims = aimClues === null ? [] : marks.of("ring", AIM);
+  for (const { cell } of aims) hintWord[cell] |= HINT_AIM;
+  return aims;
+}
+
 /** The hint pass over frame `frame`, its board as the drag would leave it
  * `shown`. */
 export function hintPass(
@@ -633,7 +645,7 @@ export function hintPass(
     markStyle,
     askedLinks,
     whole,
-    askedAims: cx.aimClues === null ? [] : marks.of("ring", AIM),
+    askedAims: markAims(cx, marks, hintWord),
     ...asked,
     ownSides,
   };

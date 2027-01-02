@@ -168,18 +168,19 @@ const PLAN_IMPORTERS: readonly string[] = gamesImporting(
  * below the bound and plain solver scan order's sits well above it. The
  * residual is firings the frontier is deliberately not offered —
  * strikes whose premise holds a mark the board has yet to show, and singles it
- * has not recorded.
+ * has not recorded — and the gaps left where a plan drops a note that serves
+ * nothing (`hint/serving.ts`).
  * So the bound separates the two with room on both sides, and a game that
  * stops building its candidate lists, or a comparator that stops preferring
  * continuity, fails it. Never assert on the jumps alone: some are forced, and a
  * guard that fails on a forced jump gets switched off rather than fixed.
  */
-const MAX_AVOIDABLE = 0.1;
+const MAX_AVOIDABLE = 0.15;
 
 /** The jumps below which a share is too few to judge, and the boards a
  * preset dealt at most to reach them. */
 const MIN_JUMPS = 50;
-const MAX_DEALS = 6;
+const MAX_DEALS = 16;
 
 /**
  * The readings each game's plan is walked under: both, for a game whose `Ui`
@@ -197,7 +198,11 @@ const readingsOf = (id: string): readonly (CandidateReading | null)[] =>
  * allows, each with why and the change that owns it. The walk asserts each is
  * still over, so fixing one fails here until its entry goes.
  */
-const OVER_BOUND: Record<string, string> = {};
+const OVER_BOUND: Record<string, string> = {
+  "kakuro/populate":
+    "a run's notes serve squares of the runs that cross it, so the plan that " +
+    "drops the notes serving none has more gaps: 0.19, and 0.30 in scan order",
+};
 
 /**
  * The games that choose through a `HintFrontier` of their own rather than

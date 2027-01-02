@@ -24,7 +24,8 @@ import {
   descBadCharacter,
   validateDesc,
 } from "../contract/desc-error.ts";
-import { UI_UPDATE } from "../contract/game.ts";
+import { type HintStep, UI_UPDATE } from "../contract/game.ts";
+import type { Point } from "../contract/types.ts";
 import {
   CURSOR_LEFT,
   CURSOR_SELECT,
@@ -51,6 +52,7 @@ import { aimBranch } from "./aim-search.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
+import type { FillHint } from "./hint.ts";
 import type { FillMove } from "./notes.ts";
 import { searchAgainst, searchBoard, searchedPositions } from "./search.ts";
 import { marksOf, solveBoard } from "./solving.ts";
@@ -80,6 +82,28 @@ function regionOf(sp: GridSpace, g: ArrayLike<number>, c: number): number[] {
 // of its 7x7 centers, the last black.
 const FOUR = "idxD";
 
+/** Galaxies' first step from a 7x7 board that `is` the one wanted, with the
+ * moves before it: the fixture has no technique that sets an arrow, as the
+ * squares under a dot are the dot's with none, and none that outlines a
+ * line. */
+function galaxiesStep(
+  id: string,
+  is: (step: { move: FillMove; explanation: string }) => boolean,
+) {
+  const moves: FillMove[] = [];
+  for (;;) {
+    const r = renderScenario({ game: galaxies, id, moves, showHint: true });
+    if (r.hint === undefined) throw new Error("the hint ran out");
+    if (is(r.hint)) return { r, step: r.hint, moves };
+    moves.push(r.hint.move);
+  }
+}
+
+/** The arrows a hint's move sets. */
+const markOfMove = (m: FillMove) => ("mark" in m ? m.mark : undefined);
+
+const AIMS = "7x7dn:cgqkdqdzcjdptkdb";
+
 describe("a clue at a center in the desc", () => {
   it("reads a letter a dot, its case its color, and writes it back", () => {
     const b = board(4, 4, FOUR);
@@ -103,12 +127,14 @@ describe("a clue at a center in the desc", () => {
     ]);
   });
 
-  it("gives a square under a dot's middle to the dot from the deal", () => {
+  it("gives the squares under a dot to the dot from the deal", () => {
     // A 3x3 board's middle square, under the one dot's middle; a dot on an
-    // edge gives its two squares to no one until the ladder runs.
+    // edge has the two squares it lies between, and no other.
     expect(marksOf(orbiting, board(3, 3, "m")).marks.markOf(4)).toBe(0);
     const edge = marksOf(orbiting, board(4, 3, "p")).marks;
-    expect([edge.markOf(4), edge.markOf(5)]).toEqual([-1, -1]);
+    expect(Array.from({ length: 12 }, (_, c) => edge.markOf(c))).toEqual(
+      Array.from({ length: 12 }, (_, c) => (c === 4 || c === 5 ? 0 : -1)),
+    );
   });
 
   it("reads a z as 25 centers with no dot, whichever color follows", () => {
@@ -421,51 +447,38 @@ describe("a square's arrow aimed at a dot", () => {
   });
 
   it("is asked for by the hint, a ring round each arrow with the arrow in it", () => {
-    // The top left dot's four squares point at it.
-    const r = renderScenario({ game, id: "4x4:idxD", showHint: true });
-    expect(r.hint?.move).toEqual({ mark: [0, 0, 1, 0, 4, 0, 5, 0] });
-    expect(r.hint?.explanation).toBe(
-      "The outlined dot touches these squares, so each must point at it.",
-    );
+    // No technique of the fixture sets an arrow, so Galaxies' does, a
+    // pair of squares given to one dot.
+    const { r, step } = galaxiesStep(AIMS, (s) => markOfMove(s.move) !== undefined);
+    expect(step.move).toEqual({ mark: [6, 1, 3, 1] });
     const rings = r.recording.ops.flatMap((o) => (o.op === "ring" ? [o] : []));
-    expect(rings).toHaveLength(4);
-    // Each round one square of the four across: none round two.
+    expect(rings).toHaveLength(2);
+    // Each round one square of the seven across: none round two.
     for (const ring of rings)
-      expect(Math.max(ring.w, ring.h)).toBeLessThanOrEqual(r.size.w / 4);
-    expect(new Set(rings.map((g) => `${g.x},${g.y}`)).size).toBe(4);
-    // Each ring holds its arrow, aimed at the dot in the middle of the four.
-    const arrows = lines(r.recording.ops);
-    expect(arrows.length).toBeGreaterThanOrEqual(12);
-    // The outlined dot, at the corner of the top left four, wears a halo.
-    const ts = Math.floor(r.size.w / 4);
-    const o = (r.size.w - 4 * ts) / 2;
-    const halos = r.recording.ops.flatMap((op) =>
-      op.op === "circle" && op.fill === COL_HINT_OUTLINE
-        ? [[op.cx - o, op.cy - o]]
-        : [],
+      expect(Math.max(ring.w, ring.h)).toBeLessThanOrEqual(r.size.w / 7);
+    expect(new Set(rings.map((g) => `${g.x},${g.y}`)).size).toBe(2);
+    // Each ring holds its arrow, a shaft and two barbs.
+    expect(lines(r.recording.ops).length).toBeGreaterThanOrEqual(6);
+    // The outlined dot wears a halo, and no other does.
+    const halos = r.recording.ops.filter(
+      (op) => op.op === "circle" && op.fill === COL_HINT_OUTLINE,
     );
-    expect(halos).toEqual([[ts, ts]]);
+    expect(halos).toHaveLength(1);
   });
 
   it("draws an outlined line in the outline's color, where it lies", () => {
-    // No technique of the fixture outlines a line, so Galaxies' does: the
-    // 30th step on this board mirrors a line through a dot. Its side is on
-    // the half grid, here the line under the square at (2, 4).
-    const id = "7x7dn:mkibeyrzadbdkzb";
-    const moves: FillMove[] = [];
-    for (let i = 0; i < 29; i++) {
-      const step = renderScenario({ game: galaxies, id, moves, showHint: true }).hint;
-      if (step === undefined) throw new Error("the hint ran out");
-      moves.push(step.move);
-    }
-    const r = renderScenario({ game: galaxies, id, moves, showHint: true });
-    expect(r.hint?.explanation).toMatch(/like the outlined one\.$/);
+    // No technique of the fixture outlines a line, so Galaxies' does: a step
+    // on this board mirrors a line through a dot.
+    const { r } = galaxiesStep("7x7dn:mkibeyrzadbdkzb", (step) =>
+      /like the outlined one\.$/.test(step.explanation),
+    );
     const sides = (r.hint?.words?.refs ?? []).filter((ref) => ref.kind.name === "side");
-    expect(sides.flatMap((ref) => ref.elements)).toEqual([{ x: 5, y: 10 }]);
+    const [side, ...more] = sides.flatMap((ref) => ref.elements) as Point[];
+    expect(more).toEqual([]);
+    // On the half grid, so an edge across the board has an odd x.
     const ts = Math.floor(r.size.w / 7);
     const o = (r.size.w - 7 * ts) / 2;
-    const [x, y] = [o + 2.5 * ts, o + 5 * ts - 1];
-    // The square above the line is not outlined, so only the line is here.
+    const [x, y] = [o + (side.x / 2) * ts - 1, o + (side.y / 2) * ts - 1];
     const inOutline = r.recording.ops.filter(
       (op) =>
         op.op === "rect" &&
@@ -641,32 +654,41 @@ describe("an arrow dragged from a dot", () => {
   });
 
   it("is the hint's gesture, one drag a pair of squares opposite about the dot", () => {
-    const b = board(4, 4, FOUR);
-    const ds = game.newDrawState(b, TS);
-    const ui = game.newUi(b);
-    const got = game.hint.plan(b, undefined, ui);
-    if (!got.ok) throw new Error("no plan");
-    const step = got.steps[0];
-    expect(step.move).toEqual({ mark: [0, 0, 1, 0, 4, 0, 5, 0] });
-    const actions = game.hint.play.gesture?.(b, ui, ds, step.move, step) ?? [];
-    expect(actions).toHaveLength(2);
+    const { step, moves } = galaxiesStep(AIMS, (s) => markOfMove(s.move) !== undefined);
+    const [id, desc] = AIMS.split(":");
+    const b = moves.reduce(
+      (at, m) => galaxies.executeMove(at, m),
+      galaxies.newState(galaxies.decodeParams(id), desc),
+    );
+    const ds = galaxies.newDrawState(b, TS);
+    const ui = galaxies.newUi(b);
+    expect(markOfMove(step.move)).toHaveLength(4);
+    const actions =
+      galaxies.hint.play.gesture?.(
+        b,
+        ui,
+        ds,
+        step.move,
+        step as HintStep<FillMove, FillHint>,
+      ) ?? [];
+    expect(actions).toHaveLength(1);
     let after = b;
     for (const a of actions) {
       if (a.kind !== "drag") throw new Error(a.kind);
-      const fresh = game.newUi(after);
-      game.interpretMove(after, fresh, ds, a.from, LEFT_BUTTON);
-      game.interpretMove(after, fresh, ds, a.to, LEFT_DRAG);
-      const made = game.interpretMove(after, fresh, ds, a.to, LEFT_RELEASE);
+      const fresh = galaxies.newUi(after);
+      galaxies.interpretMove(after, fresh, ds, a.from, LEFT_BUTTON);
+      galaxies.interpretMove(after, fresh, ds, a.to, LEFT_DRAG);
+      const made = galaxies.interpretMove(after, fresh, ds, a.to, LEFT_RELEASE);
       if (made === null || made === UI_UPDATE) throw new Error("no move");
-      after = game.executeMove(after, made);
+      after = galaxies.executeMove(after, made);
     }
     expect(Array.from(after.mark)).toEqual(
-      Array.from(game.executeMove(b, step.move).mark),
+      Array.from(galaxies.executeMove(b, step.move).mark),
     );
   });
 
   it("is told of in the Controls paragraph", () => {
-    expect(game.targetVerbs?.drags).toBe(
+    expect(galaxies.targetVerbs?.drags).toBe(
       "Drag from a dot to a square to point the square's arrow at the dot, and " +
         "the square opposite it about the dot points there too. Drag an arrow to " +
         "another square to move it, or off the board to take it away. Drag from " +

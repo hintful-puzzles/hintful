@@ -31,7 +31,9 @@ import {
 import { need, needAt } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
 import { type Judging, judgeWalked } from "../../hint/move-judge.ts";
+import { servedPlan } from "../../hint/serving.ts";
 import { type FactGraph, placeNotes } from "../../solve/fact-graph.ts";
+import type { Among, Taken } from "../../solve/ladder-walk.ts";
 import type { FillBoard } from "../board.ts";
 import { listOf } from "../clues.ts";
 import { ASKED_EDGE } from "../marks.ts";
@@ -329,19 +331,26 @@ function firingSteps(
 
 export type TilingHintModule = WalkedModule & TilingWords;
 
-/** Every line firing from the walk's board, until it is solved or the ladder
- * runs dry. */
+/** Every line firing from the walk's board, until it is solved or what it
+ * may take runs dry. */
 function firings(walk: TilingWalk): TilingFiring[] {
   const plan: TilingFiring[] = [];
   for (let p = walk.next(); p !== null; p = walk.next()) plan.push(p);
   return plan;
 }
 
+/** The walk from `board` whose firings a plan shows, and those. */
+const servedWalk = (module: TilingHintModule, board: FillBoard) =>
+  servedPlan((among?: Among<Taken>) => {
+    const walk = tilingWalk(module, board, among === undefined ? {} : { among });
+    const found = firings(walk);
+    return { walk, found, taken: walk.taken };
+  }, tilingWalk(module, board).replaying);
+
 /** A board's `Game.hint`, but for its marks and gesture. */
 export function tilingHint(module: TilingHintModule) {
   const plan = (board: FillBoard): HintResult<FillMove, TilingHighlights, string> => {
-    const walk = tilingWalk(module, board);
-    const found = firings(walk);
+    const { walk, found } = servedWalk(module, board);
     if (found.length === 0)
       return {
         ok: false,
@@ -359,7 +368,7 @@ export function tilingHint(module: TilingHintModule) {
       after,
       (b) => marksOf(module, b).marks,
       (judging: Judging) => {
-        firings(tilingWalk(module, before, judging));
+        firings(tilingWalk(module, before, { judging }));
       },
     );
 

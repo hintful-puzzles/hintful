@@ -6,6 +6,7 @@
 import type { DifficultyVerdict } from "../contract/difficulty.ts";
 import { CellMarks, WideCellMarks } from "../solve/cell-marks.ts";
 import type { FiringTally } from "../solve/deduction-fixpoint.ts";
+import { opensRegions } from "../solve/described-rules.ts";
 import {
   type Caps,
   describedLadder,
@@ -27,6 +28,43 @@ import { listOf } from "./clues.ts";
 import { domainMask, wideMost, wideOf } from "./domain.ts";
 import { aimedKind } from "./game-id.ts";
 import { meantValues, partsOf, stateOf } from "./states.ts";
+
+/** What runs as the ladder places a value on `board`: its techniques `placing`,
+ * and on regions walls part, the inside of one. No wall stands there, so what
+ * joins squares into one region, or closes one off, gives the edges inside,
+ * which no technique then has to conclude. */
+function placingOn(
+  { oneRegion, play }: LadderedFillModule,
+  board: FillBoard,
+  placing: CellMarks["placing"],
+): CellMarks["placing"] {
+  const { primary: wall, secondary: none } = play ?? {};
+  if (oneRegion === undefined || wall === undefined || none === undefined)
+    return placing;
+  return [
+    ...placing,
+    opensRegions(
+      (G, on) => oneRegion(G, on, board.dealt),
+      wall,
+      none,
+      (e) => board.values[e] !== 0,
+    ),
+  ];
+}
+
+/** Aim each square under an arrow's clue at it, as the board shows: no step
+ * asks for its arrow, and every technique reads it as aimed there. */
+function aimUnder(
+  module: LadderedFillModule,
+  board: FillBoard,
+  { sp, marked }: CellMarks,
+): void {
+  const aimed = aimedKind(module);
+  if (aimed === null) return;
+  listOf(board.dealt, aimed).at.forEach((p, q) => {
+    for (const c of sp.centerCells[p]) marked[c] = q;
+  });
+}
 
 /** The ladder's marks on the board's values and marks, copied, whether they
  * hold of the board's clues, and the ladder's rungs. A value on the board
@@ -55,7 +93,7 @@ export function marksOf(
           module.edgeMarkOn,
         );
   const { entries, placing, striking } = ladderOf(module, board);
-  marks.placing = placing;
+  marks.placing = placingOn(module, board, placing);
   marks.striking = striking;
   // Before the values are seeded, which may strike.
   if (module.edgeMarkValues !== undefined) marks.edgeCands.fill(module.edgeMarkValues);
@@ -67,14 +105,7 @@ export function marksOf(
   );
   marks.marked.set(board.mark);
   for (const { narrow } of kept) narrow?.(marks.cands);
-  // A square an arrow's clue sits in the middle of has nothing to aim at, so
-  // the player draws none there, and it is the clue's.
-  const aimed = aimedKind(module);
-  if (aimed !== null)
-    listOf(board.dealt, aimed).at.forEach((p, q) => {
-      const under = sp.centerCells[p];
-      if (under.length === 1) marks.marked[under[0]] = q;
-    });
+  aimUnder(module, board, marks);
   return { marks, ok, entries };
 }
 

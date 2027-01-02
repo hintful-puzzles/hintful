@@ -278,11 +278,15 @@ describe("the empty square", () => {
       // with one square left in it is placed there: without that, a board the
       // ladder finishes stalls in the walk with nothing placed.
       let hidden = 0;
-      for (const { b, steps } of plans) {
+      for (const { b } of plans) {
         let s = b;
-        for (const step of steps) s = applyMove(emptying, s, step.move);
+        for (let asked = 0; asked < 4 && game.status(s) !== "solved"; asked++) {
+          const plan = game.hint.plan(s);
+          if (!plan.ok) throw new Error(`no plan: ${JSON.stringify(plan)}`);
+          for (const step of plan.steps) s = applyMove(emptying, s, step.move);
+          hidden += plan.steps.filter((st) => st.rung === "hiddenSingle").length;
+        }
         expect(game.status(s)).toBe("solved");
-        hidden += steps.filter((st) => st.rung === "hiddenSingle").length;
       }
       expect(hidden).toBeGreaterThan(0);
     });

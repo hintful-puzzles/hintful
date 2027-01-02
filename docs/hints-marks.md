@@ -835,12 +835,9 @@ the masked diff.
 
 ### Bound a plan by the steps it offers
 
-**Cap a plan by the steps it will show, never by the firings it runs.** A
-firing the game cannot show re-derives on every recompute, and enough of them
-in a row spend a firing budget and turn it into a refusal on a board with
-moves left. Any bound on a plan is a bound on its output. Never let a cap cut
-a journey in half. Requirement "Hidden firings spend the step budget and not
-the plan cap"; exemplar: the cap in
+**Cap a plan by the steps it will show, never by the firings it runs**: enough
+unshown ones in a row would turn a cap on firings into a refusal on a board
+with moves left. Never let a cap cut a journey in half. Exemplar: the cap in
 [`engine/hint/hint-plan.ts`](../src/engine/hint/hint-plan.ts).
 
 ### A run the player writes in one go is one journey
@@ -979,8 +976,8 @@ notation a decision and names its size.
   and ask of each what the board already says about its conclusion; record
   only what the board cannot derive. If every writer is a rule over things
   already drawn, state that reading in one module and hold every bit the
-  solver sets to it in a test. Only then may the hint hide the firings that
-  set them (`hints.md` § "Show only what the board does not already say").
+  solver sets to it in a test. Those readings are
+  then givens (`hints.md` § "Every step brings the player closer").
 - **Ask whether the hidden fact is ever needed, not only whether it exists.**
   Build the forgetful solver, which re-reads everything off the board before
   each firing, and compare its verdicts with the real one on the boards the

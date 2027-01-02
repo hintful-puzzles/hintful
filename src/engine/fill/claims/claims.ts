@@ -134,11 +134,10 @@ function opened(
 }
 
 /** A board's values with each wall of a claim not yet settled read as none
- * (`Claims.values`). A claim's inside is its fill, which says its open edges. */
+ * (`Claims.values`). */
 export const claimsReading: ExtraReading = {
   claims: (module) => module.play?.claims !== undefined,
   meant: (module, b) => claimsOf(module, b, spaceOf(module, b))?.values ?? b.values,
-  insideFilled: true,
 };
 
 /** The box the squares of `owner` held by the claim of clue `q` span, on a

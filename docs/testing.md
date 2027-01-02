@@ -168,8 +168,9 @@ pinned mid-game) with `galaxies-hint-render.test.ts` (a frame from a pin).
 
 When the command names a rung with no pin and no position and exits 1, widen
 the scan (`params`, `seeds`, `stray`), or build the board by hand and pin
-that. List the rung in `unreached` with its reason only when no board is
-known to fire it. That is a shortfall on show, and empty is the goal. The
+that. A technique no board fires is removed, and
+`excused-techniques.test.ts` refuses the excuse. List any other rung in
+`unreached` with its reason only when no board is known to fire it. That is a shortfall on show, and empty is the goal. The
 scan walks the excused rungs too and says when one fires.
 
 The scan's zero cannot say why a rung did not fire: it follows the hint's own

@@ -946,56 +946,6 @@ narration-quality bar, not a way of satisfying this rule.
 - **WHEN** a narration that set its reasoning off with an em-dash is rewritten
 - **THEN** the reasoning is still in the sentence, joined by other punctuation
 
-### Requirement: A hint SHALL show only steps the player's board does not already decide
-
-A deductive hint SHALL NOT show a step whose every change the player's board
-already decides. The shared plan loop (`deduceHintPlan`) SHALL provide the
-mechanism, as an optional `showable(board, firing)` judgment the game supplies.
-A firing that is not showable SHALL still advance the plan's working board,
-since later firings can rest on it, and SHALL NOT become a step.
-
-#### Scenario: A redundant deduction is never a step
-
-- **WHEN** a deduction's every change is one the player's board already decides:
-  Tracks' "a finished piece's other two sides are blocked", beside squares the
-  player has marked empty
-- **THEN** the plan applies it to its working board and shows no step for it
-
-### Requirement: Hidden firings spend the step budget and not the plan cap
-
-The plan cap SHALL count shown steps only, so hidden firings can never turn a
-plan into a refusal. The loop SHALL report how many firings it hid, and SHALL
-tick its step budget for hidden firings as for shown ones.
-
-#### Scenario: Hidden firings do not spend the plan cap
-
-- **WHEN** several hidden firings precede the next showable one and the plan cap
-  is one step
-- **THEN** the plan holds that showable step, and reports the hidden ones as a
-  count
-
-#### Scenario: A hidden firing that changes nothing still terminates
-
-- **WHEN** a firing is hidden but changes nothing, so the loop would ask for it
-  again for ever
-- **THEN** the step budget throws, exactly as it does for a shown one
-
-### Requirement: What is evident is the game's judgment, held to move legality
-
-What is evident SHALL be the game's to judge, since it depends on what that
-game draws. The judgment SHALL hide only conclusions the player's board already
-shows, and SHALL NOT hide a change the win condition needs. Where a game
-derives it from move legality (the game would refuse the move, Galaxies, or
-its contrary, Tracks), that derivation SHALL be judged on the board
-before the firing, and a game that declares which rules are evident SHALL hold
-the declaration to such a derivation in a test.
-
-#### Scenario: A change the win condition needs
-
-- **WHEN** a firing makes a change the board must hold to be solved, and the
-  player's board does not yet show it
-- **THEN** the game's judgment calls the firing showable
-
 ### Requirement: A game's narration chooses the sentence and passes values
 
 A game's narration SHALL decide only which sentence a step speaks and with what
@@ -3131,3 +3081,44 @@ than one move after the move it advises against, so that no step can draw one.
 
 - **WHEN** the planner `merges` gives two merges on from the wrong one
 - **THEN** the tree does not typecheck
+
+### Requirement: Every step a hint shows SHALL bring the player closer to the answer
+
+A hint that walks a deduction ladder SHALL show a deduction only where it makes
+some of the answer, or is a note that a later such deduction of the plan cannot
+be made without. The engine SHALL prove the need by making the plan's
+deductions again with the note left out, and SHALL NOT infer it from what a
+step says it read. A game SHALL have no way to turn this off or to answer it
+itself. Where deduction has only notes left to give, the plan SHALL give every
+one before the hint refuses.
+
+#### Scenario: A note nothing rests on
+
+- **WHEN** a walk makes a note, and every later deduction that makes some of
+  the answer is still made with that note left out
+- **THEN** the plan does not show the note
+
+#### Scenario: A note an answer rests on
+
+- **WHEN** a walk makes a note without which a later line of the answer is not
+  forced
+- **THEN** the plan shows the note before the line
+
+#### Scenario: Only notes are left
+
+- **WHEN** no deduction left on the board makes any of the answer
+- **THEN** the plan shows the notes deduction still gives
+
+### Requirement: A description SHALL NOT state a technique that concludes what is known already
+
+A technique with a sentence that a game's own description states, and that its
+cases file excuses from a pin, SHALL be one the solver takes on a dealt board,
+starting from the marks the engine seeds. A technique that concludes only what
+those marks hold SHALL be refused by the check, whatever reason the excuse
+gives.
+
+#### Scenario: A technique for the inside of a region
+
+- **WHEN** a description states a technique concluding that no wall stands
+  inside one region, and excuses it from its pin
+- **THEN** the check names the technique and says to remove it

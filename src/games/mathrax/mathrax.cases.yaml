@@ -14,29 +14,29 @@ hint:
     populate: >-
       spoken under the reading that pencils every candidate in first, and Mathrax's hint starts on the one that does not (play.hintNotes)
   pins:
-    # Held on 227 of 2442 positions walked.
+    # Held on 199 of 2313 positions walked.
     clean:
       id: "5dn:r3f,cA5bA6eM4A7b"
       moves:
         - {type: pencilAdd, marks: [{x: 2, y: 3, n: 1}, {x: 2, y: 3, n: 2}, {x: 2, y: 3, n: 4}, {x: 2, y: 3, n: 5}]}
         - {type: pencilAdd, marks: [{x: 1, y: 4, n: 2}, {x: 1, y: 4, n: 3}, {x: 1, y: 4, n: 5}]}
         - {type: set, x: 0, y: 3, n: 2, pencil: false, autoElim: false}
-    # Held on 1016 of 2442 positions walked.
+    # Held on 1025 of 2313 positions walked.
     note: "5dn:u3a4a,aS2eS1cA6aS2aS1"
-    # Held on 1619 of 2442 positions walked.
+    # Held on 1386 of 2313 positions walked.
     dup: "5dn:u3a4a,aS2eS1cA6aS2aS1"
-    # Held on 1770 of 2442 positions walked.
+    # Held on 2021 of 2313 positions walked.
+    regionsFull: "5de:b31a3a4a2d41b2f,p"
+    # Held on 1618 of 2313 positions walked.
     single:
       id: "5dn:u3a4a,aS2eS1cA6aS2aS1"
       moves:
         - {type: pencilAdd, marks: [{x: 2, y: 4, n: 1}, {x: 2, y: 4, n: 2}, {x: 2, y: 4, n: 5}]}
         - {type: set, x: 1, y: 3, n: 4, pencil: false, autoElim: false}
         - {type: pencilStrike, marks: [{x: 2, y: 4, n: 1}, {x: 2, y: 4, n: 5}]}
-    # Held on 1986 of 2442 positions walked.
-    regionsFull: "5de:b31a3a4a2d41b2f,p"
-    # Held on 1733 of 2442 positions walked.
+    # Held on 1471 of 2313 positions walked.
     hiddenSingle: "6dnMDEO:5b4c4g2m41c6a,bD2kD2eS0bS0a"
-    # Held on 658 of 2442 positions walked.
+    # Held on 392 of 2313 positions walked.
     set:
       id: "5dr:y,cA7S1S0dS0A5d"
       moves:
@@ -59,9 +59,8 @@ hint:
         - {type: pencilAdd, marks: [{x: 0, y: 3, n: 1}, {x: 0, y: 3, n: 2}, {x: 0, y: 3, n: 3}, {x: 0, y: 3, n: 4}, {x: 0, y: 3, n: 5}]}
         - {type: pencilAdd, marks: [{x: 1, y: 2, n: 1}, {x: 1, y: 2, n: 2}, {x: 1, y: 2, n: 3}, {x: 1, y: 2, n: 4}, {x: 1, y: 2, n: 5}]}
         - {type: pencilAdd, marks: [{x: 1, y: 3, n: 1}, {x: 1, y: 3, n: 2}, {x: 1, y: 3, n: 3}, {x: 1, y: 3, n: 4}, {x: 1, y: 3, n: 5}]}
-    # Held on 98 of 2442 positions walked.
-    wing: "6dt:zj,S1S0cM12D2D3fS1cS3S0bS2b"
-    # Held on 1870 of 2442 positions walked.
+    wing: "6dt:d4j2t,cS2S1aS2fD2aS1dS3bA6a"
+    # Held on 1949 of 2313 positions walked.
     clue: "5dn:p3h,aS2bS1A7bS0eS3a"
 
 tiers:

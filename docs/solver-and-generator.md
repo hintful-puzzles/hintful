@@ -160,8 +160,9 @@ soundness is a separate check (`src/describe/soundness.ts`).
 
 - **Record a rung no board reaches in `unreached`, with its reason**, and
   check it against the C first: an unreachable deduction is the shape a
-  porting bug takes. An entry may be structural, a rung foreclosed by the one
-  beneath it; then say so.
+  porting bug takes. A technique of the game's own that is foreclosed by the
+  ones beneath it is removed, not excused ([`hints.md`](./hints.md) § "Every
+  step brings the player closer").
 - **A pin cannot see a mis-tiered or reordered rung**, because the rung still
   fires. The tier gate can, on a board where that rung decides the tier, so
   plant a mis-tier before relying on either.

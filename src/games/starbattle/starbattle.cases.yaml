@@ -22,15 +22,18 @@ hint:
     - {w: 8, h: 8, diff: 0, sizes: {stars: 2}}
     - {w: 9, h: 9, diff: 1, sizes: {stars: 2}}
   pins:
+    # Held on 1086 of 1221 positions walked.
     around:
       id: "8s2de:eeca1caab3c3e1ebeb3h3caj2ah1a"
       moves: [{set: [44, 1]}]
+    # Held on 822 of 1221 positions walked.
     fullLine:
       id: "6s1dt:1baa3aacabae1adc1aac1d1"
       moves:
         - {set: [24, 2, 25, 2, 26, 2, 27, 2]}
         - {set: [30, 1]}
         - {set: [31, 2]}
+    # Held on 91 of 1221 positions walked.
     fullRegion:
       id: "6s1dt:2b2a1ae4a1aac1bccababd"
       moves:
@@ -45,6 +48,7 @@ hint:
         - {set: [20, 1]}
         - {set: [14, 2, 25, 2]}
         - {set: [2, 2]}
+    # Held on 1210 of 1221 positions walked.
     exactLine:
       id: "6s1dt:aab1bababbaaacbaj2e1a"
       moves:
@@ -52,15 +56,19 @@ hint:
         - {set: [24, 2, 28, 2, 29, 2]}
         - {set: [0, 2, 6, 2]}
         - {set: [4, 2, 9, 2, 10, 2, 15, 2, 16, 2, 21, 2, 22, 2]}
+    # Held on 558 of 1221 positions walked.
     exactRegion:
       id: "6s1dt:1baa3aacabae1adc1aac1d1"
       moves: [{set: [24, 2, 25, 2, 26, 2, 27, 2]}]
+    # Held on 409 of 1221 positions walked.
     confined.lines: "6s1dt:1baa3aacabae1adc1aac1d1"
+    # Held on 233 of 1221 positions walked.
     confined.regions:
       id: "6s1dt:2b2a1ae4a1aac1bccababd"
       moves:
         - {set: [12, 2, 18, 2, 24, 2, 30, 2]}
         - {set: [1, 2, 7, 2, 13, 2, 19, 2]}
+    # Held on 549 of 1221 positions walked.
     neededLine:
       id: "8s2de:eeca1caab3c3e1ebeb3h3caj2ah1a"
       moves:
@@ -68,17 +76,23 @@ hint:
         - {set: [36, 2, 37, 2, 45, 2, 53, 2, 52, 2, 51, 2, 43, 2, 35, 2]}
         - {set: [56, 2, 57, 2, 58, 2, 59, 2, 63, 2]}
         - {set: [54, 2, 55, 2]}
+    # Held on 535 of 1221 positions walked.
     neededRegion: "8s2de:eeca1caab3c3e1ebeb3h3caj2ah1a"
+    # Held on 567 of 1221 positions walked.
     crowdedLine:
       id: "6s1dt:bd1ca1caabbd1c1a2dba1ba"
       moves: [{set: [32, 2, 33, 2, 34, 2, 35, 2]}]
-    crowdedRegion: "6s1dt:dca2cab1ab1eba3a1e1caa"
+    # Held on 471 of 1221 positions walked.
+    crowdedRegion: "8s2de:a1e1b2aebecda2afe2aadba1e5a4bab2aa1c"
+    # Held on 112 of 1221 positions walked.
     banded.lines:
       id: "9s2dn:f2bc1dabbcba1ac1ad1a1a1bcdc2c4d1c1c2a1fbaga1a1aab3a"
       moves: [{set: [64, 2]}, {set: [68, 2]}, {set: [70, 2]}]
+    # Held on 128 of 1221 positions walked.
     banded.regions:
       id: "6s1dt:dca2cab1ab1eba3a1e1caa"
       moves: [{set: [4, 2]}, {set: [27, 2]}, {set: [34, 2]}]
+    # Held on 60 of 1221 positions walked.
     starvedLine:
       id: "6s1dt:2b2a1ae4a1aac1bccababd"
       moves:
@@ -89,6 +103,7 @@ hint:
         - {set: [26, 2]}
         - {set: [27, 2]}
         - {set: [32, 2]}
+    # Held on 41 of 1221 positions walked.
     starvedRegion:
       id: "6s1dt:dca2cab1ab1eba3a1e1caa"
       moves:

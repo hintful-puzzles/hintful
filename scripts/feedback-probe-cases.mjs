@@ -4480,6 +4480,23 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/hint/serving.ts",
+    cases: [
+      {
+        within: "neededFor",
+        why: "a plan shows the notes its answer could be reached without",
+        find: "if (alone !== null) return alone;",
+        replace: "return without(new Set());",
+      },
+      {
+        within: "serving",
+        why: "a plan shows every firing of its walk",
+        find: "return replay.accepted.map(({ walked }) => walked.firing);",
+        replace: "return walk.map((w) => w.firing);",
+      },
+    ],
+  },
+  {
     module: "src/engine/solve/described-rules.ts",
     testedVia: [
       "src/engine/fill/board.ts",
@@ -4567,13 +4584,13 @@ export const MODULES = [
     module: "src/engine/solve/ladder-walk.ts",
     cases: [
       {
-        within: "ladderWalk",
+        within: "asTechnique",
         why: "a technique stated first no longer holds the later ones back",
         find: 'prerequisite: entry.asked === "first",',
         replace: "prerequisite: false,",
       },
       {
-        within: "ladderWalk",
+        within: "asTechnique",
         why: "a technique stated last is taken beside the walk's work",
         find: 'fallback: entry.asked === "last",',
         replace: "fallback: false,",
@@ -5988,14 +6005,26 @@ export const MODULES = [
       {
         within: "wallGroups",
         why: "a wall no longer parts the squares either side of it into two groups",
-        find: "if (values[e] === wall) continue;",
-        replace: "if (values[e] === -1) continue;",
+        find: "values[e] !== wall",
+        replace: "values[e] !== -1",
       },
       {
         within: "regionsHeld",
         why: "an open edge inside every closed group is read as none, one region or not",
-        find: "r === of[sp.edgeEnds[2 * e + 1]] && isOne(r))",
-        replace: "r === of[sp.edgeEnds[2 * e + 1]])",
+        find: "(of[a] === of[b] && isOne(of[a]))",
+        replace: "of[a] === of[b]",
+      },
+      {
+        within: "opensRegions",
+        why: "a region closed off by its last wall leaves its inside to a technique",
+        find: "if (one(cells, sp)) open(m, side);",
+        replace: "",
+      },
+      {
+        within: "opensRegions",
+        why: "squares joined round leave the edge between them to a technique",
+        find: "if (joined !== null) open(m, joined);",
+        replace: "",
       },
     ],
   },
@@ -6021,9 +6050,9 @@ export const MODULES = [
     module: "src/engine/fill/solving.ts",
     cases: [
       {
-        within: "marksOf",
-        why: "a square under a dot's middle is open, so the hint gives it to its dot",
-        find: "if (under.length === 1) marks.marked[under[0]] = q;",
+        within: "aimUnder",
+        why: "a square under a dot is open, so the hint gives it to its dot",
+        find: "for (const c of sp.centerCells[p]) marked[c] = q;",
         replace: "",
       },
       {
@@ -8751,7 +8780,7 @@ export const MODULES = [
         replace: "",
       },
       {
-        within: "tilingWalk",
+        within: "closedHolds",
         why: "a cross the closed loop decides is not one the walk holds",
         find: "return closed;",
         replace: "return false;",

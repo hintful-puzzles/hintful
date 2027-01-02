@@ -11,5 +11,5 @@
   "facing": "These facing clues sum to one more than the grid size, so the tallest in their line is as many cells from each as that clue says: this cell must be 5.",
   "lineFull": "Clue 2 already sees 1 tower in the line, so the cell nearest it must top all between; height 1 can't, so the 1 must go.",
   "lowerBound": "Clue 4 sees exactly 4 towers along its line; height 5 so near it would hide too many, so the 5s must go.",
-  "arrangement": "No way for clue 2 to show exactly 2 towers along its line puts height 3 in this cell, so the 3 must go."
+  "arrangement": "No way for clue 3 to show exactly 3 towers along its line puts height 3 in this cell, so the 3 must go."
 }

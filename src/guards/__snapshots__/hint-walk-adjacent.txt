@@ -1,5 +1,5 @@
 5x5 Easy #0: 17 steps, solved, b276832dd6fa18fb [hiddenSingle:3 regionsFull:14]
-5x5 Normal #0: 41 steps, solved, ac3f3c4ab0d1f7be [adjacent:15 dup:7 hiddenSingle:3 regionsFull:8 single:8]
-5x5 Tricky #0: 66 steps, solved, 942a588284d323a6 [adjacent:7 adjacentSet:21 dup:12 hiddenSingle:8 note:1 regionsFull:2 set:2 single:13]
-5x5 Hard #0: 81 steps, solved, 8d56437fd6cbd181 [adjacent:6 adjacentSet:28 dup:13 note:3 set:8 single:23]
+5x5 Normal #0: 38 steps, solved, 9c737ac87959661e [adjacent:13 dup:6 hiddenSingle:3 regionsFull:9 single:7]
+5x5 Tricky #0: 61 steps, solved, b52edab00086b20c [adjacent:6 adjacentSet:18 dup:11 hiddenSingle:8 note:1 regionsFull:3 set:2 single:12]
+5x5 Hard #0: 68 steps, solved, 42b3dc95566a0be1 [adjacent:6 adjacentSet:19 dup:12 hiddenSingle:1 regionsFull:1 set:8 single:21]
 7x7 Unreasonable #0: 10 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 5a4d557f51e2382d [adjacent:7 adjacentSet:3]

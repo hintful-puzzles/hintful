@@ -154,6 +154,207 @@ function adoptWritten<S extends CellMarks>(
   return shotOf(m);
 }
 
+/** Whether marks `m` hold a firing's fact: its value placed, its candidate or
+ * edge mark gone, its mark made. */
+function holdsFact(m: CellMarks, kind: number, at: number, value: number): boolean {
+  if (kind === PLACE) return m.grid[at] === value;
+  if (kind === STRIKE) return !m.has(at, value);
+  if (kind === STRIKE_EDGE) return ((m.edgeCand(at) >> value) & 1) === 0;
+  if (kind === MARK) return m.markOf(at) === value;
+  return m.pairOf(at, value >> 2) === (value & 3);
+}
+
+/** A firing's facts, and the technique that offers it on other marks. */
+interface Offering<S extends CellMarks> {
+  readonly facts: readonly number[];
+  readonly entry: {
+    readonly run: { firings(m: S): readonly Firing[] | "contradiction" };
+  };
+}
+
+/** Of `offered`, the firing that makes each of `facts` marks `m` do not hold,
+ * the one that makes least beside them: `"held"` where they hold them all, and
+ * `null` where none does. */
+function makingOf<F extends { readonly facts: readonly number[] }>(
+  m: CellMarks,
+  facts: readonly number[],
+  offered: () => readonly F[],
+): F | "held" | null {
+  const want: string[] = [];
+  for (let i = 0; i < facts.length; i += 3)
+    if (!holdsFact(m, facts[i], facts[i + 1], facts[i + 2]))
+      want.push(`${facts[i]},${facts[i + 1]},${facts[i + 2]}`);
+  if (want.length === 0) return "held";
+  let best: F | null = null;
+  for (const f of offered()) {
+    if (best !== null && f.facts.length >= best.facts.length) continue;
+    const makes = new Set<string>();
+    for (let i = 0; i < f.facts.length; i += 3)
+      makes.add(`${f.facts[i]},${f.facts[i + 1]},${f.facts[i + 2]}`);
+    if (want.every((w) => makes.has(w))) best = f;
+  }
+  return best;
+}
+
+/** The firing a walked one's technique offers on marks `m` that makes its
+ * facts ({@link makingOf}). */
+export const firingMaking = <S extends CellMarks>(
+  m: S,
+  { facts, entry }: Offering<S>,
+): Firing | "held" | null =>
+  makingOf(m, facts, () => {
+    const offered = entry.run.firings(m);
+    return offered === "contradiction" ? [] : offered;
+  });
+
+/** The firings of an earlier walk from the same board a walk is to choose
+ * among, each as the marks then offer it. */
+export interface Among<F> {
+  readonly firings: readonly F[];
+  /** Whether they are taken in the order listed, and no other firing is. Left
+   * to its own order, a walk that is offered none of them while one is still
+   * to make takes what the whole ladder offers: a technique asked earlier than
+   * it was concludes less, and something else must then make the rest. */
+  readonly inOrder: boolean;
+}
+
+/** What a walk may take (`Among`), a firing's facts read by `factsOf`. */
+export class Choice<F> {
+  private next = 0;
+  /** What may be taken now, `null` for anything. */
+  private now: readonly F[] | null;
+
+  constructor(
+    private readonly among: Among<F> | null,
+    private readonly factsOf: (f: F) => readonly number[],
+  ) {
+    this.now = among === null ? null : among.firings;
+  }
+
+  /** Of what the technique that `own` says a firing is of offers on marks `m`,
+   * what may be taken. */
+  of<O extends { readonly facts: readonly number[] }>(
+    m: CellMarks,
+    own: (f: F) => boolean,
+    offered: readonly O[],
+  ): readonly O[] {
+    if (this.now === null || offered.length === 0) return offered;
+    const kept = new Set<O>();
+    for (const f of this.now) {
+      if (!own(f)) continue;
+      const made = makingOf(m, this.factsOf(f), () => offered);
+      if (made !== null && made !== "held") kept.add(made);
+    }
+    return offered.filter((o) => kept.has(o));
+  }
+
+  /** Whether marks `m` hold all there is to make. */
+  made(m: CellMarks): boolean {
+    return this.among?.firings.every((f) => this.holds(m, f)) ?? false;
+  }
+
+  /** Take one firing with `take`, which answers whether it took any, on the
+   * marks `m` reads. */
+  take(m: () => CellMarks, take: () => boolean): boolean {
+    const { among } = this;
+    if (among === null) return take();
+    if (!among.inOrder) {
+      if (take()) return true;
+      if (this.made(m())) return false;
+      this.now = null;
+      const took = take();
+      this.now = among.firings;
+      return took;
+    }
+    while (this.next < among.firings.length) {
+      const f = among.firings[this.next];
+      this.now = [f];
+      // What was taken may be a walk's own setup, so `f` is left behind only
+      // once the marks hold it, or nothing offers it.
+      if (!this.holds(m(), f) && take()) return true;
+      this.next++;
+    }
+    return false;
+  }
+
+  private holds(m: CellMarks, f: F): boolean {
+    return makingOf(m, this.factsOf(f), () => []) === "held";
+  }
+}
+
+/** What a game says of its walk ({@link ladderWalk}). */
+interface WalkRoles<S extends CellMarks> {
+  readonly writes?: (firing: Taken<S>) => readonly number[];
+  /**
+   * What a firing rests on where the game knows a narrower answer than the
+   * formula's reads: a firing that reads a whole set of marks (every edge a
+   * path may cross) but cites one path through it (Slant's `same`). Asked
+   * on the marks as they stand before the firing's facts are made;
+   * `null` keeps what the formula read. One `Reads` for each fact of the
+   * firing, in order, where the facts rest on different things.
+   */
+  readonly citing?: (firing: Taken<S>) => Reads | null | readonly (Reads | null)[];
+  /**
+   * The firings to take before any other, on whichever rung and at
+   * whichever tier they are offered, ranked (0 for none, the highest
+   * first): a check walks to the facts of the move it judges, and takes
+   * the firing that makes the most of them the moment one is on offer.
+   */
+  readonly aim?: (firing: Taken<S>) => number;
+  /**
+   * The firings of an earlier walk to choose among: the walk of a plan whose
+   * firings are those that serve (`hint/serving.ts`).
+   */
+  readonly among?: Among<Taken<S>>;
+}
+
+/** Ladder entry `entry` as the walk's driver asks it on marks `m`: each firing
+ * `choice` allows, with what it reads and writes, made by `take`. */
+function asTechnique<S extends CellMarks>(
+  m: S,
+  entry: LadderEntry<S>,
+  choice: Choice<Taken<S>>,
+  {
+    reads,
+    roles,
+    take,
+  }: {
+    readonly reads: (firing: Taken<S>) => readonly number[];
+    readonly roles: WalkRoles<S>;
+    readonly take: (f: Taken<S>) => void;
+  },
+): DeductionTechnique {
+  const { firings } = entry.run;
+  const candidate = (f: Taken<S>) => {
+    // The frontier asks once a step of its depth, and the marks stand still
+    // until it takes one.
+    let read: readonly number[] | null = null;
+    return {
+      aimed: roles.aim?.(f) ?? 0,
+      reads: () => {
+        read ??= reads(f);
+        return read;
+      },
+      writes: () => roles.writes?.(f) ?? cellsOfFacts(m, f.facts),
+      take: () => take(f),
+    };
+  };
+  return {
+    id: entry.id,
+    tier: entry.tier,
+    prerequisite: entry.asked === "first",
+    fallback: entry.asked === "last",
+    run: () => entry.run(m),
+    available: () => {
+      const got = firings(m);
+      if (got === "contradiction") return got;
+      return choice
+        .of(m, (f) => f.entry.id === entry.id, got)
+        .map((firing) => candidate({ ...firing, entry }));
+    },
+  };
+}
+
 /**
  * A hint's walk over a compiled ladder at `caps`, one firing a call: of every
  * firing the ladder could make, the one that continues from what the walk's
@@ -165,7 +366,7 @@ function adoptWritten<S extends CellMarks>(
  * where `m` has a recorder. The walk is `singleFirings`' continuing driver
  * over the compiled firings, so it is the one every ladder hint is. `roles`
  * names the techniques it takes as `DeductionTechnique`'s `prerequisite`
- * and `fallback` (Galaxies: a dot's own squares come first, and a mirrored
+ * and `fallback` (Tracks: a square's own sides come first; Galaxies: a mirrored
  * line only where nothing else follows). What the walk keys continuity on is
  * the game's: a cell by default, each fact's, or whatever `writes` names,
  * in the elements `reads` names too (Path's numbers, whose line a player
@@ -176,27 +377,10 @@ export function ladderWalk<S extends CellMarks>(
   entries: readonly LadderEntry<S>[],
   caps: Caps,
   reads: (firing: Taken<S>) => readonly number[],
-  roles: {
-    readonly writes?: (firing: Taken<S>) => readonly number[];
-    /**
-     * What a firing rests on where the game knows a narrower answer than the
-     * formula's reads: a firing that reads a whole set of marks (every edge a
-     * path may cross) but cites one path through it (Slant's `same`). Asked
-     * on the marks as they stand before the firing's facts are made;
-     * `null` keeps what the formula read. One `Reads` for each fact of the
-     * firing, in order, where the facts rest on different things.
-     */
-    readonly citing?: (firing: Taken<S>) => Reads | null | readonly (Reads | null)[];
-    /**
-     * The firings to take before any other, on whichever rung and at
-     * whichever tier they are offered, ranked (0 for none, the highest
-     * first): a check walks to the facts of the move it judges, and takes
-     * the firing that makes the most of them the moment one is on offer.
-     */
-    readonly aim?: (firing: Taken<S>) => number;
-  } = {},
+  roles: WalkRoles<S> = {},
 ): LadderWalk<S> {
   let taken: Taken<S> | null = null;
+  const choice = new Choice(roles.among ?? null, (f) => f.facts);
   // A graph the caller set keeps what it recorded before the walk: the
   // strikes a given diagonal made as the marks were seeded.
   const graph = m.graph ?? new FactGraph();
@@ -208,63 +392,38 @@ export function ladderWalk<S extends CellMarks>(
   const adopt = (): void => {
     if (shot !== null) shot = adoptWritten(m, graph, walked, shot);
   };
+  /** Make `f` on the marks, and record it. */
+  const take = (f: Taken<S>): void => {
+    // What the builder wrote since the last firing is that one's.
+    adopt();
+    const from = graph.facts.length;
+    if (shot !== null) shot = shotOf(m);
+    graph.record(f.facts, roles.citing?.(f) ?? readsOf(f));
+    m.group++;
+    m.applyFacts(f.facts, (i) => f.reasons[i / 3]);
+    walked.push({ firing: f, from, to: graph.facts.length });
+    // And what the firing's strikes set off beside its facts
+    // (`CellMarks.striking`), which records none, is this one's.
+    adopt();
+    taken = f;
+  };
   const techniques = entries
     .filter((e) => admits(e, caps))
-    .map((entry): DeductionTechnique => {
-      const { firings } = entry.run;
-      return {
-        id: entry.id,
-        tier: entry.tier,
-        prerequisite: entry.asked === "first",
-        fallback: entry.asked === "last",
-        run: () => entry.run(m),
-        available: () => {
-          const got = firings(m);
-          if (got === "contradiction") return got;
-          return got.map((firing) => {
-            const f: Taken<S> = { ...firing, entry };
-            // The frontier asks once a step of its depth, and the marks stand
-            // still until it takes one.
-            let read: readonly number[] | null = null;
-            return {
-              aimed: roles.aim?.(f) ?? 0,
-              reads: () => {
-                read ??= reads(f);
-                return read;
-              },
-              writes: () => (roles.writes ? roles.writes(f) : cellsOfFacts(m, f.facts)),
-              take: () => {
-                // What the builder wrote since the last firing is that one's.
-                adopt();
-                const from = graph.facts.length;
-                if (shot !== null) shot = shotOf(m);
-                graph.record(f.facts, roles.citing?.(f) ?? readsOf(f));
-                m.group++;
-                m.applyFacts(f.facts, (i) => f.reasons[i / 3]);
-                walked.push({ firing: f, from, to: graph.facts.length });
-                // And what the firing's strikes set off beside its facts
-                // (`CellMarks.striking`), which records none, is this one's.
-                adopt();
-                taken = f;
-              },
-            };
-          });
-        },
-      };
-    });
+    .map((entry) => asTechnique(m, entry, choice, { reads, roles, take }));
   const driver = singleFirings({
     techniques: compiledTechniques(techniques),
     budget: m.budget ?? stepBudget("ladder walk"),
     continuing: true,
     aimed: roles.aim !== undefined,
   });
+  const fire = (): boolean => driver.next() !== null;
   return {
     graph,
     taken: walked,
     next() {
       taken = null;
-      if (driver.next() === null) return driver.impossible() ? "contradiction" : null;
-      return taken;
+      choice.take(() => m, fire);
+      return driver.impossible() ? "contradiction" : taken;
     },
     trace(fresh) {
       shot = shotOf(m);

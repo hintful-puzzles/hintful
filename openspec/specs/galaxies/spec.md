@@ -418,23 +418,6 @@ Unreasonable board only.
 - **AND** it does not report the survivor of a search as though it were a
   technique
 
-### Requirement: Hint: The hint gives a dot the squares it sits on and the squares walled in with it
-
-The hint SHALL give a dot every square it sits on that shows no arrow,
-saying it sits on the side between two squares or at the corner of four. A
-square the dot is in the middle of is its own already, and no step is shown
-for it. It SHALL give a free square to a galaxy when every way out of the
-square leads into that galaxy, outlining the ways out and striping the
-galaxy.
-
-#### Scenario: A dot on an edge
-
-- **WHEN** a dot sits on the side between two squares and neither shows an
-  arrow
-- **THEN** the step reads that the outlined dot sits on the side between two
-  squares, so both ringed squares must belong to its galaxy, and its one
-  move puts an arrow in each
-
 ### Requirement: Hint: The hint takes a cut-off piece back to its dot through its one free square
 
 Where squares pointing at a dot form a piece that does not hold the dot and
@@ -467,8 +450,7 @@ the middle of is its own partner.
 
 ### Requirement: Hint: The Galaxies hint tries its deductions in one order
 
-At each step the hint SHALL take the first of these that applies: a dot's own
-squares; a wall between two squares of different dots; a square walled in
+At each step the hint SHALL take the first of these that applies: a wall between two squares of different dots; a square walled in
 with one galaxy; a square only one dot can own; a square only one galaxy
 reaches; a square a cut-off piece must pass through; a wall mirrored through a
 dot. The mirrored wall is last, so that it is shown only where no plainer
@@ -518,6 +500,19 @@ player as a move, and where it is shown it SHALL be shown as evidence.
 
 - **WHEN** a step's narration names a dot
 - **THEN** it calls it the outlined dot, and the dot is drawn with an outline
+
+### Requirement: Hint: The hint gives a dot the squares walled in with it
+
+The hint SHALL show no step that gives a dot a square it sits on: every such
+square is the dot's from the start. It SHALL give a free square to a galaxy
+when every way out of the square leads into that galaxy, outlining the ways
+out and striping the galaxy.
+
+#### Scenario: A dot at the corner of four squares
+
+- **WHEN** a hint is asked on a board with a dot at the corner of four squares,
+  none showing an arrow
+- **THEN** no step asks for an arrow in any of the four
 
 ### Requirement: Status bar: Galaxies counts the galaxies left
 

@@ -1,4 +1,4 @@
 Order 3 Easy #0: 10 steps, solved, 7d3f539a7813b5f2 [onlySpot:6 squareOnly:4]
 Order 4 Normal #0: 17 steps, solved, 3416cad59e59fd39 [onlySpot:10 squareOnly:5 squareSingleDomino:2]
-Order 6 Tricky #0: 39 steps, solved, 67fee9c0e48a8802 [localDuplicate:2 localDuplicate2:1 mustOverlap:2 onlySpot:25 parity:1 set:4 squareOnly:3 squareSingleDomino:1]
-Order 6 Unreasonable #0: 24 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 2dd4ff6b92bbd471 [localDuplicate:1 localDuplicate2:2 mustOverlap:4 onlySpot:3 parity:2 set:7 setDoubles:2 squareOnly:3]
+Order 6 Tricky #0: 33 steps, solved, 960562aea6175a50 [localDuplicate2:1 onlySpot:24 parity:1 set:2 squareOnly:4 squareSingleDomino:1]
+Order 6 Unreasonable #0: 22 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 2d36456bcf6c3995 [localDuplicate:1 localDuplicate2:2 onlySpot:3 parity:2 set:9 setDoubles:2 squareOnly:3]

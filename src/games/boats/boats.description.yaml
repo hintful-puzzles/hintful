@@ -347,7 +347,6 @@ kindWords:
   fillWord: "must be one{has then: , with {ring then: its water}}"
 names:
   given: "a given segment's shape"
-  near: "boats never touching"
   lineShips: "a line needing every free square"
   total: "the fleet filling every free square"
   center: "a middle segment's direction"
@@ -423,19 +422,6 @@ techniques:
       and place(step(c, 3), 1)))
       and (v = 8 implies wet(step(c, 4)) or (not known(step(c, 4)) and place(step(c, 4), 2)))
       and (v = 9 implies forall x in adj4(c): value(x) != 1 and place(x, 2))
-  # A boat segment's diagonal neighbors are water: boats never touch, and a
-  # boat runs straight. Here for the segments the board starts with; touch,
-  # next, decides them for each segment as it is placed.
-  - id: near
-    tier: Easy
-    says:
-      marks: { outline: "{c}" }
-      look: "boats never touch, not even at a corner"
-      move: "{ring: the ringed square diagonally beside | the ringed squares diagonally beside} {outline: this segment} must be water"
-    for: >-
-      c in cells where value(c) = 1,
-      D = {d in adj8(c) where d not in adj4(c) and not known(d)} where |D| > 0
-    conclude: "forall d in D: place(d, 2)"
   - kind: peer.placed
     as: touch
     tier: Easy

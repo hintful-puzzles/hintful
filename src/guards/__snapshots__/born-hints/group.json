@@ -5,7 +5,7 @@
   "regionsFull": "Every other element is already in this cell's row or column, so it can only be c.",
   "single": "Every other element has been ruled out in this cell, so it can only be b.",
   "hiddenSingle": "No other cell in this column can be d, so this cell must be d.",
-  "set": "The 2 outlined cells can only hold a and c between them, so the a must go.",
+  "set": "These 2 rows fit e only in the outlined cells, taking both columns' e, so the e must go.",
   "associativity": "In any group, (a·d)·f = a·(d·f). With a·d = c and d·f = e, that is c·f = a·e, so c·f must be a, like a·e.",
   "identityFill": "The product e·a = a shows e is the identity, so row e and column e are just the element labels: this cell must be a.",
   "identityElim": "The product a·b = g shows a is not the identity: no element times a is itself, so this cell can only be b, d, e or h."

@@ -27,8 +27,3 @@ techniques:
       O = joined, q in clues(number), c = at(q) where v(q) >= 1 and v(q) <= 3, y
       in ways(c) where not known(edge(c, y)), R = through(y, O) where c not in
       R, z in before(y, adj4(c)) where not known(edge(c, z))
-  # Two squares in different groups read as one region.
-  inside:
-    for: >-
-      O = joined, e in edges where value(e) != 2 and end2(e) not in
-      through(end1(e), O)

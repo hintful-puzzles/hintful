@@ -65,6 +65,10 @@ export const HINT_CENTER = 1 << 22;
  * asks (`HintPass.askedPieces`): it lies over the tile. */
 export const HINT_PRIMARY = 1 << 23;
 export const HINT_SECONDARY = 1 << 24;
+/** The cell is ringed round the arrow a step asks there, which lies over the
+ * tile (`sites/aim-rings.ts`). A cell has one right clue to aim at, so the
+ * arrow in the ring never changes while the ring stays. */
+export const HINT_AIM = 1 << 25;
 
 // --- the line word: a rule broken along a line -----------------------------
 /** A run the rules forbid passes through the cell: a bar along it, which

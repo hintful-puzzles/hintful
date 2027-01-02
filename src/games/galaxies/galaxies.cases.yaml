@@ -12,8 +12,6 @@ hint:
     - {w: 7, h: 7, diff: 0}
     - {w: 7, h: 7, diff: 1}
   pins:
-    # Held on 170 of 1366 positions walked.
-    dotTile: "7x7dn:cgqkdqdzcjdptkdb"
     # Held on 1246 of 1366 positions walked.
     separate:
       id: "7x7du:mkibeyrzadbdkzb"

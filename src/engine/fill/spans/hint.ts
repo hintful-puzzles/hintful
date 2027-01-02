@@ -21,10 +21,11 @@ import {
 import { CELL, type MarkKind } from "../../contract/hint-words.ts";
 import type { Point } from "../../contract/types.ts";
 import { type Judging, judgeWalked } from "../../hint/move-judge.ts";
+import { servedPlan, type WalkedFiring, type WalkedSteps } from "../../hint/serving.ts";
 import { statedSentence } from "../../hint/stated.ts";
 import type { CellMarks } from "../../solve/cell-marks.ts";
 import { TIERS } from "../../solve/ladder-runtime.ts";
-import { ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
+import { type Among, ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
 import { stepBudget } from "../../solve/step-budget.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import { applyDone } from "../clues-done.ts";
@@ -235,7 +236,7 @@ function spansWalk(
   module: SpansModule,
   board: FillBoard,
   cap: number,
-  judging: Judging | null,
+  { judging = null, among }: WalkAs,
 ) {
   const { marks, ok, entries } = marksOf(module, board);
   if (!ok) return null;
@@ -254,6 +255,7 @@ function spansWalk(
       writes: ({ facts }) =>
         spansTouched(facts, spans).flatMap((s) => [spans.list[s].a, spans.list[s].b]),
       ...(judging === null ? {} : { aim: judging.aim }),
+      ...(among === undefined ? {} : { among }),
     },
   );
   if (judging !== null)
@@ -273,16 +275,20 @@ function stepsAt(
   module: SpansModule,
   board: FillBoard,
   cap: number,
-  judging: Judging | null,
-): Step[] | "contradiction" | "clash" {
-  const started = spansWalk(module, board, cap, judging);
+  as: WalkAs = {},
+): WalkedSteps<Step, Taken> | "contradiction" | "clash" {
+  const { judging = null, among } = as;
+  const started = spansWalk(module, board, cap, as);
   if (started === null) return "clash";
   const { marks, spans, walk } = started;
   const steps: Step[] = [];
+  const walked: WalkedFiring<Taken>[] = [];
   const goesOn = (): boolean =>
     judging !== null
       ? !judging.done(marks)
-      : steps.length < DEFAULT_PLAN && spanFinish(module, board, marks.cands) === null;
+      : among !== undefined ||
+        ((steps.length < DEFAULT_PLAN || !walked.some((w) => w.is === "builds")) &&
+          spanFinish(module, board, marks.cands) === null);
   while (goesOn()) {
     const before = marks.cands.slice();
     const known = walk.graph.facts.length;
@@ -293,8 +299,58 @@ function stepsAt(
     // A firing that leaves nothing to draw or to limit is no step.
     judging?.took(walk.graph, known, taken.entry.name, targets.length > 0);
     if (targets.length > 0) steps.push(stepOf(module, board, spans, taken, targets));
+    // A line drawn is some of the answer, and a limit a note beside it.
+    const builds = targets.some((t) => t.lines !== null);
+    walked.push({
+      firing: taken,
+      is: targets.length === 0 ? "unshown" : builds ? "builds" : "note",
+    });
   }
-  return steps;
+  return { steps, taken: walked };
+}
+
+/** How a walk is taken: to judge a move, or along the firings a plan chose. */
+interface WalkAs {
+  readonly judging?: Judging | null;
+  readonly among?: Among<Taken>;
+}
+
+/** The plan from `board` at tier `cap`: the walk's steps that bring the player
+ * closer to the answer, or why there are none to give. */
+function planAt(
+  module: SpansModule,
+  board: FillBoard,
+  cap: number,
+): Step[] | "contradiction" | "clash" {
+  let stopped: "contradiction" | "clash" | null = null;
+  const spans = spansOf(module, board);
+  const islands = (taken: Taken): Set<number> =>
+    new Set(
+      spansTouched(taken.facts, spans).flatMap((s) => [
+        spans.list[s].a,
+        spans.list[s].b,
+      ]),
+    );
+  const { steps } = servedPlan(
+    (among?: Among<Taken>): WalkedSteps<Step, Taken> => {
+      const got = stepsAt(module, board, cap, { among });
+      if (typeof got !== "string") return got;
+      stopped = got;
+      return { steps: [], taken: [] };
+    },
+    {
+      fresh: () => {
+        const { marks } = marksOf(module, board);
+        marks.budget = stepBudget(NAME);
+        return marks;
+      },
+      near: (note, of) => {
+        const at = islands(of);
+        return [...islands(note)].some((c) => at.has(c));
+      },
+    },
+  );
+  return stopped ?? steps;
 }
 
 /** The step that asks for `targets`, in the words the firing's technique
@@ -354,13 +410,13 @@ function planOf(
   board: FillBoard,
   lowest: number,
 ): HintResult<FillMove, SpansHighlights, string> {
-  let steps = stepsAt(module, board, lowest, null);
+  let steps = planAt(module, board, lowest);
   for (
     let cap = lowest + 1;
     Array.isArray(steps) && steps.length === 0 && cap < module.tiers.length;
     cap++
   )
-    steps = stepsAt(module, board, cap, null);
+    steps = planAt(module, board, cap);
   // A contradiction here is the player's own: the mistake check re-solves from
   // the clues and finds none to name, so it is left unlocalized.
   if (steps === "contradiction") return { ok: false, error: CONTRADICTION_UNLOCALIZED };
@@ -385,8 +441,8 @@ function judgeMoveOf(
       return ok ? marks : null;
     },
     (judging) => {
-      const steps = stepsAt(module, before, module.tiers.length - 1, judging);
-      clashed = !Array.isArray(steps);
+      const top = module.tiers.length - 1;
+      clashed = typeof stepsAt(module, before, top, { judging }) === "string";
     },
   );
   return clashed ? null : verdict;

@@ -14,7 +14,7 @@ hint:
     populate: >-
       spoken under the reading that pencils every arrow in first, and Rome's hint starts on the one that pencils in only as needed (play.hintNotes)
   pins:
-    # Held on 25 of 1938 positions walked.
+    # Held on 24 of 1826 positions walked.
     clean:
       id: "6x6dn:1aa4a1a4c3a1a6bb1a5aa2a1a,RRaRaDfUUaULXaLURaDaLDdRbLL"
       moves:
@@ -28,7 +28,7 @@ hint:
         - {type: pencilAdd, marks: [{x: 3, y: 1, n: 3}, {x: 3, y: 1, n: 4}]}
         - {type: pencilAdd, marks: [{x: 4, y: 1, n: 2}, {x: 4, y: 1, n: 4}]}
         - {type: set, x: 5, y: 1, n: 2, pencil: false, autoElim: false}
-    # Held on 509 of 1938 positions walked.
+    # Held on 448 of 1826 positions walked.
     note:
       id: "6x8dt:2ba2b2ab2b4a1a3a10b5aa3a1a2a2c1b,DDaDcRbUbRRULbRaDUbLUaLbDcUbDDLLRdX"
       moves:
@@ -56,34 +56,23 @@ hint:
         - {type: set, x: 3, y: 7, n: 4, pencil: false, autoElim: false}
         - {type: pencilStrike, marks: [{x: 0, y: 3, n: 2}]}
         - {type: set, x: 0, y: 3, n: 4, pencil: false, autoElim: false}
-    # Held on 1095 of 1938 positions walked.
-    dup: "4x4de:1abb1a7a2a,XaLDbDaRcRaRa"
-    # Held on 1861 of 1938 positions walked.
+    # Held on 925 of 1826 positions walked.
+    dup: "6x6de:a1aab3b1a1aaba6ab2a8a6,bDLDDUbDbRcUbUUbLaDLaRcLaXU"
+    # Held on 1305 of 1826 positions walked.
+    regionsFull: "4x4de:2b1baaaa2a3,eLXbURcUa"
+    # Held on 1709 of 1826 positions walked.
     single:
       id: "4x4de:3a4aa4c1a,bXbRDUcLRc"
       moves:
         - {type: set, x: 3, y: 0, n: 3, pencil: false, autoElim: false}
         - {type: pencilAdd, marks: [{x: 2, y: 2, n: 3}, {x: 2, y: 2, n: 4}]}
         - {type: pencilStrike, marks: [{x: 2, y: 2, n: 4}]}
-    # Held on 1337 of 1938 positions walked.
-    regionsFull: "4x4de:2b1baaaa2a3,eLXbURcUa"
-    # Held on 279 of 1938 positions walked.
+    # Held on 257 of 1826 positions walked.
     hiddenSingle: "6x6dn:b1a1a2aa2a7a1b2a3ab5a2aab,hRaUaRRaDaUDcLDRaXUbRaULRa"
-    # Held on 1830 of 1938 positions walked.
+    # Held on 1732 of 1826 positions walked.
     loop: "4x4de:3a4aa4c1a,bXbRDUcLRc"
-    pair:
-      id: "6x6dt:2aa1bb4aa2a3ab7a3a1b1aaa1a,cDcLcLaUaUaXbLRUbRdRRUc"
-      moves:
-        - {type: pencilAdd, marks: [{x: 0, y: 1, n: 1}, {x: 0, y: 1, n: 2}]}
-        - {type: set, x: 0, y: 0, n: 4, pencil: false, autoElim: false}
-        - {type: pencilAdd, marks: [{x: 3, y: 1, n: 2}, {x: 3, y: 1, n: 3}, {x: 3, y: 1, n: 4}]}
-        - {type: pencilStrike, marks: [{x: 3, y: 1, n: 2}]}
-        - {type: pencilAdd, marks: [{x: 4, y: 1, n: 1}, {x: 4, y: 1, n: 2}, {x: 4, y: 1, n: 4}]}
-        - {type: pencilAdd, marks: [{x: 2, y: 1, n: 1}, {x: 2, y: 1, n: 2}, {x: 2, y: 1, n: 3}]}
-        - {type: pencilStrike, marks: [{x: 4, y: 1, n: 4}]}
-        - {type: pencilAdd, marks: [{x: 4, y: 2, n: 2}, {x: 4, y: 2, n: 3}, {x: 4, y: 2, n: 4}]}
-        - {type: pencilStrike, marks: [{x: 4, y: 2, n: 2}]}
-    # Held on 859 of 1938 positions walked.
+    pair: "8x8dt:a3a2a1a6ba3b1a2a1aa4aaa2a2b3a4a1ab4a1b10a6c1,eLDDaDaDUUDaXRaLLbUaUbDULUbRaLUaLUcDLaLUUULDLaUaLaRbUa"
+    # Held on 751 of 1826 positions walked.
     reach:
       id: "6x8dt:2ba2b2ab2b4a1a3a10b5aa3a1a2a2c1b,DDaDcRbUbRRULbRaDUbLUaLbDcUbDDLLRdX"
       moves:
@@ -104,7 +93,7 @@ hint:
         - {type: pencilAdd, marks: [{x: 1, y: 7, n: 1}, {x: 1, y: 7, n: 4}]}
         - {type: pencilAdd, marks: [{x: 2, y: 7, n: 3}, {x: 2, y: 7, n: 4}]}
         - {type: pencilAdd, marks: [{x: 3, y: 7, n: 3}, {x: 3, y: 7, n: 4}]}
-    # Held on 837 of 1938 positions walked.
+    # Held on 764 of 1826 positions walked.
     opposite:
       id: "6x6dt:a1a11a3aa4ab1bd2a1caa1a1,DaLLDaRbDcRbLUaLaUaXDcLbRRc"
       moves:

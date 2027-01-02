@@ -1,2 +1,2 @@
-8x8 Easy #0: 21 steps, solved, 814ba66d96bed6c5 [lineCount.allOpen:3 lineCount.countMet:4 lineCount.noSpareRoom:1 nextToTent:4 noTree:1 tentLink:1 treeSingle:6 treesDone:1]
-8x8 Normal #0: 25 steps, solved, 54f2f87f4ba6915b [lineCount.allOpen:3 lineCount.countMet:4 lineNeighbors:2 nextToTent:8 noTree:1 treeSingle:7]
+8x8 Easy #0: 17 steps, solved, f63b43d9d516ed65 [lineCount.allOpen:3 lineCount.countMet:2 lineCount.noSpareRoom:1 nextToTent:4 noTree:1 treeSingle:6]
+8x8 Normal #0: 22 steps, solved, 62c1d1c635ea71f8 [lineCount.allOpen:3 lineCount.countMet:3 lineNeighbors:2 nextToTent:6 noTree:1 treeSingle:7]

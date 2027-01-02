@@ -67,8 +67,7 @@ its step, and what a dead end is.
 | – Name elements by what the player can see | a sentence names a tile, a line or a place on the board |
 | – Rules belong in the help | a sentence opens with a fact true of every step |
 | – The help teaches the marks | you write the help page's `## Hints` section, or change a mark |
-| – Hint the move that advances the goal | a plan offers forced moves that build nothing |
-| – Show only what the board does not already say | a step restates what the player's own marks show |
+| – Every step brings the player closer | you add a technique or a builder, or a step says what the board shows |
 | The hooks a hinted game implements | you wire `hint`, `hint.keepTrack` or another hint hook into `Game` |
 | – Name the rung a step speaks | you add a deduction, or a test needs to know which one a step is |
 | – The candidate walk stamps its own rungs | your hint runs `runCandidatePlan` |
@@ -753,63 +752,31 @@ memory. A change to what a hint draws or calls its marks updates the section
 in the same change. `src/guards/help-coverage.test.ts` checks only that the section
 is there. Exemplar: `src/games/filling/filling.description.yaml`.
 
-### Hint the move that advances the goal
+### Every step brings the player closer
 
-Offer the forced moves that take the player toward solving the puzzle, with
-progress first. A hint need not follow the solver's rung order: each firing
-only has to be forced.
+The engine holds every step to this, and a game has no say in it
+([`serving.ts`](../src/engine/hint/serving.ts)). A firing is a step where it
+makes some of the answer, or is a note that a later such firing cannot be made
+without, which the engine proves by replaying the plan with the note left out.
+Where deduction has only notes left to give, the plan gives them all before the
+hint refuses.
 
-- **Order goal-first.** Lead with the moves that build the answer, a forced
-  connection before any rule-out.
-- **Drop a move that is forced and advances nothing.** Find the local "does
-  this help?" predicate and skip firings that fail it.
-- **Prove the skip is safe.** A suppressed move must not be load-bearing for
-  the solve; if suppressing it would stall the plan, narrate it.
+What is left to a description is not to state a technique that concludes what
+the board already says. **A fact that holds as soon as the marks are read is a
+given of the engine's, never a technique**: the squares under a dot are the
+dot's, and no wall stands inside one region. The marks hold givens before any
+technique is asked, so a technique that concludes only a given has nothing to
+conclude, no board fires it, and its pin fails.
 
-Exemplar: a born board of lines, where an open edge at a square with all its
-lines reads as none (`heldValues` in
-[`board.ts`](../src/engine/fill/board.ts)), so no step asks to cross it out.
-
-### Show only what the board does not already say
-
-A step must tell the player something their board does not already show.
-Filter with [`deduceHintPlan`](../src/engine/hint/hint-plan.ts)'s
-`showable(board, firing)` (its users: `git grep -l showable -- src/games`). A
-firing that is not showable still advances the working board and becomes no
-step. The plan cap counts shown steps only
-([`hints-marks.md`](./hints-marks.md) § "Bound a plan by the steps it
-offers"), and the result's `hidden` count is what a test reads to prove its
-corpus exercised the hook.
-
-Decide what is evident by asking the game's own move legality, from either
-side:
-
-- **Hide a firing whose move the game would refuse** (Galaxies: an arrow
-  inside a region already closed correctly).
-- **Hide a firing whose contrary move the game would refuse.**
-
-**A described game needs neither when its description reads what the board
-already says before any technique concludes it.** Tracks' upstream solver
-had hidden rules (a square with a rail holds track, a square whose sides are
-closed but for one is empty) whose firings the plan hid; its description
-defines `on` and `shut` to read those facts instead, so no firing restates
-them, and `tracks-hint.test.ts` asserts that no firing in the walk concludes
-what the game's move legality already decides.
-
-What the loop cannot check:
-
-- **Hide only what the player can already see.** A later step may cite a
-  hidden firing's conclusion as a premise, which is honest only because the
-  player sees it on the board.
-- **Never hide a change the win condition needs**, or the plan never
-  finishes. `hint-resume.test.ts` catches it.
-- **Where a firing declares itself hidden, hold the declaration to the
-  legality test**, judged on the board before the firing landed, since after
-  it the firing's own flag is what makes the contrary illegal.
-
-Use `showable` when the hidden firing must still move the board. A filter
-that trims within a firing and never applies what it drops filters at find
-time.
+- **A technique no board fires is removed, not excused.** `hint.unreached` is
+  for a rung some other setting speaks, or one that is no technique.
+- **A new fact of this kind goes in the engine**, in `marksOf`
+  ([`solving.ts`](../src/engine/fill/solving.ts)), for every game whose rules
+  make it hold.
+- **A description may define what the board already says** and have its
+  techniques read that. Tracks' `on` and `shut` say that a square with a rail
+  holds track and that one whose sides are closed but for one is empty, so no
+  firing restates them, and `tracks-hint.test.ts` asserts it.
 
 ## The hooks a hinted game implements
 
@@ -1006,8 +973,8 @@ record. What the ladder gives is the walk and a certified rung list:
   (Mines' `m.group`), so a rung that declares
   none does not borrow the last one's.
 - **Record every firing, including one that changed nothing the player
-  sees**, and let the plan loop hide it (§ "Show only what the board does not
-  already say"); the `hidden` count sees only what the plan loop hides.
+  sees**: which are steps is `servedPlan`'s to say (§ "Every step brings the
+  player closer").
 - **Read what the firing changed yourself**, from the recorder or by
   comparing the board before and after.
 - **A rung in the `unreached` ledger of `<game>-ladder.test.ts` needs no

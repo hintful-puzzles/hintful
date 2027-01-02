@@ -13,6 +13,7 @@
 
 import { needAt } from "../../contract/need.ts";
 import type { Judging } from "../../hint/move-judge.ts";
+import type { Replaying, WalkedFiring } from "../../hint/serving.ts";
 import type { StatedKinds } from "../../hint/stated.ts";
 import type { CellMarks } from "../../solve/cell-marks.ts";
 import type { GridSpace, Reads } from "../../solve/describe-runtime.ts";
@@ -24,7 +25,12 @@ import {
 } from "../../solve/describe-runtime.ts";
 import type { FactGraph } from "../../solve/fact-graph.ts";
 import { type LadderEntry, TIERS } from "../../solve/ladder-runtime.ts";
-import { ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
+import {
+  type Among,
+  cellsOfFacts,
+  ladderWalk,
+  type Taken,
+} from "../../solve/ladder-walk.ts";
 import { stepBudget } from "../../solve/step-budget.ts";
 import {
   decidedValues,
@@ -261,6 +267,11 @@ export interface TilingWalk {
    * is solved, or the marks are found inconsistent. */
   next(): TilingFiring | null;
   contradiction(): boolean;
+  /** Every firing taken, for `servedPlan`: a line is some of the answer,
+   * and a cross, a corner or a pair a note beside it. */
+  readonly taken: readonly WalkedFiring<Taken>[];
+  /** What its firings are made again on. */
+  readonly replaying: Replaying<Taken>;
 }
 
 /** What the walk and the words read of the module: its ladder, and its
@@ -278,12 +289,29 @@ const aheadFirst = (
   ...entries.filter((e) => !ahead.includes(e.id)),
 ];
 
-/** The ladder walked from `board`. The player's own notes are roots: no
- * fact, and nothing to place. */
+/** The edges the marks have set since they held `before`, each with its value,
+ * and whether any is a line. */
+function setSince(
+  { sp, m, isLine }: TilingCx,
+  before: ArrayLike<number>,
+): { set: number[]; lines: boolean } {
+  const set: number[] = [];
+  let lines = false;
+  for (const e of sp.edges) {
+    if (m.grid[e] === before[e]) continue;
+    set.push(e, m.grid[e]);
+    lines ||= isLine(m.grid[e]);
+  }
+  return { set, lines };
+}
+
+/** The ladder walked from `board`, aimed at a judged move's facts with
+ * `judging`, or `among` the firings a plan shows. The player's own
+ * notes are roots: no fact, and nothing to place. */
 export function tilingWalk(
   module: WalkedModule,
   board: FillBoard,
-  judging?: Judging,
+  { judging, among }: { judging?: Judging; among?: Among<Taken> } = {},
 ): TilingWalk {
   const reasoning = module.play?.tiling?.reasoning ?? {};
   const roles = rolesOf(reasoning);
@@ -299,38 +327,29 @@ export function tilingWalk(
   const { entries, ok } = marksOf(module, board);
   const m = fresh();
   const sp = spaceOf(module, board);
-  const relations = notedRelations(board);
-  const maps = { notes: new Map(), chains: new Map(), witnesses: new Map() };
-  const cx: TilingCx = { sp, m, isLine, roles, relations, ...maps };
+  const cx: TilingCx = {
+    ...{ sp, m, isLine, roles, relations: notedRelations(board) },
+    ...{ notes: new Map(), chains: new Map(), witnesses: new Map() },
+  };
 
-  const order = aheadFirst(entries, reasoning.ahead ?? []);
   const walk = ladderWalk(
     m,
-    order,
+    aheadFirst(entries, reasoning.ahead ?? []),
     { ...capsOf(module, top), [TIERS]: top },
     (got) => reads(cx, got),
     {
       citing: (got) => citing(cx, got),
       ...(judging ? { aim: judging.aim } : {}),
+      ...(among ? { among } : {}),
     },
   );
+  const taken: WalkedFiring<Taken>[] = [];
 
-  const solved = (): boolean => {
-    const values = decidedValues(module, board, m.grid);
-    return values !== null && isAnswerOf(module, board, values);
-  };
+  const solved = (): boolean => answers(module, board, m);
   let fired = 0;
   if (judging) {
     judging.traced = walk.trace(fresh);
-    // The walk stops once the loop closes, so no firing rules out the edges
-    // left over: a player's cross there is decided by the closed loop.
-    let asked = -1;
-    let closed = false;
-    judging.holds = (_m, fact) => {
-      if (fact.kind !== PLACE || fact.value !== module.play?.secondary) return false;
-      if (asked !== fired) [asked, closed] = [fired, solved()];
-      return closed;
-    };
+    judging.holds = closedHolds(module, () => fired, solved);
   }
 
   let contradiction = !ok;
@@ -348,8 +367,8 @@ export function tilingWalk(
         return null;
       }
       const technique = techniqueOf(got);
-      const set: number[] = [];
-      for (const e of sp.edges) if (m.grid[e] !== before[e]) set.push(e, m.grid[e]);
+      const { set, lines } = setSince(cx, before);
+      taken.push({ firing: got, is: lines ? "builds" : "note" });
       keepNotes(cx, got, first, set.length > 0);
       const firing = fired++;
       judging?.took(walk.graph, first, got.entry.name, set.length > 0);
@@ -364,6 +383,38 @@ export function tilingWalk(
     space: sp,
     next,
     contradiction: () => contradiction,
+    taken,
+    replaying: {
+      fresh,
+      near: (note, of) => {
+        const at = new Set(reads(cx, of));
+        return cellsOfFacts(m, note.facts).some((c) => at.has(c));
+      },
+    },
+  };
+}
+
+/** Whether the values marks `m` hold answer `board`. */
+function answers(module: WalkedModule, board: FillBoard, m: CellMarks): boolean {
+  const values = decidedValues(module, board, m.grid);
+  return values !== null && isAnswerOf(module, board, values);
+}
+
+/** Whether the board decides a judged fact no firing does: the walk stops once
+ * the loop closes, so none rules out the edges left over, and a player's cross
+ * there is decided by the closed loop. `fired` counts the walk's firings, by
+ * which `solved` is asked once for each. */
+function closedHolds(
+  module: WalkedModule,
+  fired: () => number,
+  solved: () => boolean,
+): NonNullable<Judging["holds"]> {
+  let asked = -1;
+  let closed = false;
+  return (_m, fact) => {
+    if (fact.kind !== PLACE || fact.value !== module.play?.secondary) return false;
+    if (asked !== fired()) [asked, closed] = [fired(), solved()];
+    return closed;
   };
 }
 

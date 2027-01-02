@@ -8,7 +8,7 @@
   "treeSingle": "This tree's only open square is the ringed one, so its tent must go in it, with the link.",
   "treeLink": "The outlined tent belongs to another tree, so the ringed tree's tent must be the ringed one: draw the link.",
   "treeDiagonal": "This tree's tent must go in one of the two outlined squares; either touches the ringed one, so it must be grass.",
-  "lineCount.countMet": "This row's number is 0, so its open squares must be grass.",
+  "lineCount.countMet": "This column already has its 1 tent, so its open squares must be grass.",
   "lineCount.allOpen": "This row needs 3 more tents and has only 3 open squares, so every ringed square must be a tent.",
   "lineCount.noSpareRoom": "With no two touching, this row fits only the 2 tents it needs, so a tent must go in this square.",
   "lineNeighbors": "Wherever this row's 2 remaining tents go, one touches each ringed square, so every ringed square must be grass."

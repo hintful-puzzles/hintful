@@ -21,7 +21,7 @@ export const tally: FillSite = {
     drawTally(
       dr,
       ts,
-      { x: lay.coord(0, ts), y: lay.coord(b.h, ts) + ts, w: b.w },
+      { ...cx.metrics.beneathAt(ts, lay.f.depth, b.h), w: b.w },
       { counts, found },
       t.piece.painter,
       {

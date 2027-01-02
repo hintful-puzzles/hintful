@@ -29,10 +29,17 @@ import type {
 import { DEDUCTION_EXHAUSTED } from "../../contract/hint-refusal.ts";
 import { type Sentence, SQUARE } from "../../contract/hint-words.ts";
 import { type Judging, judgeWalked } from "../../hint/move-judge.ts";
+import {
+  type Replaying,
+  servedPlan,
+  type WalkedFiring,
+  type WalkedSteps,
+} from "../../hint/serving.ts";
 import type { StepVoice } from "../../hint/step-voice.ts";
+import type { CellMarks } from "../../solve/cell-marks.ts";
 import { PLACE } from "../../solve/describe-runtime.ts";
 import { TIERS } from "../../solve/ladder-runtime.ts";
-import { ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
+import { type Among, ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
 import type { FillBoard, LadderedFillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import { spokenOf, techniqueOf } from "../hint/described-hint.ts";
@@ -506,13 +513,15 @@ function stepOf(
 const turnTo = (from: number, to: number): number =>
   anticlockwise(from) === to ? 1 : clockwise(from) === to ? -1 : 2;
 
+type TurnStep = HintStep<FillMove, TurnedHighlights, string>;
+
 /** What a turning hint's steps are told into: the facts, the voice, the
  * squares as the steps so far leave them, and the steps. */
 interface Telling {
   readonly f: Facts;
   readonly say: ReturnType<typeof sayer>;
   readonly tiles: Uint8Array;
-  readonly steps: HintStep<FillMove, TurnedHighlights, string>[];
+  readonly steps: TurnStep[];
 }
 
 /** Tells `step` as rung `id`'s: a note placed, or a square turned where it
@@ -583,6 +592,43 @@ function firingReads(g: ReturnType<typeof geometryOfBoard>, taken: Taken): numbe
   return out;
 }
 
+/** Firing `taken` as a plan weighs it, by the steps it made: a square turned
+ * and locked is some of the answer, and a side noted is a note beside it. */
+function walkedAs(
+  g: ReturnType<typeof geometryOfBoard>,
+  taken: Taken,
+  made: readonly TurnStep[],
+): WalkedFiring<Taken> {
+  const locked = made.flatMap(({ highlights: h }) =>
+    h?.kind === "lock" ? [h.cell] : [],
+  );
+  return {
+    firing: taken,
+    is: locked.length > 0 ? "builds" : "note",
+    // A square is locked once every side of it is known, which the firing's
+    // own sides may be only the last of.
+    leaves: (m) =>
+      locked.every((c) => g.sp.cellEdges[c].every((e) => e < 0 || m.grid[e] !== 0)),
+  };
+}
+
+/** What a walk's firings are made again on, from the marks `fresh` makes. */
+const replayingOn = (
+  g: ReturnType<typeof geometryOfBoard>,
+  fresh: () => CellMarks,
+): Replaying<Taken> => ({
+  fresh,
+  near: (note, of) => {
+    const reads = new Set(firingReads(g, of));
+    const { edgeEnds } = g.sp;
+    for (let i = 0; i < note.facts.length; i += 3) {
+      const e = note.facts[i + 1];
+      if (reads.has(edgeEnds[2 * e]) || reads.has(edgeEnds[2 * e + 1])) return true;
+    }
+    return false;
+  },
+});
+
 /** A square whose every side its neighbors settled gives the ladder nothing
  * to place, so it is locked here, as the one way its known sides fit, under
  * the reason `settled`. */
@@ -637,6 +683,61 @@ function rungTeller(
   };
 }
 
+/** The marks read off the player's walls, notes and locks, which a judged
+ * move's facts are the difference of. */
+const shownMarksOf = (module: LadderedFillModule, board: FillBoard) =>
+  marksOf(module, { ...board, values: recordedValues(module, board) });
+
+/** What a board's turning steps are made by. */
+interface TurnCx {
+  readonly module: LadderedFillModule;
+  readonly say: ReturnType<typeof sayer>;
+  /** The rung each technique gives its reasons as. */
+  readonly rungFor: (id: string) => Rung;
+  /** The technique a square every side of which is known is locked by. */
+  readonly settled: string;
+}
+
+/** The hint's steps from `board`, aimed at a judged move's facts with
+ * `judging`, or `among` the firings a plan shows. */
+function stepsFrom(
+  { module, say, rungFor, settled }: TurnCx,
+  board: FillBoard,
+  { judging, among }: { judging?: Judging; among?: Among<Taken> } = {},
+): WalkedSteps<TurnStep, Taken> {
+  const { marks: m, entries: ladder } = shownMarksOf(module, board);
+  const g = geometryOfBoard(module, board);
+  // The firings the walk takes, by their place in its graph.
+  const firings: Fired[] = [];
+  const reads = (taken: Taken): number[] => firingReads(g, taken);
+  const walk = ladderWalk(m, easiestFirst(ladder), { [TIERS]: 0 }, reads, {
+    ...(judging ? { aim: judging.aim } : {}),
+    ...(among ? { among } : {}),
+  });
+  const walked: WalkedFiring<Taken>[] = [];
+  if (judging) judging.traced = walk.trace(() => shownMarksOf(module, board).marks);
+  const f = new Facts(module, board, m, walk.graph, firings);
+  // The squares as the steps so far leave them turned and locked.
+  const tiles = Uint8Array.from(turnedOf(board).tiles);
+  const steps: TurnStep[] = [];
+  const telling: Telling = { f, say, tiles, steps };
+  const lockIfSettled = settledLocker(telling, settled);
+  for (let c = 0; c < f.area; c++) lockIfSettled(c);
+  while (!judging?.done(m)) {
+    const known = walk.graph.facts.length;
+    const from = steps.length;
+    const taken = walk.next();
+    if (taken === null || taken === "contradiction") break;
+    firings.push(firedOf(taken));
+    tellFiring(telling, taken, rungFor);
+    // The squares it settled are locked as its steps: they are what it decided.
+    for (const c of reads(taken)) lockIfSettled(c);
+    judging?.took(walk.graph, known, taken.entry.name, steps.length > from);
+    walked.push(walkedAs(g, taken, steps.slice(from)));
+  }
+  return { steps, taken: walked };
+}
+
 export function turningHint(module: LadderedFillModule & TurningWords) {
   const reasons = module.play?.turns?.reasons;
   if (reasons === undefined) throw new Error("turning hint: no board of turned pieces");
@@ -655,52 +756,18 @@ export function turningHint(module: LadderedFillModule & TurningWords) {
     }),
   );
 
-  /** The marks read off the player's walls, notes and locks, which a judged
-   * move's facts are the difference of. */
-  const shownMarks = (board: FillBoard) =>
-    marksOf(module, { ...board, values: recordedValues(module, board) });
-
-  /** The hint's steps from `board`, aimed at a judged move's facts with
-   * `judging`. */
-  function stepsFrom(
-    board: FillBoard,
-    judging?: Judging,
-  ): HintStep<FillMove, TurnedHighlights, string>[] {
-    const { marks: m, entries: ladder } = shownMarks(board);
-    const g = geometryOfBoard(module, board);
-    // The firings the walk takes, by their place in its graph.
-    const firings: Fired[] = [];
-    const reads = (taken: Taken): number[] => firingReads(g, taken);
-    const walk = ladderWalk(m, easiestFirst(ladder), { [TIERS]: 0 }, reads, {
-      ...(judging ? { aim: judging.aim } : {}),
-    });
-    if (judging) judging.traced = walk.trace(() => shownMarks(board).marks);
-    const f = new Facts(module, board, m, walk.graph, firings);
-    // The squares as the steps so far leave them turned and locked.
-    const tiles = Uint8Array.from(turnedOf(board).tiles);
-    const steps: HintStep<FillMove, TurnedHighlights, string>[] = [];
-    const telling: Telling = { f, say, tiles, steps };
-    const lockIfSettled = settledLocker(telling, settled);
-    for (let c = 0; c < f.area; c++) lockIfSettled(c);
-    while (!judging?.done(m)) {
-      const known = walk.graph.facts.length;
-      const from = steps.length;
-      const taken = walk.next();
-      if (taken === null || taken === "contradiction") break;
-      firings.push(firedOf(taken));
-      tellFiring(telling, taken, rungFor);
-      // The squares it settled are locked as its steps: they are what it decided.
-      for (const c of reads(taken)) lockIfSettled(c);
-      judging?.took(walk.graph, known, taken.entry.name, steps.length > from);
-    }
-    return steps;
-  }
+  const cx: TurnCx = { module, say, rungFor, settled };
+  const shownMarks = (board: FillBoard) => shownMarksOf(module, board);
 
   return {
     rungs: module.ladder.map((e) => e.id),
 
     plan(board: FillBoard): HintResult<FillMove, TurnedHighlights, string> {
-      const steps = stepsFrom(board);
+      const { steps } = servedPlan(
+        (among?: Among<Taken>) =>
+          stepsFrom(cx, board, among === undefined ? {} : { among }),
+        replayingOn(geometryOfBoard(module, board), () => shownMarks(board).marks),
+      );
       return steps.length === 0
         ? { ok: false, error: DEDUCTION_EXHAUSTED }
         : { ok: true, steps };
@@ -714,7 +781,7 @@ export function turningHint(module: LadderedFillModule & TurningWords) {
         after,
         (b) => shownMarks(b).marks,
         (judging) => {
-          stepsFrom(before, judging);
+          stepsFrom(cx, before, { judging });
         },
       ),
 

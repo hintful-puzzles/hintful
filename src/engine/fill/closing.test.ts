@@ -209,16 +209,16 @@ describe("a number on a board of walls", () => {
 
 describe("a ladder that has placed every wall", () => {
   // Easy boards the hand-written Palisade dealt, on which its ladder places
-  // every wall and leaves edges inside regions open.
+  // every wall, each edge inside a region given once the walls close it off.
   const finished = ["5x5n5de:d2b3d2c3a1b1", "5x5n5de:b12a12a3i1c333"];
 
-  it("has finished, its open edges inside the regions none", () => {
+  it("has finished, the edges inside the regions given by the walls", () => {
     for (const id of finished) {
       const [params, desc] = id.split(":") as [string, string];
       const b = palisadeGame.newState(palisadeGame.decodeParams(params), desc);
       const { marks, entries } = marksOf(palisade, b);
       runLadder(marks, ladderTechniques(marks, entries, capsOf(palisade, 0), {}));
-      expect(marks.grid.includes(0), id).toBe(true);
+      expect(marks.grid.includes(0), id).toBe(false);
       const got = solveBoard(palisade, b, palisade.TIER.easy);
       expect(got.verdict, id).toBe("solved");
       expect(got.values.includes(0), id).toBe(false);

@@ -14,29 +14,30 @@ hint:
     - {w: 8, h: 7, n: 6, diff: 2}
     - {w: 8, h: 7, n: 6, diff: 3}
   pins:
-    # Held on 1252 of 1324 positions walked.
+    # Held on 1197 of 1281 positions walked.
     onlySpot: "6dt:12554666041120011605032433165034650456325546214212330342"
-    # Held on 869 of 1324 positions walked.
+    # Held on 655 of 1281 positions walked.
     squareOnly:
       id: "6db:44432620661525265332241013563124664105031505332165044001"
       moves:
         - {set: [89, 1]}
         - {set: [78, 1]}
-    # Held on 240 of 1324 positions walked.
+    # Held on 160 of 1281 positions walked.
     squareSingleDomino:
       id: "6dh:24303651043511620346606041212054233503535606144155212246"
       moves:
         - {set: [23, 1]}
         - {set: [69, 1]}
         - {set: [94, 1]}
-    # Held on 253 of 1324 positions walked.
+    # Held on 199 of 1281 positions walked.
     mustOverlap: "6de:50441405216203262256150300666115310041353422324455363164"
-    # Held on 137 of 1324 positions walked.
+    # Held on 106 of 1281 positions walked.
     localDuplicate:
-      id: "6de:43601603211353325506442504055061356350221262411142404366"
+      id: "6dh:40631156412026614600066355242425633131253231524341005450"
       moves:
-        - {set: [25, 1]}
-    # Held on 64 of 1324 positions walked.
+        - {set: [58, 1]}
+        - {set: [15, 2]}
+    # Held on 43 of 1281 positions walked.
     localDuplicate2:
       id: "6dh:24303651043511620346606041212054233503535606144155212246"
       moves:
@@ -46,7 +47,7 @@ hint:
         - {set: [58, 2]}
         - {set: [62, 2]}
         - {set: [5, 1]}
-    # Held on 108 of 1324 positions walked.
+    # Held on 90 of 1281 positions walked.
     parity:
       id: "6dh:13220636413015510135652040523623404456416315015024643226"
       moves:
@@ -61,7 +62,7 @@ hint:
         - {set: [29, 2]}
         - {set: [74, 2]}
         - {set: [39, 2]}
-    # Held on 273 of 1324 positions walked.
+    # Held on 211 of 1281 positions walked.
     set:
       id: "6dh:15351405056336421202025200410634434645532261106613145326"
       moves:
@@ -70,7 +71,7 @@ hint:
         - {set: [50, 1]}
         - {set: [78, 2]}
         - {set: [74, 2]}
-    # Held on 38 of 1324 positions walked.
+    # Held on 30 of 1281 positions walked.
     setDoubles:
       id: "6de:43601603211353325506442504055061356350221262411142404366"
       moves:

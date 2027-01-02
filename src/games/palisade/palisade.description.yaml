@@ -63,9 +63,6 @@ help:
       It can't do one of each. So if walling both would exceed the clue,
       neither can be a wall; and if leaving both open would leave it short,
       both must be walls.
-    * **A region already joined.** When your "no wall" marks already join
-      two squares side by side some other way round, they are in one region,
-      so the edge between them can't be a wall.
   tryFirst: >-
     an edge beside a number that has few edges left to decide, as a wall or as no
     wall: if it is wrong, before long a number has too many walls or a region cannot
@@ -209,7 +206,6 @@ names:
   notTooSmall: "a region's last way to grow"
   noDanglingEdges: "a wall continuing at a corner"
   equivalentEdges: "edges that share a fate"
-  inside: "a region already joined"
 techniques:
   # Two numbers side by side, c and d: open, the edge between them would
   # join their squares, each with its other open sides leading further into
@@ -323,21 +319,4 @@ techniques:
       move: >-
         {if multi: {if wall: both must be walls | neither can be a wall} |
         {if wall: it must be a wall | it can't be a wall}}
-      again: "{stripes: the same striped region}"
-  # Two squares side by side that the open edges already join are one
-  # region: the edge between them is open. With a wall on it, the marks are
-  # inconsistent.
-  - id: inside
-    tier: Easy
-    for: >-
-      O = joined, e in edges where value(e) != 2
-      and end2(e) in through(end1(e), O)
-    conclude: "place(e, 2)"
-    says:
-      terms: { anchor: "through(end1(e), O)" }
-      marks: { stripes: "through(end1(e), O)", reads: "through(end1(e), O)" }
-      look: >-
-        {stripes: this region} already holds the squares either side of
-        {ring: this edge}
-      move: "it can't be a wall"
       again: "{stripes: the same striped region}"

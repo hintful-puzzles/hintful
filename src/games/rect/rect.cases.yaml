@@ -16,11 +16,6 @@ hint:
       a contradiction, a square no clue can cover, which a board with an
       answer never shows the hint unless a line drawn is wrong, and the hint
       asks for the mistakes first
-    boxed: >-
-      a step with nothing to show: the lines it reads close a region round
-      one clue, which the board already fills as finished, and the edges it
-      opens inside are drawn as that fill, so the ladder takes it and the
-      hint goes on to the next step
   pins:
     # Held on 239 of 309 positions walked.
     fit: "7x7de:b2_2a2a4e6j6e4a3a8d4b2_2a4c"

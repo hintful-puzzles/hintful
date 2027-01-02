@@ -12,35 +12,40 @@ hint:
     - {w: 6, h: 6, diff: 2}
   seeds: 48
   pins:
-    # Held on 1729 of 2099 positions walked.
+    # Held on 396 of 1374 positions walked.
     fullRegion:
-      id: "6x6dn:e1ababb1j5ia5a4"
+      id: "6x6dt:cba1aa1a4ag3aic1aab2"
       moves:
-        - {set: [26, 1, 27, 1, 28, 1]}
-        - {set: [24, 1, 30, 1, 31, 1, 32, 1]}
-    # Held on 1644 of 2099 positions walked.
+        - {set: [0, 1, 1, 1, 2, 1, 3, 1]}
+        - {set: [4, 1, 5, 1, 10, 1, 16, 1]}
+    # Held on 162 of 1374 positions walked.
     square:
       id: "6x6dn:1c6a1a1aa1acaaadaca1faaa"
       moves:
         - {set: [5, 1, 11, 1, 16, 1, 17, 1]}
-    # Held on 2068 of 2099 positions walked.
+    # Held on 1338 of 1374 positions walked.
     everyWay: "6x6dn:bc4a6a1bba2bbeaabaaac"
-    # Held on 738 of 2099 positions walked.
+    # Held on 179 of 1374 positions walked.
     noRoom:
-      id: "6x6dt:baaa2b1a4ccc1b1eac1ab3a"
+      id: "6x6dt:bb2c1a1cceadb2a1d3a4a"
       moves:
-        - {set: [4, 1, 10, 1, 16, 1]}
-        - {set: [23, 1, 29, 1, 35, 1]}
+        - {set: [31, 1, 32, 1, 33, 1]}
         - {set: [1, 1, 2, 1]}
-        - {set: [26, 1, 27, 1]}
-    # Held on 348 of 2099 positions walked.
+        - {set: [12, 1, 18, 1]}
+        - {set: [23, 1, 29, 1]}
+    # Held on 26 of 1374 positions walked.
     noWay:
-      id: "6x6dt:bcaac1b1a1aa1ab1b1bb3bah"
+      id: "6x6dt:aaba6a1a1aa2afaabcbfaa"
       moves:
-        - {set: [1, 1, 2, 1]}
-        - {set: [20, 1, 26, 1]}
-        - {set: [22, 1, 28, 1]}
-    # Held on 766 of 2099 positions walked.
+        - {set: [4, 1, 5, 1, 10, 1, 16, 1]}
+        - {set: [23, 1, 29, 1, 35, 1]}
+        - {set: [18, 1, 19, 1, 24, 1]}
+        - {set: [6, 1, 12, 1]}
+        - {set: [30, 1]}
+        - {set: [7, 1]}
+        - {set: [8, 1, 14, 1]}
+        - {set: [27, 1, 33, 1]}
+    # Held on 529 of 1374 positions walked.
     link:
       id: "6x6dt:1f1baaaaaaaac4bcaaba2aab"
       moves:
@@ -53,14 +58,14 @@ hint:
         - {set: [33, 1, 34, 1]}
         - {set: [20, 2]}
         - {set: [26, 2, 27, 2, 32, 2]}
-    # Held on 866 of 2099 positions walked.
+    # Held on 586 of 1374 positions walked.
     ahead:
       id: "6x6dn:ca2c1a1aab1bababd1a2b1acc"
       moves:
         - {set: [21, 1, 27, 1, 33, 1]}
         - {set: [13, 1, 19, 1]}
         - {set: [23, 1, 29, 1]}
-    # Held on 602 of 2099 positions walked.
+    # Held on 431 of 1374 positions walked.
     beside:
       id: "6x6dt:bc1aaaaaa1baadb2a1baaa1adb"
       moves:

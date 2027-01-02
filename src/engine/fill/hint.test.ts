@@ -52,15 +52,18 @@ function plan(board: FillBoard) {
 describe("a fill game's hint", () => {
   it("words its first step from the description, and rings and stripes what it says", () => {
     const [step] = plan(dealt());
-    // The last row's number is 0, so its open squares are clear.
-    expect(step.rung).toBe("lineMet");
+    // The first row's number is 4, so every square of it is shaded. That the
+    // last row's squares are clear is the ladder's first firing, and no step:
+    // nothing shaded rests on it.
+    expect(step.rung).toBe("lineFull");
     expect(step.explanation).toBe(
-      "This row's shaded squares already make its number, so its open squares must be clear.",
+      "This row still needs every open square, so its open squares must be shaded.",
     );
+    const row = [0, 1, 2, 3].map((x) => ({ x, y: 0 }));
     const marks = stepMarks(step);
-    expect(marks.of("stripes", CELL)).toEqual([0, 1, 2, 3].map((x) => ({ x, y: 3 })));
-    expect(marks.of("ring", CELL)).toEqual([1, 2, 3].map((x) => ({ x, y: 3 })));
-    expect(step.highlights?.targets.every((t) => t.value === CROSSED)).toBe(true);
+    expect(marks.of("stripes", CELL)).toEqual(row);
+    expect(marks.of("ring", CELL)).toEqual(row);
+    expect(step.highlights?.targets.every((t) => t.value === SHADED)).toBe(true);
   });
 
   it("finishes the board when each step's move is made", () => {
@@ -75,6 +78,8 @@ describe("a fill game's hint", () => {
     expect(Array.from(board.values, (v) => (v === SHADED ? "#" : ".")).join("")).toBe(
       ANSWER.join(""),
     );
+    // A row and a column, and none of the squares left clear.
+    expect(made).toBe(2);
   });
 
   it("counts the techniques its walk tries, the figure a cost comparison reports", () => {
@@ -84,8 +89,8 @@ describe("a fill game's hint", () => {
     for (; status(playing, reading, board) !== "solved" && made < 40; made++)
       board = applyMove(playing, board, plan(board)[0].move);
     expect({ made, tried: techniqueTries.count - before }).toEqual({
-      made: 7,
-      tried: 50,
+      made: 2,
+      tried: 32,
     });
   });
 
@@ -113,7 +118,7 @@ describe("a fill game's hint", () => {
     const at = (t: Point) =>
       game.targetVerbs?.geometry.pointAt(board, ds, { x: t.x, y: t.y }, ui);
     expect(game.hint.play.gesture?.(board, ui, ds, step.move, step)).toEqual(
-      (step.highlights?.targets ?? []).map((t) => click(at(t) as Point, "secondary")),
+      (step.highlights?.targets ?? []).map((t) => click(at(t) as Point, "primary")),
     );
   });
 
@@ -230,8 +235,9 @@ describe("a fill game's hint that asks for a link", () => {
   });
 
   it("asks for a link one reading deeper only where a step rests on it", () => {
-    // A dealt board on which one piece's anchor takes two readings to see.
-    const desc = ",,,,,,0,,0,,,,,,,,,0,0,,,,0,,,0,,,,,,,,0,,,2,1,1,1,1,1,3,0,2,1,0,1";
+    // A dealt board on which one piece's anchor takes two readings to see, and
+    // its link is what a later step is proved from.
+    const desc = "0,,,,,,,,0,,,0,,0,,,,,,,,,,,,,,,,0,,,0,,0,,1,1,1,1,0,3,1,2,1,1,0,2";
     const { rungs, board } = walkRungs(linkingGame.newState(params, desc));
     expect(linkingGame.status(board)).toBe("solved");
     expect(linkRungs(rungs)).toEqual(["pieceLink"]);

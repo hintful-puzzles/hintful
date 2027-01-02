@@ -69,7 +69,7 @@ import { slotPoint } from "./slots.ts";
 import { capsOf, isAnswerOf, marksOf, marksSort, solveBoard } from "./solving.ts";
 import type { SpansHighlights } from "./spans/hint.ts";
 import type { Beside } from "./state.ts";
-import { extraPartsOf, insideFilled, partsOf } from "./states.ts";
+import { extraPartsOf, partsOf } from "./states.ts";
 import { tiledPoint } from "./tessellation.ts";
 import type { TurnedHighlights } from "./turning/hint.ts";
 
@@ -309,16 +309,35 @@ export function fillHint(
 }
 
 /** How many elements a step may decide, the answer's and the marks beside it,
- * and what each holds. */
+ * what each holds, and which make some of the answer. */
 function elementValues(
   module: FillHintModule,
-): Pick<FiringHintSpec, "size" | "valueAt"> {
+): Pick<FiringHintSpec, "size" | "valueAt" | "builds"> {
   const beside = besideOf(module);
   return {
+    builds: buildsOf(module),
     size: (b) => b.values.length + (beside?.held(b).length ?? 0),
     valueAt: (b, c) =>
       c < b.values.length ? b.values[c] : (beside?.held(b)[c - b.values.length] ?? 0),
   };
+}
+
+/** What makes some of the answer: a square opened on a board opened a square
+ * at a time, and otherwise any value of the answer an open element does not
+ * read as, or the one it does where the board draws another there. What the
+ * player marks beside the answer is none of it. */
+function buildsOf(module: FillHintModule): FiringHintSpec["builds"] {
+  const opens = module.probed?.opens;
+  if (opens !== undefined) return (_, t) => t.value === opens;
+  const blank = module.play?.blank;
+  const beside = besideOf(module);
+  return (b, t) =>
+    t.field === undefined &&
+    (beside === null || beside.index(b, t) < 0) &&
+    (t.value !== blank ||
+      b.values[
+        module.answerSort === "edge" ? edgeOf(module, b, t) : t.y * b.w + t.x
+      ] !== 0);
 }
 
 /** A mark naming a clue at a center is an arrow aimed at it. */
@@ -536,15 +555,16 @@ function carriesOf({ play }: FillHintModule): Pick<FiringHintSpec, "carries"> {
     : { carries: { line: twoValued(play).primary, clauses } };
 }
 
-/** Where a closed group's inside is drawn as its fill, opening it draws nothing;
- * but opening a wall the board draws, which its reading takes as none, does.
+/** A group the walls close off shows that nothing divides it, so opening an
+ * edge inside tells the player nothing; but opening a wall the board draws,
+ * which its reading takes as none, does.
  * And a value held alone empties what else is at its squares, so ruling one of
  * those out in the same step draws nothing. A board of lines shows what they
  * settle, so no step asks a cross for it. */
 function unseenOf(module: FillHintModule): Pick<FiringHintSpec, "unseen"> {
   const opens = module.probed?.opens;
   if (
-    (module.oneRegion === undefined || !insideFilled(module)) &&
+    module.oneRegion === undefined &&
     module.play?.alone === undefined &&
     module.play?.lines === undefined &&
     opens === undefined

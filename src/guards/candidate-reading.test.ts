@@ -21,7 +21,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { permitsSearch } from "../engine/contract/difficulty.ts";
-import { DRAFT_HINT } from "../engine/contract/game.ts";
+import { DRAFT_HINT, type HintStep } from "../engine/contract/game.ts";
 import {
   type CandidateReading,
   candidateHint,
@@ -191,9 +191,12 @@ function withAndWithoutUi(
 
 type Preset = ReturnType<typeof presetsOf>[number];
 
-/** Walk the plan of `game`'s board at `params` under `reading`: every step
+/** The most plans a board is followed through. */
+const MOST_PLANS = 6;
+
+/** Walk the hint of `game`'s board at `params` under `reading`: every step
  * is live, its blank premise is noted, its effects are the reading's own,
- * and the plan finishes. */
+ * and following it finishes the board. */
 function walkReading(
   game: ReturnType<typeof gameOf>,
   title: string,
@@ -203,7 +206,8 @@ function walkReading(
   const { desc, aux } = dealt(game, params);
   const width = boardWidth(game, params);
   let state = game.newState(params, desc);
-  const res = game.hint.plan(state, aux, uiFor(game, state, reading));
+  const asked = () => game.hint.plan(state, aux, uiFor(game, state, reading));
+  let res = asked();
   if (!res.ok) {
     // A tier that allows trial and error may need it from the first
     // move: Group's Unreasonable 6x6 does on most boards.
@@ -213,7 +217,7 @@ function walkReading(
     return;
   }
   const effects = new Set<Effect>();
-  for (const step of res.steps) {
+  const follow = (step: HintStep<unknown>): void => {
     // Refreshing a step against the board it is about to be shown on
     // changes nothing: no strike of a note the board lacks, no note
     // step for a note already written, no placement in a filled cell.
@@ -231,6 +235,13 @@ function walkReading(
       step.explanation,
     ).toEqual([]);
     state = next;
+  };
+  // A plan may stop at the last step proved to serve, and the next goes on
+  // from the board it leaves (`hint/serving.ts`).
+  for (let plans = 0; res.ok && plans < MOST_PLANS; plans++) {
+    for (const step of res.steps) follow(step);
+    if (game.status(state) === "solved") break;
+    res = asked();
   }
   // Each reading's own setup, and never the other's.
   expect(effects.has(reading === "implicit" ? "fill" : "note")).toBe(false);

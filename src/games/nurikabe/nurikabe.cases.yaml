@@ -13,14 +13,14 @@ hint:
     - {w: 7, h: 7, diff: 2}
   seeds: 8
   pins:
-    # Held on 759 of 772 positions walked.
+    # Held on 369 of 525 positions walked.
     full: "7x7de:k2d3e2b2e3h1a1f"
-    # Held on 151 of 772 positions walked.
+    # Held on 28 of 525 positions walked.
     between:
       id: "7x7de:h3e2e3b2b1b3j2h"
       moves:
         - {set: [19, 1, 27, 1, 33, 1, 25, 1]}
-    # Held on 660 of 772 positions walked.
+    # Held on 467 of 525 positions walked.
     square:
       id: "7x7dn:i2b1o4a4b2i2c2a"
       moves:
@@ -31,25 +31,25 @@ hint:
         - {set: [1, 1]}
         - {set: [3, 1]}
         - {set: [4, 1]}
-    # Held on 471 of 772 positions walked.
+    # Held on 331 of 525 positions walked.
     onlyWay:
       id: "7x7dt:6i3i2a1c1i3b3i"
       moves:
         - {set: [15, 1, 23, 1, 29, 1, 21, 1]}
         - {set: [19, 1, 27, 1, 33, 1, 25, 1]}
-    # Held on 544 of 772 positions walked.
+    # Held on 270 of 525 positions walked.
     joined:
       id: "7x7dt:a2b1e3a2p3d3c1j"
       moves:
         - {set: [5, 1, 11, 1, 3, 1]}
         - {set: [31, 1, 39, 1, 45, 1, 37, 1]}
-    # Held on 502 of 772 positions walked.
+    # Held on 278 of 525 positions walked.
     far:
       id: "7x7dt:j2a1b2o2a3b2l"
       moves:
         - {set: [5, 1, 13, 1, 19, 1, 11, 1]}
         - {set: [32, 1]}
-    # Held on 300 of 772 positions walked.
+    # Held on 225 of 525 positions walked.
     stray:
       id: "7x7de:h5b1a1e2k3e3j2"
       moves:
@@ -69,7 +69,7 @@ hint:
         - {set: [46, 1]}
         - {set: [39, 2]}
         - {set: [45, 1]}
-    # Held on 74 of 772 positions walked.
+    # Held on 59 of 525 positions walked.
     over:
       id: "7x7dn:j2h2b3n3a3b1d1a"
       moves:
@@ -94,24 +94,29 @@ hint:
         - {set: [34, 1]}
         - {set: [33, 2]}
         - {set: [25, 1, 31, 1]}
-    # Held on 59 of 772 positions walked.
+    # Held on 19 of 525 positions walked.
     corner:
-      id: "7x7dn:b3h2i1a1a2k7a2i"
+      id: "7x7dn:i2b1o4a4b2i2c2a"
       moves:
-        - {set: [14, 1, 22, 1, 28, 1]}
-        - {set: [16, 1, 24, 1, 30, 1]}
+        - {set: [5, 1, 13, 1, 19, 1, 11, 1]}
+        - {set: [0, 1]}
+        - {set: [1, 1]}
+        - {set: [3, 1]}
+        - {set: [4, 1]}
+        - {set: [10, 2]}
+        - {set: [2, 1, 16, 1, 8, 1, 17, 1]}
+        - {set: [7, 2]}
         - {set: [18, 1]}
-        - {set: [32, 1]}
-        - {set: [38, 1]}
-        - {set: [26, 2]}
-        - {set: [19, 1, 27, 1, 33, 1]}
-        - {set: [5, 1]}
-        - {set: [6, 1]}
-        - {set: [13, 1]}
-        - {set: [12, 2]}
-        - {set: [4, 1, 10, 1]}
         - {set: [20, 1]}
-    # Held on 94 of 772 positions walked.
+        - {set: [27, 1]}
+        - {set: [26, 2]}
+        - {set: [25, 1, 34, 1, 40, 1, 32, 1]}
+        - {set: [24, 2]}
+        - {set: [14, 2]}
+        - {set: [21, 2]}
+        - {set: [15, 1, 22, 1, 29, 1, 35, 1]}
+        - {set: [23, 2]}
+    # Held on 68 of 525 positions walked.
     room:
       id: "7x7dt:6i3i2a1c1i3b3i"
       moves:
@@ -122,7 +127,7 @@ hint:
         - {set: [5, 1]}
         - {set: [34, 1]}
         - {set: [48, 1]}
-    # Held on 315 of 772 positions walked.
+    # Held on 195 of 525 positions walked.
     shut:
       id: "7x7dt:f1a2b2j2c3d3d1l"
       moves:
@@ -144,7 +149,7 @@ hint:
         - {set: [40, 2]}
         - {set: [33, 2]}
         - {set: [19, 1, 27, 1, 25, 1, 34, 1, 32, 1, 39, 1]}
-    # Held on 81 of 772 positions walked.
+    # Held on 61 of 525 positions walked.
     finish:
       id: "7x7dt:6i3i2a1c1i3b3i"
       moves:
@@ -169,7 +174,16 @@ hint:
         - {set: [14, 2]}
         - {set: [28, 1]}
         - {set: [40, 2]}
-    # Held on 57 of 772 positions walked.
+    # Off the scan's 772 positions: found by `npm run hint-read`, whose walk
+    # deals 5x5 boards too.
+    crowd:
+      id: "5x5dt:a2b5m4f"
+      moves:
+        - {set: [5, 1]}
+        - {set: [10, 1]}
+        - {set: [20, 1]}
+        - {set: [8, 2]}
+    # Held on 35 of 525 positions walked.
     link:
       id: "7x7dt:f1a2b2j2c3d3d1l"
       moves:
@@ -189,7 +203,7 @@ hint:
         - {set: [47, 1]}
         - {set: [48, 1]}
         - {set: [40, 2]}
-    # Held on 223 of 772 positions walked.
+    # Held on 153 of 525 positions walked.
     pool:
       id: "7x7dt:c2c2i4d1e2i3a2g1"
       moves:
@@ -211,15 +225,6 @@ hint:
         - {set: [13, 1]}
         - {set: [12, 2]}
         - {set: [18, 2]}
-    # Off the scan's 772 positions: found by `npm run hint-read`, whose walk
-    # deals 5x5 boards too.
-    crowd:
-      id: "5x5dt:a2b5m4f"
-      moves:
-        - {set: [5, 1]}
-        - {set: [10, 1]}
-        - {set: [20, 1]}
-        - {set: [8, 2]}
 
 ids:
   # A numbered square is dealt as land, and no move changes it.

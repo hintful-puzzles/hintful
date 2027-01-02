@@ -1,5 +1,4 @@
 {
-  "dotTile": "The outlined dot sits on the side between two squares, so both ringed squares must belong to its galaxy.",
   "separate": "The outlined squares belong to the two outlined dots, one each, so the ringed edge must be a line.",
   "enclosed": "One ringed square opens only onto the outlined squares, in the striped galaxy, so both ringed squares must join it.",
   "soleOwner": "No galaxy but the outlined dot's can stretch to this pair of squares, so both ringed squares must belong to that dot.",

@@ -1347,11 +1347,6 @@ author writing for speed uses these:
 - **One rectangle against another is their sides**: `exists x in
   cells(r): x in cells(s)` and its `forall` and `not in` forms compile to a
   comparison of the two rectangles' corners, no list made.
-- **Let a cheap technique close what a costly definition would watch for**:
-  Rect's `boxed` fires on a fit whose rim is all lines, which a `fits(q)`
-  that dropped every rectangle crossing another's closed one would have had
-  to find per clue, quadratically (2026-11-07,
-  `describe-rectangles-and-galaxies`).
 - **An answer check hoists as a rung does**: a set a rule binds is made once
   where it is bound, so `through(c, O)` over a bound `O` is a lookup in its
   groups (Rect's shape rule, a walk per edge otherwise). Spokes' `joined`
@@ -1407,7 +1402,7 @@ author writing for speed uses these:
   binder has any member**: `G = through(c, L), K = open(c, P, U), e in
   edges(c) where not known(e)`, where the `where` reads none of the names,
   passes over a square with no open side before making `G` or `K`. It took
-  Net's `sealNote` and `strandNote` from 0.77 s to 0.06 s of ten deals
+  Net's notes of this kind from 0.77 s to 0.06 s of ten deals
   (2026-11-09).
 - **A set stated member by member is looped over as its members**, no
   array made, a member equal to one before it passed over: `max(e in

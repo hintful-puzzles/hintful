@@ -11,8 +11,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 A game is its description and calls none of these: they are what the engine's
 boards and compiler are built from.
 
-1. **Before writing a helper, scan the table below**. An entry
-   opens with when to reach for it.
+1. **Before writing a helper, scan the table below.**
 2. **Import a shared thing from the module it lives in.** Do not re-export
    it or restate it beside the call.
 3. **Keep a helper only one module uses beside that module.**
@@ -161,6 +160,7 @@ boards and compiler are built from.
 | – `hint-frontier.ts` — which available firing a plan takes next |
 | `hint/` — the planners, judges and sentences of a hint |
 | – `hint-plan.ts` — the plan-accumulation loop |
+| – `serving.ts` — which firings a plan shows |
 | – `move-judge.ts` — whether the player's last move followed from the board |
 | – `apart-by-position.ts` — two things of one name, told apart |
 | – `rival-judging.ts` — what a searched move's rivals let it say |
@@ -1715,7 +1715,7 @@ typecheck. Exemplar: `src/engine/fill/solving.ts`.
 - **`singleFirings` is the recording path's driver**: the same pass,
   stopped after each firing, returning the technique that fired or `null`,
   with a sticky `impossible()` and a required budget. It returns every
-  firing; hiding one is `deduceHintPlan`'s `showable`. See
+  firing; which are steps is `hint/serving.ts`'s to say. See
   [`hints.md`](./hints.md) § "Recording the deduction".
 - **With `continuing`, the hint stays where its work is**: a compiled
   technique's `available()` lists the firings it could make (the engine
@@ -1825,9 +1825,14 @@ sentences stay the game's. It takes a `planCap`, which bounds what the
 player is shown, and a `StepBudget`, which bounds non-termination.
 Exemplar: `engine/fill/sequence/hint.ts`.
 
-`showable(board, firing)` hides a firing, and the result's `hidden` counts
-them ([`hints.md`](./hints.md) § "Show only what the board does not
-already say").
+### `serving.ts` — which firings a plan shows
+
+Every builder that walks a ladder hands its walk to `servedPlan`, which keeps
+the firings that build the answer and the notes they cannot be made without,
+by replaying them, and walks again among those. A builder says only how to
+replay (`Replaying`) and what each firing is (`builds`, `note` or `unshown`).
+Nothing a description states turns it off
+([`hints.md`](./hints.md) § "Every step brings the player closer").
 
 ### `move-judge.ts` — whether the player's last move followed from the board
 

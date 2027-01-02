@@ -4,9 +4,6 @@
 # unsound.
 
 techniques:
-  # A dot's squares read as the squares beside its first.
-  dotTile:
-    conclude: "forall c in adj4(nth(cells(at(q)), 0)): mark(c, q)"
   # A line beside a square read as a contradiction unless both sides name
   # its dot.
   split:

@@ -295,7 +295,7 @@ play:
       fit: [fitLock, fitNote]
       loop: [loopLock, loopNote]
       seal: [sealLock, sealNote]
-      strand: [strandLock, strandNote]
+      strand: [strandLock]
   # Upstream's five sizes, its 9x9 made an upright 9x11, and three wrapping.
   boards: [5x5, 7x7, 9x11, 11x11, 11x13, 5x5w, 7x9w, 9x11w]
   # The hint finishes nearly every 5x5 board the solver stops on, so an
@@ -319,7 +319,6 @@ names:
   sealLock: "the only way that seals nothing off"
   sealNote: "a side fixed by sealing nothing off"
   strandLock: "the only way that leaves no neighbor stuck"
-  strandNote: "a side fixed by leaving no neighbor stuck"
 techniques:
   # Each idea comes as a lock, where one way of turning a square is left,
   # and a note, where every way left agrees about one side. A lock comes
@@ -380,10 +379,8 @@ techniques:
     as: strandLock
     tier: Easy
     with: { group: *sealCell, reads: *sealReads, fits: "strandFits(c, e, @, L, G, P, U, K)" }
-  - kind: ways.note
-    as: strandNote
-    tier: Easy
-    with: { group: *sealGroup, fits: "strandFits(c, e, @, L, G, P, U, K)" }
+  # No note follows: a neighbor left no way to turn rules out a whole turning
+  # of the square, so what is left settles its every side, which is the lock.
 # The hint's words. Each firing is a step the planner reads (`hint.ts`): why
 # each way of turning the tile is ruled out, said as the fit (the known sides
 # a way must agree with), how the one turning that fails lies, and what it

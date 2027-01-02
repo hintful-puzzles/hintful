@@ -1,3 +1,3 @@
-5x5 Easy #0: 19 steps, solved, 5638d69399a03265 [between:1 far:7 full:3 joined:4 square:3 stray:1]
-5x5 Normal #0: 14 steps, solved, 12692c51840b6059 [between:1 far:8 full:1 square:2 stray:2]
-5x5 Tricky #0: 16 steps, solved, 8ee031a95935f4b1 [between:1 far:4 full:3 joined:2 link:1 onlyWay:2 square:3]
+5x5 Easy #0: 14 steps, solved, 36b2349dfb6798a5 [far:7 full:2 joined:1 square:3 stray:1]
+5x5 Normal #0: 11 steps, solved, 5563378852a3c9a6 [far:7 square:2 stray:2]
+5x5 Tricky #0: 14 steps, solved, f8da191c0ff163b6 [far:4 full:3 joined:1 link:1 onlyWay:2 square:3]

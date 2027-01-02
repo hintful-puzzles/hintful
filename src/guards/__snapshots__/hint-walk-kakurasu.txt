@@ -1,2 +1,2 @@
-5x5 Easy #0: 14 steps, solved, 002a3051575da261 [lineFull:6 lineMet:3 tooMuch:5]
-5x5 Normal #0: 17 steps, solved, 4def28fcc5ad84f0 [everyWay:2 lineFull:5 lineMet:4 tooMuch:6]
+5x5 Easy #0: 12 steps, solved, 37dedfbcc5846092 [lineFull:6 lineMet:2 tooMuch:4]
+5x5 Normal #0: 13 steps, solved, d99c31a06c1c2a52 [everyWay:2 lineFull:5 tooMuch:6]

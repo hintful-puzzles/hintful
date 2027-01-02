@@ -6,6 +6,7 @@
  */
 
 import type { RulesOf } from "../contract/rules.ts";
+import type { CellMarks, PlaceRung } from "./cell-marks.ts";
 import {
   type CalloutMarks,
   describedSpace,
@@ -135,6 +136,14 @@ export function wallGroups(
   sp: GridSpace,
   wall: number,
 ): { readonly of: Int32Array; readonly cells: ReadonlyMap<number, readonly number[]> } {
+  return groupsBy(sp, (e) => values[e] !== wall);
+}
+
+/** The groups the edges that `joins` says join make ({@link wallGroups}). */
+function groupsBy(
+  sp: GridSpace,
+  joins: (e: number) => boolean,
+): { readonly of: Int32Array; readonly cells: ReadonlyMap<number, readonly number[]> } {
   const n = sp.cells.length;
   const parent = Int32Array.from({ length: n }, (_, i) => i);
   const root = (c: number): number => {
@@ -142,7 +151,7 @@ export function wallGroups(
     return c;
   };
   for (const e of sp.edges) {
-    if (values[e] === wall) continue;
+    if (!joins(e)) continue;
     const [ra, rb] = [root(sp.edgeEnds[2 * e]), root(sp.edgeEnds[2 * e + 1])];
     // The least cell is the root, so a group is named the same however it
     // was joined.
@@ -163,10 +172,11 @@ export function wallGroups(
 /**
  * `values`, one per edge of `sp`, `wall`, `none` or 0 where undecided, with
  * what the rules make certain of every answer read in place: an open edge
- * between two squares of a group the walls close off holds none where `one`
- * holds of the group's cells, which says the group is a single region
- * whatever its open edges hold (Palisade's: it holds no more squares than a
- * region). So a wall inside such a group already stands inside a region.
+ * between two squares of one region holds none. Squares the edges with none
+ * join are one region, and so are those of a group the walls close off where
+ * `one` holds of its cells, which says the group is a single region whatever
+ * its open edges hold (Palisade's: it holds no more squares than a region). So
+ * a wall inside either already stands inside a region.
  */
 export function regionsHeld<G extends Uint8Array | Int16Array>(
   values: G,
@@ -176,6 +186,7 @@ export function regionsHeld<G extends Uint8Array | Int16Array>(
   none: number,
 ): G {
   const { of, cells } = wallGroups(values, sp, wall);
+  const { of: joined } = groupsBy(sp, (e) => values[e] === none);
   const held = new Map<number, boolean>();
   const isOne = (r: number): boolean => {
     const known = held.get(r);
@@ -185,11 +196,80 @@ export function regionsHeld<G extends Uint8Array | Int16Array>(
     return got;
   };
   for (const e of sp.edges) {
-    const r = of[sp.edgeEnds[2 * e]];
-    if (values[e] === 0 && r === of[sp.edgeEnds[2 * e + 1]] && isOne(r))
-      values[e] = none;
+    if (values[e] !== 0) continue;
+    const [a, b] = [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]];
+    if (joined[a] === joined[b] || (of[a] === of[b] && isOne(of[a]))) values[e] = none;
   }
   return values;
+}
+
+/** The squares reached from `from` across the edges `joins` says join, or
+ * `null` once `to` is among them. */
+function reachedFrom(
+  sp: GridSpace,
+  from: number,
+  joins: (e: number) => boolean,
+  to = -1,
+): Set<number> | null {
+  const group = new Set([from]);
+  for (const x of group)
+    for (const e of sp.cellEdges[x]) {
+      if (e < 0 || !joins(e)) continue;
+      const y = sp.edgeEnds[2 * e] === x ? sp.edgeEnds[2 * e + 1] : sp.edgeEnds[2 * e];
+      if (y === to) return null;
+      group.add(y);
+    }
+  return group;
+}
+
+/**
+ * What the value placed on edge `c` of marks `m` makes one region, read in
+ * place as {@link regionsHeld} reads a whole board: where it is `none`, the
+ * squares the edges with none join to its own; where it is `wall` and parts
+ * its two squares, each side `one` holds of. Every open edge between two
+ * squares of one region holds `none`, but one the board still `draws` a wall
+ * on, which the player has yet to take away. Run as each value is placed, so
+ * no technique is ever offered the inside of a region, and none that concludes
+ * it can fire.
+ */
+export function opensRegions(
+  one: (group: readonly number[], sp: GridSpace) => boolean,
+  wall: number,
+  none: number,
+  draws: (edge: number) => boolean,
+): PlaceRung {
+  const open = (m: CellMarks, group: ReadonlySet<number>): void => {
+    const { sp, grid } = m;
+    for (const x of group)
+      for (const e of sp.cellEdges[x])
+        if (
+          e >= 0 &&
+          grid[e] === 0 &&
+          !draws(e) &&
+          group.has(sp.edgeEnds[2 * e]) &&
+          group.has(sp.edgeEnds[2 * e + 1])
+        )
+          m.place(e, none);
+  };
+  return (m, c) => {
+    const { sp, grid } = m;
+    const [a, b] = [sp.edgeEnds[2 * c], sp.edgeEnds[2 * c + 1]];
+    if (grid[c] === none) {
+      const joined = reachedFrom(sp, a, (e) => grid[e] === none);
+      if (joined !== null) open(m, joined);
+      return;
+    }
+    if (grid[c] !== wall) return;
+    for (const [from, to] of [
+      [a, b],
+      [b, a],
+    ]) {
+      const side = reachedFrom(sp, from, (e) => grid[e] !== wall, to);
+      if (side === null) return;
+      const cells = [...side].sort((x, y) => x - y);
+      if (one(cells, sp)) open(m, side);
+    }
+  };
 }
 
 export function describedRules<State, Deals extends readonly unknown[]>(
