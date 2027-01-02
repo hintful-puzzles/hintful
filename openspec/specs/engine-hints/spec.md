@@ -2498,7 +2498,7 @@ The engine SHALL provide the mark kind for an edge between two squares, keyed by
 
 ### Requirement: A deduction ladder's hint plan continues from its latest steps
 
-A hint plan driven by the deduction ladder SHALL take, at each step, a firing that continues from what its latest steps wrote where one is available at no harder a tier than the ladder's order would fire, the rung order breaking ties, and otherwise the first firing of the first rung that has one. Each technique SHALL offer its firings with what each reads and writes, keyed on what the player follows; a firing writing nothing keyed SHALL leave the plan where it was.
+The walk that finds a deduction ladder's hint plan SHALL take, at each step, a firing that continues from what its latest steps wrote where one is available at no harder a tier than the ladder's order would fire, the rung order breaking ties, and otherwise the first firing of the first rung that has one. Each technique SHALL offer its firings with what each reads and writes, keyed on what the player follows; a firing writing nothing keyed SHALL leave the plan where it was.
 
 #### Scenario: A plan never reaches for a harder tier to continue
 
@@ -3086,11 +3086,11 @@ than one move after the move it advises against, so that no step can draw one.
 
 A hint that walks a deduction ladder SHALL show a deduction only where it makes
 some of the answer, or is a note that a later such deduction of the plan cannot
-be made without. The engine SHALL prove the need by making the plan's
-deductions again with the note left out, and SHALL NOT infer it from what a
-step says it read. A game SHALL have no way to turn this off or to answer it
-itself. Where deduction has only notes left to give, the plan SHALL give every
-one before the hint refuses.
+be made without. The engine SHALL prove the need by making that deduction again
+with the note left out, and SHALL NOT infer it from what a step says it read. A
+game SHALL have no way to turn this off or to answer it itself. Where deduction
+has only notes left to give, the plan SHALL give every one before the hint
+refuses.
 
 #### Scenario: A note nothing rests on
 
@@ -3122,3 +3122,23 @@ gives.
 - **WHEN** a description states a technique concluding that no wall stands
   inside one region, and excuses it from its pin
 - **THEN** the check names the technique and says to remove it
+
+### Requirement: A plan's order SHALL be chosen over the whole plan
+
+The steps of a plan that walks a deduction ladder SHALL be ordered together,
+once it is known which of them the plan shows. Every step SHALL follow from the
+ones before it. Of the orders that allow, the engine SHALL prefer the one that
+least often leaves the ground its latest steps worked on, and it SHALL put no
+step before an easier one that could be given then. The same board SHALL always
+be given the same order.
+
+#### Scenario: Two lines of reasoning that do not meet
+
+- **WHEN** a plan holds two runs of steps, neither needing the other, on
+  different parts of the board
+- **THEN** it gives the whole of one run before the other
+
+#### Scenario: A step that needs another
+
+- **WHEN** a step cannot be made until another has been
+- **THEN** the plan gives the other first, though that leaves the ground at hand

@@ -1,2 +1,2 @@
-8x8 Easy #0: 17 steps, solved, f63b43d9d516ed65 [lineCount.allOpen:3 lineCount.countMet:2 lineCount.noSpareRoom:1 nextToTent:4 noTree:1 treeSingle:6]
-8x8 Normal #0: 22 steps, solved, 62c1d1c635ea71f8 [lineCount.allOpen:3 lineCount.countMet:3 lineNeighbors:2 nextToTent:6 noTree:1 treeSingle:7]
+8x8 Easy #0: 17 steps, solved, 37c3875f0c692a09 [lineCount.allOpen:3 lineCount.countMet:2 lineCount.noSpareRoom:1 nextToTent:4 noTree:1 treeSingle:6]
+8x8 Normal #0: 22 steps, solved, 00b4649c2872bff6 [lineCount.allOpen:3 lineCount.countMet:4 lineNeighbors:2 nextToTent:5 noTree:1 treeSingle:7]

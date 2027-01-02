@@ -757,9 +757,24 @@ is there. Exemplar: `src/games/filling/filling.description.yaml`.
 The engine holds every step to this, and a game has no say in it
 ([`serving.ts`](../src/engine/hint/serving.ts)). A firing is a step where it
 makes some of the answer, or is a note that a later such firing cannot be made
-without, which the engine proves by replaying the plan with the note left out.
-Where deduction has only notes left to give, the plan gives them all before the
-hint refuses.
+without, which the engine proves by making that firing again with the note left
+out. Where deduction has only notes left to give, the plan gives them all before
+the hint refuses.
+
+What is left is ordered as a whole
+([`arranging.ts`](../src/engine/hint/arranging.ts)): the order that least often
+leaves the ground the latest steps worked on, of those in which every step
+follows from the ones before it and none goes before an easier one. So a
+builder's walk runs twice, once to find the plan's firings and once `along` the
+order they are shown in, which is when a step's words are of the board the
+player has. Both the saving and the traps are in that:
+
+- **Ask a technique as seldom as you can.** A plan's cost is its asks. Trials
+  share one copy of the marks, and nothing a hint needs is worth a walk from the
+  start for each step.
+- **A technique offers more or less in another order**, as other steps have gone
+  before it. The order holds to the one the firings were found in unless leaving
+  it pays (`BREAKS_OFF`), and a firing not offered yet waits its turn.
 
 What is left to a description is not to state a technique that concludes what
 the board already says. **A fact that holds as soon as the marks are read is a
@@ -948,6 +963,8 @@ record. What the ladder gives is the walk and a certified rung list:
   the firing that continues from the plan's latest steps, rung order
   breaking ties, at no harder a tier than the ladder's own order would fire,
   so it finishes the work in front of the player before it starts elsewhere.
+  What that walk finds is then ordered as a whole (§ "Every step brings the
+  player closer").
   `ladder-continuity.test.ts` holds every game that walks so.
   Exemplar:
   [`engine/fill/turning/hint.ts`](../src/engine/fill/turning/hint.ts).

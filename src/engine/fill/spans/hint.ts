@@ -25,7 +25,7 @@ import { servedPlan, type WalkedFiring, type WalkedSteps } from "../../hint/serv
 import { statedSentence } from "../../hint/stated.ts";
 import type { CellMarks } from "../../solve/cell-marks.ts";
 import { TIERS } from "../../solve/ladder-runtime.ts";
-import { type Among, ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
+import { type Along, ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
 import { stepBudget } from "../../solve/step-budget.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import { applyDone } from "../clues-done.ts";
@@ -236,7 +236,7 @@ function spansWalk(
   module: SpansModule,
   board: FillBoard,
   cap: number,
-  { judging = null, among }: WalkAs,
+  { judging = null, along }: WalkAs,
 ) {
   const { marks, ok, entries } = marksOf(module, board);
   if (!ok) return null;
@@ -255,7 +255,7 @@ function spansWalk(
       writes: ({ facts }) =>
         spansTouched(facts, spans).flatMap((s) => [spans.list[s].a, spans.list[s].b]),
       ...(judging === null ? {} : { aim: judging.aim }),
-      ...(among === undefined ? {} : { among }),
+      ...(along === undefined ? {} : { along }),
     },
   );
   if (judging !== null)
@@ -277,7 +277,7 @@ function stepsAt(
   cap: number,
   as: WalkAs = {},
 ): WalkedSteps<Step, Taken> | "contradiction" | "clash" {
-  const { judging = null, among } = as;
+  const { judging = null, along } = as;
   const started = spansWalk(module, board, cap, as);
   if (started === null) return "clash";
   const { marks, spans, walk } = started;
@@ -286,7 +286,7 @@ function stepsAt(
   const goesOn = (): boolean =>
     judging !== null
       ? !judging.done(marks)
-      : among !== undefined ||
+      : along !== undefined ||
         ((steps.length < DEFAULT_PLAN || !walked.some((w) => w.is === "builds")) &&
           spanFinish(module, board, marks.cands) === null);
   while (goesOn()) {
@@ -312,7 +312,7 @@ function stepsAt(
 /** How a walk is taken: to judge a move, or along the firings a plan chose. */
 interface WalkAs {
   readonly judging?: Judging | null;
-  readonly among?: Among<Taken>;
+  readonly along?: Along<Taken>;
 }
 
 /** The plan from `board` at tier `cap`: the walk's steps that bring the player
@@ -324,16 +324,13 @@ function planAt(
 ): Step[] | "contradiction" | "clash" {
   let stopped: "contradiction" | "clash" | null = null;
   const spans = spansOf(module, board);
-  const islands = (taken: Taken): Set<number> =>
+  const islands = (facts: Taken["facts"]): Set<number> =>
     new Set(
-      spansTouched(taken.facts, spans).flatMap((s) => [
-        spans.list[s].a,
-        spans.list[s].b,
-      ]),
+      spansTouched(facts, spans).flatMap((s) => [spans.list[s].a, spans.list[s].b]),
     );
   const { steps } = servedPlan(
-    (among?: Among<Taken>): WalkedSteps<Step, Taken> => {
-      const got = stepsAt(module, board, cap, { among });
+    (along?: Along<Taken>): WalkedSteps<Step, Taken> => {
+      const got = stepsAt(module, board, cap, { along });
       if (typeof got !== "string") return got;
       stopped = got;
       return { steps: [], taken: [] };
@@ -344,9 +341,11 @@ function planAt(
         marks.budget = stepBudget(NAME);
         return marks;
       },
-      near: (note, of) => {
-        const at = islands(of);
-        return [...islands(note)].some((c) => at.has(c));
+      rank: ({ entry }) => entry.tier,
+      // A fact about a line is about the islands at its ends.
+      reads: (firing) => {
+        const at = islands(firing.facts);
+        return (...fact) => [...islands(fact)].some((c) => at.has(c));
       },
     },
   );

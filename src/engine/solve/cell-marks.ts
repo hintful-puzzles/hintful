@@ -461,21 +461,9 @@ export class CellMarks implements Marks {
     return this.cands.slice();
   }
 
-  /**
-   * Marks that start as these do, on a grid of their own, as a search's
-   * branch does: each technique visits only what a fact reaches from here,
-   * since a binding that found nothing on these marks finds nothing on the
-   * copy. The techniques run on placing and striking are the caller's to
-   * set, as on any new marks. Marks that relate edges are not forked: no
-   * game that relates them forks yet, and a copy of the relation is not
-   * built until one does.
-   */
-  fork(): CellMarks {
-    if (this.relation !== null)
-      throw new Error("marks that relate edges are not forked");
-    // A subclass's own state is not among what these copy.
-    if (this.constructor !== CellMarks) throw new Error("only plain marks are forked");
-    const m = new CellMarks(
+  /** Marks of this kind on a copy of the grid, for a fork to fill. */
+  protected blank(): CellMarks {
+    return new CellMarks(
       this.sp,
       this.domain,
       this.grid.slice(),
@@ -483,9 +471,21 @@ export class CellMarks implements Marks {
       this.onEdges ? "edge" : "cell",
       this.markOn,
     );
+  }
+
+  /**
+   * Marks that start as these do, on a grid of their own, as a search's
+   * branch does: each technique visits only what a fact reaches from here,
+   * since a binding that found nothing on these marks finds nothing on the
+   * copy. The techniques run on placing and striking are the caller's to
+   * set, as on any new marks.
+   */
+  fork(): CellMarks {
+    const m = this.blank();
     m.cands.set(this.cands);
     m.edgeCands.set(this.edgeCands);
     m.marked.set(this.marked);
+    m.relation = this.relation?.fork() ?? null;
     m.placed = this.placed;
     m.epoch = this.epoch;
     const copies = forkKept(this, m.kept);
@@ -548,6 +548,13 @@ export class WideCellMarks extends CellMarks {
     this.words = (most >> 5) + 1;
     this.wide = new Int32Array(sp.cells.length * this.words);
     this.inDomain = inDomain;
+  }
+
+  protected override blank(): WideCellMarks {
+    const grid = Int16Array.from(this.grid);
+    const m = new WideCellMarks(this.sp, this.most, grid, this.inDomain);
+    m.wide.set(this.wide);
+    return m;
   }
 
   override cand(): number {

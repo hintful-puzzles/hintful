@@ -4483,16 +4483,39 @@ export const MODULES = [
     module: "src/engine/hint/serving.ts",
     cases: [
       {
-        within: "neededFor",
+        within: "Needs",
         why: "a plan shows the notes its answer could be reached without",
-        find: "if (alone !== null) return alone;",
-        replace: "return without(new Set());",
+        find: "leaveOut(tried);",
+        replace: "",
       },
       {
-        within: "serving",
+        within: "planned",
         why: "a plan shows every firing of its walk",
-        find: "return replay.accepted.map(({ walked }) => walked.firing);",
+        find: "return ordered(steps, readers, follows).map((i) => shown[i].firing);",
         replace: "return walk.map((w) => w.firing);",
+      },
+    ],
+  },
+  {
+    module: "src/engine/hint/arranging.ts",
+    cases: [
+      {
+        within: "arranged",
+        why: "a plan keeps the order its steps were found in",
+        find: "if (best === null || given.cost <= best.cost) best = given;",
+        replace: "best = given;",
+      },
+      {
+        within: "Steps",
+        why: "a step is put before one it needs",
+        find: "!within(this.needs[i], done)",
+        replace: "false",
+      },
+      {
+        within: "Steps",
+        why: "a harder step is put before an easier one",
+        find: "rank > lowest ||",
+        replace: "false ||",
       },
     ],
   },

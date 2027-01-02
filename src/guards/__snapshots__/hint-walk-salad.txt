@@ -1,3 +1,3 @@
-Letters: 4x4 Easy, 3 symbols #0: 37 steps, solved, cf75b10c7111365c [borderFar:5 borderNear:5 dup:10 emptyLine:4 hiddenSingle:10 populate:1 single:2]
-Letters: 5x5 Normal, 3 symbols #0: 56 steps, solved, 94e271ffb8fae181 [borderFar:8 borderNear:8 dup:12 emptyLine:7 emptySquare:3 hiddenSingle:13 populate:1 set:2 single:2]
-Numbers: 5x5 Easy, 3 symbols #0: 33 steps, solved, 24477ff8c9dbf0b4 [ball:3 clean:1 dup:9 emptyLine:8 hiddenSingle:7 populate:1 single:4]
+Letters: 4x4 Easy, 3 symbols #0: 37 steps, solved, 6496472485db8b94 [borderFar:5 borderNear:5 dup:10 emptyLine:4 hiddenSingle:10 populate:1 single:2]
+Letters: 5x5 Normal, 3 symbols #0: 57 steps, solved, 59c89b7d4fc99b63 [borderFar:8 borderNear:8 dup:13 emptyLine:7 emptySquare:3 hiddenSingle:10 populate:1 set:2 single:5]
+Numbers: 5x5 Easy, 3 symbols #0: 33 steps, solved, d51d53415110bd43 [ball:3 clean:1 dup:9 emptyLine:8 hiddenSingle:7 populate:1 single:4]

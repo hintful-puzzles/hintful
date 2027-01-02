@@ -1,2 +1,2 @@
-5x5 Easy #0: 15 steps, solved, aaa73d3d87648619 [clue:14 loop:1]
+5x5 Easy #0: 15 steps, solved, f6bc642f9598ddad [clue:14 loop:1]
 5x5 Normal #0: 15 steps, solved, 5871fd87b1487d31 [clue:12 deadEnd:1 loop:2]

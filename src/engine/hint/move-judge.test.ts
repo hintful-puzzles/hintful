@@ -263,6 +263,11 @@ describe("judgeMove, where a chain began", () => {
         if (audits.length === 0) continue;
         const [audit] = audits;
         expect(audit.whole, `${candidateReading}: ${step.explanation}`).toBeNull();
+        // The firing that made the move may need none before it after all.
+        if (audit.alone) {
+          expect(text.startsWith(DIRECT), text).toBe(true);
+          continue;
+        }
         const said = namedBy(audit);
         expect(text).toBe(
           said === null

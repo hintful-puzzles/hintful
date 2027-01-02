@@ -1,4 +1,4 @@
-6x6 Easy #0: 26 steps, solved, 29b63d043b64008a [lastGap:10 threes:16]
-6x6 Normal #0: 22 steps, solved, 8e6627bd94170af9 [lastGap:5 quota:3 threes:14]
-8x8 Tricky #0: 45 steps, solved, 7bc7e22317c0adef [lastGap:11 lastOne:9 quota:1 threes:24]
+6x6 Easy #0: 26 steps, solved, 150e1210e88d0232 [lastGap:10 threes:16]
+6x6 Normal #0: 22 steps, solved, a15c7c692e41c069 [lastGap:5 quota:3 threes:14]
+8x8 Tricky #0: 45 steps, solved, 48eab26092bcd270 [lastGap:11 lastOne:7 quota:1 threes:26]
 8x8 Normal, unique #0: 50 steps, solved, 90708e6d17147315 [lastGap:10 quota:3 threes:34 unique:3]

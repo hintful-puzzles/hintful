@@ -114,6 +114,31 @@ function struck(
   }
 }
 
+/** Every note any square holds along a plan's `states`. A square's first notes
+ * strike those they leave out: where a blank square stands for all its values,
+ * that is the only way a strike in one is written. */
+function notesAlong(states: readonly Record<string, unknown>[]): number {
+  let every = 0;
+  for (const { pencil } of states)
+    for (const bits of Array.from((pencil ?? []) as ArrayLike<number>)) every |= bits;
+  return every;
+}
+
+/** What differs between two states, square by square. */
+function changes(
+  state: Record<string, unknown>,
+  next: Record<string, unknown>,
+  n: number,
+): { key: string; i: number; was: number; now: number }[] {
+  const after = new Map(typedArrays(next, n));
+  return typedArrays(state, n).flatMap(([key, a]) => {
+    const b = after.get(key) ?? a;
+    return [...Array(n).keys()]
+      .filter((i) => a[i] !== b[i])
+      .map((i) => ({ key, i, was: a[i], now: b[i] }));
+  });
+}
+
 function firingsOf(
   game: AnyGame,
   state0: Record<string, unknown>,
@@ -137,32 +162,29 @@ function firingsOf(
   // through the values a strike's `marks` name at the bits it clears.
   const valueOfBit = new Map<number, number>();
   const firings: Firing[] = [];
-  let state = state0;
-  for (const s of steps) {
+  const states = [state0];
+  for (const s of steps)
+    states.push(
+      game.executeMove(states[states.length - 1], s.move) as Record<string, unknown>,
+    );
+  const every = notesAlong(states);
+  for (const [k, s] of steps.entries()) {
+    const state = states[k];
     const hl = (s.highlights ?? {}) as Highlights;
     const f = firingOf(firings, s, hl, cell);
     const first = f.wCells.size === 0;
-    const next = game.executeMove(state, s.move) as Record<string, unknown>;
-    const after = new Map(typedArrays(next, n));
-    for (const [key, a] of typedArrays(state, n)) {
-      const b = after.get(key);
-      if (!b) continue;
-      for (let i = 0; i < n; i++) {
-        if (a[i] === b[i]) continue;
-        f.wCells.add(i);
-        if (key === "pencil") {
-          const named = (hl.marks ?? []).filter((m) => cell(m) === i);
-          struck(f, i, a[i] ^ b[i], named, valueOfBit);
-        } else {
-          f.wPairs.add(`${i}:*`);
-          if (key === "values" && b[i] > 0) {
-            f.digits.add(b[i]);
-            if (first && f.placed === null) f.placed = b[i];
-          }
-        }
+    for (const { key, i, was, now } of changes(state, states[k + 1], n)) {
+      f.wCells.add(i);
+      if (key === "pencil") {
+        const named = (hl.marks ?? []).filter((m) => cell(m) === i);
+        struck(f, i, was === 0 ? every : was ^ now, named, valueOfBit);
+        continue;
       }
+      f.wPairs.add(`${i}:*`);
+      if (key !== "values" || now <= 0) continue;
+      f.digits.add(now);
+      if (first && f.placed === null) f.placed = now;
     }
-    state = next;
   }
   // A bit no strike named keeps its index, which is its value in the `1 << n`
   // encoding.

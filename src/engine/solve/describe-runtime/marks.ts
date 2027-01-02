@@ -233,15 +233,24 @@ export function inverseOf(
  * to one walks only them.
  */
 export class EdgeRelation {
-  private readonly root: Int32Array;
+  private root: Int32Array;
   /** Whether each edge is opposite its parent. */
-  private readonly flip: Uint8Array;
-  private readonly members: number[][];
+  private flip: Uint8Array;
+  private members: number[][];
 
   constructor(n: number) {
     this.root = Int32Array.from({ length: n }, (_, e) => e);
     this.flip = new Uint8Array(n);
     this.members = Array.from({ length: n }, (_, e) => [e]);
+  }
+
+  /** A relation that starts as this one is. */
+  fork(): EdgeRelation {
+    const to = new EdgeRelation(0);
+    to.root = this.root.slice();
+    to.flip = this.flip.slice();
+    to.members = this.members.map((of) => of.slice());
+    return to;
   }
 
   /** The root of `e`'s class, with whether `e` is opposite it in the low

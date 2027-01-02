@@ -152,9 +152,13 @@ function seen(
   return out;
 }
 
-/** The game IDs of boards of `b`, one a ruleset its menu
- * offers, as a key may be read under a variation alone; none where its deal, a
- * sampler's test alone, makes none. */
+/** How many boards a ruleset is dealt at most: a key that orders a hint's steps
+ * tells on few (Tents' `askBefore`, one in nine). */
+const DEALS = 24;
+
+/** The game IDs of boards of `b`, one a ruleset its menu offers, as a key may be
+ * read under a variation alone, and then others of each; none where its deal,
+ * a sampler's test alone, makes none. */
 const dealt = new Map<string, string | null>();
 function* idsOf({ id, module }: Board): Generator<string> {
   const game = fillGame(id, module);
@@ -169,18 +173,23 @@ function* idsOf({ id, module }: Board): Generator<string> {
     const ruleset = p.replace(/\d+/g, "");
     if (!rulesets.has(ruleset)) rulesets.set(ruleset, p);
   }
-  for (const p of rulesets.values()) {
-    const at = `${id} ${p}`;
-    if (!dealt.has(at)) dealt.set(at, dealOf(game, p));
-    const made = dealt.get(at) ?? null;
-    if (made !== null) yield made;
-  }
+  for (let n = 0; n < DEALS; n++)
+    for (const p of rulesets.values()) {
+      const at = `${id} ${p} ${n}`;
+      if (!dealt.has(at)) dealt.set(at, dealOf(game, p, n));
+      const made = dealt.get(at) ?? null;
+      if (made !== null) yield made;
+    }
 }
 
-function dealOf(game: ReturnType<typeof fillGame>, preset: string): string | null {
+function dealOf(
+  game: ReturnType<typeof fillGame>,
+  preset: string,
+  n: number,
+): string | null {
   try {
     const p = game.decodeParams(preset);
-    return `${game.encodeParams(p, true)}:${game.newDesc(p, randomNew("mode-keys")).desc}`;
+    return `${game.encodeParams(p, true)}:${game.newDesc(p, randomNew(`mode-keys${n || ""}`)).desc}`;
   } catch {
     return null;
   }

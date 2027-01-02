@@ -1,3 +1,3 @@
-6x6 Easy #0: 18 steps, solved, 837ea527ba9fb859 [between:1 domino:6 exactRegion:8 partner:3]
-6x6 Normal #0: 20 steps, solved, 1896f60097888812 [domino:7 exactRegion:7 neededRegion:2 partner:4]
+6x6 Easy #0: 18 steps, solved, 919bf18f8a772459 [between:1 domino:6 exactRegion:8 partner:3]
+6x6 Normal #0: 20 steps, solved, 30437ce421e4040a [domino:7 exactRegion:7 neededRegion:2 partner:4]
 6x6 Tricky #0: 21 steps, solved, b8a3e29e4833ddc4 [between:1 claimed:1 crowded:1 domino:5 exactRegion:7 neededRegion:1 partner:5]

@@ -1,2 +1,2 @@
-5x5 Easy #0: 31 steps, solved, d27ccdd0d1fff16a [dup:6 sets:17 single:8]
+5x5 Easy #0: 30 steps, solved, 45a13deafbf6f32c [dup:6 sets:16 single:8]
 5x5 Normal #0: 29 steps, solved, 223516483ec35dbe [dup:5 every:5 sets:11 single:8]

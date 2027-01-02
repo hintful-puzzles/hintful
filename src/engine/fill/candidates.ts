@@ -348,6 +348,7 @@ function ownLegs(
     return [
       {
         places: all,
+        evidence: o.evidence,
         reason: {
           kind: o.kind,
           say: (later) => statedSentence(clauses, { ...context, later }),
@@ -362,6 +363,14 @@ function ownLegs(
 /** Firing `f` of technique `id` on `board`: the rung its steps are named by,
  * the cells its `reads` mark, and `wordsOf`, the clauses fact `k` is worded
  * by and what they are rendered against with the leg's cells `ring`. */
+function unitAt(module: CandidateFillModule, sp: GridSpace, els: readonly Point[]) {
+  return unitName(
+    sp,
+    module.boxes?.name ?? "area",
+    els.map((p) => p.y * sp.w + p.x),
+  );
+}
+
 function ownFiring(
   module: CandidateFillModule,
   id: string,
@@ -395,12 +404,7 @@ function ownFiring(
         noun: vocab.cell,
         valueNoun: vocab.noun,
         ...(vocab.be === undefined ? {} : { be: vocab.be }),
-        unit: (els: readonly Point[]) =>
-          unitName(
-            sp,
-            module.boxes?.name ?? "area",
-            els.map((p) => p.y * w + p.x),
-          ),
+        unit: (els: readonly Point[]) => unitAt(module, sp, els),
       },
     };
   };
@@ -413,6 +417,7 @@ function ownFiring(
     split: module.techniques[id],
     at,
     reads: marks["reads"] as readonly Point[] | undefined,
+    evidence: Object.values(marks).flat(),
     wordsOf,
   };
 }
@@ -462,7 +467,7 @@ function ownMarks(
 
 /** A leg for each cell the firing places, worded by its fact. */
 function placingLegs(o: OwnFiring) {
-  const { f, kind, reads } = o;
+  const { f, kind, reads, evidence } = o;
   const placed = new Set<number>();
   const legs: Extract<Firing[number], { place: Mark }>[] = [];
   for (let k = 0; k < f.facts.length; k += 3) {
@@ -478,6 +483,7 @@ function placingLegs(o: OwnFiring) {
     const { clauses, context } = o.wordsOf(k / 3, [place]);
     legs.push({
       place,
+      evidence,
       reason: {
         kind,
         say: (later) => statedSentence(clauses, { ...context, later }),
@@ -490,7 +496,7 @@ function placingLegs(o: OwnFiring) {
 
 /** The legs of a firing that strikes, each worded by its look. */
 function strikeLegs(o: OwnFiring, written: ArrayLike<number>): Firing {
-  const { kind, reads, split, w } = o;
+  const { kind, reads, evidence, split, w } = o;
   const strikes = strikesOf(o.f, w);
   const legs =
     split?.byValue === true
@@ -500,13 +506,25 @@ function strikeLegs(o: OwnFiring, written: ArrayLike<number>): Firing {
         : byWrittenCell(strikes, written, w);
   return legs.map((strike) => {
     const { clauses, context } = o.wordsOf(strikes.indexOf(strike[0]), strike);
-    const { look } = statedParts(clauses, { ...context, struck: valuesOf(strike) });
-    if (look === undefined) throw new Error(`${kind} states no look to strike by`);
+    // Worded only where it is read: a rung offers many firings for each the
+    // walk takes.
+    let said: Narration | null = null;
     return {
       strike,
+      evidence,
       reason: {
         kind,
-        premise: look,
+        get premise(): Narration {
+          if (said !== null) return said;
+          const { look } = statedParts(clauses, {
+            ...context,
+            struck: valuesOf(strike),
+          });
+          if (look === undefined)
+            throw new Error(`${kind} states no look to strike by`);
+          said = look;
+          return said;
+        },
         ...(reads === undefined ? {} : { reads }),
       },
     };

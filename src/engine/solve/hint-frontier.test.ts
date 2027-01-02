@@ -166,16 +166,16 @@ const PLAN_IMPORTERS: readonly string[] = gamesImporting(
  * On this corpus (every leaf preset, two seeds, more where the plans jump
  * too seldom to judge) the frontier's share sits
  * below the bound and plain solver scan order's sits well above it. The
- * residual is firings the frontier is deliberately not offered —
- * strikes whose premise holds a mark the board has yet to show, and singles it
- * has not recorded — and the gaps left where a plan drops a note that serves
- * nothing (`hint/serving.ts`).
+ * residual is steps the plan's order puts off: one that reads what the last
+ * wrote may follow from another still to come, and the order is chosen for the
+ * fewest jumps over the whole plan (`hint/arranging.ts`), which a jump past a
+ * continuing step now may save two of later.
  * So the bound separates the two with room on both sides, and a game that
  * stops building its candidate lists, or a comparator that stops preferring
  * continuity, fails it. Never assert on the jumps alone: some are forced, and a
  * guard that fails on a forced jump gets switched off rather than fixed.
  */
-const MAX_AVOIDABLE = 0.15;
+const MAX_AVOIDABLE = 0.1;
 
 /** The jumps below which a share is too few to judge, and the boards a
  * preset dealt at most to reach them. */
@@ -198,11 +198,7 @@ const readingsOf = (id: string): readonly (CandidateReading | null)[] =>
  * allows, each with why and the change that owns it. The walk asserts each is
  * still over, so fixing one fails here until its entry goes.
  */
-const OVER_BOUND: Record<string, string> = {
-  "kakuro/populate":
-    "a run's notes serve squares of the runs that cross it, so the plan that " +
-    "drops the notes serving none has more gaps: 0.19, and 0.30 in scan order",
-};
+const OVER_BOUND: Record<string, string> = {};
 
 /**
  * The games that choose through a `HintFrontier` of their own rather than
@@ -291,6 +287,45 @@ if (FIRST_SHARE)
         jumps: 0,
         avoidable: 0,
       });
+    });
+
+    /**
+     * A 3×1 board whose blank squares stand for all their values. The plan
+     * strikes the 2 from a square by writing its other notes, then places the 2
+     * it leaves one square for: that follows from the strike, though no 2 was
+     * ever on the board to go.
+     */
+    it("reads a strike written as the notes it leaves", () => {
+      type S = { values: Uint8Array; pencil: Int32Array };
+      const at = (x: number) => ({ x, y: 0 });
+      const game = {
+        hint: {
+          plan: () => ({
+            ok: true,
+            steps: [
+              { move: [1, 0b1000], highlights: { area: [at(1)], targets: [at(1)] } },
+              { move: [2, 0b1100], highlights: { area: [at(2)], targets: [at(2)] } },
+              { move: [0, 2], highlights: { area: [at(0), at(1)], targets: [at(0)] } },
+            ],
+          }),
+        },
+        executeMove: (s: S, [i, to]: [number, number]): S => {
+          const next = { values: s.values.slice(), pencil: s.pencil.slice() };
+          if (i === 0) next.values[0] = to;
+          else next.pencil[i] = to;
+          return next;
+        },
+      };
+      const state: S = { values: new Uint8Array(3), pencil: new Int32Array(3) };
+      // The second strike reads nothing of the first; the placement reads the
+      // first, and could have come straight after it.
+      expect(
+        planContinuity(
+          game as unknown as Parameters<typeof planContinuity>[0],
+          state,
+          3,
+        ),
+      ).toEqual({ positions: 2, jumps: 2, avoidable: 1 });
     });
   });
 

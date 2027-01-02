@@ -304,11 +304,9 @@ could take now, and the frontier chooses. Its duties:
 - **A rung that reads the notes waits for `RungContext.populated`**, which is
   the setup finished, clean included ("A rung sees the setup as finished only
   after the clean"). A rung that needs no notes fires in the opening.
-- **A harder tier's rung fires only on `nothingEarlier`.** The frontier takes
-  any rung's firing that continues the last step, so a harder technique would
-  be taken over an easier one elsewhere and taught on a board the easier
-  rungs certify. `techniqueRung` takes both gates for a compiled technique,
-  from its place in the ladder; a rung of your own has to say so.
+- **A rung is asked only once those before it have nothing that continues.**
+  The walk holds the ladder's order itself, so a rung offers all it has and
+  says nothing of the others.
 - **A hidden single of the game's own skips a cell whose notes are down to
   that value.** The walk calls it naked, and the frontier would otherwise
   prefer the hidden one for its larger evidence.
@@ -384,13 +382,13 @@ check vouches for them".
   step finds is the solver's technique by construction, and the soundness
   check is what holds it, not a test comparing two copies. The rung waits
   for the setup, and any technique but the ladder's first waits for every
-  earlier rung to come up empty, as the solver reaches it only then: the
-  gate is read off the ladder's order, so the game writes none. The tier is
-  not enough: Abcd's `runs` is as easy as its single, and ungated it
+  earlier rung to have nothing that continues the work in hand, as the solver
+  reaches it only then: the gate is read off the ladder's order, so the game
+  writes none. The tier is not enough: Abcd's `runs` is as easy as its single, and ungated it
   crowds the singles out.
 - **A waiting technique continues the work in hand**: whatever its tier, it
   still offers a firing that reads a cell the latest steps wrote
-  (`RungContext.continues`, the frontier's own test), beside the singles.
+  (the frontier's own test), beside the singles.
   Waiting outright, a plan leaves the work for a single elsewhere and comes
   back; `hint-frontier.test.ts` measures it. A continuing single is still
   taken first, so all a continuing firing displaces is a single elsewhere:

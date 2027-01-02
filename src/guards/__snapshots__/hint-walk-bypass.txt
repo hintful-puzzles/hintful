@@ -1,3 +1,3 @@
-6x6 Easy #0: 30 steps, solved, 9d219adfb4b49f57 [arrowFull:2 arrowMet:3 besideShaded:2 bothWays:20 closeLoop:2 oneWayIn:1]
-6x6 Normal #0: 34 steps, solved, 7cc43c5ec531fe3c [arrowFull:1 arrowMet:1 besideShaded:2 bothWays:20 closeLoop:3 noWayOut:5 oneWayIn:2]
-8x8 Tricky #0: 54 steps, solved, 3441d270a7247fa4 [arrowFull:2 arrowMet:4 besideShaded:3 bothWays:34 closeLoop:2 noWayOut:6 oneWayIn:2 onlyTwoSquares:1]
+6x6 Easy #0: 30 steps, solved, 07783ca7c2b6b93f [arrowFull:2 arrowMet:3 besideShaded:2 bothWays:20 closeLoop:2 oneWayIn:1]
+6x6 Normal #0: 35 steps, solved, 53586d804f0e5cb8 [arrowFull:1 arrowMet:1 besideShaded:2 bothWays:20 closeLoop:3 noWayOut:6 oneWayIn:2]
+8x8 Tricky #0: 54 steps, solved, 8af3be119ff305a3 [arrowFull:2 arrowMet:4 besideShaded:4 bothWays:34 closeLoop:2 noWayOut:5 oneWayIn:2 onlyTwoSquares:1]

@@ -26,7 +26,7 @@ import {
 import type { FactGraph } from "../../solve/fact-graph.ts";
 import { type LadderEntry, TIERS } from "../../solve/ladder-runtime.ts";
 import {
-  type Among,
+  type Along,
   cellsOfFacts,
   ladderWalk,
   type Taken,
@@ -267,6 +267,8 @@ export interface TilingWalk {
    * is solved, or the marks are found inconsistent. */
   next(): TilingFiring | null;
   contradiction(): boolean;
+  /** Whether the lines drawn answer the board. */
+  answered(): boolean;
   /** Every firing taken, for `servedPlan`: a line is some of the answer,
    * and a cross, a corner or a pair a note beside it. */
   readonly taken: readonly WalkedFiring<Taken>[];
@@ -305,13 +307,23 @@ function setSince(
   return { set, lines };
 }
 
+function contextOf(
+  board: FillBoard,
+  given: Pick<TilingCx, "sp" | "m" | "isLine" | "roles">,
+): TilingCx {
+  return {
+    ...{ ...given, relations: notedRelations(board) },
+    ...{ notes: new Map(), chains: new Map(), witnesses: new Map() },
+  };
+}
+
 /** The ladder walked from `board`, aimed at a judged move's facts with
  * `judging`, or `among` the firings a plan shows. The player's own
  * notes are roots: no fact, and nothing to place. */
 export function tilingWalk(
   module: WalkedModule,
   board: FillBoard,
-  { judging, among }: { judging?: Judging; among?: Among<Taken> } = {},
+  { judging, along }: { judging?: Judging; along?: Along<Taken> } = {},
 ): TilingWalk {
   const reasoning = module.play?.tiling?.reasoning ?? {};
   const roles = rolesOf(reasoning);
@@ -327,10 +339,7 @@ export function tilingWalk(
   const { entries, ok } = marksOf(module, board);
   const m = fresh();
   const sp = spaceOf(module, board);
-  const cx: TilingCx = {
-    ...{ sp, m, isLine, roles, relations: notedRelations(board) },
-    ...{ notes: new Map(), chains: new Map(), witnesses: new Map() },
-  };
+  const cx = contextOf(board, { sp, m, isLine, roles });
 
   const walk = ladderWalk(
     m,
@@ -340,7 +349,7 @@ export function tilingWalk(
     {
       citing: (got) => citing(cx, got),
       ...(judging ? { aim: judging.aim } : {}),
-      ...(among ? { among } : {}),
+      ...(along ? { along } : {}),
     },
   );
   const taken: WalkedFiring<Taken>[] = [];
@@ -383,12 +392,14 @@ export function tilingWalk(
     space: sp,
     next,
     contradiction: () => contradiction,
+    answered: solved,
     taken,
     replaying: {
       fresh,
-      near: (note, of) => {
-        const at = new Set(reads(cx, of));
-        return cellsOfFacts(m, note.facts).some((c) => at.has(c));
+      rank: ({ entry }) => entry.tier,
+      reads: (firing) => {
+        const at = new Set(reads(cx, firing));
+        return (...fact) => cellsOfFacts(m, fact).some((c) => at.has(c));
       },
     },
   };

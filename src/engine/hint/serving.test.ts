@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { CellMarks } from "../solve/cell-marks.ts";
 import { describedSpace, PLACE, STRIKE } from "../solve/describe-runtime.ts";
 import type { Firing } from "../solve/ladder-runtime.ts";
-import { type Among, firingMaking } from "../solve/ladder-walk.ts";
+import { type Along, firingMaking } from "../solve/ladder-walk.ts";
 import { type Replayable, servedPlan, type WalkedFiring } from "./serving.ts";
 
 type Fact = readonly [kind: number, at: number, value: number];
@@ -38,19 +38,19 @@ const fresh = (): CellMarks => {
 };
 
 /** The techniques of the plan `ladder` gives: walked in its order, each once
- * the marks offer it. `near` ties nothing unless stated. */
+ * the marks offer it. `reads` ties nothing unless stated. */
 const planOf = (
   ladder: readonly WalkedFiring<Replayable>[],
-  near: (a: Replayable, b: Replayable) => boolean = () => false,
+  reads: (of: Replayable) => (kind: number, at: number) => boolean = () => () => false,
 ): { ids: string[]; walks: number } => {
   let walks = 0;
   const { taken } = servedPlan(
-    (among?: Among<Replayable>) => {
+    (along?: Along<Replayable>) => {
       walks++;
       const m = fresh();
       const out: WalkedFiring<Replayable>[] = [];
-      for (const w of ladder) {
-        if (among !== undefined && !among.firings.includes(w.firing)) continue;
+      const found = (f: Replayable) => ladder.filter((w) => w.firing === f);
+      for (const w of along?.flatMap(found) ?? ladder) {
         const made = firingMaking(m, w.firing);
         if (made === null || made === "held") continue;
         m.applyFacts(made.facts, (i) => made.reasons[i / 3]);
@@ -58,7 +58,7 @@ const planOf = (
       }
       return { taken: out };
     },
-    { fresh, near },
+    { fresh, reads, rank: () => 0 },
   );
   return { ids: taken.map((w) => w.firing.entry.id), walks };
 };
@@ -84,9 +84,9 @@ describe("the firings a plan keeps", () => {
     ]);
   });
 
-  it("finds what a firing needs by replay, whatever is said to be near it", () => {
+  it("finds what a firing needs by replay, whatever it is said to read", () => {
     const rests = builds(firing("rests", [[PLACE, 5, 1]], struck(2)));
-    const wrong = (a: Replayable) => a.entry.id === "noteA";
+    const wrong = () => (_: number, at: number) => at === 0;
     expect(planOf([noteA, noteB, noteC, rests], wrong).ids).toEqual([
       "noteB",
       "noteC",

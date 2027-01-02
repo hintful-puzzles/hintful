@@ -2,7 +2,7 @@
 
 Every shared helper under [`src/engine/`](../src/engine/): when a game
 reaches for it, what a game calls from it, a game to read, and the trap if
-there is one. An entry is short: the module's header is its documentation.
+there is one. An entry is short: the module's header documents it.
 An exemplar is in `src/games/` unless it says otherwise. The rules are
 the `engine-helpers` spec and the engine specs an entry names.
 
@@ -160,7 +160,7 @@ boards and compiler are built from.
 | – `hint-frontier.ts` — which available firing a plan takes next |
 | `hint/` — the planners, judges and sentences of a hint |
 | – `hint-plan.ts` — the plan-accumulation loop |
-| – `serving.ts` — which firings a plan shows |
+| – `serving.ts`, `arranging.ts` — a plan's firings |
 | – `move-judge.ts` — whether the player's last move followed from the board |
 | – `apart-by-position.ts` — two things of one name, told apart |
 | – `rival-judging.ts` — what a searched move's rivals let it say |
@@ -1825,11 +1825,12 @@ sentences stay the game's. It takes a `planCap`, which bounds what the
 player is shown, and a `StepBudget`, which bounds non-termination.
 Exemplar: `engine/fill/sequence/hint.ts`.
 
-### `serving.ts` — which firings a plan shows
+### `serving.ts`, `arranging.ts` — a plan's firings
 
 Every builder that walks a ladder hands its walk to `servedPlan`, which keeps
 the firings that build the answer and the notes they cannot be made without,
-by replaying them, and walks again among those. A builder says only how to
+by replaying them, has `arranged` order them as a whole, and walks again along
+that order. A builder says only how to
 replay (`Replaying`) and what each firing is (`builds`, `note` or `unshown`).
 Nothing a description states turns it off
 ([`hints.md`](./hints.md) § "Every step brings the player closer").

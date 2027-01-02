@@ -44,7 +44,7 @@ import type { CellMarks } from "../../solve/cell-marks.ts";
 import { MARK, PLACE, STRIKE_EDGE } from "../../solve/describe-runtime.ts";
 import { type Caps, type LadderEntry, TIERS } from "../../solve/ladder-runtime.ts";
 import {
-  type Among,
+  type Along,
   cellsOfFacts,
   ladderWalk,
   type Taken,
@@ -415,7 +415,7 @@ function ladderWalkOf(
   spec: Pick<FiringHintSpec, "walk" | "caps">,
   state: FillBoard,
   cap: number,
-  { judging, among }: { judging: Judging | null; among?: Among<Taken> },
+  { judging, along }: { judging: Judging | null; along?: Along<Taken> },
 ) {
   const walked = spec.walk(state, cap);
   if (walked === null) return null;
@@ -426,7 +426,7 @@ function ladderWalkOf(
   const walk = ladderWalk(m, entries, caps, read, {
     ...(writes === undefined ? {} : { writes }),
     ...(judging ? { aim: judging.aim } : {}),
-    ...(among === undefined ? {} : { among }),
+    ...(along === undefined ? {} : { along }),
   });
   if (judging)
     judging.traced = walk.trace(() => {
@@ -707,15 +707,15 @@ function goesOn(
   {
     taken,
     judging,
-    among,
+    along,
   }: {
     taken: readonly WalkedFiring<Taken>[];
     judging?: Judging;
-    among?: Among<Taken>;
+    along?: Along<Taken>;
   },
 ): boolean {
   if (judging) return !judging.done(m);
-  if (among !== undefined) return true;
+  if (along !== undefined) return true;
   const short = fired < DEFAULT_PLAN || !taken.some((t) => t.is === "builds");
   return short && !spec.done?.(state, m);
 }
@@ -740,10 +740,10 @@ function stepsAt(
   cx: FiringCx,
   state: FillBoard,
   cap: number,
-  { judging, among }: { judging?: Judging; among?: Among<Taken> } = {},
+  { judging, along }: { judging?: Judging; along?: Along<Taken> } = {},
 ): WalkedSteps<Step, Taken> {
   const { spec } = cx;
-  const started = ladderWalkOf(spec, state, cap, { judging: judging ?? null, among });
+  const started = ladderWalkOf(spec, state, cap, { judging: judging ?? null, along });
   if (started === null) return { steps: [], taken: [] };
   const { walked, walk, caps } = started;
   const { marks: m, settle } = walked;
@@ -753,7 +753,7 @@ function stepsAt(
   });
   const steps: Step[] = [];
   const taken: WalkedFiring<Taken>[] = [];
-  const going = { taken, judging, among };
+  const going = { taken, judging, along };
   for (let fired = 0; goesOn(cx, { state, m, fired }, going); ) {
     if (settle?.(m) === false) break;
     // What the board shows may hold a fact before the next firing does.
@@ -805,19 +805,24 @@ function planAt(cx: FiringCx, state: FillBoard, cap: number): Step[] {
   const started = spec.walk(state, cap);
   if (started === null) return [];
   const { marks: m } = started;
-  return servedPlan((among?: Among<Taken>) => stepsAt(cx, state, cap, { among }), {
+  return servedPlan((along?: Along<Taken>) => stepsAt(cx, state, cap, { along }), {
     fresh,
     // As the walk does before each firing: a square proved safe is opened, and
     // the next firing reads what it shows.
-    between: (trial) => of(trial).settle?.(trial),
-    entryOn: (trial, { entry }) =>
-      need(
-        of(trial).entries.find(({ id }) => id === entry.id),
-        "the technique of a trial",
-      ),
-    near: (note, of) => {
-      const reads = new Set(premiseOf(m, of));
-      return cellsOfFacts(m, note.facts).some((c) => reads.has(c));
+    ...(started.settle === undefined
+      ? {}
+      : {
+          between: (trial: CellMarks) => void of(trial).settle?.(trial),
+          entryOn: (trial: CellMarks, { entry }: Taken) =>
+            need(
+              of(trial).entries.find(({ id }) => id === entry.id),
+              "the technique of a trial",
+            ),
+        }),
+    rank: ({ entry }) => entry.tier,
+    reads: (firing) => {
+      const reads = new Set(premiseOf(m, firing));
+      return (...fact) => cellsOfFacts(m, fact).some((c) => reads.has(c));
     },
   }).steps;
 }

@@ -1,3 +1,3 @@
-5x6 Easy #0: 37 steps, solved, 7f66ed5b6ee1c57b [dup:9 full:2 fullNeutral:6 oddGap:1 populate:1 roomNeutral:2 single:12 tile:4]
+5x6 Easy #0: 37 steps, solved, 9c59be939cd377e3 [dup:9 full:2 fullNeutral:6 oddGap:1 populate:1 roomNeutral:2 single:12 tile:4]
 5x6 Normal #0: 41 steps, solved, d91faaa265c6b3c6 [dup:13 full:2 fullNeutral:5 marked:1 oneNeutral:2 populate:1 room:1 roomNeutral:1 single:13 tile:2]
-5x6 Normal, strip clues #0: 38 steps, solved, 9b54551d3fadce83 [dup:14 everyTile:2 full:1 fullNeutral:1 marked:1 oddGap:1 onlyEnd:1 populate:1 room:3 single:10 tile:3]
+5x6 Normal, strip clues #0: 38 steps, solved, 7374ca0da5b43d13 [dup:14 everyTile:2 full:1 fullNeutral:1 marked:1 oddGap:1 onlyEnd:1 populate:1 room:3 single:10 tile:3]

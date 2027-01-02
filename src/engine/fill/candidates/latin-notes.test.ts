@@ -31,11 +31,9 @@ describe("a Latin ladder run on the notes", () => {
     },
   });
   const context = (shown: ArrayLike<number>): RungContext => ({
-    nothingEarlier: true,
     populated: true,
     shown,
     written: shown,
-    continues: () => false,
   });
 
   it("strikes what a library technique finds in the notes, for the reason it says", () => {

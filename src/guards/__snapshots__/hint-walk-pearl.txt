@@ -1,2 +1,2 @@
-6x6 Easy #0: 28 steps, solved, 55e31ed095874b0e [blackCannotRunOn:2 blackPearl:8 square:17 whiteTurnsOpposite:1]
-6x6 Normal #0: 28 steps, solved, 368dcb3bfc3c1ce5 [blackCannotRunOn:2 blackPearl:8 earlyLoop:1 square:16 whiteTurnsOpposite:1]
+6x6 Easy #0: 28 steps, solved, 16db3f0c1f365eb6 [blackCannotRunOn:3 blackPearl:8 square:16 whiteTurnsOpposite:1]
+6x6 Normal #0: 28 steps, solved, 2ab5afa7ad130d05 [blackCannotRunOn:2 blackPearl:8 earlyLoop:1 square:16 whiteTurnsOpposite:1]

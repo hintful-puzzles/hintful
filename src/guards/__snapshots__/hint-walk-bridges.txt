@@ -1,4 +1,4 @@
-7x7 Easy #0: 11 steps, solved, 8574fcd704a02fa3 [everyNeighbor:3 exactSpace:8]
-7x7 Normal #0: 11 steps, solved, bb8df52610c8c5b6 [everyNeighbor:2 exactSpace:8 needsThisWay:1]
+7x7 Easy #0: 11 steps, solved, a54e3cfef4714fc0 [everyNeighbor:3 exactSpace:8]
+7x7 Normal #0: 11 steps, solved, 583e89a2c856bb7e [everyNeighbor:2 exactSpace:8 needsThisWay:1]
 7x7 Tricky #0: 13 steps, solved, e59b28be2a9fbc9c [everyNeighbor:2 exactSpace:8 needsThisWay:1 tooMany.sealed:1 tooMany.starved:1]
-10x10 Normal, no loops #0: 19 steps, solved, 835d931e9d2784d8 [everyNeighbor:7 exactSpace:11 needsThisWay:1]
+10x10 Normal, no loops #0: 19 steps, solved, dbb9a404738b3f00 [everyNeighbor:7 exactSpace:11 needsThisWay:1]

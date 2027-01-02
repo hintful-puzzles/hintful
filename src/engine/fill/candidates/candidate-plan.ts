@@ -7,12 +7,13 @@
  * techniques on the notes ({@link techniqueRung}) — and the walk does the
  * rest: the naked and hidden singles, populate and the obvious clean, the
  * row/column cull after each placement, the journey flags, and each next
- * firing taken through a `HintFrontier`. See docs/hints-candidates.md
+ * firing, the plan ordered as a whole. See docs/hints-candidates.md
  * § "What every game does".
  *
  * **A firing is data.** A rung returns firings as lists of legs (a placement
- * or a strike), and the walk turns each leg into the step the player is shown. The frontier reads a firing's premise off
- * those same steps (`area ∪ hatch ∪ reads ∪ targets`), so what the plan
+ * or a strike), and the walk turns each leg into the step the player is shown.
+ * The plan's order reads a firing's premise off those same steps
+ * (`area ∪ hatch ∪ reads ∪ targets`), so what the plan
  * continues from can never differ from what the steps carry.
  */
 
@@ -29,7 +30,7 @@ import {
   type Firing as LadderFiring,
   techniqueFirings,
 } from "../../solve/ladder-runtime.ts";
-import type { Among } from "../../solve/ladder-walk.ts";
+import type { Along } from "../../solve/ladder-walk.ts";
 import type { Reason } from "../candidates.ts";
 import type { FillMove } from "../notes.ts";
 import type {
@@ -50,20 +51,21 @@ import type { SingleWhy, WholeRegion } from "./latin-hint.ts";
  * A `places` leg places several values as one step, one move making them all
  * (a number written whole along its run), and is worded as one placement:
  * its words are its first mark's. */
-export type Leg =
+export type Leg = (
   | { place: Mark; reason: Reason; reads?: readonly Point[] }
   | { places: readonly Mark[]; reason: Reason; reads?: readonly Point[] }
-  | { strike: readonly Mark[]; reason: Reason };
+  | { strike: readonly Mark[]; reason: Reason }
+) & {
+  /** What its words will mark as evidence, where that is known before they are
+   * made: the walk weighs many firings for each it words. */
+  evidence?: readonly Point[];
+};
 
 /** One firing: its legs in order, read and played as one journey. */
 export type Firing = readonly Leg[];
 
 /** What a rung is told each time it is asked. */
 export interface RungContext {
-  /** Every earlier rung came up empty this time: where a technique the solver
-   * reaches only once those before it are spent may fire
-   * ({@link techniqueRung}). */
-  nothingEarlier: boolean;
   /** Whether the notes have been set up: penciled in and cleaned under the
    * `populate` reading, cleaned under the `implicit` one. */
   populated: boolean;
@@ -74,9 +76,6 @@ export interface RungContext {
   /** Every blank cell's notes as written on the walk's board: 0 where none
    * are, whatever `shown` reads there. */
   written: ArrayLike<number>;
-  /** Whether a firing continues the plan's latest steps, as the frontier
-   * judges it: what a rung that waits its turn may still offer early. */
-  continues: (f: Firing) => boolean;
 }
 
 /** One rung of a plan's ladder: the firings of one kind it could take now. */
@@ -91,8 +90,7 @@ export interface NotesLadder {
   marks: () => CellMarks;
   /** The board's caps: a technique the solver would not run at them offers
    * nothing, so a board's hint teaches no technique past its tier (Keen's
-   * `cageEasy` runs only at Easy), however well it would continue the work in
-   * hand ({@link techniqueRung}). */
+   * `cageEasy` runs only at Easy; {@link techniqueRung}). */
   caps: Caps;
 }
 
@@ -102,22 +100,13 @@ export interface NotesLadder {
  * (docs/hints-candidates.md § "Deduce from the notes when the mistake check
  * vouches for them"), so a step is the solver's technique by construction.
  *
- * It reads the notes, so it waits for the setup (`populated`). Any technique
- * but the ladder's first waits for every earlier rung to come up empty, as
- * the solver reaches it only once those before it are spent: by tier alone,
- * Abcd's `runs`, as easy as its single, would crowd the singles out.
- *
- * While it waits it still offers a firing that continues the plan's latest
- * steps (`continues`), beside the singles, whatever its tier: the frontier
- * still takes a continuing single first, so all it gives up is a single
- * elsewhere. Waiting outright, a plan leaves the work in hand for a single
- * elsewhere and comes back: a seventh of Adjacent's jumps passed over a bar
- * step that continued, and an eighth of Towers' over a clue's strike, at
- * its singles' tier.
+ * It reads the notes, so it waits for the setup (`populated`), and the walk
+ * takes what it offers only where it continues the work in hand or every rung
+ * before it has come up empty, as the solver reaches it only then.
  * A technique past the board's `caps` offers nothing.
  *
  * A technique that `leads` places, and is the game's signature step, so it
- * waits for neither: it is offered from the note-free opening on, beside the
+ * does not wait for the setup: it is offered from the note-free opening on, beside the
  * singles, wherever the board supports it (docs/hints-candidates.md
  * § "Placements lead when the deductions are placements"; Group's
  * associativity and identity).
@@ -129,22 +118,15 @@ export function techniqueRung(
   { leads = false }: { leads?: boolean } = {},
 ): CandidateRung {
   const entries = on.ladder.entries;
-  const at = entries.findIndex((e) => e.id === id);
-  if (at < 0) throw new Error(`no technique ${id} in the ladder`);
-  if (!admits(entries[at], on.caps)) return () => [];
-  const last = at > 0 && !leads;
-  return ({ populated, nothingEarlier, shown, written, continues }) => {
+  const entry = entries.find((e) => e.id === id);
+  if (entry === undefined) throw new Error(`no technique ${id} in the ladder`);
+  if (!admits(entry, on.caps)) return () => [];
+  return ({ populated, shown, written }) => {
     if (!populated && !leads) return [];
-    const waits = last && !nothingEarlier;
     const m = on.marks();
     for (let i = 0; i < m.cands.length; i++)
       m.cands[i] = m.grid[i] ? 1 << m.grid[i] : shown[i];
-    const out: Firing[] = [];
-    for (const f of techniqueFirings(on.ladder, id, m)) {
-      const legged = legs(f, written);
-      if (!waits || continues(legged)) out.push(legged);
-    }
-    return out;
+    return techniqueFirings(on.ladder, id, m).map((f) => legs(f, written));
   };
 }
 
@@ -171,7 +153,7 @@ export function strikesOf(f: LadderFiring, w: number): Mark[] {
  * The cells whose candidates a step rests on beyond the ones it outlines are
  * its reason's `reads`: a cage deduction stripes its cage, since the sentence
  * names the cage, yet what it concludes depends on what every cell of it can
- * still be. The walk treats them as premise: the frontier continues from them,
+ * still be. The walk treats them as premise: the plan's order continues from them,
  * and under the implicit reading their notes go on the board first. They ride
  * on the step's highlights (`CandidateHighlights.reads`) as data; nothing
  * draws them. */
@@ -251,9 +233,10 @@ export interface CandidatePlan {
  * Walk a candidate plan: from the working board, take the note-free firings
  * while the notes are being set up, then every rung, until the board is
  * finished or nothing fires. The ladder is the singles, then the game's
- * rungs; which firing is taken is the `HintFrontier`'s choice, so a plan continues from its latest
- * steps where it can and otherwise follows the ladder. Of what it finds, the plan
- * is the placements and the strikes they rest on (`hint/serving.ts`).
+ * rungs; which firing is taken is the `HintFrontier`'s choice, so the walk
+ * keeps to its work where it can and otherwise follows the ladder. Of what the
+ * walk finds, the plan is the placements and the strikes they rest on, ordered
+ * together (`hint/serving.ts`).
  */
 export function runCandidatePlan(plan: CandidatePlan): void {
   if (plan.judging !== undefined) {
@@ -265,11 +248,11 @@ export function runCandidatePlan(plan: CandidatePlan): void {
   // from the same arrays, put back as they were.
   const began = { grid: grid.slice(), pencil: pencil.slice() };
   const on = new CandidateWalk(plan).replayed();
-  const served = servedPlan((among?: Among<CandidateTaken>) => {
+  const served = servedPlan((along?: Along<CandidateTaken>) => {
     steps.length = 0;
     grid.set(began.grid);
     pencil.set(began.pencil);
-    const { taken } = new CandidateWalk(plan, among).served();
+    const { taken } = new CandidateWalk(plan, along).served();
     return { taken, steps: steps.slice() };
   }, on);
   steps.splice(0, steps.length, ...served.steps);

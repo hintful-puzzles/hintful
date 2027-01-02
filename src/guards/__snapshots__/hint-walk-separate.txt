@@ -1,2 +1,2 @@
-4x4 Easy, 4 letters #0: 21 steps, solved, 9756c84e694fa518 [onlyWay:9 sharedLetter:9 walledApart:3]
+4x4 Easy, 4 letters #0: 21 steps, solved, db981cb6047dab40 [onlyWay:9 sharedLetter:9 walledApart:3]
 4x4 Unreasonable, 4 letters #0: 8 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., a38971e82ed17264 [onlyWay:3 sharedLetter:5]

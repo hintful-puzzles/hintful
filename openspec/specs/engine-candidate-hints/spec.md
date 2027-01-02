@@ -109,12 +109,12 @@ classifier SHALL throw an error saying so and SHALL NOT return a reason for it.
 
 ### Requirement: A candidate hint plan continues from its latest steps where it can
 
-When several firings are available at one position of a candidate-elimination
-hint plan, the plan SHALL take one whose premise reads a cell that the firing it
-took last wrote, and failing that one reading what the firing before it wrote,
-up to three firings back. Among the firings that qualify at the same depth, and
-when none qualifies, the plan's own rung order SHALL decide, so a plan with no
-earlier step opens exactly as the rung order says.
+The walk that finds a candidate-elimination hint plan SHALL take, of the
+firings available at one position, one whose premise reads a cell that the
+firing it took last wrote, and failing that one reading what the firing before
+it wrote, up to three firings back. Among the firings that qualify at the same
+depth, and when none qualifies, the plan's own rung order SHALL decide.
+What the walk finds is then ordered as a whole (`engine-hints`).
 
 #### Scenario: a firing beside the last step is taken over an easier one elsewhere
 
@@ -134,16 +134,22 @@ earlier step opens exactly as the rung order says.
 
 The engine SHALL own the choice (`HintFrontier`, which the shared
 candidate-plan walk drives) and SHALL read each firing's premise off the steps
-the firing would push: the `area ∪ hatch ∪ reads ∪ targets` of every one of
-them, built before the choice and pushed unchanged if it is taken. No firing
-SHALL carry a second statement of its premise. The frontier SHALL read what a
-firing wrote from the `targets` of the steps it pushed.
+the firing would push, the `area ∪ hatch ∪ reads ∪ targets` of every one of
+them, or off the evidence its legs state, which SHALL be what those steps mark.
+The frontier SHALL read what a firing wrote from the `targets` of the steps it
+pushed.
 
 #### Scenario: The steps the premise was read from are the steps pushed
 
 - **WHEN** the frontier takes a firing
-- **THEN** the steps added to the plan are the ones its premise was read from,
+- **THEN** the steps added to the plan mark what its premise was read from,
   and what the frontier holds as written is their `targets`
+
+#### Scenario: A leg states its evidence
+
+- **WHEN** a firing's legs state their evidence and the frontier weighs it
+- **THEN** it is weighed without its steps being worded, and the steps pushed if
+  it is taken mark that evidence
 
 ### Requirement: A firing is offered only when the board shows its premise
 

@@ -1,3 +1,3 @@
 Seismic: 4x4 Easy #0: 11 steps, solved, 0952aef1ddbe5dbf [regionsFull:11]
 Seismic: 4x4 Normal #0: 16 steps, solved, ed184926fab5d1f0 [dup:3 note:3 regionsFull:6 single:3 starve:1]
-Tectonic: 4x4 Easy #0: 11 steps, solved, f7427f0a2b7b3186 [regionsFull:11]
+Tectonic: 4x4 Easy #0: 11 steps, solved, 2c0273f1b2506eed [regionsFull:11]

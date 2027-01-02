@@ -90,7 +90,7 @@ describe("a fill game's hint", () => {
       board = applyMove(playing, board, plan(board)[0].move);
     expect({ made, tried: techniqueTries.count - before }).toEqual({
       made: 2,
-      tried: 32,
+      tried: 28,
     });
   });
 

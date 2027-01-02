@@ -33,9 +33,10 @@ import type { Point } from "../../contract/types.ts";
 import { type Judging, judgeWalked } from "../../hint/move-judge.ts";
 import { servedPlan } from "../../hint/serving.ts";
 import { type FactGraph, placeNotes } from "../../solve/fact-graph.ts";
-import type { Among, Taken } from "../../solve/ladder-walk.ts";
+import type { Along, Taken } from "../../solve/ladder-walk.ts";
 import type { FillBoard } from "../board.ts";
 import { listOf } from "../clues.ts";
+import { DEFAULT_PLAN } from "../hint/described-hint.ts";
 import { ASKED_EDGE } from "../marks.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import { marksOf } from "../solving.ts";
@@ -331,20 +332,27 @@ function firingSteps(
 
 export type TilingHintModule = WalkedModule & TilingWords;
 
-/** Every line firing from the walk's board, until it is solved or what it
- * may take runs dry. */
-function firings(walk: TilingWalk): TilingFiring[] {
+/** Every line firing from the walk's board, until it is solved, what it may
+ * take runs dry, or it has made `most` and drawn a line by then. */
+function firings(
+  walk: TilingWalk,
+  most: number = Number.POSITIVE_INFINITY,
+): TilingFiring[] {
   const plan: TilingFiring[] = [];
-  for (let p = walk.next(); p !== null; p = walk.next()) plan.push(p);
+  while (plan.length < most || !walk.taken.some((t) => t.is === "builds")) {
+    const p = walk.next();
+    if (p === null) break;
+    plan.push(p);
+  }
   return plan;
 }
 
 /** The walk from `board` whose firings a plan shows, and those. */
 const servedWalk = (module: TilingHintModule, board: FillBoard) =>
-  servedPlan((among?: Among<Taken>) => {
-    const walk = tilingWalk(module, board, among === undefined ? {} : { among });
-    const found = firings(walk);
-    return { walk, found, taken: walk.taken };
+  servedPlan((along?: Along<Taken>) => {
+    const walk = tilingWalk(module, board, along === undefined ? {} : { along });
+    const found = firings(walk, along === undefined ? DEFAULT_PLAN : undefined);
+    return { walk, found, taken: walk.taken, answered: walk.answered() };
   }, tilingWalk(module, board).replaying);
 
 /** A board's `Game.hint`, but for its marks and gesture. */

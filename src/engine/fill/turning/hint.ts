@@ -39,10 +39,10 @@ import type { StepVoice } from "../../hint/step-voice.ts";
 import type { CellMarks } from "../../solve/cell-marks.ts";
 import { PLACE } from "../../solve/describe-runtime.ts";
 import { TIERS } from "../../solve/ladder-runtime.ts";
-import { type Among, ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
+import { type Along, ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
 import type { FillBoard, LadderedFillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
-import { spokenOf, techniqueOf } from "../hint/described-hint.ts";
+import { DEFAULT_PLAN, spokenOf, techniqueOf } from "../hint/described-hint.ts";
 import { ASKED_WIRE, type AskedWire, WIRE_SIDE } from "../marks.ts";
 import type { FillMove } from "../notes.ts";
 import { marksOf } from "../solving.ts";
@@ -618,14 +618,11 @@ const replayingOn = (
   fresh: () => CellMarks,
 ): Replaying<Taken> => ({
   fresh,
-  near: (note, of) => {
-    const reads = new Set(firingReads(g, of));
+  rank: ({ entry }) => entry.tier,
+  reads: (firing) => {
+    const reads = new Set(firingReads(g, firing));
     const { edgeEnds } = g.sp;
-    for (let i = 0; i < note.facts.length; i += 3) {
-      const e = note.facts[i + 1];
-      if (reads.has(edgeEnds[2 * e]) || reads.has(edgeEnds[2 * e + 1])) return true;
-    }
-    return false;
+    return (_kind, e) => reads.has(edgeEnds[2 * e]) || reads.has(edgeEnds[2 * e + 1]);
   },
 });
 
@@ -703,7 +700,7 @@ interface TurnCx {
 function stepsFrom(
   { module, say, rungFor, settled }: TurnCx,
   board: FillBoard,
-  { judging, among }: { judging?: Judging; among?: Among<Taken> } = {},
+  { judging, along }: { judging?: Judging; along?: Along<Taken> } = {},
 ): WalkedSteps<TurnStep, Taken> {
   const { marks: m, entries: ladder } = shownMarksOf(module, board);
   const g = geometryOfBoard(module, board);
@@ -712,7 +709,7 @@ function stepsFrom(
   const reads = (taken: Taken): number[] => firingReads(g, taken);
   const walk = ladderWalk(m, easiestFirst(ladder), { [TIERS]: 0 }, reads, {
     ...(judging ? { aim: judging.aim } : {}),
-    ...(among ? { among } : {}),
+    ...(along ? { along } : {}),
   });
   const walked: WalkedFiring<Taken>[] = [];
   if (judging) judging.traced = walk.trace(() => shownMarksOf(module, board).marks);
@@ -723,7 +720,15 @@ function stepsFrom(
   const telling: Telling = { f, say, tiles, steps };
   const lockIfSettled = settledLocker(telling, settled);
   for (let c = 0; c < f.area; c++) lockIfSettled(c);
-  while (!judging?.done(m)) {
+  // A plan is found as far as its length, and past it to the first step that
+  // settles a square.
+  const goesOn = (): boolean =>
+    judging !== undefined
+      ? !judging.done(m)
+      : along !== undefined ||
+        steps.length < DEFAULT_PLAN ||
+        !walked.some((t) => t.is === "builds");
+  while (goesOn()) {
     const known = walk.graph.facts.length;
     const from = steps.length;
     const taken = walk.next();
@@ -764,8 +769,8 @@ export function turningHint(module: LadderedFillModule & TurningWords) {
 
     plan(board: FillBoard): HintResult<FillMove, TurnedHighlights, string> {
       const { steps } = servedPlan(
-        (among?: Among<Taken>) =>
-          stepsFrom(cx, board, among === undefined ? {} : { among }),
+        (along?: Along<Taken>) =>
+          stepsFrom(cx, board, along === undefined ? {} : { along }),
         replayingOn(geometryOfBoard(module, board), () => shownMarks(board).marks),
       );
       return steps.length === 0

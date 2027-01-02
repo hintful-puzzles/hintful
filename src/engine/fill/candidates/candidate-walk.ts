@@ -1,8 +1,9 @@
 /**
  * The walk a candidate plan is run by ({@link CandidateWalk}): the singles,
  * the setup and the placements' cull, each next firing taken through a
- * `HintFrontier`, and every step built from a firing's legs and applied to
- * the working board. See docs/hints-candidates.md § "What every game does".
+ * `HintFrontier`, and every step built from a firing's legs and applied to the
+ * working board. The plan orders what the walk finds (`hint/serving.ts`). See
+ * docs/hints-candidates.md § "What every game does".
  */
 
 import { valueBit } from "../../board/candidate-bits.ts";
@@ -27,19 +28,16 @@ import type { Replaying, WalkedFiring } from "../../hint/serving.ts";
 import { CellMarks } from "../../solve/cell-marks.ts";
 import {
   describedSpace,
+  type GridSpace,
   PLACE,
   STRIKE,
   valuesOf as valuesIn,
 } from "../../solve/describe-runtime.ts";
 import { FactGraph } from "../../solve/fact-graph.ts";
-import {
-  type FrontierCandidate,
-  gridKey,
-  HintFrontier,
-} from "../../solve/hint-frontier.ts";
+import { gridKey, HintFrontier } from "../../solve/hint-frontier.ts";
 import type { Firing as LadderFiring } from "../../solve/ladder-runtime.ts";
 import {
-  type Among,
+  type Along,
   Choice,
   type Traced,
   type TracedFiring,
@@ -71,6 +69,10 @@ import type { SingleWhy, WholeRegion } from "./latin-hint.ts";
 /** The plan, by name, for its step budget and its errors. */
 const NAME = "fill candidate plan";
 
+/** A square's notes written, as a kind of fact beside a placement and a
+ * strike, its value 0. */
+const WRITTEN = -1;
+
 /** A step the walk has built, and how to play it on the working board. */
 interface Built {
   step: HintStep<FillMove, CandidateHighlights>;
@@ -88,6 +90,12 @@ export interface CandidateTaken {
   readonly own: readonly number[];
   /** The cells its premise reads. */
   readonly reads: readonly number[];
+  /** What its moves change on the board: each value placed and note struck, as
+   * the fact about it, and each square whose notes it writes unless an earlier
+   * firing has. */
+  readonly writes: readonly number[];
+  /** Whether it was taken before the notes were set up. */
+  readonly opening: boolean;
 }
 
 /** The board's values before a firing, and the marks as of the last that made a
@@ -96,6 +104,10 @@ interface Around {
   readonly was: ArrayLike<number>;
   readonly counted: CellMarks;
   readonly now: CellMarks;
+  /** What was changed on the board between, as the facts about it. */
+  readonly writes: readonly number[];
+  /** Whether the notes were still to set up. */
+  readonly opening: boolean;
 }
 
 /** What a firing made ({@link CandidateWalk}'s `madeBy`). */
@@ -214,6 +226,10 @@ export class CandidateWalk {
   /** The firing the walk took last, `null` while a setup step is taken. */
   private lastTaken: Firing | null = null;
   private readonly choice: Choice<CandidateTaken>;
+  /** The board's cells, as the marks a judge or a replay reads take them. */
+  private readonly space: GridSpace;
+  /** The squares the walk began on with no notes. */
+  private readonly bareAtFirst: ReadonlySet<number>;
   /** Whether a rung is asked on a replay's marks, the notes set up. */
   private replaying = false;
   /** Each firing's steps, built once whether the frontier or the take asks. */
@@ -221,10 +237,12 @@ export class CandidateWalk {
 
   constructor(
     private readonly plan: CandidatePlan,
-    among: Among<CandidateTaken> | null = null,
+    along: Along<CandidateTaken> | null = null,
   ) {
-    this.choice = new Choice(among, (f) => f.own);
+    this.choice = new Choice(along, (f) => f.own);
     const { w, grid, pencil, steps, reach, notes, full } = plan;
+    this.bareAtFirst = new Set([...pencil.keys()].filter((c) => pencil[c] === 0));
+    this.space = describedSpace([], w, grid.length / w);
     this.implicit = plan.reading === "implicit";
     this.judging = plan.judging !== undefined;
     const clean = (): boolean =>
@@ -234,7 +252,7 @@ export class CandidateWalk {
       // the board, and every strike and hidden single after the opening
       // reads the notes as written. With none stale there is nothing to set
       // up, so there is no opening: holding the strikes back behind one
-      // would pass over the strike that continues a placement.
+      // would put off a strike the board already supports.
       let cleaned = false;
       this.setUp = {
         done: () =>
@@ -269,39 +287,62 @@ export class CandidateWalk {
     return impliedNotes(grid, pencil, reach, full);
   }
 
-  /** What each rung of the ladder offers now. Aiming at a move, a rung that
-   * waits its turn offers its firings all the same: the wait is the order a
-   * hint takes them in, not what makes them sound. */
-  private firings(frontier: HintFrontier, aiming: boolean): (readonly Firing[])[] {
-    const lists: (readonly Firing[])[] = [];
-    let nothingEarlier = true;
-    this.shown = this.view();
-    for (const [r, rung] of this.ladder.entries()) {
-      const offered = rung({
-        nothingEarlier: aiming || nothingEarlier,
-        populated: this.setUp.done(),
-        shown: this.shown,
-        written: this.plan.pencil,
-        continues: (f) => aiming || frontier.continues(this.premise(f)),
-      });
-      for (const f of offered) this.fromRung.set(f, r);
-      const takes = this.wanted(r, offered);
-      // One the walk may not take holds nothing back.
-      if (takes.length > 0) nothingEarlier = false;
-      lists.push(takes);
-    }
-    return lists;
-  }
-
-  /** Of what rung `r` offers, what the walk may take (`among`). */
-  private wanted(r: number, offered: readonly Firing[]): readonly Firing[] {
+  /** What rung `r` of the ladder offers now, of what the walk may take. */
+  private offeredBy(r: number): readonly Firing[] {
+    const own = (f: CandidateTaken): boolean => f.rung === r;
+    if (!this.choice.asks(own)) return [];
+    const offered = this.ladder[r]({
+      populated: this.setUp.done(),
+      shown: this.shown,
+      written: this.plan.pencil,
+    });
+    for (const f of offered) this.fromRung.set(f, r);
+    if (!this.choice.along) return offered;
     return this.choice
       .of(
         this.marksShown(),
-        (f) => f.rung === r,
+        own,
         offered.map((f) => ({ f, facts: this.factsOf(f) })),
       )
       .map(({ f }) => f);
+  }
+
+  /** Take the firing that continues the walk's latest, or the first of the first
+   * rung with one, and whether there was any. A rung is asked only once those
+   * before it have nothing that continues. */
+  private takeNext(frontier: HintFrontier): boolean {
+    this.shown = this.view();
+    const offered = this.ladder.map(
+      (_, r) => () => this.offeredBy(r).map((f) => this.candidate(f)),
+    );
+    return frontier.takeContinuing(offered) !== null;
+  }
+
+  /** Firing `f` as the frontier weighs it: what it reads, by the evidence its
+   * legs state where they do, and the cells its steps act on. */
+  private candidate(f: Firing) {
+    const { steps } = this.plan;
+    let from = 0;
+    return {
+      reads: () => (this.choice.along ? [] : this.ground(f)),
+      writes: () => steps.slice(from).flatMap((s) => s.highlights?.targets ?? []),
+      take: () => {
+        from = steps.length;
+        this.take(f);
+      },
+    };
+  }
+
+  private ground(f: Firing): readonly Point[] {
+    const out: Point[] = [];
+    for (const leg of f) {
+      if (leg.evidence === undefined) return this.premise(f);
+      out.push(...leg.evidence, ...reasonReads(leg.reason));
+      if ("strike" in leg) out.push(...leg.strike);
+      else
+        out.push(...(leg.reads ?? []), ...("place" in leg ? [leg.place] : leg.places));
+    }
+    return out;
   }
 
   private nameOf(rung: string | null): string | null {
@@ -310,18 +351,19 @@ export class CandidateWalk {
 
   /** Of the firings offered, the one that makes most of the judged move's
    * facts, the earliest rung's on a tie; `null` where none makes any. */
-  private aimed(frontier: HintFrontier, aim: Judging): FrontierCandidate | null {
+  private aimed(aim: Judging): Firing | null {
     let best: Firing | null = null;
     let most = 0;
-    for (const list of this.firings(frontier, true))
-      for (const f of list) {
+    this.shown = this.view();
+    for (let r = 0; r < this.ladder.length; r++)
+      for (const f of this.offeredBy(r)) {
         // A firing's deduction is its first leg's.
         const name = this.nameOf(f[0]?.reason.kind ?? null);
         const facts = this.factsOf(f);
         const n = aim.aim(name === null ? { facts } : { facts, entry: { name } });
         if (n > most) [best, most] = [f, n];
       }
-    return best && this.candidate(best);
+    return best;
   }
 
   /** The walk, for `servedPlan`: every firing it took, a placement being some
@@ -329,16 +371,15 @@ export class CandidateWalk {
   served(): { readonly taken: readonly WalkedFiring<CandidateTaken>[] } {
     const { walked } = this.run();
     return {
-      taken: walked.map(({ firing }): WalkedFiring<CandidateTaken> => {
-        let places = false;
-        for (let i = 0; i < firing.facts.length; i += 3)
-          places ||= firing.facts[i] === PLACE;
-        // The setup is bookkeeping, taken again where a firing waits for it.
-        return {
-          firing,
-          is: firing.rung === null ? "unshown" : places ? "builds" : "note",
-        };
-      }),
+      // The setup is bookkeeping, taken again where a firing waits for it.
+      taken: walked
+        .filter(({ firing }) => firing.rung !== null)
+        .map(({ firing }): WalkedFiring<CandidateTaken> => {
+          let places = false;
+          for (let i = 0; i < firing.facts.length; i += 3)
+            places ||= firing.facts[i] === PLACE;
+          return { firing, is: places ? "builds" : "note" };
+        }),
     };
   }
 
@@ -348,28 +389,31 @@ export class CandidateWalk {
     const grid = this.plan.grid.slice();
     const pencil = this.plan.pencil.slice();
     return {
-      fresh: () => this.marksShown(grid, pencil),
-      between: (m) => this.cleanObvious(m),
-      near: (note, of) => {
-        const reads = new Set(of.reads);
-        for (let i = 0; i < note.facts.length; i += 3)
-          if (reads.has(note.facts[i + 1])) return true;
-        return false;
+      fresh: () => {
+        const m = this.marksShown(grid, pencil);
+        this.cleanObvious(m);
+        return m;
       },
+      // A placement reads its own square, and elsewhere its own value: another
+      // value gone from a line is no part of why it goes where it does.
+      reads: ({ reads, facts: [made, at, value] }) => {
+        const read = new Set(reads);
+        return (kind, c, n) =>
+          read.has(c) && (made !== PLACE || kind === PLACE || c === at || n === value);
+      },
+      shows: ({ writes }) => writes,
+      // What the board gives without its notes comes before they are set up.
+      rank: ({ opening }) => (opening ? 0 : 1),
     };
   }
 
   /** Take the next firing, or step of the setup, and whether there was one. */
   private next(frontier: HintFrontier, judging: Judging | null): boolean {
-    const { steps } = this.plan;
-    const take = (): boolean =>
-      frontier.take(
-        this.firings(frontier, false).map((list) => list.map((f) => this.candidate(f))),
-        steps,
-      );
     if (judging) {
-      const chosen = this.aimed(frontier, judging);
-      if (chosen) return frontier.take([[chosen]], steps);
+      const chosen = this.aimed(judging);
+      if (chosen) {
+        return frontier.takeContinuing([() => [this.candidate(chosen)]]) !== null;
+      }
       // The setup lets the rungs that read the notes offer theirs, which
       // the aim may want, so it goes before any firing the aim did not.
       if (!this.setUp.done()) {
@@ -377,10 +421,17 @@ export class CandidateWalk {
         return true;
       }
     } else if (!this.setUp.done()) {
-      if (take()) return true;
+      if (this.takeNext(frontier)) return true;
       if (this.setUp.step()) return true;
     }
-    return take();
+    return this.takeNext(frontier);
+  }
+
+  /** The name of the firing whose steps start at `from`: that of the first
+   * that is no setup's. */
+  private nameFrom(from: number) {
+    const own = this.plan.steps.slice(from).find((s) => this.nameOf(s.rung) !== null);
+    return this.nameOf(own?.rung ?? null);
   }
 
   run(): CandidateTrace {
@@ -401,10 +452,12 @@ export class CandidateWalk {
     // The cap is a backstop for a rung that fires without progress.
     for (let guard = 0; guard < w * w * w * 4 + 4; guard++) {
       budget.tick();
-      if (judging?.done(now) || this.choice.made(now) || !plan.grid.includes(0)) break;
+      if (judging?.done(now) || this.choice.made() || !plan.grid.includes(0)) break;
       const from = plan.steps.length;
       const was = plan.grid.slice();
+      const noted = plan.pencil.slice();
       this.lastTaken = null;
+      const opening = !this.setUp.done();
       const took = this.choice.take(
         () => this.marksShown(),
         () => this.next(frontier, judging),
@@ -415,12 +468,13 @@ export class CandidateWalk {
       // notes in, or cleaning out what the implied notes never held) is
       // bookkeeping: it opens no firing, and the next is quoted instead.
       if (!madeFact(counted, now)) continue;
-      const known = trace.take(this.lastTaken, { was, counted, now });
+      const known = trace.take(this.lastTaken, {
+        ...{ was, counted, now, opening },
+        writes: this.changedBy(this.lastTaken, was, noted),
+      });
       counted = now;
       if (judging === null) continue;
-      // Named by its first step that is no setup's.
-      const own = plan.steps.slice(from).find((s) => this.nameOf(s.rung) !== null);
-      judging.took(trace.traced.graph, known, this.nameOf(own?.rung ?? null), true);
+      judging.took(trace.traced.graph, known, this.nameFrom(from), true);
     }
     return trace.traced;
   }
@@ -459,17 +513,45 @@ export class CandidateWalk {
       take: (f, at) => {
         const made = this.madeBy(f, at);
         const from = graph.facts.length;
-        const firing = this.takenAs(f, made);
+        const premise =
+          f === null ? [] : this.premise(f).map((p) => p.y * this.plan.w + p.x);
         graph.record(
           made.facts,
-          f === null ? null : { cells: [...firing.reads], edges: [] },
+          f === null ? null : { cells: [...premise], edges: [] },
         );
         marks.group++;
         marks.applyFacts(made.facts, null);
+        const firing = {
+          ...this.takenAs(f, made),
+          ...{ reads: premise, writes: at.writes, opening: at.opening },
+        };
         walked.push({ firing, from, to: graph.facts.length });
         return from;
       },
     };
+  }
+
+  /** What firing `f` changed on the board since it held `grid` and `pencil`, as
+   * the facts about it, and each square whose notes its steps need on the board:
+   * the first firing to read one writes them, whichever that is. */
+  private changedBy(
+    f: Firing | null,
+    grid: ArrayLike<number>,
+    pencil: ArrayLike<number>,
+  ): number[] {
+    const out: number[] = [];
+    const now = this.plan;
+    for (let c = 0; c < grid.length; c++) {
+      if (grid[c] !== now.grid[c]) out.push(PLACE, c, now.grid[c]);
+      else for (const n of valuesIn(pencil[c] & ~now.pencil[c])) out.push(STRIKE, c, n);
+    }
+    if (!this.implicit || f === null) return out;
+    const noted = this.stepsOf(f).flatMap(({ step: { highlights: h } }) =>
+      h ? [...h.area, ...(h.reads ?? []), ...h.targets] : [],
+    );
+    for (const c of new Set(noted.map((p) => p.y * now.w + p.x)))
+      if (now.grid[c] === 0 && this.bareAtFirst.has(c)) out.push(WRITTEN, c, 0);
+    return out;
   }
 
   /** The facts firing `f` made, or a setup step where `null`, and what its
@@ -498,11 +580,14 @@ export class CandidateWalk {
   }
 
   /** Firing `f`, which `made` these facts, as a replay makes it again. */
-  private takenAs(f: Firing | null, { facts, folded, brought }: Made): CandidateTaken {
+  private takenAs(
+    f: Firing | null,
+    { facts, folded, brought }: Made,
+  ): Omit<CandidateTaken, "reads" | "writes" | "opening"> {
     const reasons = reasonsFor(facts);
     if (f === null) {
       const entry = { id: "setup", run: { firings: (): LadderFiring[] => [] } };
-      return { facts, reasons, rung: null, own: facts, reads: [], entry };
+      return { facts, reasons, rung: null, own: facts, entry };
     }
     const own = this.factsOf(f);
     const rung = need(this.fromRung.get(f), "the rung of a firing taken");
@@ -511,7 +596,6 @@ export class CandidateWalk {
       reasons,
       rung,
       own,
-      reads: this.premise(f).map((p) => p.y * this.plan.w + p.x),
       entry: {
         id: f[0].reason.kind,
         run: { firings: this.offerOf(rung, folded, { by: own, brought }) },
@@ -542,11 +626,9 @@ export class CandidateWalk {
         this.shown = pencil.slice();
         this.replaying = true;
         const offered = this.ladder[r]({
-          nothingEarlier: true,
           populated: true,
           shown: this.shown,
           written: pencil,
-          continues: () => true,
         });
         return offered.map((g) => {
           const facts = this.factsOf(g);
@@ -632,8 +714,8 @@ export class CandidateWalk {
     grid: Uint8Array | Int8Array = this.plan.grid,
     pencil: Int32Array = this.plan.pencil,
   ): CellMarks {
-    const { w, reach, full } = this.plan;
-    const m = new CellMarks(describedSpace([], w, grid.length / w), ~0, grid.slice());
+    const { reach, full } = this.plan;
+    const m = new CellMarks(this.space, ~0, grid.slice());
     m.cands.set(this.withGrid(grid, () => impliedNotes(grid, pencil, reach, full)));
     m.placing = [
       (marks, c) => {
@@ -728,7 +810,7 @@ export class CandidateWalk {
    * notes reads as what its regions leave it, so its candidates are the values
    * placed around it: a single in one rests on every value its regions hold,
    * and a hidden single on the value's holders beside each note-less cell of
-   * its line. Without them the frontier cannot see that a placement continues
+   * its line. Without them the plan's order cannot see that a placement continues
    * into the single it completes, and `plan-continuity.ts` counts the single
    * available before it was.
    */
@@ -747,10 +829,13 @@ export class CandidateWalk {
         if (j !== i && grid[j] === 0 && pencil[j] === 0) this.holders(j, m.n, reads);
       }
     }
-    if (reads.length === 0) return f;
+    const evidence: readonly Point[] =
+      why.kind === "hidden"
+        ? Array.from(why.region.cells, (j) => ({ x: j % w, y: (j / w) | 0 }))
+        : [];
     return f.map((leg) =>
       "place" in leg && leg.place.x === m.x && leg.place.y === m.y
-        ? { ...leg, reads: [...(leg.reads ?? []), ...reads] }
+        ? { ...leg, evidence, reads: [...(leg.reads ?? []), ...reads] }
         : leg,
     );
   }
@@ -774,11 +859,6 @@ export class CandidateWalk {
   /** The move typing `n` at `(x, y)`. */
   private place(x: number, y: number, n: number): FillMove {
     return { type: "set", x, y, n, pencil: false, autoElim: this.plan.autoClean };
-  }
-
-  private candidate(f: Firing): FrontierCandidate {
-    let reads: Point[] | null = null;
-    return { reads: () => (reads ??= this.premise(f)), take: () => this.take(f) };
   }
 
   /** What a firing rests on: every step's outlined evidence, the line it names

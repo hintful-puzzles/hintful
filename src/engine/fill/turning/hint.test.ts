@@ -40,10 +40,12 @@ describe("the hint of a board of turned pieces", () => {
   it("finishes an Easy board, each step's move kept as its own", () => {
     for (const wrap of [0, 1]) {
       let b = dealt(wrap, `turning-hint-${wrap}`);
-      for (const step of planOf(b)) {
-        expect(game.hint.keepTrack(step.move, { ...step }, b)).toBe("completed");
-        b = game.executeMove(b, step.move);
-      }
+      // A plan is so many steps long, and asked for again at its end.
+      for (let plans = 0; plans < 5 && game.status(b) !== "solved"; plans++)
+        for (const step of planOf(b)) {
+          expect(game.hint.keepTrack(step.move, { ...step }, b)).toBe("completed");
+          b = game.executeMove(b, step.move);
+        }
       expect(game.status(b)).toBe("solved");
       expect(turnedOf(b).tiles.every((t) => (t & LOCKED) !== 0)).toBe(true);
     }

@@ -1,5 +1,5 @@
-6x6 Easy, size 3 #0: 9 steps, solved, c0430730ec246e10 [given:2 lineShips:3 lineWater:4]
-6x6 Normal, size 3 #0: 8 steps, solved, 91faf887623b2b49 [given:1 lineShips:3 lineWater:3 onlyFit:1]
+6x6 Easy, size 3 #0: 9 steps, solved, 6248e8a26f6e3b8e [given:2 lineShips:3 lineWater:4]
+6x6 Normal, size 3 #0: 8 steps, solved, d553d38f74414301 [given:1 lineShips:3 lineWater:3 onlyFit:1]
 6x6 Tricky, size 3 #0: 13 steps, solved, 077239eeb8bf8f18 [given:1 lineShips:7 lineWater:2 shared:3]
-6x6 Hard, size 3 #0: 14 steps, solved, 971096bdc823d5b7 [lastWater:2 lineShips:5 lineWater:5 tooLong:2]
+6x6 Hard, size 3 #0: 13 steps, solved, 163076b14a5509a5 [lastWater:2 lineShips:5 lineWater:4 tooLong:2]
 6x6 Easy, size 3, Remove numbers: on #0: 7 steps, solved, 465b74b60b92cc2c [given:2 lineShips:1 lineWater:3 total:1]
