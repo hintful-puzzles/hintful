@@ -400,6 +400,9 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
   private renderCaption() {
     if (this.narrow && this.shown === null)
       return "Press a kind of puzzle to see its puzzles.";
+    // Two lines of a phone, so that the map keeps its place when one is pressed.
+    if (this.pressed === null && this.narrow)
+      return "Press a puzzle to see what it shares, and again to play it.";
     if (this.pressed === null)
       return "Press a puzzle to see what it shares with others, and again to play it. Press a pale cell to see which puzzles share it.";
     if ("shared" in this.pressed) {
@@ -415,7 +418,7 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
     return html`<span part="said">
         ${nameOfCard(puzzleId)} chosen. Press again to ${playWord(puzzleId).toLowerCase()}.
       </span>
-      ${has.length === 0 ? "Nothing here is quite like it." : "Shares:"}
+      ${has.length === 0 ? "Nothing here is quite like it." : html`<span part="shares">Shares:</span>`}
       ${has.map((shared) => this.renderStep(shared.label, { shared }))}`;
   }
 
@@ -572,7 +575,15 @@ export class CatalogMapView extends SignalWatcher(LitElement) {
       gap: var(--wa-space-2xs);
       min-width: 0;
       overflow-x: auto;
+      /* A name cut short at the end shows there are more, and a bar would lie
+       * over them. */
+      scrollbar-width: none;
       white-space: nowrap;
+
+      /* The names need the room more. */
+      [part="shares"] {
+        display: none;
+      }
 
       [part="step"] {
         flex: none;
