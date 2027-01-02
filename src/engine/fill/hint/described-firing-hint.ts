@@ -35,7 +35,12 @@ import {
 } from "../../contract/hint-words.ts";
 import { need } from "../../contract/need.ts";
 import type { Point } from "../../contract/types.ts";
-import { type Judging, judgeWalked, type MovedFact } from "../../hint/move-judge.ts";
+import {
+  type Claim,
+  type Judging,
+  judgeWalked,
+  type MovedFact,
+} from "../../hint/move-judge.ts";
 import { claimRelation, judgeRivals } from "../../hint/rival-judging.ts";
 import { servedPlan, type WalkedFiring, type WalkedSteps } from "../../hint/serving.ts";
 import { type Clauses, type StatedKinds, statedSentence } from "../../hint/stated.ts";
@@ -237,7 +242,7 @@ export interface FiringHintSpec {
     before: FillBoard,
     after: FillBoard,
     moved: readonly MovedFact[],
-  ): readonly (readonly MovedFact[])[];
+  ): readonly Claim[];
   /** How many elements the answer has. */
   size(state: FillBoard): number;
   /** The value an element holds as the description reads it, 0 for none. */
@@ -1174,7 +1179,7 @@ function judgeMoveOf(
       if (holds) judging.holds = (m, fact) => holds(before, m.grid, fact);
       stepsAt(cx, before, cap, { judging });
     },
-    (moved) => spec.claims?.(before, after, moved) ?? [moved],
+    (moved) => spec.claims?.(before, after, moved) ?? [{ facts: moved }],
   );
 }
 
@@ -1205,6 +1210,8 @@ function keepTrackOf(
   const hl = step.highlights;
   if (!hl) return "off";
   const after = spec.execute(state, m);
+  // What the board brings with a move is the step followed where it asks for it.
+  const asked = new Set(step.highlights?.targets.map((t) => slotOf(cx, t, state)));
   const { verdict, left } = trackTargets<FillTarget, number, number>({
     targets: hl.targets,
     changes: changedCells(
@@ -1213,7 +1220,7 @@ function keepTrackOf(
       (i) =>
         i < spec.size(state) &&
         (spec.cleared?.(after, i) === true ||
-          spec.byBoard?.(state, after, i, m) === true)
+          (!asked.has(i) && spec.byBoard?.(state, after, i, m) === true))
           ? slotValue(cx, state, i)
           : slotValue(cx, after, i),
     ),

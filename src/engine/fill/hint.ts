@@ -17,7 +17,7 @@ import { entryOf } from "../contract/entry-of.ts";
 import type { RulesOut } from "../contract/game.ts";
 import { CELL } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
-import type { MovedFact } from "../hint/move-judge.ts";
+import type { Claim, MovedFact } from "../hint/move-judge.ts";
 import type { StatedKinds } from "../hint/stated.ts";
 import type { PairIndex } from "../render/piece.ts";
 import { PAINTERS, type Painter } from "../render/pieces/index.ts";
@@ -274,7 +274,7 @@ export interface ModeHint {
     before: FillBoard,
     after: FillBoard,
     moved: readonly MovedFact[],
-  ): readonly (readonly MovedFact[])[];
+  ): readonly Claim[];
   /** What a step rings, where that is not an edge or a square. */
   readonly ringNoun?: string;
 }

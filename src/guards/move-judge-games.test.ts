@@ -13,12 +13,14 @@
  */
 import { describe, expect, it } from "vitest";
 import { sectionState } from "../engine/contract/sections.ts";
+import { paramSpaceOf } from "../engine/fill/board.ts";
 import { verdictOf } from "../engine/hint/move-judge.ts";
 import { bornProbedByRows, opened } from "../engine/testing/born-games.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import { type AnyGame, REGISTERED_GAME_COUNT } from "../engine/testing/enrollment.ts";
 import { HINT_GAMES } from "../engine/testing/hint-games.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
+import * as pentominoes from "../generated/games/pentominoes/pentominoes.compiled.ts";
 
 /** Every compiled description's names, by its module's path. */
 const NAMED = import.meta.glob<Readonly<Record<string, string>>>(
@@ -111,6 +113,45 @@ describe("judgeMove", () => {
     );
     const laid = game.executeMove(board, step.move);
     expect(game.hint.judgeMove?.(board, laid)?.words.text).toMatch(DIRECT);
+  });
+
+  // A Y whose two squares in a dead end are its, and so its last one: three
+  // deductions of the ladder's, all about the one shape the player laid.
+  it("pentominoes: a shape laid whole is forced by deductions about it alone", () => {
+    const regions = [
+      "......AAAA",
+      ".BBB...CCA",
+      ".B....DDCC",
+      ".B....DEFC",
+      "....YDDEFF",
+      "...YYYYEFF",
+      "...GHHHEJK",
+      "MMMGGGHEJK",
+      "MNNNNGHJJK",
+      "MNOOOOOJKK",
+    ].join("");
+    const wallsOf = (kept: RegExp): number[] => {
+      const out: number[] = [];
+      for (const e of sp.edges) {
+        const [a, z] = [regions[sp.edgeEnds[2 * e]], regions[sp.edgeEnds[2 * e + 1]]];
+        if (a !== z && (kept.test(a) || kept.test(z))) out.push(e, 1);
+      }
+      return out;
+    };
+    const game = HINT_GAMES.find(([id]) => id === "pentominoes")?.[1];
+    if (game === undefined) throw new Error("no Pentominoes");
+    const params = game.decodeParams("10x10dn");
+    const sp = paramSpaceOf(pentominoes, { w: 10, h: 10 });
+    const verdict = (from: string, kept: RegExp, laid: RegExp): string => {
+      const fresh = game.newState(params, from);
+      const before = game.executeMove(fresh, { set: wallsOf(kept) });
+      const after = game.executeMove(before, { set: wallsOf(laid) });
+      return game.hint.judgeMove?.(before, after)?.words.text ?? "";
+    };
+    const desc = "kVhNaLdZcVPfWdYbIPeYcPcUeNoLaVcVeIaLa";
+    expect(verdict(desc, /[A-X]/, /Y/)).toMatch(DIRECT);
+    // With nothing round it walled off, what settles it is elsewhere.
+    expect(verdict(desc, /[ABC]/, /Y/)).toMatch(/more than one step/);
   });
 
   for (const [id, game] of HINT_GAMES) {

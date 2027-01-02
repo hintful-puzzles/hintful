@@ -1216,7 +1216,11 @@ A move can claim less than the facts it makes. A shape's fifth square walls the
 region off, and those walls are no deduction of the player's, so a mode says what
 a move may be read as claiming (`ModeHint.claims`) and the move is forced where
 one technique makes any of them. Judged by its facts alone, a shape laid whole
-read "it takes more than one step".
+read "it takes more than one step". A piece laid whole may also take several
+firings that are all about it: two squares in a dead end are a Y's, and so is its
+last. The player made them as one, so a claim names the elements the piece is
+settled `within`, and firings about those alone are one deduction. A piece that
+needs a fact from elsewhere on the board stays chained.
 Tests: `src/engine/hint/move-judge.test.ts` (a move two techniques make names
 both), and `move-judge-games.test.ts` (no verdict says an id, and every
 declared name passes the hint words' lint).

@@ -1,7 +1,7 @@
 ## Next
 
-All is built. Archive on the owner's word that the Z they sent (2027-01-02) is now
-what they meant; until then the change stays open.
+All is built. The owner said the Z is what they meant; archive on their word that Check
+now takes the Y they sent (2027-01-02) too.
 
 ## 1. The step
 
@@ -12,6 +12,7 @@ what they meant; until then the change stays open.
 - [x] 1.5 One way left to lie, over one group or all of a letter's: one step that lays the shape, walls and all (the owner's Z, 2027-01-02)
 - [x] 1.6 Check says of a shape laid whole where it has one way left that it is forced, by one technique
 - [x] 1.7 The same of a region whose last square is its one way left to grow
+- [x] 1.8 Check says of a shape laid whole that it is forced where deductions about it alone settle it (the owner's Y)
 
 ## 2. The words
 

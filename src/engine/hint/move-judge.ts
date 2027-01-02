@@ -38,6 +38,14 @@ export interface MovedFact {
   readonly value: number;
 }
 
+/** What a move may be read as claiming: its `facts`, and where they are one piece
+ * laid whole, the elements the piece is settled `within`. Deductions about those
+ * alone are about the piece, and are the one the player made in laying it. */
+export interface Claim {
+  readonly facts: readonly MovedFact[];
+  readonly within?: ReadonlySet<number>;
+}
+
 /**
  * The facts a move made, from the marks of the position before it, a second
  * copy of them, and the marks after it, in the order a verdict names them:
@@ -474,6 +482,30 @@ class WalkJudging implements Judging {
     const { moved, at, struck, whole } = this;
     return walkVerdict(this, { moved, at, struck, whole });
   }
+
+  /** The technique that ends the walk's firings about the elements `within`
+   * alone, where those make the whole move from the board; `null` where they
+   * do not. */
+  settledWithin(within: ReadonlySet<number>): string | null {
+    const { traced, moved, struck, at } = this;
+    if (traced === null) return null;
+    const why = replays(
+      traced,
+      new Set(traced.graph.facts.keys()),
+      (w) => {
+        const { facts } = traced.walked[w].firing;
+        for (let i = 0; i < facts.length; i += 3)
+          if (!within.has(facts[i + 1])) return true;
+        return false;
+      },
+      (m) =>
+        moved.every(
+          (f, i) => reached(m, f, struck?.[i]) || this.holds?.(m, f) === true,
+        ),
+      { left: MOST_OFFERS },
+    );
+    return why === null ? (this.techniques[Math.max(...at) - 1] ?? null) : null;
+  }
 }
 
 /**
@@ -481,15 +513,20 @@ class WalkJudging implements Judging {
  * {@link Judging} given it, aimed at the facts not yet reached and ending
  * once all are. A fact the marks held before any firing is one the board
  * already decided: judged only where the move made nothing else. `null`
- * where nothing is left to judge.
+ * where nothing is left to judge. A piece settled `within` its own elements is
+ * one deduction, however many the walk took.
  */
 export function judgeByWalk(
   moved: readonly MovedFact[],
   walk: (judging: Judging) => void,
+  within?: ReadonlySet<number>,
 ): Judged | null {
   const judging = new WalkJudging(moved);
   walk(judging);
-  return judging.verdict();
+  const judged = judging.verdict();
+  if (within === undefined || judged?.kind !== "chained") return judged;
+  const settled = judging.settledWithin(within);
+  return settled === null ? judged : { kind: "direct", techniques: [settled] };
 }
 
 /** What a finished walk recorded of one move's facts. */
@@ -732,17 +769,15 @@ export function judgeWalked<State>(
   after: State,
   marks: (state: State) => CellMarks | null,
   walk: (judging: Judging) => void,
-  claims: (moved: readonly MovedFact[]) => readonly (readonly MovedFact[])[] = (
-    moved,
-  ) => (moved.length === 0 ? [] : [moved]),
+  claims: (moved: readonly MovedFact[]) => readonly Claim[] = (facts) => [{ facts }],
 ): MoveVerdict | null {
   const was = marks(before);
   const placed = marks(before);
   const now = marks(after);
   if (was === null || placed === null || now === null) return null;
   let judged: Judged | null = null;
-  for (const facts of claims(movedFacts(was, placed, now))) {
-    const found = facts.length === 0 ? null : judgeByWalk(facts, walk);
+  for (const { facts, within } of claims(movedFacts(was, placed, now))) {
+    const found = facts.length === 0 ? null : judgeByWalk(facts, walk, within);
     if (found?.kind === "direct") return verdictOf(found);
     judged ??= found;
   }

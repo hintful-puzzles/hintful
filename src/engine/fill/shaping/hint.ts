@@ -7,7 +7,7 @@
  */
 
 import { pentominoOf } from "../../board/pentominoes.ts";
-import type { MovedFact } from "../../hint/move-judge.ts";
+import type { Claim, MovedFact } from "../../hint/move-judge.ts";
 import { PLACE } from "../../solve/describe-runtime.ts";
 import { wallGroups } from "../../solve/described-rules.ts";
 import type { FillBoard, FillModule } from "../board.ts";
@@ -38,7 +38,7 @@ const shown = new WeakMap<FillBoard, Uint8Array>();
 
 /** One more than the letter each square shows it is of: what is known of it
  * ({@link lettersRead}), or the shape of the region the walls close it in. */
-function lettersShown(module: FillModule, b: FillBoard): Uint8Array {
+export function lettersShown(module: FillModule, b: FillBoard): Uint8Array {
   const known = shown.get(b);
   if (known !== undefined) return known;
   const read = lettersRead(module, b, b.values);
@@ -107,7 +107,7 @@ function claimsOf(
   before: FillBoard,
   after: FillBoard,
   moved: readonly MovedFact[],
-): readonly (readonly MovedFact[])[] {
+): readonly Claim[] {
   const sp = spaceOf(module, before);
   const { secondary } = twoValued(module.play);
   const wall = wallOf(module);
@@ -132,11 +132,12 @@ function claimsOf(
     const rest = apart.filter(
       (f) => f.value !== wall || sides(f.at).every((side) => side === null),
     );
-    return opens.length === 0 ? [] : [[...opens, ...rest]];
+    const within = new Set(sp.edges.filter((e) => sides(e).includes(k)));
+    return opens.length === 0 ? [] : [{ facts: [...opens, ...rest], within }];
   });
   const lettered = lettersJoined(module, after, was).flatMap(open);
   const others = apart.filter((f) => lettered.every((g) => g.at !== f.at));
-  return [...laid, [...lettered, ...others], moved].filter((facts) => facts.length > 0);
+  return [...laid, { facts: [...lettered, ...others] }, { facts: moved }];
 }
 
 /** The edges round the squares of letters `was` and those of the same letter
@@ -186,14 +187,19 @@ export const shapingHint: ModeHint = {
     within(module, b, lettersRead(module, b, grid), f.at),
   claims: claimsOf,
   // A letter brings the walls round the region it completes, a cross between
-  // two squares says no more than the letter it carries, and walls drawn round
-  // a region with no letter pencil none.
-  byBoard(module, before, after, e) {
+  // two squares says no more than the letter it carries, and the walls that
+  // close a region, or one beside it with them, say its letter on every square.
+  byBoard(module, before, after, e, m) {
     const edges = before.values.length;
     const made = closedSince(module, before, after);
     const was = lettersRead(module, before, before.values);
-    if (e >= edges)
-      return made.some((G) => G.includes(e - edges) && G.every((c) => was[c] === 0));
+    if (e >= edges) {
+      const penciled = ("letter" in m ? m.letter : null) ?? [];
+      return (
+        made.some((G) => G.includes(e - edges)) &&
+        !penciled.some((c, i) => i % 2 === 0 && c === e - edges && penciled[i + 1] > 0)
+      );
+    }
     const now = lettersShown(module, after);
     const ends = spaceOf(module, before).edgeEnds;
     const [a, z] = [ends[2 * e], ends[2 * e + 1]];

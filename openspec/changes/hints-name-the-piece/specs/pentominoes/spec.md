@@ -27,6 +27,24 @@ say of the player's move that lays it that it is forced, and not that it takes m
 - **WHEN** the player lays that Z there and presses Check & save
 - **THEN** the verdict says it is forced, by one technique
 
+### Requirement: Check & save: A shape laid whole is judged as one deduction
+
+Check SHALL say of a shape laid whole that it is forced where deductions about its own
+squares and the edges inside and round it settle it from the board, however many there are.
+Where one rests on a fact from elsewhere on the board, it SHALL say that the move takes more
+than one step.
+
+#### Scenario: A dead end that only a Y can reach
+
+- **WHEN** a Y of two squares is beside two blank squares that nothing else can reach, and
+  the player lays the Y over them and the one square then left to it
+- **THEN** the verdict says it is forced
+
+#### Scenario: A shape settled by another region
+
+- **WHEN** the player lays a shape that is settled only once a region elsewhere is worked out
+- **THEN** the verdict says it takes more than one step
+
 ## MODIFIED Requirements
 
 ### Requirement: Hint: An Easy step counts no ways a shape can lie

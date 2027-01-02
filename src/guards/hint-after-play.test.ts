@@ -89,6 +89,30 @@ describe("a hint after the player's own input", () => {
     });
   }
 
+  // A step may ask for a letter on two squares that nothing joins yet, the
+  // corners of a U or an N, which no one stroke reaches.
+  it.each(["6x10jodn:BaEbCzlAbDb,iFeVcWlPdPdUgUbI", "6x10odn:cFaWePsNaXhNhLZZL"])(
+    "pentominoes: %s is played to the end by its hints",
+    (id) => {
+      const game = HINT_GAMES.find(([name]) => name === "pentominoes")?.[1];
+      if (game === undefined) throw new Error("no Pentominoes");
+      const m: AnyMidend = new Midend(game);
+      expect(m.newGameFromId(id)).toBeNull();
+      m.size({ w: 600, h: 600 });
+      const dr = new RecordingDrawing(m.getColorPalette());
+      m.redraw(dr);
+      let steps = 0;
+      while (m.hint() === null) {
+        expect(m.executeHint()).toBeNull();
+        m.timer(LANDED);
+        m.redraw(dr);
+        expect(++steps).toBeLessThan(200);
+      }
+      // Solve refuses a board that is solved.
+      expect(m.solve()).toMatch(/already/i);
+    },
+  );
+
   // Blind input may leave a mistake that every hint is refused for.
   it("met boards that gave hints", (ctx) => {
     ctx.skip(walked < HINT_GAMES.length, "the run was filtered to some games");

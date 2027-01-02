@@ -3,14 +3,15 @@
  * hold a piece each (`play.pieces`). */
 
 import type { HintStep } from "../../contract/game.ts";
-import { click, key, type PointerAction } from "../../input/hint-gesture.ts";
+import { click, drag, key, type PointerAction } from "../../input/hint-gesture.ts";
 import type { FillBoard } from "../board.ts";
 import { buttons } from "../buttons/mode.ts";
 import { squareAtPoint, targetsOf } from "../edge-target.ts";
 import type { FillMode, ModeBoard, ModeContext } from "../mode.ts";
 import { hasModeKey } from "../mode-keys.ts";
+import { spaceOf } from "../space.ts";
 import { finishedShapes, shapesDrawing } from "./draw.ts";
-import { shapingHint } from "./hint.ts";
+import { lettersShown, shapingHint } from "./hint.ts";
 import { BACK_KEY, shapeKey, shapeKeys, shapeStatus, shapingInput } from "./input.ts";
 import type { Laying } from "./laying.ts";
 import { layingOf } from "./layings.ts";
@@ -45,16 +46,58 @@ function lettersAsked(
     : { shape: targets[0].value - 1, squares };
 }
 
-/** A tap on the middle of each of `squares`, of a board drawn from `origin`. */
-function tapsOn(
+/** Ways over the squares `asked`, each side by side all along: one may go back
+ * over them, and over the squares already of their letter (`held`), since a
+ * stroke changes neither. A tap each would not do, as one joined to another by
+ * the player's own marks is lettered with it. Squares nothing joins yet (two
+ * corners of a U) are on ways of their own. */
+function waysOver(
+  module: ModeContext["module"],
   b: FillBoard,
-  squares: readonly number[],
-  origin: number,
-  { tileSize }: { readonly tileSize: number },
+  asked: readonly number[],
+  held: (c: number) => boolean,
+): number[][] {
+  const { adj4 } = spaceOf(module, b);
+  const left = new Set(asked);
+  const ways: number[][] = [];
+  for (const from of asked) {
+    if (!left.has(from)) continue;
+    const seen = new Set<number>();
+    const way: number[] = [];
+    let end = 0;
+    const visit = (c: number): void => {
+      seen.add(c);
+      way.push(c);
+      if (left.delete(c)) end = way.length;
+      for (const next of adj4[c]) {
+        if (seen.has(next) || !(asked.includes(next) || held(next))) continue;
+        visit(next);
+        way.push(c);
+      }
+    };
+    visit(from);
+    ways.push(way.slice(0, end));
+  }
+  return ways;
+}
+
+/** The strokes that pencil a shape's letter on `squares`, of a board drawn from
+ * `origin`: a tap where one is on a single square. */
+function strokesOver(
+  module: ModeContext["module"],
+  b: FillBoard,
+  { shape, squares }: { readonly shape: number; readonly squares: readonly number[] },
+  [origin, tileSize]: readonly [number, number],
 ): PointerAction[] {
   const middle = (c: number): number => Math.floor(origin + tileSize * (c + 0.5));
-  return squares.map((c) =>
-    click({ x: middle(c % b.w), y: middle(Math.floor(c / b.w)) }),
+  const at = (c: number) => ({ x: middle(c % b.w), y: middle(Math.floor(c / b.w)) });
+  const shown = lettersShown(module, b);
+  return waysOver(module, b, squares, (c) => shown[c] === shape + 1).map((way) =>
+    way.length === 1
+      ? click(at(way[0]))
+      : drag(at(way[0]), at(way[way.length - 1]), {
+          through: way.slice(1, -1).map(at),
+        }),
   );
 }
 
@@ -106,8 +149,9 @@ const laidBy = (name: "shaping" | "pieces"): FillMode => ({
         const { picked } = shapingUi.of(ui);
         const letters = lettersAsked(cx.module, b, step);
         if (letters !== null) {
-          const taps = tapsOn(b, letters.squares, grid.origin(ds.tileSize, b), ds);
-          return withShape(laying, picked, letters.shape, taps);
+          const from = [grid.origin(ds.tileSize, b), ds.tileSize] as const;
+          const made = strokesOver(cx.module, b, letters, from);
+          return withShape(laying, picked, letters.shape, made);
         }
         const made = board.gesture(b, ui, ds, move, step);
         // A step is of the board of buttons, pressed with no shape picked. The

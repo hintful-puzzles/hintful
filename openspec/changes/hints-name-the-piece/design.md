@@ -23,6 +23,14 @@
   the walls it draws, and is forced where either is: the last wall drawn by hand and the
   last square penciled leave the same board.
 
+- **A shape laid whole is one deduction where firings about it alone settle it** (the
+  owner's Y, 2027-01-02: two squares in a dead end can only be its, which leaves it one
+  way). The judge replays the walk with only the firings on the edges inside and round the
+  shape. Of 467 shapes laid in a shuffled order, 235 were forced and 232 needed a fact
+  from elsewhere. The hint still teaches those steps one at a time.
+- **The pencil's gesture is one stroke over squares side by side**, not a tap each: squares
+  the player's crosses join are lettered together, so a second tap has nothing to do. Squares
+  nothing joins yet (two corners of a U) take a stroke each.
 - **A plan's steps are made again on the boards the ones before them leave** (`asMade`),
   since a letter that closes a region brings walls a later step would have asked for.
 
