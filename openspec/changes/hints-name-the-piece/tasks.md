@@ -1,7 +1,7 @@
 ## Next
 
-Nothing is built. The owner is asked whether applying such a hint may pencil the
-letter on their board (2027-01-02). With a yes, start at 1.1.
+Nothing is built: start at 1.1. The owner said yes to applying such a hint
+penciling the letter in place of the cross (2027-01-02).
 
 ## 1. The step
 

@@ -1,5 +1,8 @@
 ## Decisions
 
+- **Applying the step pencils the letter**, and does not only say it (the owner's
+  word, 2027-01-02). The cross stays for a region with no letter, where the player
+  has no other mark.
 - **The techniques stay on the edges; the step is turned into letters by the
   engine.** The shaping mode says what an edge opened in a lettered region gives:
   that letter on each blank square now joined to it. It follows from the edges, so
@@ -22,3 +25,5 @@
   what it says, and the hint moves on.
 - `everyWay` can settle an edge between two squares neither of which is joined to
   the letter yet (one step in about 1,100). Its cross stays.
+- A board's letters are played by `testing/right-play.ts` (right moves of the
+  player's own), which 3.1 can walk from.
