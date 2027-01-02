@@ -22,7 +22,8 @@ The owner asked whether the `hint-read` skill could find useless hints like it.
 - A hint reads a penciled letter as it reads a given one.
 - A cross-game guard puts right marks of every kind a player can make on a board,
   and refuses a hint step that makes only what those marks say.
-- `hint-read` draws some of its boards with such marks on them, and its reader is
+- `hint-read` plays random valid moves, such marks among them, and follows the
+  hints on from there, and its reader is
   asked what each move told them that the board did not already show.
 
 ## Impact

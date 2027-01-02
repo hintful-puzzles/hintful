@@ -1,9 +1,12 @@
 /** What a board of shapes (`play.shapes`) keeps: the letter the player
- * penciled on each square. No technique, rule or hint reads one. */
+ * penciled on each square. A hint reads one as it reads a given letter; no rule
+ * does, and no deal. */
 
 import { pentominoOf } from "../../board/pentominoes.ts";
+import { clueList } from "../../solve/describe-runtime.ts";
 import { wallGroups } from "../../solve/described-rules.ts";
 import type { FillBoard, FillModule } from "../board.ts";
+import { listOf } from "../clues.ts";
 import { edited } from "../edit-writes.ts";
 import { hasModeKey } from "../mode-keys.ts";
 import { twoValued } from "../play.ts";
@@ -41,6 +44,22 @@ const letter: MarkRecord<"letter"> = {
   clear: (_module, _board, at) => ({ letter: [at, 0] }),
 };
 
+/** `board` with each penciled letter among its given ones. */
+function lettered(module: FillModule, board: FillBoard): FillBoard {
+  const letters = letterSlot.of(board);
+  const kind = module.play?.shapes;
+  if (kind === undefined || !letters.some((v) => v !== 0)) return board;
+  const { valueAt } = listOf(board.dealt, kind);
+  const held = Array.from(valueAt, (v, c) => (v < 0 ? letters[c] - 1 : v));
+  const at = [...held.keys()].filter((c) => held[c] >= 0);
+  const list = clueList(
+    at,
+    at.map((c) => held[c]),
+    held.length,
+  );
+  return { ...board, dealt: { ...board.dealt, [kind]: list } };
+}
+
 export const shapingState = {
   name: "shaping",
   claims: (module) => hasModeKey("shaping", module),
@@ -53,5 +72,6 @@ export const shapingState = {
   unfill: (_module, board) => ({
     letter: [...letterSlot.of(board)].flatMap((v, c) => (v === 0 ? [] : [c, 0])),
   }),
+  hinted: lettered,
   marks: [letter],
 } satisfies BoardState<Uint8Array>;

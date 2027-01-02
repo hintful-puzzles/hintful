@@ -788,6 +788,14 @@ conclude, no board fires it, and its pin fails.
 - **A new fact of this kind goes in the engine**, in `marksOf`
   ([`solving.ts`](../src/engine/fill/solving.ts)), for every game whose rules
   make it hold.
+- **A hint reads every kind of mark the player can make**, also one no hint
+  makes. A mark that bounds the answer is read by its owner's
+  `BoardPart.ladder`, and one that says what a clue would by `BoardPart.hinted`
+  ([`state.ts`](../src/engine/fill/state.ts)).
+  [`hint-reads-marks.test.ts`](../src/guards/hint-reads-marks.test.ts) fails
+  for a kind that never changes a plan. A right mark must also never make a rule
+  conclude less: what it shows apart or joined, with no wall or line drawn, is
+  read by every technique that asks it.
 - **A description may define what the board already says** and have its
   techniques read that. Tracks' `on` and `shut` say that a square with a rail
   holds track and that one whose sides are closed but for one is empty, so no

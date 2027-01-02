@@ -9,3 +9,9 @@ mark a player can make they are.
 
 - **WHEN** a hint is asked for on a board that holds right marks of a kind no hint makes
 - **THEN** its first step makes something those marks do not say
+
+#### Scenario: A kind of mark no hint reads
+
+- **WHEN** a game keeps a kind of mark that bounds the answer, and taking such marks
+  off a board never changes the hint's plan
+- **THEN** a guard over every game with a hint fails and names the kind

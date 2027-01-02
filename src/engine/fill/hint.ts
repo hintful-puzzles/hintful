@@ -69,7 +69,7 @@ import { slotPoint } from "./slots.ts";
 import { capsOf, isAnswerOf, marksOf, marksSort, solveBoard } from "./solving.ts";
 import type { SpansHighlights } from "./spans/hint.ts";
 import type { Beside } from "./state.ts";
-import { extraPartsOf, partsOf } from "./states.ts";
+import { extraPartsOf, hintedBoard, partsOf } from "./states.ts";
 import { tiledPoint } from "./tessellation.ts";
 import type { TurnedHighlights } from "./turning/hint.ts";
 
@@ -371,6 +371,7 @@ function fillWalk(
   board: FillBoard,
   cap: number,
 ): Walked {
+  board = hintedBoard(module, board);
   const opens = module.probed?.opens;
   // The player's marks are no premise, and each square the walk proves safe
   // is opened for the firings after it to read.

@@ -490,6 +490,27 @@ it("walks a short piece and a long one in reading order", () => {
   expect(long).toBeGreaterThan(20);
 });
 
+it("walks where the test of an edge walks the same cells", () => {
+  const rs = randomNew("walk-in-walk");
+  let asked = 0;
+  const sp = describedSpace([], 6, 6);
+  for (let k = 0; k < 60; k++) {
+    const open = new Set(sp.edges.filter(() => randomUpto(rs, 3) > 0));
+    const c = randomUpto(rs, sp.cells.length);
+    const plain = throughWhere(sp, c, (e) => open.has(e));
+    const walking = throughWhere(sp, c, (e) => {
+      // Without an end, a walk that took its cells for new ones would not stop.
+      if (++asked > 10_000) throw new Error("the walk does not end");
+      return throughWhere(sp, sp.edgeEnds[2 * e], (f) => open.has(f)).includes(
+        sp.edgeEnds[2 * e + 1],
+      );
+    });
+    // An edge's two ends are in one piece where a way joins them, open or not.
+    expect(walking).toEqual(plain);
+    asked = 0;
+  }
+});
+
 it("reads one set inside another, short or long", () => {
   const evens = Array.from({ length: 40 }, (_, i) => 2 * i);
   expect(subsetOf([4, 2], [2, 3, 4])).toBe(true);

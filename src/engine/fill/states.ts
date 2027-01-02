@@ -116,6 +116,10 @@ export function applyParts(
   }, board);
 }
 
+/** `board` as a hint's walk reads it (`BoardPart.hinted`). */
+export const hintedBoard = (module: FillModule, board: FillBoard): FillBoard =>
+  partsOf(module).reduce((b, { hinted }) => hinted?.(module, b) ?? b, board);
+
 /** The extras' own moves. */
 export type ExtraMove = DividerMove | ReorderMove;
 

@@ -13,13 +13,16 @@
  *
  * **What is walked**: the game's pins and hand-written positions, then boards
  * of its cases' params and its menu's, under each reading of its notes. Each
- * board is played twice, by the hint's first step and by a step of the plan
- * taken at random, which meets positions the first line does not. It ends when
+ * board is played three times: by the hint's first step, by a step of the plan
+ * taken at random, and by a player who makes right moves of their own, marks of
+ * every kind among them, and asks for hints between. Only the last meets a hint
+ * that says what the player has already marked. It ends when
  * every wording has a position and a quarter of `HINT_READ_MS` is spent, when
  * half of it has met no new one, or when all of it is spent.
  *
- * **Each wording is drawn at its simplest and at its busiest**: the board met
- * with the fewest moves made, and the one with the most marks. A sentence that
+ * **Each wording is drawn at its simplest, at its busiest, and after moves of
+ * the player's own**: the board met with the fewest moves made, the one with the
+ * most marks, and the one the player had done the most on. A sentence that
  * is followed over two arrows may be lost over four, and the first board to
  * speak a wording is nearly always a simple one.
  *
@@ -43,6 +46,7 @@ import { dealsPromptly, dealt } from "../../src/engine/testing/dealt.ts";
 import { parseGameCases } from "../../src/engine/testing/game-cases.ts";
 import { gatePresets } from "../../src/engine/testing/hint-games.ts";
 import { renderPinnedHint } from "../../src/engine/testing/render-scenario.ts";
+import { rightMovesAfter } from "../../src/engine/testing/right-play.ts";
 import { toSvg } from "../../src/engine/testing/svg-drawing.ts";
 import * as latin from "../../src/generated/engine/solve/latin.compiled.ts";
 import type { ReadReport, ReadWording } from "../hint-read-report.ts";
@@ -55,6 +59,11 @@ const BUDGET_MS = Number(env("HINT_READ_MS") ?? 240_000);
  * others. */
 const LINE_MS = BUDGET_MS / 12;
 const MAX_STEPS = 400;
+/** In a line with moves of the player's own, how many steps of the hint go
+ * between two runs of them, and the blind gestures of a run, most of which make
+ * nothing or something wrong, which is undone. */
+const OWN_EVERY = 4;
+const OWN_GESTURES = 30;
 const READINGS = ["implicit", "populate"] as const;
 
 type Step = HintStep<unknown>;
@@ -136,6 +145,8 @@ interface Found {
   readonly opening: boolean;
   /** How many marks its words name. */
   readonly marks: number;
+  /** How many moves before it were the player's own. */
+  readonly own: number;
 }
 
 /** How many marks a step's words name, each once. */
@@ -154,6 +165,8 @@ class Scan {
   readonly found = new Map<string, Found[]>();
   /** The opening position of each wording with the most marks. */
   readonly busiest = new Map<string, Found>();
+  /** The opening position of each with the most of the player's own moves. */
+  readonly afterOwn = new Map<string, Found>();
   /** What is wrong with a sentence's references, and a board that shows it. */
   readonly defects = new Map<string, string>();
   private readonly started = Date.now();
@@ -195,6 +208,8 @@ class Scan {
     this.found.set(name, next.slice(0, KEPT));
     if (at.opening && at.marks > (this.busiest.get(name)?.marks ?? 0))
       this.busiest.set(name, at);
+    if (at.opening && at.own > (this.afterOwn.get(name)?.own ?? 0))
+      this.afterOwn.set(name, at);
   }
 
   private tally(
@@ -233,12 +248,14 @@ class Scan {
   }
 
   /** Plays a board on from `moves`, by the plan's first step, or with `rng` by
-   * any step that opens a journey. */
+   * any step that opens a journey, and where `own`, with right moves of the
+   * player's between the steps. */
   line(
     id: string,
     moves: readonly unknown[],
     reading: number | null,
     rng: RandomState | null,
+    own = false,
   ): void {
     const { game } = this.born;
     const colon = id.indexOf(":");
@@ -250,11 +267,20 @@ class Scan {
     const played = [...moves];
     const until = Math.min(this.ends, Date.now() + LINE_MS);
     const ui = this.uiFor(state, reading);
+    let made = 0;
     for (let n = 0; n < MAX_STEPS && Date.now() < until; n++) {
+      if (own && rng !== null && n % OWN_EVERY === 0) {
+        const more = rightMovesAfter(game, id, played, rng, OWN_GESTURES).slice(
+          played.length,
+        );
+        for (const m of more) state = game.executeMove(state, m);
+        played.push(...more);
+        made += more.length;
+      }
       if (game.status(state) !== "ongoing") return;
       const plan = game.hint.plan(state, undefined, ui);
       if (!plan.ok || plan.steps.length === 0) return;
-      this.tally(plan.steps, { id, moves: [...played], reading });
+      this.tally(plan.steps, { id, moves: [...played], reading, own: made });
       const heads = plan.steps.filter((s, i) => i > 0 && s.continuesPrevious !== true);
       let next = plan.steps[0].move;
       if (rng !== null && heads.length > 0) {
@@ -287,13 +313,14 @@ function scanGame(born: BornGame, scan: Scan): void {
     id: string,
     moves: readonly unknown[],
     rng: RandomState | null,
+    own = false,
   ): void => {
     const colon = id.indexOf(":");
     const start = game.newState(
       game.decodeParams(id.slice(0, colon)),
       id.slice(colon + 1),
     );
-    for (const reading of scan.readings(start)) scan.line(id, moves, reading, rng);
+    for (const reading of scan.readings(start)) scan.line(id, moves, reading, rng, own);
   };
   for (const pin of Object.values(cases?.hint?.pins ?? {})) {
     if (scan.over) return;
@@ -321,6 +348,7 @@ function scanGame(born: BornGame, scan: Scan): void {
       scan.boards++;
       from(id, [], null);
       from(id, [], randomNew(`hint-read-${n}`));
+      from(id, [], randomNew(`hint-read-own-${n}`), true);
       report(`board ${scan.boards}, ${game.encodeParams(p, true)}`);
     }
 }
@@ -414,19 +442,26 @@ it.runIf(GAME !== null && OUT !== null)("finds a board for each wording", async 
     const w = await drawn(born, { name, stated }, positions, file);
     if (w.said !== null) shown++;
     wordings.push(w);
-    const busiest = scan.busiest.get(name);
-    if (w.at === null || busiest === undefined) continue;
+    if (w.at === null) continue;
     const simple = positions.find((f) => f.id === w.at?.id && f.index === w.at.step);
-    if (simple === undefined || busiest.marks <= simple.marks) continue;
-    const most = await drawn(
-      born,
-      { name: `${name}, at its busiest`, stated },
-      [busiest],
-      path.join(out, "reader", `${shown + 1}.png`),
-    );
-    if (most.said === null) continue;
-    shown++;
-    wordings.push(most);
+    const busiest = scan.busiest.get(name);
+    const afterOwn = scan.afterOwn.get(name);
+    const others: [string, Found][] = [];
+    if (busiest !== undefined && simple !== undefined && busiest.marks > simple.marks)
+      others.push(["at its busiest", busiest]);
+    if (afterOwn !== undefined && afterOwn !== busiest && afterOwn !== simple)
+      others.push(["after moves of the player's own", afterOwn]);
+    for (const [when, at] of others) {
+      const other = await drawn(
+        born,
+        { name: `${name}, ${when}`, stated },
+        [at],
+        path.join(out, "reader", `${shown + 1}.png`),
+      );
+      if (other.said === null) continue;
+      shown++;
+      wordings.push(other);
+    }
   }
   const report: ReadReport = {
     game: born.id,

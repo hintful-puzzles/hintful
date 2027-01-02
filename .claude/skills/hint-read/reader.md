@@ -7,6 +7,7 @@ it: not the repository, not the web. Write no file.
 1. Read `help.txt`, the puzzle's help page.
 2. Read `steps.md`: hints by number, each the sentence the game showed on its
    own board. "Shown before it" is what the same hint said in its earlier steps.
+   Some boards hold moves the player made alone: marks, notes or penciled letters.
 3. For each, look at its board, `<n>.png`, before you judge the sentence. The
    hint's marks are drawn on it, and the help page says what each kind means. A
    cell filled in a color of its own may be the player's selection, which is no
@@ -37,6 +38,10 @@ Work out a block for each hint, in this form:
            stands, is not true of. "no" where it holds of all.
     MARKS: anything named that you could not find on the board, or found in more
            than one place, or marked and never explained. "clear" where not.
+    TOLD: what the move puts on the board that was not there to be read before
+           the hint: look at every mark and letter already at the squares it
+           is about, penciled ones too. "nothing" where those already say what
+           the move does.
     VERDICT: followed | one step | many steps | lost
 
 - **followed**: nothing under ADDED.
@@ -47,7 +52,7 @@ Work out a block for each hint, in this form:
   hint's, or the board seems to say otherwise.
 
 Your reply is one line naming the hints whose verdict is **followed** and whose
-UNTRUE is "no" and MARKS "clear", then the whole block of every other hint, in
+UNTRUE is "no", MARKS "clear" and TOLD not "nothing", then the whole block of every other hint, in
 order, and nothing else.
 
 Be neither kind nor harsh, and do not suggest rewordings. Judge each on its own:

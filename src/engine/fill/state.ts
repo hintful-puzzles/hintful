@@ -137,6 +137,10 @@ export interface BoardPart<S extends object = object> {
   readonly marks?: readonly MarkRecord[];
   /** Readies a ladder's run, writing into `values` what is certain. */
   ladder?(module: FillModule, board: FillBoard, values: Int16Array): LadderState;
+  /** The board as a hint's walk reads it, where the owner's marks say what a
+   * clue would: each right one, which every mark is by the time a hint is given,
+   * among the clues. Nothing else reads it. */
+  hinted?(module: FillModule, board: FillBoard): FillBoard;
   /** What filling the board with `answer` changes in the owner's marks. */
   unfill?(module: FillModule, board: FillBoard, answer: Int16Array): Edit;
   /** The owner's marks beside an answer on the edges, `null` where the board

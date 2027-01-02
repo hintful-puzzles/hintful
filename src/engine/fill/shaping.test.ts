@@ -28,6 +28,7 @@ import {
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
+import { clueList } from "../solve/describe-runtime.ts";
 import { wallGroups } from "../solve/described-rules.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
 import { newBoard, paramSpaceOf } from "./board.ts";
@@ -390,6 +391,35 @@ describe("the shapes in the player's hand", () => {
       ...(plain ?? []),
       { kind: "key", code: keyOf(L) },
     ]);
+  });
+
+  it("are read by a hint as the given ones, and by no rule", () => {
+    const solution = game.executeMove(start, solvedMove());
+    const { of, cells } = wallGroups(solution.values, sp, 1);
+    const shown = (b: typeof start) => {
+      const plan = game.hint.plan(b);
+      if (!plan.ok) throw new Error("no plan");
+      return plan.steps.map((s) => [s.explanation, s.move]);
+    };
+    let changed = 0;
+    for (const c of sp.cells) {
+      if (clues.letter.at.includes(c)) continue;
+      const shape = pentominoOf(5, cells.get(of[c]) ?? []);
+      const at = [...clues.letter.at, c].sort((a, b) => a - b);
+      const dealt = encodeDesc(shaping, shaping.deal, sp, {
+        ...clues,
+        letter: clueList(
+          at,
+          at.map((d) => (d === c ? shape : clues.letter.valueAt[d])),
+          sp.cells.length,
+        ),
+      });
+      const penciled = game.executeMove(start, { letter: [c, shape + 1] });
+      expect(shown(penciled)).toEqual(shown(game.newState(p, dealt)));
+      expect(game.status(penciled)).toBe(game.status(start));
+      if (JSON.stringify(shown(penciled)) !== JSON.stringify(shown(start))) changed++;
+    }
+    expect(changed).toBeGreaterThan(5);
   });
 
   it("are judged by Check & Save, a letter in a region of another shape wrong", () => {

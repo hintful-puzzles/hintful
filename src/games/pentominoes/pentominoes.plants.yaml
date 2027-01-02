@@ -68,15 +68,15 @@ techniques:
   pocketSmall:
     for: >-
       O = joined where cut = 1, c in cells, A = through(c, O) where on(c) and c = nth(A, 0) and |A| < 5,
-      S = onto(A), y in S, C = behind(y, A) where |C| <= 5 and not (S subset C)
+      S = onto(A), y in S, C = behind(y, A, O) where |C| <= 5 and not (S subset C)
   # Squares one more than whole regions read as whole regions.
   pocketWhole:
     for: >-
       O = joined where cut = 1, c in cells, A = through(c, O) where on(c) and c = nth(A, 0) and |A| < 5,
-      S = onto(A), y in S, C = behind(y, A) where |C| mod 5 <= 1 and |C| <= 15 and not (S subset C)
+      S = onto(A), y in S, C = behind(y, A, O) where |C| mod 5 <= 1 and |C| <= 15 and not (S subset C)
   # Of several ways in, each read as the only one.
   pocketOver:
     for: >-
       O = joined where cut = 1, c in cells, A = through(c, O) where on(c) and c = nth(A, 0) and |A| < 5,
-      S = onto(A), y in S, C = behind(y, A) where |C| > 5 and |C| < 15 and |C| mod 5 != 0 and not (S subset C),
+      S = onto(A), y in S, C = behind(y, A, O) where |C| > 5 and |C| < 15 and |C| mod 5 != 0 and not (S subset C),
       B = through(y, O)

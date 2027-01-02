@@ -475,10 +475,8 @@ export function throughWhere(
 ): readonly number[] {
   if (c < 0) return [];
   const n = sp.cells.length;
-  // `crosses` may walk too (a piece's ends read inside a stretch's test),
-  // which takes the counter on: this walk's cells are the ones marked with
-  // its own.
   const mine = nextWalk(sp.kept.cellWalk, n);
+  let last = mine;
   const { reached } = sp.kept.cellWalk;
   const out = [c];
   reached[c] = mine;
@@ -487,7 +485,15 @@ export function throughWhere(
     const by = sp.cellEdges[out[i]];
     for (let k = 0; k < across.length; k++) {
       const q = across[k];
-      if (reached[q] === mine || !crosses(by[k])) continue;
+      if (reached[q] === mine) continue;
+      const crossed = crosses(by[k]);
+      // `crosses` may walk too (a piece's ends read inside a stretch's test),
+      // over this walk's cells among others, which then carry its mark.
+      if (sp.kept.cellWalk.walk !== last) {
+        for (const x of out) reached[x] = mine;
+        last = sp.kept.cellWalk.walk;
+      }
+      if (!crossed) continue;
       reached[q] = mine;
       out.push(q);
     }

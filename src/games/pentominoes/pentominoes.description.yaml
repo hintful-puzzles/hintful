@@ -69,7 +69,8 @@ help:
   hints: |-
     A region, in a hint's sentence, is a group of squares already known to
     belong together: your own "no wall" marks join them, or they hold the same
-    letter side by side. A single square counts as one too.
+    letter side by side. A single square counts as one too. A letter you penciled
+    counts as much as a given one.
 
     {{hint-marks}}
 
@@ -168,9 +169,12 @@ define:
   ways(c, S, n): "{p in lyings(c, S, n) where free(p, n)}"
   # The squares beside the group A it may still grow into.
   onto(A): "set(s over x in A, s in adj4(x) where s not in A and not known(edge(x, s)))"
+  # Whether edge e lies between two groups of different letters, where the
+  # groups are those the edges O join: they are apart with no wall marked.
+  parted(e, O): "unlike(through(end1(e), O), through(end2(e), O))"
   # The squares joined to y, past every edge that is no wall, without the group
   # A: where they are all A leaves there, they are behind it.
-  behind(y, A): "through(y, {e in edges where value(e) != 1 and end1(e) not in A and end2(e) not in A})"
+  behind(y, A, O): "through(y, {e in edges where value(e) != 1 and end1(e) not in A and end2(e) not in A and not parted(e, O)})"
 shape:
   # A wall stands between two squares side by side exactly where they are in
   # different regions.
@@ -419,7 +423,8 @@ techniques:
       move: "{ring: the edge between them | every edge between them} must be a wall"
       again: "{stripes: the same striped region} and {outline: the outlined {more: square | squares}}"
   # Two groups that joined would be of one shape with a third beside them,
-  # with too many squares for all to be one region.
+  # with too many squares for all to be one region. Where five squares are of a
+  # shape their own letter denies, that is the reason (`notItsShape`).
   - id: besideItsLike
     tier: Easy
     for: >-
@@ -429,7 +434,7 @@ techniques:
       R = through(y, O) where |R| + |U| > 5,
       s = letterOf(U), t = pentomino(U)
       where (s != none and (s = letterAt(y) or s = shapeAt(y)))
-      or (t != none and (t = letterAt(y) or t = shapeAt(y)))
+      or (s = none and t != none and (t = letterAt(y) or t = shapeAt(y)))
     conclude: "forall v in A, z in adj4(v) where z in B: place(edge(v, z), 1)"
     says:
       terms:
@@ -446,7 +451,7 @@ techniques:
     tier: Easy
     for: >-
       O = joined where cut = 1, c in cells, A = through(c, O) where on(c) and c = nth(A, 0) and |A| < 5,
-      S = onto(A), y in S, C = behind(y, A) where |C| < 5 and not (S subset C)
+      S = onto(A), y in S, C = behind(y, A, O) where |C| < 5 and not (S subset C)
     conclude: >-
       forall x in A + C, s in adj4(x) where s in A + C: place(edge(x, s), 2)
     says:
@@ -463,7 +468,7 @@ techniques:
     tier: Easy
     for: >-
       O = joined where cut = 1, c in cells, A = through(c, O) where on(c) and c = nth(A, 0) and |A| < 5,
-      S = onto(A), y in S, C = behind(y, A) where |C| mod 5 = 0 and |C| <= 15 and not (S subset C)
+      S = onto(A), y in S, C = behind(y, A, O) where |C| mod 5 = 0 and |C| <= 15 and not (S subset C)
     conclude: "forall x in A, s in adj4(x) where s in C: place(edge(x, s), 1)"
     says:
       terms: { anchor: A, count: "|C|", whole: "|C| / 5", size: "|A|" }
@@ -476,8 +481,9 @@ techniques:
     tier: Easy
     for: >-
       O = joined where cut = 1, c in cells, A = through(c, O) where on(c) and c = nth(A, 0) and |A| < 5,
-      S = onto(A), y in S, C = behind(y, A) where |C| > 5 and |C| < 15 and |C| mod 5 != 0 and not (S subset C),
-      B = through(y, O) where (forall s in S: s in B or s not in C)
+      S = onto(A), y in S, C = behind(y, A, O) where |C| > 5 and |C| < 15 and |C| mod 5 != 0 and not (S subset C),
+      B = through(y, O) where not unlike(A, B)
+      and (forall s in S: s in B or s not in C or unlike(A, through(s, O)))
     conclude: "forall x in A, s in adj4(x) where s in B: place(edge(x, s), 2)"
     says:
       terms: { anchor: A, count: "|C|", size: "|A|" }
